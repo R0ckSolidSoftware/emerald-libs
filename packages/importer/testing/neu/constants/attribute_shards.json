@@ -1,0 +1,94 @@
+{
+  "attributes": [
+    {
+      "bazaarName": "SHARD_GROVE",
+      "displayName": "Grove",
+      "rarity": "COMMON",
+      "internalName": "ATTRIBUTE_SHARD_NATURE_ELEMENTAL;1",
+      "abilityName": "Nature Elemental",
+      "alignment": "Forest",
+      "family": ["Elemental"],
+      "shardId": "C1"
+    },
+    {
+      "bazaarName": "SHARD_PHANPYRE",
+      "displayName": "Phanpyre",
+      "rarity": "COMMON",
+      "internalName": "ATTRIBUTE_SHARD_NOCTURNAL_ANIMAL;1",
+      "abilityName": "Nocturnal Animal",
+      "alignment": "Forest",
+      "family": ["Phantom"],
+      "shardId": "C4"
+    },
+    {
+      "bazaarName": "SHARD_PHANFLARE",
+      "displayName": "Phanflare",
+      "rarity": "COMMON",
+      "internalName": "ATTRIBUTE_SHARD_MOONGLADE_MASTERY;1",
+      "abilityName": "Moonglade Mastery",
+      "alignment": "Forest",
+      "family": ["Phantom"],
+      "shardId": "C7"
+    },
+    {
+      "bazaarName": "SHARD_FLY",
+      "displayName": "Fly",
+      "rarity": "COMMON",
+      "internalName": "ATTRIBUTE_SHARD_FORTUNATE_FARMER;1",
+      "abilityName": "Fortunate Farmer",
+      "alignment": "Forest",
+      "family": ["Bug", "Trash Lover"],
+      "shardId": "C13"
+    },
+    {
+      "bazaarName": "SHARD_POWER_DRAGON",
+      "displayName": "Power Dragon",
+      "rarity": "LEGENDARY",
+      "internalName": "ATTRIBUTE_SHARD_ELITE;1",
+      "abilityName": "Elite",
+      "alignment": "Combat",
+      "family": ["Dragon"],
+      "shardId": "L30"
+    },
+    {
+      "bazaarName": "SHARD_APEX_DRAGON",
+      "displayName": "Apex Dragon",
+      "rarity": "LEGENDARY",
+      "internalName": "ATTRIBUTE_SHARD_VETERAN;1",
+      "abilityName": "Veteran",
+      "alignment": "Combat",
+      "family": ["Dragon"],
+      "shardId": "L33"
+    },
+    {
+      "bazaarName": "",
+      "displayName": "Rainbug",
+      "rarity": "LEGENDARY",
+      "internalName": "ATTRIBUTE_SHARD_MIRACLE_CHANCE;1",
+      "abilityName": "Miracle Chance",
+      "alignment": "Forest",
+      "family": ["Miracle", "Bug"],
+      "shardId": "L49"
+    },
+    {
+      "bazaarName": "SHARD_DREADWING",
+      "displayName": "Dreadwing",
+      "rarity": "RARE",
+      "internalName": "ATTRIBUTE_SHARD_FOREST_ESSENCE;1",
+      "abilityName": "Essence of the Forest",
+      "alignment": "Forest",
+      "family": ["Phantom"],
+      "shardId": "R49"
+    },
+    {
+      "bazaarName": "SHARD_TERMITE",
+      "displayName": "Earthworm",
+      "rarity": "UNCOMMON",
+      "internalName": "ATTRIBUTE_SHARD_INFILTRATION;1",
+      "abilityName": "Infiltration",
+      "alignment": "Forest",
+      "family": ["Trash Lover"],
+      "shardId": "U40"
+    }
+  ]
+}

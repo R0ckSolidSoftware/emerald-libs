@@ -1,0 +1,31 @@
+{
+  "itemid": "minecraft:diamond",
+  "displayname": "§5Refined Diamond",
+  "lore": ["§7Used in the §6Forge§7.", "", "§5§lEPIC"],
+  "internalname": "REFINED_DIAMOND",
+  "crafttext": "Requires: HotM 2",
+  "info": ["https://wiki.hypixel.net/Refined_Diamond"],
+  "recipes": [
+    {
+      "type": "crafting",
+      "A1": "ENCHANTED_DIAMOND:2",
+      "A2": "LOG-1:4",
+      "count": 1,
+      "overrideOutputId": "REFINED_DIAMOND"
+    },
+    {
+      "type": "crafting",
+      "B1": "DIAMOND_BLOCK:0.5",
+      "B2": "ENCHANTED_DIAMOND:16",
+      "count": 2,
+      "B3": "SKYBLOCK_COIN:5"
+    },
+    {
+      "type": "forge",
+      "inputs": ["ENCHANTED_DIAMOND:2", "SKYBLOCK_COIN:5000.0"],
+      "count": 1,
+      "overrideOutputId": "REFINED_DIAMOND",
+      "duration": 28800
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "itemid": "minecraft:skull",
+  "displayname": "§9Adventurer (NPC)",
+  "lore": [],
+  "internalname": "ADVENTURER_NPC",
+  "recipes": [
+    {
+      "type": "npc_shop",
+      "cost": ["SKYBLOCK_COIN:900"],
+      "result": "DIAMOND_BLOCK"
+    },
+    { "type": "npc_shop", "cost": ["SKYBLOCK_COIN:10"], "result": "GHOST_ITEM" }
+  ]
+}

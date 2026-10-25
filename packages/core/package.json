@@ -1,0 +1,15 @@
+{
+  "name": "@grind/core",
+  "private": true,
+  "type": "module",
+  "files": [
+    "src"
+  ],
+  "exports": {
+    ".": "./src/index.ts",
+    "./loader": "./src/loader.ts"
+  },
+  "dependencies": {
+    "typebox": "1.3.37"
+  }
+}

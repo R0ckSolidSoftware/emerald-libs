@@ -1,0 +1,107 @@
+import { describe, expect, it } from 'vitest';
+import { itemCategory, summarize } from './category.ts';
+import type { Item } from './index.ts';
+
+const item = (
+  id: string,
+  displayName: string,
+  lore: readonly string[] = ['A line of lore.', '', 'RARE'],
+  petType?: string,
+): Item => ({
+  id,
+  displayName,
+  rarity: 'RARE',
+  lore,
+  wikiLinks: [],
+  icon: { kind: 'none' },
+  ...(petType && { petType }),
+});
+
+describe('itemCategory', () => {
+  it.each([
+    ['pet', item('BEE;4', '[Lvl {LVL}] Bee', [], 'BEE'), 'pet'],
+    [
+      'minion',
+      item('COBBLESTONE_GENERATOR_3', 'Cobblestone Minion III'),
+      'minion',
+    ],
+    ['enchanted book', item('AIMING;5', 'Enchanted Book'), 'enchantedBook'],
+    [
+      'shard',
+      item('ATTRIBUTE_SHARD_AIRBORNE_RESISTANCE;1', 'Blue Jay Shard', [
+        'Some lore.',
+        '',
+        'COMMON FOREST SHARD (ID C58)',
+      ]),
+      'shard',
+    ],
+    [
+      'furniture piece',
+      item('ARMOR_SHOWCASE', 'Armor Stand', ['Furniture', '', 'UNCOMMON']),
+      'furniture',
+    ],
+    [
+      'cosmetic',
+      item('ANGLER_DEEP_SEA', 'Deep Sea Skin', ['', 'EPIC COSMETIC']),
+      'skin',
+    ],
+    [
+      'rune',
+      item('ANTLERS_RUNE;3', '◆ Antlers Rune III', ['LEGENDARY COSMETIC']),
+      'skin',
+    ],
+    [
+      'minion skin without a cosmetic line',
+      item('ASTRONAUT_PERSONALITY', 'Astronaut Minion Skin'),
+      'skin',
+    ],
+    ['NPC', item('BARTHOLOMEW_NPC', 'Beekeeper Bartholomew (NPC)'), 'npc'],
+    ['Rift NPC', item('ROSS_NPC', 'Ross (Rift NPC)'), 'npc'],
+    ['mayor', item('AATROX_MAYOR_MONSTER', 'Aatrox (Mayor)'), 'npc'],
+    [
+      'retired mayor',
+      item('BARRY_MAYOR_MONSTER', 'Barry (Retired Mayor)'),
+      'npc',
+    ],
+    ['sea creature', item('AGARIMOO_SC', 'Agarimoo (Sea Creature)'), 'mob'],
+    ['boss', item('BROODMOTHER_BOSS', 'Broodmother (Boss)'), 'mob'],
+    ['pest', item('PEST_FLY_MONSTER', 'Fly (Pest)'), 'mob'],
+    ['item named like an NPC', item('ISLAND_NPC', 'Island NPC'), 'item'],
+    ['plain item', item('HYPERION', 'Hyperion'), 'item'],
+  ])('puts a %s in its category', (_, record, category) => {
+    expect(itemCategory(record)).toEqual(category);
+  });
+
+  it('applies the first matching rule', () => {
+    // A furniture piece sold as a cosmetic matches both rules; Furniture comes first.
+    expect(
+      itemCategory(
+        item('GOLDEN_FISH_STATUE', 'Golden Fish Statue', [
+          'Furniture',
+          '',
+          'EPIC COSMETIC',
+        ]),
+      ),
+    ).toEqual('furniture');
+  });
+});
+
+it("keeps a mob's kind from its name's suffix, which the shown name drops", () => {
+  expect(
+    summarize(item('ASHFANG_MINIBOSS', 'Ashfang (Miniboss)')),
+  ).toMatchObject({
+    displayName: 'Ashfang',
+    category: 'mob',
+    mobKind: 'Miniboss',
+  });
+  expect(summarize(item('EMERALD', 'Emerald'))).not.toHaveProperty('mobKind');
+});
+
+it("shows a name without its game glyph and keeps the item's own name", () => {
+  const gemstone = item('FINE_AMBER_GEM', ' Fine Amber Gemstone');
+  expect(summarize(gemstone).displayName).toBe('Fine Amber Gemstone');
+  expect(gemstone.displayName).toBe(' Fine Amber Gemstone');
+  expect(summarize(item('AATROX', ' Aatrox (Mayor)')).displayName).toBe(
+    'Aatrox',
+  );
+});

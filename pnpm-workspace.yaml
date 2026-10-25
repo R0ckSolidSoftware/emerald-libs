@@ -1,0 +1,9 @@
+packages:
+  - apps/*
+  - packages/*
+  # A standalone workspace: its native renderer dependencies and qualified lock stay out of
+  # this one.
+  - '!packages/textures'
+
+savePrefix: ''
+strictPeerDependencies: true

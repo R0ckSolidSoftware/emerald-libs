@@ -1,0 +1,55 @@
+/** A Minecraft formatting code: a colour, obfuscation, a style, or the reset. */
+const COLOR_CODE = /§[0-9a-fk-or]/gi;
+/** Splits text on its formatting codes, capturing each code's character. */
+const COLOR_CODE_SPLIT = /§([0-9a-fk-or])/i;
+/** The codes that end obfuscation: every colour, and `r`, which resets everything. */
+const ENDS_OBFUSCATION = /^[0-9a-fr]$/i;
+
+/**
+ * Removes Minecraft formatting codes, and the `Â` that a mis-decoded `§` leaves behind.
+ *
+ * @param text - Text as NEU stores it.
+ * @returns The plain text.
+ */
+export function stripColors(text: string): string {
+  return text.replace(COLOR_CODE, '').replace(/Â/g, '');
+}
+
+/**
+ * Turns a name into plain text, without the obfuscated decoration some names wear.
+ * Names use this; every other text uses {@link stripColors}, which keeps obfuscated
+ * text.
+ *
+ * @remarks
+ * `§k` obfuscates text until a colour code or `§r` resets the formatting. A name that
+ * starts and ends with obfuscated text, with visible text between, is decorated:
+ * `§5§k§lM§5§lMage Outlaw§k§lM` reads `Mage Outlaw`. Any other obfuscated text is part
+ * of the name, as in `§cSpooky Pie (Year §k69§c)` or `§f§kObfuscated-1 §8§lBRONZE`.
+ *
+ * @param text - A name as NEU stores it.
+ * @returns The plain name.
+ */
+export function cleanName(text: string): string {
+  let obfuscated = false;
+  const runs: { text: string; obfuscated: boolean }[] = [];
+  for (const [index, part] of text.split(COLOR_CODE_SPLIT).entries()) {
+    // Odd parts are the codes the split captured; even parts are the text after each.
+    if (index % 2 === 1) {
+      if (part.toLowerCase() === 'k') obfuscated = true;
+      else if (ENDS_OBFUSCATION.test(part)) obfuscated = false;
+      continue;
+    }
+    if (part === '') continue;
+    const last = runs.at(-1);
+    if (last?.obfuscated === obfuscated) last.text += part;
+    else runs.push({ text: part, obfuscated });
+  }
+  const inner = runs.slice(1, -1);
+  const decorated =
+    runs[0]?.obfuscated &&
+    runs.at(-1)?.obfuscated &&
+    inner.some((run) => !run.obfuscated && stripColors(run.text).trim() !== '');
+  return stripColors(
+    (decorated ? inner : runs).map((run) => run.text).join(''),
+  );
+}

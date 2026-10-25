@@ -1,0 +1,104 @@
+{
+  "recipes": {},
+  "shards": {
+    "C1": {
+      "name": "Grove",
+      "family": "Elemental Family",
+      "type": "Global",
+      "rarity": "common",
+      "fuse_amount": 2,
+      "synthesized": true,
+      "chameleon": true,
+      "recipe_type": null,
+      "internal_id": "SHARD_GROVE"
+    },
+    "C4": {
+      "name": "Phanpyre",
+      "family": "Phantom Family",
+      "type": "Foraging",
+      "rarity": "common",
+      "fuse_amount": 5,
+      "synthesized": true,
+      "chameleon": true,
+      "recipe_type": null,
+      "internal_id": "SHARD_PHANPYRE"
+    },
+    "C7": {
+      "name": "Phanflare",
+      "family": "Phantom Family",
+      "type": "Foraging",
+      "rarity": "common",
+      "fuse_amount": 5,
+      "synthesized": true,
+      "chameleon": true,
+      "recipe_type": null,
+      "internal_id": "SHARD_PHANFLARE"
+    },
+    "C13": {
+      "name": "Fly",
+      "family": "Bug and Trash Lover Family",
+      "type": "Farming",
+      "rarity": "common",
+      "fuse_amount": 5,
+      "synthesized": true,
+      "chameleon": true,
+      "recipe_type": null,
+      "internal_id": "SHARD_FLY"
+    },
+    "U40": {
+      "name": "Earthworm",
+      "family": "Trash Lover Family",
+      "type": "Farming",
+      "rarity": "uncommon",
+      "fuse_amount": 5,
+      "synthesized": true,
+      "chameleon": true,
+      "recipe_type": null,
+      "internal_id": "SHARD_TERMITE"
+    },
+    "R49": {
+      "name": "Dreadwing",
+      "family": "Phantom Family",
+      "type": "Global",
+      "rarity": "rare",
+      "fuse_amount": 5,
+      "synthesized": true,
+      "chameleon": true,
+      "recipe_type": "GENERIC_PLUS",
+      "internal_id": "SHARD_DREADWING"
+    },
+    "L30": {
+      "name": "Power Dragon",
+      "family": "Dragon Family",
+      "type": "Combat",
+      "rarity": "legendary",
+      "fuse_amount": 5,
+      "synthesized": false,
+      "chameleon": true,
+      "recipe_type": null,
+      "internal_id": "SHARD_POWER_DRAGON"
+    },
+    "L33": {
+      "name": "Apex Dragon",
+      "family": "Dragon Family",
+      "type": "Combat",
+      "rarity": "legendary",
+      "fuse_amount": 5,
+      "synthesized": true,
+      "chameleon": true,
+      "recipe_type": null,
+      "internal_id": "SHARD_APEX_DRAGON"
+    },
+    "L49": {
+      "name": "Rainbug",
+      "family": "Miracle and Bug Family",
+      "type": "Global",
+      "rarity": "legendary",
+      "fuse_amount": 5,
+      "synthesized": false,
+      "chameleon": false,
+      "recipe_type": null,
+      "internal_id": "SHARD_RAINBUG"
+    }
+  }
+}

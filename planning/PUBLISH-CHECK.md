@@ -1,0 +1,28 @@
+# Publish check
+
+Nothing in this repository is published yet. Settle every item below before the first library version is released, and add to the list whenever something is deferred until publishing.
+
+## Licensing and notices
+
+- [ ] Add a licence for GRIND itself. The repository root has none; only the data sources' licences exist, under `packages/core/data/`.
+- [ ] Rewrite the asset notices in `packages/textures/export.ts` (the `index.txt` lines). They still name Emerald as the product and link Emerald's issue tracker as the contact.
+- [ ] Confirm the item snapshot may be redistributed in a package, under the NEU, SkyShards, Hypixel, Minecraft and Unifont terms, and that each `LICENSE*` file travels with it.
+- [ ] Keep generated icons and upstream pixels out of every published package. They are build output and never enter Git.
+
+## Packaging
+
+- [ ] Ship JavaScript and type declarations, or decide not to. The packages export raw `.ts`, and Node refuses to strip types from files under `node_modules`, so an installed copy fails to load today. A `link:` dependency works only because it resolves outside `node_modules`.
+- [ ] Include `data/` in `@grind/core`'s published files if the snapshot ships with it. Its `files` field lists only `src`.
+- [ ] Remove `private: true` from the packages that are released, set their versions, and claim the `@grind` npm scope.
+- [ ] Decide the supported Node range. `engines` pins `>=26.12.1 <27`, which suits an app more than a library.
+- [ ] Let the loader work without generated icons, or document that consumers must run `pnpm textures` first. `loadItemCatalog` currently fails when the PNGs are missing.
+
+## Texture addon
+
+- [ ] Decide whether to rename `packages/textures/package.json` (`emerald-renderer-qualification`). The renderer image is built from that file, so renaming it means requalifying the renderer and updating `QUALIFIED_RENDERER_IMAGE`.
+- [ ] Rename the renderer's internal resource namespace `emerald_icons` in `packages/textures/render.ts`, together with the requalification above, if one happens.
+- [ ] Decide whether the launcher keeps its `image` command. It builds a consumer's application image and has no use inside this repository.
+
+## Documentation
+
+- [ ] Write a README for each released package: what it answers, its entry points, and how to load the snapshot.

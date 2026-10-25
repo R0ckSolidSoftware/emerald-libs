@@ -1,0 +1,13 @@
+{
+  "itemid": "minecraft:log",
+  "displayname": "§fSpruce Wood",
+  "lore": ["§f§lCOMMON"],
+  "internalname": "LOG-1",
+  "info": [],
+  "recipes": [
+    {
+      "type": "brewing",
+      "result": "LOG-1"
+    }
+  ]
+}

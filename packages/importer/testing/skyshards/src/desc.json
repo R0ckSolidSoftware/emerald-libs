@@ -1,0 +1,701 @@
+{
+  "C1": {
+    "title": "Nature Elemental",
+    "id": "nature_elemental",
+    "how_to_hunt": [
+      [
+        {
+          "t": " ",
+          "c": "gray"
+        },
+        {
+          "t": "- ",
+          "c": "gray"
+        },
+        {
+          "t": "Fusing ",
+          "c": "gray"
+        },
+        {
+          "t": "Forest ",
+          "c": "dark_green"
+        },
+        {
+          "t": "Category",
+          "c": "gray"
+        },
+        {
+          "t": " and ",
+          "c": "gray"
+        },
+        {
+          "t": "Common",
+          "c": "white",
+          "bold": true
+        },
+        {
+          "t": " ",
+          "c": "gray"
+        },
+        {
+          "t": "with",
+          "c": "gray"
+        },
+        {
+          "t": " "
+        },
+        {
+          "t": "Uncommon ",
+          "c": "green",
+          "bold": true
+        },
+        {
+          "t": "or higher",
+          "c": "gray"
+        },
+        {
+          "t": ".",
+          "c": "gray"
+        }
+      ]
+    ]
+  },
+  "C4": {
+    "title": "Nocturnal Animal",
+    "id": "nocturnal_animal",
+    "how_to_hunt": [
+      [
+        {
+          "t": " "
+        },
+        {
+          "t": "- ",
+          "c": "gray"
+        },
+        {
+          "t": "Catch with ",
+          "c": "gray"
+        },
+        {
+          "t": "Lasso",
+          "c": "dark_green"
+        },
+        {
+          "t": ".",
+          "c": "gray"
+        }
+      ],
+      [
+        {
+          "t": " ",
+          "c": "gray"
+        },
+        {
+          "t": "- ",
+          "c": "gray"
+        },
+        {
+          "t": "Place ",
+          "c": "gray"
+        },
+        {
+          "t": "Hunting Traps ",
+          "c": "gold"
+        },
+        {
+          "t": "in ",
+          "c": "gray"
+        },
+        {
+          "t": "Galatea",
+          "c": "dark_green"
+        },
+        {
+          "t": ". ",
+          "c": "gray"
+        },
+        {
+          "t": "(",
+          "c": "gray"
+        },
+        {
+          "t": "On Land",
+          "c": "aqua"
+        },
+        {
+          "t": ").",
+          "c": "gray"
+        }
+      ],
+      [
+        {
+          "t": " ",
+          "c": "gray"
+        },
+        {
+          "t": "- ",
+          "c": "gray"
+        },
+        {
+          "t": "Found in Fig and Mangrove ",
+          "c": "gray"
+        },
+        {
+          "t": "Tree Gifts",
+          "c": "dark_green"
+        },
+        {
+          "t": ".",
+          "c": "gray"
+        }
+      ]
+    ]
+  },
+  "C7": {
+    "title": "Moonglade Mastery",
+    "id": "moonglade_mastery",
+    "how_to_hunt": [
+      [
+        {
+          "t": " "
+        },
+        {
+          "t": "- ",
+          "c": "gray"
+        },
+        {
+          "t": "Catch with ",
+          "c": "gray"
+        },
+        {
+          "t": "Lasso",
+          "c": "dark_green"
+        },
+        {
+          "t": ".",
+          "c": "gray"
+        }
+      ],
+      [
+        {
+          "t": " ",
+          "c": "gray"
+        },
+        {
+          "t": "- ",
+          "c": "gray"
+        },
+        {
+          "t": "Place ",
+          "c": "gray"
+        },
+        {
+          "t": "Hunting Traps ",
+          "c": "gold"
+        },
+        {
+          "t": "in ",
+          "c": "gray"
+        },
+        {
+          "t": "Galatea",
+          "c": "dark_green"
+        },
+        {
+          "t": ". ",
+          "c": "gray"
+        },
+        {
+          "t": "(",
+          "c": "gray"
+        },
+        {
+          "t": "On Land",
+          "c": "aqua"
+        },
+        {
+          "t": ").",
+          "c": "gray"
+        }
+      ],
+      [
+        {
+          "t": " ",
+          "c": "gray"
+        },
+        {
+          "t": "- ",
+          "c": "gray"
+        },
+        {
+          "t": "Found in Fig and Mangrove ",
+          "c": "gray"
+        },
+        {
+          "t": "Tree Gifts",
+          "c": "dark_green"
+        },
+        {
+          "t": ".",
+          "c": "gray"
+        }
+      ]
+    ]
+  },
+  "C13": {
+    "title": "Fortunate Farmer",
+    "id": "fortunate_farmer",
+    "how_to_hunt": [
+      [
+        {
+          "t": " "
+        },
+        {
+          "t": "- ",
+          "c": "gray"
+        },
+        {
+          "t": "Catch with ",
+          "c": "gray"
+        },
+        {
+          "t": "Lasso",
+          "c": "dark_green"
+        },
+        {
+          "t": ".",
+          "c": "gray"
+        }
+      ],
+      [
+        {
+          "t": " ",
+          "c": "gray"
+        },
+        {
+          "t": "- ",
+          "c": "gray"
+        },
+        {
+          "t": "Charm ",
+          "c": "gray"
+        },
+        {
+          "t": "Fly",
+          "c": "red"
+        },
+        {
+          "t": ".",
+          "c": "gray"
+        }
+      ]
+    ]
+  },
+  "U40": {
+    "title": "Infiltration",
+    "id": "infiltration",
+    "how_to_hunt": [
+      [
+        {
+          "t": " ",
+          "c": "gray"
+        },
+        {
+          "t": "- ",
+          "c": "gray"
+        },
+        {
+          "t": "Fusing ",
+          "c": "gray"
+        },
+        {
+          "t": "Bug ",
+          "c": "green"
+        },
+        {
+          "t": "Family ",
+          "c": "gray"
+        },
+        {
+          "t": "with ",
+          "c": "gray"
+        },
+        {
+          "t": "Mining ",
+          "c": "gray"
+        },
+        {
+          "t": "Attribute Category",
+          "c": "gray"
+        },
+        {
+          "t": ".",
+          "c": "gray"
+        }
+      ],
+      [
+        {
+          "t": " "
+        },
+        {
+          "t": "- ",
+          "c": "gray"
+        },
+        {
+          "t": "Catch with ",
+          "c": "gray"
+        },
+        {
+          "t": "Pocket Black Hole",
+          "c": "red"
+        },
+        {
+          "t": ".",
+          "c": "gray"
+        }
+      ],
+      [
+        {
+          "t": " "
+        },
+        {
+          "t": "- ",
+          "c": "gray"
+        },
+        {
+          "t": "Catch with ",
+          "c": "gray"
+        },
+        {
+          "t": "Lasso",
+          "c": "dark_green"
+        },
+        {
+          "t": ".",
+          "c": "gray"
+        }
+      ],
+      [
+        {
+          "t": " ",
+          "c": "gray"
+        },
+        {
+          "t": "- ",
+          "c": "gray"
+        },
+        {
+          "t": "Charm ",
+          "c": "gray"
+        },
+        {
+          "t": "Earthworm",
+          "c": "red"
+        },
+        {
+          "t": ".",
+          "c": "gray"
+        }
+      ]
+    ]
+  },
+  "R49": {
+    "title": "Essence of the Forest",
+    "id": "forest_essence",
+    "how_to_hunt": [
+      [
+        {
+          "t": " ",
+          "c": "gray"
+        },
+        {
+          "t": "- ",
+          "c": "gray"
+        },
+        {
+          "t": "Fusing ",
+          "c": "gray"
+        },
+        {
+          "t": "Phanpyre",
+          "c": "white"
+        },
+        {
+          "t": " and ",
+          "c": "gray"
+        },
+        {
+          "t": "Phanflare ",
+          "c": "white"
+        },
+        {
+          "t": "Shards ",
+          "c": "gray"
+        },
+        {
+          "t": "with ",
+          "c": "gray"
+        },
+        {
+          "t": "Rare",
+          "c": "blue",
+          "bold": true
+        },
+        {
+          "t": " "
+        },
+        {
+          "t": "or higher",
+          "c": "gray"
+        },
+        {
+          "t": ".",
+          "c": "gray"
+        }
+      ],
+      [
+        {
+          "t": " "
+        },
+        {
+          "t": "- ",
+          "c": "gray"
+        },
+        {
+          "t": "Catch with ",
+          "c": "gray"
+        },
+        {
+          "t": "Pocket Black Hole",
+          "c": "red"
+        },
+        {
+          "t": ".",
+          "c": "gray"
+        }
+      ],
+      [
+        {
+          "t": " "
+        },
+        {
+          "t": "- ",
+          "c": "gray"
+        },
+        {
+          "t": "Catch with ",
+          "c": "gray"
+        },
+        {
+          "t": "Lasso",
+          "c": "dark_green"
+        },
+        {
+          "t": ".",
+          "c": "gray"
+        }
+      ],
+      [
+        {
+          "t": " ",
+          "c": "gray"
+        },
+        {
+          "t": "- ",
+          "c": "gray"
+        },
+        {
+          "t": "Charm ",
+          "c": "gray"
+        },
+        {
+          "t": "Dreadwing",
+          "c": "red"
+        },
+        {
+          "t": ".",
+          "c": "gray"
+        }
+      ],
+      [
+        {
+          "t": " ",
+          "c": "gray"
+        },
+        {
+          "t": "- ",
+          "c": "gray"
+        },
+        {
+          "t": "Place ",
+          "c": "gray"
+        },
+        {
+          "t": "Hunting Traps ",
+          "c": "gold"
+        },
+        {
+          "t": "in ",
+          "c": "gray"
+        },
+        {
+          "t": "Galatea",
+          "c": "dark_green"
+        },
+        {
+          "t": ". ",
+          "c": "gray"
+        },
+        {
+          "t": "(",
+          "c": "gray"
+        },
+        {
+          "t": "On Land",
+          "c": "aqua"
+        },
+        {
+          "t": ").",
+          "c": "gray"
+        }
+      ],
+      [
+        {
+          "t": " ",
+          "c": "gray"
+        },
+        {
+          "t": "- ",
+          "c": "gray"
+        },
+        {
+          "t": "Found in Fig and Mangrove ",
+          "c": "gray"
+        },
+        {
+          "t": "Tree Gifts",
+          "c": "dark_green"
+        },
+        {
+          "t": ".",
+          "c": "gray"
+        }
+      ]
+    ]
+  },
+  "L30": {
+    "title": "Elite",
+    "id": "elite",
+    "how_to_hunt": [
+      [
+        {
+          "t": " ",
+          "c": "gray"
+        },
+        {
+          "t": "- ",
+          "c": "gray"
+        },
+        {
+          "t": "Obtained from ",
+          "c": "gray"
+        },
+        {
+          "t": "Master Catacombs Floor VII",
+          "c": "red"
+        },
+        {
+          "t": ".",
+          "c": "gray"
+        }
+      ]
+    ]
+  },
+  "L33": {
+    "title": "Veteran",
+    "id": "veteran",
+    "how_to_hunt": [
+      [
+        {
+          "t": " ",
+          "c": "gray"
+        },
+        {
+          "t": "- ",
+          "c": "gray"
+        },
+        {
+          "t": "Fusing ",
+          "c": "gray"
+        },
+        {
+          "t": "Power Dragon ",
+          "c": "gold"
+        },
+        {
+          "t": "Shard ",
+          "c": "gray"
+        },
+        {
+          "t": "with any Shard",
+          "c": "gray"
+        },
+        {
+          "t": ".",
+          "c": "gray"
+        }
+      ],
+      [
+        {
+          "t": " ",
+          "c": "gray"
+        },
+        {
+          "t": "- ",
+          "c": "gray"
+        },
+        {
+          "t": "Obtained from ",
+          "c": "gray"
+        },
+        {
+          "t": "Master Catacombs Floor VII",
+          "c": "red"
+        },
+        {
+          "t": ".",
+          "c": "gray"
+        }
+      ]
+    ]
+  },
+  "L49": {
+    "title": "Miracle Chance",
+    "id": "miracle_chance",
+    "how_to_hunt": [
+      [
+        {
+          "t": " ",
+          "c": "gray"
+        },
+        {
+          "t": "- ",
+          "c": "gray"
+        },
+        {
+          "t": "lIlIlIlIlIlIlI%gray%% ",
+          "c": "gray",
+          "obfuscated": true
+        },
+        {
+          "t": "Critter Safari",
+          "c": "dark_green"
+        },
+        {
+          "t": ".",
+          "c": "gray"
+        }
+      ]
+    ]
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "itemid": "minecraft:diamond_block",
+  "displayname": "§fDiamond Block",
+  "lore": ["§f§lCOMMON"],
+  "internalname": "DIAMOND_BLOCK",
+  "crafttext": "",
+  "info": [],
+  "vanilla": true
+}

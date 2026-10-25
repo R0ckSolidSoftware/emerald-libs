@@ -1,0 +1,24 @@
+{
+  "itemid": "minecraft:skull",
+  "displayname": "§9Mine Merchant (NPC)",
+  "lore": [],
+  "internalname": "MINE_MERCHANT_NPC",
+  "recipes": [
+    {
+      "type": "npc_shop",
+      "cost": ["ENCHANTED_DIAMOND:1", "SKYBLOCK_COIN:5"],
+      "result": "DIAMOND_BLOCK"
+    },
+    {
+      "type": "npc_shop",
+      "cost": ["SKYBLOCK_COIN:800"],
+      "result": "DIAMOND_BLOCK:2"
+    },
+    {
+      "type": "npc_shop",
+      "cost": ["SKYBLOCK_COIN:4"],
+      "result": "DIAMOND"
+    }
+  ],
+  "crafttext": "Requires: Mining 5"
+}

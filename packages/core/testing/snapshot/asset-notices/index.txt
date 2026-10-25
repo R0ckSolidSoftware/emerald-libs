@@ -1,0 +1,2 @@
+Original synthetic artwork used by Emerald browser tests.
+This fixture exercises notice-file serving. Package tests verify the original upstream notices separately.

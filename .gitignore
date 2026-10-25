@@ -1,0 +1,17 @@
+# Local agent workspace
+/.ai/
+
+# Dependencies and generated output
+node_modules/
+.pnpm-store/
+dist/
+coverage/
+*.tsbuildinfo
+
+# Logs
+*.log
+
+# Generated assets; upstream pixels never enter Git
+/public/
+/build/
+**/.grind-assets-*/

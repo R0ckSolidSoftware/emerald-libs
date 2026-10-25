@@ -1,0 +1,59 @@
+{
+  "itemid": "minecraft:skull",
+  "displayname": "§6Diamond Goblin (Monster)",
+  "lore": [],
+  "internalname": "DIAMOND_GOBLIN_MONSTER",
+  "recipes": [
+    {
+      "type": "drops",
+      "name": "§6Diamond Goblin",
+      "level": 50,
+      "coins": 60,
+      "extra": ["§cRequirements:", "§7- §aSpawns in the §bDwarven Mines"],
+      "drops": [
+        {
+          "id": "DIAMOND:3",
+          "chance": "100%"
+        },
+        {
+          "id": "ENCHANTED_DIAMOND",
+          "chance": "x2-4"
+        },
+        {
+          "id": "REFINED_DIAMOND",
+          "chance": "2.5% per Hit",
+          "extra": ["§7Only with a §6Gemstone Gauntlet§7."]
+        },
+        {
+          "id": "DIAMOND_BLOCK",
+          "chance": "§a20%"
+        },
+        {
+          "id": "EMERALD",
+          "chance": "x1-2%"
+        },
+        {
+          "id": "LOG-1"
+        },
+        {
+          "id": "DIAMOND:none",
+          "chance": "5%"
+        },
+        {
+          "id": "SKYBLOCK_COIN:60",
+          "chance": "100%"
+        },
+        {
+          "id": "SHEEP;0",
+          "chance": "1%",
+          "alternatives": [
+            {
+              "id": "SHEEP;1",
+              "chance": "0.5%"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

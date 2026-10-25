@@ -1,0 +1,20 @@
+{
+  "itemid": "minecraft:skull",
+  "displayname": "§bCrystal Sentry (Monster)",
+  "lore": [],
+  "internalname": "CRYSTAL_SENTRY_MONSTER",
+  "recipes": [
+    {
+      "type": "drops",
+      "name": "§bCrystal Sentry",
+      "level": 10,
+      "drops": [{ "id": "DIAMOND", "chance": "50%" }]
+    },
+    {
+      "type": "drops",
+      "name": "§bCrystal Sentry",
+      "level": 25,
+      "drops": [{ "id": "DIAMOND", "chance": "75%" }]
+    }
+  ]
+}

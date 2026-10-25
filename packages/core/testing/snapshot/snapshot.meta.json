@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 8,
+  "neuRevision": "f1x7ure0000000000000000000000000000000001",
+  "neuCommitDate": "2026-01-02T03:04:05Z",
+  "skyshardsRevision": "5ky5hard50000000000000000000000000000001",
+  "skyshardsCommitDate": "2026-01-01T12:00:00Z",
+  "importedAt": "2026-01-03T00:00:00Z",
+  "minecraft": {
+    "version": "26.3",
+    "jarUrl": "https://piston-data.mojang.com/v1/objects/f1x7ure0000000000000000000000000000000000/client.jar",
+    "jarSha1": "ffffffffffffffffffffffffffffffffffffffff"
+  },
+  "unifont": {
+    "assetIndexId": "34",
+    "assetIndexSha1": "ffffffffffffffffffffffffffffffffffffffff",
+    "sha1": "ffffffffffffffffffffffffffffffffffffffff"
+  },
+  "counts": {
+    "items": 82,
+    "dropSources": 2,
+    "shards": 10,
+    "recipes": {
+      "craft": 3,
+      "forge": 2,
+      "kat": 5,
+      "npc": 4,
+      "trade": 1
+    },
+    "incompleteRecipes": 2,
+    "icons": {
+      "generated": 20,
+      "head": 13,
+      "none": 49
+    }
+  },
+  "skipped": [
+    {
+      "kind": "ingredient",
+      "file": "items/DIAMONITE.json",
+      "reason": "Ingredient is not an item id with a positive whole count: REFINED_DIAMOND:0.5"
+    }
+  ],
+  "hypixel": {
+    "deployId": "b3749f35-aa7e-4e8e-8ffa-edd5fba20a5b",
+    "packFormat": 97,
+    "url": "https://resourcepacks.hypixel.net/SkyBlock/b3749f35-aa7e-4e8e-8ffa-edd5fba20a5b/97.zip",
+    "sha1": "ffffffffffffffffffffffffffffffffffffffff"
+  }
+}

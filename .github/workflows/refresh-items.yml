@@ -1,0 +1,68 @@
+name: Refresh items
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh-items
+  cancel-in-progress: false
+
+env:
+  HUSKY: '0'
+
+# Runs `pnpm items:import` on main and pushes any change to a new branch. A push made with
+# the workflow token starts no workflows, so the run summary links the pull request to
+# open; one opened by a person runs the required checks as usual.
+jobs:
+  refresh:
+    name: Import NEU, SkyShards and the official pack
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      # Keeps the workflow token so the refresh branch can be pushed.
+      - name: Check out main
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - name: Install dependencies
+        run: |
+          node packages/textures/install-pnpm.mjs "$RUNNER_TEMP/pnpm"
+          export PATH="$RUNNER_TEMP/pnpm:$PATH"
+          echo "$RUNNER_TEMP/pnpm" >> "$GITHUB_PATH"
+          pnpm install --frozen-lockfile
+      - name: Import NEU master, SkyShards master and the latest compatible pack
+        run: pnpm items:import
+      - name: Push the refreshed snapshot
+        run: |
+          meta=packages/core/data/snapshot.meta.json
+          # Every import stamps a new importedAt, so that alone is no refresh.
+          if [ "$(git status --porcelain)" = " M $meta" ] &&
+            [ "$(git show "HEAD:$meta" | jq -S 'del(.importedAt)')" = "$(jq -S 'del(.importedAt)' "$meta")" ]; then
+            echo 'The snapshot already matches NEU, SkyShards and the official pack.' >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          revision="$(jq -r .neuRevision "$meta")"
+          skyshards="$(jq -r .skyshardsRevision "$meta")"
+          branch="items/neu-${revision:0:7}-run-$GITHUB_RUN_NUMBER"
+          git switch --create "$branch"
+          git add --all
+          git -c user.name='github-actions[bot]' \
+            -c user.email='41898273+github-actions[bot]@users.noreply.github.com' \
+            commit --quiet \
+            --message "Refresh the item snapshot from NEU ${revision:0:7} and SkyShards ${skyshards:0:7}" \
+            --message "$(jq -r '"Imports NEU \(.neuRevision) from \(.neuCommitDate) and SkyShards \(.skyshardsRevision) from \(.skyshardsCommitDate) with Hypixel pack \(.hypixel.deployId) (format \(.hypixel.packFormat))."' "$meta")"
+          git push --quiet origin "$branch"
+          {
+            echo "Pushed \`$branch\`."
+            echo
+            echo "[Open the pull request](https://github.com/$GITHUB_REPOSITORY/compare/main...$branch?expand=1), then review the \`skipped\` list and counts in \`$meta\`."
+          } >> "$GITHUB_STEP_SUMMARY"

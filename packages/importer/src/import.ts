@@ -1,0 +1,539 @@
+import { readdir, readFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import {
+  bookName,
+  completenessOf,
+  isLevelledBook,
+  DropSourceSchema,
+  ItemSchema,
+  MetaSchema,
+  RecipeSchema,
+  SCHEMA_VERSION,
+  type CoverageEntry,
+  type Item,
+  type Meta,
+  type Recipe,
+  type RecipeIssue,
+  type RecipeKind,
+  type Snapshot,
+  type HypixelRelease,
+} from '@grind/core';
+import type { MinecraftRelease } from './minecraft/jar.ts';
+import type { Resources } from './minecraft/resources.ts';
+import type { UnifontBitmaps, UnifontRelease } from './minecraft/unifont.ts';
+import { resolveIcon, type IconResolution } from './icons.ts';
+import {
+  createManifest,
+  QUALIFIED_RENDERER,
+  type IconManifest,
+} from './manifest.ts';
+import { displayIcons, glyphTable } from './display-icons.ts';
+import { fontGlyphs } from './minecraft/glyphs.ts';
+import { misfit } from './checked.ts';
+import { petLevelsOf, readPetNums } from './pets.ts';
+import { readShards } from './shards.ts';
+import { statTable } from './stat-table.ts';
+import {
+  parseFile,
+  type NeuItemFile,
+  type ParsedFile,
+  type UnnumberedRecipe,
+} from './neu.ts';
+
+/** Where and when the imported NEU data comes from; recorded in meta as given. */
+export type Provenance = {
+  revision: string;
+  commitDate: string;
+  importedAt: string;
+};
+
+/** A SkyShards checkout, read for the shard records, and where its data comes from. */
+export type SkyShardsSource = {
+  directory: string;
+  revision: string;
+  commitDate: string;
+};
+
+/**
+ * The pinned Minecraft release whose jar and official pack resolve the build recipes, and
+ * the release's Unifont, the font's fallback for symbols neither draws.
+ */
+export type MinecraftSource = {
+  release: MinecraftRelease;
+  official: { pin: HypixelRelease; resources: Resources };
+  unifont: { pin: UnifontRelease; bitmaps: UnifontBitmaps };
+};
+
+/**
+ * Orders text by UTF-16 code unit, so the order never depends on the machine's locale.
+ *
+ * @param a - The text that sorts first when the result is negative.
+ * @param b - The text it is compared with.
+ * @returns A negative, zero, or positive number, as `Array.prototype.sort` expects.
+ */
+const compareText = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+
+/**
+ * Gives each recipe its `<output>:<kind>:<ordinal>` id, counting per output and kind in
+ * the order given.
+ *
+ * @param recipes - The recipes in the order that decides their ordinals.
+ * @returns The same recipes with ids, in the same order.
+ */
+function numberRecipes(recipes: readonly UnnumberedRecipe[]): Recipe[] {
+  const next = new Map<string, number>();
+  return recipes.map((recipe) => {
+    const prefix = `${recipe.output}:${recipe.kind}`;
+    const ordinal = next.get(prefix) ?? 0;
+    next.set(prefix, ordinal + 1);
+    return { ...recipe, id: `${prefix}:${ordinal}` };
+  });
+}
+
+/**
+ * Marks a recipe incomplete for each item cost whose id has no item file.
+ *
+ * @remarks
+ * Only the whole import knows every item, so this runs after the files are parsed. The
+ * cost stays in `costs`, so its quantity can still be shown; its issues follow the ones
+ * found while parsing.
+ *
+ * @param recipe - A parsed recipe.
+ * @param hasItemFile - Whether an item id has an item file.
+ * @returns The recipe, with an `unknown-item` issue per such cost.
+ */
+function withUnknownItems(
+  recipe: UnnumberedRecipe,
+  hasItemFile: (id: string) => boolean,
+): UnnumberedRecipe {
+  const unknown = recipe.costs.flatMap((cost): RecipeIssue[] =>
+    cost.kind === 'item' && !hasItemFile(cost.id)
+      ? [
+          {
+            kind: 'unknown-item',
+            id: cost.id,
+            ...('slot' in cost && { slot: cost.slot }),
+          },
+        ]
+      : [],
+  );
+  if (unknown.length === 0) return recipe;
+  const { completeness } = recipe;
+  const parsedIssues =
+    completeness.status === 'incomplete' ? completeness.issues : [];
+  return {
+    ...recipe,
+    completeness: completenessOf([...parsedIssues, ...unknown]),
+  };
+}
+
+/**
+ * Checks everything one file contributes, so nothing invalid is ever written.
+ *
+ * @remarks
+ * NEU files are unvalidated, so a wrong-typed field can pass through a parser without a
+ * throw. A recipe is checked against the schema of its own kind, because the recipe
+ * union reports an error for every kind it is not. It has no id yet, since ordinals
+ * span files; a stand-in takes its place, which loses nothing because the importer
+ * builds every id itself.
+ *
+ * @param parsed - What the file contributes.
+ * @returns The first record that does not fit the model and why, or `undefined`.
+ */
+function findMisfit(parsed: ParsedFile): string | undefined {
+  return [
+    misfit(ItemSchema, parsed.item, `Item ${parsed.item.id}`),
+    ...parsed.recipes.map((recipe) =>
+      misfit(
+        RecipeSchema.anyOf.find(
+          (member) => member.properties.kind.const === recipe.kind,
+        ) ?? RecipeSchema,
+        { ...recipe, id: 'unnumbered' },
+        `A ${recipe.kind} recipe for ${recipe.output}`,
+      ),
+    ),
+    ...parsed.dropSources.map((source) =>
+      misfit(
+        DropSourceSchema,
+        source,
+        `The drop of ${source.item} by ${source.mob.id}`,
+      ),
+    ),
+  ].find((problem) => problem !== undefined);
+}
+
+/**
+ * Writes a snapshot with one record per line, so a data refresh is a reviewable diff
+ * at close to minified size.
+ *
+ * @param snapshot - The snapshot to write.
+ * @returns The file content. The importer builds every record with a fixed key order,
+ * so importing the same input gives the same text.
+ */
+function serializeSnapshot(snapshot: Snapshot): string {
+  const lines = (records: readonly unknown[]) =>
+    records.map((record) => JSON.stringify(record)).join(',\n');
+  return [
+    `{"schemaVersion":${snapshot.schemaVersion},`,
+    '"items":[',
+    `${lines(snapshot.items)}],`,
+    '"recipes":[',
+    `${lines(snapshot.recipes)}],`,
+    '"dropSources":[',
+    `${lines(snapshot.dropSources)}],`,
+    '"shards":[',
+    `${lines(snapshot.shards)}],`,
+    `"glyphs":${JSON.stringify(snapshot.glyphs)},`,
+    `"stats":${JSON.stringify(snapshot.stats)}}`,
+    '',
+  ].join('\n');
+}
+
+/**
+ * Builds the meta that is written next to a snapshot.
+ *
+ * @param snapshot - The snapshot to count.
+ * @param provenance - Where and when its data comes from.
+ * @param skyshards - Where its shard records come from.
+ * @param release - The Minecraft release its icons come from.
+ * @param skipped - Everything the import left out.
+ * @param hypixel - The pack its icons and pack glyphs come from.
+ * @param unifont - The Unifont its fallback glyphs come from.
+ * @returns The meta, with its counts taken from the snapshot.
+ */
+function describeSnapshot(
+  snapshot: Snapshot,
+  provenance: Provenance,
+  skyshards: SkyShardsSource,
+  release: MinecraftRelease,
+  skipped: readonly CoverageEntry[],
+  hypixel: HypixelRelease,
+  unifont: UnifontRelease,
+): Meta {
+  const countOf = (kind: RecipeKind) =>
+    snapshot.recipes.filter((recipe) => recipe.kind === kind).length;
+  const iconsOf = (kind: Item['icon']['kind']) =>
+    snapshot.items.filter((item) => item.icon.kind === kind).length;
+  return {
+    schemaVersion: SCHEMA_VERSION,
+    neuRevision: provenance.revision,
+    neuCommitDate: provenance.commitDate,
+    skyshardsRevision: skyshards.revision,
+    skyshardsCommitDate: skyshards.commitDate,
+    importedAt: provenance.importedAt,
+    minecraft: release,
+    unifont,
+    hypixel,
+    counts: {
+      items: snapshot.items.length,
+      dropSources: snapshot.dropSources.length,
+      shards: snapshot.shards.length,
+      // Spelled out so a new recipe kind fails to compile here.
+      recipes: {
+        craft: countOf('craft'),
+        forge: countOf('forge'),
+        kat: countOf('kat'),
+        npc: countOf('npc'),
+        trade: countOf('trade'),
+      },
+      incompleteRecipes: snapshot.recipes.filter(
+        (recipe) => recipe.completeness.status === 'incomplete',
+      ).length,
+      icons: {
+        generated: iconsOf('generated'),
+        head: iconsOf('head'),
+        none: iconsOf('none'),
+      },
+    },
+    skipped,
+  };
+}
+
+/** Above this share of failed item files, the importer or the checkout is broken. */
+const MAX_FAILED_FILE_RATIO = 0.1;
+
+/**
+ * An item file with what it contributes, or with why it could not be imported. Its raw
+ * lore, with formatting codes, is kept for the stat table's colours.
+ */
+type FileResult = { file: string } & (
+  | {
+      parsed: ParsedFile;
+      resolution: IconResolution;
+      rawLore: readonly string[];
+    }
+  | { failure: string }
+);
+
+/**
+ * Reads and parses one item file.
+ *
+ * @param itemsDirectory - The checkout's `items/` directory.
+ * @param name - The file to read from it.
+ * @param source - Resolves official build recipes from verified resources.
+ * @returns What the file contributes, or the failure when it cannot be read, is not
+ * JSON, makes its parser throw, or yields a record that does not fit the model. A file
+ * that fails contributes nothing, and it never makes this function throw.
+ */
+async function importFile(
+  itemsDirectory: string,
+  name: string,
+  source: MinecraftSource,
+): Promise<FileResult> {
+  const file = `items/${name}`;
+  const message = (error: unknown) =>
+    error instanceof Error ? error.message : String(error);
+
+  let json: NeuItemFile;
+  try {
+    // An unchecked claim; see NeuItemFile.
+    json = JSON.parse(
+      await readFile(join(itemsDirectory, name), 'utf8'),
+    ) as NeuItemFile;
+  } catch (error) {
+    return { file, failure: `Cannot be read as JSON: ${message(error)}` };
+  }
+  try {
+    const parsed = parseFile(json, { kind: 'none' });
+    const failure = findMisfit(parsed);
+    return failure === undefined
+      ? {
+          file,
+          parsed,
+          resolution: resolveIcon(json, source.official.resources),
+          // parseFile has read every line as text, or it would have thrown.
+          rawLore: json.lore ?? [],
+        }
+      : { file, failure };
+  } catch (error) {
+    return { file, failure: message(error) };
+  }
+}
+
+/** A finished import: the records, and the exact text of the two files to write. */
+export type ImportResult = {
+  snapshot: Snapshot;
+  meta: Meta;
+  snapshotJson: string;
+  metaJson: string;
+  /** Validated build-only resolutions; not serialized into the display snapshot. */
+  resolvedIcons: Map<string, IconResolution>;
+  /** Build-only recipes used to produce the finished display PNGs. */
+  iconManifest: IconManifest;
+  /** Printed for the operator, not written. */
+  warnings: ImportWarning[];
+};
+
+/** A source fact that disagrees where the import kept the record, and its file. */
+export type ImportWarning = { file: string; reason: string };
+
+/**
+ * Imports a NEU repository checkout into a snapshot and its meta.
+ *
+ * @remarks
+ * It records facts and selects nothing: every recipe and offer is kept, and whatever
+ * cannot be represented is listed in `meta.skipped`. One policy covers every way a
+ * file can go wrong: it is left out whole and listed, whether it cannot be read, makes
+ * its parser throw, or yields a record that does not fit the model. A fault in the
+ * importer itself shows up as many failed files, which the ratio below rejects.
+ * Nothing is written here, so a rejected import leaves an existing snapshot untouched.
+ * The same input gives the same text.
+ *
+ * @param directory - The checkout; item files are read from its `items/` directory, pet
+ * values from its `constants/petnums.json`, and shard item ids from its
+ * `constants/attribute_shards.json`.
+ * @param provenance - The checkout's revision and dates.
+ * @param minecraft - The pinned release and its jar, which picture the items.
+ * @param skyshards - The SkyShards checkout; its shard records are checked against NEU's
+ * shard constants and items, see {@link readShards}.
+ * @returns The validated snapshot and meta, with their file content.
+ * @throws Error when no item file can be imported, when more than
+ * {@link MAX_FAILED_FILE_RATIO} of them fail, when two files name the same item, or when
+ * a pet's placeholder has no value in petnums or a petnums entry is used by no pet, or
+ * when the SkyShards data does not match NEU.
+ */
+export async function importDirectory(
+  directory: string,
+  provenance: Provenance,
+  minecraft: MinecraftSource,
+  skyshards: SkyShardsSource,
+): Promise<ImportResult> {
+  const itemsDirectory = join(directory, 'items');
+  const names = (await readdir(itemsDirectory))
+    .filter((name) => name.endsWith('.json'))
+    .sort();
+  // One at a time, which keeps a checkout of thousands of files within the open-file
+  // limit without a pool; the clone takes longer than these reads.
+  const results: FileResult[] = [];
+  for (const name of names) {
+    results.push(await importFile(itemsDirectory, name, minecraft));
+  }
+
+  const parsed = results.flatMap((result) =>
+    'parsed' in result
+      ? { file: result.file, rawLore: result.rawLore, ...result.parsed }
+      : [],
+  );
+  const failed = results.flatMap((result) =>
+    'failure' in result ? result : [],
+  );
+  if (parsed.length === 0) {
+    throw new Error(`No item file could be imported from ${itemsDirectory}.`);
+  }
+  if (failed.length / names.length > MAX_FAILED_FILE_RATIO) {
+    throw new Error(
+      [
+        `${failed.length} of ${names.length} item files failed, which is more than the importer accepts:`,
+        ...failed.map(({ file, failure }) => `- ${file}: ${failure}`),
+      ].join('\n'),
+    );
+  }
+
+  const itemIds = new Set<string>();
+  for (const { item } of parsed) {
+    // Lookups are by id, so a second item would hide the first. Neither file is the
+    // wrong one, so this is not a failure of one file.
+    if (itemIds.has(item.id)) {
+      throw new Error(`Item id ${item.id} is taken twice.`);
+    }
+    itemIds.add(item.id);
+    // A book's in-game name is read from its lore, so a changed layout must not
+    // silently rename every book.
+    if (isLevelledBook(item) && !bookName(item)) {
+      throw new Error(
+        `Enchanted book ${item.id} lacks the expected lore: "Combinable in Anvil", a blank line, then its name and level.`,
+      );
+    }
+  }
+
+  const shards = await readShards(skyshards.directory, directory, itemIds);
+  const petLevels = petLevelsOf(
+    parsed.map(({ item }) => item),
+    await readPetNums(directory),
+  );
+
+  // A recipe or drop is looked up by its item, so one whose item has no item file could
+  // never be shown. NEU's coins are the usual case: mobs drop them, and no item exists.
+  const hasItemFile = (id: string) => itemIds.has(id);
+  const orphans = parsed.flatMap(({ file, recipes, dropSources }) => [
+    ...recipes
+      .filter((recipe) => !hasItemFile(recipe.output))
+      .map((recipe): CoverageEntry =>
+        recipe.kind === 'npc'
+          ? {
+              kind: 'offer',
+              file,
+              reason: `Offer is for an item that has no item file: ${recipe.output}`,
+            }
+          : {
+              kind: 'recipe',
+              file,
+              reason: `Recipe is for an item that has no item file: ${recipe.output}`,
+            },
+      ),
+    ...dropSources
+      .filter((source) => !hasItemFile(source.item))
+      .map((source): CoverageEntry => ({
+        kind: 'drop',
+        file,
+        reason: `Drop is of an item that has no item file: ${source.item}`,
+      })),
+  ]);
+  const unnumbered = parsed
+    .flatMap((file) => file.recipes)
+    .filter((recipe) => hasItemFile(recipe.output))
+    .map((recipe) => withUnknownItems(recipe, hasItemFile));
+
+  // Offers for one output come from many seller files, so file order cannot number
+  // them. Sorting by seller and then cost keeps an offer's ordinal until that output's
+  // own offers change. Costs compare as their JSON text, which the fixed key order of
+  // a cost makes stable; any total order would do.
+  const offers = unnumbered
+    .filter((recipe) => recipe.kind === 'npc')
+    .sort(
+      (a, b) =>
+        compareText(a.output, b.output) ||
+        compareText(a.seller.id, b.seller.id) ||
+        compareText(JSON.stringify(a.costs), JSON.stringify(b.costs)),
+    );
+
+  const resolvedIcons = new Map<string, IconResolution>(
+    results.flatMap<readonly [string, IconResolution]>((result) =>
+      'parsed' in result ? [[result.parsed.item.id, result.resolution]] : [],
+    ),
+  );
+  const iconManifest = createManifest(
+    parsed.map(({ item }) => item.id),
+    resolvedIcons,
+    {
+      neuRevision: provenance.revision,
+      minecraft: minecraft.release,
+      hypixel: minecraft.official.pin,
+    },
+    minecraft.unifont.pin,
+    QUALIFIED_RENDERER,
+    fontGlyphs(
+      minecraft.official.resources,
+      minecraft.unifont.bitmaps,
+      parsed.flatMap(({ item }) => [item.displayName, ...item.lore]),
+    ),
+  );
+  const icons = displayIcons(iconManifest);
+  const glyphs = glyphTable(iconManifest);
+  const { stats, skipped: statCoverage } = statTable(parsed, glyphs);
+  const snapshot: Snapshot = {
+    schemaVersion: SCHEMA_VERSION,
+    items: parsed.map(({ item }) => {
+      const icon = icons.get(item.id);
+      if (!icon) throw new Error(`Missing display mapping for ${item.id}.`);
+      const levels = petLevels.get(item.id);
+      return { ...item, icon, ...(levels && { petLevels: levels }) };
+    }),
+    recipes: numberRecipes([
+      ...unnumbered.filter((recipe) => recipe.kind !== 'npc'),
+      ...offers,
+    ]),
+    dropSources: parsed
+      .flatMap((file) => file.dropSources)
+      .filter((source) => hasItemFile(source.item)),
+    shards,
+    glyphs,
+    stats,
+  };
+
+  const skipped: CoverageEntry[] = [
+    ...failed.map(({ file, failure }) => ({
+      kind: 'file' as const,
+      file,
+      reason: failure,
+    })),
+    ...parsed.flatMap(({ file, skipped: entries }) =>
+      entries.map(({ kind, reason }) => ({ kind, file, reason })),
+    ),
+    ...orphans,
+    ...statCoverage,
+  ];
+  const meta = describeSnapshot(
+    snapshot,
+    provenance,
+    skyshards,
+    minecraft.release,
+    skipped,
+    minecraft.official.pin,
+    minecraft.unifont.pin,
+  );
+  const metaProblem = misfit(MetaSchema, meta, 'Meta');
+  if (metaProblem !== undefined) throw new Error(metaProblem);
+
+  return {
+    snapshot,
+    meta,
+    snapshotJson: serializeSnapshot(snapshot),
+    metaJson: `${JSON.stringify(meta, null, 2)}\n`,
+    resolvedIcons,
+    iconManifest,
+    warnings: parsed.flatMap(({ file, warnings }) =>
+      warnings.map((reason) => ({ file, reason })),
+    ),
+  };
+}

@@ -1,0 +1,142 @@
+import { Type, type Static } from 'typebox';
+import { bookName, tagOf } from './family.ts';
+// Types only: `index.ts` re-exports this module, so a value import would be a cycle.
+import type { Item, ItemSummary } from './index.ts';
+
+/**
+ * Every category an item can belong to, in display order: what a player collects and
+ * uses first, then the world's characters, then cosmetics.
+ */
+export const ITEM_CATEGORIES = [
+  'item',
+  'pet',
+  'minion',
+  'enchantedBook',
+  'shard',
+  'npc',
+  'mob',
+  'skin',
+  'furniture',
+] as const;
+export const ItemCategorySchema = Type.Enum(ITEM_CATEGORIES);
+export type ItemCategory = Static<typeof ItemCategorySchema>;
+
+/** An NPC's name: the shown name, then the suffix that marks it, such as `Aatrox (Mayor)`. */
+const NPC_NAME = /^(.+) \((NPC|Rift NPC|Mayor|Retired Mayor)\)$/;
+/** Every kind of mob a mob's name can mark it as, such as Miniboss. */
+export const MOB_KINDS = [
+  'Monster',
+  'Boss',
+  'Miniboss',
+  'Animal',
+  'Sea Creature',
+  'Pest',
+  'Mythological Creature',
+  'Rift',
+] as const;
+export const MobKindSchema = Type.Enum(MOB_KINDS);
+export type MobKind = Static<typeof MobKindSchema>;
+/** A mob's name: the shown name, then the suffix that marks it, such as `Agarimoo (Sea Creature)`. */
+const MOB_NAME = new RegExp(`^(.+) \\((${MOB_KINDS.join('|')})\\)$`);
+/** The name patterns of the categories whose shown name drops the suffix that marks them. */
+const SUFFIXED_NAMES: Partial<Record<ItemCategory, RegExp>> = {
+  npc: NPC_NAME,
+  mob: MOB_NAME,
+};
+/**
+ * A run of game glyphs: private-use characters that only the item page draws, with the
+ * whitespace beside them.
+ */
+const GAME_GLYPHS = /\s*\p{Co}+\s*/gu;
+/** A shard's closing lore line, such as `COMMON FOREST SHARD (ID C58)`. */
+const SHARD_LINE = /^[A-Z_]+ [A-Z ]+ SHARD \(ID [A-Z0-9]+\)$/;
+
+/** The last lore line with text on it, or an empty string. */
+function lastLoreLine({ lore }: Item): string {
+  return lore.findLast((line) => line.trim() !== '') ?? '';
+}
+
+/**
+ * The rules that decide an item's category, in the order they apply.
+ *
+ * @remarks
+ * The first rule that matches wins; an item no rule matches is an `item`. Rules read the source
+ * display name, never a shown one. NPCs and mobs are told by their name's suffix because
+ * their ids are inconsistent (`_SC`, `_MAYOR_MONSTER`), while every one carries it.
+ */
+const CATEGORY_RULES: readonly {
+  readonly category: ItemCategory;
+  readonly matches: (item: Item) => boolean;
+}[] = [
+  { category: 'pet', matches: (item) => item.petType !== undefined },
+  // The same evidence minion families use: id and name agree on the tier.
+  { category: 'minion', matches: (item) => tagOf(item)?.kind === 'minion' },
+  {
+    category: 'enchantedBook',
+    matches: (item) => item.displayName === 'Enchanted Book',
+  },
+  { category: 'shard', matches: (item) => SHARD_LINE.test(lastLoreLine(item)) },
+  { category: 'furniture', matches: (item) => item.lore.includes('Furniture') },
+  {
+    // Minion skins are not always tagged as cosmetics.
+    category: 'skin',
+    matches: (item) =>
+      lastLoreLine(item).endsWith('COSMETIC') ||
+      item.id.endsWith('_PERSONALITY'),
+  },
+  { category: 'npc', matches: (item) => NPC_NAME.test(item.displayName) },
+  { category: 'mob', matches: (item) => MOB_NAME.test(item.displayName) },
+];
+
+/**
+ * Decides which one category an item belongs to.
+ *
+ * @param item - The item as the snapshot holds it.
+ * @returns The category of the first rule in {@link CATEGORY_RULES} that matches, or
+ * `item` when none does.
+ */
+export function itemCategory(item: Item): ItemCategory {
+  return CATEGORY_RULES.find((rule) => rule.matches(item))?.category ?? 'item';
+}
+
+/**
+ * Derives what search results and cross-references show for an item.
+ *
+ * @remarks
+ * A name is shown without its game glyphs, the private-use characters that only the
+ * item page draws (`Fine Amber Gemstone`, not the same name behind a glyph); the item
+ * keeps them. An NPC or mob is shown without the suffix its category already states
+ * (`Beekeeper Bartholomew`, not `Beekeeper Bartholomew (NPC)`); a mob keeps that suffix as
+ * its `mobKind` (`Ashfang (Miniboss)` is Ashfang, a Miniboss). A levelled enchanted book
+ * is shown by the name its lore gives (`Dragon Tracer V`, not `Enchanted Book`). Search
+ * matches both the source name and the shown name. Mayors and ultimate enchantments
+ * carry a badge: an ultimate's id starts with `ULTIMATE_`, though its name often does
+ * not say so (`ULTIMATE_CHIMERA` is Chimera).
+ *
+ * @param item - The item as the snapshot holds it.
+ * @returns A new summary.
+ */
+export function summarize(item: Item): ItemSummary {
+  const { id, rarity, icon } = item;
+  const displayName = item.displayName.replace(GAME_GLYPHS, ' ').trim();
+  const category = itemCategory(item);
+  const [, unsuffixed = displayName, suffix = ''] =
+    SUFFIXED_NAMES[category]?.exec(displayName) ?? [];
+  const book = category === 'enchantedBook' ? bookName(item) : undefined;
+  const mobKind =
+    category === 'mob' ? MOB_KINDS.find((kind) => kind === suffix) : undefined;
+  const badge = suffix.endsWith('Mayor')
+    ? 'mayor'
+    : book?.enchantment.startsWith('ULTIMATE_')
+      ? 'ultimate'
+      : undefined;
+  return {
+    id,
+    displayName: book?.line ?? unsuffixed,
+    rarity,
+    icon,
+    category,
+    ...(badge && { badge }),
+    ...(mobKind && { mobKind }),
+  };
+}

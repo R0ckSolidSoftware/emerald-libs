@@ -1,0 +1,14 @@
+{
+  "itemid": "minecraft:skull",
+  "displayname": "§aBat Person Ring",
+  "lore": [
+    "§7Accessory Power: §6+5",
+    "",
+    "§7Gain §c Strength §7and §b Intelligence",
+    "§7for each bat you have summoned.",
+    "",
+    "§8Works while in Accessory Bag!",
+    "§a§lUNCOMMON ACCESSORY"
+  ],
+  "internalname": "BAT_PERSON_RING"
+}

@@ -1,0 +1,21 @@
+{
+  "itemid": "minecraft:diamond",
+  "displayname": "§fDiamond",
+  "lore": ["§8Collection Item", "", "§f§lCOMMON ORE"],
+  "internalname": "DIAMOND",
+  "crafttext": "",
+  "info": ["https://wiki.hypixel.net/Diamond"],
+  "vanilla": true,
+  "recipe": {
+    "A1": "DIAMOND_BLOCK:1",
+    "A2": "",
+    "A3": "",
+    "B1": "",
+    "B2": "",
+    "B3": "",
+    "C1": "",
+    "C2": "",
+    "C3": "",
+    "count": 9
+  }
+}

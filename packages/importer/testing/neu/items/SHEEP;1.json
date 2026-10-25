@@ -1,0 +1,17 @@
+{
+  "itemid": "minecraft:skull",
+  "displayname": "§7[Lvl {LVL}] §aSheep",
+  "nbttag": "{ExtraAttributes:{id:\"SHEEP;1\",petInfo:\"{\\\"type\\\":\\\"SHEEP\\\",\\\"tier\\\":\\\"UNCOMMON\\\"}\"}}",
+  "lore": ["§8Alchemy Pet", "", "§a§lUNCOMMON"],
+  "internalname": "SHEEP;1",
+  "recipes": [
+    {
+      "type": "katgrade",
+      "coins": 25000,
+      "time": 3600,
+      "input": "SHEEP;0",
+      "output": "SHEEP;1",
+      "items": ["ENCHANTED_DIAMOND:8"]
+    }
+  ]
+}

@@ -1,0 +1,1622 @@
+import {
+  cp,
+  mkdir,
+  mkdtemp,
+  readFile,
+  readdir,
+  rm,
+  writeFile,
+} from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { strToU8, zipSync } from 'fflate';
+import { Value } from 'typebox/value';
+import { describe, expect, it } from 'vitest';
+import { SnapshotSchema } from '@grind/core';
+import { importDirectory, type MinecraftSource } from './import.ts';
+import { readPetNums } from './pets.ts';
+import { resourceArchive } from './minecraft/resources.ts';
+import { readUnifont } from './minecraft/unifont.ts';
+import { writeImport } from './write-import.ts';
+import { acquireHypixel } from './minecraft/sources.ts';
+
+const fixture = fileURLToPath(new URL('../testing/neu/', import.meta.url));
+const provenance = {
+  revision: 'f1x7ure0000000000000000000000000000000002',
+  commitDate: '2026-01-02T03:04:05+00:00',
+  importedAt: '2026-01-03T00:00:00.000Z',
+};
+/** The SkyShards fixture, whose shards match the NEU fixture's shard constants and items. */
+const skyshards = {
+  directory: fileURLToPath(new URL('../testing/skyshards/', import.meta.url)),
+  revision: '5ky5hard50000000000000000000000000000001',
+  commitDate: '2026-01-01T02:03:04+00:00',
+};
+
+/**
+ * A pack font with a sheet of one private-use symbol and a tick, and a sheet of three stat
+ * symbols: Strength, Intelligence and Farming Fortune. Minecraft's own sheets draw the tick
+ * too, a heart, and a yin-yang on a taller accented sheet.
+ */
+const font = {
+  'assets/minecraft/font/default.json': strToU8(
+    JSON.stringify({
+      providers: [
+        {
+          type: 'bitmap',
+          file: 'hypixel_skyblock:gui/mobs.png',
+          ascent: 7,
+          height: 7,
+          chars: ['\uE084\u2714'],
+        },
+        {
+          type: 'bitmap',
+          file: 'hypixel_skyblock:gui/stats.png',
+          ascent: 7,
+          height: 7,
+          chars: ['\uE00D\uE003\uE051'],
+        },
+      ],
+    }),
+  ),
+  'assets/hypixel_skyblock/textures/gui/mobs.png': new Uint8Array([1]),
+  'assets/hypixel_skyblock/textures/gui/stats.png': new Uint8Array([1]),
+  'assets/minecraft/font/include/default.json': strToU8(
+    JSON.stringify({
+      providers: [
+        {
+          type: 'bitmap',
+          file: 'minecraft:font/nonlatin_european.png',
+          ascent: 7,
+          chars: ['\u2714\u2764'],
+        },
+        {
+          type: 'bitmap',
+          file: 'minecraft:font/accented.png',
+          height: 12,
+          ascent: 10,
+          chars: ['\u2764\u262F'],
+        },
+      ],
+    }),
+  ),
+  'assets/minecraft/textures/font/nonlatin_european.png': new Uint8Array([1]),
+  'assets/minecraft/textures/font/accented.png': new Uint8Array([1]),
+};
+
+/**
+ * A Unifont that draws every symbol the fixture font does, a shamrock, a bone beyond the
+ * Basic Multilingual Plane, a star no item uses, a letter and a closing quote.
+ */
+const unifont = readUnifont(
+  zipSync({
+    'unifont.hex': strToU8(
+      ['2714', '2764', '262F', '2618', '1F9B4', '2605', '0061', '2019']
+        .map((code, index) => `${code}:${String(index).repeat(32)}`)
+        .join('\n'),
+    ),
+  }),
+);
+
+/** A pinned release, and a jar that pictures diamonds and nothing else. */
+const minecraft: MinecraftSource = {
+  release: {
+    version: '26.3',
+    jarUrl: `https://piston-data.mojang.com/v1/objects/${'f'.repeat(40)}/client.jar`,
+    jarSha1: 'f'.repeat(40),
+  },
+  official: {
+    pin: {
+      deployId: 'b3749f35-aa7e-4e8e-8ffa-edd5fba20a5b',
+      packFormat: 97,
+      url: 'https://resourcepacks.hypixel.net/SkyBlock/b3749f35-aa7e-4e8e-8ffa-edd5fba20a5b/97.zip',
+      sha1: 'c'.repeat(40),
+    },
+    resources: resourceArchive([
+      zipSync({
+        'assets/minecraft/atlases/items.json': strToU8(
+          '{"sources":[{"type":"directory","source":"item","prefix":"item/"}]}',
+        ),
+        'assets/minecraft/models/item/generated.json': strToU8(
+          '{"parent":"builtin/generated"}',
+        ),
+        'assets/minecraft/items/diamond.json': strToU8(
+          '{"model":{"type":"model","model":"item/diamond"}}',
+        ),
+        'assets/minecraft/models/item/diamond.json': strToU8(
+          '{"parent":"item/generated","textures":{"layer0":"item/diamond"}}',
+        ),
+        'assets/minecraft/textures/item/diamond.png': new Uint8Array([1]),
+        ...font,
+      }),
+    ]),
+  },
+  unifont: {
+    pin: {
+      assetIndexId: '34',
+      assetIndexSha1: 'd'.repeat(40),
+      sha1: 'e'.repeat(40),
+    },
+    bitmaps: unifont,
+  },
+};
+
+/**
+ * Writes a SkyShards checkout that lists no shards.
+ *
+ * @param directory - Where to write it.
+ * @returns The directory.
+ */
+async function writeNoShards(directory: string) {
+  await mkdir(join(directory, 'src'), { recursive: true });
+  await mkdir(join(directory, 'public'));
+  await writeFile(join(directory, 'src', 'desc.json'), '{}');
+  await writeFile(join(directory, 'public', 'fusion-properties.json'), '{}');
+  await writeFile(
+    join(directory, 'public', 'fusion-data.json'),
+    '{"shards":{}}',
+  );
+  return directory;
+}
+
+/**
+ * Copies the fixture, adds the given item files, and imports the copy.
+ *
+ * @param files - Item files by name, written over the fixture's.
+ * @param petnums - Content for `constants/petnums.json` in place of the fixture's.
+ * @returns The import of the copy.
+ */
+async function importWith(files: Record<string, string>, petnums?: unknown) {
+  const directory = await mkdtemp(join(tmpdir(), 'grind-neu-'));
+  try {
+    await cp(fixture, directory, { recursive: true });
+    for (const [name, content] of Object.entries(files)) {
+      await writeFile(join(directory, 'items', name), content);
+    }
+    if (petnums !== undefined)
+      await writeFile(
+        join(directory, 'constants', 'petnums.json'),
+        JSON.stringify(petnums),
+      );
+    return await importDirectory(directory, provenance, minecraft, skyshards);
+  } finally {
+    await rm(directory, { recursive: true });
+  }
+}
+
+describe('importDirectory', () => {
+  it('publishes a validated manifest last and preserves prior outputs when validation or source acquisition fails', async () => {
+    const directory = await mkdtemp(
+      join(tmpdir(), 'grind-manifest-publication-'),
+    );
+    const imported = await importWith({});
+    const iconManifest = imported.iconManifest;
+    const result = imported;
+    const notices = {
+      LICENSE: Buffer.from('Synthetic NEU notice.'),
+      'LICENSE.hypixel': 'Synthetic pack notice.',
+      'LICENSE.minecraft': 'Synthetic jar notice.',
+      'LICENSE.unifont': 'Synthetic Unifont notice.',
+      'LICENSE.skyshards': Buffer.from('Synthetic SkyShards notice.'),
+    };
+    try {
+      for (const file of [
+        'snapshot.json',
+        'snapshot.meta.json',
+        'icon-manifest.json',
+      ])
+        await writeFile(join(directory, file), 'old generation');
+      const invalid = [
+        { ...iconManifest, items: [] },
+        {
+          ...iconManifest,
+          items: [...iconManifest.items, ...iconManifest.items],
+        },
+        { ...iconManifest, coverage: { ...iconManifest.coverage, none: 999 } },
+      ];
+      for (const manifest of invalid) {
+        await expect(
+          writeImport(
+            directory,
+            { ...result, iconManifest: manifest },
+            notices,
+          ),
+        ).rejects.toThrow(/manifest|mapping/);
+        for (const file of [
+          'snapshot.json',
+          'snapshot.meta.json',
+          'icon-manifest.json',
+        ])
+          expect(await readFile(join(directory, file), 'utf8')).toBe(
+            'old generation',
+          );
+      }
+      await expect(
+        acquireHypixel(
+          imported.meta.hypixel,
+          async () => {
+            throw new Error('Temporary source outage: 503.');
+          },
+          join(directory, 'source-cache'),
+        ),
+      ).rejects.toThrow(/Temporary source outage/);
+      expect(
+        await readFile(join(directory, 'icon-manifest.json'), 'utf8'),
+      ).toBe('old generation');
+      for (const icon of [
+        {
+          kind: 'generated' as const,
+          assetId: '0'.repeat(64),
+          variant: 'native' as const,
+        },
+        {
+          kind: 'generated' as const,
+          assetId: result.iconManifest.recipes[0]?.id ?? '',
+          variant: 'sized' as const,
+        },
+      ]) {
+        const firstGenerated = result.snapshot.items.find(
+          (item) => item.icon.kind === 'generated',
+        );
+        const snapshot = {
+          ...result.snapshot,
+          items: result.snapshot.items.map((item) =>
+            item.id === firstGenerated?.id ? { ...item, icon } : item,
+          ),
+        };
+        await expect(
+          writeImport(
+            directory,
+            { ...result, snapshot, snapshotJson: JSON.stringify(snapshot) },
+            notices,
+          ),
+        ).rejects.toThrow(/mapping disagree/);
+        expect(await readFile(join(directory, 'snapshot.json'), 'utf8')).toBe(
+          'old generation',
+        );
+      }
+      // A blank SkyShards notice is caught before anything is written.
+      await expect(
+        writeImport(directory, result, {
+          ...notices,
+          'LICENSE.skyshards': Buffer.from('  '),
+        }),
+      ).rejects.toThrow('Missing source notice.');
+      expect(await readFile(join(directory, 'snapshot.json'), 'utf8')).toBe(
+        'old generation',
+      );
+      await writeImport(directory, result, notices);
+      expect(
+        JSON.parse(
+          await readFile(join(directory, 'icon-manifest.json'), 'utf8'),
+        ),
+      ).toEqual(iconManifest);
+      expect(await readFile(join(directory, 'snapshot.json'), 'utf8')).toBe(
+        result.snapshotJson,
+      );
+      expect(await readFile(join(directory, 'LICENSE.hypixel'), 'utf8')).toBe(
+        notices['LICENSE.hypixel'],
+      );
+      expect(await readFile(join(directory, 'LICENSE.skyshards'))).toEqual(
+        notices['LICENSE.skyshards'],
+      );
+      expect(
+        (await readdir(directory)).filter((name) =>
+          name.startsWith('.items-import-'),
+        ),
+      ).toEqual([]);
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
+  it.each([
+    [0, 'native'],
+    [45, 'sized'],
+  ] as const)(
+    'publishes a finished display descriptor for a sprite with %s degrees of GUI rotation',
+    async (rotation, variant) => {
+      const directory = await mkdtemp(join(tmpdir(), 'grind-source-import-'));
+      const pin = {
+        deployId: 'b3749f35-aa7e-4e8e-8ffa-edd5fba20a5b',
+        packFormat: 97,
+        url: 'https://resourcepacks.hypixel.net/SkyBlock/b3749f35-aa7e-4e8e-8ffa-edd5fba20a5b/97.zip',
+        sha1: 'a'.repeat(40),
+      };
+      try {
+        await mkdir(join(directory, 'items'));
+        // A checkout without pets has no pet values.
+        await mkdir(join(directory, 'constants'));
+        await writeFile(join(directory, 'constants', 'petnums.json'), '{}');
+        // Nor shards: NEU's shard constants and a SkyShards checkout list none.
+        await writeFile(
+          join(directory, 'constants', 'attribute_shards.json'),
+          '{"attributes":[]}',
+        );
+        const noShards = await writeNoShards(join(directory, 'skyshards'));
+        await writeFile(
+          join(directory, 'items', 'PHONE.json'),
+          JSON.stringify({
+            internalname: 'PHONE',
+            displayname: 'Phone',
+            lore: ['COMMON'],
+            itemid: 'minecraft:paper',
+            nbttag: '{ItemModel:"hypixel_skyblock:item/phone"}',
+          }),
+        );
+        const resources = resourceArchive([
+          zipSync({
+            'assets/minecraft/atlases/items.json': strToU8(
+              '{"sources":[{"type":"directory","source":"item","prefix":"item/"}]}',
+            ),
+            'assets/minecraft/models/item/generated.json': strToU8(
+              '{"parent":"builtin/generated"}',
+            ),
+            'assets/hypixel_skyblock/items/item/phone.json': strToU8(
+              '{"model":{"type":"model","model":"hypixel_skyblock:item/phone"}}',
+            ),
+            'assets/hypixel_skyblock/models/item/phone.json': strToU8(
+              JSON.stringify({
+                parent: 'item/generated',
+                textures: { layer0: 'hypixel_skyblock:item/phone' },
+                display: { gui: { rotation: [0, 0, rotation] } },
+              }),
+            ),
+            'assets/hypixel_skyblock/textures/item/phone.png': new Uint8Array([
+              1,
+            ]),
+            ...font,
+          }),
+        ]);
+        const result = await importDirectory(
+          directory,
+          provenance,
+          { ...minecraft, official: { pin, resources } },
+          { ...skyshards, directory: noShards },
+        );
+        expect(result.meta.hypixel).toEqual(pin);
+        expect(result.iconManifest?.items).toMatchObject([
+          { id: 'PHONE', icon: { kind: 'generated', renderKind: 'sprite' } },
+        ]);
+        expect(result.resolvedIcons.get('PHONE')).toMatchObject({
+          icon: {
+            kind: 'generated',
+            recipe: {
+              parts: [{ layers: [{ texture: 'hypixel_skyblock:item/phone' }] }],
+            },
+          },
+        });
+        expect(result.snapshot.items[0]?.icon).toEqual({
+          kind: 'generated',
+          assetId: result.iconManifest?.recipes[0]?.id,
+          variant,
+        });
+        expect(Value.Check(SnapshotSchema, result.snapshot)).toBe(true);
+        const ordinary = await importDirectory(
+          directory,
+          provenance,
+          minecraft,
+          {
+            ...skyshards,
+            directory: noShards,
+          },
+        );
+        expect(result.snapshotJson).not.toBe(ordinary.snapshotJson);
+      } finally {
+        await rm(directory, { recursive: true, force: true });
+      }
+    },
+  );
+  it('stores each item file as an item with plain text and a lore-derived rarity', async () => {
+    const { snapshot, meta } = await importDirectory(
+      fixture,
+      provenance,
+      minecraft,
+      skyshards,
+    );
+    const item = (id: string) =>
+      snapshot.items.find((entry) => entry.id === id);
+
+    expect(item('ENCHANTED_DIAMOND')).toEqual({
+      id: 'ENCHANTED_DIAMOND',
+      displayName: 'Enchanted Diamond',
+      rarity: 'UNCOMMON',
+      lore: ['Shiny.', '', 'UNCOMMON'],
+      // The file also lists an empty link, one that is not a web address,
+      // and one that starts like a web address but does not parse.
+      wikiLinks: ['https://wiki.hypixel.net/Enchanted_Diamond'],
+      icon: {
+        kind: 'generated',
+        assetId: expect.stringMatching(/^[0-9a-f]{64}$/),
+        variant: 'native',
+      },
+    });
+    // A link ends up in a browser, so only web addresses are kept.
+    expect(meta.skipped).toContainEqual({
+      kind: 'link',
+      file: 'items/ENCHANTED_DIAMOND.json',
+      reason: 'Wiki link is not a web address: javascript:alert(1)',
+    });
+    expect(meta.skipped).toContainEqual({
+      kind: 'link',
+      file: 'items/ENCHANTED_DIAMOND.json',
+      reason: 'Wiki link is not a web address: http://[',
+    });
+    expect(item('DIAMOND')).toMatchObject({ rarity: 'COMMON' });
+    // No rarity line in the lore: the colour of the name decides.
+    expect(item('ADVENTURER_NPC')).toMatchObject({ rarity: 'RARE' });
+    // A pet's level placeholder is not part of its name; its type is kept instead.
+    expect(item('SHEEP;1')).toMatchObject({
+      displayName: 'Sheep',
+      rarity: 'UNCOMMON',
+      petType: 'SHEEP',
+    });
+    expect(item('DIAMOND')).not.toHaveProperty('petType');
+    expect(item('LOG-1')).toMatchObject({ displayName: 'Spruce Wood' });
+    // The jar pictures diamonds only, so a 1.8 log has no picture.
+    expect(item('LOG-1')).toMatchObject({ icon: { kind: 'none' } });
+    expect(meta.minecraft).toEqual(minecraft.release);
+    // Three fixture items are diamonds; only the nine shards' skulls carry a skin.
+    expect(meta.counts.icons).toEqual({ generated: 3, head: 9, none: 13 });
+  });
+
+  it('stores a shard record per shard, and the SkyShards revision in the meta', async () => {
+    const { snapshot, meta } = await importDirectory(
+      fixture,
+      provenance,
+      minecraft,
+      skyshards,
+    );
+
+    expect(snapshot.shards.map(({ code }) => code)).toEqual([
+      'C1',
+      'C4',
+      'C7',
+      'C13',
+      'U40',
+      'R49',
+      'L30',
+      'L33',
+      'L49',
+    ]);
+    expect(meta).toMatchObject({
+      skyshardsRevision: skyshards.revision,
+      skyshardsCommitDate: skyshards.commitDate,
+      counts: { shards: 9 },
+    });
+  });
+
+  it('keeps every crafting recipe of a file, numbered in source order', async () => {
+    const { snapshot, meta } = await importDirectory(
+      fixture,
+      provenance,
+      minecraft,
+      skyshards,
+    );
+    const crafts = (id: string) =>
+      snapshot.recipes.filter(
+        (recipe) => recipe.output === id && recipe.kind === 'craft',
+      );
+
+    expect(crafts('REFINED_DIAMOND')).toEqual([
+      {
+        kind: 'craft',
+        id: 'REFINED_DIAMOND:craft:0',
+        output: 'REFINED_DIAMOND',
+        outputCount: 1,
+        unlockText: 'Requires: HotM 2',
+        completeness: { status: 'complete' },
+        costs: [
+          { kind: 'item', id: 'ENCHANTED_DIAMOND', count: 2, slot: 'A1' },
+          // `LOG-1` is an item id; only the last colon separates the count.
+          { kind: 'item', id: 'LOG-1', count: 4, slot: 'A2' },
+        ],
+      },
+      {
+        kind: 'craft',
+        id: 'REFINED_DIAMOND:craft:1',
+        output: 'REFINED_DIAMOND',
+        outputCount: 2,
+        unlockText: 'Requires: HotM 2',
+        // Neither the half block in B1 nor the coins in B3 can be represented, so the
+        // recipe goes on without them and says so.
+        completeness: {
+          status: 'incomplete',
+          issues: [
+            { kind: 'invalid-cost', text: 'DIAMOND_BLOCK:0.5', slot: 'B1' },
+            { kind: 'invalid-cost', text: 'SKYBLOCK_COIN:5', slot: 'B3' },
+          ],
+        },
+        costs: [
+          { kind: 'item', id: 'ENCHANTED_DIAMOND', count: 16, slot: 'B2' },
+        ],
+      },
+    ]);
+    expect(meta.skipped).toContainEqual({
+      kind: 'ingredient',
+      file: 'items/REFINED_DIAMOND.json',
+      reason:
+        'Ingredient is not an item id with a positive whole count: DIAMOND_BLOCK:0.5',
+    });
+    // The same recipe has coins in B3; a crafting grid holds items only.
+    expect(meta.skipped).toContainEqual({
+      kind: 'ingredient',
+      file: 'items/REFINED_DIAMOND.json',
+      reason: 'Coins are not a valid ingredient here: SKYBLOCK_COIN:5',
+    });
+    // The legacy top-level `recipe`, which is also a vanilla decomposition.
+    expect(crafts('DIAMOND')).toEqual([
+      {
+        kind: 'craft',
+        id: 'DIAMOND:craft:0',
+        output: 'DIAMOND',
+        outputCount: 9,
+        completeness: { status: 'complete' },
+        costs: [{ kind: 'item', id: 'DIAMOND_BLOCK', count: 1, slot: 'A1' }],
+      },
+    ]);
+  });
+
+  it('parses a forge recipe with its HotM tier and a Kat upgrade with its coins', async () => {
+    const { snapshot } = await importDirectory(
+      fixture,
+      provenance,
+      minecraft,
+      skyshards,
+    );
+    const recipe = (id: string) =>
+      snapshot.recipes.find((entry) => entry.id === id);
+
+    expect(recipe('REFINED_DIAMOND:forge:0')).toEqual({
+      kind: 'forge',
+      id: 'REFINED_DIAMOND:forge:0',
+      output: 'REFINED_DIAMOND',
+      outputCount: 1,
+      unlockText: 'Requires: HotM 2',
+      hotmTier: 2,
+      durationSeconds: 28800,
+      completeness: { status: 'complete' },
+      costs: [
+        { kind: 'item', id: 'ENCHANTED_DIAMOND', count: 2 },
+        { kind: 'coins', amount: 5000 },
+      ],
+    });
+    expect(recipe('SHEEP;1:kat:0')).toEqual({
+      kind: 'kat',
+      id: 'SHEEP;1:kat:0',
+      output: 'SHEEP;1',
+      outputCount: 1,
+      durationSeconds: 3600,
+      completeness: { status: 'complete' },
+      costs: [
+        { kind: 'item', id: 'SHEEP;0', count: 1 },
+        { kind: 'item', id: 'ENCHANTED_DIAMOND', count: 8 },
+        { kind: 'coins', amount: 25000 },
+      ],
+    });
+  });
+
+  it('numbers the NPC offers for one output by seller and then cost', async () => {
+    const { snapshot, meta } = await importDirectory(
+      fixture,
+      provenance,
+      minecraft,
+      skyshards,
+    );
+
+    expect(
+      snapshot.recipes.filter(
+        (recipe) => recipe.kind === 'npc' && recipe.output === 'DIAMOND_BLOCK',
+      ),
+    ).toEqual([
+      {
+        kind: 'npc',
+        id: 'DIAMOND_BLOCK:npc:0',
+        output: 'DIAMOND_BLOCK',
+        outputCount: 1,
+        seller: { id: 'ADVENTURER_NPC', displayName: 'Adventurer' },
+        completeness: { status: 'complete' },
+        costs: [{ kind: 'coins', amount: 900 }],
+      },
+      // The merchant's file lists this offer second; coins sort before items.
+      {
+        kind: 'npc',
+        id: 'DIAMOND_BLOCK:npc:1',
+        output: 'DIAMOND_BLOCK',
+        outputCount: 2,
+        seller: { id: 'MINE_MERCHANT_NPC', displayName: 'Mine Merchant' },
+        completeness: { status: 'complete' },
+        costs: [{ kind: 'coins', amount: 800 }],
+      },
+      {
+        kind: 'npc',
+        id: 'DIAMOND_BLOCK:npc:2',
+        output: 'DIAMOND_BLOCK',
+        outputCount: 1,
+        seller: { id: 'MINE_MERCHANT_NPC', displayName: 'Mine Merchant' },
+        completeness: { status: 'complete' },
+        costs: [
+          { kind: 'item', id: 'ENCHANTED_DIAMOND', count: 1 },
+          { kind: 'coins', amount: 5 },
+        ],
+      },
+    ]);
+    expect(meta.skipped).toContainEqual({
+      kind: 'offer',
+      file: 'items/ADVENTURER_NPC.json',
+      reason: 'Offer is for an item that has no item file: GHOST_ITEM',
+    });
+    expect(meta.counts.recipes.npc).toBe(4);
+  });
+
+  it('stores each mob drop with its count range, chance, and requirements', async () => {
+    const { snapshot, meta } = await importDirectory(
+      fixture,
+      provenance,
+      minecraft,
+      skyshards,
+    );
+    const mob = {
+      id: 'DIAMOND_GOBLIN_MONSTER__0',
+      itemId: 'DIAMOND_GOBLIN_MONSTER',
+      displayName: 'Diamond Goblin',
+      level: 50,
+    };
+    const mobRequirements = ['Requirements:', '- Spawns in the Dwarven Mines'];
+    const certain = { kind: 'parsed', percent: 100 };
+
+    expect(
+      snapshot.dropSources.filter((source) => source.mob.id === mob.id),
+    ).toEqual([
+      {
+        item: 'DIAMOND',
+        mob,
+        minCount: 3,
+        maxCount: 3,
+        chance: certain,
+        notes: [],
+        mobRequirements,
+      },
+      // `x2-4` is a count range of a certain drop.
+      {
+        item: 'ENCHANTED_DIAMOND',
+        mob,
+        minCount: 2,
+        maxCount: 4,
+        chance: certain,
+        notes: [],
+        mobRequirements,
+      },
+      {
+        item: 'REFINED_DIAMOND',
+        mob,
+        minCount: 1,
+        maxCount: 1,
+        chance: { kind: 'parsed', percent: 2.5 },
+        qualifier: 'per Hit',
+        notes: ['Only with a Gemstone Gauntlet.'],
+        mobRequirements,
+      },
+      // `§a20%`: formatting codes do not make a chance unparseable.
+      {
+        item: 'DIAMOND_BLOCK',
+        mob,
+        minCount: 1,
+        maxCount: 1,
+        chance: { kind: 'parsed', percent: 20 },
+        notes: [],
+        mobRequirements,
+      },
+      {
+        item: 'EMERALD',
+        mob,
+        minCount: 1,
+        maxCount: 1,
+        chance: { kind: 'raw', text: 'x1-2%' },
+        notes: [],
+        mobRequirements,
+      },
+      // No chance at all in the file.
+      {
+        item: 'LOG-1',
+        mob,
+        minCount: 1,
+        maxCount: 1,
+        chance: { kind: 'raw', text: '' },
+        notes: [],
+        mobRequirements,
+      },
+      {
+        item: 'SHEEP;0',
+        mob,
+        minCount: 1,
+        maxCount: 1,
+        chance: { kind: 'parsed', percent: 1 },
+        notes: [],
+        mobRequirements,
+      },
+      // Listed under the drop above as one of its `alternatives`.
+      {
+        item: 'SHEEP;1',
+        mob,
+        minCount: 1,
+        maxCount: 1,
+        chance: { kind: 'parsed', percent: 0.5 },
+        notes: [],
+        mobRequirements,
+      },
+    ]);
+    expect(meta.skipped).toContainEqual({
+      kind: 'drop',
+      file: 'items/DIAMOND_GOBLIN_MONSTER.json',
+      reason:
+        'Drop is not an item id with a positive whole count: DIAMOND:none',
+    });
+  });
+
+  it('takes the counts of a drop of one from its count note, and removes the note', async () => {
+    const drops = [
+      { id: 'DIAMOND', chance: '16.22%', extra: ['§eDrop Count: §7x2-3'] },
+      { id: 'EMERALD:1', chance: '16.67%', extra: ['x1'] },
+      { id: 'LOG-1', chance: '100%', extra: ['§eWeight: 10,000', '§7x1-3'] },
+      // A kill can drop none, so the lowest count is zero.
+      { id: 'DIAMOND_BLOCK', chance: '100%', extra: ['§eDrop Count: §7x0-2'] },
+    ];
+    const { snapshot } = await importWith({
+      'REVENANT_MONSTER.json': JSON.stringify({
+        internalname: 'REVENANT_MONSTER',
+        recipes: [{ type: 'drops', name: 'Revenant', drops }],
+      }),
+    });
+
+    expect(
+      snapshot.dropSources
+        .filter((source) => source.mob.id === 'REVENANT_MONSTER__0')
+        .map(({ item, minCount, maxCount, notes }) => ({
+          item,
+          minCount,
+          maxCount,
+          notes,
+        })),
+    ).toEqual([
+      { item: 'DIAMOND', minCount: 2, maxCount: 3, notes: [] },
+      { item: 'EMERALD', minCount: 1, maxCount: 1, notes: [] },
+      { item: 'LOG-1', minCount: 1, maxCount: 3, notes: ['Weight: 10,000'] },
+      { item: 'DIAMOND_BLOCK', minCount: 0, maxCount: 2, notes: [] },
+    ]);
+  });
+
+  it("keeps an id's count above one over a count note that disagrees, and warns", async () => {
+    const drops = [
+      { id: 'DIAMOND:32', chance: '100%', extra: ['§7x2-4'] },
+      // A note that agrees is no conflict.
+      { id: 'EMERALD:3', chance: '100%', extra: ['x3'] },
+    ];
+    const { snapshot, warnings } = await importWith({
+      'CAPTAIN_SC.json': JSON.stringify({
+        internalname: 'CAPTAIN_SC',
+        recipes: [{ type: 'drops', name: 'Captain', drops }],
+      }),
+    });
+
+    expect(
+      snapshot.dropSources.find((source) => source.mob.id === 'CAPTAIN_SC__0'),
+    ).toMatchObject({ minCount: 32, maxCount: 32, notes: ['x2-4'] });
+    expect(warnings).toEqual([
+      {
+        file: 'items/CAPTAIN_SC.json',
+        reason:
+          "Drop count note x2-4 disagrees with the id's count, which is kept: DIAMOND:32",
+      },
+    ]);
+  });
+
+  it('removes obfuscated decoration around item, mob and seller names, and keeps obfuscated text anywhere else', async () => {
+    const outlaw = '§5§k§lM§5§lMage Outlaw§k§lM';
+    const { snapshot } = await importWith({
+      'OUTLAW_MINIBOSS.json': JSON.stringify({
+        internalname: 'OUTLAW_MINIBOSS',
+        displayname: outlaw,
+        recipes: [
+          { type: 'drops', name: outlaw, drops: [{ id: 'DIAMOND:1' }] },
+          { type: 'npc_shop', cost: ['EMERALD:1'], result: 'DIAMOND:1' },
+        ],
+      }),
+      'PIE.json': JSON.stringify({
+        internalname: 'PIE',
+        displayname: '§cSpooky Pie (Year §k69§c)',
+      }),
+      'FISH.json': JSON.stringify({
+        internalname: 'FISH',
+        displayname: '§f§kObfuscated-1 §8§lBRONZE',
+      }),
+    });
+    const nameOf = (id: string) =>
+      snapshot.items.find((item) => item.id === id)?.displayName;
+
+    expect(nameOf('OUTLAW_MINIBOSS')).toBe('Mage Outlaw');
+    expect(
+      snapshot.dropSources.find(
+        (source) => source.mob.id === 'OUTLAW_MINIBOSS__0',
+      )?.mob.displayName,
+    ).toBe('Mage Outlaw');
+    expect(
+      snapshot.recipes.find(
+        (recipe) =>
+          recipe.kind === 'npc' && recipe.seller.id === 'OUTLAW_MINIBOSS',
+      ),
+    ).toMatchObject({ seller: { displayName: 'Mage Outlaw' } });
+    expect(nameOf('PIE')).toBe('Spooky Pie (Year 69)');
+    expect(nameOf('FISH')).toBe('Obfuscated-1 BRONZE');
+  });
+
+  it('makes each tier of a multi-tier mob its own drop source', async () => {
+    const { snapshot } = await importDirectory(
+      fixture,
+      provenance,
+      minecraft,
+      skyshards,
+    );
+
+    expect(
+      snapshot.dropSources
+        .filter((source) => source.mob.displayName === 'Crystal Sentry')
+        .map(({ mob, chance }) => ({ mob, chance })),
+    ).toEqual([
+      {
+        mob: {
+          id: 'CRYSTAL_SENTRY_MONSTER__0',
+          itemId: 'CRYSTAL_SENTRY_MONSTER',
+          displayName: 'Crystal Sentry',
+          level: 10,
+        },
+        chance: { kind: 'parsed', percent: 50 },
+      },
+      {
+        mob: {
+          id: 'CRYSTAL_SENTRY_MONSTER__1',
+          itemId: 'CRYSTAL_SENTRY_MONSTER',
+          displayName: 'Crystal Sentry',
+          level: 25,
+        },
+        chance: { kind: 'parsed', percent: 75 },
+      },
+    ]);
+  });
+
+  it('turns a trade into one cost, ranged when the file gives min and max', async () => {
+    const { snapshot } = await importDirectory(
+      fixture,
+      provenance,
+      minecraft,
+      skyshards,
+    );
+
+    expect(
+      snapshot.recipes
+        .filter((recipe) => recipe.kind === 'trade')
+        .map(({ id, outputCount, costs }) => ({ id, outputCount, costs })),
+    ).toEqual([
+      {
+        id: 'EMERALD:trade:0',
+        outputCount: 1,
+        costs: [{ kind: 'item', id: 'LOG-1', count: 65, maxCount: 76 }],
+      },
+      {
+        id: 'EMERALD:trade:1',
+        outputCount: 1,
+        costs: [{ kind: 'item', id: 'ENCHANTED_DIAMOND', count: 2 }],
+      },
+      {
+        id: 'EMERALD:trade:2',
+        outputCount: 1,
+        costs: [{ kind: 'item', id: 'DIAMOND', count: 1 }],
+      },
+    ]);
+  });
+
+  it('keeps a recipe with a cost it cannot represent as incomplete, with its valid costs', async () => {
+    const { snapshot, meta } = await importWith({
+      'ODDITY.json': JSON.stringify({
+        internalname: 'ODDITY',
+        recipes: [
+          { type: 'forge', inputs: ['DIAMOND:2', 'DIAMOND:lots'] },
+          { type: 'katgrade', output: 'ODDITY', items: ['DIAMOND:1'] },
+          {
+            type: 'katgrade',
+            input: 'DIAMOND',
+            output: 'ODDITY',
+            coins: -3,
+          },
+          // No coins at all is a free upgrade, as NEU writes the Bee pet's.
+          { type: 'katgrade', input: 'DIAMOND', output: 'ODDITY', coins: 0 },
+          {
+            type: 'katgrade',
+            input: 'DIAMOND',
+            output: 'ODDITY',
+            coins: 'lots',
+          },
+          { type: 'trade', cost: 'SKYBLOCK_COIN:3', result: 'ODDITY' },
+          { type: 'trade', result: 'ODDITY' },
+          { type: 'trade', cost: '', result: 'ODDITY' },
+          {
+            type: 'npc_shop',
+            cost: ['DIAMOND:1', 'SKYBLOCK_COIN:-2'],
+            result: 'ODDITY',
+          },
+          { type: 'npc_shop', cost: [], result: 'ODDITY' },
+          // Without an identifiable output there is no recipe to mark.
+          { type: 'katgrade', input: 'DIAMOND', coins: 5 },
+          { type: 'trade', cost: 'DIAMOND:x', result: 'ODDITY:x' },
+        ],
+      }),
+    });
+    const recipes = snapshot.recipes
+      .filter((recipe) => recipe.output === 'ODDITY')
+      .map(({ id, costs, completeness }) => ({ id, costs, completeness }));
+
+    expect(recipes).toEqual([
+      {
+        id: 'ODDITY:forge:0',
+        costs: [{ kind: 'item', id: 'DIAMOND', count: 2 }],
+        completeness: {
+          status: 'incomplete',
+          issues: [{ kind: 'invalid-cost', text: 'DIAMOND:lots' }],
+        },
+      },
+      {
+        id: 'ODDITY:kat:0',
+        costs: [{ kind: 'item', id: 'DIAMOND', count: 1 }],
+        completeness: {
+          status: 'incomplete',
+          issues: [{ kind: 'missing-cost' }],
+        },
+      },
+      {
+        id: 'ODDITY:kat:1',
+        costs: [{ kind: 'item', id: 'DIAMOND', count: 1 }],
+        completeness: {
+          status: 'incomplete',
+          issues: [{ kind: 'invalid-cost', text: '-3' }],
+        },
+      },
+      {
+        id: 'ODDITY:kat:2',
+        costs: [{ kind: 'item', id: 'DIAMOND', count: 1 }],
+        completeness: { status: 'complete' },
+      },
+      {
+        id: 'ODDITY:kat:3',
+        costs: [{ kind: 'item', id: 'DIAMOND', count: 1 }],
+        completeness: {
+          status: 'incomplete',
+          issues: [{ kind: 'invalid-cost', text: 'lots' }],
+        },
+      },
+      {
+        id: 'ODDITY:trade:0',
+        costs: [],
+        completeness: {
+          status: 'incomplete',
+          issues: [{ kind: 'invalid-cost', text: 'SKYBLOCK_COIN:3' }],
+        },
+      },
+      {
+        id: 'ODDITY:trade:1',
+        costs: [],
+        completeness: {
+          status: 'incomplete',
+          issues: [{ kind: 'missing-cost' }],
+        },
+      },
+      {
+        id: 'ODDITY:trade:2',
+        costs: [],
+        completeness: {
+          status: 'incomplete',
+          issues: [{ kind: 'missing-cost' }],
+        },
+      },
+      // Offers order by seller and then cost, so the one without costs comes first.
+      {
+        id: 'ODDITY:npc:0',
+        costs: [],
+        completeness: {
+          status: 'incomplete',
+          issues: [{ kind: 'missing-cost' }],
+        },
+      },
+      {
+        id: 'ODDITY:npc:1',
+        costs: [{ kind: 'item', id: 'DIAMOND', count: 1 }],
+        completeness: {
+          status: 'incomplete',
+          issues: [{ kind: 'invalid-cost', text: 'SKYBLOCK_COIN:-2' }],
+        },
+      },
+    ]);
+    // Every left-out cost is still listed, and so is every recipe without an output.
+    expect(
+      meta.skipped.filter((entry) => entry.file === 'items/ODDITY.json'),
+    ).toEqual([
+      {
+        kind: 'ingredient',
+        file: 'items/ODDITY.json',
+        reason:
+          'Ingredient is not an item id with a positive whole count: DIAMOND:lots',
+      },
+      {
+        kind: 'ingredient',
+        file: 'items/ODDITY.json',
+        reason: 'Kat coin amount is not zero or more: -3',
+      },
+      {
+        kind: 'ingredient',
+        file: 'items/ODDITY.json',
+        reason: 'Kat coin amount is not zero or more: lots',
+      },
+      {
+        kind: 'ingredient',
+        file: 'items/ODDITY.json',
+        reason: 'Coins are not a valid ingredient here: SKYBLOCK_COIN:3',
+      },
+      {
+        kind: 'ingredient',
+        file: 'items/ODDITY.json',
+        reason: 'Coin amount is not a positive number: SKYBLOCK_COIN:-2',
+      },
+      {
+        kind: 'recipe',
+        file: 'items/ODDITY.json',
+        reason: 'Kat upgrade is missing its output pet.',
+      },
+      {
+        kind: 'recipe',
+        file: 'items/ODDITY.json',
+        reason: 'Trade result is not an item: ODDITY:x',
+      },
+    ]);
+  });
+
+  it('keeps an ingredient with no item file as a cost of an incomplete recipe', async () => {
+    const { snapshot, meta } = await importWith({
+      'GADGET.json': JSON.stringify({
+        internalname: 'GADGET',
+        recipes: [
+          {
+            type: 'crafting',
+            A1: 'DIAMOND:1',
+            B2: 'NO_SUCH_ITEM:3',
+            C3: 'DIAMOND:x',
+          },
+          { type: 'crafting', A1: 'DIAMOND:9' },
+        ],
+      }),
+    });
+
+    expect(
+      snapshot.recipes
+        .filter((recipe) => recipe.output === 'GADGET')
+        .map(({ costs, completeness }) => ({ costs, completeness })),
+    ).toEqual([
+      {
+        costs: [
+          { kind: 'item', id: 'DIAMOND', count: 1, slot: 'A1' },
+          { kind: 'item', id: 'NO_SUCH_ITEM', count: 3, slot: 'B2' },
+        ],
+        completeness: {
+          status: 'incomplete',
+          // Issues found while parsing come first.
+          issues: [
+            { kind: 'invalid-cost', text: 'DIAMOND:x', slot: 'C3' },
+            { kind: 'unknown-item', id: 'NO_SUCH_ITEM', slot: 'B2' },
+          ],
+        },
+      },
+      {
+        costs: [{ kind: 'item', id: 'DIAMOND', count: 9, slot: 'A1' }],
+        completeness: { status: 'complete' },
+      },
+    ]);
+    // The fixture's own incomplete craft, and this one.
+    expect(meta.counts.incompleteRecipes).toBe(2);
+  });
+
+  it('reports a recipe of a type it does not know', async () => {
+    const { snapshot, meta } = await importDirectory(
+      fixture,
+      provenance,
+      minecraft,
+      skyshards,
+    );
+
+    expect(
+      snapshot.recipes.filter((recipe) => recipe.output === 'LOG-1'),
+    ).toEqual([]);
+    expect(meta.skipped).toContainEqual({
+      kind: 'recipe',
+      file: 'items/LOG-1.json',
+      reason: 'Recipe type is not supported: brewing',
+    });
+  });
+
+  it('writes valid, byte-identical output for the same input', async () => {
+    const first = await importDirectory(
+      fixture,
+      provenance,
+      minecraft,
+      skyshards,
+    );
+    const second = await importDirectory(
+      fixture,
+      provenance,
+      minecraft,
+      skyshards,
+    );
+
+    expect(second.snapshotJson).toBe(first.snapshotJson);
+    expect(second.metaJson).toBe(first.metaJson);
+    expect(JSON.parse(first.snapshotJson)).toEqual(first.snapshot);
+    expect(JSON.parse(first.metaJson)).toEqual(first.meta);
+    expect([...Value.Errors(SnapshotSchema, first.snapshot)]).toEqual([]);
+    // File-name order decides item order, whatever order the file system lists them in.
+    const ids = first.snapshot.items.map((item) => item.id);
+    expect(ids).toEqual([...ids].sort());
+    // One record per line keeps a data refresh reviewable as a diff.
+    expect(first.snapshotJson.split('\n')).toContain(
+      `${JSON.stringify(first.snapshot.items[0])},`,
+    );
+    expect(first.meta).toMatchObject({
+      neuRevision: provenance.revision,
+      neuCommitDate: provenance.commitDate,
+      importedAt: provenance.importedAt,
+      counts: {
+        items: 25,
+        dropSources: 10,
+        recipes: { craft: 4, forge: 1, kat: 1, npc: 4, trade: 3 },
+      },
+    });
+  });
+
+  it('takes each glyph from the first font provider that draws it, and only the symbols items use', async () => {
+    const { iconManifest, snapshot, meta } = await importWith({
+      'CHARM.json': JSON.stringify({
+        internalname: 'CHARM',
+        displayname: '\u00A7aLucky \u2618 Charm',
+        lore: [
+          '\u00A77Ticks \u2714, hearts \u2764 and \u262F',
+          'A bone: \uD83E\uDDB4 \u2019',
+        ],
+      }),
+    });
+    const glyph = (char: string) =>
+      iconManifest.glyphs.find((entry) => entry.char === char);
+
+    // Every cell of a pack glyph sheet, the tick beside the symbol included.
+    expect(
+      iconManifest.glyphs.flatMap(({ char, source }) =>
+        source === 'pack' ? char : [],
+      ),
+    ).toEqual(['\uE084', '\u2714', '\uE00D', '\uE003', '\uE051']);
+    expect(glyph('\uE084')).toEqual({
+      source: 'pack',
+      char: '\uE084',
+      id: expect.stringMatching(/^[0-9a-f]{64}$/),
+      recipe: {
+        texture: 'hypixel_skyblock:gui/mobs',
+        columns: 2,
+        rows: 1,
+        column: 0,
+        row: 0,
+        scale: 2,
+      },
+    });
+    // The heart is on both Minecraft sheets; the first wins.
+    expect(glyph('\u2764')).toMatchObject({
+      source: 'minecraft',
+      recipe: {
+        texture: 'minecraft:font/nonlatin_european',
+        ascent: 7,
+        height: 8,
+      },
+    });
+    expect(glyph('\u262F')).toMatchObject({
+      source: 'minecraft',
+      recipe: { texture: 'minecraft:font/accented', ascent: 10, height: 12 },
+    });
+    expect(glyph('\u2618')).toMatchObject({
+      source: 'unifont',
+      recipe: { bits: '3'.repeat(32) },
+    });
+    // Unused symbols, letters and quotes stay text, whoever draws them.
+    expect(
+      iconManifest.glyphs
+        .filter(({ source }) => source !== 'pack')
+        .map(({ char }) => char),
+    ).toEqual(['\u2764', '\u262F', '\u2618', '\uD83E\uDDB4']);
+    expect(snapshot.glyphs).toEqual(
+      Object.fromEntries(iconManifest.glyphs.map(({ char, id }) => [char, id])),
+    );
+    // A character beyond the Basic Multilingual Plane is one key of the table.
+    expect(Value.Check(SnapshotSchema, snapshot)).toBe(true);
+    expect(meta.unifont).toEqual(minecraft.unifont.pin);
+    expect(iconManifest.unifont).toEqual(minecraft.unifont.pin);
+  });
+
+  describe('stat table', () => {
+    /**
+     * Builds an item file whose lore is the given lines.
+     *
+     * @param id - The item's id, which also names the file.
+     * @param lore - The raw lore lines, with formatting codes.
+     * @returns The file, by name, for {@link importWith}.
+     */
+    const itemFile = (id: string, lore: string[]) => ({
+      [`${id}.json`]: JSON.stringify({ internalname: id, lore }),
+    });
+
+    it('gives each stat the pack glyph that precedes its name and the colour of its stat lines', async () => {
+      const { snapshot } = await importDirectory(
+        fixture,
+        provenance,
+        minecraft,
+        skyshards,
+      );
+
+      expect(snapshot.stats['Strength']).toEqual({
+        glyph: '\uE00D',
+        colour: 'c',
+      });
+      expect(snapshot.stats['Intelligence']).toEqual({
+        glyph: '\uE003',
+        colour: 'b',
+      });
+    });
+
+    it('takes the colour most stat lines use, and reports each line that disagrees', async () => {
+      const { snapshot, meta } = await importWith({
+        ...itemFile('WAND', ['\u00A77Intelligence: \u00A7b+50']),
+        ...itemFile('WISP', ['\u00A77Intelligence: \u00A7a+25']),
+      });
+
+      expect(snapshot.stats['Intelligence']?.colour).toBe('b');
+      expect(meta.skipped).toContainEqual({
+        kind: 'stat',
+        file: 'items/WISP.json',
+        reason:
+          'Stat Intelligence is coloured a on this line, but b on most; it takes b.',
+      });
+    });
+
+    it('rejects the import when two colours are equally common for a stat, naming the stat and both', async () => {
+      await expect(
+        importWith(itemFile('WISP', ['\u00A77Intelligence: \u00A7a+25'])),
+      ).rejects.toThrow('Stat Intelligence is coloured a and b equally often');
+    });
+
+    it("gives a family's fortune the family's glyph, and keeps its own colour", async () => {
+      const { snapshot } = await importWith(
+        itemFile('HOE', [
+          '\u00A77Farming Fortune: \u00A76+10',
+          '\u00A77Melon Slice Fortune: \u00A7e+5',
+          '',
+          '\u00A77Grants \u00A76+5\uE051 Farming Fortune \u00A77and \u00A76+5\u2618 Melon Slice Fortune\u00A77.',
+        ]),
+      );
+
+      expect(snapshot.stats['Melon Slice Fortune']).toEqual({
+        glyph: '\uE051',
+        colour: 'e',
+      });
+    });
+
+    it('reports a fortune with no glyph of its own and no family', async () => {
+      const { snapshot, meta } = await importWith(
+        itemFile('LAMP', ['\u00A77Moonglow Fortune: \u00A76+5']),
+      );
+
+      expect(snapshot.stats['Moonglow Fortune']).toEqual({ colour: '6' });
+      expect(meta.skipped).toContainEqual({
+        kind: 'stat',
+        file: 'items/LAMP.json',
+        reason: expect.stringContaining('FORTUNE_FAMILIES'),
+      });
+    });
+
+    it('gives a stat with no pack glyph the ordinary symbol that precedes its name', async () => {
+      const { snapshot } = await importWith(
+        itemFile('SCROLL', ['\u00A77Combat Wisdom: \u00A73+5']),
+      );
+
+      // The fixture's Reaper Falchion writes "+45\u262F Combat Wisdom" in its text.
+      expect(snapshot.stats['Combat Wisdom']).toEqual({
+        glyph: '\u262F',
+        colour: '3',
+      });
+    });
+  });
+
+  it('reports a recipe or drop whose item has no item file', async () => {
+    const trade = { type: 'trade', cost: 'DIAMOND:1', result: 'NO_SUCH_ITEM' };
+    const { snapshot, meta } = await importWith({
+      'TRADER.json': JSON.stringify({
+        internalname: 'TRADER',
+        recipes: [trade],
+      }),
+    });
+
+    expect(snapshot.recipes.map((recipe) => recipe.output)).not.toContain(
+      'NO_SUCH_ITEM',
+    );
+    expect(meta.skipped).toContainEqual({
+      kind: 'recipe',
+      file: 'items/TRADER.json',
+      reason: 'Recipe is for an item that has no item file: NO_SUCH_ITEM',
+    });
+    // Coins are not an item, so a mob's coin drop has nothing to be a source of.
+    expect(snapshot.dropSources.map((source) => source.item)).not.toContain(
+      'SKYBLOCK_COIN',
+    );
+    expect(meta.skipped).toContainEqual({
+      kind: 'drop',
+      file: 'items/DIAMOND_GOBLIN_MONSTER.json',
+      reason: 'Drop is of an item that has no item file: SKYBLOCK_COIN',
+    });
+  });
+
+  it('keeps a pet type only when the record is a pet by both its name and its NBT', async () => {
+    /** NBT holding `petInfo` as NEU writes it: JSON inside a quoted SNBT string. */
+    const petTag = (type: string, tier: string) =>
+      `{ExtraAttributes:{petInfo:"${JSON.stringify({ type, tier }).replaceAll('"', '\\"')}"}}`;
+    const { snapshot } = await importWith({
+      // No rarity line in the lore, as NEU writes the Bingo pet.
+      'BINGO;4.json': JSON.stringify({
+        internalname: 'BINGO;4',
+        displayname: '§7[Lvl {LVL}] Bingo',
+        nbttag: petTag('BINGO', 'LEGENDARY'),
+        lore: ['§8when the pet is not summoned!'],
+      }),
+      // A fixed level instead of the placeholder.
+      'MONTEZUMA;2.json': JSON.stringify({
+        internalname: 'MONTEZUMA;2',
+        displayname: '§7[Lvl 100] §9Montezuma',
+        nbttag: petTag('MONTEZUMA', 'RARE'),
+        lore: ['§9§lRARE'],
+      }),
+      // The placeholder without pet NBT.
+      'LOOKALIKE;1.json': JSON.stringify({
+        internalname: 'LOOKALIKE;1',
+        displayname: '§7[Lvl {LVL}] §aLookalike',
+        lore: ['§a§lUNCOMMON'],
+      }),
+    });
+    const item = (id: string) =>
+      snapshot.items.find((entry) => entry.id === id);
+
+    expect(item('BINGO;4')).toMatchObject({
+      displayName: 'Bingo',
+      rarity: 'LEGENDARY',
+      petType: 'BINGO',
+    });
+    expect(item('MONTEZUMA;2')).toMatchObject({
+      displayName: '[Lvl 100] Montezuma',
+      rarity: 'RARE',
+    });
+    expect(item('MONTEZUMA;2')).not.toHaveProperty('petType');
+    expect(item('LOOKALIKE;1')).toMatchObject({ displayName: 'Lookalike' });
+    expect(item('LOOKALIKE;1')).not.toHaveProperty('petType');
+  });
+
+  it("stores each pet's placeholder values at both ends of its level range, 101 to 200 for a curved dragon", async () => {
+    const { snapshot } = await importDirectory(
+      fixture,
+      provenance,
+      minecraft,
+      skyshards,
+    );
+    const item = (id: string) =>
+      snapshot.items.find((entry) => entry.id === id);
+
+    // The values petnums gives the Rare Armadillo, one of them falling with level.
+    expect(item('ARMADILLO;2')?.petLevels).toEqual({
+      min: 1,
+      max: 100,
+      values: {
+        DEFENSE: { atMin: 2, atMax: 200 },
+        '0': { atMin: 59.8, atMax: 40 },
+      },
+    });
+    // The Legendary Golden Dragon's "101:200:1" curve.
+    expect(item('GOLDEN_DRAGON;4')?.petLevels).toEqual({
+      min: 101,
+      max: 200,
+      values: {
+        STRENGTH: { atMin: 25, atMax: 50 },
+        BONUS_ATTACK_SPEED: { atMin: 25, atMax: 50 },
+        MAGIC_FIND: { atMin: 5, atMax: 10 },
+        '0': { atMin: 5.05, atMax: 10 },
+        '1': { atMin: 0.25, atMax: 0.5 },
+        '2': { atMin: 2.5, atMax: 5 },
+        '3': { atMin: 0.125, atMax: 0.25 },
+        '4': { atMin: 126.2, atMax: 250 },
+      },
+    });
+    // The lore keeps its placeholders, and a pet without any has no values.
+    expect(item('ARMADILLO;2')?.lore).toContain('Defense: +{DEFENSE}');
+    expect(item('SHEEP;0')).not.toHaveProperty('petLevels');
+  });
+
+  it("reads a pet's rarity past Mythic from its id, as NEU numbers the Special Phoenix 7", async () => {
+    const petnums = await readPetNums(fixture);
+    const nums = { otherNums: [], statNums: { STRENGTH: 1 } };
+    const { snapshot } = await importWith(
+      {
+        'PHOENIX;7.json': JSON.stringify({
+          internalname: 'PHOENIX;7',
+          displayname: '§7[Lvl {LVL}] §cPhoenix',
+          lore: ['§7Strength: §c+{STRENGTH}', '', '§c§lSPECIAL PET'],
+          itemid: 'minecraft:skull',
+        }),
+      },
+      {
+        ...petnums,
+        PHOENIX: { SPECIAL: { '1': nums, '100': nums } },
+      },
+    );
+
+    expect(
+      snapshot.items.find(({ id }) => id === 'PHOENIX;7')?.petLevels,
+    ).toEqual({
+      min: 1,
+      max: 100,
+      values: { STRENGTH: { atMin: 1, atMax: 1 } },
+    });
+  });
+
+  it('reads lore as text, whatever word a rarity line starts with', async () => {
+    const { snapshot } = await importWith({
+      'ODD.json': JSON.stringify({
+        internalname: 'ODD',
+        lore: ['constructor'],
+      }),
+    });
+
+    expect(snapshot.items.find((item) => item.id === 'ODD')).toMatchObject({
+      rarity: 'UNKNOWN',
+    });
+  });
+
+  describe('with files that cannot be imported', () => {
+    it('reports a file that is not JSON or names no item, and imports the rest', async () => {
+      const { snapshot, meta } = await importWith({
+        'BROKEN.json': '{ "oops"',
+      });
+
+      expect(snapshot.items).toHaveLength(25);
+      expect(meta.skipped).toContainEqual({
+        kind: 'file',
+        file: 'items/BROKEN.json',
+        reason: expect.stringContaining('JSON'),
+      });
+    });
+
+    it('rejects the import when more than a tenth of the item files fail', async () => {
+      // Three of twenty-eight files. Skipped ingredients, offers, and drops never count.
+      await expect(
+        importWith({
+          'BROKEN.json': '{ "oops"',
+          'EMPTY.json': '',
+          'NAMELESS.json': '{}',
+        }),
+      ).rejects.toThrow(
+        /3 of 28 item files failed[^]*items\/BROKEN\.json[^]*items\/EMPTY\.json[^]*items\/NAMELESS\.json: The file has no internalname\./,
+      );
+    });
+
+    it("rejects the import when a levelled book's lore breaks the layout its name is read from", async () => {
+      const book = (id: string, lore: string[]) => ({
+        [`${id}.json`]: JSON.stringify({
+          internalname: id,
+          displayname: '§aEnchanted Book',
+          lore,
+        }),
+      });
+      const layout = [
+        '§8Combinable in Anvil',
+        '',
+        '§9Smite I',
+        '§7Increases damage.',
+      ];
+
+      await expect(importWith(book('SMITE;1', layout))).resolves.toBeDefined();
+      await expect(
+        importWith(book('SMITE;1', ['§9Smite I', '§7Increases damage.'])),
+      ).rejects.toThrow('Enchanted book SMITE;1');
+    });
+
+    it('rejects the import when no item file parses', async () => {
+      const directory = await mkdtemp(join(tmpdir(), 'grind-neu-'));
+      try {
+        await mkdir(join(directory, 'items'));
+        await expect(
+          importDirectory(directory, provenance, minecraft, skyshards),
+        ).rejects.toThrow('No item file could be imported');
+      } finally {
+        await rm(directory, { recursive: true });
+      }
+    });
+
+    it('reports a file with a record that does not fit the model, and imports the rest', async () => {
+      // Half a second parses without a throw, and a forge duration is whole seconds.
+      const forge = { type: 'forge', inputs: ['DIAMOND:1'], duration: 1.5 };
+      const { snapshot, meta } = await importWith({
+        'HALF.json': JSON.stringify({ internalname: 'HALF', recipes: [forge] }),
+      });
+
+      // Nothing of the file is kept, not even its valid item.
+      expect(snapshot.items).toHaveLength(25);
+      expect(snapshot.recipes.map((recipe) => recipe.output)).not.toContain(
+        'HALF',
+      );
+      expect(meta.skipped).toContainEqual({
+        kind: 'file',
+        file: 'items/HALF.json',
+        reason:
+          'A forge recipe for HALF does not fit the model: /durationSeconds must be integer',
+      });
+    });
+
+    it('rejects the import when a pet placeholder has no value in petnums, naming the pet', async () => {
+      const armadillo: { lore: string[] } = JSON.parse(
+        await readFile(join(fixture, 'items', 'ARMADILLO;2.json'), 'utf8'),
+      );
+      // petnums gives the Rare Armadillo a Defense, but no Speed.
+      const lore = [...armadillo.lore, '§7Speed: §a+{SPEED}'];
+
+      await expect(
+        importWith({
+          'ARMADILLO;2.json': JSON.stringify({ ...armadillo, lore }),
+        }),
+      ).rejects.toThrow(
+        'Pet ARMADILLO;2 has the placeholder {SPEED}, which petnums does not give for ARMADILLO at RARE.',
+      );
+    });
+
+    it('rejects the import when a petnums entry is never used, naming the pet', async () => {
+      const petnums: Record<string, Record<string, unknown>> = JSON.parse(
+        await readFile(join(fixture, 'constants', 'petnums.json'), 'utf8'),
+      );
+      const rare = petnums.ARMADILLO?.RARE;
+
+      await expect(
+        importWith({}, { ...petnums, ARMADILLO: { RARE: rare, EPIC: rare } }),
+      ).rejects.toThrow(
+        'petnums gives ARMADILLO at EPIC, but no pet item uses it.',
+      );
+    });
+
+    it('rejects the import when the SkyShards data does not match NEU', async () => {
+      const directory = await mkdtemp(join(tmpdir(), 'grind-no-shards-'));
+      try {
+        await expect(
+          importDirectory(fixture, provenance, minecraft, {
+            ...skyshards,
+            directory: await writeNoShards(directory),
+          }),
+        ).rejects.toThrow(
+          'Shard C1 is missing from public/fusion-properties.json, src/desc.json, public/fusion-data.json.',
+        );
+      } finally {
+        await rm(directory, { recursive: true });
+      }
+    });
+
+    it('rejects the import when two files name the same item', async () => {
+      await expect(
+        importWith({
+          'COPY.json': JSON.stringify({ internalname: 'DIAMOND' }),
+        }),
+      ).rejects.toThrow('Item id DIAMOND is taken twice.');
+    });
+  });
+});

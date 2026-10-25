@@ -1,0 +1,14 @@
+python3=3.11.2-1+b1
+make=4.3-4.1
+g++=4:12.2.0-3
+pkg-config:amd64=1.8.1-1
+libxi-dev:amd64=2:1.8-1+b1
+libglu1-mesa-dev:amd64=9.0.2-1.1
+libglew-dev:amd64=2.2.0-4+b1
+libx11-dev:amd64=2:1.8.4-2+deb12u2
+libxext-dev:amd64=2:1.3.4-1+b1
+libxrender-dev:amd64=1:0.9.10-1.1
+libgl1-mesa-dri:amd64=22.3.6-1+deb12u2
+xvfb=2:21.1.7-3+deb12u13
+xauth=1:1.1.2-1
+time=1.9-0.2

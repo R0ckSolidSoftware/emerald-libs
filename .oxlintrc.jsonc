@@ -1,0 +1,23 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "oxc"],
+  "categories": { "correctness": "error" },
+  "rules": {
+    "typescript/no-explicit-any": "error",
+    "typescript/ban-ts-comment": "error",
+  },
+  "overrides": [
+    {
+      // Browsers and other non-Node callers import this entry point; file access lives in
+      // `./loader`, which would carry Node imports in with it.
+      "files": ["packages/core/src/index.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          { "patterns": [{ "regex": "^node:" }, { "regex": "^\\./loader" }] },
+        ],
+      },
+    },
+  ],
+  "ignorePatterns": [".ai/**", "**/node_modules/**", "**/dist/**"],
+}

@@ -1,0 +1,273 @@
+import {
+  SHARD_RARITIES,
+  type ShardRarity,
+  type ShardRecipe,
+  type ShardRecord,
+  type ShardRequirement,
+  type ShardToken,
+} from './shard.ts';
+
+/** How a fusion output was reached, which also fixes its count. */
+export type FusionKind = 'chameleon' | 'special' | 'id';
+
+/** One shard the Fusion Machine offers for a pair, with how many it gives. */
+export type FusionOutput = {
+  readonly shard: ShardRecord;
+  readonly kind: FusionKind;
+  readonly count: number;
+};
+
+/** A pair that offers a shard: the shard it comes from, and the shard fused with it. */
+export type FusionPair = {
+  readonly origin: ShardRecord;
+  readonly partner: ShardRecord;
+};
+
+/**
+ * One shard and every way into it, as `originsOf` answers it. Both lists put the
+ * highest-rarity origin first, then the lower number.
+ */
+export type ShardOrigins = {
+  /** The shard's record, which holds its Special recipe when it has one. */
+  readonly shard: ShardRecord;
+  /** Shards whose ID result it is, each with one pair that offers it as its ID output. */
+  readonly idOrigins: readonly FusionPair[];
+  /** Shards that offer it fused with Chameleon, the partner. */
+  readonly chameleonOrigins: readonly FusionPair[];
+};
+
+/** The Chameleon shard, whose fusions follow their own rule. */
+const CHAMELEON_ID = 'ATTRIBUTE_SHARD_REPTILOID;1';
+/** The machine shows at most this many outputs per pair. */
+const MAX_OUTPUTS = 3;
+/** How many numbers past the other input a Chameleon fusion looks. */
+const CHAMELEON_STEPS = 3;
+/** How many shards each kind of output gives, before Pure Reptile's chance to double. */
+const COUNTS: Readonly<Record<FusionKind, number>> = {
+  chameleon: 1,
+  special: 2,
+  id: 1,
+};
+
+const rank = (rarity: ShardRarity) => SHARD_RARITIES.indexOf(rarity);
+/** The machine's order among outputs of one kind: highest rarity first, then lower number. */
+const byPriority = (a: ShardRecord, b: ShardRecord) =>
+  rank(b.rarity) - rank(a.rarity) || a.number - b.number;
+const position = (rarity: ShardRarity, number: number) => `${rarity} ${number}`;
+
+/** Whether a shard meets one recipe token. */
+function matches(token: ShardToken, shard: ShardRecord): boolean {
+  switch (token.kind) {
+    case 'shard':
+      return shard.id === token.id;
+    case 'rarity':
+      return shard.rarity === token.rarity;
+    case 'rarityOrHigher':
+      return rank(shard.rarity) >= rank(token.rarity);
+    case 'category':
+      return shard.category === token.category;
+    case 'family':
+      return shard.families.includes(token.family);
+    case 'skillTab':
+      return shard.skillTab === token.skillTab;
+  }
+}
+
+/** Whether a shard meets one input's requirement. */
+function meets({ join, tokens }: ShardRequirement, shard: ShardRecord) {
+  if (tokens.length === 0) return true;
+  return join === 'and'
+    ? tokens.every((token) => matches(token, shard))
+    : tokens.some((token) => matches(token, shard));
+}
+
+/** Whether a pair meets a Special recipe, in either order. */
+const satisfies = (
+  { inputs: [first, second] }: ShardRecipe,
+  a: ShardRecord,
+  b: ShardRecord,
+) =>
+  (meets(first, a) && meets(second, b)) ||
+  (meets(first, b) && meets(second, a));
+
+/** Whether a shard can be an ID fusion's result: synthesizable, and no Special recipe stands in the way. */
+const isIdTarget = (shard: ShardRecord) =>
+  shard.synthesizable && (!shard.recipe || shard.recipe.genericPlus);
+
+/**
+ * Builds the fusion engine over every shard record, following the Fusion Machine's rules
+ * as checked in game on 2026-10-18.
+ *
+ * @remarks
+ * Call it once per record set; `fuse` then answers each pair without scanning every pair,
+ * and `originsOf` answers from an index built here. The records must be the whole set,
+ * because ID and Chameleon results depend on which numbers exist.
+ *
+ * @param shards - Every shard record.
+ */
+export function createFusion(shards: readonly ShardRecord[]) {
+  const byPosition = new Map(
+    shards.map((shard) => [position(shard.rarity, shard.number), shard]),
+  );
+  const byId = new Map(shards.map((shard) => [shard.id, shard]));
+  const ordered = shards.toSorted(byPriority);
+  // `GENERIC_PLUS` Specials come after every other Special, even a lower-rarity one.
+  const withRecipe = (genericPlus: boolean) =>
+    ordered.flatMap((shard) =>
+      shard.recipe?.genericPlus === genericPlus
+        ? [{ shard, recipe: shard.recipe }]
+        : [],
+    );
+  const specials = [...withRecipe(false), ...withRecipe(true)];
+  // A shard's ID result is the next higher-numbered valid target of its rarity and category.
+  const idResults = new Map(
+    shards.map((shard) => [
+      shard.id,
+      ordered.find(
+        (target) =>
+          target.rarity === shard.rarity &&
+          target.category === shard.category &&
+          target.number > shard.number &&
+          isIdTarget(target),
+      ),
+    ]),
+  );
+
+  /**
+   * The next three numbers after `shard`, each skipped if not Chameleon-able or an input.
+   * The j-th missing number takes number j of the next rarity.
+   */
+  function chameleonResults(shard: ShardRecord, inputs: ReadonlySet<string>) {
+    const nextRarity = SHARD_RARITIES[rank(shard.rarity) + 1];
+    const results: ShardRecord[] = [];
+    let missing = 0;
+    for (let step = 1; step <= CHAMELEON_STEPS; step++) {
+      let candidate = byPosition.get(
+        position(shard.rarity, shard.number + step),
+      );
+      if (!candidate) {
+        missing++;
+        candidate = nextRarity && byPosition.get(position(nextRarity, missing));
+      }
+      if (candidate?.chameleonable && !inputs.has(candidate.id))
+        results.push(candidate);
+    }
+    return results;
+  }
+
+  /**
+   * Different categories offer both inputs' ID results. With the same category, only the
+   * result of the higher rarity, then the higher number, counts, whatever the slot.
+   */
+  function idCandidates(a: ShardRecord, b: ShardRecord) {
+    const aOutranks =
+      a.rarity === b.rarity
+        ? a.number >= b.number
+        : rank(a.rarity) > rank(b.rarity);
+    const deciders = a.category !== b.category ? [a, b] : [aOutranks ? a : b];
+    return deciders
+      .flatMap((shard) => idResults.get(shard.id) ?? [])
+      .toSorted(byPriority);
+  }
+
+  /**
+   * Fuses two shards.
+   *
+   * @remarks
+   * A Chameleon input offers only Chameleon results. Otherwise the Specials the pair
+   * satisfies come first, then the ID results. An input or a repeat is never offered, and
+   * only the first three survive.
+   *
+   * @returns The outputs in the machine's order; empty when the machine refuses the pair.
+   */
+  function fuse(a: ShardRecord, b: ShardRecord): FusionOutput[] {
+    const inputs = new Set([a.id, b.id]);
+    if (inputs.has(CHAMELEON_ID)) {
+      const other = a.id === CHAMELEON_ID ? b : a;
+      return chameleonResults(other, inputs).map((shard) => ({
+        shard,
+        kind: 'chameleon',
+        count: COUNTS.chameleon,
+      }));
+    }
+    const candidates = [
+      ...specials
+        .filter(({ recipe }) => satisfies(recipe, a, b))
+        .map(({ shard }) => ({ shard, kind: 'special' as const })),
+      ...idCandidates(a, b).map((shard) => ({ shard, kind: 'id' as const })),
+    ];
+    const offered = new Set(inputs);
+    return candidates
+      .filter(({ shard }) => {
+        if (offered.has(shard.id)) return false;
+        offered.add(shard.id);
+        return true;
+      })
+      .slice(0, MAX_OUTPUTS)
+      .map(({ shard, kind }) => ({ shard, kind, count: COUNTS[kind] }));
+  }
+
+  /**
+   * Indexes each shard's origins by target id, from each shard's own results, so no pair
+   * table is ever built.
+   *
+   * @remarks
+   * An ID origin needs a pair that offers the target as its ID output: the self-pair, else
+   * the first partner by priority. An origin no pair confirms is left out, because no pair
+   * in the machine shows it. A Chameleon or Special output does not confirm one: Chameleon
+   * origins are listed apart, and the recipe covers the Special.
+   */
+  function indexOrigins() {
+    const chameleon = byId.get(CHAMELEON_ID);
+    const idOrigins = new Map<string, FusionPair[]>();
+    const chameleonOrigins = new Map<string, FusionPair[]>();
+    const add = (
+      index: Map<string, FusionPair[]>,
+      target: ShardRecord,
+      pair: FusionPair,
+    ) => index.set(target.id, [...(index.get(target.id) ?? []), pair]);
+    const offersById = (a: ShardRecord, b: ShardRecord, target: ShardRecord) =>
+      fuse(a, b).some(
+        ({ shard, kind }) => kind === 'id' && shard.id === target.id,
+      );
+
+    for (const shard of ordered) {
+      const target = idResults.get(shard.id);
+      if (target) {
+        const partner = [shard, ...ordered].find((candidate) =>
+          offersById(shard, candidate, target),
+        );
+        if (partner) add(idOrigins, target, { origin: shard, partner });
+      }
+      if (chameleon) {
+        for (const { shard: target } of fuse(shard, chameleon)) {
+          add(chameleonOrigins, target, { origin: shard, partner: chameleon });
+        }
+      }
+    }
+    return { idOrigins, chameleonOrigins };
+  }
+  const { idOrigins, chameleonOrigins } = indexOrigins();
+
+  /**
+   * Answers one shard's record and what fuses into it.
+   *
+   * @remarks
+   * An origin is listed only with a pair that `fuse` confirms offers the shard; the
+   * machine's three-output cap can hide other pairs.
+   *
+   * @param id - The shard's item id.
+   * @returns Its record and origins, or `undefined` when the id is no shard.
+   */
+  function originsOf(id: string): ShardOrigins | undefined {
+    const shard = byId.get(id);
+    if (!shard) return undefined;
+    return {
+      shard,
+      idOrigins: idOrigins.get(id) ?? [],
+      chameleonOrigins: chameleonOrigins.get(id) ?? [],
+    };
+  }
+
+  return { fuse, originsOf };
+}

@@ -1,0 +1,25 @@
+{
+  "itemid": "minecraft:diamond",
+  "displayname": "§aEnchanted Diamond",
+  "lore": ["§7Shiny.", "", "§a§lUNCOMMON"],
+  "internalname": "ENCHANTED_DIAMOND",
+  "crafttext": "Requires: Diamond Collection IV",
+  "info": [
+    "https://wiki.hypixel.net/Enchanted_Diamond",
+    "",
+    "javascript:alert(1)",
+    "http://["
+  ],
+  "recipe": {
+    "A1": "",
+    "A2": "DIAMOND:32",
+    "A3": "",
+    "B1": "DIAMOND:32",
+    "B2": "DIAMOND:32",
+    "B3": "DIAMOND:32",
+    "C1": "",
+    "C2": "DIAMOND:32",
+    "C3": "",
+    "count": 1
+  }
+}

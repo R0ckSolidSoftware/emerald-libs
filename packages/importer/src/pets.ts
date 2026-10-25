@@ -1,0 +1,186 @@
+import { Type, type Static } from 'typebox';
+import { RARITIES, type Item, type PetLevels } from '@grind/core';
+import { readJson } from './checked.ts';
+
+/** One end of a petnums entry: the numbered values in order, and the named ones. */
+const NumsSchema = Type.Object(
+  {
+    otherNums: Type.Array(Type.Number()),
+    statNums: Type.Record(Type.String(), Type.Number()),
+  },
+  { additionalProperties: false },
+);
+type Nums = Static<typeof NumsSchema>;
+
+/**
+ * One pet at one rarity in petnums: its values at level 1 and level 100, and for a pet
+ * whose values start later, the levels they span instead, such as `101:200:1`.
+ */
+const EntrySchema = Type.Object(
+  {
+    '1': NumsSchema,
+    '100': NumsSchema,
+    stats_levelling_curve: Type.Optional(Type.String()),
+  },
+  { additionalProperties: false },
+);
+type Entry = Static<typeof EntrySchema>;
+
+/** NEU's `constants/petnums.json`: pet, then rarity name, then {@link EntrySchema}. */
+const PetNumsSchema = Type.Record(
+  Type.String(),
+  Type.Record(Type.String(), EntrySchema),
+);
+export type PetNums = Static<typeof PetNumsSchema>;
+
+/** Where petnums lives in a NEU checkout. */
+const PETNUMS_FILE = 'constants/petnums.json';
+
+/**
+ * Reads NEU's per-level pet values from a checkout.
+ *
+ * @param directory - The NEU checkout.
+ * @returns The file's content, checked against its expected shape.
+ * @throws Error when the file is missing, is not JSON, or does not fit that shape.
+ */
+export const readPetNums = (directory: string): Promise<PetNums> =>
+  readJson(directory, PETNUMS_FILE, PetNumsSchema);
+
+/**
+ * Looks up a key a record holds itself, so a name such as `constructor` never reaches
+ * `Object.prototype`.
+ *
+ * @param record - The record, parsed from JSON.
+ * @param key - The key.
+ * @returns The value, or `undefined` when the record does not hold the key.
+ */
+function own<Value>(
+  record: Readonly<Record<string, Value>>,
+  key: string,
+): Value | undefined {
+  return Object.hasOwn(record, key) ? record[key] : undefined;
+}
+
+/** A value placeholder in pet text, such as `{DEFENSE}` or `{0}`. */
+const PLACEHOLDER = /\{([A-Za-z0-9_]+)\}/g;
+/** The level placeholder, which names no value; the importer strips it from pet names. */
+const LEVEL_PLACEHOLDER = 'LVL';
+/**
+ * A pet's id: its petnums name, then its rarity's index in {@link RARITIES}, from 0
+ * (Common) past 5 (Mythic) to 7 (Special) and 8 (Very Special), as the Phoenix has.
+ */
+const PET_ID = /^(.+);(\d+)$/;
+/** A petnums levelling curve the importer reads: the first and last level, then curve type 1. */
+const LEVELLING_CURVE = /^(\d+):(\d+):1$/;
+
+/**
+ * Names the value placeholders in an item's text.
+ *
+ * @param item - The item; its display name and lore are its text.
+ * @returns Each placeholder's name without braces, once, in the order the text first uses it.
+ */
+function placeholdersOf(item: Pick<Item, 'displayName' | 'lore'>): string[] {
+  const names = [item.displayName, ...item.lore].flatMap((text) =>
+    [...text.matchAll(PLACEHOLDER)].flatMap(([, name]) =>
+      name === undefined || name === LEVEL_PLACEHOLDER ? [] : [name],
+    ),
+  );
+  return [...new Set(names)];
+}
+
+/**
+ * Reads one placeholder's value at both ends from a petnums entry.
+ *
+ * @param entry - The pet's entry at its rarity.
+ * @param name - The placeholder's name: a `statNums` key, or an `otherNums` index.
+ * @returns Both ends, or `undefined` when either end lacks the value.
+ */
+function endsOf(
+  entry: Entry,
+  name: string,
+): PetLevels['values'][string] | undefined {
+  const at = ({ otherNums, statNums }: Nums) =>
+    /^\d+$/.test(name) ? otherNums[Number(name)] : own(statNums, name);
+  const atMin = at(entry['1']);
+  const atMax = at(entry['100']);
+  return atMin === undefined || atMax === undefined
+    ? undefined
+    : { atMin, atMax };
+}
+
+/**
+ * Reads the levels a petnums entry's two ends stand for.
+ *
+ * @param entry - The pet's entry at its rarity.
+ * @param label - Names the pet and rarity in an error.
+ * @returns 1 to 100, or the range of its levelling curve.
+ * @throws Error when the entry has a curve other than `<first>:<last>:1` with first below last.
+ */
+function rangeOf(entry: Entry, label: string): Pick<PetLevels, 'min' | 'max'> {
+  const curve = entry.stats_levelling_curve;
+  if (curve === undefined) return { min: 1, max: 100 };
+  const [, first, last] = LEVELLING_CURVE.exec(curve) ?? [];
+  const min = Number(first);
+  const max = Number(last);
+  if (!(min >= 1 && min < max))
+    throw new Error(
+      `petnums gives ${label} the levelling curve "${curve}", which the importer does not read.`,
+    );
+  return { min, max };
+}
+
+/**
+ * Resolves every pet's value placeholders against petnums.
+ *
+ * @remarks
+ * A pet's petnums name and rarity come from its id: `ARMADILLO;2` is `ARMADILLO` at
+ * `RARE`. Only the placeholders an item's text uses are kept. Both checks guard against
+ * NEU's items and petnums drifting apart, which would otherwise show raw placeholders or
+ * leave values unused.
+ *
+ * @param items - Every imported item.
+ * @param petnums - NEU's per-level pet values; see {@link readPetNums}.
+ * @returns Each pet's levels by item id, for every item whose text holds a value placeholder.
+ * @throws Error naming the item when one of its placeholders has no value, and naming the
+ * pet and rarity when a petnums entry is used by no item or has a curve it cannot read.
+ */
+export function petLevelsOf(
+  items: readonly Pick<Item, 'id' | 'displayName' | 'lore'>[],
+  petnums: PetNums,
+): Map<string, PetLevels> {
+  const levels = new Map<string, PetLevels>();
+  const used = new Set<string>();
+  for (const item of items) {
+    const names = placeholdersOf(item);
+    const [first] = names;
+    if (first === undefined) continue;
+    const [, pet = '', index] = PET_ID.exec(item.id) ?? [];
+    const rarity = index === undefined ? undefined : RARITIES[Number(index)];
+    /** Fails the import over a placeholder of this item that has no value. */
+    const unresolved = (name: string) =>
+      new Error(
+        rarity === undefined
+          ? `Item ${item.id} has the placeholder {${name}}, but its id names no pet and rarity.`
+          : `Pet ${item.id} has the placeholder {${name}}, which petnums does not give for ${pet} at ${rarity}.`,
+      );
+    const entry =
+      rarity === undefined ? undefined : own(own(petnums, pet) ?? {}, rarity);
+    if (!entry) throw unresolved(first);
+    const values: PetLevels['values'] = {};
+    for (const name of names) {
+      const ends = endsOf(entry, name);
+      if (!ends) throw unresolved(name);
+      values[name] = ends;
+    }
+    const label = `${pet} at ${rarity}`;
+    used.add(label);
+    levels.set(item.id, { ...rangeOf(entry, label), values });
+  }
+  for (const [pet, rarities] of Object.entries(petnums))
+    for (const rarity of Object.keys(rarities))
+      if (!used.has(`${pet} at ${rarity}`))
+        throw new Error(
+          `petnums gives ${pet} at ${rarity}, but no pet item uses it.`,
+        );
+  return levels;
+}
