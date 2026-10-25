@@ -122,20 +122,24 @@ describe('loadItemCatalog', () => {
       { Health: { glyph: '❤', colour: 'c' } },
       /Health.*U\+2764/,
     ],
-  ])('rejects a stat table with %s', async (_, stats, error) => {
-    const directory = await mkdtemp(join(tmpdir(), 'grind-stat-table-'));
-    try {
-      await cp(fixture, directory, { recursive: true });
-      const path = join(directory, 'snapshot.json');
-      const snapshot = JSON.parse(await readFile(path, 'utf8'));
-      await writeFile(path, JSON.stringify({ ...snapshot, stats }));
-      await expect(
-        loadItemCatalog(directory, join(fixture, 'generated-icons')),
-      ).rejects.toThrow(error);
-    } finally {
-      await rm(directory, { recursive: true, force: true });
-    }
-  });
+  ])(
+    'rejects a stat table with %s before reading images',
+    async (_, stats, error) => {
+      const directory = await mkdtemp(join(tmpdir(), 'grind-stat-table-'));
+      try {
+        await cp(fixture, directory, { recursive: true });
+        const path = join(directory, 'snapshot.json');
+        const snapshot = JSON.parse(await readFile(path, 'utf8'));
+        await writeFile(path, JSON.stringify({ ...snapshot, stats }));
+        // The image directory does not exist, so an image check run first would fail instead.
+        await expect(
+          loadItemCatalog(directory, join(directory, 'missing-icons')),
+        ).rejects.toThrow(error);
+      } finally {
+        await rm(directory, { recursive: true, force: true });
+      }
+    },
+  );
 
   it('rejects the retired layered-texture snapshot before indexing', async () => {
     const directory = await mkdtemp(join(tmpdir(), 'grind-old-snapshot-'));
@@ -412,7 +416,7 @@ describe('committed snapshot', () => {
   // catalog table shows no glyph was read. Reading the full snapshot takes seconds, more
   // under a full parallel test run.
   it('loads without generated images and answers lookups', async () => {
-    const data = await loadItemCatalog(committed);
+    const data = await loadItemCatalog(committed, null);
 
     expect(data.glyphs).toEqual({});
     expect(data.meta.neuRevision).toMatch(/^[0-9a-f]{40}$/);

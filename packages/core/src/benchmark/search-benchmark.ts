@@ -159,7 +159,7 @@ async function main(): Promise<void> {
   const loadStart = performance.now();
   // Search reads no images, so the snapshot loads without icons and needs no
   // `pnpm textures` run first.
-  const data = await loadItemCatalog(dataDirectory);
+  const data = await loadItemCatalog(dataDirectory, null);
   const loadMs = performance.now() - loadStart;
   const afterLoad = settledMemory(gc);
 

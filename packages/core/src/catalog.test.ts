@@ -3,6 +3,8 @@ import { testCatalog, testItem } from '../testing/catalog.ts';
 import type { DropSource, Recipe } from './index.ts';
 
 describe('createItemCatalog', () => {
+  const heart = 'a'.repeat(64);
+
   it('answers lookups over records held in memory', () => {
     const craft: Recipe = {
       kind: 'craft',
@@ -31,7 +33,7 @@ describe('createItemCatalog', () => {
       notes: [],
       mobRequirements: [],
     };
-    const glyph = { assetId: 'a'.repeat(64), width: 14, height: 14 };
+
     const catalog = testCatalog(
       {
         items: [
@@ -44,8 +46,9 @@ describe('createItemCatalog', () => {
         ],
         recipes: [craft],
         dropSources: [drop],
+        glyphs: { '❤': heart },
       },
-      { '': glyph },
+      new Map([[heart, { width: 16, height: 18 }]]),
     );
 
     expect(catalog.item('DIAMOND')).toMatchObject({ displayName: 'Diamond' });
@@ -57,7 +60,22 @@ describe('createItemCatalog', () => {
       category: 'pet',
       family: { key: 'pet:BEE', order: 2 },
     });
-    expect(catalog.glyphs).toEqual({ '': glyph });
+    expect(catalog.glyphs).toEqual({
+      '❤': { assetId: heart, width: 16, height: 18 },
+    });
     expect(catalog.search('diamond', 5, 0).rows).toHaveLength(2);
+  });
+
+  it('leaves the glyph table empty without sizes', () => {
+    expect(testCatalog({ glyphs: { '❤': heart } }).glyphs).toEqual({});
+  });
+
+  it('rejects a stat glyph the glyph table lacks, and a glyph without a size', () => {
+    expect(() =>
+      testCatalog({ stats: { Health: { glyph: '❤', colour: 'c' } } }),
+    ).toThrow(/Health.*U\+2764/);
+    expect(() => testCatalog({ glyphs: { '❤': heart } }, new Map())).toThrow(
+      /U\+2764/,
+    );
   });
 });

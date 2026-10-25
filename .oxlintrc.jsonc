@@ -1,20 +1,24 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["typescript", "oxc"],
+  "plugins": ["typescript", "oxc", "import"],
   "categories": { "correctness": "error" },
   "rules": {
     "typescript/no-explicit-any": "error",
     "typescript/ban-ts-comment": "error",
+    // A value import cycle fails only when a binding is read during module evaluation,
+    // so it can lie dormant. Type-only cycles are erased and harmless.
+    "import/no-cycle": ["error", { "ignoreTypes": true }],
   },
   "overrides": [
     {
       // Browsers and other non-Node callers import the main entry and everything it
-      // reaches; file access lives in `./loader`, which would carry Node imports in with it.
+      // reaches; file access lives in the loader, which would carry Node imports in with it.
       "files": ["packages/core/src/**/*.ts"],
       "rules": {
+        "import/no-nodejs-modules": "error",
         "no-restricted-imports": [
           "error",
-          { "patterns": [{ "regex": "^node:" }, { "regex": "^\\./loader" }] },
+          { "patterns": [{ "regex": "(^|/)loader([.]ts)?$" }] },
         ],
       },
     },
@@ -25,7 +29,10 @@
         "packages/core/src/benchmark/**",
         "packages/core/src/**/*.test.ts",
       ],
-      "rules": { "no-restricted-imports": "off" },
+      "rules": {
+        "import/no-nodejs-modules": "off",
+        "no-restricted-imports": "off",
+      },
     },
   ],
   "ignorePatterns": [".ai/**", "**/node_modules/**", "**/dist/**"],

@@ -5,13 +5,15 @@ import {
   SCHEMA_VERSION,
   MetaSchema,
   SnapshotSchema,
-  codePointLabel,
   generatedGlyphFile,
   generatedIconFile,
-  type Glyph,
-  type Snapshot,
 } from './index.ts';
-import { createItemCatalog, type ItemCatalog } from './catalog.ts';
+import {
+  checkStatGlyphs,
+  createItemCatalog,
+  type GlyphSize,
+  type ItemCatalog,
+} from './catalog.ts';
 
 /**
  * Parses one snapshot file and checks its schema version. Nothing else is checked.
@@ -51,26 +53,6 @@ async function readVersioned(
   return content;
 }
 
-/**
- * Checks that every stat glyph has an entry in the snapshot's glyph table, so a page can
- * draw it as the game does.
- *
- * @param snapshot - A snapshot that has passed its schema check.
- * @throws Error naming the first stat whose glyph the glyph table lacks, and the glyph's
- * code point.
- */
-function checkStatGlyphs({
-  stats,
-  glyphs,
-}: Pick<Snapshot, 'stats' | 'glyphs'>): void {
-  for (const [name, { glyph }] of Object.entries(stats)) {
-    if (glyph !== undefined && !Object.hasOwn(glyphs, glyph))
-      throw new Error(
-        `The stat ${name} has glyph ${codePointLabel(glyph)}, which the glyph table lacks.`,
-      );
-  }
-}
-
 /** The eight bytes every PNG starts with. */
 const PNG_SIGNATURE = Buffer.from('89504e470d0a1a0a', 'hex');
 
@@ -83,10 +65,7 @@ const PNG_SIGNATURE = Buffer.from('89504e470d0a1a0a', 'hex');
  * @returns Its width and height in pixels.
  * @throws Error naming the file when it is not a PNG.
  */
-async function glyphSize(
-  directory: string,
-  file: string,
-): Promise<Pick<Glyph, 'width' | 'height'>> {
+async function glyphSize(directory: string, file: string): Promise<GlyphSize> {
   const bytes = await readFile(join(directory, file));
   const width = bytes.length >= 24 ? bytes.readUInt32BE(16) : 0;
   const height = bytes.length >= 24 ? bytes.readUInt32BE(20) : 0;
@@ -104,7 +83,8 @@ async function glyphSize(
  * Reads `snapshot.json` and `snapshot.meta.json` and indexes them once.
  *
  * @remarks
- * Records are always checked before indexing. With a generated-image directory, every
+ * Records, including each stat glyph's entry in the glyph table, are always checked
+ * before any image is read and before indexing. With a generated-image directory, every
  * unique generated PNG reference, icons and glyphs alike, is checked too, and each glyph's
  * size is read from its PNG's header, so a page can lay it out before the image loads.
  * Without one, no image is read and the catalog's glyph table is empty, so item answers
@@ -112,7 +92,8 @@ async function glyphSize(
  *
  * @param directory - The directory holding both files.
  * @param generatedDirectory - The trusted directory containing their finished PNGs, or
- * nothing to load without images.
+ * `null` to load without images. It is never optional, so a missing setting cannot skip
+ * the image checks unnoticed.
  * @returns Lookups backed by maps built during this call.
  * @throws Error when either file is missing, cannot be parsed, or has an unsupported schema
  * version, malformed records, a stat glyph that the glyph table lacks, or a family whose
@@ -122,7 +103,7 @@ async function glyphSize(
  */
 export async function loadItemCatalog(
   directory: string,
-  generatedDirectory?: string,
+  generatedDirectory: string | null,
 ): Promise<ItemCatalog> {
   const snapshot = await readVersioned(directory, 'snapshot.json');
   const meta = await readVersioned(directory, 'snapshot.meta.json');
@@ -131,8 +112,7 @@ export async function loadItemCatalog(
   if (!Value.Check(MetaSchema, meta))
     throw new Error('Invalid item-catalog records in snapshot.meta.json.');
   checkStatGlyphs(snapshot);
-  if (generatedDirectory === undefined)
-    return createItemCatalog(snapshot, meta, {});
+  if (generatedDirectory === null) return createItemCatalog(snapshot, meta);
 
   const files = new Set([
     ...snapshot.items.flatMap(({ icon }) =>
@@ -169,17 +149,16 @@ export async function loadItemCatalog(
     }
   }
 
-  const glyphs: Record<string, Glyph> = Object.fromEntries(
+  const glyphSizes = new Map(
     await Promise.all(
-      Object.entries(snapshot.glyphs).map(async ([char, assetId]) => [
-        char,
-        {
+      [...new Set(Object.values(snapshot.glyphs))].map(
+        async (assetId): Promise<[string, GlyphSize]> => [
           assetId,
-          ...(await glyphSize(generatedDirectory, generatedGlyphFile(assetId))),
-        },
-      ]),
+          await glyphSize(generatedDirectory, generatedGlyphFile(assetId)),
+        ],
+      ),
     ),
   );
 
-  return createItemCatalog(snapshot, meta, glyphs);
+  return createItemCatalog(snapshot, meta, glyphSizes);
 }

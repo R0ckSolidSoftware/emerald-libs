@@ -1,7 +1,7 @@
 import {
   SCHEMA_VERSION,
   createItemCatalog,
-  type Glyph,
+  type GlyphSize,
   type Item,
   type ItemCatalog,
   type Meta,
@@ -47,11 +47,12 @@ const META: Meta = {
  * Builds a catalog in memory from the records a test names; every other list is empty.
  *
  * @param records - The snapshot records to index.
- * @param glyphs - The glyph table, with sizes; empty by default, as without icons.
+ * @param glyphSizes - Each glyph PNG's size, by asset id. Without it, as without icons,
+ * the catalog's glyph table is empty.
  */
 export function testCatalog(
   records: Partial<Omit<Snapshot, 'schemaVersion'>> = {},
-  glyphs: Record<string, Glyph> = {},
+  glyphSizes?: ReadonlyMap<string, GlyphSize>,
 ): ItemCatalog {
   return createItemCatalog(
     {
@@ -65,7 +66,7 @@ export function testCatalog(
       ...records,
     },
     META,
-    glyphs,
+    glyphSizes,
   );
 }
 
