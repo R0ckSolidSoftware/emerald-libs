@@ -13,6 +13,7 @@ Nothing in this repository is published yet. Settle every item below before the 
 
 - [ ] Ship JavaScript and type declarations, or decide not to. The packages export raw `.ts`, and Node refuses to strip types from files under `node_modules`, so an installed copy fails to load today. A `link:` dependency works only because it resolves outside `node_modules`.
 - [ ] Include `data/` in `@grind/core`'s published files if the snapshot ships with it. Its `files` field lists only `src`.
+- [ ] Keep `data/icon-manifest.json` (2.75 MB) out of `@grind/core`'s published files, even if the snapshot ships in the package. It is a build input for the importer and the texture addon, not something the library reads.
 - [ ] Remove `private: true` from the packages that are released, set their versions, and claim the `@grind` npm scope.
 - [ ] Decide the supported Node range. `engines` pins `>=26.12.1 <27`, which suits an app more than a library.
 
