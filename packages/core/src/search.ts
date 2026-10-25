@@ -1,14 +1,18 @@
+import { summarize } from './category.ts';
 import {
   familyTags,
   parseVariantWord,
-  summarize,
   type FamilyTag,
-  type Item,
-  type ItemSummary,
-  type SearchFilter,
-  type SearchPage,
-  type SearchRow,
   type VariantWord,
+} from './family.ts';
+// Types only: `index.ts` re-exports `catalog.ts`, which imports this module, so a value
+// import from `index.ts` would be a cycle.
+import type {
+  Item,
+  ItemSummary,
+  SearchFilter,
+  SearchPage,
+  SearchRow,
 } from './index.ts';
 
 /** A run of what separates words: whitespace, underscores, and hyphens. */

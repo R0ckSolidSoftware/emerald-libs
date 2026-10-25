@@ -8,15 +8,24 @@
   },
   "overrides": [
     {
-      // Browsers and other non-Node callers import this entry point; file access lives in
-      // `./loader`, which would carry Node imports in with it.
-      "files": ["packages/core/src/index.ts"],
+      // Browsers and other non-Node callers import the main entry and everything it
+      // reaches; file access lives in `./loader`, which would carry Node imports in with it.
+      "files": ["packages/core/src/**/*.ts"],
       "rules": {
         "no-restricted-imports": [
           "error",
           { "patterns": [{ "regex": "^node:" }, { "regex": "^\\./loader" }] },
         ],
       },
+    },
+    {
+      // Node-only: the loader itself, the benchmark, and tests.
+      "files": [
+        "packages/core/src/loader.ts",
+        "packages/core/src/benchmark/**",
+        "packages/core/src/**/*.test.ts",
+      ],
+      "rules": { "no-restricted-imports": "off" },
     },
   ],
   "ignorePatterns": [".ai/**", "**/node_modules/**", "**/dist/**"],

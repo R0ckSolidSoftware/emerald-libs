@@ -5,12 +5,12 @@ import {
   type ItemCategory,
 } from './category.ts';
 import { FamilyTagSchema } from './family.ts';
-import type { ShardOrigins } from './fusion.ts';
-import { GlyphTableSchema, type Glyph } from './glyphs.ts';
+import { GlyphTableSchema } from './glyphs.ts';
 import { PetLevelsSchema } from './pet.ts';
 import { ShardRecordSchema } from './shard.ts';
-import { StatTableSchema, type StatTable } from './stats.ts';
+import { StatTableSchema } from './stats.ts';
 
+export * from './catalog.ts';
 export * from './category.ts';
 export * from './details.ts';
 export * from './family.ts';
@@ -617,77 +617,6 @@ export const MetaSchema = Type.Object(
   { additionalProperties: false },
 );
 export type Meta = Static<typeof MetaSchema>;
-
-/** Makes every nested property and array of a data type read-only. */
-type DeepReadonly<T> = T extends object
-  ? { readonly [Key in keyof T]: DeepReadonly<T[Key]> }
-  : T;
-
-/**
- * Synchronous lookups over one loaded snapshot.
- *
- * @remarks
- * Unknown ids answer `undefined` or an empty list and never throw. Results are
- * shared with every caller; they are read-only types, not frozen objects.
- */
-export type ItemCatalog = {
-  /** Provenance and counts of the loaded snapshot. */
-  readonly meta: DeepReadonly<Meta>;
-  /**
-   * The game font's glyphs, by character, each with its PNG's size; see
-   * {@link GlyphTableSchema} and {@link GlyphSchema}.
-   */
-  readonly glyphs: DeepReadonly<Record<string, Glyph>>;
-  /** Each stat's glyph and colour, by name; see {@link StatTableSchema}. */
-  readonly stats: DeepReadonly<StatTable>;
-  /** The item with this id. */
-  readonly item: (id: string) => DeepReadonly<Item> | undefined;
-  /** Every recipe that produces the item, in snapshot order. */
-  readonly recipesFor: (id: string) => DeepReadonly<Recipe[]>;
-  /** Every recipe whose costs include the item. Drop sources are not uses. */
-  readonly usesOf: (id: string) => DeepReadonly<Recipe[]>;
-  /** Every mob drop of the item, in snapshot order: the mobs that drop it. */
-  readonly dropSourcesFor: (id: string) => DeepReadonly<DropSource[]>;
-  /**
-   * Every drop of the mob the item is, in snapshot order: what it drops, the other
-   * direction from `dropSourcesFor`, by each drop source's `mob.itemId`.
-   */
-  readonly dropsOf: (id: string) => DeepReadonly<DropSource[]>;
-  /** The item's summary, with its family when it has one. */
-  readonly summaryOf: (id: string) => RelatedItem | undefined;
-  /**
-   * The shard record of a shard item and the pairs that fuse into it, from the fusion
-   * engine's index, built once when the catalog loads; `undefined` for any other item.
-   */
-  readonly shardOf: (id: string) => DeepReadonly<ShardOrigins> | undefined;
-  /**
-   * One page of rows for the items whose display name or id best matches the query:
-   * at most `limit` rows, best first, after skipping the best `offset` rows. Matching
-   * members of one family share a row when there are at least two of them. Every item
-   * is scored on each call. A query of nothing but whitespace, underscores and hyphens,
-   * or a `limit` of zero or less, answers no rows; a negative `offset` skips nothing.
-   *
-   * @remarks
-   * Equal matches order by display name and then id. Many items share a display name,
-   * so only the id tells two results apart. The filter narrows the items before
-   * ranking and paging, so pages stay full; a family row holds only the members it
-   * keeps. Narrowing the results after the call would leave fewer than `limit`.
-   *
-   * @param query - What the user typed. Case is ignored, and each run of whitespace,
-   * underscores and hyphens reads as one space, none at either end.
-   * @param limit - The most rows to return.
-   * @param offset - How many of the best rows to skip.
-   * @param filter - The categories and rarities to keep; see {@link SearchFilter}.
-   * Without it, every item is searchable.
-   * @returns The page, with the offset of the next page.
-   */
-  readonly search: (
-    query: string,
-    limit: number,
-    offset: number,
-    filter?: SearchFilter,
-  ) => DeepReadonly<SearchPage>;
-};
 
 export {
   GENERATED_ICON_PATH_PREFIX,

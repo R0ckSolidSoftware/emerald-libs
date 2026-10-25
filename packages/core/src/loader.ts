@@ -9,33 +9,9 @@ import {
   generatedGlyphFile,
   generatedIconFile,
   type Glyph,
-  type ItemCatalog,
   type Snapshot,
 } from './index.ts';
-import { createFusion } from './fusion.ts';
-import { searchIndex, searchPage } from './search.ts';
-
-/**
- * Indexes each value under every key it names.
- *
- * @param values - The values to index, in the order each group should keep.
- * @param keysOf - Names the keys one value belongs under. A key yielded twice indexes the value twice.
- * @returns The groups by key, each in input order.
- */
-function groupBy<Value>(
-  values: readonly Value[],
-  keysOf: (value: Value) => Iterable<string>,
-): Map<string, Value[]> {
-  const groups = new Map<string, Value[]>();
-  for (const value of values) {
-    for (const key of keysOf(value)) {
-      const group = groups.get(key);
-      if (group) group.push(value);
-      else groups.set(key, [value]);
-    }
-  }
-  return groups;
-}
+import { createItemCatalog, type ItemCatalog } from './catalog.ts';
 
 /**
  * Parses one snapshot file and checks its schema version. Nothing else is checked.
@@ -198,38 +174,5 @@ export async function loadItemCatalog(
     ),
   );
 
-  const items = new Map(snapshot.items.map((item) => [item.id, item]));
-  const recipes = groupBy(snapshot.recipes, (recipe) => [recipe.output]);
-  // A set, so a recipe holding one item in several grid slots is a single use.
-  const uses = groupBy(snapshot.recipes, (recipe) => {
-    const ids = new Set<string>();
-    for (const cost of recipe.costs) if (cost.kind === 'item') ids.add(cost.id);
-    return ids;
-  });
-  const dropSources = groupBy(snapshot.dropSources, (source) => [source.item]);
-  const dropsByMob = groupBy(snapshot.dropSources, (source) => [
-    source.mob.itemId,
-  ]);
-  const index = searchIndex(snapshot.items);
-  const fusion = createFusion(snapshot.shards);
-
-  return {
-    meta,
-    glyphs,
-    stats: snapshot.stats,
-    item: (id) => items.get(id),
-    recipesFor: (id) => recipes.get(id) ?? [],
-    usesOf: (id) => uses.get(id) ?? [],
-    dropSourcesFor: (id) => dropSources.get(id) ?? [],
-    dropsOf: (id) => dropsByMob.get(id) ?? [],
-    summaryOf: (id) => {
-      const summary = index.summaries.get(id);
-      if (!summary) return undefined;
-      const family = index.families.get(id);
-      return family ? { ...summary, family } : summary;
-    },
-    shardOf: fusion.originsOf,
-    search: (query, limit, offset, filter) =>
-      searchPage(index, query, limit, offset, filter),
-  };
+  return createItemCatalog(snapshot, meta, glyphs);
 }
