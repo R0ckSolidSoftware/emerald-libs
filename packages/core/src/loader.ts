@@ -104,21 +104,25 @@ async function glyphSize(
  * Reads `snapshot.json` and `snapshot.meta.json` and indexes them once.
  *
  * @remarks
- * Records and every unique generated PNG reference, icons and glyphs alike, are checked
- * before indexing. Each glyph's size is then read from its PNG's header, so a page can lay
- * it out before the image loads.
+ * Records are always checked before indexing. With a generated-image directory, every
+ * unique generated PNG reference, icons and glyphs alike, is checked too, and each glyph's
+ * size is read from its PNG's header, so a page can lay it out before the image loads.
+ * Without one, no image is read and the catalog's glyph table is empty, so item answers
+ * carry no glyphs; generated icon references are returned unchecked.
  *
  * @param directory - The directory holding both files.
- * @param generatedDirectory - The trusted directory containing their finished PNGs.
+ * @param generatedDirectory - The trusted directory containing their finished PNGs, or
+ * nothing to load without images.
  * @returns Lookups backed by maps built during this call.
  * @throws Error when either file is missing, cannot be parsed, or has an unsupported schema
- * version, malformed records, a stat glyph that the glyph table lacks, a
- * missing/redirected PNG, a glyph file that is not a PNG, or a family whose members fall
- * in different categories. A parse failure names the file.
+ * version, malformed records, a stat glyph that the glyph table lacks, or a family whose
+ * members fall in different categories. A parse failure names the file. With a
+ * generated-image directory, also on a missing/redirected PNG or a glyph file that is not
+ * a PNG.
  */
 export async function loadItemCatalog(
   directory: string,
-  generatedDirectory: string,
+  generatedDirectory?: string,
 ): Promise<ItemCatalog> {
   const snapshot = await readVersioned(directory, 'snapshot.json');
   const meta = await readVersioned(directory, 'snapshot.meta.json');
@@ -127,6 +131,9 @@ export async function loadItemCatalog(
   if (!Value.Check(MetaSchema, meta))
     throw new Error('Invalid item-catalog records in snapshot.meta.json.');
   checkStatGlyphs(snapshot);
+  if (generatedDirectory === undefined)
+    return createItemCatalog(snapshot, meta, {});
+
   const files = new Set([
     ...snapshot.items.flatMap(({ icon }) =>
       icon.kind === 'generated'

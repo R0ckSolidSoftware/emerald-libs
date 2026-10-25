@@ -15,7 +15,6 @@ Nothing in this repository is published yet. Settle every item below before the 
 - [ ] Include `data/` in `@grind/core`'s published files if the snapshot ships with it. Its `files` field lists only `src`.
 - [ ] Remove `private: true` from the packages that are released, set their versions, and claim the `@grind` npm scope.
 - [ ] Decide the supported Node range. `engines` pins `>=26.12.1 <27`, which suits an app more than a library.
-- [ ] Let the loader work without generated icons, or document that consumers must run `pnpm textures` first. `loadItemCatalog` currently fails when the PNGs are missing.
 
 ## Texture addon
 

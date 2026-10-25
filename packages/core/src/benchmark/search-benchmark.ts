@@ -157,12 +157,9 @@ async function main(): Promise<void> {
 
   const beforeLoad = settledMemory(gc);
   const loadStart = performance.now();
-  const data = await loadItemCatalog(
-    dataDirectory,
-    fileURLToPath(
-      new URL('../../../../public/generated-icons/', import.meta.url),
-    ),
-  );
+  // Search reads no images, so the snapshot loads without icons and needs no
+  // `pnpm textures` run first.
+  const data = await loadItemCatalog(dataDirectory);
   const loadMs = performance.now() - loadStart;
   const afterLoad = settledMemory(gc);
 
@@ -219,7 +216,7 @@ async function main(): Promise<void> {
       ranking:
         'Elapsed time of one synchronous, in-process ItemCatalog.search call per sample, measured with performance.now(), so it is ranking CPU plus any preemption. No HTTP, validation, module lock, or browser debounce.',
       startup:
-        'One loadItemCatalog call in this process: file reads, JSON parse, and indexing.',
+        'One loadItemCatalog call in this process without generated images: file reads, JSON parse, and indexing.',
       memory:
         'process.memoryUsage() after a forced garbage collection, before and after loading.',
     },

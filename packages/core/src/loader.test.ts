@@ -18,7 +18,7 @@ import {
   type Item,
 } from './index.ts';
 import { loadItemCatalog } from './loader.ts';
-import { generatedGlyphFile, generatedIconFile } from './icon-path.ts';
+import { generatedGlyphFile } from './icon-path.ts';
 
 const fixture = fileURLToPath(new URL('../testing/snapshot/', import.meta.url));
 
@@ -408,41 +408,19 @@ describe('committed snapshot', () => {
   const committed = fileURLToPath(new URL('../data/', import.meta.url));
 
   // Only facts that a data refresh keeps: an emerald is crafted from its block and
-  // traded for by villagers. Reading the full snapshot and writing an icon per item takes
-  // seconds, more under a full parallel test run.
-  it('loads and answers lookups', async () => {
-    const icons = await mkdtemp(join(tmpdir(), 'grind-catalogue-icons-'));
-    try {
-      const snapshot = Value.Parse(
-        SnapshotSchema,
-        JSON.parse(await readFile(join(committed, 'snapshot.json'), 'utf8')),
-      );
-      // This test checks catalogue loading, not rendered art. Package tests verify real PNGs.
-      const png = await readFile(
-        join(fixture, 'generated-icons', `${'1'.repeat(64)}-native.png`),
-      );
-      const files = new Set([
-        ...snapshot.items.flatMap(({ icon }) =>
-          icon.kind === 'generated'
-            ? ([32, 48] as const).map((size) => generatedIconFile(icon, size))
-            : [],
-        ),
-        ...Object.values(snapshot.glyphs).map(generatedGlyphFile),
-      ]);
-      await Promise.all(
-        [...files].map((file) => writeFile(join(icons, file), png)),
-      );
-      const data = await loadItemCatalog(committed, icons);
+  // traded for by villagers. The snapshot's own glyph table is not empty, so an empty
+  // catalog table shows no glyph was read. Reading the full snapshot takes seconds, more
+  // under a full parallel test run.
+  it('loads without generated images and answers lookups', async () => {
+    const data = await loadItemCatalog(committed);
 
-      expect(data.meta.neuRevision).toMatch(/^[0-9a-f]{40}$/);
-      expect(data.meta.counts.items).toBeGreaterThan(0);
-      expect(data.item('EMERALD')).toMatchObject({ displayName: 'Emerald' });
-      expect(
-        new Set(data.recipesFor('EMERALD').map((recipe) => recipe.kind)),
-      ).toEqual(new Set(['craft', 'trade']));
-    } finally {
-      await rm(icons, { recursive: true, force: true });
-    }
+    expect(data.glyphs).toEqual({});
+    expect(data.meta.neuRevision).toMatch(/^[0-9a-f]{40}$/);
+    expect(data.meta.counts.items).toBeGreaterThan(0);
+    expect(data.item('EMERALD')).toMatchObject({ displayName: 'Emerald' });
+    expect(
+      new Set(data.recipesFor('EMERALD').map((recipe) => recipe.kind)),
+    ).toEqual(new Set(['craft', 'trade']));
   }, 20_000);
 
   // The loader trusts the files, so a model change without a new import fails here.
