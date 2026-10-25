@@ -1,19 +1,33 @@
 import { describe, expect, it } from 'vitest';
-import { RARITIES, type Item, type SearchFilter } from './index.ts';
-import { rankItems, searchIndex, searchPage } from './search.ts';
+import { testCatalog, testItem as item } from '../testing/catalog.ts';
+import {
+  RARITIES,
+  type Item,
+  type ItemCatalog,
+  type SearchFilter,
+} from './index.ts';
 
-const item = (
-  id: string,
-  displayName: string,
-  rarity: Item['rarity'] = 'RARE',
-): Item => ({
-  id,
-  displayName,
-  rarity,
-  lore: ['A line of lore.'],
-  wikiLinks: [],
-  icon: { kind: 'none' },
-});
+/**
+ * Searches a catalog and returns the page with each row as an item id, or as its
+ * family's member ids with the target marked `*`.
+ */
+const shape = (
+  catalog: ItemCatalog,
+  query: string,
+  limit = 10,
+  offset = 0,
+  filter?: SearchFilter,
+) => {
+  const { rows, nextOffset } = catalog.search(query, limit, offset, filter);
+  return {
+    rows: rows.map((row) =>
+      row.kind === 'item'
+        ? row.item.id
+        : row.members.map(({ id }) => (id === row.target ? `*${id}` : id)),
+    ),
+    nextOffset,
+  };
+};
 
 const items = [
   item('DIVAN_DRILL', "Divan's Drill", 'MYTHIC'),
@@ -22,10 +36,14 @@ const items = [
   item('WITHER_CATALYST', 'Wither Catalyst'),
 ];
 
+/**
+ * Searches a catalog of these items. The ranking tests use items that form no family, so
+ * each row is one item's id, in rank order.
+ */
 const ids = (query: string, from = items) =>
-  rankItems(from, query).map((summary) => summary.id);
+  shape(testCatalog({ items: from }), query).rows;
 
-describe('rankItems', () => {
+describe('search ranking', () => {
   it('ignores case and surrounding whitespace', () => {
     expect(ids(' Hyperion ')).toEqual(['HYPERION']);
     expect(ids('  ')).toEqual([]);
@@ -226,7 +244,7 @@ describe('rankItems', () => {
   });
 });
 
-describe('searchPage', () => {
+describe('search rows', () => {
   const bee = (tier: number, rarity: Item['rarity']): Item => ({
     ...item(`BEE;${tier}`, 'Bee', rarity),
     petType: 'BEE',
@@ -244,45 +262,28 @@ describe('searchPage', () => {
       `Mithril Minion ${{ 1: 'I', 2: 'II', 3: 'III', 12: 'XII' }[tier]}`,
       tier === 3 ? 'EPIC' : 'RARE',
     );
-  const index = searchIndex([
-    item('BEEHIVE', 'Beehive'),
-    bee(4, 'LEGENDARY'),
-    item('BEE_MASK', 'Bee Mask'),
-    bee(0, 'COMMON'),
-    bee(2, 'RARE'),
-    item('BEEF', 'Beef'),
-    whale(3, 'EPIC'),
-    whale(4, 'LEGENDARY'),
-    item('LEGGINGS_OF_THE_BEE', 'Leggings of the Bee'),
-    minion(1),
-    minion(2),
-    minion(3),
-    minion(12),
-    item('MITHRIL', 'Mithril'),
-    // A name that really holds a tier number, but belongs to no family.
-    item('MITHRIL_DRILL_3', 'Mithril Drill 3'),
-  ]);
-  /** Each row as an item id, or as its family's member ids with the target marked `*`. */
-  const shape = (
-    query: string,
-    limit = 10,
-    offset = 0,
-    from = index,
-    filter?: SearchFilter,
-  ) => {
-    const { rows, nextOffset } = searchPage(from, query, limit, offset, filter);
-    return {
-      rows: rows.map((row) =>
-        row.kind === 'item'
-          ? row.item.id
-          : row.members.map(({ id }) => (id === row.target ? `*${id}` : id)),
-      ),
-      nextOffset,
-    };
-  };
-
+  const catalog = testCatalog({
+    items: [
+      item('BEEHIVE', 'Beehive'),
+      bee(4, 'LEGENDARY'),
+      item('BEE_MASK', 'Bee Mask'),
+      bee(0, 'COMMON'),
+      bee(2, 'RARE'),
+      item('BEEF', 'Beef'),
+      whale(3, 'EPIC'),
+      whale(4, 'LEGENDARY'),
+      item('LEGGINGS_OF_THE_BEE', 'Leggings of the Bee'),
+      minion(1),
+      minion(2),
+      minion(3),
+      minion(12),
+      item('MITHRIL', 'Mithril'),
+      // A name that really holds a tier number, but belongs to no family.
+      item('MITHRIL_DRILL_3', 'Mithril Drill 3'),
+    ],
+  });
   it('groups a family where its best member ranked, members in variant order', () => {
-    expect(shape('bee').rows).toEqual([
+    expect(shape(catalog, 'bee').rows).toEqual([
       ['BEE;0', 'BEE;2', 'BEE;4'],
       'BEEF',
       'BEEHIVE',
@@ -292,7 +293,7 @@ describe('searchPage', () => {
   });
 
   it('gives each member its summary and family tag', () => {
-    const [row] = searchPage(index, 'bee', 10, 0).rows;
+    const [row] = catalog.search('bee', 10, 0).rows;
 
     expect(row?.kind === 'family' && row.members[2]).toEqual({
       id: 'BEE;4',
@@ -313,37 +314,39 @@ describe('searchPage', () => {
       ...item(id, 'Enchanted Book', rarity),
       lore: ['Combinable in Anvil', '', line, 'What the enchantment does.'],
     });
-    const books = searchIndex([
-      ...['I', 'II', 'III', 'IV', 'V'].map((level, index) =>
-        book(
-          `AIMING;${index + 1}`,
-          `Dragon Tracer ${level}`,
-          index < 3 ? 'COMMON' : 'EPIC',
+    const books = testCatalog({
+      items: [
+        ...['I', 'II', 'III', 'IV', 'V'].map((level, index) =>
+          book(
+            `AIMING;${index + 1}`,
+            `Dragon Tracer ${level}`,
+            index < 3 ? 'COMMON' : 'EPIC',
+          ),
         ),
-      ),
-      book('TELEKINESIS;1', 'Telekinesis I'),
-      book('ULTIMATE_CHIMERA;1', 'Chimera I'),
-    ]);
-    const shapeOf = (query: string) => shape(query, 10, 0, books).rows;
+        book('TELEKINESIS;1', 'Telekinesis I'),
+        book('ULTIMATE_CHIMERA;1', 'Chimera I'),
+      ],
+    });
+    const shapeOf = (query: string) => shape(books, query).rows;
     const aiming = ['AIMING;1', 'AIMING;2', 'AIMING;3', 'AIMING;4', 'AIMING;5'];
 
     expect(shapeOf('dragon tracer')).toEqual([aiming]);
     expect(
-      shape('dragon tracer', 10, 0, books, { categories: ['enchantedBook'] })
+      shape(books, 'dragon tracer', 10, 0, { categories: ['enchantedBook'] })
         .rows,
     ).toEqual([aiming]);
     expect(
-      shape('dragon tracer', 10, 0, books, { categories: ['item'] }).rows,
+      shape(books, 'dragon tracer', 10, 0, { categories: ['item'] }).rows,
     ).toEqual([]);
     expect(shapeOf('aiming')).toEqual([aiming]);
     expect(
-      shape('dragon tracer', 10, 0, books, { rarities: ['EPIC'] }).rows,
+      shape(books, 'dragon tracer', 10, 0, { rarities: ['EPIC'] }).rows,
     ).toEqual([['AIMING;4', 'AIMING;5']]);
     expect(shapeOf('dragon tracer v')[0]).toEqual([
       ...aiming.slice(0, 4),
       '*AIMING;5',
     ]);
-    expect(searchPage(books, 'telekinesis', 10, 0).rows).toEqual([
+    expect(books.search('telekinesis', 10, 0).rows).toEqual([
       {
         kind: 'item',
         item: {
@@ -356,7 +359,7 @@ describe('searchPage', () => {
       },
     ]);
     // An ultimate enchantment is marked, which its id says and its name may not.
-    expect(searchPage(books, 'chimera', 10, 0).rows).toEqual([
+    expect(books.search('chimera', 10, 0).rows).toEqual([
       {
         kind: 'item',
         item: {
@@ -372,22 +375,26 @@ describe('searchPage', () => {
   });
 
   it('matches a name by what is shown, without its game glyph', () => {
-    const gems = searchIndex([item('FINE_AMBER_GEM', ' Fine Amber Gemstone')]);
-    const [row] = searchPage(gems, 'fine amber', 10, 0).rows;
+    const gems = testCatalog({
+      items: [item('FINE_AMBER_GEM', ' Fine Amber Gemstone')],
+    });
+    const [row] = gems.search('fine amber', 10, 0).rows;
     expect(row).toMatchObject({
       item: { id: 'FINE_AMBER_GEM', displayName: 'Fine Amber Gemstone' },
     });
   });
 
   it('shows NPCs without the suffix their category states, matches it, and flags mayors', () => {
-    const people = searchIndex([
-      item('AATROX_MAYOR_MONSTER', 'Aatrox (Mayor)'),
-      item('BARTHOLOMEW_NPC', 'Beekeeper Bartholomew (NPC)'),
-    ]);
+    const people = testCatalog({
+      items: [
+        item('AATROX_MAYOR_MONSTER', 'Aatrox (Mayor)'),
+        item('BARTHOLOMEW_NPC', 'Beekeeper Bartholomew (NPC)'),
+      ],
+    });
     const summaries = (query: string) =>
-      searchPage(people, query, 10, 0).rows.map(
-        (row) => row.kind === 'item' && row.item,
-      );
+      people
+        .search(query, 10, 0)
+        .rows.map((row) => row.kind === 'item' && row.item);
 
     expect(summaries('mayor')).toEqual([
       {
@@ -412,19 +419,25 @@ describe('searchPage', () => {
 
   it('shows a family member that matched alone as an item row', () => {
     // XI is a tier the family lacks, so only XII matches the words as typed.
-    expect(shape('mithril minion xi').rows).toEqual(['MITHRIL_GENERATOR_12']);
+    expect(shape(catalog, 'mithril minion xi').rows).toEqual([
+      'MITHRIL_GENERATOR_12',
+    ]);
   });
 
   it('marks the one member a query names by id or by a name no other member shares', () => {
-    expect(shape('bee;4').rows[0]).toEqual(['BEE;0', 'BEE;2', '*BEE;4']);
+    expect(shape(catalog, 'bee;4').rows[0]).toEqual([
+      'BEE;0',
+      'BEE;2',
+      '*BEE;4',
+    ]);
     // An id alone would match one member; naming it shows the whole family.
-    expect(shape('mithril_generator_3').rows[0]).toEqual([
+    expect(shape(catalog, 'mithril_generator_3').rows[0]).toEqual([
       'MITHRIL_GENERATOR_1',
       'MITHRIL_GENERATOR_2',
       '*MITHRIL_GENERATOR_3',
       'MITHRIL_GENERATOR_12',
     ]);
-    expect(shape('mithril minion i').rows[0]).toEqual([
+    expect(shape(catalog, 'mithril minion i').rows[0]).toEqual([
       '*MITHRIL_GENERATOR_1',
       'MITHRIL_GENERATOR_2',
       'MITHRIL_GENERATOR_3',
@@ -435,12 +448,12 @@ describe('searchPage', () => {
   it('leads with the whole family a variant word names, then ranks the query as usual', () => {
     // Leggings of the Bee holds the query's letters only in order, but nothing matches
     // "leg bee" as written, so it still shows.
-    expect(shape('leg bee').rows).toEqual([
+    expect(shape(catalog, 'leg bee').rows).toEqual([
       ['BEE;0', 'BEE;2', '*BEE;4'],
       'LEGGINGS_OF_THE_BEE',
     ]);
     // The drill's own "3" leaves it an ordinary row; only the minion tier is marked.
-    expect(shape('mithril 3').rows).toEqual([
+    expect(shape(catalog, 'mithril 3').rows).toEqual([
       [
         'MITHRIL_GENERATOR_1',
         'MITHRIL_GENERATOR_2',
@@ -451,28 +464,32 @@ describe('searchPage', () => {
       'MITHRIL_DRILL_3',
     ]);
     // A tier word names no pet, though the Bee family has a member of that order.
-    expect(shape('bee 2').rows.flat()).not.toContainEqual(
+    expect(shape(catalog, 'bee 2').rows.flat()).not.toContainEqual(
       expect.stringMatching(/^[*]/),
     );
     // No Bee is Mythic, and nothing else matches the words as written.
-    expect(shape('myth bee').rows).toEqual([]);
+    expect(shape(catalog, 'myth bee').rows).toEqual([]);
     // The Blue Whale has a Legendary, but holds "bee" only as scattered letters, so it
     // is never targeted, even when nothing else matches.
-    const whales = searchIndex([whale(3, 'EPIC'), whale(4, 'LEGENDARY')]);
-    expect(shape('leg bee', 10, 0, whales).rows).toEqual([]);
+    const whales = testCatalog({
+      items: [whale(3, 'EPIC'), whale(4, 'LEGENDARY')],
+    });
+    expect(shape(whales, 'leg bee').rows).toEqual([]);
   });
 
   it('treats hyphens, underscores and runs of whitespace as one space', () => {
-    const named = searchIndex([
-      item('BIG_COUNTER_STRIKE', 'Big Counter Strike'),
-      item('COUNTER_STRIKE_5', 'Counter-Strike V'),
-      item('DRAGON_TRACER', 'Dragon Tracer'),
-      item('AOTE', 'Aspect of the End'),
-      // Only the id spells the name out.
-      item('ASPECT_OF_THE_END', 'Teleport Blade'),
-      item('ASPECT', 'Aspect'),
-    ]);
-    const rows = (query: string) => shape(query, 10, 0, named).rows;
+    const named = testCatalog({
+      items: [
+        item('BIG_COUNTER_STRIKE', 'Big Counter Strike'),
+        item('COUNTER_STRIKE_5', 'Counter-Strike V'),
+        item('DRAGON_TRACER', 'Dragon Tracer'),
+        item('AOTE', 'Aspect of the End'),
+        // Only the id spells the name out.
+        item('ASPECT_OF_THE_END', 'Teleport Blade'),
+        item('ASPECT', 'Aspect'),
+      ],
+    });
+    const rows = (query: string) => shape(named, query).rows;
 
     // A prefix match outranks the other name's whole-word match.
     expect(rows('counter strike')).toEqual([
@@ -493,108 +510,113 @@ describe('searchPage', () => {
   });
 
   it('targets a member named with separators, by variant word, id or name', () => {
-    expect(shape('mithril-3').rows[0]).toContain('*MITHRIL_GENERATOR_3');
-    expect(shape('mithril-3')).toEqual(shape('mithril 3'));
+    expect(shape(catalog, 'mithril-3').rows[0]).toContain(
+      '*MITHRIL_GENERATOR_3',
+    );
+    expect(shape(catalog, 'mithril-3')).toEqual(shape(catalog, 'mithril 3'));
     // "dragon;4" is no variant word, so only the id names the member.
-    const dragons = searchIndex(
-      (['EPIC', 'LEGENDARY'] as const).map((rarity, offset) => ({
+    const dragons = testCatalog({
+      items: (['EPIC', 'LEGENDARY'] as const).map((rarity, offset) => ({
         ...item(`GOLDEN_DRAGON;${offset + 3}`, 'Golden Dragon', rarity),
         petType: 'GOLDEN_DRAGON',
       })),
-    );
-    expect(shape('golden_dragon;4', 10, 0, dragons).rows).toEqual([
+    });
+    expect(shape(dragons, 'golden_dragon;4').rows).toEqual([
       ['GOLDEN_DRAGON;3', '*GOLDEN_DRAGON;4'],
     ]);
     // "leg" and "ii" are two variant words, so they name nothing and only the name does.
-    const legDay = searchIndex(
-      [1, 2].map((tier) =>
+    const legDay = testCatalog({
+      items: [1, 2].map((tier) =>
         item(`LEG_DAY_GENERATOR_${tier}`, `Leg-Day Minion ${'I'.repeat(tier)}`),
       ),
-    );
-    expect(shape('leg day minion ii', 10, 0, legDay).rows).toEqual([
+    });
+    expect(shape(legDay, 'leg day minion ii').rows).toEqual([
       ['LEG_DAY_GENERATOR_1', '*LEG_DAY_GENERATOR_2'],
     ]);
   });
 
   it('pages by rows, so a family never straddles two pages', () => {
-    expect(shape('bee', 2, 0)).toEqual({
+    expect(shape(catalog, 'bee', 2, 0)).toEqual({
       rows: [['BEE;0', 'BEE;2', 'BEE;4'], 'BEEF'],
       nextOffset: 2,
     });
-    expect(shape('bee', 2, 2)).toEqual({
+    expect(shape(catalog, 'bee', 2, 2)).toEqual({
       rows: ['BEEHIVE', 'BEE_MASK'],
       nextOffset: 4,
     });
-    expect(shape('bee', 2, 6)).toEqual({ rows: [], nextOffset: null });
+    expect(shape(catalog, 'bee', 2, 6)).toEqual({ rows: [], nextOffset: null });
   });
 
   it('narrows to the chosen categories before paging, so pages stay full', () => {
     // Unfiltered, the first two rows are the Bee family and Beef.
-    expect(shape('bee', 2, 0, index, { categories: ['item'] })).toEqual({
+    expect(shape(catalog, 'bee', 2, 0, { categories: ['item'] })).toEqual({
       rows: ['BEEF', 'BEEHIVE'],
       nextOffset: 2,
     });
-    expect(shape('bee', 10, 0, index, { categories: ['pet'] }).rows).toEqual([
+    expect(shape(catalog, 'bee', 10, 0, { categories: ['pet'] }).rows).toEqual([
       ['BEE;0', 'BEE;2', 'BEE;4'],
     ]);
     // Several categories together keep any of them, ranked as one search.
     expect(
-      shape('bee', 3, 0, index, { categories: ['item', 'pet'] }).rows,
+      shape(catalog, 'bee', 3, 0, { categories: ['item', 'pet'] }).rows,
     ).toEqual([['BEE;0', 'BEE;2', 'BEE;4'], 'BEEF', 'BEEHIVE']);
   });
 
   it('targets a variant only inside the chosen category', () => {
     expect(
-      shape('leg bee', 10, 0, index, { categories: ['pet'] }).rows[0],
+      shape(catalog, 'leg bee', 10, 0, { categories: ['pet'] }).rows[0],
     ).toEqual(['BEE;0', 'BEE;2', '*BEE;4']);
     expect(
-      shape('leg bee', 10, 0, index, { categories: ['item'] }).rows,
+      shape(catalog, 'leg bee', 10, 0, { categories: ['item'] }).rows,
     ).toEqual(['LEGGINGS_OF_THE_BEE']);
   });
 
   it('narrows to the picked rarities, as alternatives and with categories as a conjunction', () => {
     // One Legendary Bee is left, so it is an item row.
     expect(
-      shape('bee', 10, 0, index, { rarities: ['LEGENDARY'] }).rows,
+      shape(catalog, 'bee', 10, 0, { rarities: ['LEGENDARY'] }).rows,
     ).toEqual(['BEE;4']);
     expect(
-      shape('bee', 10, 0, index, { rarities: ['COMMON', 'LEGENDARY'] }).rows,
+      shape(catalog, 'bee', 10, 0, { rarities: ['COMMON', 'LEGENDARY'] }).rows,
     ).toEqual([['BEE;0', 'BEE;4']]);
     // Nothing Epic holds "bee" as written, so scattered letters match instead.
-    expect(shape('bee', 10, 0, index, { rarities: ['EPIC'] }).rows).toEqual([
+    expect(shape(catalog, 'bee', 10, 0, { rarities: ['EPIC'] }).rows).toEqual([
       'BLUE_WHALE;3',
     ]);
     expect(
-      shape('bee', 10, 0, index, { categories: ['pet'], rarities: ['RARE'] })
+      shape(catalog, 'bee', 10, 0, { categories: ['pet'], rarities: ['RARE'] })
         .rows,
     ).toEqual(['BEE;2']);
     // Unfiltered, the first two rows are the Bee family and Beef.
     expect(
-      shape('bee', 2, 0, index, { rarities: ['EPIC', 'LEGENDARY'] }),
+      shape(catalog, 'bee', 2, 0, { rarities: ['EPIC', 'LEGENDARY'] }),
     ).toEqual({ rows: ['BEE;4'], nextOffset: null });
   });
 
   it('drops Admin and Unknown items whenever a tier is picked', () => {
-    const odd = searchIndex([
-      item('ADMIN_BEE', 'Admin Bee', 'ADMIN'),
-      item('UNKNOWN_BEE', 'Unknown Bee', 'UNKNOWN'),
-      item('BEEF', 'Beef'),
-    ]);
+    const odd = testCatalog({
+      items: [
+        item('ADMIN_BEE', 'Admin Bee', 'ADMIN'),
+        item('UNKNOWN_BEE', 'Unknown Bee', 'UNKNOWN'),
+        item('BEEF', 'Beef'),
+      ],
+    });
     const tiers = RARITIES.filter(
       (rarity) => rarity !== 'ADMIN' && rarity !== 'UNKNOWN',
     );
-    expect(shape('bee', 10, 0, odd, { rarities: tiers }).rows).toEqual([
+    expect(shape(odd, 'bee', 10, 0, { rarities: tiers }).rows).toEqual([
       'BEEF',
     ]);
   });
 
   it('targets a variant word only at a kept member, else matches as usual', () => {
     expect(
-      shape('leg bee', 10, 0, index, { rarities: ['RARE', 'LEGENDARY'] }).rows,
+      shape(catalog, 'leg bee', 10, 0, { rarities: ['RARE', 'LEGENDARY'] })
+        .rows,
     ).toEqual([['BEE;2', '*BEE;4'], 'LEGGINGS_OF_THE_BEE']);
     // Tier III is Epic, so nothing is targeted and the other tiers match as a typo.
     expect(
-      shape('mithril 3', 10, 0, index, { rarities: ['RARE'] }).rows,
+      shape(catalog, 'mithril 3', 10, 0, { rarities: ['RARE'] }).rows,
     ).toEqual([
       'MITHRIL',
       'MITHRIL_DRILL_3',
@@ -604,10 +626,11 @@ describe('searchPage', () => {
 
   it('targets a member named by id only when it is kept, else matches as usual', () => {
     expect(
-      shape('bee;4', 10, 0, index, { rarities: ['RARE', 'LEGENDARY'] }).rows[0],
+      shape(catalog, 'bee;4', 10, 0, { rarities: ['RARE', 'LEGENDARY'] })
+        .rows[0],
     ).toEqual(['BEE;2', '*BEE;4']);
     expect(
-      shape('bee;4', 10, 0, index, { rarities: ['COMMON', 'RARE'] }).rows[0],
+      shape(catalog, 'bee;4', 10, 0, { rarities: ['COMMON', 'RARE'] }).rows[0],
     ).toEqual(['BEE;0', 'BEE;2']);
   });
 
@@ -619,13 +642,15 @@ describe('searchPage', () => {
       ...extra,
     });
     expect(() =>
-      searchIndex([book('SMITE;1', {}), book('SMITE;2', { petType: 'SMITE' })]),
+      testCatalog({
+        items: [book('SMITE;1', {}), book('SMITE;2', { petType: 'SMITE' })],
+      }),
     ).toThrow('Family book:SMITE mixes');
   });
 
   it('treats a negative limit as none and a negative offset as zero', () => {
-    expect(shape('bee', -1, 0)).toEqual({ rows: [], nextOffset: 0 });
-    expect(shape('bee', 1, -3)).toEqual({
+    expect(shape(catalog, 'bee', -1, 0)).toEqual({ rows: [], nextOffset: 0 });
+    expect(shape(catalog, 'bee', 1, -3)).toEqual({
       rows: [['BEE;0', 'BEE;2', 'BEE;4']],
       nextOffset: 1,
     });

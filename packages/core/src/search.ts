@@ -347,9 +347,14 @@ const LITERAL_FLOOR =
 type Ranked = { entry: Searchable; score: number };
 
 /**
- * Scores and orders items against a query; see {@link rankItems}.
+ * Scores and orders items against a query by display name and id.
  *
  * @remarks
+ * The strongest of the source display name, shown display name (see `summarize`) and id
+ * matches counts. An id match ranks just below the same match on a display name, never
+ * below a weaker kind of match. Equal scores order by shown display name and then id,
+ * under a pinned locale so the order does not depend on the host.
+ *
  * Misspellings and scattered letters count only when no entry holds the query as
  * written. Otherwise they bury good matches under unrelated words: "mayor" would find
  * Maxor and Taylor beside the mayors. Callers pass entries already filtered, so a
@@ -388,29 +393,6 @@ function rankMatches(entries: readonly Searchable[], query: string): Ranked[] {
         ) ||
         a.entry.item.id.localeCompare(b.entry.item.id, 'en'),
     );
-}
-
-/**
- * Ranks items against a query by display name and id.
- *
- * @remarks
- * The strongest of the source display name, shown display name (see `summarize`) and id
- * matches counts. An id match ranks just below the same match on a display name, never
- * below a weaker kind of match. Misspellings and scattered letters match only when
- * nothing holds the query as written. Equal scores order by shown display name and then
- * id, under a pinned locale so the order does not depend on the host.
- *
- * @param items - The items to scan; every one is summarized, prepared and scored on
- * each call.
- * @param query - What the user typed. Case and apostrophes are ignored, and each run of
- * whitespace, underscores and hyphens reads as one space, none at either end.
- * @returns Every matching item, best first. A query of nothing but
- * separators matches nothing.
- */
-export function rankItems(items: readonly Item[], query: string): Item[] {
-  return rankMatches(items.map(searchable), query).map(
-    ({ entry }) => entry.item,
-  );
 }
 
 /** A family member and its tag. */
