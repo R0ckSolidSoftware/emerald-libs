@@ -2,11 +2,19 @@ import { createHash } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { syntheticArchive } from '../importer/src/minecraft/archive-fixture.test-helper.ts';
+import { DATA_SOURCES, type SourceName } from '../importer/src/data-sources.ts';
 import { displayIcons } from '../importer/src/display-icons.ts';
 import { createManifest } from '../importer/src/manifest.ts';
 import { FIXTURE_UNIFONT } from '../importer/src/minecraft/mojang-fixture.test-helper.ts';
 import { SCHEMA_VERSION, type Meta, type Snapshot } from '../core/src/index.ts';
 import type { RenderingRecipe } from '../importer/src/minecraft/recipes.ts';
+
+/**
+ * The original notice the fixture commits for a data source. The synthetic jar and pack
+ * embed the same text, so the export's archive check passes.
+ */
+export const fixtureNotice = (name: SourceName) =>
+  `Original ${name} fixture notice`;
 
 /** Creates original synthetic archive/data inputs for public export and failed-package checks. */
 export async function exportFixture(root: string, missingTexture = false) {
@@ -17,10 +25,10 @@ export async function exportFixture(root: string, missingTexture = false) {
     'base64',
   );
   const jar = syntheticArchive({
-    'META-INF/LICENSE': 'Original Minecraft fixture notice',
+    'META-INF/LICENSE': fixtureNotice('Minecraft'),
     'assets/minecraft/textures/item/diamond.png': png,
   });
-  const pack = syntheticArchive({ LICENSE: 'Original Hypixel fixture notice' });
+  const pack = syntheticArchive({ LICENSE: fixtureNotice('Hypixel') });
   const sha1 = (bytes: Uint8Array) =>
     createHash('sha1').update(bytes).digest('hex');
   const sources = {
@@ -111,15 +119,12 @@ export async function exportFixture(root: string, missingTexture = false) {
     ['icon-manifest.json', manifest],
   ] as const)
     await writeFile(join(dataDirectory, name), JSON.stringify(value));
-  for (const [name, text] of [
-    ['LICENSE', 'Original NEU fixture notice'],
-    ['LICENSE.minecraft', 'Original Minecraft fixture notice'],
-    ['LICENSE.hypixel', 'Original Hypixel fixture notice'],
-    ['LICENSE.unifont', 'Original Unifont fixture notice'],
-    ['LICENSE.skyshards', 'Original SkyShards fixture notice'],
-    ['renderer.txt', 'Original renderer fixture notice'],
-  ] as const)
-    await writeFile(join(dataDirectory, name), text);
+  for (const { name, noticeFile } of DATA_SOURCES)
+    await writeFile(join(dataDirectory, noticeFile), fixtureNotice(name));
+  await writeFile(
+    join(dataDirectory, 'renderer.txt'),
+    'Original renderer fixture notice',
+  );
   return {
     manifest,
     png,

@@ -5,7 +5,7 @@ Nothing in this repository is published yet. Settle every item below before the 
 ## Licensing and notices
 
 - [ ] Add a licence for GRIND itself. The repository root has none; only the data sources' licences exist, under `packages/core/data/`.
-- [ ] Rewrite the asset notices in `packages/textures/export.ts` (the `index.txt` lines). They still name Emerald as the product and link Emerald's issue tracker as the contact.
+- [ ] Rewrite the asset notices (the `index.txt` lines). The fixed lines in `packages/textures/export.ts` still name Emerald as the product and link Emerald's issue tracker as the contact; each data source's heading and credit lines live in `packages/importer/src/data-sources.ts`.
 - [ ] Confirm the item snapshot may be redistributed in a package, under the NEU, SkyShards, Hypixel, Minecraft and Unifont terms, and that each `LICENSE*` file travels with it.
 - [ ] Keep generated icons and upstream pixels out of every published package. They are build output and never enter Git.
 

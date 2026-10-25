@@ -2,11 +2,14 @@ import type { BuildDependencies } from './build.ts';
 import { copyFile, readFile, readdir, writeFile } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
 import { readIconBuildInput } from '../importer/src/build-input.ts';
+import {
+  DATA_SOURCES,
+  type ArchiveSourceId,
+} from '../importer/src/data-sources.ts';
 import { canonicalJson } from '../importer/src/manifest.ts';
 import { resourceArchive } from '../importer/src/minecraft/resources.ts';
 import { minecraftLicense } from '../importer/src/minecraft/sources.ts';
 import { checkJar } from '../importer/src/minecraft/jar.ts';
-import { assetObjectUrl } from '../importer/src/minecraft/unifont.ts';
 import { acquireSources } from './acquire.ts';
 import {
   atomicFile,
@@ -59,34 +62,26 @@ export async function exportAssets(
       dependencies.request,
       dependencies.downloadPolicy,
     ));
-  const recorded = await Promise.all(
-    ['LICENSE', 'LICENSE.minecraft', 'LICENSE.hypixel'].map((name) =>
-      readFile(join(locations.dataDirectory, name), 'utf8'),
-    ),
+  // Annotated so that marking a source `archive` fails to compile until it is acquired.
+  const archiveNotices: Readonly<Record<ArchiveSourceId, string>> =
+    source.notices;
+  const sourceNotices = await Promise.all(
+    DATA_SOURCES.map(async (dataSource) => {
+      const notice = await readFile(
+        join(locations.dataDirectory, dataSource.noticeFile),
+        'utf8',
+      );
+      if (
+        dataSource.check === 'archive' &&
+        notice !== archiveNotices[dataSource.id]
+      )
+        throw new Error(
+          `The ${dataSource.name} notice differs from the reviewed snapshot; review notices during reference refresh.`,
+        );
+      if (!notice.trim()) throw new Error(`Missing ${dataSource.name} notice.`);
+      return { heading: dataSource.heading, notice };
+    }),
   );
-  const [neu, minecraft, hypixel] = recorded;
-  if (
-    !neu?.trim() ||
-    minecraft !== source.notices.minecraft ||
-    hypixel !== source.notices.hypixel
-  )
-    throw new Error(
-      'Source notices differ from the reviewed snapshot; review notices during reference refresh.',
-    );
-  // Unifont glyphs are drawn from bitmaps the manifest holds, so the zip is never acquired
-  // here: its original licence is the one the importer read from the verified zip.
-  const unifontNotice = await readFile(
-    join(locations.dataDirectory, 'LICENSE.unifont'),
-    'utf8',
-  );
-  if (!unifontNotice.trim()) throw new Error('Missing Unifont notice.');
-  // SkyShards supplies the shard records, not pictures, so only its notice travels here.
-  const skyshardsNotice = await readFile(
-    join(locations.dataDirectory, 'LICENSE.skyshards'),
-    'utf8',
-  );
-  if (!skyshardsNotice.trim()) throw new Error('Missing SkyShards notice.');
-  const { unifont } = manifest;
   const rendererLicense = await readFile(locations.rendererLicensePath, 'utf8');
   if (!rendererLicense.trim()) throw new Error('Missing renderer notice.');
   const generated = await managedRoot(
@@ -119,26 +114,12 @@ export async function exportAssets(
       'Emerald is not endorsed by Hypixel. Official SkyBlock artwork is credited to Hypixel.',
       'Responsible maintainer: R0ckSolidSoftware',
       'Contact: https://github.com/R0ckSolidSoftware/Emerald/issues',
-      `NEU source: https://github.com/NotEnoughUpdates/NotEnoughUpdates-REPO/tree/${manifest.sources.neuRevision}`,
-      `Minecraft ${manifest.sources.minecraft.version}: ${manifest.sources.minecraft.jarUrl} (SHA-1 ${manifest.sources.minecraft.jarSha1})`,
-      'Minecraft EULA: https://www.minecraft.net/en-us/eula',
-      'Minecraft Usage Guidelines: https://www.minecraft.net/en-us/usage-guidelines',
-      `Hypixel SkyBlock pack: ${manifest.sources.hypixel.url} (SHA-1 ${manifest.sources.hypixel.sha1})`,
-      `GNU Unifont, as Minecraft ${manifest.sources.minecraft.version} ships it in asset index ${unifont.assetIndexId} (SHA-1 ${unifont.assetIndexSha1}): ${assetObjectUrl(unifont.sha1)} (SHA-1 ${unifont.sha1}). Glyph PNGs drawn from its bitmaps stay under its font licence below: the SIL Open Font License 1.1, or the GNU GPL version 2 or later with the font embedding exception.`,
+      ...DATA_SOURCES.flatMap((dataSource) => dataSource.credits(manifest)),
       'Legacy heads are loaded directly by the browser from textures.minecraft.net; no skin pixels are packaged.',
       `Renderer: ${manifest.renderer.name} ${manifest.renderer.version}; MPL-2.0; unmodified upstream source: https://github.com/ewanhowell5195/block-model-renderer/tree/9a1c65bf69b4cf13c4154abb0b658930a665ef9b`,
       `Renderer package integrity: ${manifest.renderer.integrity}`,
       `Renderer lock SHA-256: ${manifest.renderer.dependencyLockSha256}; qualified image: ${manifest.renderer.imageSha256}`,
-      'NEU MIT notice',
-      neu,
-      'SkyShards MIT notice, for the shard fusion data and Attribute Menu text from https://github.com/Campionnn/SkyShards',
-      skyshardsNotice,
-      'Original Minecraft notice',
-      minecraft,
-      'Original Hypixel licence and credit',
-      hypixel,
-      'Original GNU Unifont licence',
-      unifontNotice,
+      ...sourceNotices.flatMap(({ heading, notice }) => [heading, notice]),
       'Renderer MPL-2.0 notice',
       rendererLicense,
     ].join('\n\n') + '\n',

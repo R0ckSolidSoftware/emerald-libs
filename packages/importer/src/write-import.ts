@@ -9,31 +9,20 @@ import {
   validateManifest,
 } from './manifest.ts';
 import { checkDisplayIcons } from './display-icons.ts';
-
-/**
- * Original notices already read from the verified source archives and the NEU and
- * SkyShards checkouts, by the file each is written to beside the snapshot.
- */
-type Notices = Readonly<
-  Record<
-    | 'LICENSE'
-    | 'LICENSE.hypixel'
-    | 'LICENSE.minecraft'
-    | 'LICENSE.unifont'
-    | 'LICENSE.skyshards',
-    string | Uint8Array
-  >
->;
+import { DATA_SOURCES, type SourceNotices } from './data-sources.ts';
 
 /**
  * Validates and stages the import before changing published files. The manifest is
  * renamed last, so malformed input and failed staging preserve its previous version.
  * A later filesystem failure does not roll back already-renamed snapshot/notice files.
+ *
+ * @param notices - Each data source's original notice, already read from its verified
+ * archive or checkout; each is written to the source's notice file.
  */
 export async function writeImport(
   directory: string,
   result: ImportResult,
-  notices: Notices,
+  notices: SourceNotices,
 ): Promise<void> {
   if (
     !Value.Check(SnapshotSchema, result.snapshot) ||
@@ -56,8 +45,10 @@ export async function writeImport(
     typeof notice === 'string'
       ? notice
       : new TextDecoder('utf-8', { fatal: true }).decode(notice);
-  if (Object.values(notices).some((notice) => !text(notice).trim()))
-    throw new Error('Missing source notice.');
+  const noticeFiles = DATA_SOURCES.map(({ id, name, noticeFile }) => {
+    if (!text(notices[id]).trim()) throw new Error(`Missing ${name} notice.`);
+    return [noticeFile, notices[id]] as const;
+  });
   const arrayText = (entries: unknown[]) =>
     '[\n' + entries.map((entry) => canonicalJson(entry)).join(',\n') + '\n]';
   const manifestJson =
@@ -74,7 +65,7 @@ export async function writeImport(
   const files: readonly (readonly [string, string | Uint8Array])[] = [
     ['snapshot.json', result.snapshotJson],
     ['snapshot.meta.json', result.metaJson],
-    ...Object.entries(notices),
+    ...noticeFiles,
     ['icon-manifest.json', manifestJson],
   ];
   await mkdir(directory, { recursive: true });

@@ -18,6 +18,7 @@ import { importDirectory, type MinecraftSource } from './import.ts';
 import { readPetNums } from './pets.ts';
 import { resourceArchive } from './minecraft/resources.ts';
 import { readUnifont } from './minecraft/unifont.ts';
+import { DATA_SOURCES } from './data-sources.ts';
 import { writeImport } from './write-import.ts';
 import { acquireHypixel } from './minecraft/sources.ts';
 
@@ -194,11 +195,11 @@ describe('importDirectory', () => {
     const iconManifest = imported.iconManifest;
     const result = imported;
     const notices = {
-      LICENSE: Buffer.from('Synthetic NEU notice.'),
-      'LICENSE.hypixel': 'Synthetic pack notice.',
-      'LICENSE.minecraft': 'Synthetic jar notice.',
-      'LICENSE.unifont': 'Synthetic Unifont notice.',
-      'LICENSE.skyshards': Buffer.from('Synthetic SkyShards notice.'),
+      neu: Buffer.from('Synthetic NEU notice.'),
+      skyshards: Buffer.from('Synthetic SkyShards notice.'),
+      minecraft: 'Synthetic jar notice.',
+      hypixel: 'Synthetic pack notice.',
+      unifont: 'Synthetic Unifont notice.',
     };
     try {
       for (const file of [
@@ -280,9 +281,9 @@ describe('importDirectory', () => {
       await expect(
         writeImport(directory, result, {
           ...notices,
-          'LICENSE.skyshards': Buffer.from('  '),
+          skyshards: Buffer.from('  '),
         }),
-      ).rejects.toThrow('Missing source notice.');
+      ).rejects.toThrow('Missing SkyShards notice.');
       expect(await readFile(join(directory, 'snapshot.json'), 'utf8')).toBe(
         'old generation',
       );
@@ -295,12 +296,10 @@ describe('importDirectory', () => {
       expect(await readFile(join(directory, 'snapshot.json'), 'utf8')).toBe(
         result.snapshotJson,
       );
-      expect(await readFile(join(directory, 'LICENSE.hypixel'), 'utf8')).toBe(
-        notices['LICENSE.hypixel'],
-      );
-      expect(await readFile(join(directory, 'LICENSE.skyshards'))).toEqual(
-        notices['LICENSE.skyshards'],
-      );
+      for (const { id, noticeFile } of DATA_SOURCES)
+        expect(await readFile(join(directory, noticeFile))).toEqual(
+          Buffer.from(notices[id]),
+        );
       expect(
         (await readdir(directory)).filter((name) =>
           name.startsWith('.items-import-'),
