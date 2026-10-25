@@ -3,10 +3,8 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { syntheticArchive } from '../importer/src/minecraft/archive-fixture.test-helper.ts';
 import { DATA_SOURCES, type SourceName } from '../importer/src/data-sources.ts';
-import { displayIcons } from '../importer/src/display-icons.ts';
 import { createManifest } from '../importer/src/manifest.ts';
 import { FIXTURE_UNIFONT } from '../importer/src/minecraft/mojang-fixture.test-helper.ts';
-import { SCHEMA_VERSION, type Meta, type Snapshot } from '../core/src/index.ts';
 import type { RenderingRecipe } from '../importer/src/minecraft/recipes.ts';
 
 /**
@@ -74,51 +72,10 @@ export async function exportFixture(root: string, missingTexture = false) {
     sources,
     FIXTURE_UNIFONT,
   );
-  const icons = displayIcons(manifest);
-  const snapshot: Snapshot = {
-    schemaVersion: SCHEMA_VERSION,
-    items: ['DIAMOND', 'HEAD'].map((id) => {
-      const icon = icons.get(id);
-      if (!icon) throw new Error(`Missing fixture mapping: ${id}`);
-      return {
-        id,
-        displayName: id,
-        rarity: 'COMMON',
-        lore: [],
-        wikiLinks: [],
-        icon,
-      };
-    }),
-    recipes: [],
-    dropSources: [],
-    shards: [],
-    glyphs: {},
-    stats: {},
-  };
-  const meta: Meta = {
-    schemaVersion: SCHEMA_VERSION,
-    ...sources,
-    unifont: FIXTURE_UNIFONT,
-    importedAt: '2026-10-03T00:00:00Z',
-    neuCommitDate: '2026-10-01T00:00:00Z',
-    skyshardsRevision: '5ky5hard50000000000000000000000000000001',
-    skyshardsCommitDate: '2026-09-30T00:00:00Z',
-    counts: {
-      items: 2,
-      dropSources: 0,
-      shards: 0,
-      recipes: { craft: 0, forge: 0, kat: 0, npc: 0, trade: 0 },
-      incompleteRecipes: 0,
-      icons: { generated: 1, head: 1, none: 0 },
-    },
-    skipped: [],
-  };
-  for (const [name, value] of [
-    ['snapshot.json', snapshot],
-    ['snapshot.meta.json', meta],
-    ['icon-manifest.json', manifest],
-  ] as const)
-    await writeFile(join(dataDirectory, name), JSON.stringify(value));
+  await writeFile(
+    join(dataDirectory, 'icon-manifest.json'),
+    JSON.stringify(manifest),
+  );
   for (const { name, noticeFile } of DATA_SOURCES)
     await writeFile(join(dataDirectory, noticeFile), fixtureNotice(name));
   await writeFile(
@@ -130,7 +87,6 @@ export async function exportFixture(root: string, missingTexture = false) {
     png,
     jar,
     pack,
-    recipe,
     sources,
     locations: {
       dataDirectory,

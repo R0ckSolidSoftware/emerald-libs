@@ -277,6 +277,19 @@ describe('importDirectory', () => {
           'old generation',
         );
       }
+      // A manifest pinning another NEU revision than the meta is caught before anything
+      // is written; the texture export relies on this check and no longer repeats it.
+      const meta = { ...result.meta, neuRevision: 'c'.repeat(40) };
+      await expect(
+        writeImport(
+          directory,
+          { ...result, meta, metaJson: JSON.stringify(meta) },
+          notices,
+        ),
+      ).rejects.toThrow(/pin different sources/);
+      expect(await readFile(join(directory, 'snapshot.json'), 'utf8')).toBe(
+        'old generation',
+      );
       // A blank SkyShards notice is caught before anything is written.
       await expect(
         writeImport(directory, result, {

@@ -1,12 +1,11 @@
 import type { BuildDependencies } from './build.ts';
 import { copyFile, readFile, readdir, writeFile } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
-import { readIconBuildInput } from '../importer/src/build-input.ts';
 import {
   DATA_SOURCES,
   type ArchiveSourceId,
 } from '../importer/src/data-sources.ts';
-import { canonicalJson } from '../importer/src/manifest.ts';
+import { canonicalJson, validateManifest } from '../importer/src/manifest.ts';
 import { resourceArchive } from '../importer/src/minecraft/resources.ts';
 import { minecraftLicense } from '../importer/src/minecraft/sources.ts';
 import { checkJar } from '../importer/src/minecraft/jar.ts';
@@ -28,12 +27,27 @@ export type ExportLocations = {
   jarSeed?: string;
 };
 
-/** Exports checked finished assets and notices for development and application packaging. */
+/**
+ * Exports checked finished assets and notices for development and application packaging.
+ *
+ * @remarks
+ * Reads only `icon-manifest.json` and the notice files from the data directory, never the
+ * snapshot. The manifest is validated without the snapshot's items: its agreement with
+ * the snapshot (item coverage, display icons, source pins) is checked by the import
+ * before it writes either file, not here.
+ */
 export async function exportAssets(
   locations: ExportLocations,
   dependencies: BuildDependencies = {},
 ) {
-  const { manifest } = await readIconBuildInput(locations.dataDirectory);
+  const manifest = validateManifest(
+    JSON.parse(
+      await readFile(
+        join(locations.dataDirectory, 'icon-manifest.json'),
+        'utf8',
+      ),
+    ),
+  );
   const outputRoot = await managedRoot(locations.outputRoot);
   if ((await readdir(outputRoot)).length)
     throw new Error('Asset export requires an empty output directory.');
@@ -76,7 +90,7 @@ export async function exportAssets(
         notice !== archiveNotices[dataSource.id]
       )
         throw new Error(
-          `The ${dataSource.name} notice differs from the reviewed snapshot; review notices during reference refresh.`,
+          `The ${dataSource.name} notice differs from the acquired archive's; review notices during a source refresh.`,
         );
       if (!notice.trim()) throw new Error(`Missing ${dataSource.name} notice.`);
       return { heading: dataSource.heading, notice };
