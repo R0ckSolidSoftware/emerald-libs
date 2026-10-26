@@ -23,7 +23,7 @@ import { writeImport } from './write-import.ts';
 
 const NEU_REPOSITORY =
   'https://github.com/NotEnoughUpdates/NotEnoughUpdates-REPO.git';
-/** The shard data, read at its default branch's HEAD like NEU. */
+/** The shard data, read the way NEU is: at HEAD, or at the revision the meta records. */
 const SKYSHARDS_REPOSITORY = 'https://github.com/Campionnn/SkyShards.git';
 const dataDirectory = fileURLToPath(
   new URL('../../core/data/', import.meta.url),
@@ -49,7 +49,9 @@ const HYPIXEL_PACK_FORMAT = 97;
  */
 function git(args: readonly string[]): string {
   try {
-    return execFileSync('git', args, {
+    // Files are checked out with the line endings they were committed with, whatever the
+    // operator's git config says, so copied notices match upstream byte for byte.
+    return execFileSync('git', ['-c', 'core.autocrlf=false', ...args], {
       encoding: 'utf8',
       stdio: ['ignore', 'pipe', 'inherit'],
     }).trim();
@@ -81,14 +83,48 @@ async function latestPins(): Promise<OfficialPins> {
 }
 
 /**
- * Shallow-clones a repository's default branch into a directory.
+ * Fetches one revision of a repository, shallowly, into a directory.
  *
- * @param repository - The repository to clone.
+ * @param source - The source's name, for the error.
+ * @param repository - The repository: a URL or a local path.
  * @param clone - An empty directory, which the caller creates and removes.
+ * @param revision - The full commit ID to fetch; without it, the default branch's HEAD.
+ * @throws Error naming the source and revision when the repository doesn't serve it.
  */
-function shallowClone(repository: string, clone: string) {
-  // `--` so git reads the repository as a location even if it starts with a dash.
-  git(['clone', '--depth', '1', '--', repository, clone]);
+function checkout(
+  source: string,
+  repository: string,
+  clone: string,
+  revision?: string,
+) {
+  // `--` so git reads the repository, and the revision, as operands even if one starts
+  // with a dash.
+  if (revision === undefined) {
+    git(['clone', '--depth', '1', '--', repository, clone]);
+    return;
+  }
+  git(['init', '--quiet', clone]);
+  try {
+    // `--git-dir` rather than `-C`, so a relative repository path stays relative to
+    // where the import was run.
+    git([
+      '--git-dir',
+      join(clone, '.git'),
+      'fetch',
+      '--quiet',
+      '--depth',
+      '1',
+      '--',
+      repository,
+      revision,
+    ]);
+  } catch (error) {
+    throw new Error(
+      `The recorded ${source} revision ${revision} could not be fetched from ${repository}.`,
+      { cause: error },
+    );
+  }
+  git(['-C', clone, 'checkout', '--quiet', 'FETCH_HEAD']);
 }
 
 /** A clone's HEAD revision and its commit date. */
@@ -102,16 +138,17 @@ const headOf = (clone: string) => ({
  * finished display descriptors and the validated build-only manifest.
  *
  * @remarks
- * Both clones are always fresh, of the default branch's HEAD, and always removed. Nothing in the data
+ * Both clones are always fresh, shallow and removed afterwards. Nothing in the data
  * directory is touched until the import has been validated and the licences read, so a
  * failed clone or a rejected import leaves the old snapshot.
  *
- * By default this is a deliberate refresh, with the {@link latestPins}. With `recorded`, it
- * reuses the official pins the committed meta records; see {@link recordedPins}. SkyShards
- * is read at HEAD either way.
+ * By default this is a deliberate refresh: NEU and SkyShards at their default branch's
+ * HEAD, with the {@link latestPins}. With `recorded`, every input is the one the committed
+ * meta records, the NEU and SkyShards revisions included, so the import reproduces the
+ * committed data; see {@link recordedPins}.
  *
- * @param repository - The NEU repository to clone.
- * @param recorded - Whether to reuse the committed meta's official pins.
+ * @param repository - The NEU repository to fetch from.
+ * @param recorded - Whether to reuse every input the committed meta records.
  */
 async function run(repository: string, recorded: boolean): Promise<void> {
   const clones: string[] = [];
@@ -122,25 +159,32 @@ async function run(repository: string, recorded: boolean): Promise<void> {
     return directory;
   };
   try {
-    const cloneStarted = performance.now();
-    const clone = await temporary('grind-neu-');
-    shallowClone(repository, clone);
-    const skyshards = await temporary('grind-skyshards-');
-    shallowClone(SKYSHARDS_REPOSITORY, skyshards);
-    const cloneSeconds = (performance.now() - cloneStarted) / 1000;
-
-    const {
-      release,
-      hypixel: pin,
-      unifont: unifontPin,
-    } = recorded
+    const recordedInputs = recorded
       ? await recordedPins(
           JSON.parse(
             await readFile(join(dataDirectory, 'snapshot.meta.json'), 'utf8'),
           ),
           resolveUnifont,
         )
-      : await latestPins();
+      : undefined;
+    const {
+      release,
+      hypixel: pin,
+      unifont: unifontPin,
+    } = recordedInputs ?? (await latestPins());
+
+    const cloneStarted = performance.now();
+    const clone = await temporary('grind-neu-');
+    checkout('NEU', repository, clone, recordedInputs?.neuRevision);
+    const skyshards = await temporary('grind-skyshards-');
+    checkout(
+      'SkyShards',
+      SKYSHARDS_REPOSITORY,
+      skyshards,
+      recordedInputs?.skyshardsRevision,
+    );
+    const cloneSeconds = (performance.now() - cloneStarted) / 1000;
+
     const jar = await downloadJar(release);
     const pack = await acquireHypixel(pin);
     const jarLicense = minecraftLicense(jar);

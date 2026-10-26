@@ -13,24 +13,42 @@ const hypixel = {
   url: 'https://resourcepacks.hypixel.net/SkyBlock/b3749f35-aa7e-4e8e-8ffa-edd5fba20a5b/97.zip',
   sha1: 'c'.repeat(40),
 };
+/** The source revisions the meta records. */
+const revisions = {
+  neuRevision: 'd'.repeat(40),
+  skyshardsRevision: 'e'.repeat(40),
+};
 const offline = async (): Promise<never> => {
   throw new Error('Network access is forbidden.');
 };
 
-it('uses the pins the committed meta records, without the network', async () => {
+it('uses the pins and source revisions the committed meta records, without the network', async () => {
   await expect(
-    recordedPins({ minecraft, hypixel, unifont: FIXTURE_UNIFONT }, offline),
-  ).resolves.toEqual({ release: minecraft, hypixel, unifont: FIXTURE_UNIFONT });
+    recordedPins(
+      { minecraft, hypixel, unifont: FIXTURE_UNIFONT, ...revisions },
+      offline,
+    ),
+  ).resolves.toEqual({
+    release: minecraft,
+    hypixel,
+    unifont: FIXTURE_UNIFONT,
+    ...revisions,
+  });
 });
 
 it('resolves Unifont from the recorded release when the meta has none', async () => {
   const versions: string[] = [];
   await expect(
-    recordedPins({ minecraft, hypixel }, async (version) => {
+    recordedPins({ minecraft, hypixel, ...revisions }, async (version) => {
       versions.push(version);
       return FIXTURE_UNIFONT;
     }),
-  ).resolves.toEqual({ release: minecraft, hypixel, unifont: FIXTURE_UNIFONT });
+  ).resolves.toEqual({
+    release: minecraft,
+    hypixel,
+    unifont: FIXTURE_UNIFONT,
+    ...revisions,
+  });
   expect(versions).toEqual(['26.3']);
 });
 
@@ -38,4 +56,18 @@ it('refuses a meta without usable pins', async () => {
   await expect(recordedPins({ minecraft }, offline)).rejects.toThrow(
     /snapshot\.meta\.json/,
   );
+});
+
+it('refuses a meta whose NEU or SkyShards revision is missing or not a full commit ID', async () => {
+  const { neuRevision, skyshardsRevision } = revisions;
+  for (const meta of [
+    { minecraft, hypixel, neuRevision },
+    { minecraft, hypixel, skyshardsRevision },
+    // A branch name would import whatever that branch holds now.
+    { minecraft, hypixel, neuRevision: 'main', skyshardsRevision },
+    { minecraft, hypixel, neuRevision, skyshardsRevision: 'ef6ee8f' },
+  ])
+    await expect(recordedPins(meta, offline)).rejects.toThrow(
+      /snapshot\.meta\.json/,
+    );
 });
