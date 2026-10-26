@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { OFFER_TAGS, REQUIREMENT_TAGS, SELLER_TAGS } from './events.ts';
 import { loadItemCatalog } from './loader.ts';
 import type { Snapshot } from './snapshot.ts';
-import { itemWays } from './ways.ts';
+import { itemWays, listWays } from './ways.ts';
 
 const committed = fileURLToPath(new URL('../data/', import.meta.url));
 const catalog = await loadItemCatalog(committed, null);
@@ -71,5 +71,16 @@ describe('event tags on the committed snapshot', () => {
       [...outputs.keys()].map((output) => `${seller} ${output}`),
     );
     expect(named.filter((offer) => !offers.includes(offer))).toEqual([]);
+  });
+
+  it("gates a mythological creature's drops, read from its name", () => {
+    const [source] = catalog.dropsOf('CRETAN_BULL_MONSTER');
+    const way = listWays(itemWays(catalog, source?.item ?? '')).find(
+      (each) => each.record === source,
+    );
+    expect(way?.tags).toContainEqual({
+      kind: 'mayorPerk',
+      perk: 'Mythological Ritual',
+    });
   });
 });

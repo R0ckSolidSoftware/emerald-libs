@@ -73,9 +73,10 @@ A way carries its place as `branch`, `group` (Obtain only) and `method`, the rec
 
 Tags are derived from the records, and nothing is stored. A way whose recipe takes an earlier tier of its output is tagged `upgrade`: a lower pet rarity, a lower minion tier or a lower book level, in the output's [family](#families). Upgrades are Make, not Change, because each tier and level is its own catalog id. A Make way and a Buy way can both carry it: an NPC offer that takes an earlier tier, such as the tier XII minions sold for tier XI, is an upgrade too.
 
-An Obtain way is tagged with what gates it: `when` names an event it is open during, and `mayorPerk` names a perk that must be active. A gate names a perk, not a mayor, because a mayor holds only some perks per term and the minister adds one. `packages/core/src/events.ts` keeps the tags in one hand-kept map over two existing fields:
+An Obtain way is tagged with what gates it: `when` names an event it is open during, and `mayorPerk` names a perk that must be active. A gate names a perk, not a mayor, because a mayor holds only some perks per term and the minister adds one. `packages/core/src/events.ts` keeps the tags in one hand-kept map over three existing fields:
 
-- **A drop source's requirement lines:** "- Jerry's Workshop" and "- Spooky Festival" are those events, and "the Year of the Pig event." is the Year of the Pig. "- Fishing Festival" is the Fishing Festival perk, and "- Griffin" is the Mythological Ritual perk. That line gives a mythological creature's spawn chance by Griffin pet rarity, and some creatures' entries lack it, such as the Cretan Bulls and King Minos, so their drops go untagged.
+- **A drop source's requirement lines:** "- Jerry's Workshop" and "- Spooky Festival" are those events, and "the Year of the Pig event." is the Year of the Pig. "- Fishing Festival" is the Fishing Festival perk.
+- **The dropping mob's kind:** every drop of a Mythological Creature, as the mob's name marks it, needs the Mythological Ritual perk, because those creatures spawn only from the burrows it opens. NEU's "- Griffin" requirement line marks only some of them, so the name is the key.
 - **An NPC offer's seller.** Most gates cover a whole shop:
   - `BINGO_NPC` opens for Bingo, and `FEAR_MONGERER_NPC` for the Spooky Festival.
   - `TYASHOI_ALCHEMIST_NPC` and `VARGUL_NPC` open for The Great Spook.

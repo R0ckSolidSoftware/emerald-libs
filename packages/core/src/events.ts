@@ -2,6 +2,7 @@
 // hand-kept map that tags ways with them. Nothing here computes when an event next opens.
 import { Type, type Static } from 'typebox';
 import type { DeepReadonly } from './catalog.ts';
+import type { MobKind } from './category.ts';
 import type { DropSource, Recipe } from './model.ts';
 
 /** The SkyBlock months in calendar order; each has 31 days. */
@@ -168,10 +169,15 @@ export const REQUIREMENT_TAGS: ReadonlyMap<string, EventTag> = new Map([
   ['- Spooky Festival', when('Spooky Festival')],
   ['the Year of the Pig event.', when('Year of the Pig')],
   ['- Fishing Festival', perk('Fishing Festival')],
-  // A mythological creature's spawn chance by Griffin pet rarity; such creatures spawn
-  // only from Mythological Ritual burrows. Creatures whose NEU entry lacks the line, such
-  // as the Cretan Bulls and King Minos, go untagged.
-  ['- Griffin', perk('Mythological Ritual')],
+]);
+
+/**
+ * The gate on every drop of a kind of mob, by the kind its name states. Mythological
+ * creatures spawn only from the burrows Diana's Mythological Ritual perk opens. Their
+ * name marks all of them, where NEU's "- Griffin" requirement line marks only some.
+ */
+export const MOB_KIND_TAGS: ReadonlyMap<MobKind, EventTag> = new Map([
+  ['Mythological Creature', perk('Mythological Ritual')],
 ]);
 
 /**
@@ -214,19 +220,25 @@ export const OFFER_TAGS: ReadonlyMap<
 ]);
 
 /**
- * The gates a drop source's requirement lines state.
+ * The gates on a drop source: its mob kind's, then those its requirement lines state.
  *
  * @param source - The drop source.
- * @returns One tag per mapped line, each once, in line order.
+ * @param mobKind - The kind of mob that drops it, from the mob's summary, if any.
+ * @returns Each gate once, the mob kind's first, then in line order.
  */
-export function dropTagsOf(source: DeepReadonly<DropSource>): EventTag[] {
+export function dropTagsOf(
+  source: DeepReadonly<DropSource>,
+  mobKind: MobKind | undefined,
+): EventTag[] {
+  const kindTag = mobKind && MOB_KIND_TAGS.get(mobKind);
   return [
-    ...new Set(
-      source.mobRequirements.flatMap((line) => {
+    ...new Set([
+      ...(kindTag ? [kindTag] : []),
+      ...source.mobRequirements.flatMap((line) => {
         const tag = REQUIREMENT_TAGS.get(line);
         return tag ? [tag] : [];
       }),
-    ),
+    ]),
   ];
 }
 

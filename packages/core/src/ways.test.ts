@@ -437,14 +437,24 @@ describe('itemWays on events and mayor perks', () => {
     expect(tags('- Spooky Festival')).toEqual([
       [{ kind: 'when', event: 'Spooky Festival' }],
     ]);
-    // A creature lists "- Griffin" once per spawn chance; its gate counts once.
-    expect(tags('- Griffin', 'Chance: 1%', '- Griffin', 'Chance: 2%')).toEqual([
-      [{ kind: 'mayorPerk', perk: 'Mythological Ritual' }],
+    // A line listed twice gates the drop once.
+    expect(tags('- Spooky Festival', '- Spooky Festival')).toEqual([
+      [{ kind: 'when', event: 'Spooky Festival' }],
     ]);
     expect(tags('- Fishing Festival')).toEqual([
       [{ kind: 'mayorPerk', perk: 'Fishing Festival' }],
     ]);
     expect(tags('Kill it at night.')).toEqual([[]]);
+  });
+
+  it("gates a mythological creature's drops behind the Mythological Ritual perk", () => {
+    const catalog = testCatalog({
+      items: [testItem('MOB', 'Cretan Bull (Mythological Creature)')],
+      dropSources: [drop([])],
+    });
+    expect(tagsOf(catalog, 'LOOT')).toEqual([
+      [{ kind: 'mayorPerk', perk: 'Mythological Ritual' }],
+    ]);
   });
 
   it("tags an NPC offer by its seller's shop, or by the offer itself", () => {

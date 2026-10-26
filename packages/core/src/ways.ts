@@ -329,7 +329,8 @@ type DropWay = WayOf<
  *
  * Lore is prose NEU editors write by hand, so a new dungeon mob without a Master Mode
  * line falls back to Mob drops; the committed-snapshot test names mobs to catch that.
- * The drop's requirement lines tag it with the events and perks that gate it.
+ * The drop's mob kind and requirement lines tag it with the events and perks that gate
+ * it.
  */
 function dropWay(
   catalog: ItemCatalog,
@@ -337,7 +338,7 @@ function dropWay(
 ): DropWay {
   const { mob, notes, mobRequirements } = source;
   const lore = catalog.item(mob.itemId)?.lore.join(' ') ?? '';
-  const tags = dropTagsOf(source);
+  const tags = dropTagsOf(source, catalog.summaryOf(mob.itemId)?.mobKind);
   if (
     notes.some((note) => note.startsWith('Chest Price:')) ||
     lore.includes('Health (MM)') ||

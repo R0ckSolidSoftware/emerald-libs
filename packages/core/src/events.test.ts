@@ -1,10 +1,17 @@
 import { expect, it } from 'vitest';
-import { EVENTS, OFFER_TAGS, REQUIREMENT_TAGS, SELLER_TAGS } from './events.ts';
+import {
+  EVENTS,
+  MOB_KIND_TAGS,
+  OFFER_TAGS,
+  REQUIREMENT_TAGS,
+  SELLER_TAGS,
+} from './events.ts';
 
 it('holds exactly the events the tag map uses', () => {
   const used = new Set(
     [
       ...REQUIREMENT_TAGS.values(),
+      ...MOB_KIND_TAGS.values(),
       ...SELLER_TAGS.values(),
       ...[...OFFER_TAGS.values()].flatMap((offers) => [...offers.values()]),
     ].flatMap((tag) => (tag.kind === 'when' ? [tag.event] : [])),
