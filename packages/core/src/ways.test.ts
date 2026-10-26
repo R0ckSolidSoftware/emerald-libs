@@ -218,11 +218,6 @@ describe('itemWays', () => {
       'forging',
       'shardFusion',
     ]);
-    // Every list of the answer is in the flat one.
-    expect(listWays(ways)).toHaveLength(
-      [...Object.values(ways.obtain), ...Object.values(ways.make)].flat()
-        .length,
-    );
   });
 
   it('answers no ways for an item without any, and for an unknown id', () => {

@@ -163,7 +163,10 @@ const perk = (name: MayorPerk): EventTag => ({
   perk: name,
 });
 
-/** A drop source's requirement line, as NEU writes it, and the gate it states. */
+/**
+ * A drop source's requirement line, as NEU writes it, and the gate it states. A gate
+ * {@link MOB_KIND_TAGS} already keys by mob kind does not belong here too.
+ */
 export const REQUIREMENT_TAGS: ReadonlyMap<string, EventTag> = new Map([
   ["- Jerry's Workshop", when("Jerry's Workshop")],
   ['- Spooky Festival', when('Spooky Festival')],

@@ -74,6 +74,8 @@ const UpgradeTagSchema = Type.Object(
   { additionalProperties: false },
 );
 
+type UpgradeTag = Static<typeof UpgradeTagSchema>;
+
 /** The facts a Make way can carry: only `upgrade`. */
 export const MakeTagSchema = Type.Union([UpgradeTagSchema]);
 export type MakeTag = Static<typeof MakeTagSchema>;
@@ -268,7 +270,7 @@ function recipeWay(
   catalog: ItemCatalog,
   recipe: DeepReadonly<Recipe>,
 ): RecipeWay {
-  const upgrade: MakeTag[] = earlierTierInputOf(
+  const upgrade: UpgradeTag[] = earlierTierInputOf(
     recipe,
     (id) => catalog.summaryOf(id)?.family,
   )
@@ -437,17 +439,10 @@ export function itemWays(catalog: ItemCatalog, id: string): ItemWays {
  * pick one or to ask whether an item has any.
  *
  * @param ways - An answer of {@link itemWays}.
- * @returns Every way in taxonomy order: Obtain by group, then Make by station. It is
- * empty exactly when the item has no way.
+ * @returns Every way in the answer's order, which is taxonomy order: Obtain by group,
+ * then Make by station. It is empty exactly when the item has no way.
  */
 export function listWays({ obtain, make }: ItemWays): readonly Way[] {
-  return [
-    ...obtain.activities,
-    ...obtain.buy,
-    ...obtain.openAndBreakDown,
-    ...make.crafting,
-    ...make.forging,
-    ...make.kat,
-    ...make.shardFusion,
-  ];
+  // Every list, so a group or station added to the answer is listed without an edit here.
+  return [...Object.values(obtain), ...Object.values(make)].flat();
 }
