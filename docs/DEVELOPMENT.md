@@ -1,0 +1,58 @@
+# Develop grind-core
+
+How to set up a checkout, verify a change, generate the item icons, and benchmark search. The workspace layout and its rules are in [Architecture](ARCHITECTURE.md); the catalog and its refresh are in [Item catalog](ITEMS.md).
+
+## Set up
+
+Use Node.js 26.12.1 (recorded in `.node-version`) and pnpm 12.7.0. Install dependencies with:
+
+```sh
+pnpm install --frozen-lockfile
+# Once per checkout: the texture addon's declarations, for its typecheck.
+pnpm --dir packages/textures install --frozen-lockfile --ignore-scripts
+```
+
+The texture addon in `packages/textures` is a standalone pnpm workspace with its own lockfile, and the root `pnpm-workspace.yaml` excludes it, so the first command does not install its dependencies. The second installs them for type checking only: `--ignore-scripts` skips building the native modules, which run only in the qualified renderer image. Without it, `pnpm typecheck:textures` fails on missing modules such as `sharp`.
+
+Installing also enables a Husky pre-commit hook that runs oxlint and oxfmt on the staged files.
+
+## Build and verify
+
+```sh
+pnpm check
+```
+
+`pnpm check` runs, in order, `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm typecheck:textures`, `pnpm test:textures` and `pnpm test`. Each also runs on its own. `pnpm format` formats sources and documentation. GitHub runs the same two installs and `pnpm check` on every pull request and push to `main` (`.github/workflows/checks.yml`).
+
+There is no build step: Node runs the TypeScript sources directly, and TypeScript only checks types. `pnpm typecheck` checks the library, the importer and the root `*.config.ts` files. It leaves out the texture addon, which `pnpm typecheck:textures` checks with its own `packages/textures/tsconfig.json` and Node's export conditions.
+
+`pnpm test` runs Vitest over every `*.test.ts` under `packages/`, except the texture addon's, in a few seconds and without Docker. The library's tests build small catalogs from the helpers in `packages/core/testing/`, and the loader tests read the fixture snapshot in `packages/core/testing/snapshot/`, so no test depends on generated icons.
+
+The texture addon's tests use `node:test`. `pnpm test:textures` runs only `packages/textures/host.test.ts`, which checks the Docker launcher against a fake Docker. The export, build and generate tests (`export.test.ts`, `build.test.ts` and `generate.test.ts`) check the renderer environment before they emit pixels, so their rendering cases run only inside the qualified renderer: the Docker image pinned by `QUALIFIED_RENDERER_IMAGE` in `packages/importer/src/manifest.ts`. Anywhere else the export and generate tests fail with "Unqualified icon renderer environment." and the build test skips its rendering cases, which is why `pnpm check` leaves all three out. `node --test packages/textures/glyphs.test.ts` needs only `sharp`, so it runs on a development machine after the texture install. It slices the pinned Hypixel pack, which `pnpm items:import` caches under `grind-hypixel/` in the system temporary directory, and downloads the pack once when it is absent.
+
+## Generate icons
+
+```sh
+pnpm textures
+```
+
+`pnpm textures` needs a running Linux Docker engine with Buildx. It runs `packages/textures/host.ts`, which verifies the qualified renderer image, builds the root `Dockerfile`'s `asset-export` target on top of it, and installs the generated PNGs and notices into `public/generated-icons/` and `public/asset-notices/`. `--out <public-root>` installs them under another parent directory, and `--jar <client.jar>` supplies the Minecraft client jar, checked against its pinned hash, so the export need not download it. The first run builds the renderer image from `packages/textures/renderer.Dockerfile` and downloads the official archives; later runs check and reuse the image and the BuildKit cache.
+
+Nothing in `pnpm check` or the benchmark needs these icons. Run `pnpm textures` when you need the PNGs, such as after a source refresh. [The texture addon's README](../packages/textures/README.md) covers its native environment, caching and publication.
+
+## Benchmark search
+
+```sh
+pnpm bench:search --out before.json
+pnpm bench:search --out after.json --compare before.json
+```
+
+The benchmark loads the committed snapshot from `packages/core/data/` without generated icons, so it needs no `pnpm textures` run, no `public/` directory and no Docker. It takes about 15 seconds.
+
+It times search over a fixed workload: an exact name, two common words (`enchanted` on its first, second, fifth and last page; `minion` on its first two), two typos, an acronym, a short word found in long names, a long name, a query with no matches, two queries with a variant word (`leg bee`, `mithril 3`), which rank twice, and a query written with hyphens for spaces (`aspect-of-the-end`). A case that finds nothing when it should find something stops the run, so a data refresh that shortens a page is caught rather than timed as an empty search.
+
+Each case runs 10 untimed warmups and then 50 timed samples at a page size of 25. The median and p95 use the nearest-rank convention (the sample at rank `ceil(p / 100 × n)`, without interpolation). Ranking time is the elapsed time of one synchronous, in-process `ItemCatalog.search` call, which is CPU work plus any preemption by the operating system. Snapshot load time and memory are measured once per run and reported separately: memory is `process.memoryUsage()` after a forced garbage collection, before and after loading.
+
+The summary prints the commit and whether the working tree has uncommitted changes, the snapshot's NEU revision, the Node version and the machine. `--out` writes the full report as JSON: the environment, the method, timings for each case, and a `results` section with each case's rows in order, an item by its id and a family by its key and member ids, such as `pet:BEE[BEE;0,BEE;4]`. `--compare <report>` checks the current rows against a saved report and lists every case whose order changed; it sets exit code 1 when any did. Use it to confirm that a performance change keeps the ranking identical, or to see exactly what a ranking change moved.
+
+Timings vary from run to run, so compare several runs on the same machine before trusting a difference. The test suite makes no assertions about speed.
