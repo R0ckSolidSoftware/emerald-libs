@@ -51,6 +51,16 @@ Commands are safe to call from scripts and agents. They never prompt, and their 
 - Text output is coloured only when stdout is a terminal that supports colour, following Node's `util.styleText`: piped output and `NO_COLOR` give plain text, and `FORCE_COLOR` forces colour on even then. `--json` is never coloured.
 - The exit code is 0 on success, 1 when the request can't be answered (an id the catalog lacks, a snapshot that cannot be loaded), and 2 on a usage error such as a missing argument or an unknown option.
 
+### Find an item
+
+```sh
+pnpm grind search refined diamond
+pnpm grind search leg bee --json
+pnpm grind search diamond --limit 10 --offset 10
+```
+
+`grind search <query>...` finds items by name or id, ranked by the core's `ItemCatalog.search`, which also matches typos and variant words such as `leg bee`. Several words form one query. An item row prints its id, shown name and category; a family row prints the family's name, then one line per member with its id, shown name and rarity, marking the member the query named with `>`. Every id printed can be passed straight to `grind ways`. `--json` prints the search page exactly, including `nextOffset` for the next page. `--limit` (default 25) and `--offset` (default 0) page through the rows, and when more rows follow, the text ends with a line naming the `--offset` that shows them; a value that is not a whole number in range is a usage error. A search that matches nothing prints nothing and exits 0.
+
 ### Look up an item's ways
 
 ```sh

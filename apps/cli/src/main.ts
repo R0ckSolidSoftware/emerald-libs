@@ -1,10 +1,11 @@
 // The `grind` command: `grind <command> [arguments]`. Each subcommand is one module
 // declared with defineCommand and listed here.
 import { EXIT_CODES, UsageError, type Command } from './command.ts';
+import { search } from './search.ts';
 import { ways } from './ways.ts';
 
 const COMMANDS: ReadonlyMap<string, Command> = new Map(
-  [ways].map((command) => [command.name, command]),
+  [search, ways].map((command) => [command.name, command]),
 );
 
 const usage = [

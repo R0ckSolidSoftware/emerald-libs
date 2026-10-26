@@ -13,12 +13,27 @@ export const EXIT_CODES: readonly string[] = [
   '2  a usage error',
 ];
 
-/** A command's option: its `parseArgs` config, and how `--help` describes it. */
+/**
+ * A command's option: its `parseArgs` config, how `--help` describes it, and for a single
+ * string option an optional `parse` step.
+ */
 type OptionSpec = ParseArgsOptionDescriptor & {
   readonly description: string;
   /** The value's name in `--help`, such as `dir` for `--snapshot <dir>`. */
   readonly value?: string;
-};
+} & (
+    | { readonly parse?: never }
+    | {
+        readonly type: 'string';
+        readonly multiple?: false;
+        /**
+         * Turns the value into what the command uses, such as a number. It runs before
+         * the catalog loads, and throws a {@link UsageError} for a bad value, whose
+         * message follows the option's name: `--limit must be …`.
+         */
+        readonly parse: (value: string) => unknown;
+      }
+  );
 
 /** The options every command takes. */
 const SHARED_OPTIONS = {
@@ -33,11 +48,38 @@ const SHARED_OPTIONS = {
 /** A usage error: grind prints it with a pointer to the command's `--help` and exits 2. */
 export class UsageError extends Error {}
 
+/**
+ * Parses a whole number of at least `min`, for an option such as `--limit`.
+ *
+ * @param min - The smallest value allowed.
+ * @returns The option's `parse` step.
+ */
+export const wholeNumber = (min: number) => (text: string) => {
+  if (!/^[0-9]+$/.test(text) || Number(text) < min)
+    throw new UsageError(
+      `must be a whole number of at least ${min}, not "${text}".`,
+    );
+  return Number(text);
+};
+
+type Values<Options> = ReturnType<
+  typeof parseArgs<{ options: Options & typeof SHARED_OPTIONS }>
+>['values'];
+
+/** A command's option values, each option with a `parse` step holding what it returns. */
+type ParsedValues<Options extends Record<string, OptionSpec>> = {
+  readonly [Key in keyof Values<Options>]: Key extends keyof Options
+    ? Options[Key] extends { parse: (value: string) => infer Result }
+      ? undefined extends Values<Options>[Key]
+        ? Result | undefined
+        : Result
+      : Values<Options>[Key]
+    : Values<Options>[Key];
+};
+
 /** What a command's `run` gets: its parsed options, its argument, and the catalog. */
 type Context<Options extends Record<string, OptionSpec>> = {
-  readonly values: ReturnType<
-    typeof parseArgs<{ options: Options & typeof SHARED_OPTIONS }>
-  >['values'];
+  readonly values: ParsedValues<Options>;
   /** The command's argument; a variadic one is its words joined with spaces. */
   readonly argument: string;
   readonly catalog: ItemCatalog;
@@ -86,7 +128,9 @@ export function defineCommand<
         ...('short' in option ? [`-${option.short},`] : []),
         `--${name}${'value' in option ? ` <${option.value}>` : ''}`,
       ].join(' ');
-      return `  ${flag.padEnd(20)}${option.description}`;
+      const fallback =
+        'default' in option ? ` (default: ${String(option.default)})` : '';
+      return `  ${flag.padEnd(20)}${option.description}${fallback}`;
     }),
     '',
     'Exit codes:',
@@ -124,6 +168,18 @@ export function defineCommand<
         throw new UsageError(`unexpected argument "${rest[0]}".`);
       if (shared.snapshot === '')
         throw new UsageError('--snapshot needs a directory.');
+      const parsedValues: Record<string, unknown> = { ...values };
+      for (const [name, option] of Object.entries(spec.options)) {
+        const value = parsedValues[name];
+        if (!option.parse || typeof value !== 'string') continue;
+        try {
+          parsedValues[name] = option.parse(value);
+        } catch (error) {
+          // Only a bad value is the user's mistake; anything else is a bug, exit 1.
+          if (!(error instanceof UsageError)) throw error;
+          throw new UsageError(`--${name} ${error.message}`);
+        }
+      }
 
       // `pnpm grind` runs from the repository root; INIT_CWD is where it was typed.
       const directory = resolve(
@@ -132,7 +188,9 @@ export function defineCommand<
       );
       const catalog = await loadItemCatalog(directory, null);
       await spec.run({
-        values,
+        // Built from `values` by each option's own parse step, which is what
+        // ParsedValues states; TypeScript can't follow that through the loop.
+        values: parsedValues as ParsedValues<Options>,
         argument: positionals.join(' '),
         catalog,
         item: (id) => {

@@ -121,3 +121,84 @@ describe('grind', () => {
     expect(run.stderr).toContain('grind ways --help');
   });
 });
+
+describe('grind search', () => {
+  it('prints the search page exactly with --json', async () => {
+    const catalog = await loadItemCatalog(fixture, null);
+    const run = grind('search', '--json', '--snapshot', fixture, 'diamond');
+
+    expect(run.status).toBe(0);
+    expect(JSON.parse(run.stdout)).toEqual(catalog.search('diamond', 25, 0));
+    expect(
+      JSON.parse(
+        grind(
+          'search',
+          '--json',
+          '--limit',
+          '1',
+          '--offset',
+          '1',
+          '--snapshot',
+          fixture,
+          'diamond',
+        ).stdout,
+      ),
+    ).toEqual(catalog.search('diamond', 1, 1));
+  });
+
+  it("prints a family row's members, each by an id grind ways takes", () => {
+    const run = grind('search', '--snapshot', fixture, 'tiger');
+
+    expect(run.status).toBe(0);
+    expect(run.stdout).toMatch(/^Tiger\b.*pet/m);
+    for (const tier of [0, 1, 2, 3, 4])
+      expect(run.stdout).toMatch(new RegExp(`^ +.*TIGER;${tier}  Tiger`, 'm'));
+  });
+
+  it('joins several words into one query, marking the member it names', () => {
+    expect(
+      grind('search', '--snapshot', fixture, 'refined', 'diamond').stdout,
+    ).toMatch(/^REFINED_DIAMOND  Refined Diamond/m);
+    expect(
+      grind('search', '--snapshot', fixture, 'leg', 'tiger').stdout,
+    ).toMatch(/^> TIGER;4/m);
+  });
+
+  it('says which offset shows the rows after a full page', () => {
+    const run = grind(
+      'search',
+      '--limit',
+      '1',
+      '--snapshot',
+      fixture,
+      'diamond',
+    );
+
+    expect(run.stdout.trimEnd().split('\n')).toHaveLength(2);
+    expect(run.stdout).toMatch(/^more: --offset 1$/m);
+  });
+
+  it('prints nothing for no matches and exits 0', () => {
+    const run = grind('search', '--snapshot', fixture, 'zzqqxx');
+
+    expect(run.status).toBe(0);
+    expect(run.stdout).toBe('');
+  });
+
+  it('rejects a bad --limit before loading anything', () => {
+    const run = grind(
+      'search',
+      '--limit',
+      'abc',
+      '--snapshot',
+      `${fixture}missing`,
+      'tiger',
+    );
+
+    expect(run.status).toBe(2);
+    expect(run.stderr).toMatch(/^grind search: --limit/);
+    expect(grind('search', '--help').stdout).toMatch(
+      /--limit <n>.*default: 25/,
+    );
+  });
+});

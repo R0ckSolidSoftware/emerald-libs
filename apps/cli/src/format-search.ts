@@ -1,0 +1,31 @@
+import type { SearchPage } from '@grind/core';
+import * as style from './style.ts';
+
+/**
+ * Prints a search page as text: an item row as its id, shown name and category on one
+ * line; a family row as a heading with the family's name and category, then one
+ * indented line per member with its id, shown name and rarity, the member the query
+ * named marked with `>`. Every id printed can be passed straight to `grind ways`. When
+ * more rows follow, a last line gives the `--offset` that shows them.
+ *
+ * @param page - A page the core's search answered.
+ */
+export function formatSearch({ rows, nextOffset }: SearchPage): string {
+  const lines = rows.flatMap((row) => {
+    if (row.kind === 'item') {
+      const { id, displayName, category } = row.item;
+      return [`${style.title(id)}  ${displayName}  ${style.dim(category)}`];
+    }
+    const [first] = row.members;
+    return [
+      `${style.heading(first?.family.base ?? row.key)}  ${style.dim(`${first?.category ?? ''} family`)}`,
+      ...row.members.map(
+        ({ id, displayName, rarity }) =>
+          `${id === row.target ? '>' : ' '} ${style.title(id)}  ${displayName}  ${style.dim(rarity)}`,
+      ),
+    ];
+  });
+  if (nextOffset !== null)
+    lines.push(style.dim(`more: --offset ${nextOffset}`));
+  return lines.join('\n');
+}

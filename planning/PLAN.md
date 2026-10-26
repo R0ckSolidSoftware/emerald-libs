@@ -55,6 +55,5 @@ GRIND can only answer "how do I get this item?" inside the server. The server's 
 - Computing when an event next opens, and any calendar view.
 - Restructuring the website around the taxonomy, including pages that browse by source.
 - Widening the planner beyond craft and forge. `CRAFTING.md` plans that as the next step after this one.
-- Name lookup in the CLI. It takes catalog IDs only.
 - A Minecraft mod. Mods run on the JVM, so a mod would call the GRIND server's API rather than embed the TypeScript library.
 - Importing new data. Each new source gets its own follow-up once the research above settles where its data comes from.
