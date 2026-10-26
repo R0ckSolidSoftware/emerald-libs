@@ -8,7 +8,7 @@ Outputs are named `<asset identity>-native.png` or `<asset identity>-32.png` and
 
 ## Native environment
 
-The standalone pnpm workspace retains the qualified dependency set. It pins pnpm 12.7.0, `block-model-renderer` 2.17.2 and the directly imported `sharp` 0.35.5. Overrides and approvals for the pinned `gl` and `skia-canvas` installation scripts live in this tool's `pnpm-workspace.yaml`. The separate lockfile is excluded from formatting because its exact bytes form part of asset identity. Run native rendering in Linux with the recorded Node, software graphics and renderer image; dependencies remain in this build tool.
+The standalone pnpm workspace retains the qualified dependency set. It pins pnpm 12.7.0, `block-model-renderer` 2.20.0 and the directly imported `sharp` 0.35.5. Overrides and approvals for the pinned `gl` and `skia-canvas` installation scripts live in this tool's `pnpm-workspace.yaml`. The separate lockfile is excluded from formatting because its exact bytes form part of asset identity. Run native rendering in Linux with the recorded Node, software graphics and renderer image; dependencies remain in this build tool.
 
 CI and both Docker dependency stages use `install-pnpm.mjs` to install the official Linux/amd64 pnpm 12.7.0 release. It checks the published archive SHA-256 before extraction, limits the download to 32 MiB and 120 seconds, and checks the executable version. The Corepack bundled with the pinned Node image expects pnpm's former JavaScript entry point and cannot launch this native release.
 
