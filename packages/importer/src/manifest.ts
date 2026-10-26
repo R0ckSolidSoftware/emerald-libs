@@ -292,19 +292,19 @@ export const ICON_MANIFEST_FILE = 'icon-manifest.json';
 /** One qualified artifact; Docker stores expose either member of this pair as the image id. */
 export const QUALIFIED_RENDERER_IMAGE = {
   configurationSha256:
-    '51a5eac89b964b5c89d765c8cc8eff053d59a1826165b3ec3b189ae7926de19c',
+    'dd154cb0df514f9479c504aa9597d2044746fcefe42b295ca590d091bc8d7ec4',
   manifestSha256:
-    '5f1e1a4b86871ca5b61bd0c3a4f7a3e6c08371b00d71113f5f045c079522547a',
+    '629ad7562eeb82360e9df8188bcc0461f6b4f62ab1b1fad6f1073a910cfdd27d',
 } as const;
 
 /** Fingerprint of the qualified environment; imageSha256 is its portable image configuration digest. */
 export const QUALIFIED_RENDERER: Renderer = {
   name: 'block-model-renderer',
-  version: '2.17.2',
+  version: '2.20.0',
   integrity:
-    'sha512-Sid/T1dROhU5s0aVer33s5jLWkKD49UFWlJ1oFIJDvicyXGNW6OIEoub5Co2/Cc1cR556pL+7C3sCoLioIonbQ==',
+    'sha512-UuYiRedK8rBh1LxFDh5jMg12iyrYiXAXzXYC44k7e5qUC+EpHfFvQj+jXkeJr5QMALeFsCmH4ZwN40A3EPqppw==',
   dependencyLockSha256:
-    'ce3709ee6ec1b922e80fec4c641e4230c7dbb6ab26f8aee8237e49bfb05ce844',
+    'bc7bfc9287636fa4374274f7722dcfe4d4c9aa6da02f73a519f099a4897e6e33',
   imageSha256: QUALIFIED_RENDERER_IMAGE.configurationSha256,
   nodeVersion: '24.8.0',
   sharpVersion: '0.35.5',
