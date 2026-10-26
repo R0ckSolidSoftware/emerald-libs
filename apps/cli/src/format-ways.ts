@@ -11,6 +11,7 @@ import {
   type TradeCost,
   type Way,
 } from '@grind/core';
+import * as style from './style.ts';
 
 /** How each place in the taxonomy is named. A new method fails to compile until it has one. */
 const METHOD_NAMES: Readonly<Record<Way['method'], string>> = {
@@ -94,7 +95,10 @@ function dropText({
   const odds = qualifier ? `${percent} ${qualifier}` : percent;
   const count =
     minCount === maxCount ? `×${maxCount}` : `×${minCount}–${maxCount}`;
-  return [`${mob.displayName}: ${odds}, ${count}`, ...notes].join(' · ');
+  return [
+    `${mob.displayName}: ${odds}, ${count}`,
+    ...notes.map(style.dim),
+  ].join(' · ');
 }
 
 /** A recipe's notes after its costs: what it makes beyond one, and what it needs. */
@@ -106,7 +110,7 @@ function recipeNotes(
     ...(recipe.unlockText ? [recipe.unlockText] : []),
     ...(recipe.completeness.status === 'incomplete' ? ['incomplete'] : []),
   ]
-    .map((note) => ` · ${note}`)
+    .map((note) => ` · ${style.dim(note)}`)
     .join('');
 }
 
@@ -154,11 +158,11 @@ function tagsText(tags: Way['tags']): string {
     .map((tag) => {
       switch (tag.kind) {
         case 'upgrade':
-          return ' [upgrade]';
+          return ` ${style.tag('[upgrade]')}`;
         case 'when':
-          return ` [during ${tag.event}]`;
+          return ` ${style.tag(`[during ${tag.event}]`)}`;
         case 'mayorPerk':
-          return ` [needs ${tag.perk}]`;
+          return ` ${style.tag(`[needs ${tag.perk}]`)}`;
       }
     })
     .join('');
@@ -167,7 +171,9 @@ function tagsText(tags: Way['tags']): string {
 /**
  * Prints an item's ways as text: each Obtain group's methods and each Make station that
  * has ways, under a heading such as `Buy › NPC shops and trades`. Each way starts on its
- * own line, with its tags; hunting lines and fusion pairs continue below it. Items are named by id, so one can be passed straight to `grind ways`.
+ * own line, with its tags; hunting lines and fusion pairs continue below it. Items are
+ * named by id, so one can be passed straight to `grind ways`. Colour comes from
+ * {@link style}, so it shows only in a terminal.
  *
  * @param item - The item, for the title line.
  * @param ways - Its ways, as the ways query answers them.
@@ -176,7 +182,7 @@ export function formatWays(
   item: Pick<Item, 'id' | 'displayName'>,
   ways: ItemWays,
 ): string {
-  const lines = [`${item.id}  ${item.displayName}`];
+  const lines = [style.title(`${item.id}  ${item.displayName}`)];
   const all = listWays(ways);
   if (all.length === 0)
     return [...lines, '', 'No known way to get it.'].join('\n');
@@ -184,7 +190,7 @@ export function formatWays(
   for (const way of all) {
     const group = way.branch === 'make' ? 'Make' : GROUP_NAMES[way.group];
     const next = `${group} › ${METHOD_NAMES[way.method]}`;
-    if (next !== heading) lines.push('', next);
+    if (next !== heading) lines.push('', style.heading(next));
     heading = next;
     const [first = '', ...rest] = wayLines(way);
     lines.push(

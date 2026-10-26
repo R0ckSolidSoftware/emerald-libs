@@ -48,6 +48,7 @@ Commands are safe to call from scripts and agents. They never prompt, and their 
 
 - stdout carries only the result, and stderr carries usage and errors. An error is one line; a usage error adds a line pointing to the command's `--help`.
 - `--json` prints one JSON document, the core query's answer exactly. Errors stay text on stderr even then.
+- Text output is coloured only when stdout is a terminal that supports colour, following Node's `util.styleText`: piped output and `NO_COLOR` give plain text, and `FORCE_COLOR` forces colour on even then. `--json` is never coloured.
 - The exit code is 0 on success, 1 when the request can't be answered (an id the catalog lacks, a snapshot that cannot be loaded), and 2 on a usage error such as a missing argument or an unknown option.
 
 ### Look up an item's ways

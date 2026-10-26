@@ -9,9 +9,12 @@ const fixture = fileURLToPath(
   new URL('../../../packages/core/testing/snapshot/', import.meta.url),
 );
 
+// The colour switches come from each test, never from the machine running the suite.
+const { FORCE_COLOR: _force, NO_COLOR: _none, ...env } = process.env;
+
 /** Runs the real `grind` command as a process, as a user would. */
 const grind = (...args: string[]) =>
-  spawnSync(process.execPath, [main, ...args], { encoding: 'utf8' });
+  spawnSync(process.execPath, [main, ...args], { encoding: 'utf8', env });
 
 describe('grind ways', () => {
   it('prints the query answer exactly with --json', async () => {
@@ -37,6 +40,31 @@ describe('grind ways', () => {
     expect(run.stdout).toContain('Buy › NPC shops and trades');
     expect(run.stdout).toContain('Make › Kat');
     expect(run.stdout).toMatch(/TIGER;3.*\[upgrade\]/);
+  });
+
+  it('colours text only where colour can show', () => {
+    const escape = String.fromCharCode(27);
+    const piped = grind('ways', '--snapshot', fixture, 'TIGER;4');
+    expect(piped.stdout).not.toContain(escape);
+
+    // FORCE_COLOR stands in for a terminal, as Node's styleText honours it.
+    const coloured = spawnSync(
+      process.execPath,
+      [main, 'ways', '--snapshot', fixture, 'TIGER;4'],
+      { encoding: 'utf8', env: { ...env, FORCE_COLOR: '1' } },
+    );
+    expect(coloured.stdout).toContain(escape);
+    // JSON is never styled, even where colour could show.
+    const json = spawnSync(
+      process.execPath,
+      [main, 'ways', '--json', '--snapshot', fixture, 'TIGER;4'],
+      { encoding: 'utf8', env: { ...env, FORCE_COLOR: '1' } },
+    );
+    expect(json.stdout).not.toContain(escape);
+    // The words are the same, only styled.
+    expect(
+      coloured.stdout.replaceAll(new RegExp(`${escape}\\[[0-9;]*m`, 'g'), ''),
+    ).toBe(piped.stdout);
   });
 
   it('names an unknown id and exits with code 1', () => {
