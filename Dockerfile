@@ -24,7 +24,8 @@ ARG GRIND_RENDERER_IMAGE
 ENV GRIND_RENDERER_IMAGE=$GRIND_RENDERER_IMAGE \
     GRIND_RENDERER_LOCK=/opt/qualification/pnpm-lock.yaml
 COPY --from=asset-bundle /build/build/icon-generator/ /opt/qualification/generator/
-COPY packages/core/data /data
+# Only what the export reads, so a snapshot-only change keeps this layer and the export cached.
+COPY packages/core/data/icon-manifest.json packages/core/data/LICENSE* /data/
 COPY --from=minecraft-seed / /seed/
 # The cache has one writer; publication/export remains outside it and fails before packaging.
 ARG ASSET_RUN=0
