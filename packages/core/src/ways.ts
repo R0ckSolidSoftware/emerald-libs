@@ -3,6 +3,7 @@
 import { Type, type Static, type TSchema } from 'typebox';
 import type { DeepReadonly, ItemCatalog } from './catalog.ts';
 import { sortDropSources } from './drops.ts';
+import { earlierTierInputOf } from './family.ts';
 import type { FusionPair } from './fusion.ts';
 import {
   CraftRecipeSchema,
@@ -62,8 +63,22 @@ export const PLANNABLE: Readonly<Record<MakeStation, boolean>> = {
   shardFusion: true,
 };
 
-/** A way's tags. None exist yet, so every list is empty. */
-const TagsSchema = ImmutableArray(Type.Never());
+/**
+ * The facts a Make way can carry, derived from its record:
+ *
+ * - `upgrade`: its recipe takes an earlier tier of its output, such as a lower pet
+ *   rarity, minion tier or book level (see {@link earlierTierInputOf}).
+ */
+export const MakeTagSchema = Type.Union([
+  Type.Object(
+    { kind: Type.Literal('upgrade') },
+    { additionalProperties: false },
+  ),
+]);
+export type MakeTag = Static<typeof MakeTagSchema>;
+
+/** The facts an Obtain way can carry. None exist yet. */
+export const ObtainTagSchema = Type.Never();
 
 /** A way under Obtain, holding one record of its method. */
 const obtainWay = <
@@ -81,7 +96,7 @@ const obtainWay = <
       group: Type.Literal(group),
       method: Type.Literal(method),
       record,
-      tags: TagsSchema,
+      tags: ImmutableArray(ObtainTagSchema),
     },
     { additionalProperties: false },
   );
@@ -97,7 +112,7 @@ const makeWay = <Station extends MakeStation, RecordSchema extends TSchema>(
       method: Type.Literal(station),
       plannable: Type.Boolean(),
       record,
-      tags: TagsSchema,
+      tags: ImmutableArray(MakeTagSchema),
     },
     { additionalProperties: false },
   );
@@ -230,12 +245,13 @@ const obtain = <
 const make = <Station extends MakeStation, Data>(
   method: Station,
   record: Data,
+  tags: readonly MakeTag[] = [],
 ) => ({
   branch: 'make' as const,
   method,
   plannable: PLANNABLE[method],
   record,
-  tags: [],
+  tags,
 });
 
 type RecipeWay = WayOf<'npcShopsAndTrades' | 'crafting' | 'forging' | 'kat'>;
@@ -244,14 +260,23 @@ type RecipeWay = WayOf<'npcShopsAndTrades' | 'crafting' | 'forging' | 'kat'>;
  * Places one recipe in the taxonomy. Every recipe kind has a case, so a new kind fails to
  * compile here until it has a place.
  */
-function recipeWay(recipe: DeepReadonly<Recipe>): RecipeWay {
+function recipeWay(
+  catalog: ItemCatalog,
+  recipe: DeepReadonly<Recipe>,
+): RecipeWay {
+  // Upgrade is a Make tag: an NPC offer that takes an earlier tier, such as a tier XII
+  // minion's, stays an untagged Buy way.
+  const makeTags = (): MakeTag[] =>
+    earlierTierInputOf(recipe, (id) => catalog.summaryOf(id)?.family)
+      ? [{ kind: 'upgrade' }]
+      : [];
   switch (recipe.kind) {
     case 'craft':
-      return make('crafting', recipe);
+      return make('crafting', recipe, makeTags());
     case 'forge':
-      return make('forging', recipe);
+      return make('forging', recipe, makeTags());
     case 'kat':
-      return make('kat', recipe);
+      return make('kat', recipe, makeTags());
     case 'npc':
     case 'trade':
       return obtain('buy', 'npcShopsAndTrades', recipe);
@@ -347,7 +372,9 @@ const byActivity = (
  * so a caller tells the two apart by looking the item up.
  */
 export function itemWays(catalog: ItemCatalog, id: string): ItemWays {
-  const recipeWays = catalog.recipesFor(id).map(recipeWay);
+  const recipeWays = catalog
+    .recipesFor(id)
+    .map((recipe) => recipeWay(catalog, recipe));
   const at = <Method extends RecipeWay['method']>(method: Method) =>
     recipeWays.filter(
       (way): way is Extract<RecipeWay, { method: Method }> =>

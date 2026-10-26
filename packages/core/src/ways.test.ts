@@ -299,3 +299,67 @@ describe('itemWays on drop sources', () => {
     expect(placesOf(catalog)).toEqual([['dungeons', 'REVENANT_HORROR_3_BOSS']]);
   });
 });
+
+describe('itemWays on upgrades', () => {
+  const craft = (output: string, ...inputs: string[]): CraftRecipe => ({
+    kind: 'craft',
+    id: `${output}:craft:0`,
+    output,
+    outputCount: 1,
+    completeness: { status: 'complete' },
+    costs: inputs.map((id, index) => ({
+      kind: 'item',
+      id,
+      count: 1,
+      slot: (['A1', 'A2', 'A3'] as const)[index] ?? 'B1',
+    })),
+  });
+  const book = (id: string, line: string) => ({
+    ...testItem(id, 'Enchanted Book', 'COMMON'),
+    lore: ['Combinable in Anvil', '', line],
+  });
+  const catalog = testCatalog({
+    items: [
+      testItem('ACACIA_GENERATOR_1', 'Acacia Minion I'),
+      testItem('ACACIA_GENERATOR_2', 'Acacia Minion II'),
+      testItem('ACACIA_GENERATOR_3', 'Acacia Minion III'),
+      book('AIMING;1', 'Dragon Tracer I'),
+      book('AIMING;2', 'Dragon Tracer II'),
+      ...(['COMMON', 'UNCOMMON'] as const).map((rarity, tier) => ({
+        ...testItem(`BEE;${tier}`, 'Bee', rarity),
+        petType: 'BEE',
+      })),
+    ],
+    recipes: [
+      craft('ACACIA_GENERATOR_2', 'ACACIA_GENERATOR_1', 'ACACIA_LOG'),
+      craft('ACACIA_GENERATOR_1', 'ACACIA_LOG'),
+      // An input at the same tier is no earlier tier.
+      craft('ACACIA_GENERATOR_3', 'ACACIA_GENERATOR_3'),
+      craft('AIMING;2', 'AIMING;1', 'AIMING;1'),
+      {
+        kind: 'kat',
+        id: 'BEE;1:kat:0',
+        output: 'BEE;1',
+        outputCount: 1,
+        completeness: { status: 'complete' },
+        costs: [{ kind: 'item', id: 'BEE;0', count: 1 }],
+        durationSeconds: 60,
+      },
+    ],
+  });
+  const tagsOf = (id: string) => {
+    const { make } = itemWays(catalog, id);
+    return [...make.crafting, ...make.kat].map((way) => way.tags);
+  };
+
+  it('tags a Make way whose input is an earlier tier of its output as an upgrade', () => {
+    expect(tagsOf('BEE;1')).toEqual([[{ kind: 'upgrade' }]]);
+    expect(tagsOf('ACACIA_GENERATOR_2')).toEqual([[{ kind: 'upgrade' }]]);
+    expect(tagsOf('AIMING;2')).toEqual([[{ kind: 'upgrade' }]]);
+  });
+
+  it('leaves a way untagged without an earlier-tier input', () => {
+    expect(tagsOf('ACACIA_GENERATOR_1')).toEqual([[]]);
+    expect(tagsOf('ACACIA_GENERATOR_3')).toEqual([[]]);
+  });
+});

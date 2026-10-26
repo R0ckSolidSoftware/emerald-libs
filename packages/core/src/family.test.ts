@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
+  earlierTierInputOf,
   familyTags,
   familyVariants,
   parseVariantWord,
+  petInputOf,
   type FamilyEvidence,
 } from './family.ts';
 
@@ -260,5 +262,55 @@ describe('parseVariantWord', () => {
     expect(parse('epic minion 5')).toBeUndefined();
     expect(parse('bee')).toBeUndefined();
     expect(parse('  ')).toBeUndefined();
+  });
+});
+
+describe('earlierTierInputOf', () => {
+  const tags = familyTags([
+    plain('ACACIA_GENERATOR_1', 'Acacia Minion I'),
+    plain('ACACIA_GENERATOR_2', 'Acacia Minion II'),
+    plain('ACACIA_GENERATOR_3', 'Acacia Minion III'),
+    pet('BEE;0', 'Bee', 'COMMON'),
+    pet('BEE;1', 'Bee', 'UNCOMMON'),
+  ]);
+  const familyOf = (id: string) => tags.get(id);
+  const recipe = (output: string, ...inputs: string[]) => ({
+    output,
+    costs: inputs.map((id) => ({ kind: 'item' as const, id, count: 1 })),
+  });
+
+  it("finds an input in the output's family at a lower order, of any family kind", () => {
+    const minion = recipe(
+      'ACACIA_GENERATOR_2',
+      'OAK_LOG',
+      'ACACIA_GENERATOR_1',
+    );
+    expect(earlierTierInputOf(minion, familyOf)).toBe('ACACIA_GENERATOR_1');
+    expect(earlierTierInputOf(recipe('BEE;1', 'BEE;0'), familyOf)).toBe(
+      'BEE;0',
+    );
+  });
+
+  it('finds none for an input at an equal or higher order, or outside the family', () => {
+    expect(
+      earlierTierInputOf(
+        recipe(
+          'ACACIA_GENERATOR_2',
+          'ACACIA_GENERATOR_2',
+          'ACACIA_GENERATOR_3',
+        ),
+        familyOf,
+      ),
+    ).toBeUndefined();
+    expect(
+      earlierTierInputOf(recipe('ACACIA_GENERATOR_2', 'BEE;0'), familyOf),
+    ).toBeUndefined();
+  });
+
+  it('leaves the pet-input lookup answering for pets only', () => {
+    expect(petInputOf(recipe('BEE;1', 'BEE;0'), familyOf)).toBe('BEE;0');
+    expect(
+      petInputOf(recipe('ACACIA_GENERATOR_2', 'ACACIA_GENERATOR_1'), familyOf),
+    ).toBeUndefined();
   });
 });
