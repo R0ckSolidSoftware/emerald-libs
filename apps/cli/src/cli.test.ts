@@ -44,6 +44,9 @@ describe('grind ways', () => {
 
     expect(run.status).toBe(1);
     expect(run.stderr).toContain('NO_SUCH_ITEM');
+    expect(
+      grind('ways', '--json', '--snapshot', fixture, 'NO_SUCH_ITEM'),
+    ).toMatchObject({ status: 1, stdout: '' });
   });
 
   it('reports a snapshot it cannot load in one line, without a stack trace', () => {
@@ -52,5 +55,41 @@ describe('grind ways', () => {
     expect(run.status).toBe(1);
     expect(run.stderr).toMatch(/^grind ways: .*missing/);
     expect(run.stderr).not.toContain('    at ');
+  });
+});
+
+describe('grind', () => {
+  it('lists its commands and exit codes with --help', () => {
+    const run = grind('--help');
+
+    expect(run.status).toBe(0);
+    expect(run.stdout).toMatch(/ways\s+Print every way to get an item/);
+    expect(run.stdout).toMatch(/Exit codes:[\s\S]*0[\s\S]*1[\s\S]*2/);
+  });
+
+  it("lists a command's options and exit codes with --help", () => {
+    const run = grind('ways', '--help');
+
+    expect(run.status).toBe(0);
+    expect(run.stdout).toContain('Usage: grind ways <item-id>');
+    for (const option of ['--json', '--snapshot <dir>', '--help'])
+      expect(run.stdout).toContain(option);
+    expect(run.stdout).toContain('Exit codes:');
+  });
+
+  it('prints usage and exits 2 when run bare without a terminal', () => {
+    const run = grind();
+
+    expect(run.status).toBe(2);
+    expect(run.stdout).toBe('');
+    expect(run.stderr).toContain('Usage: grind <command>');
+  });
+
+  it('rejects an unknown option as a usage error', () => {
+    const run = grind('ways', '--frob', 'TIGER;4');
+
+    expect(run.status).toBe(2);
+    expect(run.stderr).toMatch(/^grind ways: .*--frob/);
+    expect(run.stderr).toContain('grind ways --help');
   });
 });

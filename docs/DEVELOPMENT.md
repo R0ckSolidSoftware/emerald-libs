@@ -40,7 +40,17 @@ pnpm textures
 
 Nothing in `pnpm check` or the benchmark needs these icons. Run `pnpm textures` when you need the PNGs, such as after a source refresh. [The texture addon's README](../packages/textures/README.md) covers its native environment, caching and publication, and [Item icons and glyphs](ICONS.md) describes what it generates.
 
-## Look up an item's ways
+## Use the grind CLI
+
+`pnpm grind --help` lists the commands, and `pnpm grind <command> --help` lists a command's argument and options. Every command loads the committed snapshot from `packages/core/data/` without generated icons, so it needs no `pnpm textures` run and no Docker. `--snapshot <dir>` loads another snapshot directory instead, such as a fresh `pnpm items:import` output before it is committed; a relative path is taken from the directory you ran the command in.
+
+Commands are safe to call from scripts and agents. They never prompt, and their output doesn't change when a terminal is attached:
+
+- stdout carries only the result, and stderr carries usage and errors. An error is one line; a usage error adds a line pointing to the command's `--help`.
+- `--json` prints one JSON document, the core query's answer exactly. Errors stay text on stderr even then.
+- The exit code is 0 on success, 1 when the request can't be answered (an id the catalog lacks, a snapshot that cannot be loaded), and 2 on a usage error such as a missing argument or an unknown option.
+
+### Look up an item's ways
 
 ```sh
 pnpm grind ways REFINED_DIAMOND
@@ -48,7 +58,7 @@ pnpm grind ways REFINED_DIAMOND --json
 pnpm grind ways REFINED_DIAMOND --snapshot path/to/snapshot
 ```
 
-`grind ways <item-id>` prints every way to get an item, as the core's `itemWays` query answers it: each Obtain group's methods and each Make station that has ways, each way on its own line with its costs, a drop's notes, such as the chest it is found in, and its tags, such as `[upgrade]` or `[during Jerry's Workshop]`. Items are named by catalog id, so an input can be passed straight to the next lookup; names are not looked up. `--json` prints the query's answer exactly. It loads the committed snapshot from `packages/core/data/` without generated icons, so it needs no `pnpm textures` run and no Docker. `--snapshot <dir>` loads another snapshot directory instead, such as a fresh `pnpm items:import` output before it is committed; a relative path is taken from the directory you ran the command in. An id the catalog lacks, or a snapshot that cannot be loaded, prints a one-line error and exits with code 1; a usage error exits with code 2.
+`grind ways <item-id>` prints every way to get an item, as the core's `itemWays` query answers it: each Obtain group's methods and each Make station that has ways, each way on its own line with its costs, a drop's notes, such as the chest it is found in, and its tags, such as `[upgrade]` or `[during Jerry's Workshop]`. Items are named by catalog id, so an input can be passed straight to the next lookup. `--json` prints the query's answer exactly.
 
 ## Benchmark search
 
