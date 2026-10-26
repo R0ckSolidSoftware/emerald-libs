@@ -241,8 +241,8 @@ function misspellingPenalty(
  * kind of match above a stronger one.
  *
  * @remarks
- * `bestMatch` checks the tiers in exactly this order and returns the first that matches,
- * so reorder both together.
+ * `writtenMatch` checks the literal tiers, through `substring`, and `fuzzyMatch` the rest,
+ * each in exactly this order, returning the first that matches; reorder them together.
  */
 const TIERS = [
   'exact',
@@ -326,20 +326,18 @@ function inOrderPenalty(value: string, query: string): number | undefined {
 }
 
 /**
- * Finds the strongest way one normalised name matches a normalised query.
+ * Finds the strongest way one normalised name holds a normalised query as written.
  *
  * @remarks
  * Tiers, strongest first: the whole name; a prefix of it; a whole word; the start of a
- * word; the initials, exactly or as a prefix; anywhere inside it; a word within the
- * query's {@link editAllowance}; then its letters in order. Literal matches therefore
- * always beat typos, however late in a long name they appear.
+ * word; the initials, exactly or as a prefix; anywhere inside it.
  *
  * @param prepared - A display name or id, prepared.
  * @param query - The normalised query, never empty.
- * @returns Undefined when the name does not match.
+ * @returns Undefined when the name does not hold the query.
  */
-function bestMatch(prepared: Prepared, query: string): Match | undefined {
-  const { value, words, initials } = prepared;
+function writtenMatch(prepared: Prepared, query: string): Match | undefined {
+  const { value, initials } = prepared;
   if (value === query) return { tier: 'exact', penalty: 0 };
   if (value.startsWith(query)) {
     return { tier: 'prefix', penalty: value.length - query.length };
@@ -351,8 +349,20 @@ function bestMatch(prepared: Prepared, query: string): Match | undefined {
   if (initials.startsWith(query)) {
     return { tier: 'acronym', penalty: initials.length - query.length };
   }
-  if (literal !== undefined) return literal;
+  return literal;
+}
 
+/**
+ * Finds the strongest way one normalised name matches a normalised query that it does not
+ * hold as written: a word within the query's {@link editAllowance}, then its letters in
+ * order. Every such match scores below every match {@link writtenMatch} finds.
+ *
+ * @param prepared - A display name or id, prepared.
+ * @param query - The normalised query, never empty.
+ * @returns Undefined when the name does not match.
+ */
+function fuzzyMatch(prepared: Prepared, query: string): Match | undefined {
+  const { value, words } = prepared;
   const allowance = editAllowance(query);
   const typoPenalty = Math.min(
     ...words.map((word) => misspellingPenalty(word, query, allowance)),
@@ -364,21 +374,15 @@ function bestMatch(prepared: Prepared, query: string): Match | undefined {
 }
 
 /**
- * Scores one prepared name against a normalised query.
+ * Scores one match of a name.
  *
- * @param prepared - A display name or id, prepared.
- * @param query - The normalised query, never empty.
+ * @param match - The match, or undefined when the name did not match.
  * @param source - Where the name came from. Penalties are doubled so that an id can
  * score one below the same match on a display name: less than one whole step of
  * penalty, so it only breaks ties.
- * @returns Zero when the name does not match; otherwise higher is better.
+ * @returns Zero when the name did not match; otherwise higher is better.
  */
-function scoreValue(
-  prepared: Prepared,
-  query: string,
-  source: 'name' | 'id',
-): number {
-  const match = bestMatch(prepared, query);
+function scoreMatch(match: Match | undefined, source: 'name' | 'id'): number {
   if (match === undefined) return 0;
   const tierScore = (TIERS.length - TIERS.indexOf(match.tier)) * TIER_SPAN;
   const penalty = match.penalty * 2 + (source === 'id' ? 1 : 0);
@@ -406,8 +410,11 @@ type Ranked = { entry: Searchable; score: number };
  *
  * Misspellings and scattered letters count only when no entry holds the query as
  * written. Otherwise they bury good matches under unrelated words: "mayor" would find
- * Maxor and Taylor beside the mayors. Callers pass entries already filtered, so a
- * filter that leaves no literal match still gets the fuzzy ones.
+ * Maxor and Taylor beside the mayors. So ranking runs in two passes: every entry is
+ * scored on the literal tiers, and only when none matched are they scored again on the
+ * fuzzy tiers, so a query that matches as written measures no edit distance. Callers
+ * pass entries already filtered, so a filter that leaves no literal match still gets the
+ * fuzzy ones.
  *
  * @param entries - The prepared items to scan; every one is scored on each call.
  * @param query - What the user typed; see {@link normalise}.
@@ -418,30 +425,27 @@ function rankMatches(entries: readonly Searchable[], query: string): Ranked[] {
   const needle = normalise(query);
   if (needle === '') return [];
 
-  const matches = entries
-    .map((entry) => ({
-      entry,
-      score: Math.max(
-        scoreValue(entry.name, needle, 'name'),
-        entry.shown ? scoreValue(entry.shown, needle, 'name') : 0,
-        scoreValue(entry.id, needle, 'id'),
-      ),
-    }))
-    .filter((ranked) => ranked.score > 0);
-  const floor = matches.some((ranked) => ranked.score >= LITERAL_FLOOR)
-    ? LITERAL_FLOOR
-    : 1;
-  return matches
-    .filter((ranked) => ranked.score >= floor)
-    .sort(
-      (a, b) =>
-        b.score - a.score ||
-        a.entry.summary.displayName.localeCompare(
-          b.entry.summary.displayName,
-          'en',
-        ) ||
-        a.entry.item.id.localeCompare(b.entry.item.id, 'en'),
-    );
+  const scored = (match: typeof writtenMatch) =>
+    entries
+      .map((entry) => ({
+        entry,
+        score: Math.max(
+          scoreMatch(match(entry.name, needle), 'name'),
+          entry.shown ? scoreMatch(match(entry.shown, needle), 'name') : 0,
+          scoreMatch(match(entry.id, needle), 'id'),
+        ),
+      }))
+      .filter((ranked) => ranked.score > 0);
+  const written = scored(writtenMatch);
+  return (written.length > 0 ? written : scored(fuzzyMatch)).sort(
+    (a, b) =>
+      b.score - a.score ||
+      a.entry.summary.displayName.localeCompare(
+        b.entry.summary.displayName,
+        'en',
+      ) ||
+      a.entry.item.id.localeCompare(b.entry.item.id, 'en'),
+  );
 }
 
 /** A family member and its tag. */
@@ -635,7 +639,8 @@ function targetedGroups(
   const groups = new Map<string, FamilyGroup>();
   const candidates = (index.kindMembers.get(variant.kind) ?? []).filter(kept);
   for (const { entry, score } of rankMatches(candidates, variant.base)) {
-    // Matches come best first, so the first misspelling ends the literal ones.
+    // A base nothing holds as written ranks only misspellings and scattered letters,
+    // which a variant word never targets.
     if (score < LITERAL_FLOOR) break;
     const family = index.families.get(entry.item.id);
     if (!family || groups.has(family.key)) continue;
