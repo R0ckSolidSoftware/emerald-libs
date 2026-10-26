@@ -215,55 +215,77 @@ const recipeProperties = {
   completeness: CompletenessSchema,
 };
 
+// One schema per recipe kind, so a contract can nest a single kind.
+
+/** A crafting-grid recipe: each cost sits in one slot. */
+export const CraftRecipeSchema = Type.Object(
+  {
+    kind: Type.Literal('craft'),
+    ...recipeProperties,
+    costs: ImmutableArray(CraftCostSchema),
+  },
+  { additionalProperties: false },
+);
+export type CraftRecipe = Static<typeof CraftRecipeSchema>;
+
+/** A Forge recipe, with its duration and the HotM tier it may require. */
+export const ForgeRecipeSchema = Type.Object(
+  {
+    kind: Type.Literal('forge'),
+    ...recipeProperties,
+    costs: ImmutableArray(CostSchema),
+    durationSeconds: Type.Integer({ minimum: 0 }),
+    hotmTier: Type.Optional(Type.Integer({ minimum: 1 })),
+  },
+  { additionalProperties: false },
+);
+export type ForgeRecipe = Static<typeof ForgeRecipeSchema>;
+
+/** A Kat upgrade of a pet. */
+export const KatRecipeSchema = Type.Object(
+  {
+    kind: Type.Literal('kat'),
+    ...recipeProperties,
+    costs: ImmutableArray(CostSchema),
+    durationSeconds: Type.Integer({ minimum: 0 }),
+  },
+  { additionalProperties: false },
+);
+export type KatRecipe = Static<typeof KatRecipeSchema>;
+
+/** An NPC's offer. */
+export const NpcRecipeSchema = Type.Object(
+  {
+    kind: Type.Literal('npc'),
+    ...recipeProperties,
+    costs: ImmutableArray(CostSchema),
+    seller: Type.Object(
+      { id: IdSchema, displayName: Type.String() },
+      { additionalProperties: false },
+    ),
+  },
+  { additionalProperties: false },
+);
+export type NpcRecipe = Static<typeof NpcRecipeSchema>;
+
+/** A trade, which has no seller. */
+export const TradeRecipeSchema = Type.Object(
+  {
+    kind: Type.Literal('trade'),
+    ...recipeProperties,
+    costs: ImmutableArray(TradeCostSchema),
+  },
+  { additionalProperties: false },
+);
+export type TradeRecipe = Static<typeof TradeRecipeSchema>;
+
 /** Every kind has `costs`, so callers iterate one field; only the entry shape differs. */
 export const RecipeSchema = Type.Union([
-  Type.Object(
-    {
-      kind: Type.Literal('craft'),
-      ...recipeProperties,
-      costs: ImmutableArray(CraftCostSchema),
-    },
-    { additionalProperties: false },
-  ),
-  Type.Object(
-    {
-      kind: Type.Literal('forge'),
-      ...recipeProperties,
-      costs: ImmutableArray(CostSchema),
-      durationSeconds: Type.Integer({ minimum: 0 }),
-      hotmTier: Type.Optional(Type.Integer({ minimum: 1 })),
-    },
-    { additionalProperties: false },
-  ),
-  Type.Object(
-    {
-      kind: Type.Literal('kat'),
-      ...recipeProperties,
-      costs: ImmutableArray(CostSchema),
-      durationSeconds: Type.Integer({ minimum: 0 }),
-    },
-    { additionalProperties: false },
-  ),
-  Type.Object(
-    {
-      kind: Type.Literal('npc'),
-      ...recipeProperties,
-      costs: ImmutableArray(CostSchema),
-      seller: Type.Object(
-        { id: IdSchema, displayName: Type.String() },
-        { additionalProperties: false },
-      ),
-    },
-    { additionalProperties: false },
-  ),
-  Type.Object(
-    {
-      kind: Type.Literal('trade'),
-      ...recipeProperties,
-      costs: ImmutableArray(TradeCostSchema),
-    },
-    { additionalProperties: false },
-  ),
+  CraftRecipeSchema,
+  ForgeRecipeSchema,
+  KatRecipeSchema,
+  NpcRecipeSchema,
+  TradeRecipeSchema,
 ]);
 export type Recipe = Static<typeof RecipeSchema>;
 export type RecipeKind = Recipe['kind'];

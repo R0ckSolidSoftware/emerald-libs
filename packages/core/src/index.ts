@@ -24,3 +24,4 @@ export * from './shard.ts';
 export * from './snapshot.ts';
 export * from './stats.ts';
 export * from './summary.ts';
+export * from './ways.ts';

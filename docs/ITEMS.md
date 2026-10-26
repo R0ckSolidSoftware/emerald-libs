@@ -55,7 +55,46 @@ Before reading, `itemDetails` redraws each old stat symbol with its stat's pack 
 
 ### Drops
 
-A drop source's `mob` carries its drop table's `id`, the mob's item id and the table's tier as `<item id>__<tier>` (`mobId` in `packages/core/src/drops.ts`), and the mob's item id itself as `itemId`, which may have no item. Its `minCount` is 0 when a kill can drop none, as NEU's "Drop Count: x0-2" says; its percentage is then the roll's, not the odds of getting any. `dropOddsKind` tells how a drop's odds can be read, best first: a plain parsed percentage, a percentage with a qualifier such as "per hit", or odds the data doesn't give (a chance the importer could not read, or a count that can be zero). `dropSourcesFor` answers every drop source of an item, and `dropsOf` the other direction for a mob's own item: every drop source whose `mob.itemId` is the item, across all of the mob's drop tables. Both keep snapshot order, so ordering them by odds is the consumer's choice.
+A drop source's `mob` carries its drop table's `id`, the mob's item id and the table's tier as `<item id>__<tier>` (`mobId` in `packages/core/src/drops.ts`), and the mob's item id itself as `itemId`, which may have no item. Its `minCount` is 0 when a kill can drop none, as NEU's "Drop Count: x0-2" says; its percentage is then the roll's, not the odds of getting any. `dropOddsKind` tells how a drop's odds can be read, best first: a plain parsed percentage, a percentage with a qualifier such as "per hit", or odds the data doesn't give (a chance the importer could not read, or a count that can be zero). `dropSourcesFor` answers every drop source of an item, and `dropsOf` the other direction for a mob's own item: every drop source whose `mob.itemId` is the item, across all of the mob's drop tables. Both keep snapshot order. `sortDropSources` orders a list by its odds: plain before qualified before unknown, then by percentage, highest first, with ties going by mob level, lowest first and unlevelled last, then mob name and mob id. It keeps the sources' type, so the catalog's read-only records stay read-only.
+
+### Item ways
+
+`itemWays(catalog, id)` in `packages/core/src/ways.ts` answers how to get an item. It sorts the item's records into a fixed taxonomy without changing them. Every way belongs to one of two branches:
+
+- **Obtain** is split into groups, and each group into methods.
+  - **Activities:** Mob drops, Slayers, Dungeons, Glacite Mineshafts, Gathering and Hunting.
+  - **Buy:** NPC shops and trades.
+  - **Open and break down:** Opening containers.
+- **Make** is split by station: Crafting, Forging, Kat and Shard fusion. Each station carries a plannable flag (`PLANNABLE`). The flag is true when the same inputs always give the same output, on demand, as they do at all four.
+
+The answer lists Obtain by group and Make by station, in that order, and every list is always present. An item without ways and an unknown id both answer every list empty, so "has a way" means "some list is non-empty", and a caller tells an unknown id apart by looking the item up.
+
+A way carries its place as `branch`, `group` (Obtain only) and `method`, the record it came from, unchanged and typed read-only because the catalog shares it with every caller, and a `tags` list, which is empty for now. Narrowing on `method` gives the record's type, so a way lifted out of the answer still says where it belongs.
+
+The records map as follows:
+
+- Craft, forge and Kat recipes go to their stations.
+- NPC offers and trades go to Buy, as one method, in snapshot order. They stay recipe kinds in the snapshot, so "recipe kind" and "Make station" are not the same list.
+- Drop sources go to Mob drops, in `sortDropSources` order.
+- An attribute shard has at most one Hunting way, holding its hunting lines, and at most one Shard fusion way, holding its fusing lines and its ID and Chameleon origin pairs as separate lists. Each pair gives both shards' ids with the amount the Fusion Machine takes.
+
+`OBTAIN_GROUPS` and `MAKE_STATIONS` list the taxonomy in order, so a caller can derive a flat list of ways from them. `ItemWaysSchema` and `WaySchema` describe the answer, and the model exports one schema per recipe kind (`CraftRecipeSchema` to `TradeRecipeSchema`) for contracts that nest a single kind.
+
+The taxonomy holds only methods the snapshot has data for. A method that never occurs would still be a union member that every switch must handle. The game's other ways wait here until an import fills them:
+
+- **Activities:** Kuudra, Crystal Nucleus, Fossil Excavator, Greenhouse, Garden visitors, Experimentation table, Contests, Mining events, and Quests and milestones.
+- **Buy:** Bazaar and Auction House, Player trades, Dark Auction, Shen's Auction and Stonks Auction.
+- **Passive:** Minions and Composting.
+- **Open and break down:** Salvaging and the Draconic Altar.
+- **Make:** Smelting, Brewing, Anvil (book combining), Runic Pedestal (rune fusion, not plannable because it can fail and still consume a rune) and Armor prestige.
+- **Change**, which keeps the item and gives it new properties, such as reforges, enchantments and stars.
+
+New mechanics are classified by these rules:
+
+- A distinct activity with its own loot table gets its own method. Anything else folds into Gathering, Mob drops, Hunting or NPC shops and trades.
+- Make produces a new catalog id, where each tier and level is its own id. That is why Kat upgrades and book combining are Make. Change keeps the id.
+- Currencies such as Bits, Copper, Gems, Chocolate, Motes and medals are costs at a shop, not ways to get an item.
+- Collections, skills and commissions are unlock requirements, not ways.
 
 ### Search
 

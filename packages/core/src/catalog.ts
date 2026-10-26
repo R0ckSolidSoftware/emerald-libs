@@ -15,7 +15,7 @@ import type { RelatedItem } from './summary.ts';
 export type GlyphSize = Pick<Glyph, 'width' | 'height'>;
 
 /** Makes every nested property and array of a data type read-only. */
-type DeepReadonly<T> = T extends object
+export type DeepReadonly<T> = T extends object
   ? { readonly [Key in keyof T]: DeepReadonly<T[Key]> }
   : T;
 
