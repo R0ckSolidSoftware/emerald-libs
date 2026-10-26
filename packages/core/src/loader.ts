@@ -1,5 +1,6 @@
 import { lstat, readFile, realpath } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { Value } from 'typebox/value';
 import {
   checkStatGlyphs,
@@ -9,6 +10,14 @@ import {
 } from './catalog.ts';
 import { generatedGlyphFile, generatedIconFile } from './icon-path.ts';
 import { MetaSchema, SCHEMA_VERSION, SnapshotSchema } from './snapshot.ts';
+
+/**
+ * The committed snapshot's directory, `packages/core/data/`, for a caller that loads it
+ * with {@link loadItemCatalog}. An app reaches it only through this entry, never by path.
+ */
+export const COMMITTED_DATA_DIRECTORY = fileURLToPath(
+  new URL('../data/', import.meta.url),
+);
 
 /**
  * Parses one snapshot file and checks its schema version. Nothing else is checked.

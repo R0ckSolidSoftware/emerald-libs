@@ -1,0 +1,8 @@
+{
+  "name": "@grind/cli",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@grind/core": "workspace:*"
+  }
+}

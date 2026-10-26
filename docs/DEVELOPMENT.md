@@ -40,6 +40,16 @@ pnpm textures
 
 Nothing in `pnpm check` or the benchmark needs these icons. Run `pnpm textures` when you need the PNGs, such as after a source refresh. [The texture addon's README](../packages/textures/README.md) covers its native environment, caching and publication, and [Item icons and glyphs](ICONS.md) describes what it generates.
 
+## Look up an item's ways
+
+```sh
+pnpm grind ways REFINED_DIAMOND
+pnpm grind ways REFINED_DIAMOND --json
+pnpm grind ways REFINED_DIAMOND --snapshot path/to/snapshot
+```
+
+`grind ways <item-id>` prints every way to get an item, as the core's `itemWays` query answers it: each Obtain group's methods and each Make station that has ways, each way on its own line with its costs, a drop's notes, such as the chest it is found in, and its tags, such as `[upgrade]` or `[during Jerry's Workshop]`. Items are named by catalog id, so an input can be passed straight to the next lookup; names are not looked up. `--json` prints the query's answer exactly. It loads the committed snapshot from `packages/core/data/` without generated icons, so it needs no `pnpm textures` run and no Docker. `--snapshot <dir>` loads another snapshot directory instead, such as a fresh `pnpm items:import` output before it is committed; a relative path is taken from the directory you ran the command in. An id the catalog lacks, or a snapshot that cannot be loaded, prints a one-line error and exits with code 1; a usage error exits with code 2.
+
 ## Benchmark search
 
 ```sh

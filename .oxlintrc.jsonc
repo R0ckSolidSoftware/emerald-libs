@@ -23,6 +23,17 @@
       },
     },
     {
+      // An app uses the core through its public entries only, so whatever it needs is
+      // available to every caller; a path into packages/ would bypass them.
+      "files": ["apps/**/*.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          { "patterns": [{ "regex": "(^|/)packages/" }] },
+        ],
+      },
+    },
+    {
       // Node-only: the loader itself, the benchmark, and tests.
       "files": [
         "packages/core/src/loader.ts",
