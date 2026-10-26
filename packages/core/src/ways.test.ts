@@ -13,6 +13,7 @@ import type {
 import {
   itemWays,
   ItemWaysSchema,
+  listWays,
   MAKE_STATIONS,
   OBTAIN_GROUPS,
   type ItemWays,
@@ -206,9 +207,28 @@ describe('itemWays', () => {
     expect(Object.keys(ways.make)).toEqual(MAKE_STATIONS);
   });
 
+  it('lists every way in taxonomy order, Obtain groups then Make stations', () => {
+    expect(listWays(ways).map((way) => way.method)).toEqual([
+      'mobDrops',
+      'mobDrops',
+      'hunting',
+      'npcShopsAndTrades',
+      'npcShopsAndTrades',
+      'crafting',
+      'forging',
+      'shardFusion',
+    ]);
+    // Every list of the answer is in the flat one.
+    expect(listWays(ways)).toHaveLength(
+      [...Object.values(ways.obtain), ...Object.values(ways.make)].flat()
+        .length,
+    );
+  });
+
   it('answers no ways for an item without any, and for an unknown id', () => {
     expect(itemWays(catalog, 'BONE')).toEqual(empty);
     expect(itemWays(catalog, 'NO_SUCH_ITEM')).toEqual(empty);
+    expect(listWays(itemWays(catalog, 'NO_SUCH_ITEM'))).toEqual([]);
   });
 });
 

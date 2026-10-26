@@ -67,7 +67,7 @@ A drop source's `mob` carries its drop table's `id`, the mob's item id and the t
   - **Open and break down:** Opening containers.
 - **Make** is split by station: Crafting, Forging, Kat and Shard fusion. Each station carries a plannable flag (`PLANNABLE`). The flag is true when the same inputs always give the same output, on demand, as they do at all four.
 
-The answer lists Obtain by group and Make by station, in that order, and every list is always present. An item without ways and an unknown id both answer every list empty, so "has a way" means "some list is non-empty", and a caller tells an unknown id apart by looking the item up.
+The answer lists Obtain by group and Make by station, in that order, and every list is always present. `listWays(answer)` flattens it into one list in the same order, for a caller that iterates every way. An item without ways and an unknown id both answer every list empty, so "has a way" means `listWays(answer).length > 0`, and a caller tells an unknown id apart by looking the item up.
 
 A way carries its place as `branch`, `group` (Obtain only) and `method`, the record it came from, unchanged and typed read-only because the catalog shares it with every caller, and a `tags` list: `MakeTagSchema` for Make ways and `ObtainTagSchema` for Obtain ways, so a tag can only appear on the branch it describes. Narrowing on `method` gives the record's type, so a way lifted out of the answer still says where it belongs.
 

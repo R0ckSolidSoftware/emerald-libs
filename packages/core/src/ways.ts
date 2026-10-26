@@ -427,3 +427,23 @@ export function itemWays(catalog: ItemCatalog, id: string): ItemWays {
     },
   };
 }
+
+/**
+ * Flattens an answer into one list, for a caller that iterates every way, such as to
+ * pick one or to ask whether an item has any.
+ *
+ * @param ways - An answer of {@link itemWays}.
+ * @returns Every way in taxonomy order: Obtain by group, then Make by station. It is
+ * empty exactly when the item has no way.
+ */
+export function listWays({ obtain, make }: ItemWays): readonly Way[] {
+  return [
+    ...obtain.activities,
+    ...obtain.buy,
+    ...obtain.openAndBreakDown,
+    ...make.crafting,
+    ...make.forging,
+    ...make.kat,
+    ...make.shardFusion,
+  ];
+}
