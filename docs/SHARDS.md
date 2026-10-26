@@ -2,7 +2,7 @@
 
 Attribute shards, the Fusion Machine rules the core applies to them, and the shard records in the snapshot. The rest of the snapshot and its refresh are in [Item catalog](ITEMS.md).
 
-Attribute shards are items whose main ways in, hunting and the Fusion Machine, are not in NEU's item files. Their facts come from [SkyShards](https://github.com/Campionnn/SkyShards), which `pnpm items:import` reads the way it reads NEU: a fresh shallow clone of the default branch's HEAD in the same run, with the revision and commit date recorded in the meta and its MIT licence kept as `LICENSE.skyshards`. `--recorded` does not pin it. The importer reads three files, and only these fields:
+Attribute shards are items whose main ways in, hunting and the Fusion Machine, are not in NEU's item files. Their facts come from [SkyShards](https://github.com/Campionnn/SkyShards), which `pnpm items:import` reads the way it reads NEU: a fresh shallow clone of the default branch's HEAD in the same run, with the revision and commit date recorded in the meta and its MIT licence kept as `LICENSE.skyshards`. `--recorded` fetches the recorded revision instead, as it does for NEU. The importer reads three files, and only these fields:
 
 - `src/desc.json`: each shard's `title` and `how_to_hunt`, the Attribute Menu's text as rich-text segments.
 - `public/fusion-properties.json`: `category`, `family`, `fuse_amount`, `synthesized`, `chameleon`, `recipe_type`, `input1` and `input2`, plus `name`, read only to resolve recipe tokens.
