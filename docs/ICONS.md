@@ -1,6 +1,18 @@
 # Item icons and glyphs
 
-How each item's picture and each game symbol in item text are resolved, recorded and drawn. The snapshot only names them; the texture addon in `packages/textures` generates the pixels. The snapshot itself, its refresh and the rules the core derives are in [Item catalog](ITEMS.md).
+Where each item's picture and each game symbol in item text come from, and how they are resolved, recorded and drawn. The snapshot only names them; the texture addon in `packages/textures` generates the pixels. The snapshot itself, its refresh and the rules the core derives are in [Item catalog](ITEMS.md).
+
+## Sources
+
+`MINECRAFT_VERSION` in `packages/importer/src/cli.ts` selects Minecraft 26.3, paired with `HYPIXEL_PACK_FORMAT` 97. The importer verifies the official jar and pack and records their pins. Moving to another release requires a compatible pack format, a re-import and a colour and coverage review. The current snapshot has 8,937 items: 4,110 generated pictures (3,719 sprites and 391 model renders), 4,748 remote heads and 79 items with no picture. Upstream artwork and archives remain outside Git.
+
+`pnpm items:import` is a deliberate source refresh. It also consults Hypixel's public [pack API](https://api.hypixel.net/v2/resources/packs) for `HYPIXEL_PACK_FORMAT` (97, compatible with the configured Minecraft 26.3 release), acquires the official pack, verifies its SHA-1 and reads its licence. It records the selected pin alongside the Minecraft and NEU provenance and writes the original Hypixel licence and Minecraft jar notice next to the snapshot. Review changed notices before accepting a refresh; the pack licence applies to Hypixel-owned material, while the [Minecraft EULA](https://www.minecraft.net/en-us/eula) and [Microsoft Services Agreement](https://www.microsoft.com/en-us/servicesagreement) also apply.
+
+Both the client jar and Unifont are found through the release's version JSON, which Mojang's version manifest lists with its SHA-1. The importer reads it only from `https://piston-meta.mojang.com/` and only when it matches that SHA-1. Its asset index, whose SHA-1 the version JSON gives, lists `minecraft/font/unifont.zip` by object hash, and the zip is downloaded from Mojang's asset server and checked against that hash. Both are checked before use, and the zip is cached by SHA-1 beside the client jar under `grind-minecraft/` in the system temporary directory.
+
+Ordinary source acquisition uses the recorded pin through `acquireHypixel` (`packages/importer/src/minecraft/sources.ts`), without calling the pack API. The archive is cached by SHA-1 under `grind-hypixel/` in the system temporary directory, and its licence is read before use; an invalid pin, foreign URL or missing licence fails acquisition. Requests time out after 120 seconds and pack redirects are refused.
+
+The client jar, Unifont and the pack share one cache rule. A cached file is used only when it matches its pinned SHA-1; one that does not, left by a damaged or tampered cache, is ignored and downloaded again. A download that does not match its pin fails the import with an error that names the file and the cache directory, and nothing is cached. A matching download is written under a temporary name in the cache directory and then renamed onto its final name, so an interrupted run never leaves a truncated file under that name.
 
 ## Icon resolution
 
