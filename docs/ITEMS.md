@@ -75,7 +75,16 @@ The records map as follows:
 
 - Craft, forge and Kat recipes go to their stations.
 - NPC offers and trades go to Buy, as one method, in snapshot order. They stay recipe kinds in the snapshot, so "recipe kind" and "Make station" are not the same list.
-- Drop sources go to Mob drops, in `sortDropSources` order.
+- Each drop source goes to an activity by the first of these rules it matches, in `sortDropSources` order within each:
+  1. **Dungeons:** a note starting `Chest Price:`, mob lore with a `Health (MM)` line, or a mob with any drop table named `(Master)` or `(Master Mode)`. Floor-boss chest odds are per chest roll, not per kill, which is why they leave Mob drops.
+  2. **Slayers:** a mob id ending `_<digit>_BOSS`, or mob lore matching `Miniboss … Quest`.
+  3. **Glacite Mineshafts:** a mob requirement naming them, as the corpses' does.
+  4. **Gathering:** a mob requirement starting "Tree Gifts are bundles". A tree gift is earned by cutting a tree down, not by opening an item.
+  5. **Opening containers** (under Open and break down): the `GREEN_GIFT`, `RED_GIFT`, `WHITE_GIFT`, `PARTY_GIFT` and `SEAL_TREAT_BAG` tables.
+  6. **Mob drops:** everything else.
+
+  "Mob lore" is the lore of the mob's own item record, joined with spaces. Lore is prose NEU editors write by hand, so `ways.committed.test.ts` checks named mobs and that no drop table splits across activities whenever the snapshot is refreshed. Kuudra and the other activities get no method, because no drop source belongs to them. The rules miss `SNIPER_MONSTER` and the five mineshaft mobs, whose records don't name their place; NEU's `panorama` field would, but importing it is a snapshot schema change. An attribute shard's drops stay where the rules put them, because its Hunting way already states that fact.
+
 - An attribute shard has at most one Hunting way, holding its hunting lines, and at most one Shard fusion way, holding its fusing lines and its ID and Chameleon origin pairs as separate lists. Each pair gives both shards' ids with the amount the Fusion Machine takes.
 
 `OBTAIN_GROUPS` and `MAKE_STATIONS` list the taxonomy in order, so a caller can derive a flat list of ways from them. `ItemWaysSchema` and `WaySchema` describe the answer, and the model exports one schema per recipe kind (`CraftRecipeSchema` to `TradeRecipeSchema`) for contracts that nest a single kind.

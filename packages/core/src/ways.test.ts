@@ -2,7 +2,7 @@ import { Value } from 'typebox/value';
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import { testCatalog, testItem } from '../testing/catalog.ts';
 import { SHARDS } from '../testing/shards.ts';
-import type { DeepReadonly } from './catalog.ts';
+import type { DeepReadonly, ItemCatalog } from './catalog.ts';
 import type {
   CraftRecipe,
   DropSource,
@@ -209,5 +209,93 @@ describe('itemWays', () => {
   it('answers no ways for an item without any, and for an unknown id', () => {
     expect(itemWays(catalog, 'BONE')).toEqual(empty);
     expect(itemWays(catalog, 'NO_SUCH_ITEM')).toEqual(empty);
+  });
+});
+
+describe('itemWays on drop sources', () => {
+  /** A 10% drop of `LOOT` from the mob item's table, unless the overrides say otherwise. */
+  const dropOf = (
+    itemId: string,
+    overrides: Partial<Omit<DropSource, 'mob'>> & { table?: string } = {},
+  ): DropSource => {
+    const { table = itemId, ...rest } = overrides;
+    return {
+      item: 'LOOT',
+      mob: { id: `${itemId}__0`, itemId, displayName: table },
+      minCount: 1,
+      maxCount: 1,
+      chance: { kind: 'parsed', percent: 10 },
+      notes: [],
+      mobRequirements: [],
+      ...rest,
+    };
+  };
+  const mob = (id: string, lore: readonly string[] = ['A mob.']) => ({
+    ...testItem(id, id),
+    lore,
+  });
+  const placesOf = (catalog: ItemCatalog) => {
+    const { obtain } = itemWays(catalog, 'LOOT');
+    return [...obtain.activities, ...obtain.openAndBreakDown].map((way) => [
+      way.method,
+      way.method === 'hunting' ? '' : way.record.mob.itemId,
+    ]);
+  };
+
+  it('attributes each drop source to its activity by the first rule it matches', () => {
+    const catalog = testCatalog({
+      items: [
+        mob('ZOMBIE'),
+        mob('ZOMBIE_SOLDIER_MONSTER', ['❤ Health (MM) : 6,000,000']),
+        mob('WITHERMANCER_MONSTER'),
+        mob('REVENANT_SYCOPHANT_MINIBOSS', [
+          'This Miniboss can spawn during an active Revenant Horror Tier III+ Quest.',
+        ]),
+      ],
+      dropSources: [
+        dropOf('GREEN_GIFT'),
+        dropOf('SKYBLOCK_FIG_TREE_GIFTS', {
+          mobRequirements: ['Tree Gifts are bundles of loot that is rewarded'],
+        }),
+        dropOf('SKYBLOCK_CORPSE_LAPIS', {
+          mobRequirements: ['deep within the Glacite Mineshafts.'],
+        }),
+        dropOf('REVENANT_SYCOPHANT_MINIBOSS'),
+        dropOf('REVENANT_HORROR_3_BOSS'),
+        dropOf('ZOMBIE_SOLDIER_MONSTER'),
+        dropOf('BONZO_BOSS', { notes: ['Chest Price: 1,250,000 coins'] }),
+        dropOf('WITHERMANCER_MONSTER'),
+        // Withermancer's Master Mode table makes its every table a dungeon one.
+        {
+          ...dropOf('WITHERMANCER_MONSTER', { table: 'Withermancer (Master)' }),
+          item: 'OTHER_LOOT',
+        },
+        dropOf('ZOMBIE'),
+      ],
+    });
+
+    expect(placesOf(catalog)).toEqual([
+      ['mobDrops', 'ZOMBIE'],
+      ['slayers', 'REVENANT_HORROR_3_BOSS'],
+      ['slayers', 'REVENANT_SYCOPHANT_MINIBOSS'],
+      ['dungeons', 'BONZO_BOSS'],
+      ['dungeons', 'WITHERMANCER_MONSTER'],
+      ['dungeons', 'ZOMBIE_SOLDIER_MONSTER'],
+      ['glaciteMineshafts', 'SKYBLOCK_CORPSE_LAPIS'],
+      ['gathering', 'SKYBLOCK_FIG_TREE_GIFTS'],
+      ['openingContainers', 'GREEN_GIFT'],
+    ]);
+  });
+
+  it('gives a drop matching several rules to the first, Dungeons before the rest', () => {
+    const catalog = testCatalog({
+      dropSources: [
+        dropOf('REVENANT_HORROR_3_BOSS', {
+          notes: ['Chest Price: 1 coins'],
+          mobRequirements: ['deep within the Glacite Mineshafts.'],
+        }),
+      ],
+    });
+    expect(placesOf(catalog)).toEqual([['dungeons', 'REVENANT_HORROR_3_BOSS']]);
   });
 });

@@ -13,6 +13,7 @@ import {
   KatRecipeSchema,
   NpcRecipeSchema,
   TradeRecipeSchema,
+  type DropSource,
   type Recipe,
 } from './model.ts';
 import type { ShardRecord } from './shard.ts';
@@ -257,14 +258,88 @@ function recipeWay(recipe: DeepReadonly<Recipe>): RecipeWay {
   }
 }
 
+/** The containers among the drop tables: gifts and treat bags, which are opened, not killed. */
+const CONTAINERS: ReadonlySet<string> = new Set([
+  'GREEN_GIFT',
+  'RED_GIFT',
+  'WHITE_GIFT',
+  'PARTY_GIFT',
+  'SEAL_TREAT_BAG',
+]);
+/** A Master Mode drop table's name, such as `Bonzo (Master Mode)` or `Undead (Master)`. */
+const MASTER_TABLE = /\(Master( Mode)?\)$/;
+/** A slayer boss's mob id, such as `REVENANT_HORROR_3_BOSS`. */
+const SLAYER_BOSS = /_\d_BOSS$/;
+/** A slayer-quest miniboss's lore, such as "… Revenant Horror Tier III+ Quest …". */
+const SLAYER_MINIBOSS = /Miniboss.*Quest/i;
+
+type DropWay = WayOf<
+  | 'mobDrops'
+  | 'slayers'
+  | 'dungeons'
+  | 'glaciteMineshafts'
+  | 'gathering'
+  | 'openingContainers'
+>;
+
+/**
+ * Places one drop source in the taxonomy by the first rule it matches.
+ *
+ * @remarks
+ * The rules read the drop, its mob's lore and the mob's other drop tables:
+ * 1. Dungeons: a `Chest Price:` note, which marks floor-boss chest loot whose odds are
+ *    per chest roll, mob lore with a `Health (MM)` line, or a Master Mode table.
+ * 2. Slayers: a slayer boss's mob id, or a slayer-quest miniboss's lore.
+ * 3. Glacite Mineshafts: a requirement naming them, as the corpses' does.
+ * 4. Gathering: a tree gift, earned by cutting a tree down.
+ * 5. Opening containers: a gift or treat bag.
+ * 6. Mob drops: everything else.
+ *
+ * Lore is prose NEU editors write by hand, so a new dungeon mob without a Master Mode
+ * line falls back to Mob drops; the committed-snapshot test names mobs to catch that.
+ */
+function dropWay(
+  catalog: ItemCatalog,
+  source: DeepReadonly<DropSource>,
+): DropWay {
+  const { mob, notes, mobRequirements } = source;
+  const lore = catalog.item(mob.itemId)?.lore.join(' ') ?? '';
+  if (
+    notes.some((note) => note.startsWith('Chest Price:')) ||
+    lore.includes('Health (MM)') ||
+    catalog
+      .dropsOf(mob.itemId)
+      .some((table) => MASTER_TABLE.test(table.mob.displayName))
+  )
+    return obtain('activities', 'dungeons', source);
+  if (SLAYER_BOSS.test(mob.itemId) || SLAYER_MINIBOSS.test(lore))
+    return obtain('activities', 'slayers', source);
+  if (mobRequirements.some((line) => line.includes('Glacite Mineshafts')))
+    return obtain('activities', 'glaciteMineshafts', source);
+  if (mobRequirements.some((line) => line.startsWith('Tree Gifts are bundles')))
+    return obtain('activities', 'gathering', source);
+  if (CONTAINERS.has(mob.itemId))
+    return obtain('openAndBreakDown', 'openingContainers', source);
+  return obtain('activities', 'mobDrops', source);
+}
+
+/** Orders activities as the taxonomy lists them. */
+const byActivity = (
+  a: WayOf<MethodOf<'activities'>>,
+  b: WayOf<MethodOf<'activities'>>,
+) =>
+  OBTAIN_GROUPS.activities.indexOf(a.method) -
+  OBTAIN_GROUPS.activities.indexOf(b.method);
+
 /**
  * Sorts an item's records into the taxonomy.
  *
  * @remarks
  * Craft, forge and Kat recipes go to their stations, and NPC offers and trades to Buy, in
- * snapshot order. Drop sources go to Mob drops, best odds first by
- * {@link sortDropSources}. A shard gets one Hunting way when it has hunting lines, and one
- * Shard fusion way when it has fusing lines or any origin pair.
+ * snapshot order. Each drop source goes to the activity its mob belongs to, or to Opening
+ * containers, best odds first by {@link sortDropSources} within each. A shard gets one
+ * Hunting way when it has hunting lines, and one Shard fusion way when it has fusing
+ * lines or any origin pair. Its shard drops stay where the drop rules put them.
  *
  * @param catalog - The item catalog.
  * @param id - The item's id.
@@ -286,18 +361,22 @@ export function itemWays(catalog: ItemCatalog, id: string): ItemWays {
       origins.idOrigins.length > 0 ||
       origins.chameleonOrigins.length > 0);
 
+  const dropWays = sortDropSources(catalog.dropSourcesFor(id)).map((source) =>
+    dropWay(catalog, source),
+  );
+
   return {
     obtain: {
       activities: [
-        ...sortDropSources(catalog.dropSourcesFor(id)).map((source) =>
-          obtain('activities', 'mobDrops', source),
-        ),
+        ...dropWays.filter((way) => way.group === 'activities'),
         ...(huntingLines.length > 0
           ? [obtain('activities', 'hunting', { huntingLines })]
           : []),
-      ],
+      ].toSorted(byActivity),
       buy: at('npcShopsAndTrades'),
-      openAndBreakDown: [],
+      openAndBreakDown: dropWays.filter(
+        (way) => way.group === 'openAndBreakDown',
+      ),
     },
     make: {
       crafting: at('crafting'),
