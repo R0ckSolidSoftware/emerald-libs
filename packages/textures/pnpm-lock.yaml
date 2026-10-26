@@ -171,8 +171,8 @@ importers:
   .:
     dependencies:
       block-model-renderer:
-        specifier: 2.17.2
-        version: 2.17.2(debug@4.4.3)(three@0.162.0)
+        specifier: 2.20.0
+        version: 2.20.0(debug@4.4.3)(three@0.162.0)
       sharp:
         specifier: 0.35.5
         version: 0.35.5
@@ -407,8 +407,8 @@ packages:
   bl@4.1.0:
     resolution: {integrity: sha512-1W07cM9gS6DcLperZfFSj+bWLtaPGSOHWhPiGzXmvVJbRLdG82sH/Kn8EtW1VqWVA54AKf2h5k5BbnIbwF3h6w==}
 
-  block-model-renderer@2.17.2:
-    resolution: {integrity: sha512-Sid/T1dROhU5s0aVer33s5jLWkKD49UFWlJ1oFIJDvicyXGNW6OIEoub5Co2/Cc1cR556pL+7C3sCoLioIonbQ==}
+  block-model-renderer@2.20.0:
+    resolution: {integrity: sha512-UuYiRedK8rBh1LxFDh5jMg12iyrYiXAXzXYC44k7e5qUC+EpHfFvQj+jXkeJr5QMALeFsCmH4ZwN40A3EPqppw==}
     peerDependencies:
       three: '>=0.152.0'
     peerDependenciesMeta:
@@ -1067,7 +1067,7 @@ snapshots:
       inherits: 2.0.4
       readable-stream: 3.6.2
 
-  block-model-renderer@2.17.2(debug@4.4.3)(three@0.162.0):
+  block-model-renderer@2.20.0(debug@4.4.3)(three@0.162.0):
     dependencies:
       gl: 8.1.6
       headless-three: 1.9.0

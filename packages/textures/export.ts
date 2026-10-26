@@ -131,7 +131,7 @@ export async function exportAssets(
       'Contact: https://github.com/R0ckSolidSoftware/Emerald/issues',
       ...DATA_SOURCES.flatMap((dataSource) => dataSource.credits(manifest)),
       'Legacy heads are loaded directly by the browser from textures.minecraft.net; no skin pixels are packaged.',
-      `Renderer: ${manifest.renderer.name} ${manifest.renderer.version}; MPL-2.0; unmodified upstream source: https://github.com/ewanhowell5195/block-model-renderer/tree/9a1c65bf69b4cf13c4154abb0b658930a665ef9b`,
+      `Renderer: ${manifest.renderer.name} ${manifest.renderer.version}; MPL-2.0; unmodified upstream source: https://github.com/ewanhowell5195/block-model-renderer/tree/f008738736efa8617eaa93b4c06872738fe83cb3`,
       `Renderer package integrity: ${manifest.renderer.integrity}`,
       `Renderer lock SHA-256: ${manifest.renderer.dependencyLockSha256}; qualified image: ${manifest.renderer.imageSha256}`,
       ...sourceNotices.flatMap(({ heading, notice }) => [heading, notice]),
