@@ -139,12 +139,12 @@ export const MAYOR_PERKS = [
 export type MayorPerk = (typeof MAYOR_PERKS)[number];
 
 /**
- * The facts an Obtain way can carry:
+ * When an Obtain way is open:
  *
- * - `when`: it is open only during the event.
- * - `mayorPerk`: it is open only while the perk is active.
+ * - `when`: only during the event.
+ * - `mayorPerk`: only while the perk is active.
  */
-export const ObtainTagSchema = Type.Union([
+export const EventTagSchema = Type.Union([
   Type.Object(
     { kind: Type.Literal('when'), event: Type.Enum(EVENT_NAMES) },
     { additionalProperties: false },
@@ -154,16 +154,16 @@ export const ObtainTagSchema = Type.Union([
     { additionalProperties: false },
   ),
 ]);
-export type ObtainTag = Static<typeof ObtainTagSchema>;
+export type EventTag = Static<typeof EventTagSchema>;
 
-const when = (event: EventName): ObtainTag => ({ kind: 'when', event });
-const perk = (name: MayorPerk): ObtainTag => ({
+const when = (event: EventName): EventTag => ({ kind: 'when', event });
+const perk = (name: MayorPerk): EventTag => ({
   kind: 'mayorPerk',
   perk: name,
 });
 
 /** A drop source's requirement line, as NEU writes it, and the gate it states. */
-export const REQUIREMENT_TAGS: ReadonlyMap<string, ObtainTag> = new Map([
+export const REQUIREMENT_TAGS: ReadonlyMap<string, EventTag> = new Map([
   ["- Jerry's Workshop", when("Jerry's Workshop")],
   ['- Spooky Festival', when('Spooky Festival')],
   ['the Year of the Pig event.', when('Year of the Pig')],
@@ -180,7 +180,7 @@ export const REQUIREMENT_TAGS: ReadonlyMap<string, ObtainTag> = new Map([
  * `LIZ_NPC`'s Stock Exchange and Einary's December-only talismans; sellers with an unlock
  * condition rather than a time, such as `GREGORY_NPC`, have no gate.
  */
-export const SELLER_TAGS: ReadonlyMap<string, ObtainTag> = new Map([
+export const SELLER_TAGS: ReadonlyMap<string, EventTag> = new Map([
   ['BINGO_NPC', when('Bingo')],
   ['FEAR_MONGERER_NPC', when('Spooky Festival')],
   ['TYASHOI_ALCHEMIST_NPC', when('The Great Spook')],
@@ -202,7 +202,7 @@ export const SELLER_TAGS: ReadonlyMap<string, ObtainTag> = new Map([
  */
 export const OFFER_TAGS: ReadonlyMap<
   string,
-  ReadonlyMap<string, ObtainTag>
+  ReadonlyMap<string, EventTag>
 > = new Map([
   [
     'BRYNMOR_NPC',
@@ -219,7 +219,7 @@ export const OFFER_TAGS: ReadonlyMap<
  * @param source - The drop source.
  * @returns One tag per mapped line, each once, in line order.
  */
-export function dropTagsOf(source: DeepReadonly<DropSource>): ObtainTag[] {
+export function dropTagsOf(source: DeepReadonly<DropSource>): EventTag[] {
   return [
     ...new Set(
       source.mobRequirements.flatMap((line) => {
@@ -236,7 +236,7 @@ export function dropTagsOf(source: DeepReadonly<DropSource>): ObtainTag[] {
  * @param recipe - A recipe; only an NPC offer can be gated.
  * @returns The offer's tag, or none.
  */
-export function offerTagsOf(recipe: DeepReadonly<Recipe>): ObtainTag[] {
+export function offerTagsOf(recipe: DeepReadonly<Recipe>): EventTag[] {
   if (recipe.kind !== 'npc') return [];
   const tag =
     OFFER_TAGS.get(recipe.seller.id)?.get(recipe.output) ??

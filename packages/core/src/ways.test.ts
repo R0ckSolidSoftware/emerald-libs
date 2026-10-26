@@ -353,7 +353,6 @@ describe('itemWays on upgrades', () => {
     recipes: [
       craft('ACACIA_GENERATOR_2', 'ACACIA_GENERATOR_1', 'ACACIA_LOG'),
       craft('ACACIA_GENERATOR_1', 'ACACIA_LOG'),
-      // An input at the same tier is no earlier tier.
       craft('ACACIA_GENERATOR_3', 'ACACIA_GENERATOR_3'),
       craft('AIMING;2', 'AIMING;1', 'AIMING;1'),
       {
@@ -365,12 +364,23 @@ describe('itemWays on upgrades', () => {
         costs: [{ kind: 'item', id: 'BEE;0', count: 1 }],
         durationSeconds: 60,
       },
+      // Einary sells tier III for tier II, only during Jerry's Workshop.
+      {
+        kind: 'npc',
+        id: 'ACACIA_GENERATOR_3:npc:0',
+        output: 'ACACIA_GENERATOR_3',
+        outputCount: 1,
+        completeness: { status: 'complete' },
+        costs: [
+          { kind: 'item', id: 'ACACIA_GENERATOR_2', count: 1 },
+          { kind: 'coins', amount: 1000 },
+        ],
+        seller: { id: 'EINARY_NPC', displayName: 'Einary' },
+      },
     ],
   });
-  const tagsOf = (id: string) => {
-    const { make } = itemWays(catalog, id);
-    return [...make.crafting, ...make.kat].map((way) => way.tags);
-  };
+  const tagsOf = (id: string) =>
+    listWays(itemWays(catalog, id)).map((way) => way.tags);
 
   it('tags a Make way whose input is an earlier tier of its output as an upgrade', () => {
     expect(tagsOf('BEE;1')).toEqual([[{ kind: 'upgrade' }]]);
@@ -378,9 +388,16 @@ describe('itemWays on upgrades', () => {
     expect(tagsOf('AIMING;2')).toEqual([[{ kind: 'upgrade' }]]);
   });
 
+  it('tags an NPC offer that takes an earlier tier as an upgrade, beside its gate', () => {
+    expect(tagsOf('ACACIA_GENERATOR_3')).toEqual([
+      [{ kind: 'when', event: "Jerry's Workshop" }, { kind: 'upgrade' }],
+      // The craft from the same tier is no upgrade.
+      [],
+    ]);
+  });
+
   it('leaves a way untagged without an earlier-tier input', () => {
     expect(tagsOf('ACACIA_GENERATOR_1')).toEqual([[]]);
-    expect(tagsOf('ACACIA_GENERATOR_3')).toEqual([[]]);
   });
 });
 

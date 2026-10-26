@@ -3,12 +3,7 @@
 import { Type, type Static, type TSchema } from 'typebox';
 import type { DeepReadonly, ItemCatalog } from './catalog.ts';
 import { sortDropSources } from './drops.ts';
-import {
-  dropTagsOf,
-  offerTagsOf,
-  ObtainTagSchema,
-  type ObtainTag,
-} from './events.ts';
+import { dropTagsOf, EventTagSchema, offerTagsOf } from './events.ts';
 import { earlierTierInputOf } from './family.ts';
 import type { FusionPair } from './fusion.ts';
 import {
@@ -70,18 +65,22 @@ export const PLANNABLE: Readonly<Record<MakeStation, boolean>> = {
 };
 
 /**
- * The facts a Make way can carry, derived from its record:
- *
- * - `upgrade`: its recipe takes an earlier tier of its output, such as a lower pet
- *   rarity, minion tier or book level (see {@link earlierTierInputOf}).
+ * A recipe's tag when it takes an earlier tier of its output, such as a lower pet rarity,
+ * minion tier or book level (see {@link earlierTierInputOf}). A Make way and an NPC offer
+ * or trade can both carry it.
  */
-export const MakeTagSchema = Type.Union([
-  Type.Object(
-    { kind: Type.Literal('upgrade') },
-    { additionalProperties: false },
-  ),
-]);
+const UpgradeTagSchema = Type.Object(
+  { kind: Type.Literal('upgrade') },
+  { additionalProperties: false },
+);
+
+/** The facts a Make way can carry: only `upgrade`. */
+export const MakeTagSchema = Type.Union([UpgradeTagSchema]);
 export type MakeTag = Static<typeof MakeTagSchema>;
+
+/** The facts an Obtain way can carry: its gates (see {@link EventTagSchema}) and `upgrade`. */
+export const ObtainTagSchema = Type.Union([EventTagSchema, UpgradeTagSchema]);
+export type ObtainTag = Static<typeof ObtainTagSchema>;
 
 /** A way under Obtain, holding one record of its method. */
 const obtainWay = <
@@ -261,29 +260,33 @@ const make = <Station extends MakeStation, Data>(
 type RecipeWay = WayOf<'npcShopsAndTrades' | 'crafting' | 'forging' | 'kat'>;
 
 /**
- * Places one recipe in the taxonomy. Every recipe kind has a case, so a new kind fails to
+ * Places one recipe in the taxonomy, tagging it as an upgrade when it takes an earlier
+ * tier of its output. Every recipe kind has a case, so a new kind fails to
  * compile here until it has a place.
  */
 function recipeWay(
   catalog: ItemCatalog,
   recipe: DeepReadonly<Recipe>,
 ): RecipeWay {
-  // Upgrade is a Make tag: an NPC offer that takes an earlier tier, such as a tier XII
-  // minion's, carries no upgrade tag.
-  const makeTags = (): MakeTag[] =>
-    earlierTierInputOf(recipe, (id) => catalog.summaryOf(id)?.family)
-      ? [{ kind: 'upgrade' }]
-      : [];
+  const upgrade: MakeTag[] = earlierTierInputOf(
+    recipe,
+    (id) => catalog.summaryOf(id)?.family,
+  )
+    ? [{ kind: 'upgrade' }]
+    : [];
   switch (recipe.kind) {
     case 'craft':
-      return make('crafting', recipe, makeTags());
+      return make('crafting', recipe, upgrade);
     case 'forge':
-      return make('forging', recipe, makeTags());
+      return make('forging', recipe, upgrade);
     case 'kat':
-      return make('kat', recipe, makeTags());
+      return make('kat', recipe, upgrade);
     case 'npc':
     case 'trade':
-      return obtain('buy', 'npcShopsAndTrades', recipe, offerTagsOf(recipe));
+      return obtain('buy', 'npcShopsAndTrades', recipe, [
+        ...offerTagsOf(recipe),
+        ...upgrade,
+      ]);
   }
 }
 

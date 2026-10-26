@@ -15,13 +15,13 @@ export {
   EventPeriodSchema,
   GameEventSchema,
   MAYOR_PERKS,
-  ObtainTagSchema,
+  EventTagSchema,
   SKYBLOCK_MONTHS,
   type EventName,
   type EventPeriod,
   type GameEvent,
   type MayorPerk,
-  type ObtainTag,
+  type EventTag,
 } from './events.ts';
 export * from './family.ts';
 export * from './glyphs.ts';
