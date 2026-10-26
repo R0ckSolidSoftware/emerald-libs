@@ -1,17 +1,18 @@
-// The drop rules read lore NEU editors write by hand, so they are checked against the
-// committed snapshot: a refresh that moves a named mob, or splits a table, fails here.
+// The drop rules and the event map key on text NEU editors write by hand, so they are
+// checked against the committed snapshot: a refresh that moves a named mob, splits a
+// table, or renames a mapped seller or line fails here.
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { OFFER_TAGS, REQUIREMENT_TAGS, SELLER_TAGS } from './events.ts';
 import { loadItemCatalog } from './loader.ts';
 import type { Snapshot } from './snapshot.ts';
 import { itemWays } from './ways.ts';
 
 const committed = fileURLToPath(new URL('../data/', import.meta.url));
 const catalog = await loadItemCatalog(committed, null);
-const { dropSources }: Pick<Snapshot, 'dropSources'> = JSON.parse(
-  await readFile(`${committed}snapshot.json`, 'utf8'),
-);
+const { dropSources, recipes }: Pick<Snapshot, 'dropSources' | 'recipes'> =
+  JSON.parse(await readFile(`${committed}snapshot.json`, 'utf8'));
 
 /** The methods each drop table's drops were placed under, by table id. */
 const methodsByTable = new Map<string, Set<string>>();
@@ -47,5 +48,28 @@ describe('drop attribution on the committed snapshot', () => {
     );
     const split = [...methodsByTable].filter(([, methods]) => methods.size > 1);
     expect(split).toEqual([]);
+  });
+});
+
+describe('event tags on the committed snapshot', () => {
+  // A renamed NPC or a reworded line would silently stop tagging, so each key must occur.
+  it('finds every requirement line, seller and offer the tag map names', () => {
+    const lines = new Set(
+      dropSources.flatMap((source) => source.mobRequirements),
+    );
+    const offers = recipes.flatMap((recipe) =>
+      recipe.kind === 'npc' ? [`${recipe.seller.id} ${recipe.output}`] : [],
+    );
+    const sellers = new Set(offers.map((offer) => offer.split(' ')[0]));
+    expect(
+      [...REQUIREMENT_TAGS.keys()].filter((line) => !lines.has(line)),
+    ).toEqual([]);
+    expect(
+      [...SELLER_TAGS.keys()].filter((seller) => !sellers.has(seller)),
+    ).toEqual([]);
+    const named = [...OFFER_TAGS].flatMap(([seller, outputs]) =>
+      [...outputs.keys()].map((output) => `${seller} ${output}`),
+    );
+    expect(named.filter((offer) => !offers.includes(offer))).toEqual([]);
   });
 });

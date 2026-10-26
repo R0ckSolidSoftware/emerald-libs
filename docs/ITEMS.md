@@ -71,7 +71,34 @@ The answer lists Obtain by group and Make by station, in that order, and every l
 
 A way carries its place as `branch`, `group` (Obtain only) and `method`, the record it came from, unchanged and typed read-only because the catalog shares it with every caller, and a `tags` list: `MakeTagSchema` for Make ways and `ObtainTagSchema` for Obtain ways, so a tag can only appear on the branch it describes. Narrowing on `method` gives the record's type, so a way lifted out of the answer still says where it belongs.
 
-Tags are derived from the records, and nothing is stored. A Make way whose recipe takes an earlier tier of its output is tagged `upgrade`: a lower pet rarity, a lower minion tier or a lower book level, in the output's [family](#families). Upgrades are Make, not Change, because each tier and level is its own catalog id. Upgrade is a Make tag only: an NPC offer that takes an earlier tier, such as a tier XII minion's, stays an untagged Buy way. Obtain ways carry no tags yet.
+Tags are derived from the records, and nothing is stored. A Make way whose recipe takes an earlier tier of its output is tagged `upgrade`: a lower pet rarity, a lower minion tier or a lower book level, in the output's [family](#families). Upgrades are Make, not Change, because each tier and level is its own catalog id. Upgrade is a Make tag only: an NPC offer that takes an earlier tier, such as a tier XII minion's, carries no upgrade tag.
+
+An Obtain way is tagged with what gates it: `when` names an event it is open during, and `mayorPerk` names a perk that must be active. A gate names a perk, not a mayor, because a mayor holds only some perks per term and the minister adds one. `packages/core/src/events.ts` keeps the tags in one hand-kept map over two existing fields:
+
+- **A drop source's requirement lines:** "- Jerry's Workshop" and "- Spooky Festival" are those events, and "the Year of the Pig event." is the Year of the Pig. "- Fishing Festival" is the Fishing Festival perk, and "- Griffin" is the Mythological Ritual perk. That line gives a mythological creature's spawn chance by Griffin pet rarity, and some creatures' entries lack it, such as the Cretan Bulls and King Minos, so their drops go untagged.
+- **An NPC offer's seller.** Most gates cover a whole shop:
+  - `BINGO_NPC` opens for Bingo, and `FEAR_MONGERER_NPC` for the Spooky Festival.
+  - `TYASHOI_ALCHEMIST_NPC` and `VARGUL_NPC` open for The Great Spook.
+  - `EINARY_NPC`, `SHERRY_NPC`, `TERRY_NPC` and `FROZEN_ALEX_NPC` open for Jerry's Workshop.
+  - `DOUG_NPC` opens under Chivalrous Carnival.
+  - `PIG_SHOP_NPC`, `LUKAS_THE_AQUARIST_NPC` and `AGNES_NPC` open for the Years of the Pig, Seal and Witch.
+  - `BAKER_NPC` opens for the New Year Celebration.
+
+  `BRYNMOR_NPC` is gated per offer: `FIESTA_FLASK` and the Packrat Shard need Mining Fiesta, and his other offers are always open.
+
+The map leaves out gates that rest on the wiki alone or that sources contradict: `FEAST_BAKER_SCOTT_NPC`'s feast, `LIZ_NPC`'s Stock Exchange and Einary's December-only talismans. A seller with an unlock condition rather than a time, such as `GREGORY_NPC` during a dragon fight, has no tag. `ways.committed.test.ts` fails when a mapped seller, offer or line no longer occurs in the snapshot, so a renamed NPC can't silently drop its tag.
+
+`EVENTS` holds every event the map uses, each with its clock and, where a primary source settles it, its period. A period is a rule, never a computed next time:
+
+| Event                                                                      | Clock    | Period                                                                                                                    |
+| -------------------------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Jerry's Workshop                                                           | SkyBlock | Late Winter 1 to Late Winter 31, the end of the year; a real-December opening is reported but unsettled, and not modelled |
+| Bingo                                                                      | Real     | The 1st of each month at 00:00 `America/New_York`; the length differs by kind, and only Hypixel's API gives it            |
+| Year of the Pig                                                            | SkyBlock | The whole year when `year % 12 == 11`                                                                                     |
+| Spooky Festival, New Year Celebration, Year of the Seal, Year of the Witch | SkyBlock | Not settled                                                                                                               |
+| The Great Spook                                                            | Real     | Not settled; a yearly window from mid or late October into early November, set anew each year                             |
+
+The SkyBlock clock runs 20 real minutes per SkyBlock day, 31 days per month, and 12 months per year (`SKYBLOCK_MONTHS`). Computing when an event next opens is out of scope.
 
 The records map as follows:
 

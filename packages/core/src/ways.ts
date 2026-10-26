@@ -3,6 +3,12 @@
 import { Type, type Static, type TSchema } from 'typebox';
 import type { DeepReadonly, ItemCatalog } from './catalog.ts';
 import { sortDropSources } from './drops.ts';
+import {
+  dropTagsOf,
+  offerTagsOf,
+  ObtainTagSchema,
+  type ObtainTag,
+} from './events.ts';
 import { earlierTierInputOf } from './family.ts';
 import type { FusionPair } from './fusion.ts';
 import {
@@ -76,9 +82,6 @@ export const MakeTagSchema = Type.Union([
   ),
 ]);
 export type MakeTag = Static<typeof MakeTagSchema>;
-
-/** The facts an Obtain way can carry. None exist yet. */
-export const ObtainTagSchema = Type.Never();
 
 /** A way under Obtain, holding one record of its method. */
 const obtainWay = <
@@ -240,7 +243,8 @@ const obtain = <
   group: Group,
   method: Method,
   record: Data,
-) => ({ branch: 'obtain' as const, group, method, record, tags: [] });
+  tags: readonly ObtainTag[] = [],
+) => ({ branch: 'obtain' as const, group, method, record, tags });
 
 const make = <Station extends MakeStation, Data>(
   method: Station,
@@ -265,7 +269,7 @@ function recipeWay(
   recipe: DeepReadonly<Recipe>,
 ): RecipeWay {
   // Upgrade is a Make tag: an NPC offer that takes an earlier tier, such as a tier XII
-  // minion's, stays an untagged Buy way.
+  // minion's, carries no upgrade tag.
   const makeTags = (): MakeTag[] =>
     earlierTierInputOf(recipe, (id) => catalog.summaryOf(id)?.family)
       ? [{ kind: 'upgrade' }]
@@ -279,7 +283,7 @@ function recipeWay(
       return make('kat', recipe, makeTags());
     case 'npc':
     case 'trade':
-      return obtain('buy', 'npcShopsAndTrades', recipe);
+      return obtain('buy', 'npcShopsAndTrades', recipe, offerTagsOf(recipe));
   }
 }
 
@@ -322,6 +326,7 @@ type DropWay = WayOf<
  *
  * Lore is prose NEU editors write by hand, so a new dungeon mob without a Master Mode
  * line falls back to Mob drops; the committed-snapshot test names mobs to catch that.
+ * The drop's requirement lines tag it with the events and perks that gate it.
  */
 function dropWay(
   catalog: ItemCatalog,
@@ -329,6 +334,7 @@ function dropWay(
 ): DropWay {
   const { mob, notes, mobRequirements } = source;
   const lore = catalog.item(mob.itemId)?.lore.join(' ') ?? '';
+  const tags = dropTagsOf(source);
   if (
     notes.some((note) => note.startsWith('Chest Price:')) ||
     lore.includes('Health (MM)') ||
@@ -336,16 +342,16 @@ function dropWay(
       .dropsOf(mob.itemId)
       .some((table) => MASTER_TABLE.test(table.mob.displayName))
   )
-    return obtain('activities', 'dungeons', source);
+    return obtain('activities', 'dungeons', source, tags);
   if (SLAYER_BOSS.test(mob.itemId) || SLAYER_MINIBOSS.test(lore))
-    return obtain('activities', 'slayers', source);
+    return obtain('activities', 'slayers', source, tags);
   if (mobRequirements.some((line) => line.includes('Glacite Mineshafts')))
-    return obtain('activities', 'glaciteMineshafts', source);
+    return obtain('activities', 'glaciteMineshafts', source, tags);
   if (mobRequirements.some((line) => line.startsWith('Tree Gifts are bundles')))
-    return obtain('activities', 'gathering', source);
+    return obtain('activities', 'gathering', source, tags);
   if (CONTAINERS.has(mob.itemId))
-    return obtain('openAndBreakDown', 'openingContainers', source);
-  return obtain('activities', 'mobDrops', source);
+    return obtain('openAndBreakDown', 'openingContainers', source, tags);
+  return obtain('activities', 'mobDrops', source, tags);
 }
 
 /** Orders activities as the taxonomy lists them. */

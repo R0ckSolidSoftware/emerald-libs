@@ -363,3 +363,73 @@ describe('itemWays on upgrades', () => {
     expect(tagsOf('ACACIA_GENERATOR_3')).toEqual([[]]);
   });
 });
+
+describe('itemWays on events and mayor perks', () => {
+  const offer = (seller: string, output: string): NpcRecipe => ({
+    kind: 'npc',
+    id: `${output}:npc:${seller}`,
+    output,
+    outputCount: 1,
+    completeness: { status: 'complete' },
+    costs: [{ kind: 'coins', amount: 10 }],
+    seller: { id: seller, displayName: seller },
+  });
+  const drop = (mobRequirements: readonly string[]): DropSource => ({
+    item: 'LOOT',
+    mob: { id: 'MOB__0', itemId: 'MOB', displayName: 'Mob' },
+    minCount: 1,
+    maxCount: 1,
+    chance: { kind: 'parsed', percent: 10 },
+    notes: [],
+    mobRequirements,
+  });
+  const tagsOf = (catalog: ItemCatalog, id: string) => {
+    const { obtain } = itemWays(catalog, id);
+    return [...obtain.activities, ...obtain.buy].map((way) => way.tags);
+  };
+
+  it('tags a drop by its requirement lines', () => {
+    const tags = (...lines: string[]) =>
+      tagsOf(testCatalog({ dropSources: [drop(lines)] }), 'LOOT');
+    expect(tags("- Jerry's Workshop")).toEqual([
+      [{ kind: 'when', event: "Jerry's Workshop" }],
+    ]);
+    expect(tags('Only during', 'the Year of the Pig event.')).toEqual([
+      [{ kind: 'when', event: 'Year of the Pig' }],
+    ]);
+    expect(tags('- Spooky Festival')).toEqual([
+      [{ kind: 'when', event: 'Spooky Festival' }],
+    ]);
+    // A creature lists "- Griffin" once per spawn chance; its gate counts once.
+    expect(tags('- Griffin', 'Chance: 1%', '- Griffin', 'Chance: 2%')).toEqual([
+      [{ kind: 'mayorPerk', perk: 'Mythological Ritual' }],
+    ]);
+    expect(tags('- Fishing Festival')).toEqual([
+      [{ kind: 'mayorPerk', perk: 'Fishing Festival' }],
+    ]);
+    expect(tags('Kill it at night.')).toEqual([[]]);
+  });
+
+  it("tags an NPC offer by its seller's shop, or by the offer itself", () => {
+    const catalog = testCatalog({
+      recipes: [
+        offer('BINGO_NPC', 'BINGO_TALISMAN'),
+        offer('ADVENTURER_NPC', 'BINGO_TALISMAN'),
+        offer('DOUG_NPC', 'CARNIVAL_MASK'),
+        offer('BRYNMOR_NPC', 'FIESTA_FLASK'),
+        offer('BRYNMOR_NPC', 'MINING_PUMPKIN'),
+      ],
+    });
+    expect(tagsOf(catalog, 'BINGO_TALISMAN')).toEqual([
+      [{ kind: 'when', event: 'Bingo' }],
+      [],
+    ]);
+    expect(tagsOf(catalog, 'CARNIVAL_MASK')).toEqual([
+      [{ kind: 'mayorPerk', perk: 'Chivalrous Carnival' }],
+    ]);
+    expect(tagsOf(catalog, 'FIESTA_FLASK')).toEqual([
+      [{ kind: 'mayorPerk', perk: 'Mining Fiesta' }],
+    ]);
+    expect(tagsOf(catalog, 'MINING_PUMPKIN')).toEqual([[]]);
+  });
+});

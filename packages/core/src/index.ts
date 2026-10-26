@@ -9,6 +9,20 @@ export * from './category.ts';
 export * from './details.ts';
 export * from './drops.ts';
 export * from './earlier-steps.ts';
+export {
+  EVENT_NAMES,
+  EVENTS,
+  EventPeriodSchema,
+  GameEventSchema,
+  MAYOR_PERKS,
+  ObtainTagSchema,
+  SKYBLOCK_MONTHS,
+  type EventName,
+  type EventPeriod,
+  type GameEvent,
+  type MayorPerk,
+  type ObtainTag,
+} from './events.ts';
 export * from './family.ts';
 export * from './glyphs.ts';
 export * from './icon-path.ts';
