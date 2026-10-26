@@ -4,6 +4,7 @@ import { Value } from 'typebox/value';
 import { MetaSchema, SnapshotSchema } from '@grind/core';
 import type { ImportResult } from './import.ts';
 import {
+  ICON_MANIFEST_FILE,
   canonicalJson,
   checkManifestPins,
   validateManifest,
@@ -66,7 +67,7 @@ export async function writeImport(
     ['snapshot.json', result.snapshotJson],
     ['snapshot.meta.json', result.metaJson],
     ...noticeFiles,
-    ['icon-manifest.json', manifestJson],
+    [ICON_MANIFEST_FILE, manifestJson],
   ];
   await mkdir(directory, { recursive: true });
   const staging = await mkdtemp(join(resolve(directory), '.items-import-'));

@@ -5,7 +5,11 @@ import {
   DATA_SOURCES,
   type ArchiveSourceId,
 } from '../importer/src/data-sources.ts';
-import { canonicalJson, validateManifest } from '../importer/src/manifest.ts';
+import {
+  ICON_MANIFEST_FILE,
+  canonicalJson,
+  validateManifest,
+} from '../importer/src/manifest.ts';
 import { resourceArchive } from '../importer/src/minecraft/resources.ts';
 import { minecraftLicense } from '../importer/src/minecraft/sources.ts';
 import { checkJar } from '../importer/src/minecraft/jar.ts';
@@ -42,10 +46,7 @@ export async function exportAssets(
 ) {
   const manifest = validateManifest(
     JSON.parse(
-      await readFile(
-        join(locations.dataDirectory, 'icon-manifest.json'),
-        'utf8',
-      ),
+      await readFile(join(locations.dataDirectory, ICON_MANIFEST_FILE), 'utf8'),
     ),
   );
   const outputRoot = await managedRoot(locations.outputRoot);

@@ -4,9 +4,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import sharp from 'sharp';
-import { Value } from 'typebox/value';
-import { HypixelReleaseSchema } from '../core/src/index.ts';
-import { createManifest } from '../importer/src/manifest.ts';
+import {
+  ICON_MANIFEST_FILE,
+  createManifest,
+  validateManifest,
+} from '../importer/src/manifest.ts';
 import { FIXTURE_UNIFONT } from '../importer/src/minecraft/mojang-fixture.test-helper.ts';
 import { fontGlyphs } from '../importer/src/minecraft/glyphs.ts';
 import { resourceArchive } from '../importer/src/minecraft/resources.ts';
@@ -15,18 +17,14 @@ import { acquireHypixel } from '../importer/src/minecraft/sources.ts';
 import { writeGlyphs } from './glyphs.ts';
 
 test('slices the pinned pack font into 93 crisp glyphs at twice their size', async () => {
-  const meta: unknown = JSON.parse(
-    await readFile(
-      new URL('../../packages/core/data/snapshot.meta.json', import.meta.url),
-      'utf8',
+  const pin = validateManifest(
+    JSON.parse(
+      await readFile(
+        new URL(`../core/data/${ICON_MANIFEST_FILE}`, import.meta.url),
+        'utf8',
+      ),
     ),
-  );
-  const pin =
-    meta !== null && typeof meta === 'object' && 'hypixel' in meta
-      ? meta.hypixel
-      : undefined;
-  if (!Value.Check(HypixelReleaseSchema, pin))
-    throw new Error('The committed meta pins no Hypixel pack.');
+  ).sources.hypixel;
   // Uses the archive cached by a source refresh, downloading it once when absent.
   const pack = await acquireHypixel(pin);
   const resources = resourceArchive([pack.archive]);

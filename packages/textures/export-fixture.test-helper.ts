@@ -3,7 +3,10 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { syntheticArchive } from '../importer/src/minecraft/archive-fixture.test-helper.ts';
 import { DATA_SOURCES, type SourceName } from '../importer/src/data-sources.ts';
-import { createManifest } from '../importer/src/manifest.ts';
+import {
+  ICON_MANIFEST_FILE,
+  createManifest,
+} from '../importer/src/manifest.ts';
 import { FIXTURE_UNIFONT } from '../importer/src/minecraft/mojang-fixture.test-helper.ts';
 import type { RenderingRecipe } from '../importer/src/minecraft/recipes.ts';
 
@@ -73,7 +76,7 @@ export async function exportFixture(root: string, missingTexture = false) {
     FIXTURE_UNIFONT,
   );
   await writeFile(
-    join(dataDirectory, 'icon-manifest.json'),
+    join(dataDirectory, ICON_MANIFEST_FILE),
     JSON.stringify(manifest),
   );
   for (const { name, noticeFile } of DATA_SOURCES)
