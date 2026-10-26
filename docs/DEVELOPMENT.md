@@ -38,7 +38,7 @@ pnpm textures
 
 `pnpm textures` needs a running Linux Docker engine with Buildx. It runs `packages/textures/host.ts`, which verifies the qualified renderer image, builds the root `Dockerfile`'s `asset-export` target on top of it, and installs the generated PNGs and notices into `public/generated-icons/` and `public/asset-notices/`. `--out <public-root>` installs them under another parent directory, and `--jar <client.jar>` supplies the Minecraft client jar, checked against its pinned hash, so the export need not download it. The first run builds the renderer image from `packages/textures/renderer.Dockerfile` and downloads the official archives; later runs check and reuse the image and the BuildKit cache.
 
-Nothing in `pnpm check` or the benchmark needs these icons. Run `pnpm textures` when you need the PNGs, such as after a source refresh. [The texture addon's README](../packages/textures/README.md) covers its native environment, caching and publication.
+Nothing in `pnpm check` or the benchmark needs these icons. Run `pnpm textures` when you need the PNGs, such as after a source refresh. [The texture addon's README](../packages/textures/README.md) covers its native environment, caching and publication, and [Item icons and glyphs](ICONS.md) describes what it generates.
 
 ## Benchmark search
 

@@ -1,6 +1,6 @@
 # grind-core architecture
 
-How the workspace is divided, the rules at its boundaries, and how the item icons are built. The item catalog has [its own guide](ITEMS.md), and [Develop grind-core](DEVELOPMENT.md) has the commands.
+How the workspace is divided, the rules at its boundaries, and how the item icons are built. The item catalog and its icons have their own guides, [Item catalog](ITEMS.md) and [Item icons and glyphs](ICONS.md), and [Develop grind-core](DEVELOPMENT.md) has the commands.
 
 ## Workspace boundaries
 
