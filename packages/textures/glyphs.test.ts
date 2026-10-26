@@ -16,15 +16,16 @@ import { syntheticArchive } from '../importer/src/minecraft/archive-fixture.test
 import { acquireHypixel } from '../importer/src/minecraft/sources.ts';
 import { writeGlyphs } from './glyphs.ts';
 
-test('slices the pinned pack font into 93 crisp glyphs at twice their size', async () => {
-  const pin = validateManifest(
+test('slices every glyph of the pinned pack font, crisp at twice its size', async () => {
+  const committed = validateManifest(
     JSON.parse(
       await readFile(
         new URL(`../core/data/${ICON_MANIFEST_FILE}`, import.meta.url),
         'utf8',
       ),
     ),
-  ).sources.hypixel;
+  );
+  const pin = committed.sources.hypixel;
   // Uses the archive cached by a source refresh, downloading it once when absent.
   const pack = await acquireHypixel(pin);
   const resources = resourceArchive([pack.archive]);
@@ -48,7 +49,12 @@ test('slices the pinned pack font into 93 crisp glyphs at twice their size', asy
   const out = await mkdtemp(join(tmpdir(), 'grind-glyphs-'));
   try {
     const files = await writeGlyphs(manifest, resources, out);
-    assert.equal(files.length, 93);
+    // As many as the committed import took from the same pack, so a pack refresh moves
+    // the expectation with the pin.
+    assert.equal(
+      files.length,
+      committed.glyphs.filter(({ source }) => source === 'pack').length,
+    );
     assert.deepEqual((await readdir(out)).sort(), [...files].sort());
     for (const file of files) {
       assert.match(file, /^[0-9a-f]{64}-glyph\.png$/);
