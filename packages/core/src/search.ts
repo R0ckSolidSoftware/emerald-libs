@@ -168,37 +168,47 @@ function editDistanceWithin(
 ): number {
   if (Math.abs(word.length - query.length) > limit) return Infinity;
 
+  // Three rows are reused throughout, and characters are compared as UTF-16 code
+  // units, the units `split('')` would give.
+  const width = query.length + 1;
+  let previous = new Int32Array(width);
+  let next = new Int32Array(width);
   // Turning the empty prefix of the word into the first `j` query characters takes
   // `j` insertions.
-  let previous: number[] = [];
-  let row = Array.from({ length: query.length + 1 }, (_, index) => index);
-  const queryChars = query.split('');
-  for (const [i, wordChar] of word.split('').entries()) {
+  let row = new Int32Array(width);
+  for (let j = 1; j < width; j++) row[j] = j;
+  for (let i = 0; i < word.length; i++) {
+    const wordChar = word.charCodeAt(i);
     // Emptying the first `i + 1` characters of the word takes `i + 1` deletions.
-    const next = [i + 1];
-    for (const [j, queryChar] of queryChars.entries()) {
-      const left = next[j] ?? Infinity;
-      const up = row[j + 1] ?? Infinity;
-      const diagonal = row[j] ?? Infinity;
-      const edited = Math.min(
-        up + 1,
-        left + 1,
-        diagonal + (wordChar === queryChar ? 0 : 1),
+    next[0] = i + 1;
+    let lowest = i + 1;
+    for (let j = 0; j < query.length; j++) {
+      const queryChar = query.charCodeAt(j);
+      let cell = Math.min(
+        (row[j + 1] ?? Infinity) + 1,
+        (next[j] ?? Infinity) + 1,
+        (row[j] ?? Infinity) + (wordChar === queryChar ? 0 : 1),
       );
-      const swapped =
-        i > 0 && j > 0 && wordChar === query[j - 1] && word[i - 1] === queryChar
-          ? (previous[j - 1] ?? Infinity) + 1
-          : Infinity;
-      next.push(Math.min(edited, swapped));
+      if (
+        i > 0 &&
+        j > 0 &&
+        wordChar === query.charCodeAt(j - 1) &&
+        word.charCodeAt(i - 1) === queryChar
+      )
+        cell = Math.min(cell, (previous[j - 1] ?? Infinity) + 1);
+      next[j + 1] = cell;
+      if (cell < lowest) lowest = cell;
     }
     // A swap reads two rows back, but never below the row between, so a row whose
     // every cell exceeds the limit still means the distance does.
-    if (Math.min(...next) > limit) return Infinity;
+    if (lowest > limit) return Infinity;
+    const spare = previous;
     previous = row;
     row = next;
+    next = spare;
   }
 
-  const distance = row.at(-1) ?? Infinity;
+  const distance = row[query.length] ?? Infinity;
   return distance <= limit ? distance : Infinity;
 }
 
