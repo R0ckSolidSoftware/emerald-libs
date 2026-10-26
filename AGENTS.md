@@ -2,7 +2,7 @@
 
 - Use `.ai/` for specs, tickets, research, reviews, and handoffs. It is not committed. Product documentation lives in `docs/`.
 - `packages/core` is `@grind/core`, the library. Its main entry imports nothing from Node; file access lives in its `./loader` entry. Apps under `apps/` consume it through those public entries only.
-- `planning/` holds the committed plan (`PLAN.md`) and the release checklist (`PUBLISH-CHECK.md`). Nothing is published yet: when work defers something until the first release, add it to `planning/PUBLISH-CHECK.md`.
+- `planning/` holds the committed plans (`PLAN.md`, then `CRAFTING.md`, which builds on it) and the release checklist (`PUBLISH-CHECK.md`). Nothing is published yet: when work defers something until the first release, add it to `planning/PUBLISH-CHECK.md`.
 
 ## Persistent artifacts
 
