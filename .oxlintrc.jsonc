@@ -29,6 +29,24 @@
       "rules": {
         "no-restricted-imports": [
           "error",
+          {
+            "patterns": [
+              { "regex": "(^|/)packages/" },
+              // Only the interactive adapter draws on the terminal (docs/adr/0002).
+              { "regex": "^@earendil-works/pi-tui(/|$)" },
+            ],
+          },
+        ],
+      },
+    },
+    {
+      "files": [
+        "apps/cli/src/interactive/terminal.ts",
+        "apps/cli/src/interactive/terminal.test.ts",
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
           { "patterns": [{ "regex": "(^|/)packages/" }] },
         ],
       },

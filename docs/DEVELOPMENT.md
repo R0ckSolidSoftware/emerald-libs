@@ -42,6 +42,23 @@ Nothing in `pnpm check` or the benchmark needs these icons. Run `pnpm textures` 
 
 ## Use the grind CLI
 
+```sh
+pnpm grind
+```
+
+Bare `grind` in a terminal opens the interactive mode. You search as you type, open an item to see its ways, and walk on to its inputs:
+
+| Key               | Search screen                       | Item screen        |
+| ----------------- | ----------------------------------- | ------------------ |
+| Typing, Backspace | Edits the query, including `q`      | Nothing; `q` quits |
+| ↑ / ↓             | Choose a result                     | Choose an input    |
+| Enter             | Open the result                     | Open the input     |
+| PgUp / PgDn       | Nothing                             | Scroll the ways    |
+| Esc               | Go back, if there is anywhere to go | Go back            |
+| Ctrl+C            | Quit                                | Quit               |
+
+It runs on the alternate screen and restores the terminal when it exits, including after an error. Without a terminal on both stdin and stdout, bare `grind` prints usage and exits 2, so a script never lands in it.
+
 `pnpm grind --help` lists the commands, and `pnpm grind <command> --help` lists a command's argument and options. Every command loads the committed snapshot from `packages/core/data/` without generated icons, so it needs no `pnpm textures` run and no Docker. `--snapshot <dir>` loads another snapshot directory instead, such as a fresh `pnpm items:import` output before it is committed; a relative path is taken from the directory you ran the command in.
 
 Commands are safe to call from scripts and agents. They never prompt, and their output doesn't change when a terminal is attached:
