@@ -8,9 +8,38 @@ import {
   canonicalJson,
   checkManifestPins,
   validateManifest,
+  type IconManifest,
 } from './manifest.ts';
 import { checkDisplayIcons } from './display-icons.ts';
 import { DATA_SOURCES, type SourceNotices } from './data-sources.ts';
+
+/**
+ * Checks a snapshot, its meta and its icon manifest against their schemas and against
+ * each other: what an import must pass before it writes them, and what the committed
+ * files must still pass.
+ *
+ * @returns The validated manifest.
+ * @throws Error naming the first check that fails.
+ */
+export function checkImportRecords({
+  snapshot,
+  meta,
+  iconManifest,
+}: {
+  snapshot: unknown;
+  meta: unknown;
+  iconManifest: unknown;
+}): IconManifest {
+  if (!Value.Check(SnapshotSchema, snapshot) || !Value.Check(MetaSchema, meta))
+    throw new Error('Invalid item import.');
+  const manifest = validateManifest(
+    iconManifest,
+    snapshot.items.map(({ id }) => id),
+  );
+  checkDisplayIcons(snapshot, manifest);
+  checkManifestPins(manifest, meta);
+  return manifest;
+}
 
 /**
  * Validates and stages the import before changing published files. The manifest is
@@ -25,17 +54,7 @@ export async function writeImport(
   result: ImportResult,
   notices: SourceNotices,
 ): Promise<void> {
-  if (
-    !Value.Check(SnapshotSchema, result.snapshot) ||
-    !Value.Check(MetaSchema, result.meta)
-  )
-    throw new Error('Invalid item import.');
-  const manifest = validateManifest(
-    result.iconManifest,
-    result.snapshot.items.map(({ id }) => id),
-  );
-  checkDisplayIcons(result.snapshot, manifest);
-  checkManifestPins(manifest, result.meta);
+  const manifest = checkImportRecords(result);
   if (
     canonicalJson(JSON.parse(result.snapshotJson)) !==
       canonicalJson(result.snapshot) ||
