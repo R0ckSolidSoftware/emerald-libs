@@ -96,6 +96,13 @@ New mechanics are classified by these rules:
 - Currencies such as Bits, Copper, Gems, Chocolate, Motes and medals are costs at a shop, not ways to get an item.
 - Collections, skills and commissions are unlock requirements, not ways.
 
+### Earlier steps
+
+Two lookups in `packages/core/src/earlier-steps.ts` reach one step back from an item's own recipes, so a page can plan a forge's or a Kat upgrade's earlier steps from one answer:
+
+- `forgedInputsOf(catalog, recipes)` answers the forge recipes of the item inputs of the given forges, one level deep. Each input counts once, in the order the inputs first appear, and the item's other recipe kinds are ignored.
+- `katChainOf(catalog, recipe)` walks a pet's Kat chain down from one of its Kat recipes. Each step's pet input is its item cost in the output's pet family at a lower rarity (`petInputOf`), and the walk continues from that pet's first Kat recipe. It answers the upgrades lowest first, ending with the given recipe, and the NPC offers for the lowest pet. A lower recipe without a pet input ends the chain above it. Without a recipe or a pet input, both lists are empty. `KatChainSchema` describes the answer.
+
 ### Search
 
 `search(query, limit, offset, filter)` answers `{ rows, nextOffset }`. A row is `{ kind: 'item', item }` with an item summary, or `{ kind: 'family', key, members, target? }` with the matching members of one [pet, minion or enchanted book family](#families), each a summary with its `family`. Rows come best match first, skipping `offset` rows. `nextOffset` is the offset of the next page, or `null` when no rows remain. A query of nothing but whitespace, underscores and hyphens matches nothing, and so does a `limit` of zero or less.

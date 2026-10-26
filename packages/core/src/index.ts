@@ -8,6 +8,7 @@ export {
 export * from './category.ts';
 export * from './details.ts';
 export * from './drops.ts';
+export * from './earlier-steps.ts';
 export * from './family.ts';
 export * from './glyphs.ts';
 export * from './icon-path.ts';
