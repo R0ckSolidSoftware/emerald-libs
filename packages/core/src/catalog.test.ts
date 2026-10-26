@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { testCatalog, testItem } from '../testing/catalog.ts';
-import type { DropSource, Recipe } from './index.ts';
+import type { DropSource, Recipe } from './model.ts';
 
 describe('createItemCatalog', () => {
   const heart = 'a'.repeat(64);

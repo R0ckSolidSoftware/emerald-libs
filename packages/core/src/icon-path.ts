@@ -1,4 +1,4 @@
-import type { Icon } from './index.ts';
+import type { Icon } from './model.ts';
 
 export const GENERATED_ICON_PATH_PREFIX = '/generated-icons/';
 

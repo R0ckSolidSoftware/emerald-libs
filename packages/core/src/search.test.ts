@@ -1,11 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { testCatalog, testItem as item } from '../testing/catalog.ts';
-import {
-  RARITIES,
-  type Item,
-  type ItemCatalog,
-  type SearchFilter,
-} from './index.ts';
+import type { ItemCatalog } from './catalog.ts';
+import { RARITIES, type Item } from './model.ts';
+import type { SearchFilter } from './search.ts';
 
 /**
  * Searches a catalog and returns the page with each row as an item id, or as its

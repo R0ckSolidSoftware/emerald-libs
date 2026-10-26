@@ -2,18 +2,13 @@ import { lstat, readFile, realpath } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { Value } from 'typebox/value';
 import {
-  SCHEMA_VERSION,
-  MetaSchema,
-  SnapshotSchema,
-  generatedGlyphFile,
-  generatedIconFile,
-} from './index.ts';
-import {
   checkStatGlyphs,
   createItemCatalog,
   type GlyphSize,
   type ItemCatalog,
 } from './catalog.ts';
+import { generatedGlyphFile, generatedIconFile } from './icon-path.ts';
+import { MetaSchema, SCHEMA_VERSION, SnapshotSchema } from './snapshot.ts';
 
 /**
  * Parses one snapshot file and checks its schema version. Nothing else is checked.

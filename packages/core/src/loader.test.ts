@@ -11,14 +11,10 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Value } from 'typebox/value';
 import { describe, expect, it } from 'vitest';
-import {
-  MetaSchema,
-  SCHEMA_VERSION,
-  SnapshotSchema,
-  type Item,
-} from './index.ts';
-import { loadItemCatalog } from './loader.ts';
 import { generatedGlyphFile } from './icon-path.ts';
+import { loadItemCatalog } from './loader.ts';
+import type { Item } from './model.ts';
+import { MetaSchema, SCHEMA_VERSION, SnapshotSchema } from './snapshot.ts';
 
 const fixture = fileURLToPath(new URL('../testing/snapshot/', import.meta.url));
 

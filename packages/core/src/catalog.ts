@@ -1,18 +1,15 @@
 import { createFusion, type ShardOrigins } from './fusion.ts';
 import type { Glyph } from './glyphs.ts';
-// Types only: `index.ts` re-exports this module, so a value import would be a cycle.
-import type {
-  DropSource,
-  Item,
-  Meta,
-  Recipe,
-  RelatedItem,
-  SearchFilter,
-  SearchPage,
-  Snapshot,
-} from './index.ts';
-import { searchIndex, searchPage } from './search.ts';
+import type { DropSource, Item, Recipe } from './model.ts';
+import {
+  searchIndex,
+  searchPage,
+  type SearchFilter,
+  type SearchPage,
+} from './search.ts';
+import type { Meta, Snapshot } from './snapshot.ts';
 import { codePointLabel, type StatTable } from './stats.ts';
+import type { RelatedItem } from './summary.ts';
 
 /** A glyph PNG's width and height in pixels, as read from its header. */
 export type GlyphSize = Pick<Glyph, 'width' | 'height'>;

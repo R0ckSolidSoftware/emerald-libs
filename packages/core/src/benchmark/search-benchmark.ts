@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { Type } from 'typebox';
 import { Value } from 'typebox/value';
-import type { SearchRow } from '../index.ts';
+import type { SearchRow } from '../search.ts';
 import { loadItemCatalog } from '../loader.ts';
 import { percentile } from './percentile.ts';
 

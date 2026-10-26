@@ -1,19 +1,68 @@
-import { summarize } from './category.ts';
+import { Type, type Static } from 'typebox';
+import { summarize, type ItemCategory } from './category.ts';
 import {
   familyTags,
   parseVariantWord,
   type FamilyTag,
   type VariantWord,
 } from './family.ts';
-// Types only: `index.ts` re-exports `catalog.ts`, which imports this module, so a value
-// import from `index.ts` would be a cycle.
-import type {
-  Item,
-  ItemSummary,
-  SearchFilter,
-  SearchPage,
-  SearchRow,
-} from './index.ts';
+import { IdSchema, ImmutableArray, type Item, type Rarity } from './model.ts';
+import {
+  FamilyMemberSchema,
+  ItemSummarySchema,
+  type ItemSummary,
+} from './summary.ts';
+
+/**
+ * One search result row: an item, or the matching members of one family.
+ *
+ * @remarks
+ * A family row has at least two members, all with the row's `key`, in variant order:
+ * rarity for pets, tier for minions, level for books. `target` is the member the query
+ * named, by a variant word, its id, or a name no other member shares; a page shows that
+ * family open.
+ */
+export const SearchRowSchema = Type.Union([
+  Type.Object(
+    { kind: Type.Literal('item'), item: ItemSummarySchema },
+    { additionalProperties: false },
+  ),
+  Type.Object(
+    {
+      kind: Type.Literal('family'),
+      key: Type.String({ minLength: 1 }),
+      members: Type.Immutable(Type.Array(FamilyMemberSchema, { minItems: 2 })),
+      target: Type.Optional(IdSchema),
+    },
+    { additionalProperties: false },
+  ),
+]);
+export type SearchRow = Static<typeof SearchRowSchema>;
+
+/**
+ * One page of search rows. `nextOffset` is the row offset of the next page, or `null`
+ * when no further page exists.
+ */
+export const SearchPageSchema = Type.Object(
+  {
+    rows: ImmutableArray(SearchRowSchema),
+    nextOffset: Type.Union([Type.Integer({ minimum: 0 }), Type.Null()]),
+  },
+  { additionalProperties: false },
+);
+export type SearchPage = Static<typeof SearchPageSchema>;
+
+/**
+ * What a search keeps, before ranking and paging. Each list keeps an item matching any
+ * of its values; an item must pass both lists. A list left out, or empty, keeps every
+ * item.
+ */
+export type SearchFilter = {
+  /** The categories to keep. */
+  readonly categories?: readonly ItemCategory[];
+  /** The rarities to keep. */
+  readonly rarities?: readonly Rarity[];
+};
 
 /** A run of what separates words: whitespace, underscores, and hyphens. */
 const SEPARATORS = /[\s_-]+/g;

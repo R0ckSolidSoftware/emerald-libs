@@ -1,9 +1,5 @@
 import { Type, type Static } from 'typebox';
-
-// The same as `index.ts`'s `IdSchema`: a value import from `index.ts` would be a cycle,
-// because it re-exports this module.
-/** A NEU internal name. */
-const ShardIdSchema = Type.String({ minLength: 1 });
+import { IdSchema } from './model.ts';
 
 /** Shard rarities, lowest first. A shard's code starts with the rarity's letter: `C` to `L`. */
 export const SHARD_RARITIES = [
@@ -39,7 +35,7 @@ export type SkillTab = Static<typeof SkillTabSchema>;
 /** One condition a Special recipe puts on an input shard. */
 export const ShardTokenSchema = Type.Union([
   Type.Object(
-    { kind: Type.Literal('shard'), id: ShardIdSchema },
+    { kind: Type.Literal('shard'), id: IdSchema },
     { additionalProperties: false },
   ),
   Type.Object(
@@ -105,7 +101,7 @@ export type ShardRecipe = Static<typeof ShardRecipeSchema>;
  */
 export const ShardRecordSchema = Type.Object(
   {
-    id: ShardIdSchema,
+    id: IdSchema,
     /** The Attribute Menu id, such as `C1`. Hypixel renumbers shards, so key on `id`. */
     code: Type.String({ pattern: '^[CUREL][1-9][0-9]*$' }),
     rarity: ShardRaritySchema,
