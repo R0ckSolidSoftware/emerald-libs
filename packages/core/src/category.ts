@@ -1,7 +1,7 @@
 import { Type, type Static } from 'typebox';
 import { bookName, tagOf } from './family.ts';
-// Types only: `index.ts` re-exports this module, so a value import would be a cycle.
-import type { Item, ItemSummary } from './index.ts';
+import type { Item } from './model.ts';
+import type { ItemSummary } from './summary.ts';
 
 /**
  * Every category an item can belong to, in display order: what a player collects and

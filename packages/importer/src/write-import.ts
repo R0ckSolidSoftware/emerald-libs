@@ -4,48 +4,57 @@ import { Value } from 'typebox/value';
 import { MetaSchema, SnapshotSchema } from '@grind/core';
 import type { ImportResult } from './import.ts';
 import {
+  ICON_MANIFEST_FILE,
   canonicalJson,
   checkManifestPins,
   validateManifest,
+  type IconManifest,
 } from './manifest.ts';
 import { checkDisplayIcons } from './display-icons.ts';
+import { DATA_SOURCES, type SourceNotices } from './data-sources.ts';
 
 /**
- * Original notices already read from the verified source archives and the NEU and
- * SkyShards checkouts, by the file each is written to beside the snapshot.
+ * Checks a snapshot, its meta and its icon manifest against their schemas and against
+ * each other: what an import must pass before it writes them, and what the committed
+ * files must still pass.
+ *
+ * @returns The validated manifest.
+ * @throws Error naming the first check that fails.
  */
-type Notices = Readonly<
-  Record<
-    | 'LICENSE'
-    | 'LICENSE.hypixel'
-    | 'LICENSE.minecraft'
-    | 'LICENSE.unifont'
-    | 'LICENSE.skyshards',
-    string | Uint8Array
-  >
->;
+export function checkImportRecords({
+  snapshot,
+  meta,
+  iconManifest,
+}: {
+  snapshot: unknown;
+  meta: unknown;
+  iconManifest: unknown;
+}): IconManifest {
+  if (!Value.Check(SnapshotSchema, snapshot) || !Value.Check(MetaSchema, meta))
+    throw new Error('Invalid item import.');
+  const manifest = validateManifest(
+    iconManifest,
+    snapshot.items.map(({ id }) => id),
+  );
+  checkDisplayIcons(snapshot, manifest);
+  checkManifestPins(manifest, meta);
+  return manifest;
+}
 
 /**
  * Validates and stages the import before changing published files. The manifest is
  * renamed last, so malformed input and failed staging preserve its previous version.
  * A later filesystem failure does not roll back already-renamed snapshot/notice files.
+ *
+ * @param notices - Each data source's original notice, already read from its verified
+ * archive or checkout; each is written to the source's notice file.
  */
 export async function writeImport(
   directory: string,
   result: ImportResult,
-  notices: Notices,
+  notices: SourceNotices,
 ): Promise<void> {
-  if (
-    !Value.Check(SnapshotSchema, result.snapshot) ||
-    !Value.Check(MetaSchema, result.meta)
-  )
-    throw new Error('Invalid item import.');
-  const manifest = validateManifest(
-    result.iconManifest,
-    result.snapshot.items.map(({ id }) => id),
-  );
-  checkDisplayIcons(result.snapshot, manifest);
-  checkManifestPins(manifest, result.meta);
+  const manifest = checkImportRecords(result);
   if (
     canonicalJson(JSON.parse(result.snapshotJson)) !==
       canonicalJson(result.snapshot) ||
@@ -56,8 +65,10 @@ export async function writeImport(
     typeof notice === 'string'
       ? notice
       : new TextDecoder('utf-8', { fatal: true }).decode(notice);
-  if (Object.values(notices).some((notice) => !text(notice).trim()))
-    throw new Error('Missing source notice.');
+  const noticeFiles = DATA_SOURCES.map(({ id, name, noticeFile }) => {
+    if (!text(notices[id]).trim()) throw new Error(`Missing ${name} notice.`);
+    return [noticeFile, notices[id]] as const;
+  });
   const arrayText = (entries: unknown[]) =>
     '[\n' + entries.map((entry) => canonicalJson(entry)).join(',\n') + '\n]';
   const manifestJson =
@@ -74,8 +85,8 @@ export async function writeImport(
   const files: readonly (readonly [string, string | Uint8Array])[] = [
     ['snapshot.json', result.snapshotJson],
     ['snapshot.meta.json', result.metaJson],
-    ...Object.entries(notices),
-    ['icon-manifest.json', manifestJson],
+    ...noticeFiles,
+    [ICON_MANIFEST_FILE, manifestJson],
   ];
   await mkdir(directory, { recursive: true });
   const staging = await mkdtemp(join(resolve(directory), '.items-import-'));

@@ -14,6 +14,7 @@
     ".husky/_/",
     "pnpm-lock.yaml",
     "packages/core/data/",
+    "packages/textures/install-pnpm.mjs",
     "packages/textures/package.json",
     "packages/textures/pnpm-workspace.yaml"
   ]

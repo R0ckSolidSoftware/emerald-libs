@@ -251,6 +251,13 @@ const CoverageSchema = Type.Object(
   },
   strict,
 );
+/**
+ * The build manifest: everything needed to draw each generated icon and glyph.
+ *
+ * @remarks
+ * The texture export reads it alone, never the snapshot. The import checks the two agree
+ * before writing either.
+ */
 const ManifestSchema = Type.Object(
   {
     schemaVersion: Type.Literal(1),
@@ -278,6 +285,9 @@ const ManifestSchema = Type.Object(
 export type IconManifest = Static<typeof ManifestSchema>;
 export type IconSources = Static<typeof SourcesSchema>;
 export type Renderer = Static<typeof RendererSchema>;
+
+/** The manifest's file in the data directory, written by the import beside the snapshot. */
+export const ICON_MANIFEST_FILE = 'icon-manifest.json';
 
 /** One qualified artifact; Docker stores expose either member of this pair as the image id. */
 export const QUALIFIED_RENDERER_IMAGE = {

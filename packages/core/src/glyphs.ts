@@ -1,6 +1,7 @@
 import { Type, type Static } from 'typebox';
-// Types only: `index.ts` re-exports this module, so a value import would be a cycle.
-import type { Item, ItemCatalog, ItemDetails } from './index.ts';
+import type { ItemCatalog } from './catalog.ts';
+import type { ItemDetails } from './details.ts';
+import type { Item } from './model.ts';
 import {
   StatColourSchema,
   packStatSymbols,

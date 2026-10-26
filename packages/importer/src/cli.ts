@@ -159,11 +159,11 @@ async function run(repository: string, recorded: boolean): Promise<void> {
     // NEU's and SkyShards' MIT notices travel with the data derived from them.
     // Publication validates every record and notice before staging any output.
     await writeImport(dataDirectory, result, {
-      LICENSE: await readFile(join(clone, 'LICENSE')),
-      'LICENSE.hypixel': pack.license,
-      'LICENSE.minecraft': jarLicense,
-      'LICENSE.unifont': unifontLicense(unifontZip),
-      'LICENSE.skyshards': await readFile(join(skyshards, 'LICENSE')),
+      neu: await readFile(join(clone, 'LICENSE')),
+      skyshards: await readFile(join(skyshards, 'LICENSE')),
+      minecraft: jarLicense,
+      hypixel: pack.license,
+      unifont: unifontLicense(unifontZip),
     });
     const { meta, resolvedIcons, iconManifest } = result;
 

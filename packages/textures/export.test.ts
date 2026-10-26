@@ -3,18 +3,16 @@ import { mkdtemp, writeFile, readFile, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { createManifest } from '../importer/src/manifest.ts';
-import { FIXTURE_UNIFONT } from '../importer/src/minecraft/mojang-fixture.test-helper.ts';
 import { exportAssets } from './export.ts';
-import { exportFixture } from './export-fixture.test-helper.ts';
+import { DATA_SOURCES } from '../importer/src/data-sources.ts';
+import { exportFixture, fixtureNotice } from './export-fixture.test-helper.ts';
 import { publishSet } from './assets.ts';
 
-test('asset export agrees with the snapshot, retains original notices, and exports only the selected PNGs', async () => {
+test('asset export retains original notices and exports only the selected PNGs', async () => {
   const root = await mkdtemp(join(tmpdir(), 'grind-export-'));
   try {
     const fixture = await exportFixture(root);
-    const { manifest, png, jar, pack, recipe, sources, locations } = fixture;
-    const dataDirectory = locations.dataDirectory;
+    const { manifest, png, jar, pack, sources, locations } = fixture;
     const urls: string[] = [];
     await exportAssets(locations, {
       request: async (url) => {
@@ -46,44 +44,35 @@ test('asset export agrees with the snapshot, retains original notices, and expor
       'utf8',
     );
     for (const text of [
-      'Original NEU fixture notice',
-      'Original SkyShards fixture notice',
-      'Original Minecraft fixture notice',
-      'Original Hypixel fixture notice',
+      ...DATA_SOURCES.map(({ name }) => fixtureNotice(name)),
       'Original renderer fixture notice',
       'NOT AN OFFICIAL MINECRAFT PRODUCT',
       'R0ckSolidSoftware',
       sources.neuRevision,
     ])
       assert(notices.includes(text), text);
-    await writeFile(
-      join(dataDirectory, 'icon-manifest.json'),
-      JSON.stringify(
-        createManifest(
-          ['DIAMOND', 'HEAD'],
-          new Map([
-            ['DIAMOND', { icon: { kind: 'generated' as const, recipe } }],
-            ['HEAD', { icon: { kind: 'head' as const, skin: 'b'.repeat(64) } }],
-          ]),
-          { ...sources, neuRevision: 'c'.repeat(40) },
-          FIXTURE_UNIFONT,
-        ),
-      ),
-    );
-    await assert.rejects(
-      exportAssets(
-        { ...locations, outputRoot: join(root, 'rejected') },
-        {
-          request: async () => {
-            throw new Error('No acquisition allowed.');
-          },
-        },
-      ),
-      /manifest|snapshot/i,
-    );
-    await assert.rejects(
-      readFile(join(root, 'rejected/asset-notices/index.txt')),
-    );
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test('a notice that differs from its archive, or is blank, fails the export before any notice is written', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'grind-export-notices-'));
+  try {
+    for (const [file, text, expected] of [
+      ['LICENSE.minecraft', 'Edited notice', /Minecraft notice differs/],
+      ['LICENSE.skyshards', '  ', /Missing SkyShards notice/],
+    ] as const) {
+      const fixture = await exportFixture(join(root, file));
+      await writeFile(join(fixture.locations.dataDirectory, file), text);
+      await assert.rejects(
+        exportAssets(fixture.locations, { request: fixture.request }),
+        expected,
+      );
+      await assert.rejects(
+        readFile(join(fixture.locations.outputRoot, 'asset-notices/index.txt')),
+      );
+    }
   } finally {
     await rm(root, { recursive: true, force: true });
   }

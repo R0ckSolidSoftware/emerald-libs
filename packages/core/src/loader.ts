@@ -2,40 +2,13 @@ import { lstat, readFile, realpath } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { Value } from 'typebox/value';
 import {
-  SCHEMA_VERSION,
-  MetaSchema,
-  SnapshotSchema,
-  codePointLabel,
-  generatedGlyphFile,
-  generatedIconFile,
-  type Glyph,
+  checkStatGlyphs,
+  createItemCatalog,
+  type GlyphSize,
   type ItemCatalog,
-  type Snapshot,
-} from './index.ts';
-import { createFusion } from './fusion.ts';
-import { searchIndex, searchPage } from './search.ts';
-
-/**
- * Indexes each value under every key it names.
- *
- * @param values - The values to index, in the order each group should keep.
- * @param keysOf - Names the keys one value belongs under. A key yielded twice indexes the value twice.
- * @returns The groups by key, each in input order.
- */
-function groupBy<Value>(
-  values: readonly Value[],
-  keysOf: (value: Value) => Iterable<string>,
-): Map<string, Value[]> {
-  const groups = new Map<string, Value[]>();
-  for (const value of values) {
-    for (const key of keysOf(value)) {
-      const group = groups.get(key);
-      if (group) group.push(value);
-      else groups.set(key, [value]);
-    }
-  }
-  return groups;
-}
+} from './catalog.ts';
+import { generatedGlyphFile, generatedIconFile } from './icon-path.ts';
+import { MetaSchema, SCHEMA_VERSION, SnapshotSchema } from './snapshot.ts';
 
 /**
  * Parses one snapshot file and checks its schema version. Nothing else is checked.
@@ -75,26 +48,6 @@ async function readVersioned(
   return content;
 }
 
-/**
- * Checks that every stat glyph has an entry in the snapshot's glyph table, so a page can
- * draw it as the game does.
- *
- * @param snapshot - A snapshot that has passed its schema check.
- * @throws Error naming the first stat whose glyph the glyph table lacks, and the glyph's
- * code point.
- */
-function checkStatGlyphs({
-  stats,
-  glyphs,
-}: Pick<Snapshot, 'stats' | 'glyphs'>): void {
-  for (const [name, { glyph }] of Object.entries(stats)) {
-    if (glyph !== undefined && !Object.hasOwn(glyphs, glyph))
-      throw new Error(
-        `The stat ${name} has glyph ${codePointLabel(glyph)}, which the glyph table lacks.`,
-      );
-  }
-}
-
 /** The eight bytes every PNG starts with. */
 const PNG_SIGNATURE = Buffer.from('89504e470d0a1a0a', 'hex');
 
@@ -107,10 +60,7 @@ const PNG_SIGNATURE = Buffer.from('89504e470d0a1a0a', 'hex');
  * @returns Its width and height in pixels.
  * @throws Error naming the file when it is not a PNG.
  */
-async function glyphSize(
-  directory: string,
-  file: string,
-): Promise<Pick<Glyph, 'width' | 'height'>> {
+async function glyphSize(directory: string, file: string): Promise<GlyphSize> {
   const bytes = await readFile(join(directory, file));
   const width = bytes.length >= 24 ? bytes.readUInt32BE(16) : 0;
   const height = bytes.length >= 24 ? bytes.readUInt32BE(20) : 0;
@@ -128,21 +78,27 @@ async function glyphSize(
  * Reads `snapshot.json` and `snapshot.meta.json` and indexes them once.
  *
  * @remarks
- * Records and every unique generated PNG reference, icons and glyphs alike, are checked
- * before indexing. Each glyph's size is then read from its PNG's header, so a page can lay
- * it out before the image loads.
+ * Records, including each stat glyph's entry in the glyph table, are always checked
+ * before any image is read and before indexing. With a generated-image directory, every
+ * unique generated PNG reference, icons and glyphs alike, is checked too, and each glyph's
+ * size is read from its PNG's header, so a page can lay it out before the image loads.
+ * Without one, no image is read and the catalog's glyph table is empty, so item answers
+ * carry no glyphs; generated icon references are returned unchecked.
  *
  * @param directory - The directory holding both files.
- * @param generatedDirectory - The trusted directory containing their finished PNGs.
+ * @param generatedDirectory - The trusted directory containing their finished PNGs, or
+ * `null` to load without images. It is never optional, so a missing setting cannot skip
+ * the image checks unnoticed.
  * @returns Lookups backed by maps built during this call.
  * @throws Error when either file is missing, cannot be parsed, or has an unsupported schema
- * version, malformed records, a stat glyph that the glyph table lacks, a
- * missing/redirected PNG, a glyph file that is not a PNG, or a family whose members fall
- * in different categories. A parse failure names the file.
+ * version, malformed records, a stat glyph that the glyph table lacks, or a family whose
+ * members fall in different categories. A parse failure names the file. With a
+ * generated-image directory, also on a missing/redirected PNG or a glyph file that is not
+ * a PNG.
  */
 export async function loadItemCatalog(
   directory: string,
-  generatedDirectory: string,
+  generatedDirectory: string | null,
 ): Promise<ItemCatalog> {
   const snapshot = await readVersioned(directory, 'snapshot.json');
   const meta = await readVersioned(directory, 'snapshot.meta.json');
@@ -151,6 +107,8 @@ export async function loadItemCatalog(
   if (!Value.Check(MetaSchema, meta))
     throw new Error('Invalid item-catalog records in snapshot.meta.json.');
   checkStatGlyphs(snapshot);
+  if (generatedDirectory === null) return createItemCatalog(snapshot, meta);
+
   const files = new Set([
     ...snapshot.items.flatMap(({ icon }) =>
       icon.kind === 'generated'
@@ -186,50 +144,16 @@ export async function loadItemCatalog(
     }
   }
 
-  const glyphs: Record<string, Glyph> = Object.fromEntries(
+  const glyphSizes = new Map(
     await Promise.all(
-      Object.entries(snapshot.glyphs).map(async ([char, assetId]) => [
-        char,
-        {
+      [...new Set(Object.values(snapshot.glyphs))].map(
+        async (assetId): Promise<[string, GlyphSize]> => [
           assetId,
-          ...(await glyphSize(generatedDirectory, generatedGlyphFile(assetId))),
-        },
-      ]),
+          await glyphSize(generatedDirectory, generatedGlyphFile(assetId)),
+        ],
+      ),
     ),
   );
 
-  const items = new Map(snapshot.items.map((item) => [item.id, item]));
-  const recipes = groupBy(snapshot.recipes, (recipe) => [recipe.output]);
-  // A set, so a recipe holding one item in several grid slots is a single use.
-  const uses = groupBy(snapshot.recipes, (recipe) => {
-    const ids = new Set<string>();
-    for (const cost of recipe.costs) if (cost.kind === 'item') ids.add(cost.id);
-    return ids;
-  });
-  const dropSources = groupBy(snapshot.dropSources, (source) => [source.item]);
-  const dropsByMob = groupBy(snapshot.dropSources, (source) => [
-    source.mob.itemId,
-  ]);
-  const index = searchIndex(snapshot.items);
-  const fusion = createFusion(snapshot.shards);
-
-  return {
-    meta,
-    glyphs,
-    stats: snapshot.stats,
-    item: (id) => items.get(id),
-    recipesFor: (id) => recipes.get(id) ?? [],
-    usesOf: (id) => uses.get(id) ?? [],
-    dropSourcesFor: (id) => dropSources.get(id) ?? [],
-    dropsOf: (id) => dropsByMob.get(id) ?? [],
-    summaryOf: (id) => {
-      const summary = index.summaries.get(id);
-      if (!summary) return undefined;
-      const family = index.families.get(id);
-      return family ? { ...summary, family } : summary;
-    },
-    shardOf: fusion.originsOf,
-    search: (query, limit, offset, filter) =>
-      searchPage(index, query, limit, offset, filter),
-  };
+  return createItemCatalog(snapshot, meta, glyphSizes);
 }

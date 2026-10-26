@@ -1,6 +1,5 @@
 import { Type, type Static } from 'typebox';
-// Types only: `index.ts` re-exports this module, so a value import would be a cycle.
-import type { Cost, Item, Rarity } from './index.ts';
+import type { Cost, Item, Rarity } from './model.ts';
 
 /** The fields every family tag carries. */
 const familyTagProperties = {

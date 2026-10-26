@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { itemCategory, summarize } from './category.ts';
-import type { Item } from './index.ts';
+import type { Item } from './model.ts';
 
 const item = (
   id: string,

@@ -1,15 +1,68 @@
+import { Type, type Static } from 'typebox';
+import { summarize, type ItemCategory } from './category.ts';
 import {
   familyTags,
   parseVariantWord,
-  summarize,
   type FamilyTag,
-  type Item,
-  type ItemSummary,
-  type SearchFilter,
-  type SearchPage,
-  type SearchRow,
   type VariantWord,
-} from './index.ts';
+} from './family.ts';
+import { IdSchema, ImmutableArray, type Item, type Rarity } from './model.ts';
+import {
+  FamilyMemberSchema,
+  ItemSummarySchema,
+  type ItemSummary,
+} from './summary.ts';
+
+/**
+ * One search result row: an item, or the matching members of one family.
+ *
+ * @remarks
+ * A family row has at least two members, all with the row's `key`, in variant order:
+ * rarity for pets, tier for minions, level for books. `target` is the member the query
+ * named, by a variant word, its id, or a name no other member shares; a page shows that
+ * family open.
+ */
+export const SearchRowSchema = Type.Union([
+  Type.Object(
+    { kind: Type.Literal('item'), item: ItemSummarySchema },
+    { additionalProperties: false },
+  ),
+  Type.Object(
+    {
+      kind: Type.Literal('family'),
+      key: Type.String({ minLength: 1 }),
+      members: Type.Immutable(Type.Array(FamilyMemberSchema, { minItems: 2 })),
+      target: Type.Optional(IdSchema),
+    },
+    { additionalProperties: false },
+  ),
+]);
+export type SearchRow = Static<typeof SearchRowSchema>;
+
+/**
+ * One page of search rows. `nextOffset` is the row offset of the next page, or `null`
+ * when no further page exists.
+ */
+export const SearchPageSchema = Type.Object(
+  {
+    rows: ImmutableArray(SearchRowSchema),
+    nextOffset: Type.Union([Type.Integer({ minimum: 0 }), Type.Null()]),
+  },
+  { additionalProperties: false },
+);
+export type SearchPage = Static<typeof SearchPageSchema>;
+
+/**
+ * What a search keeps, before ranking and paging. Each list keeps an item matching any
+ * of its values; an item must pass both lists. A list left out, or empty, keeps every
+ * item.
+ */
+export type SearchFilter = {
+  /** The categories to keep. */
+  readonly categories?: readonly ItemCategory[];
+  /** The rarities to keep. */
+  readonly rarities?: readonly Rarity[];
+};
 
 /** A run of what separates words: whitespace, underscores, and hyphens. */
 const SEPARATORS = /[\s_-]+/g;
@@ -115,37 +168,47 @@ function editDistanceWithin(
 ): number {
   if (Math.abs(word.length - query.length) > limit) return Infinity;
 
+  // Three rows are reused throughout, and characters are compared as UTF-16 code
+  // units, the units `split('')` would give.
+  const width = query.length + 1;
+  let previous = new Int32Array(width);
+  let next = new Int32Array(width);
   // Turning the empty prefix of the word into the first `j` query characters takes
   // `j` insertions.
-  let previous: number[] = [];
-  let row = Array.from({ length: query.length + 1 }, (_, index) => index);
-  const queryChars = query.split('');
-  for (const [i, wordChar] of word.split('').entries()) {
+  let row = new Int32Array(width);
+  for (let j = 1; j < width; j++) row[j] = j;
+  for (let i = 0; i < word.length; i++) {
+    const wordChar = word.charCodeAt(i);
     // Emptying the first `i + 1` characters of the word takes `i + 1` deletions.
-    const next = [i + 1];
-    for (const [j, queryChar] of queryChars.entries()) {
-      const left = next[j] ?? Infinity;
-      const up = row[j + 1] ?? Infinity;
-      const diagonal = row[j] ?? Infinity;
-      const edited = Math.min(
-        up + 1,
-        left + 1,
-        diagonal + (wordChar === queryChar ? 0 : 1),
+    next[0] = i + 1;
+    let lowest = i + 1;
+    for (let j = 0; j < query.length; j++) {
+      const queryChar = query.charCodeAt(j);
+      let cell = Math.min(
+        (row[j + 1] ?? Infinity) + 1,
+        (next[j] ?? Infinity) + 1,
+        (row[j] ?? Infinity) + (wordChar === queryChar ? 0 : 1),
       );
-      const swapped =
-        i > 0 && j > 0 && wordChar === query[j - 1] && word[i - 1] === queryChar
-          ? (previous[j - 1] ?? Infinity) + 1
-          : Infinity;
-      next.push(Math.min(edited, swapped));
+      if (
+        i > 0 &&
+        j > 0 &&
+        wordChar === query.charCodeAt(j - 1) &&
+        word.charCodeAt(i - 1) === queryChar
+      )
+        cell = Math.min(cell, (previous[j - 1] ?? Infinity) + 1);
+      next[j + 1] = cell;
+      if (cell < lowest) lowest = cell;
     }
     // A swap reads two rows back, but never below the row between, so a row whose
     // every cell exceeds the limit still means the distance does.
-    if (Math.min(...next) > limit) return Infinity;
+    if (lowest > limit) return Infinity;
+    const spare = previous;
     previous = row;
     row = next;
+    next = spare;
   }
 
-  const distance = row.at(-1) ?? Infinity;
+  const distance = row[query.length] ?? Infinity;
   return distance <= limit ? distance : Infinity;
 }
 
@@ -188,8 +251,8 @@ function misspellingPenalty(
  * kind of match above a stronger one.
  *
  * @remarks
- * `bestMatch` checks the tiers in exactly this order and returns the first that matches,
- * so reorder both together.
+ * `writtenMatch` checks the literal tiers, through `substring`, and `fuzzyMatch` the rest,
+ * each in exactly this order, returning the first that matches; reorder them together.
  */
 const TIERS = [
   'exact',
@@ -273,20 +336,18 @@ function inOrderPenalty(value: string, query: string): number | undefined {
 }
 
 /**
- * Finds the strongest way one normalised name matches a normalised query.
+ * Finds the strongest way one normalised name holds a normalised query as written.
  *
  * @remarks
  * Tiers, strongest first: the whole name; a prefix of it; a whole word; the start of a
- * word; the initials, exactly or as a prefix; anywhere inside it; a word within the
- * query's {@link editAllowance}; then its letters in order. Literal matches therefore
- * always beat typos, however late in a long name they appear.
+ * word; the initials, exactly or as a prefix; anywhere inside it.
  *
  * @param prepared - A display name or id, prepared.
  * @param query - The normalised query, never empty.
- * @returns Undefined when the name does not match.
+ * @returns Undefined when the name does not hold the query.
  */
-function bestMatch(prepared: Prepared, query: string): Match | undefined {
-  const { value, words, initials } = prepared;
+function writtenMatch(prepared: Prepared, query: string): Match | undefined {
+  const { value, initials } = prepared;
   if (value === query) return { tier: 'exact', penalty: 0 };
   if (value.startsWith(query)) {
     return { tier: 'prefix', penalty: value.length - query.length };
@@ -298,8 +359,20 @@ function bestMatch(prepared: Prepared, query: string): Match | undefined {
   if (initials.startsWith(query)) {
     return { tier: 'acronym', penalty: initials.length - query.length };
   }
-  if (literal !== undefined) return literal;
+  return literal;
+}
 
+/**
+ * Finds the strongest way one normalised name matches a normalised query that it does not
+ * hold as written: a word within the query's {@link editAllowance}, then its letters in
+ * order. Every such match scores below every match {@link writtenMatch} finds.
+ *
+ * @param prepared - A display name or id, prepared.
+ * @param query - The normalised query, never empty.
+ * @returns Undefined when the name does not match.
+ */
+function fuzzyMatch(prepared: Prepared, query: string): Match | undefined {
+  const { value, words } = prepared;
   const allowance = editAllowance(query);
   const typoPenalty = Math.min(
     ...words.map((word) => misspellingPenalty(word, query, allowance)),
@@ -311,21 +384,15 @@ function bestMatch(prepared: Prepared, query: string): Match | undefined {
 }
 
 /**
- * Scores one prepared name against a normalised query.
+ * Scores one match of a name.
  *
- * @param prepared - A display name or id, prepared.
- * @param query - The normalised query, never empty.
+ * @param match - The match, or undefined when the name did not match.
  * @param source - Where the name came from. Penalties are doubled so that an id can
  * score one below the same match on a display name: less than one whole step of
  * penalty, so it only breaks ties.
- * @returns Zero when the name does not match; otherwise higher is better.
+ * @returns Zero when the name did not match; otherwise higher is better.
  */
-function scoreValue(
-  prepared: Prepared,
-  query: string,
-  source: 'name' | 'id',
-): number {
-  const match = bestMatch(prepared, query);
+function scoreMatch(match: Match | undefined, source: 'name' | 'id'): number {
   if (match === undefined) return 0;
   const tierScore = (TIERS.length - TIERS.indexOf(match.tier)) * TIER_SPAN;
   const penalty = match.penalty * 2 + (source === 'id' ? 1 : 0);
@@ -343,13 +410,21 @@ const LITERAL_FLOOR =
 type Ranked = { entry: Searchable; score: number };
 
 /**
- * Scores and orders items against a query; see {@link rankItems}.
+ * Scores and orders items against a query by display name and id.
  *
  * @remarks
+ * The strongest of the source display name, shown display name (see `summarize`) and id
+ * matches counts. An id match ranks just below the same match on a display name, never
+ * below a weaker kind of match. Equal scores order by shown display name and then id,
+ * under a pinned locale so the order does not depend on the host.
+ *
  * Misspellings and scattered letters count only when no entry holds the query as
  * written. Otherwise they bury good matches under unrelated words: "mayor" would find
- * Maxor and Taylor beside the mayors. Callers pass entries already filtered, so a
- * filter that leaves no literal match still gets the fuzzy ones.
+ * Maxor and Taylor beside the mayors. So ranking runs in two passes: every entry is
+ * scored on the literal tiers, and only when none matched are they scored again on the
+ * fuzzy tiers, so a query that matches as written measures no edit distance. Callers
+ * pass entries already filtered, so a filter that leaves no literal match still gets the
+ * fuzzy ones.
  *
  * @param entries - The prepared items to scan; every one is scored on each call.
  * @param query - What the user typed; see {@link normalise}.
@@ -360,52 +435,26 @@ function rankMatches(entries: readonly Searchable[], query: string): Ranked[] {
   const needle = normalise(query);
   if (needle === '') return [];
 
-  const matches = entries
-    .map((entry) => ({
-      entry,
-      score: Math.max(
-        scoreValue(entry.name, needle, 'name'),
-        entry.shown ? scoreValue(entry.shown, needle, 'name') : 0,
-        scoreValue(entry.id, needle, 'id'),
-      ),
-    }))
-    .filter((ranked) => ranked.score > 0);
-  const floor = matches.some((ranked) => ranked.score >= LITERAL_FLOOR)
-    ? LITERAL_FLOOR
-    : 1;
-  return matches
-    .filter((ranked) => ranked.score >= floor)
-    .sort(
-      (a, b) =>
-        b.score - a.score ||
-        a.entry.summary.displayName.localeCompare(
-          b.entry.summary.displayName,
-          'en',
-        ) ||
-        a.entry.item.id.localeCompare(b.entry.item.id, 'en'),
-    );
-}
-
-/**
- * Ranks items against a query by display name and id.
- *
- * @remarks
- * The strongest of the source display name, shown display name (see `summarize`) and id
- * matches counts. An id match ranks just below the same match on a display name, never
- * below a weaker kind of match. Misspellings and scattered letters match only when
- * nothing holds the query as written. Equal scores order by shown display name and then
- * id, under a pinned locale so the order does not depend on the host.
- *
- * @param items - The items to scan; every one is summarized, prepared and scored on
- * each call.
- * @param query - What the user typed. Case and apostrophes are ignored, and each run of
- * whitespace, underscores and hyphens reads as one space, none at either end.
- * @returns Every matching item, best first. A query of nothing but
- * separators matches nothing.
- */
-export function rankItems(items: readonly Item[], query: string): Item[] {
-  return rankMatches(items.map(searchable), query).map(
-    ({ entry }) => entry.item,
+  const scored = (match: typeof writtenMatch) =>
+    entries
+      .map((entry) => ({
+        entry,
+        score: Math.max(
+          scoreMatch(match(entry.name, needle), 'name'),
+          entry.shown ? scoreMatch(match(entry.shown, needle), 'name') : 0,
+          scoreMatch(match(entry.id, needle), 'id'),
+        ),
+      }))
+      .filter((ranked) => ranked.score > 0);
+  const written = scored(writtenMatch);
+  return (written.length > 0 ? written : scored(fuzzyMatch)).sort(
+    (a, b) =>
+      b.score - a.score ||
+      a.entry.summary.displayName.localeCompare(
+        b.entry.summary.displayName,
+        'en',
+      ) ||
+      a.entry.item.id.localeCompare(b.entry.item.id, 'en'),
   );
 }
 
@@ -600,7 +649,8 @@ function targetedGroups(
   const groups = new Map<string, FamilyGroup>();
   const candidates = (index.kindMembers.get(variant.kind) ?? []).filter(kept);
   for (const { entry, score } of rankMatches(candidates, variant.base)) {
-    // Matches come best first, so the first misspelling ends the literal ones.
+    // A base nothing holds as written ranks only misspellings and scattered letters,
+    // which a variant word never targets.
     if (score < LITERAL_FLOOR) break;
     const family = index.families.get(entry.item.id);
     if (!family || groups.has(family.key)) continue;
