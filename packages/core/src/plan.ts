@@ -138,13 +138,6 @@ function unpacks(catalog: ItemCatalog, way: RecipeWay): boolean {
   );
 }
 
-/** Two offers with the same output count and costs, which count as one. */
-const offerKey = ({ record }: RecipeWay) =>
-  JSON.stringify([
-    record.outputCount,
-    record.costs.map((cost) => JSON.stringify(cost)).toSorted(),
-  ]);
-
 /** Adds a count to an id's entry, keeping the order ids first appear in. */
 const add = (counts: Map<string, number>, id: string, count: number) =>
   counts.set(id, (counts.get(id) ?? 0) + count);
@@ -173,6 +166,19 @@ function runCosts(catalog: ItemCatalog, { record }: RecipeWay) {
 const inputIds = (catalog: ItemCatalog, way: RecipeWay) => [
   ...runCosts(catalog, way).items.keys(),
 ];
+
+/**
+ * What an offer gives and takes per run, so two offers that cost the same count as one,
+ * however their records write the costs.
+ */
+const offerKey = (catalog: ItemCatalog, way: RecipeWay) => {
+  const { coins, items, currencies } = runCosts(catalog, way);
+  return JSON.stringify([
+    way.record.outputCount,
+    coins,
+    [...items, ...currencies].toSorted(([a], [b]) => a.localeCompare(b)),
+  ]);
+};
 
 /** How many runs of a way make `needed` of its output. */
 const runsFor = (way: RecipeWay, needed: number) =>
@@ -281,7 +287,8 @@ export function itemPlan(
     if (recipe) return { kind: 'way', way: recipe };
     const offers = eligible.filter((way) => way.branch === 'obtain');
     const [offer] = offers;
-    return offer && new Set(offers.map(offerKey)).size === 1
+    return offer &&
+      new Set(offers.map((each) => offerKey(catalog, each))).size === 1
       ? { kind: 'way', way: offer }
       : { kind: 'material' };
   };

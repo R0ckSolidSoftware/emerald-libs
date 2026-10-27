@@ -343,8 +343,15 @@ describe('itemPlan', () => {
 
     it("expands an item's one eligible offer, counting identical offers once", () => {
       const offer = trade('TOP', [item('BASE', 3)], 0);
+      // The same cost, written with its fields in another order and an equal range.
+      const reordered = trade(
+        'TOP',
+        [{ count: 3, id: 'BASE', kind: 'item' }],
+        1,
+      );
+      const ranged = trade('TOP', [{ ...item('BASE', 3), maxCount: 3 }], 2);
       const plan = itemPlan(
-        catalogOf({ recipes: [offer, trade('TOP', [item('BASE', 3)], 1)] }),
+        catalogOf({ recipes: [offer, reordered, ranged] }),
         'TOP',
         2,
       );
