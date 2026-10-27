@@ -10,7 +10,7 @@ import { itemWays, listWays, WaySchema, type Way } from './ways.ts';
  * its currency placeholders with the lore line `Used for NEU NPC-Shops`. A shop takes a
  * currency as an item cost, but it is a cost, never planned.
  */
-const isCurrency = (catalog: ItemCatalog, id: string): boolean =>
+export const isCurrency = (catalog: ItemCatalog, id: string): boolean =>
   catalog.item(id)?.lore.includes('Used for NEU NPC-Shops') ?? false;
 
 /** An item and how many of it. */
