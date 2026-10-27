@@ -26,7 +26,13 @@ export type Paint = {
   readonly style: (text: string, style: Style) => string;
   /** Reopens a background after text that closed its own. */
   readonly background: (colour: Colour) => string;
+  /**
+   * Text cut or padded to exactly `width` columns on a background that holds across the
+   * whole line, even past a reset inside it, such as the one truncation leaves.
+   */
+  readonly line: (text: string, width: number, colour: Colour) => string;
   readonly width: (text: string) => number;
+  /** Cuts text to at most `width` columns, ending a cut one with `…`. */
   readonly truncate: (text: string, width: number) => string;
   /** Wraps text to lines of at most `width` columns, keeping styles across breaks. */
   readonly wrap: (text: string, width: number) => readonly string[];
@@ -117,7 +123,6 @@ export function themed(paint: Paint) {
     requirement: as({ fg: game.red }),
     /** A way's tag, such as `upgrade` or `during Bingo`. */
     tag: as({ fg: game.yellow }),
-    selected: as({ bg: colours.selection }),
     /** An item's name in its rarity's colour, bold for a title. */
     rarity: (text: string, rarity: Rarity, bold = false) =>
       paint.style(text, { fg: RARITY[rarity], bold }),

@@ -202,6 +202,9 @@ export function drawFrame(
     lines = drawn.lines;
     main = drawn.scroll;
   }
+  // Every line is filled to the full width on the canvas before an overlay covers part
+  // of it, so the line's background carries on past the overlay's right edge.
+  lines = lines.slice(0, height).map((line) => view.fill(line, width));
   let waysScroll = 0;
   if (state.palette)
     lines = view.over(
@@ -216,7 +219,7 @@ export function drawFrame(
     lines = view.over(lines, box.lines, 2, width);
   }
   return {
-    lines: lines.slice(0, height).map((line) => view.fill(line, width)),
+    lines,
     scroll: main,
     waysScroll,
   };
@@ -240,7 +243,7 @@ function drawing(catalog: ItemCatalog, paint: Paint) {
     width: number,
     surface: Surface = colours.canvas,
   ): string {
-    return paint.style(pad(line, width), { bg: surface });
+    return paint.line(line, width, surface);
   }
 
   /** `left` and `right` on one line of `width`, the left cut first when they collide. */
@@ -259,7 +262,7 @@ function drawing(catalog: ItemCatalog, paint: Paint) {
 
   /** Text on its own background inside a line on `under`, reopening `under` after it. */
   function band(text: string, bg: Surface, under: Surface): string {
-    return paint.style(text, { bg }) + paint.background(under);
+    return paint.line(text, paint.width(text), bg) + paint.background(under);
   }
 
   /** A key cap for a hint line, such as ` esc `, on a line of `under`. */
@@ -862,7 +865,7 @@ function drawing(catalog: ItemCatalog, paint: Paint) {
       const { labels, index } = layout.tabs;
       const tabs = labels.map((label, at) =>
         at === index
-          ? t.selected(` ${t.accent(label)} `)
+          ? band(` ${t.accent(label)} `, colours.selection, colours.canvas)
           : t.muted(` ${label} `),
       );
       out.push(`  ${t.subtle('‹')}${tabs.join(t.subtle('·'))}${t.subtle('›')}`);

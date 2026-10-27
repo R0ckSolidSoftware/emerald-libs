@@ -31,6 +31,9 @@ type KeyResult = Action | { readonly type: 'page'; readonly by: 1 | -1 };
 const PAGE_OVERLAP = 12;
 
 const ESC = '\u001b';
+const RESET = `${ESC}[0m`;
+/** One column wide, so a cut line keeps more of its text than `...` does. */
+const ELLIPSIS = '…';
 const PASTE_START = `${ESC}[200~`;
 const PASTE_END = `${ESC}[201~`;
 
@@ -114,8 +117,18 @@ function terminalPaint(): Paint {
         mode,
       ),
     background: (colour) => backgroundAnsi(parseColor(colour), mode),
+    line: (text, width, colour) => {
+      const background = backgroundAnsi(parseColor(colour), mode);
+      // Truncation and some styles end in a full reset, which would drop the background
+      // for the rest of the line; reopening it after each reset keeps the line whole.
+      const fitted = truncateToWidth(text, width, ELLIPSIS, true).replaceAll(
+        RESET,
+        RESET + background,
+      );
+      return `${background}${fitted}${ESC}[49m`;
+    },
     width: visibleWidth,
-    truncate: (text, width) => truncateToWidth(text, width),
+    truncate: (text, width) => truncateToWidth(text, width, ELLIPSIS),
     wrap: (text, width) => wrapTextWithAnsi(text, width),
     overlay: compositeTuiLine,
   };
