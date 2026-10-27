@@ -57,9 +57,13 @@ export class UsageError extends Error {}
  */
 export const wholeNumber = (min: number) => (text: string) => {
   const value = Number(text);
-  if (!/^[0-9]+$/.test(text) || !Number.isSafeInteger(value) || value < min)
+  if (!/^[0-9]+$/.test(text) || value < min)
     throw new UsageError(
       `must be a whole number of at least ${min}, not "${text}".`,
+    );
+  if (!Number.isSafeInteger(value))
+    throw new UsageError(
+      `must be at most ${Number.MAX_SAFE_INTEGER.toLocaleString('en')}, not "${text}".`,
     );
   return value;
 };

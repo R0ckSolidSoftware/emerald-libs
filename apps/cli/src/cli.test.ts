@@ -1,6 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { itemWays } from '@grind/core';
+import { itemPlan, itemWays } from '@grind/core';
 import { loadItemCatalog } from '@grind/core/loader';
 import { describe, expect, it } from 'vitest';
 
@@ -40,6 +40,11 @@ describe('grind ways', () => {
     expect(run.stdout).toContain('Buy › NPC shops and trades');
     expect(run.stdout).toContain('Make › Kat');
     expect(run.stdout).toMatch(/TIGER;3.*\[upgrade\]/);
+    // A way's later lines, such as a second hunting line, line up with its first.
+    expect(
+      grind('ways', '--snapshot', fixture, 'ATTRIBUTE_SHARD_FORTUNATE_FARMER;1')
+        .stdout,
+    ).toContain('\n  Catch with Lasso.\n  Charm Fly.\n');
   });
 
   it('colours text only where colour can show', () => {
@@ -83,6 +88,70 @@ describe('grind ways', () => {
     expect(run.status).toBe(1);
     expect(run.stderr).toMatch(/^grind ways: .*missing/);
     expect(run.stderr).not.toContain('    at ');
+  });
+});
+
+describe('grind plan', () => {
+  it('prints the plan query answer exactly with --json', async () => {
+    const catalog = await loadItemCatalog(fixture, null);
+    const run = grind('plan', '--json', '--snapshot', fixture, 'TIGER;4');
+
+    expect(run.status).toBe(0);
+    const plan = JSON.parse(run.stdout);
+    expect(plan).toEqual(itemPlan(catalog, 'TIGER;4'));
+    expect(plan.steps.map((step: { item: string }) => step.item)).toEqual([
+      'TIGER;0',
+      'TIGER;1',
+      'TIGER;2',
+      'TIGER;3',
+      'TIGER;4',
+    ]);
+  });
+
+  it('plans for --count, and rejects a count below one before loading', () => {
+    const run = grind(
+      'plan',
+      '--json',
+      '--count',
+      '3',
+      '--snapshot',
+      fixture,
+      'REFINED_DIAMOND',
+    );
+    expect(JSON.parse(run.stdout).steps).toMatchObject([
+      { item: 'ENCHANTED_DIAMOND_BLOCK', count: 6 },
+      { item: 'REFINED_DIAMOND', count: 3 },
+    ]);
+
+    const zero = grind(
+      'plan',
+      '--count',
+      '0',
+      '--snapshot',
+      `${fixture}missing`,
+      'REFINED_DIAMOND',
+    );
+    expect(zero.status).toBe(2);
+    expect(zero.stderr).toMatch(/^grind plan: --count/);
+  });
+
+  it('prints numbered steps, materials and totals labelled as base values', () => {
+    const run = grind('plan', '--snapshot', fixture, 'TIGER;4');
+
+    expect(run.status).toBe(0);
+    expect(run.stdout).toMatch(/^ +1\. 1 × TIGER;0 .*Oringo/m);
+    expect(run.stdout).toMatch(/^ +5\. 1 × TIGER;4 .*Kat/m);
+    expect(run.stdout).toContain('1,024 × ENCHANTED_RAW_CHICKEN');
+    expect(run.stdout).toMatch(/Totals, at base values/);
+    expect(run.stdout).toMatch(/Coins: .*\d/);
+    expect(run.stdout).toMatch(/Station time: .*\d+[dhms]/);
+  });
+
+  it('names an unknown id and exits with code 1', () => {
+    const run = grind('plan', '--snapshot', fixture, 'NO_SUCH_ITEM');
+
+    expect(run.status).toBe(1);
+    expect(run.stderr).toContain('NO_SUCH_ITEM');
   });
 });
 
@@ -198,7 +267,11 @@ describe('grind search', () => {
       );
 
       expect(run.status).toBe(2);
-      expect(run.stderr).toMatch(/^grind search: --limit/);
+      expect(run.stderr).toMatch(
+        limit === 'abc'
+          ? /^grind search: --limit must be a whole number/
+          : /^grind search: --limit must be at most/,
+      );
     }
     expect(grind('search', '--help').stdout).toMatch(
       /--limit <n>.*default: 25/,

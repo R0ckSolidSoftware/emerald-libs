@@ -3,11 +3,12 @@
 // interactive mode instead.
 import { COMMITTED_DATA_DIRECTORY, loadItemCatalog } from '@grind/core/loader';
 import { EXIT_CODES, UsageError, type Command } from './command.ts';
+import { plan } from './plan.ts';
 import { search } from './search.ts';
 import { ways } from './ways.ts';
 
 const COMMANDS: ReadonlyMap<string, Command> = new Map(
-  [search, ways].map((command) => [command.name, command]),
+  [search, ways, plan].map((command) => [command.name, command]),
 );
 
 const usage = [

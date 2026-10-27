@@ -14,7 +14,7 @@ import {
 import * as style from './style.ts';
 
 /** How each place in the taxonomy is named. A new method fails to compile until it has one. */
-const METHOD_NAMES: Readonly<Record<Way['method'], string>> = {
+export const METHOD_NAMES: Readonly<Record<Way['method'], string>> = {
   mobDrops: 'Mob drops',
   slayers: 'Slayers',
   dungeons: 'Dungeons',
@@ -34,7 +34,8 @@ const GROUP_NAMES: Readonly<Record<ObtainGroup, string>> = {
   openAndBreakDown: 'Open and break down',
 };
 
-const number = (value: number) => value.toLocaleString('en');
+/** A count or amount with thousands separators, such as `1,024`. */
+export const number = (value: number) => value.toLocaleString('en');
 
 /** Item costs by id, summed across grid slots, then coins, such as `2 × DIAMOND, 500 coins`. */
 function costsText(costs: readonly (Cost | CraftCost | TradeCost)[]): string {
@@ -63,7 +64,7 @@ function costsText(costs: readonly (Cost | CraftCost | TradeCost)[]): string {
 }
 
 /** A station's time, such as `1d 2h` or `30m`. */
-function durationText(seconds: number): string {
+export function durationText(seconds: number): string {
   const parts = (
     [
       [Math.floor(seconds / 86_400), 'd'],
@@ -153,7 +154,7 @@ function wayLines(way: Way): readonly string[] {
 }
 
 /** A way's tags, such as ` [upgrade] [during Bingo]`. */
-function tagsText(tags: Way['tags']): string {
+export function tagsText(tags: Way['tags']): string {
   return tags
     .map((tag) => {
       switch (tag.kind) {
@@ -169,11 +170,37 @@ function tagsText(tags: Way['tags']): string {
 }
 
 /**
- * Prints an item's ways as text: each Obtain group's methods and each Make station that
- * has ways, under a heading such as `Buy › NPC shops and trades`. Each way starts on its
- * own line, with its tags; hunting lines and fusion pairs continue below it. Items are
- * named by id, so one can be passed straight to `grind ways`. Colour comes from
- * {@link style}, so it shows only in a terminal.
+ * Sorts ways into sections, one per method that has ways, each headed such as
+ * `Buy › NPC shops and trades`. Each way starts on its own line, with its tags; hunting
+ * lines and fusion pairs continue on the lines below it. Callers lay the sections out.
+ *
+ * @param ways - The ways, in taxonomy order, as {@link listWays} gives them.
+ */
+export function waySections(
+  ways: readonly Way[],
+): readonly { heading: string; lines: string[] }[] {
+  const sections: { heading: string; lines: string[] }[] = [];
+  for (const way of ways) {
+    const group = way.branch === 'make' ? 'Make' : GROUP_NAMES[way.group];
+    const heading = `${group} › ${METHOD_NAMES[way.method]}`;
+    let section = sections.at(-1);
+    if (section?.heading !== heading) {
+      section = { heading, lines: [] };
+      sections.push(section);
+    }
+    const [first = '', ...rest] = wayLines(way);
+    section.lines.push(`${first}${tagsText(way.tags)}`, ...rest);
+  }
+  return sections;
+}
+
+/** The line that stands in for an item's ways when it has none. */
+export const NO_WAY = 'No known way to get it.';
+
+/**
+ * Prints an item's ways as text: its title, then each of its {@link waySections} after a
+ * blank line. Items are named by id, so one can be passed straight to `grind ways`.
+ * Colour comes from {@link style}, so it shows only in a terminal.
  *
  * @param item - The item, for the title line.
  * @param ways - Its ways, as the ways query answers them.
@@ -182,21 +209,14 @@ export function formatWays(
   item: Pick<Item, 'id' | 'displayName'>,
   ways: ItemWays,
 ): string {
-  const lines = [style.title(`${item.id}  ${item.displayName}`)];
-  const all = listWays(ways);
-  if (all.length === 0)
-    return [...lines, '', 'No known way to get it.'].join('\n');
-  let heading = '';
-  for (const way of all) {
-    const group = way.branch === 'make' ? 'Make' : GROUP_NAMES[way.group];
-    const next = `${group} › ${METHOD_NAMES[way.method]}`;
-    if (next !== heading) lines.push('', style.heading(next));
-    heading = next;
-    const [first = '', ...rest] = wayLines(way);
-    lines.push(
-      `  ${first}${tagsText(way.tags)}`,
-      ...rest.map((line) => `  ${line}`),
-    );
-  }
-  return lines.join('\n');
+  const sections = waySections(listWays(ways));
+  return [
+    style.title(`${item.id}  ${item.displayName}`),
+    ...(sections.length === 0 ? ['', NO_WAY] : []),
+    ...sections.flatMap(({ heading, lines }) => [
+      '',
+      style.heading(heading),
+      ...lines.map((line) => `  ${line}`),
+    ]),
+  ].join('\n');
 }
