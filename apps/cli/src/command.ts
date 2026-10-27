@@ -49,17 +49,19 @@ const SHARED_OPTIONS = {
 export class UsageError extends Error {}
 
 /**
- * Parses a whole number of at least `min`, for an option such as `--limit`.
+ * Parses a whole number of at least `min`, for an option such as `--limit`. A number
+ * too large to hold exactly is rejected too.
  *
  * @param min - The smallest value allowed.
  * @returns The option's `parse` step.
  */
 export const wholeNumber = (min: number) => (text: string) => {
-  if (!/^[0-9]+$/.test(text) || Number(text) < min)
+  const value = Number(text);
+  if (!/^[0-9]+$/.test(text) || !Number.isSafeInteger(value) || value < min)
     throw new UsageError(
       `must be a whole number of at least ${min}, not "${text}".`,
     );
-  return Number(text);
+  return value;
 };
 
 type Values<Options> = ReturnType<

@@ -144,6 +144,11 @@ export function runInteractive(
       invalidate() {},
     });
     tui.setFocus(tui.children[0] ?? null);
-    tui.start();
+    try {
+      tui.start();
+    } catch (error) {
+      // Starting may have entered the alternate screen before it failed.
+      finish(error);
+    }
   });
 }

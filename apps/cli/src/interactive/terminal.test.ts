@@ -118,3 +118,23 @@ it('hands the terminal back with its cursor shown when drawing fails', async () 
   expect(afterExit).toContain('\u001b[?25h');
   expect(afterExit).not.toContain('\u001b[?25l');
 });
+
+it('hands the terminal back when starting fails', async () => {
+  const fake = fakeTerminal();
+  let stopped = false;
+  const terminal: Terminal = {
+    ...fake.terminal,
+    start: () => {
+      throw new Error('no raw mode');
+    },
+    stop: () => {
+      stopped = true;
+    },
+  };
+
+  await expect(runInteractive(catalog, terminal)).rejects.toThrow(
+    'no raw mode',
+  );
+  expect(stopped).toBe(true);
+  expect(fake.raw()).toContain('\u001b[?1049l');
+});

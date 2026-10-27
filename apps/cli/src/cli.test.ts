@@ -186,17 +186,20 @@ describe('grind search', () => {
   });
 
   it('rejects a bad --limit before loading anything', () => {
-    const run = grind(
-      'search',
-      '--limit',
-      'abc',
-      '--snapshot',
-      `${fixture}missing`,
-      'tiger',
-    );
+    // Too many digits to hold exactly is as bad as no digits.
+    for (const limit of ['abc', '9'.repeat(20)]) {
+      const run = grind(
+        'search',
+        '--limit',
+        limit,
+        '--snapshot',
+        `${fixture}missing`,
+        'tiger',
+      );
 
-    expect(run.status).toBe(2);
-    expect(run.stderr).toMatch(/^grind search: --limit/);
+      expect(run.status).toBe(2);
+      expect(run.stderr).toMatch(/^grind search: --limit/);
+    }
     expect(grind('search', '--help').stdout).toMatch(
       /--limit <n>.*default: 25/,
     );
