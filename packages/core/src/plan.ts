@@ -21,10 +21,10 @@ const ItemCountSchema = Type.Object(
 
 /**
  * One step of a plan: the way chosen for an item, how many of the item the plan needs,
- * and the runs that takes, each run yielding the recipe's output count. `inputs`, `coins`
- * and `durationSeconds` are every run's together, at the snapshot's base values. The
- * requirement is the recipe's unlock text. `otherWays` are the item's ways the plan did
- * not choose, unexpanded.
+ * and the runs that takes, each run yielding the recipe's output count. `inputs` are its
+ * item costs and `currencies` its currency costs; they, `coins` and `durationSeconds`
+ * total every run, at the snapshot's base values. The requirement is the recipe's unlock
+ * text. `otherWays` are the item's ways the plan did not choose, unexpanded.
  */
 export const PlanStepSchema = Type.Object(
   {
@@ -33,6 +33,7 @@ export const PlanStepSchema = Type.Object(
     count: Type.Integer({ minimum: 1 }),
     runs: Type.Integer({ minimum: 1 }),
     inputs: ImmutableArray(ItemCountSchema),
+    currencies: ImmutableArray(ItemCountSchema),
     coins: Type.Number({ minimum: 0 }),
     durationSeconds: Type.Integer({ minimum: 0 }),
     requirement: Type.Optional(Type.String()),
@@ -44,7 +45,8 @@ export type PlanStep = DeepReadonly<Static<typeof PlanStepSchema>>;
 
 /**
  * An item no step makes: how many of it the plan needs, and every way to get it. An empty
- * list means the data knows no way.
+ * list means the data knows no way. A currency is a material only when it is the item
+ * planned.
  */
 export const PlanMaterialSchema = Type.Object(
   {
@@ -57,17 +59,19 @@ export const PlanMaterialSchema = Type.Object(
 export type PlanMaterial = DeepReadonly<Static<typeof PlanMaterialSchema>>;
 
 /**
- * What a plan's steps need together: coins and station time, at the snapshot's base
- * values. They are requirements, not a shopping list.
+ * What a plan's steps need together: coins, each currency in the order the steps first
+ * name it, and station time, at the snapshot's base values. They are requirements, not a
+ * shopping list.
  */
 export const PlanTotalsSchema = Type.Object(
   {
     coins: Type.Number({ minimum: 0 }),
+    currencies: ImmutableArray(ItemCountSchema),
     durationSeconds: Type.Integer({ minimum: 0 }),
   },
   { additionalProperties: false },
 );
-export type PlanTotals = Static<typeof PlanTotalsSchema>;
+export type PlanTotals = DeepReadonly<Static<typeof PlanTotalsSchema>>;
 
 /**
  * An item's plan: its steps, inputs first and the item last, its materials, and their
@@ -83,44 +87,41 @@ export const ItemPlanSchema = Type.Object(
 );
 export type ItemPlan = DeepReadonly<Static<typeof ItemPlanSchema>>;
 
-/** A way the plan can expand: a Make station's recipe, which has one fixed list of costs. */
-type ExpandingWay = Extract<
-  Way,
-  { branch: 'make'; record: { costs: unknown } }
->;
+/**
+ * A way with one list of costs: a Make station's recipe, or an NPC offer or trade. A
+ * Shard fusion way holds many pairs instead, and a drop's yield is chance.
+ */
+type RecipeWay = Extract<Way, { record: { costs: unknown } }>;
+
+const isRecipeWay = (way: Way): way is RecipeWay => 'costs' in way.record;
 
 /**
- * Whether a way is a Make station's recipe. A Shard fusion way holds many pairs, not one
- * list of costs, so it is not.
+ * Whether the taxonomy lets a way expand: a Make way on a plannable station, or a Buy
+ * way. Other Obtain methods, such as salvaging, never expand, whatever their records hold.
  */
-const isRecipeAtStation = (way: Way): way is ExpandingWay =>
-  way.branch === 'make' && 'costs' in way.record;
+const expands = (way: RecipeWay) =>
+  way.branch === 'make' ? way.plannable : way.group === 'buy';
 
-/** A way's item costs for one run, merged by id, in the order they first appear. */
-function itemCosts(way: ExpandingWay): Map<string, number> {
-  const costs = new Map<string, number>();
-  for (const cost of way.record.costs)
-    if (cost.kind === 'item')
-      costs.set(cost.id, (costs.get(cost.id) ?? 0) + cost.count);
-  return costs;
-}
+/** An NPC offer whose only costs are coins. */
+const isCoinsOnly = (way: RecipeWay) =>
+  way.record.kind === 'npc' &&
+  way.record.costs.every((cost) => cost.kind === 'coins');
 
-/** The ids a way takes as items, each once. */
-const inputIds = (way: ExpandingWay) => [...itemCosts(way).keys()];
+/** Whether a way's costs are fixed: no trade cost spans a range. */
+const isFixed = ({ record }: RecipeWay) =>
+  record.kind !== 'trade' ||
+  record.costs.every((cost) => (cost.maxCount ?? cost.count) <= cost.count);
 
-/** A way's coin cost for one run. */
-const coinsPerRun = (way: ExpandingWay) =>
-  way.record.costs.reduce(
-    (total, cost) => total + (cost.kind === 'coins' ? cost.amount : 0),
-    0,
-  );
+/** Whether an offer is open only during an event or under a mayor perk. */
+const isGated = (way: RecipeWay) =>
+  way.tags.some((tag) => tag.kind === 'when' || tag.kind === 'mayorPerk');
 
 /**
  * Whether a way unpacks its output's packed form: it has a single item cost entry, and
  * that item can be made or bought from the output. Entries are counted, not ids, so a
  * block's recipe of nine one-gem slots packs rather than unpacks.
  */
-function unpacks(catalog: ItemCatalog, way: ExpandingWay): boolean {
+function unpacks(catalog: ItemCatalog, way: RecipeWay): boolean {
   const [only, ...rest] = way.record.costs.flatMap((cost) =>
     cost.kind === 'item' ? [cost.id] : [],
   );
@@ -137,21 +138,99 @@ function unpacks(catalog: ItemCatalog, way: ExpandingWay): boolean {
   );
 }
 
+/** Two offers with the same output count and costs, which count as one. */
+const offerKey = ({ record }: RecipeWay) =>
+  JSON.stringify([
+    record.outputCount,
+    record.costs.map((cost) => JSON.stringify(cost)).toSorted(),
+  ]);
+
+/** Adds a count to an id's entry, keeping the order ids first appear in. */
+const add = (counts: Map<string, number>, id: string, count: number) =>
+  counts.set(id, (counts.get(id) ?? 0) + count);
+
+/** Lists counts as the schema's `{ id, count }` entries, each multiplied by `times`. */
+const counted = (counts: ReadonlyMap<string, number>, times = 1) =>
+  [...counts].map(([id, count]) => ({ id, count: count * times }));
+
+/** A way's costs for one run: coins, and items and currencies merged by id. */
+function runCosts(catalog: ItemCatalog, { record }: RecipeWay) {
+  const items = new Map<string, number>();
+  const currencies = new Map<string, number>();
+  let coins = 0;
+  for (const cost of record.costs)
+    if (cost.kind === 'coins') coins += cost.amount;
+    else
+      add(
+        isCurrency(catalog, cost.id) ? currencies : items,
+        cost.id,
+        cost.count,
+      );
+  return { coins, items, currencies };
+}
+
+/** The items a way takes, each once; currencies are costs, not inputs. */
+const inputIds = (catalog: ItemCatalog, way: RecipeWay) => [
+  ...runCosts(catalog, way).items.keys(),
+];
+
+/** How many runs of a way make `needed` of its output. */
+const runsFor = (way: RecipeWay, needed: number) =>
+  Math.ceil(needed / way.record.outputCount);
+
+/**
+ * The coins-only offer costing least for `needed` of its output, an ungated one on a tie,
+ * then the first.
+ */
+function cheapest(
+  catalog: ItemCatalog,
+  offers: readonly [RecipeWay, ...RecipeWay[]],
+  needed: number,
+): RecipeWay {
+  const price = (offer: RecipeWay) =>
+    runCosts(catalog, offer).coins * runsFor(offer, needed);
+  return offers.reduce((best, offer) => {
+    const saving = price(best) - price(offer);
+    const ungatedTie = saving === 0 && isGated(best) && !isGated(offer);
+    return saving > 0 || ungatedTie ? offer : best;
+  });
+}
+
+/**
+ * What the choice pass fixed for an item: a way, the coins-only offers whose cheapest the
+ * demand pass picks once the item's demand is known, or nothing, which leaves the item a
+ * material.
+ */
+type Choice =
+  | { readonly kind: 'way'; readonly way: RecipeWay }
+  | {
+      readonly kind: 'coinOffers';
+      readonly offers: readonly [RecipeWay, ...RecipeWay[]];
+    }
+  | { readonly kind: 'material' };
+
 /**
  * Plans how to get a count of an item, down to the materials no step makes.
  *
  * @remarks
- * Only a Make way on a plannable station whose recipe is complete expands, and never one
- * that unpacks or that takes an item the plan is still breaking down. Among an item's
- * eligible recipes, the first in ways order (station, then snapshot order) whose item
- * inputs all have a known way wins, else the first. Each item gets one way and one step,
- * its demand from every step that needs it merged before its runs are rounded up.
+ * A way expands only when it is a Make way on a plannable station or a Buy way, its
+ * recipe is complete, its costs are fixed, and it neither unpacks nor takes an item the
+ * plan is still breaking down. Each item gets one way, by the first rule that gives one:
+ * 1. A coins-only NPC offer: the cheapest for the item's whole demand, an ungated one on
+ *    a tie, then the first.
+ * 2. A Make recipe: the first in ways order (station, then snapshot order) whose item
+ *    inputs all have a known way, else the first.
+ * 3. An offer with item or currency costs, when it is the item's only one; offers with
+ *    identical costs count as one.
+ *
+ * An item's demand from every step that needs it is merged before its runs are rounded
+ * up. Currencies are totalled, never planned.
  *
  * @param catalog - The item catalog.
  * @param id - The item's id.
  * @param count - How many of the item to plan for.
- * @returns The plan. An item with nothing to expand plans as no steps, with itself as the
- * only material.
+ * @returns The plan. An item with nothing to expand, a currency included, plans as no
+ * steps, with itself as the only material.
  * @throws Error naming an id with no item, and RangeError for a count that is not a
  * whole number of at least 1.
  */
@@ -174,33 +253,49 @@ export function itemPlan(
     ways.set(item, listed);
     return listed;
   };
-  /** Whether the data knows a way to get an item: it has one, or it is a currency. */
-  const isSourced = (item: string) =>
-    waysOf(item).length > 0 || isCurrency(catalog, item);
+
   // The choice pass: a depth-first walk that fixes each item's way the first time it is
-  // reached, skipping any way that takes an item still on the walk's path, which would
-  // close a loop. Finishing order puts every item after its inputs.
-  const chosen = new Map<string, ExpandingWay | undefined>();
+  // reached. A way taking an item still on the walk's path would close a loop, so it is
+  // never eligible. Finishing order puts every item after its inputs.
   const path = new Set<string>();
-  const order: string[] = [];
-  const visit = (item: string) => {
-    if (chosen.has(item)) return;
-    path.add(item);
+  const choose = (item: string): Choice => {
+    if (isCurrency(catalog, item)) return { kind: 'material' };
     const eligible = waysOf(item)
-      .filter(isRecipeAtStation)
+      .filter(isRecipeWay)
       .filter(
         (way) =>
-          way.plannable &&
+          expands(way) &&
           way.record.completeness.status === 'complete' &&
+          isFixed(way) &&
           !unpacks(catalog, way) &&
-          !inputIds(way).some((input) => path.has(input)),
+          !inputIds(catalog, way).some((input) => path.has(input)),
       );
-    const way =
-      eligible.find((each) => inputIds(each).every(isSourced)) ?? eligible[0];
-    chosen.set(item, way);
-    for (const input of way ? inputIds(way) : []) visit(input);
+    const [coinOffer, ...coinOffers] = eligible.filter(isCoinsOnly);
+    if (coinOffer)
+      return { kind: 'coinOffers', offers: [coinOffer, ...coinOffers] };
+    const recipes = eligible.filter((way) => way.branch === 'make');
+    const recipe =
+      recipes.find((way) =>
+        inputIds(catalog, way).every((input) => waysOf(input).length > 0),
+      ) ?? recipes[0];
+    if (recipe) return { kind: 'way', way: recipe };
+    const offers = eligible.filter((way) => way.branch === 'obtain');
+    const [offer] = offers;
+    return offer && new Set(offers.map(offerKey)).size === 1
+      ? { kind: 'way', way: offer }
+      : { kind: 'material' };
+  };
+  const visited = new Set<string>();
+  const order: { item: string; choice: Choice }[] = [];
+  const visit = (item: string) => {
+    if (visited.has(item)) return;
+    visited.add(item);
+    path.add(item);
+    const choice = choose(item);
+    if (choice.kind === 'way')
+      for (const input of inputIds(catalog, choice.way)) visit(input);
     path.delete(item);
-    order.push(item);
+    order.push({ item, choice });
   };
   visit(id);
 
@@ -209,20 +304,20 @@ export function itemPlan(
   const demand = new Map([[id, count]]);
   const steps: PlanStep[] = [];
   const materials: PlanMaterial[] = [];
-  for (const item of order.toReversed()) {
+  for (const { item, choice } of order.toReversed()) {
     const needed = demand.get(item) ?? 0;
-    const way = chosen.get(item);
-    if (way === undefined) {
+    if (choice.kind === 'material') {
       materials.unshift({ item, count: needed, ways: waysOf(item) });
       continue;
     }
-    const runs = Math.ceil(needed / way.record.outputCount);
-    const inputs = [...itemCosts(way)].map(([input, perRun]) => ({
-      id: input,
-      count: perRun * runs,
-    }));
-    for (const input of inputs)
-      demand.set(input.id, (demand.get(input.id) ?? 0) + input.count);
+    const way =
+      choice.kind === 'way'
+        ? choice.way
+        : cheapest(catalog, choice.offers, needed);
+    const runs = runsFor(way, needed);
+    const costs = runCosts(catalog, way);
+    const inputs = counted(costs.items, runs);
+    for (const input of inputs) add(demand, input.id, input.count);
     const { record } = way;
     steps.unshift({
       item,
@@ -230,7 +325,8 @@ export function itemPlan(
       count: needed,
       runs,
       inputs,
-      coins: coinsPerRun(way) * runs,
+      currencies: counted(costs.currencies, runs),
+      coins: costs.coins * runs,
       durationSeconds:
         'durationSeconds' in record ? record.durationSeconds * runs : 0,
       ...(record.unlockText !== undefined && {
@@ -239,14 +335,20 @@ export function itemPlan(
       otherWays: waysOf(item).filter((other) => other !== way),
     });
   }
-  const sum = (of: (step: PlanStep) => number) =>
-    steps.reduce((total, step) => total + of(step), 0);
+
+  const currencies = new Map<string, number>();
+  for (const step of steps)
+    for (const cost of step.currencies) add(currencies, cost.id, cost.count);
   return {
     steps,
     materials,
     totals: {
-      coins: sum((step) => step.coins),
-      durationSeconds: sum((step) => step.durationSeconds),
+      coins: steps.reduce((total, step) => total + step.coins, 0),
+      currencies: counted(currencies),
+      durationSeconds: steps.reduce(
+        (total, step) => total + step.durationSeconds,
+        0,
+      ),
     },
   };
 }

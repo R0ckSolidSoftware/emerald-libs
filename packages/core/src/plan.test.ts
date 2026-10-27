@@ -5,10 +5,15 @@ import {
   CRAFT_SLOTS,
   type CraftCost,
   type CraftRecipe,
+  type Cost,
   type DropSource,
   type ForgeRecipe,
+  type NpcRecipe,
+  type Recipe,
+  type TradeCost,
+  type TradeRecipe,
 } from './model.ts';
-import { itemPlan } from './plan.ts';
+import { itemPlan, type ItemPlan } from './plan.ts';
 import type { Snapshot } from './snapshot.ts';
 import { itemWays, listWays } from './ways.ts';
 
@@ -30,8 +35,50 @@ const craft = (
   }),
 });
 
-/** A catalog holding an item for every id the recipes name, and the given records. */
-const catalogOf = (records: Partial<Pick<Snapshot, 'recipes'>>) => {
+/** An NPC offer of `output` from a seller, which may gate it. */
+const npc = (
+  output: string,
+  costs: Cost[],
+  seller = 'SHOP_NPC',
+  outputCount = 1,
+): NpcRecipe => ({
+  kind: 'npc',
+  id: `${output}:npc:${seller}:${outputCount}`,
+  output,
+  outputCount,
+  completeness: { status: 'complete' },
+  costs,
+  seller: { id: seller, displayName: seller },
+});
+const coins = (amount: number): Cost => ({ kind: 'coins', amount });
+const item = (id: string, count: number) => ({
+  kind: 'item' as const,
+  id,
+  count,
+});
+
+/** A trade of `output`; a cost with a `maxCount` above its `count` is ranged. */
+const trade = (
+  output: string,
+  costs: TradeCost[],
+  ordinal = 0,
+): TradeRecipe => ({
+  kind: 'trade',
+  id: `${output}:trade:${ordinal}`,
+  output,
+  outputCount: 1,
+  completeness: { status: 'complete' },
+  costs,
+});
+
+/**
+ * A catalog holding an item for every id the recipes name, and the given records. The
+ * listed currencies carry NEU's currency lore line.
+ */
+const catalogOf = (
+  records: Partial<Pick<Snapshot, 'recipes'>>,
+  currencies: readonly string[] = [],
+) => {
   const ids = new Set(
     (records.recipes ?? []).flatMap((recipe) => [
       recipe.output,
@@ -41,7 +88,10 @@ const catalogOf = (records: Partial<Pick<Snapshot, 'recipes'>>) => {
     ]),
   );
   return testCatalog({
-    items: [...ids].map((id) => testItem(id, id)),
+    items: [...ids].map((id) => ({
+      ...testItem(id, id),
+      ...(currencies.includes(id) && { lore: ['Used for NEU NPC-Shops'] }),
+    })),
     ...records,
   });
 };
@@ -175,7 +225,11 @@ describe('itemPlan', () => {
         requirement: 'Requires: HotM 3',
       },
     ]);
-    expect(plan.totals).toEqual({ coins: 3000, durationSeconds: 10_800 });
+    expect(plan.totals).toEqual({
+      coins: 3000,
+      currencies: [],
+      durationSeconds: 10_800,
+    });
   });
 
   describe('materials', () => {
@@ -240,11 +294,155 @@ describe('itemPlan', () => {
             ways: listWays(itemWays(catalog, grove.id)),
           },
         ],
-        totals: { coins: 0, durationSeconds: 0 },
+        totals: { coins: 0, currencies: [], durationSeconds: 0 },
       });
       expect(itemPlan(catalog, 'DUST').materials).toEqual([
         { item: 'DUST', count: 1, ways: [] },
       ]);
+    });
+  });
+
+  describe('buying', () => {
+    const recordOf = (plan: ItemPlan, id: string) =>
+      plan.steps.find((step) => step.item === id)?.way.record;
+
+    it('takes a coins-only offer over a craft, and a craft over an offer with item costs', () => {
+      const bought = npc('TOP', [coins(10)]);
+      const crafted = craft('TOP', [['BASE', 1]]);
+      const bartered = npc('TOP', [item('BASE', 1)], 'BARTER_NPC');
+      const catalog = (...recipes: Recipe[]) => catalogOf({ recipes });
+      expect(
+        recordOf(itemPlan(catalog(crafted, bartered, bought), 'TOP'), 'TOP'),
+      ).toEqual(bought);
+      expect(
+        recordOf(itemPlan(catalog(bartered, crafted), 'TOP'), 'TOP'),
+      ).toEqual(crafted);
+    });
+
+    it('takes the coins-only offer costing least for the whole demand', () => {
+      const single = npc('ARROW', [coins(40)], 'WEAPONSMITH_NPC');
+      const stack = npc('ARROW', [coins(320)], 'JAX_NPC', 64);
+      const catalog = catalogOf({ recipes: [single, stack] });
+      expect(recordOf(itemPlan(catalog, 'ARROW', 1), 'ARROW')).toEqual(single);
+      expect(itemPlan(catalog, 'ARROW', 64).steps).toMatchObject([
+        { way: { record: stack }, runs: 1, coins: 320 },
+      ]);
+    });
+
+    it('breaks a tie on price for an ungated seller, then by snapshot order', () => {
+      // events.ts gates BINGO_NPC's whole shop to Bingo.
+      const gated = npc('TOP', [coins(10)], 'BINGO_NPC');
+      const first = npc('TOP', [coins(10)], 'FIRST_NPC');
+      const second = npc('TOP', [coins(10)], 'SECOND_NPC');
+      const plan = itemPlan(
+        catalogOf({ recipes: [gated, first, second] }),
+        'TOP',
+      );
+      expect(recordOf(plan, 'TOP')).toEqual(first);
+    });
+
+    it("expands an item's one eligible offer, counting identical offers once", () => {
+      const offer = trade('TOP', [item('BASE', 3)], 0);
+      const plan = itemPlan(
+        catalogOf({ recipes: [offer, trade('TOP', [item('BASE', 3)], 1)] }),
+        'TOP',
+        2,
+      );
+      expect(plan.steps).toMatchObject([
+        {
+          item: 'TOP',
+          way: { record: offer },
+          inputs: [{ id: 'BASE', count: 6 }],
+        },
+      ]);
+    });
+
+    it('leaves an item with differing offers, or only a ranged trade, a material', () => {
+      const differing = [
+        trade('TOP', [item('BASE', 3)], 0),
+        trade('TOP', [item('OTHER', 1)], 1),
+      ];
+      const ranged = trade('TOP', [{ ...item('BASE', 3), maxCount: 5 }]);
+      const material = (recipes: Recipe[]) =>
+        itemPlan(catalogOf({ recipes }), 'TOP');
+      expect(material(differing)).toMatchObject({
+        steps: [],
+        materials: [
+          { item: 'TOP', ways: differing.map((record) => ({ record })) },
+        ],
+      });
+      expect(material([ranged]).steps).toEqual([]);
+    });
+
+    it('never buys back by unpacking', () => {
+      const unpack = npc('GEM', [item('BLOCK', 1)], 'SHOP_NPC', 9);
+      const plan = itemPlan(
+        catalogOf({
+          recipes: [unpack, craft('BLOCK', Array(9).fill(['GEM', 1]))],
+        }),
+        'GEM',
+      );
+      expect(plan.steps).toEqual([]);
+    });
+  });
+
+  describe('currencies', () => {
+    const catalog = catalogOf(
+      {
+        recipes: [
+          npc('TOP', [item('MIDDLE', 1), item('SKYBLOCK_BIT', 100), coins(5)]),
+          npc('MIDDLE', [item('SKYBLOCK_BIT', 50), item('SKYBLOCK_COPPER', 2)]),
+          npc('SKYBLOCK_BIT', [item('SKYBLOCK_COPPER', 1)]),
+        ],
+      },
+      ['SKYBLOCK_BIT', 'SKYBLOCK_COPPER'],
+    );
+
+    it('totals currency costs per currency, never planning one', () => {
+      const plan = itemPlan(catalog, 'TOP', 2);
+      expect(
+        plan.steps.map(({ item, inputs, currencies }) => ({
+          item,
+          inputs,
+          currencies,
+        })),
+      ).toEqual([
+        {
+          item: 'MIDDLE',
+          inputs: [],
+          currencies: [
+            { id: 'SKYBLOCK_BIT', count: 100 },
+            { id: 'SKYBLOCK_COPPER', count: 4 },
+          ],
+        },
+        {
+          item: 'TOP',
+          inputs: [{ id: 'MIDDLE', count: 2 }],
+          currencies: [{ id: 'SKYBLOCK_BIT', count: 200 }],
+        },
+      ]);
+      expect(plan.materials).toEqual([]);
+      expect(plan.totals).toEqual({
+        coins: 10,
+        currencies: [
+          { id: 'SKYBLOCK_BIT', count: 300 },
+          { id: 'SKYBLOCK_COPPER', count: 4 },
+        ],
+        durationSeconds: 0,
+      });
+    });
+
+    it('plans a currency itself as its own material, with its ways', () => {
+      expect(itemPlan(catalog, 'SKYBLOCK_BIT', 3)).toMatchObject({
+        steps: [],
+        materials: [
+          {
+            item: 'SKYBLOCK_BIT',
+            count: 3,
+            ways: [{ method: 'npcShopsAndTrades' }],
+          },
+        ],
+      });
     });
   });
 

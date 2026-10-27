@@ -146,18 +146,26 @@ Two lookups in `packages/core/src/earlier-steps.ts` reach one step back from an 
 
 `itemPlan(catalog, id, count)` in `packages/core/src/plan.ts` answers the whole of "how do I get this item?": the steps to take, the materials they stop at, and the totals. `count` defaults to 1. An unknown id throws an error naming it, and a count that is not a whole number of at least 1 throws a `RangeError`. `ItemPlanSchema` describes the answer:
 
-- **Steps**, inputs first and the item last, each item once. A step holds the item, its chosen way, how many the plan needs, the runs that takes (the count over the recipe's output count, rounded up), its item inputs for every run together, its coins and station time (the recipe's duration times its runs), the recipe's `unlockText` as its requirement, and the item's other ways, unexpanded.
+- **Steps**, inputs first and the item last, each item once. A step holds the item, its chosen way, how many the plan needs, the runs that takes (the count over the recipe's output count, rounded up), its item inputs and its currency costs for every run together, its coins and station time (the recipe's duration times its runs), the recipe's `unlockText` as its requirement, and the item's other ways, unexpanded.
 - **Materials**, the items no step makes, each with its count and every way to get it. An empty list means the data knows no way.
-- **Totals** of coins and station time.
+- **Totals** of coins, each currency, and station time.
 
-A way expands only when it is a Make way on a plannable station whose recipe is complete. Two rules keep loops out:
+A currency is an item whose lore has NEU's placeholder line `Used for NEU NPC-Shops`: Copper, Bits, Gems, Motes, Pelts, North Stars, the powders, Anita's medals and others, 22 in all. Shops take them as item costs, and the plan totals them beside coins. A currency never gets a step and is never a material, except when it is the item planned: planning Motes gives no steps and Motes as the only material, with its ways. This also keeps the exchanges between Anita's medals out of every plan.
+
+A way expands only when it is a Make way on a plannable station or a Buy way (an NPC offer or trade), its recipe is complete, and its costs are fixed. A trade cost with a range (`maxCount` above `count`) is not fixed. Two rules keep loops out:
 
 - **Unpacking ways are skipped.** An unpacking way has a single item cost entry, and that item can be made or bought from the way's output. Entries are counted, not ids, so a block's nine-slot recipe packs rather than unpacks. That is why `DIAMOND` plans as a material instead of as "unpack a diamond block".
 - **No way that takes an item the plan is still breaking down is chosen.** This is a safety net for loops the first rule misses.
 
-Among an item's eligible recipes, the plan takes the first in ways order whose item inputs all have a known way: a way of their own, or being a currency. When no recipe qualifies, it takes the first eligible one. A currency is an item whose lore has NEU's placeholder line `Used for NEU NPC-Shops`, such as Bits, Copper, Motes and Anita's medals.
+Each item gets one way, by the first of these rules that gives one. Without market prices, the plan cannot compare a craft with a purchase, so the order is fixed:
 
-Each item gets one way. Its demand from every step that needs it, at any depth, is merged before its runs are rounded, so an intermediate reached twice is rounded once. Coins and durations are the snapshot's base values. The plan models no pet level, forge slots or parallel steps, and its totals are requirements, not a shopping list.
+1. **A coins-only NPC offer.** The plan assumes a player buys what an NPC sells for coins rather than crafting it, even where the craft's inputs cost less. Among several, the plan takes the one costing the fewest coins for the item's whole demand, so one `ARROW` comes from the Weaponsmith and 64 from Jax. On a tie, an offer with no `when` or `mayorPerk` tag wins, then the first in snapshot order, which sorts by seller id.
+2. **A Make recipe**: the first in ways order whose item inputs all have a known way, which a currency always has. When no recipe qualifies, it takes the first eligible one. This keeps `PIGGY_BANK` from planning as the repair of a broken bank that nothing produces.
+3. **An offer with item or currency costs**, only when it is the item's one eligible offer. Offers with identical costs count as one. When the offers differ, the item is a material listing them: `EMERALD` has 30 villager trades, and picking the first would plan millions of logs.
+
+Otherwise the item is a material.
+
+An item's demand from every step that needs it, at any depth, is merged before its runs are rounded, so an intermediate reached twice is rounded once. Coins and durations are the snapshot's base values. The plan models no pet level, forge slots, parallel steps or NPC purchase limits, and its totals are requirements, not a shopping list.
 
 ### Search
 
