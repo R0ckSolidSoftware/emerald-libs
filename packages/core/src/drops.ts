@@ -36,3 +36,37 @@ export function dropOddsKind({
   if (chance.kind === 'raw' || minCount === 0) return 'unknown';
   return qualifier === undefined ? 'plain' : 'qualified';
 }
+
+/** The order drop odds rank in, best first. */
+const ODDS_RANK: Readonly<Record<DropOddsKind, number>> = {
+  plain: 0,
+  qualified: 1,
+  unknown: 2,
+};
+
+/**
+ * Orders drop sources for display, best odds first.
+ *
+ * @param sources - The drop sources of one item, or of one mob, in any order.
+ * @returns A copy ordered by {@link dropOddsKind}, plain odds first, then by
+ * percentage, highest first; ties go by mob level, lowest first with unlevelled mobs
+ * last, then mob name, then mob id. The sources keep their type, read-only or not.
+ */
+export function sortDropSources<Source extends DropSource>(
+  sources: readonly Source[],
+): Source[] {
+  // A chance the importer could not read has no percentage; 0 sorts it after every
+  // other drop with unknown odds.
+  const percent = ({ chance }: Source) =>
+    chance.kind === 'parsed' ? chance.percent : 0;
+  const rank = (source: Source) => ODDS_RANK[dropOddsKind(source)];
+  const level = (source: Source) => source.mob.level ?? Number.MAX_SAFE_INTEGER;
+  return sources.toSorted(
+    (a, b) =>
+      rank(a) - rank(b) ||
+      percent(b) - percent(a) ||
+      level(a) - level(b) ||
+      a.mob.displayName.localeCompare(b.mob.displayName, 'en') ||
+      a.mob.id.localeCompare(b.mob.id, 'en'),
+  );
+}

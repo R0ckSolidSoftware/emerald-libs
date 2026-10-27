@@ -1,0 +1,140 @@
+import { fileURLToPath } from 'node:url';
+import { stripVTControlCharacters } from 'node:util';
+import type { Terminal } from '@earendil-works/pi-tui';
+import { loadItemCatalog } from '@grind/core/loader';
+import { expect, it } from 'vitest';
+import { runInteractive } from './terminal.ts';
+
+const fixture = fileURLToPath(
+  new URL('../../../../packages/core/testing/snapshot/', import.meta.url),
+);
+const catalog = await loadItemCatalog(fixture, null);
+
+/** A terminal of `rows` lines that records what is drawn and lets the test press keys. */
+function fakeTerminal(rows = 20) {
+  let press: (data: string) => void = () => {};
+  let written = '';
+  let everything = '';
+  const terminal: Terminal = {
+    start: (onInput) => {
+      press = onInput;
+    },
+    stop: () => {},
+    drainInput: async () => {},
+    write: (data) => {
+      written += data;
+      everything += data;
+    },
+    columns: 100,
+    rows,
+    kittyProtocolActive: false,
+    moveBy: () => {},
+    hideCursor: () => {},
+    showCursor: () => {},
+    clearLine: () => {},
+    clearFromCursor: () => {},
+    clearScreen: () => {},
+    setTitle: () => {},
+    setProgress: () => {},
+    setProgramStatus: () => {},
+  };
+  // Drawing is scheduled, so a press settles before the screen is read.
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
+  return {
+    terminal,
+    press: async (...keys: string[]) => {
+      for (const key of keys) press(key);
+      await settle();
+    },
+    /** Every byte written, escape sequences included. */
+    raw: () => everything,
+    /** The text drawn since the last read, without escape sequences. */
+    drawn: () => {
+      const text = stripVTControlCharacters(written);
+      written = '';
+      return text;
+    },
+  };
+}
+
+it('draws the search field and its rows, and passes keys to the state machine', async () => {
+  const fake = fakeTerminal();
+  const running = runInteractive(catalog, fake.terminal);
+
+  await fake.press(...'tiger');
+  const search = fake.drawn();
+  expect(search).toContain('Search: tiger');
+  expect(search).toContain('TIGER;4');
+
+  await fake.press('\u001b[B', '\r');
+  expect(fake.drawn()).toContain('Inputs (');
+
+  await fake.press('\u0003');
+  await expect(running).resolves.toBeUndefined();
+});
+
+it('types pasted text and shifted keys sent as escape sequences', async () => {
+  const fake = fakeTerminal();
+  const running = runInteractive(catalog, fake.terminal);
+
+  // A bracketed paste, then Shift+E as modifyOtherKeys sends it.
+  await fake.press('\u001b[200~tig\u001b[201~', '\u001b[27;2;69~');
+  expect(fake.drawn()).toContain('Search: tigE');
+
+  await fake.press('\u0003');
+  await running;
+});
+
+it("scrolls an item's ways by a page", async () => {
+  const fake = fakeTerminal(8);
+  const running = runInteractive(catalog, fake.terminal);
+
+  await fake.press(...'refined diamond', '\r');
+  expect(fake.drawn()).not.toContain('Make › Forging');
+  await fake.press('\u001b[6~', '\u001b[6~', '\u001b[6~');
+  expect(fake.drawn()).toContain('Make › Forging');
+
+  await fake.press('\u0003');
+  await running;
+});
+
+it('hands the terminal back with its cursor shown when drawing fails', async () => {
+  const failing = {
+    ...catalog,
+    item: (id: string) => {
+      if (id === 'TIGER;4') throw new Error('broken record');
+      return catalog.item(id);
+    },
+  };
+  const fake = fakeTerminal();
+  // Expected before any key, so the failure is never an unhandled rejection.
+  const failed = expect(runInteractive(failing, fake.terminal)).rejects.toThrow(
+    'broken record',
+  );
+
+  await fake.press(...'tiger', ...Array(4).fill('\u001b[B'), '\r');
+  await failed;
+  const afterExit = fake.raw().split('\u001b[?1049l').at(-1) ?? '';
+  expect(afterExit).toContain('\u001b[?25h');
+  expect(afterExit).not.toContain('\u001b[?25l');
+});
+
+it('hands the terminal back when starting fails', async () => {
+  const fake = fakeTerminal();
+  let stopped = false;
+  const terminal: Terminal = {
+    ...fake.terminal,
+    start: () => {
+      throw new Error('no raw mode');
+    },
+    stop: () => {
+      stopped = true;
+    },
+  };
+
+  await expect(runInteractive(catalog, terminal)).rejects.toThrow(
+    'no raw mode',
+  );
+  expect(stopped).toBe(true);
+  expect(fake.raw()).toContain('\u001b[?1049l');
+});

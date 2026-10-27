@@ -55,7 +55,92 @@ Before reading, `itemDetails` redraws each old stat symbol with its stat's pack 
 
 ### Drops
 
-A drop source's `mob` carries its drop table's `id`, the mob's item id and the table's tier as `<item id>__<tier>` (`mobId` in `packages/core/src/drops.ts`), and the mob's item id itself as `itemId`, which may have no item. Its `minCount` is 0 when a kill can drop none, as NEU's "Drop Count: x0-2" says; its percentage is then the roll's, not the odds of getting any. `dropOddsKind` tells how a drop's odds can be read, best first: a plain parsed percentage, a percentage with a qualifier such as "per hit", or odds the data doesn't give (a chance the importer could not read, or a count that can be zero). `dropSourcesFor` answers every drop source of an item, and `dropsOf` the other direction for a mob's own item: every drop source whose `mob.itemId` is the item, across all of the mob's drop tables. Both keep snapshot order, so ordering them by odds is the consumer's choice.
+A drop source's `mob` carries its drop table's `id`, the mob's item id and the table's tier as `<item id>__<tier>` (`mobId` in `packages/core/src/drops.ts`), and the mob's item id itself as `itemId`, which may have no item. Its `minCount` is 0 when a kill can drop none, as NEU's "Drop Count: x0-2" says; its percentage is then the roll's, not the odds of getting any. `dropOddsKind` tells how a drop's odds can be read, best first: a plain parsed percentage, a percentage with a qualifier such as "per hit", or odds the data doesn't give (a chance the importer could not read, or a count that can be zero). `dropSourcesFor` answers every drop source of an item, and `dropsOf` the other direction for a mob's own item: every drop source whose `mob.itemId` is the item, across all of the mob's drop tables. Both keep snapshot order. `sortDropSources` orders a list by its odds: plain before qualified before unknown, then by percentage, highest first, with ties going by mob level, lowest first and unlevelled last, then mob name and mob id. It keeps the sources' type, so the catalog's read-only records stay read-only.
+
+### Item ways
+
+`itemWays(catalog, id)` in `packages/core/src/ways.ts` answers how to get an item. It sorts the item's records into a fixed taxonomy without changing them. Every way belongs to one of two branches:
+
+- **Obtain** is split into groups, and each group into methods.
+  - **Activities:** Mob drops, Slayers, Dungeons, Glacite Mineshafts, Gathering and Hunting.
+  - **Buy:** NPC shops and trades.
+  - **Open and break down:** Opening containers.
+- **Make** is split by station: Crafting, Forging, Kat and Shard fusion. Each station carries a plannable flag (`PLANNABLE`). The flag is true when the same inputs always give the same output, on demand, as they do at all four.
+
+The answer lists Obtain by group and Make by station, in that order, and every list is always present. `listWays(answer)` flattens it into one list in the same order, for a caller that iterates every way. An item without ways and an unknown id both answer every list empty, so "has a way" means `listWays(answer).length > 0`, and a caller tells an unknown id apart by looking the item up.
+
+A way carries its place as `branch`, `group` (Obtain only) and `method`, the record it came from, unchanged and typed read-only because the catalog shares it with every caller, and a `tags` list: `MakeTagSchema` for Make ways and `ObtainTagSchema` for Obtain ways, so a gate can only appear on an Obtain way. Narrowing on `method` gives the record's type, so a way lifted out of the answer still says where it belongs.
+
+Tags are derived from the records, and nothing is stored. A way whose recipe takes an earlier tier of its output is tagged `upgrade`: a lower pet rarity, a lower minion tier or a lower book level, in the output's [family](#families). An upgrade is never Change, because each tier and level is its own catalog id. A Make way and a Buy way can both carry it: an NPC offer that takes an earlier tier, such as the tier XII minions sold for tier XI, is an upgrade too.
+
+An Obtain way is tagged with what gates it: `when` names an event it is open during, and `mayorPerk` names a perk that must be active. A gate names a perk, not a mayor, because a mayor holds only some perks per term and the minister adds one. `packages/core/src/events.ts` keeps the tags in one hand-kept map over a drop's requirement lines, the dropping mob's kind, as its name states it, and an NPC offer's seller:
+
+- **A drop source's requirement lines:** "- Jerry's Workshop" and "- Spooky Festival" are those events, and "the Year of the Pig event." is the Year of the Pig. "- Fishing Festival" is the Fishing Festival perk.
+- **The dropping mob's kind:** every drop of a Mythological Creature, as the mob's name marks it, needs the Mythological Ritual perk, because those creatures spawn only from the burrows it opens. NEU's "- Griffin" requirement line marks only some of them, so the name is the key.
+- **An NPC offer's seller.** Most gates cover a whole shop:
+  - `BINGO_NPC` opens for Bingo, and `FEAR_MONGERER_NPC` for the Spooky Festival.
+  - `TYASHOI_ALCHEMIST_NPC` and `VARGUL_NPC` open for The Great Spook.
+  - `EINARY_NPC`, `SHERRY_NPC`, `TERRY_NPC` and `FROZEN_ALEX_NPC` open for Jerry's Workshop.
+  - `DOUG_NPC` opens under Chivalrous Carnival.
+  - `PIG_SHOP_NPC`, `LUKAS_THE_AQUARIST_NPC` and `AGNES_NPC` open for the Years of the Pig, Seal and Witch.
+  - `BAKER_NPC` opens for the New Year Celebration.
+
+  `BRYNMOR_NPC` is gated per offer: `FIESTA_FLASK` and the Packrat Shard need Mining Fiesta, and his other offers are always open.
+
+The map leaves out gates that rest on the wiki alone or that sources contradict: `FEAST_BAKER_SCOTT_NPC`'s feast, `LIZ_NPC`'s Stock Exchange and Einary's December-only talismans. A seller with an unlock condition rather than a time, such as `GREGORY_NPC` during a dragon fight, has no tag. `ways.committed.test.ts` fails when a mapped seller, offer or line no longer occurs in the snapshot, so a renamed NPC can't silently drop its tag.
+
+`EVENTS` holds every event the map uses, each with its clock and, where a primary source settles it, its period. A period is a rule, never a computed next time:
+
+| Event                                                                      | Clock    | Period                                                                                                                    |
+| -------------------------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Jerry's Workshop                                                           | SkyBlock | Late Winter 1 to Late Winter 31, the end of the year; a real-December opening is reported but unsettled, and not modelled |
+| Bingo                                                                      | Real     | The 1st of each month at 00:00 `America/New_York`; the length differs by kind, and only Hypixel's API gives it            |
+| Year of the Pig                                                            | SkyBlock | The whole year when `year % 12 == 11`                                                                                     |
+| Spooky Festival, New Year Celebration, Year of the Seal, Year of the Witch | SkyBlock | Not settled                                                                                                               |
+| The Great Spook                                                            | Real     | Not settled; a yearly window from mid or late October into early November, set anew each year                             |
+
+The SkyBlock clock runs 20 real minutes per SkyBlock day, 31 days per month, and 12 months per year (`SKYBLOCK_MONTHS`). Computing when an event next opens is out of scope.
+
+The records map as follows:
+
+- Craft, forge and Kat recipes go to their stations.
+- NPC offers and trades go to Buy, as one method, in snapshot order. They stay recipe kinds in the snapshot, so "recipe kind" and "Make station" are not the same list.
+- Each drop source goes to an activity by the first of these rules it matches, in `sortDropSources` order within each:
+  1. **Dungeons:** a note starting `Chest Price:`, mob lore with a `Health (MM)` line, or a mob with any drop table named `(Master)` or `(Master Mode)`. Floor-boss chest odds are per chest roll, not per kill, which is why they leave Mob drops.
+  2. **Slayers:** a mob id ending `_<digit>_BOSS`, or mob lore matching `Miniboss … Quest`.
+  3. **Glacite Mineshafts:** a mob requirement naming them, as the corpses' does.
+  4. **Gathering:** a mob requirement starting "Tree Gifts are bundles". A tree gift is earned by cutting a tree down, not by opening an item.
+  5. **Opening containers** (under Open and break down): the `GREEN_GIFT`, `RED_GIFT`, `WHITE_GIFT`, `PARTY_GIFT` and `SEAL_TREAT_BAG` tables.
+  6. **Mob drops:** everything else.
+
+  "Mob lore" is the lore of the mob's own item record, joined with spaces. Lore is prose NEU editors write by hand, so `ways.committed.test.ts` checks named mobs and that no drop table splits across activities whenever the snapshot is refreshed. Kuudra and the other activities get no method, because no drop source belongs to them. The rules miss `SNIPER_MONSTER` and the five mineshaft mobs, whose records don't name their place; NEU's `panorama` field would, but importing it is a snapshot schema change. An attribute shard's drops stay where the rules put them, because its Hunting way already states that fact.
+
+- An attribute shard has at most one Hunting way, holding its hunting lines, and at most one Shard fusion way, holding its fusing lines and its ID and Chameleon origin pairs as separate lists. Each pair gives both shards' ids with the amount the Fusion Machine takes.
+
+`OBTAIN_GROUPS` and `MAKE_STATIONS` list the taxonomy in order, so a caller can derive a flat list of ways from them. `ItemWaysSchema` and `WaySchema` describe the answer, and the model exports one schema per recipe kind (`CraftRecipeSchema` to `TradeRecipeSchema`) for contracts that nest a single kind.
+
+The taxonomy holds only methods the snapshot has data for. A method that never occurs would still be a union member that every switch must handle. The game's other ways wait here until an import fills them:
+
+- **Activities:** Kuudra, Crystal Nucleus, Fossil Excavator, Greenhouse, Garden visitors, Experimentation table, Contests, Mining events, and Quests and milestones.
+- **Buy:** Bazaar and Auction House, Player trades, Dark Auction, Shen's Auction and Stonks Auction.
+- **Passive:** Minions and Composting.
+- **Open and break down:** Salvaging and the Draconic Altar.
+- **Make:** Smelting, Brewing, Anvil (book combining), Runic Pedestal (rune fusion, not plannable because it can fail and still consume a rune) and Armor prestige.
+- **Change**, which keeps the item and gives it new properties, such as reforges, enchantments and stars.
+
+New mechanics are classified by these rules:
+
+- A distinct activity with its own loot table gets its own method. Anything else folds into Gathering, Mob drops, Hunting or NPC shops and trades.
+- Make produces a new catalog id, where each tier and level is its own id. That is why Kat upgrades and book combining are Make. Change keeps the id.
+- Currencies such as Bits, Copper, Gems, Chocolate, Motes and medals are costs at a shop, not ways to get an item.
+- Collections, skills and commissions are unlock requirements, not ways.
+
+### Earlier steps
+
+Two lookups in `packages/core/src/earlier-steps.ts` reach one step back from an item's own recipes, so a page can plan a forge's or a Kat upgrade's earlier steps from one answer:
+
+- `forgedInputsOf(catalog, recipes)` answers the forge recipes of the item inputs of the given forges, one level deep. Each input counts once, in the order the inputs first appear, and the item's other recipe kinds are ignored.
+- `katChainOf(catalog, recipe)` walks a pet's Kat chain down from one of its Kat recipes. Each step's pet input is its item cost in the output's pet family at a lower rarity (`petInputOf`), and the walk continues from that pet's first Kat recipe. It answers the upgrades lowest first, ending with the given recipe, and the NPC offers for the lowest pet. A lower recipe without a pet input ends the chain above it. Without a recipe or a pet input, both lists are empty. `KatChainSchema` describes the answer.
 
 ### Search
 
@@ -77,7 +162,7 @@ A pet exists once per rarity, a minion once per tier, and an enchanted book once
 - **Minions.** An id `<X>_GENERATOR_<n>` and a display name `<X> Minion <numeral>` must name the same tier. The family key is `minion:<X>`.
 - **Enchanted books.** An id `<ENCHANTMENT>;<level>` named "Enchanted Book", whose lore opens with "Combinable in Anvil", a blank line, then the in-game name and level ("Dragon Tracer V" for `AIMING;5`). The ids are no names: title-casing them gets about a third of the enchantments wrong (`AIMING` is Dragon Tracer, `ULTIMATE_CHIMERA` is Chimera, yet `ULTIMATE_WISE` is Ultimate Wise), and NEU has no id-to-name table. The family key is `book:<ENCHANTMENT>`, its name is that line without the level, and its members order by the id's level. Levels are Roman numerals except `SCUBA`'s above level 1, which the game writes as digits ("Scuba 2"). An enchantment with one level in the snapshot is an ordinary row that still carries its name ("Telekinesis I"). The generic `ENCHANTED_BOOK` has no level and is no member. `pnpm items:import` fails, naming the book, when a levelled book's lore breaks this layout, so a changed source format cannot silently rename every book.
 
-A family needs at least two members in the snapshot. One whose members disagree on the base name or repeat a variant is left out whole, and so is every item that fails a check; such items stay ordinary rows. Families do not use NEU's `constants/` files: they lag the item records and chain distinct pets such as the four wisps. The importer reads one file there, `constants/petnums.json`, and only for [pet values](#pet-values), which the item records do not hold. Some pets' lore names no rarity, so the importer takes a recognized pet's rarity from `petInfo.tier` when the lore gives none. A Kat recipe's pet input is its item cost in the output's pet family at a lower rarity (`petInputOf`), so a pet's Kat chain can be walked down one rarity at a time.
+A family needs at least two members in the snapshot. One whose members disagree on the base name or repeat a variant is left out whole, and so is every item that fails a check; such items stay ordinary rows. Families do not use NEU's `constants/` files: they lag the item records and chain distinct pets such as the four wisps. The importer reads one file there, `constants/petnums.json`, and only for [pet values](#pet-values), which the item records do not hold. Some pets' lore names no rarity, so the importer takes a recognized pet's rarity from `petInfo.tier` when the lore gives none. A recipe's earlier-tier input is its item cost in the output's family at a lower order (`earlierTierInputOf`), which marks the recipe as an upgrade. For a Kat recipe that input is its pet input (`petInputOf`, which answers for pets only), so a pet's Kat chain can be walked down one rarity at a time.
 
 A search groups the matching members of one family into one row, placed where the best member ranked, with the members in variant order: rarity for pets, tier for minions, level for books. A query can name one pet or minion variant with a **variant word**: a pet rarity, written in full or as a prefix of at least three letters (`leg`, `myth`, `unc`), or a minion tier as a number or a Roman numeral (`3`, `iii`; of single letters only `v` and `x`). A query needs exactly one such word and at least three other characters, since a letter or two would match nearly every family. Search then ranks the query twice: as typed, and without the word. Every family whose name or id matches the rest as written or by its initials, not through a misspelling or scattered letters, and that has the named variant comes first, whole, with that member as its `target`. The query's own matches outside those families follow. So `leg bee` leads with the whole Bee family and targets the Legendary Bee, and `mithril 3` targets Mithril Minion III. A family row also carries a `target` when the query is one member's id or a name no other member shares, such as `bee;4`, `acacia minion v` or `dragon tracer v`. A page shows a family with a target open, with that member highlighted, and every other family closed, so `bee` leaves the Bee family closed. A family with a single matching member is an ordinary item row. Grouping happens before paging, so `offset` counts rows and a family never spans two pages.
 

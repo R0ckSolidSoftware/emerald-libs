@@ -12,7 +12,7 @@ Nothing in this repository is published yet. Settle every item below before the 
 ## Packaging
 
 - [ ] Ship JavaScript and type declarations, or decide not to. The packages export raw `.ts`, and Node refuses to strip types from files under `node_modules`, so an installed copy fails to load today. A `link:` dependency works only because it resolves outside `node_modules`.
-- [ ] Include `data/` in `@grind/core`'s published files if the snapshot ships with it. Its `files` field lists only `src`.
+- [ ] Include `data/` in `@grind/core`'s published files if the snapshot ships with it. Its `files` field lists only `src`. The loader entry's `COMMITTED_DATA_DIRECTORY`, which the `grind` CLI loads by default, points there; if the snapshot does not ship, remove that export or have it name where the snapshot does live.
 - [ ] Keep `data/icon-manifest.json` (2.75 MB) out of `@grind/core`'s published files, even if the snapshot ships in the package. It is a build input for the importer and the texture addon, not something the library reads.
 - [ ] Remove `private: true` from the packages that are released, set their versions, and claim the `@grind` npm scope.
 - [ ] Audit `@grind/core`'s main-entry surface. `index.ts` re-exports most modules with `export *`, so helpers that exist only for sibling modules, such as `tagOf`, `familyTags`, `parseVariantWord` and `packStatSymbols`, are public; list those modules by name or move the helpers. Export the types public signatures use: `ItemCatalog.shardOf` returns `ShardOrigins`, which `fusion.ts` keeps off the entry.

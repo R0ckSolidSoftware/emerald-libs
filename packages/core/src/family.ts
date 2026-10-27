@@ -225,25 +225,44 @@ export function familyTags(
 }
 
 /**
- * Finds the pet a Kat recipe upgrades: the server walks a pet's Kat chain down by it.
+ * Finds the earlier tier a recipe upgrades: an item cost in the output's family at a
+ * lower order, such as a lower pet rarity, minion tier or book level.
  *
- * @param recipe - A Kat recipe's output and costs.
+ * @param recipe - A recipe's output and costs.
  * @param familyOf - Looks up an item's family, such as from the snapshot.
- * @returns The id of the recipe's item cost in the output's pet family at a lower rarity,
- * or none when the output belongs to no pet family. The lower rarity keeps a walk finite.
+ * @returns The id of the first such item cost, or none when the output belongs to no
+ * family or no cost is an earlier tier of it.
  */
-export function petInputOf(
+export function earlierTierInputOf(
   recipe: { output: string; costs: readonly Cost[] },
   familyOf: (id: string) => FamilyTag | undefined,
 ): string | undefined {
   const family = familyOf(recipe.output);
-  if (family?.kind !== 'pet') return undefined;
+  if (family === undefined) return undefined;
   return recipe.costs
     .flatMap((cost) => (cost.kind === 'item' ? [cost.id] : []))
     .find((id) => {
       const tag = familyOf(id);
       return tag?.key === family.key && tag.order < family.order;
     });
+}
+
+/**
+ * Finds the pet a Kat recipe upgrades, so a pet's Kat chain can be walked down by it.
+ *
+ * @param recipe - A Kat recipe's output and costs.
+ * @param familyOf - Looks up an item's family, such as from the snapshot.
+ * @returns The id of the recipe's item cost in the output's pet family at a lower rarity
+ * (see {@link earlierTierInputOf}), or none when the output belongs to no pet family. The
+ * lower rarity keeps a walk finite.
+ */
+export function petInputOf(
+  recipe: { output: string; costs: readonly Cost[] },
+  familyOf: (id: string) => FamilyTag | undefined,
+): string | undefined {
+  return familyOf(recipe.output)?.kind === 'pet'
+    ? earlierTierInputOf(recipe, familyOf)
+    : undefined;
 }
 
 /**

@@ -1,0 +1,9 @@
+{
+  "name": "@grind/cli",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@earendil-works/pi-tui": "1.4.0",
+    "@grind/core": "workspace:*"
+  }
+}

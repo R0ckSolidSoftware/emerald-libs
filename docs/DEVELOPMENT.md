@@ -40,6 +40,54 @@ pnpm textures
 
 Nothing in `pnpm check` or the benchmark needs these icons. Run `pnpm textures` when you need the PNGs, such as after a source refresh. [The texture addon's README](../packages/textures/README.md) covers its native environment, caching and publication, and [Item icons and glyphs](ICONS.md) describes what it generates.
 
+## Use the grind CLI
+
+```sh
+pnpm grind
+```
+
+Bare `grind` in a terminal opens the interactive mode. You search as you type, open an item to see its ways, and walk on to its inputs:
+
+| Key               | Search screen                       | Item screen        |
+| ----------------- | ----------------------------------- | ------------------ |
+| Typing, Backspace | Edits the query, including `q`      | Nothing; `q` quits |
+| ↑ / ↓             | Choose a result                     | Choose an input    |
+| Enter             | Open the result                     | Open the input     |
+| PgUp / PgDn       | Nothing                             | Scroll the ways    |
+| Esc               | Go back, if there is anywhere to go | Go back            |
+| Ctrl+C            | Quit                                | Quit               |
+
+It runs on the alternate screen and restores the terminal when it exits, including after an error. Without a terminal on both stdin and stdout, bare `grind` prints usage and exits 2, so a script never lands in it.
+
+`pnpm grind --help` lists the commands, and `pnpm grind <command> --help` lists a command's argument and options. Every command loads the committed snapshot from `packages/core/data/` without generated icons, so it needs no `pnpm textures` run and no Docker. `--snapshot <dir>` loads another snapshot directory instead, such as a fresh `pnpm items:import` output before it is committed; a relative path is taken from the directory you ran the command in.
+
+Commands are safe to call from scripts and agents. They never prompt, and their output doesn't change when a terminal is attached:
+
+- stdout carries only the result, and stderr carries usage and errors. An error is one line; a usage error adds a line pointing to the command's `--help`.
+- `--json` prints one JSON document, the core query's answer exactly. Errors stay text on stderr even then.
+- Text output is coloured only when stdout is a terminal that supports colour, following Node's `util.styleText`: piped output and `NO_COLOR` give plain text, and `FORCE_COLOR` forces colour on even then. `--json` is never coloured.
+- The exit code is 0 on success, 1 when the request can't be answered (an id the catalog lacks, a snapshot that cannot be loaded), and 2 on a usage error such as a missing argument or an unknown option.
+
+### Find an item
+
+```sh
+pnpm grind search refined diamond
+pnpm grind search leg bee --json
+pnpm grind search diamond --limit 10 --offset 10
+```
+
+`grind search <query>...` finds items by name or id, ranked by the core's `ItemCatalog.search`, which also matches typos and variant words such as `leg bee`. Several words form one query. An item row prints its id, shown name and category; a family row prints the family's name, then one line per member with its id, shown name and rarity, marking the member the query named with `>`. Every id printed can be passed straight to `grind ways`. `--json` prints the search page exactly, including `nextOffset` for the next page. `--limit` (default 25) and `--offset` (default 0) page through the rows, and when more rows follow, the text ends with a line naming the `--offset` that shows them; a value that is not a whole number in range is a usage error. A search that matches nothing prints nothing and exits 0.
+
+### Look up an item's ways
+
+```sh
+pnpm grind ways REFINED_DIAMOND
+pnpm grind ways REFINED_DIAMOND --json
+pnpm grind ways REFINED_DIAMOND --snapshot path/to/snapshot
+```
+
+`grind ways <item-id>` prints every way to get an item, as the core's `itemWays` query answers it: each Obtain group's methods and each Make station that has ways, each way on its own line with its costs, a drop's notes, such as the chest it is found in, and its tags, such as `[upgrade]` or `[during Jerry's Workshop]`. Items are named by catalog id, so an input can be passed straight to the next lookup. `--json` prints the query's answer exactly.
+
 ## Benchmark search
 
 ```sh

@@ -1,0 +1,477 @@
+import { Value } from 'typebox/value';
+import { describe, expect, expectTypeOf, it } from 'vitest';
+import { testCatalog, testItem } from '../testing/catalog.ts';
+import { SHARDS } from '../testing/shards.ts';
+import type { DeepReadonly, ItemCatalog } from './catalog.ts';
+import type {
+  CraftRecipe,
+  DropSource,
+  ForgeRecipe,
+  NpcRecipe,
+  TradeRecipe,
+} from './model.ts';
+import {
+  itemWays,
+  ItemWaysSchema,
+  listWays,
+  MAKE_STATIONS,
+  OBTAIN_GROUPS,
+  type ItemWays,
+  type MakeStation,
+  type ObtainGroup,
+  type ObtainMethod,
+  type Way,
+} from './ways.ts';
+
+const { skeletor, folf, revenant, chameleon } = SHARDS;
+const id = skeletor.id;
+
+const craft: CraftRecipe = {
+  kind: 'craft',
+  id: `${id}:craft:0`,
+  output: id,
+  outputCount: 1,
+  completeness: { status: 'complete' },
+  costs: [{ kind: 'item', id: 'BONE', count: 64, slot: 'B2' }],
+};
+const forge: ForgeRecipe = {
+  kind: 'forge',
+  id: `${id}:forge:0`,
+  output: id,
+  outputCount: 1,
+  unlockText: 'Requires: HotM 3',
+  completeness: { status: 'complete' },
+  costs: [{ kind: 'coins', amount: 1000 }],
+  durationSeconds: 3600,
+  hotmTier: 3,
+};
+const npc: NpcRecipe = {
+  kind: 'npc',
+  id: `${id}:npc:0`,
+  output: id,
+  outputCount: 1,
+  completeness: { status: 'complete' },
+  costs: [{ kind: 'coins', amount: 500 }],
+  seller: { id: 'AGATHA_NPC', displayName: 'Agatha' },
+};
+const trade: TradeRecipe = {
+  kind: 'trade',
+  id: `${id}:trade:0`,
+  output: id,
+  outputCount: 1,
+  completeness: { status: 'complete' },
+  costs: [{ kind: 'item', id: 'EMERALD', count: 2, maxCount: 4 }],
+};
+const drop: DropSource = {
+  item: id,
+  mob: {
+    id: 'SKELETOR_MONSTER__0',
+    itemId: 'SKELETOR_MONSTER',
+    displayName: 'Skeletor',
+  },
+  minCount: 1,
+  maxCount: 1,
+  chance: { kind: 'parsed', percent: 1 },
+  notes: [],
+  mobRequirements: [],
+};
+const rareDrop: DropSource = {
+  ...drop,
+  mob: { ...drop.mob, id: 'SKELETOR_MONSTER__1' },
+  chance: { kind: 'parsed', percent: 0.5 },
+};
+
+const empty = {
+  obtain: { activities: [], buy: [], openAndBreakDown: [] },
+  make: { crafting: [], forging: [], kat: [], shardFusion: [] },
+};
+
+describe('itemWays', () => {
+  const catalog = testCatalog({
+    items: [testItem(id, 'Skeletor Shard'), testItem('BONE', 'Bone')],
+    recipes: [trade, npc, forge, craft],
+    dropSources: [rareDrop, drop],
+    shards: Object.values(SHARDS),
+  });
+  const ways = itemWays(catalog, id);
+
+  it('places each record in its branch, group and station, in taxonomy order', () => {
+    const input = (shard: { id: string; inputAmount: number }) => ({
+      id: shard.id,
+      amount: shard.inputAmount,
+    });
+    expect(ways).toEqual({
+      obtain: {
+        activities: [
+          {
+            branch: 'obtain',
+            group: 'activities',
+            method: 'mobDrops',
+            record: drop,
+            tags: [],
+          },
+          {
+            branch: 'obtain',
+            group: 'activities',
+            method: 'mobDrops',
+            record: rareDrop,
+            tags: [],
+          },
+          {
+            branch: 'obtain',
+            group: 'activities',
+            method: 'hunting',
+            record: { huntingLines: ['Charm Skeletor.'] },
+            tags: [],
+          },
+        ],
+        buy: [
+          {
+            branch: 'obtain',
+            group: 'buy',
+            method: 'npcShopsAndTrades',
+            record: trade,
+            tags: [],
+          },
+          {
+            branch: 'obtain',
+            group: 'buy',
+            method: 'npcShopsAndTrades',
+            record: npc,
+            tags: [],
+          },
+        ],
+        openAndBreakDown: [],
+      },
+      make: {
+        crafting: [
+          {
+            branch: 'make',
+            method: 'crafting',
+            plannable: true,
+            record: craft,
+            tags: [],
+          },
+        ],
+        forging: [
+          {
+            branch: 'make',
+            method: 'forging',
+            plannable: true,
+            record: forge,
+            tags: [],
+          },
+        ],
+        kat: [],
+        shardFusion: [
+          {
+            branch: 'make',
+            method: 'shardFusion',
+            plannable: true,
+            record: {
+              fusingLines: ['Fusing Lapis Skeleton Shard with Rare or higher.'],
+              idOrigins: [[input(folf), input(folf)]],
+              chameleonOrigins: [
+                [input(revenant), input(chameleon)],
+                [input(folf), input(chameleon)],
+              ],
+            },
+            tags: [],
+          },
+        ],
+      },
+    });
+    expect(Value.Check(ItemWaysSchema, ways)).toBe(true);
+  });
+
+  it("narrows a way to its record's type by its method", () => {
+    const narrowed = (way: Way) => {
+      if (way.method === 'forging') {
+        expectTypeOf(way.record).toEqualTypeOf<DeepReadonly<ForgeRecipe>>();
+        return way.record.durationSeconds;
+      }
+      if (way.method === 'npcShopsAndTrades')
+        expectTypeOf(way.record).toEqualTypeOf<
+          DeepReadonly<NpcRecipe | TradeRecipe>
+        >();
+      return undefined;
+    };
+    expect(ways.make.forging.map(narrowed)).toEqual([3600]);
+  });
+
+  it('lists the same taxonomy in its constants and its answer', () => {
+    expectTypeOf<Way['method']>().toEqualTypeOf<ObtainMethod | MakeStation>();
+    expectTypeOf<keyof ItemWays['obtain']>().toEqualTypeOf<ObtainGroup>();
+    expectTypeOf<keyof ItemWays['make']>().toEqualTypeOf<MakeStation>();
+    expect(Object.keys(ways.obtain)).toEqual(Object.keys(OBTAIN_GROUPS));
+    expect(Object.keys(ways.make)).toEqual(MAKE_STATIONS);
+  });
+
+  it('lists every way in taxonomy order, Obtain groups then Make stations', () => {
+    expect(listWays(ways).map((way) => way.method)).toEqual([
+      'mobDrops',
+      'mobDrops',
+      'hunting',
+      'npcShopsAndTrades',
+      'npcShopsAndTrades',
+      'crafting',
+      'forging',
+      'shardFusion',
+    ]);
+  });
+
+  it('answers no ways for an item without any, and for an unknown id', () => {
+    expect(itemWays(catalog, 'BONE')).toEqual(empty);
+    expect(itemWays(catalog, 'NO_SUCH_ITEM')).toEqual(empty);
+    expect(listWays(itemWays(catalog, 'NO_SUCH_ITEM'))).toEqual([]);
+  });
+});
+
+describe('itemWays on drop sources', () => {
+  /** A 10% drop of `LOOT` from the mob item's table, unless the overrides say otherwise. */
+  const dropOf = (
+    itemId: string,
+    overrides: Partial<Omit<DropSource, 'mob'>> & { table?: string } = {},
+  ): DropSource => {
+    const { table = itemId, ...rest } = overrides;
+    return {
+      item: 'LOOT',
+      mob: { id: `${itemId}__0`, itemId, displayName: table },
+      minCount: 1,
+      maxCount: 1,
+      chance: { kind: 'parsed', percent: 10 },
+      notes: [],
+      mobRequirements: [],
+      ...rest,
+    };
+  };
+  const mob = (id: string, lore: readonly string[] = ['A mob.']) => ({
+    ...testItem(id, id),
+    lore,
+  });
+  const placesOf = (catalog: ItemCatalog) => {
+    const { obtain } = itemWays(catalog, 'LOOT');
+    return [...obtain.activities, ...obtain.openAndBreakDown].map((way) => [
+      way.method,
+      way.method === 'hunting' ? '' : way.record.mob.itemId,
+    ]);
+  };
+
+  it('attributes each drop source to its activity by the first rule it matches', () => {
+    const catalog = testCatalog({
+      items: [
+        mob('ZOMBIE'),
+        mob('ZOMBIE_SOLDIER_MONSTER', ['❤ Health (MM) : 6,000,000']),
+        mob('WITHERMANCER_MONSTER'),
+        mob('REVENANT_SYCOPHANT_MINIBOSS', [
+          'This Miniboss can spawn during an active Revenant Horror Tier III+ Quest.',
+        ]),
+      ],
+      dropSources: [
+        dropOf('GREEN_GIFT'),
+        dropOf('SKYBLOCK_FIG_TREE_GIFTS', {
+          mobRequirements: ['Tree Gifts are bundles of loot that is rewarded'],
+        }),
+        dropOf('SKYBLOCK_CORPSE_LAPIS', {
+          mobRequirements: ['deep within the Glacite Mineshafts.'],
+        }),
+        dropOf('REVENANT_SYCOPHANT_MINIBOSS'),
+        dropOf('REVENANT_HORROR_3_BOSS'),
+        dropOf('ZOMBIE_SOLDIER_MONSTER'),
+        dropOf('BONZO_BOSS', { notes: ['Chest Price: 1,250,000 coins'] }),
+        dropOf('WITHERMANCER_MONSTER'),
+        // Withermancer's Master Mode table makes its every table a dungeon one.
+        {
+          ...dropOf('WITHERMANCER_MONSTER', { table: 'Withermancer (Master)' }),
+          item: 'OTHER_LOOT',
+        },
+        dropOf('ZOMBIE'),
+      ],
+    });
+
+    expect(placesOf(catalog)).toEqual([
+      ['mobDrops', 'ZOMBIE'],
+      ['slayers', 'REVENANT_HORROR_3_BOSS'],
+      ['slayers', 'REVENANT_SYCOPHANT_MINIBOSS'],
+      ['dungeons', 'BONZO_BOSS'],
+      ['dungeons', 'WITHERMANCER_MONSTER'],
+      ['dungeons', 'ZOMBIE_SOLDIER_MONSTER'],
+      ['glaciteMineshafts', 'SKYBLOCK_CORPSE_LAPIS'],
+      ['gathering', 'SKYBLOCK_FIG_TREE_GIFTS'],
+      ['openingContainers', 'GREEN_GIFT'],
+    ]);
+  });
+
+  it('gives a drop matching several rules to the first, Dungeons before the rest', () => {
+    const catalog = testCatalog({
+      dropSources: [
+        dropOf('REVENANT_HORROR_3_BOSS', {
+          notes: ['Chest Price: 1 coins'],
+          mobRequirements: ['deep within the Glacite Mineshafts.'],
+        }),
+      ],
+    });
+    expect(placesOf(catalog)).toEqual([['dungeons', 'REVENANT_HORROR_3_BOSS']]);
+  });
+});
+
+describe('itemWays on upgrades', () => {
+  const craft = (output: string, ...inputs: string[]): CraftRecipe => ({
+    kind: 'craft',
+    id: `${output}:craft:0`,
+    output,
+    outputCount: 1,
+    completeness: { status: 'complete' },
+    costs: inputs.map((id, index) => ({
+      kind: 'item',
+      id,
+      count: 1,
+      slot: (['A1', 'A2', 'A3'] as const)[index] ?? 'B1',
+    })),
+  });
+  const book = (id: string, line: string) => ({
+    ...testItem(id, 'Enchanted Book', 'COMMON'),
+    lore: ['Combinable in Anvil', '', line],
+  });
+  const catalog = testCatalog({
+    items: [
+      testItem('ACACIA_GENERATOR_1', 'Acacia Minion I'),
+      testItem('ACACIA_GENERATOR_2', 'Acacia Minion II'),
+      testItem('ACACIA_GENERATOR_3', 'Acacia Minion III'),
+      book('AIMING;1', 'Dragon Tracer I'),
+      book('AIMING;2', 'Dragon Tracer II'),
+      ...(['COMMON', 'UNCOMMON'] as const).map((rarity, tier) => ({
+        ...testItem(`BEE;${tier}`, 'Bee', rarity),
+        petType: 'BEE',
+      })),
+    ],
+    recipes: [
+      craft('ACACIA_GENERATOR_2', 'ACACIA_GENERATOR_1', 'ACACIA_LOG'),
+      craft('ACACIA_GENERATOR_1', 'ACACIA_LOG'),
+      craft('ACACIA_GENERATOR_3', 'ACACIA_GENERATOR_3'),
+      craft('AIMING;2', 'AIMING;1', 'AIMING;1'),
+      {
+        kind: 'kat',
+        id: 'BEE;1:kat:0',
+        output: 'BEE;1',
+        outputCount: 1,
+        completeness: { status: 'complete' },
+        costs: [{ kind: 'item', id: 'BEE;0', count: 1 }],
+        durationSeconds: 60,
+      },
+      // Einary sells tier III for tier II, only during Jerry's Workshop.
+      {
+        kind: 'npc',
+        id: 'ACACIA_GENERATOR_3:npc:0',
+        output: 'ACACIA_GENERATOR_3',
+        outputCount: 1,
+        completeness: { status: 'complete' },
+        costs: [
+          { kind: 'item', id: 'ACACIA_GENERATOR_2', count: 1 },
+          { kind: 'coins', amount: 1000 },
+        ],
+        seller: { id: 'EINARY_NPC', displayName: 'Einary' },
+      },
+    ],
+  });
+  const tagsOf = (id: string) =>
+    listWays(itemWays(catalog, id)).map((way) => way.tags);
+
+  it('tags a Make way whose input is an earlier tier of its output as an upgrade', () => {
+    expect(tagsOf('BEE;1')).toEqual([[{ kind: 'upgrade' }]]);
+    expect(tagsOf('ACACIA_GENERATOR_2')).toEqual([[{ kind: 'upgrade' }]]);
+    expect(tagsOf('AIMING;2')).toEqual([[{ kind: 'upgrade' }]]);
+  });
+
+  it('tags an NPC offer that takes an earlier tier as an upgrade, beside its gate', () => {
+    expect(tagsOf('ACACIA_GENERATOR_3')).toEqual([
+      [{ kind: 'when', event: "Jerry's Workshop" }, { kind: 'upgrade' }],
+      // The craft from the same tier is no upgrade.
+      [],
+    ]);
+  });
+
+  it('leaves a way untagged without an earlier-tier input', () => {
+    expect(tagsOf('ACACIA_GENERATOR_1')).toEqual([[]]);
+  });
+});
+
+describe('itemWays on events and mayor perks', () => {
+  const offer = (seller: string, output: string): NpcRecipe => ({
+    kind: 'npc',
+    id: `${output}:npc:${seller}`,
+    output,
+    outputCount: 1,
+    completeness: { status: 'complete' },
+    costs: [{ kind: 'coins', amount: 10 }],
+    seller: { id: seller, displayName: seller },
+  });
+  const drop = (mobRequirements: readonly string[]): DropSource => ({
+    item: 'LOOT',
+    mob: { id: 'MOB__0', itemId: 'MOB', displayName: 'Mob' },
+    minCount: 1,
+    maxCount: 1,
+    chance: { kind: 'parsed', percent: 10 },
+    notes: [],
+    mobRequirements,
+  });
+  const tagsOf = (catalog: ItemCatalog, id: string) => {
+    const { obtain } = itemWays(catalog, id);
+    return [...obtain.activities, ...obtain.buy].map((way) => way.tags);
+  };
+
+  it('tags a drop by its requirement lines', () => {
+    const tags = (...lines: string[]) =>
+      tagsOf(testCatalog({ dropSources: [drop(lines)] }), 'LOOT');
+    expect(tags("- Jerry's Workshop")).toEqual([
+      [{ kind: 'when', event: "Jerry's Workshop" }],
+    ]);
+    expect(tags('Only during', 'the Year of the Pig event.')).toEqual([
+      [{ kind: 'when', event: 'Year of the Pig' }],
+    ]);
+    expect(tags('- Spooky Festival')).toEqual([
+      [{ kind: 'when', event: 'Spooky Festival' }],
+    ]);
+    // A line listed twice gates the drop once.
+    expect(tags('- Spooky Festival', '- Spooky Festival')).toEqual([
+      [{ kind: 'when', event: 'Spooky Festival' }],
+    ]);
+    expect(tags('- Fishing Festival')).toEqual([
+      [{ kind: 'mayorPerk', perk: 'Fishing Festival' }],
+    ]);
+    expect(tags('Kill it at night.')).toEqual([[]]);
+  });
+
+  it("gates a mythological creature's drops behind the Mythological Ritual perk", () => {
+    const catalog = testCatalog({
+      items: [testItem('MOB', 'Cretan Bull (Mythological Creature)')],
+      dropSources: [drop([])],
+    });
+    expect(tagsOf(catalog, 'LOOT')).toEqual([
+      [{ kind: 'mayorPerk', perk: 'Mythological Ritual' }],
+    ]);
+  });
+
+  it("tags an NPC offer by its seller's shop, or by the offer itself", () => {
+    const catalog = testCatalog({
+      recipes: [
+        offer('BINGO_NPC', 'BINGO_TALISMAN'),
+        offer('ADVENTURER_NPC', 'BINGO_TALISMAN'),
+        offer('DOUG_NPC', 'CARNIVAL_MASK'),
+        offer('BRYNMOR_NPC', 'FIESTA_FLASK'),
+        offer('BRYNMOR_NPC', 'MINING_PUMPKIN'),
+      ],
+    });
+    expect(tagsOf(catalog, 'BINGO_TALISMAN')).toEqual([
+      [{ kind: 'when', event: 'Bingo' }],
+      [],
+    ]);
+    expect(tagsOf(catalog, 'CARNIVAL_MASK')).toEqual([
+      [{ kind: 'mayorPerk', perk: 'Chivalrous Carnival' }],
+    ]);
+    expect(tagsOf(catalog, 'FIESTA_FLASK')).toEqual([
+      [{ kind: 'mayorPerk', perk: 'Mining Fiesta' }],
+    ]);
+    expect(tagsOf(catalog, 'MINING_PUMPKIN')).toEqual([[]]);
+  });
+});
