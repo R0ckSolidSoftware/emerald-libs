@@ -144,7 +144,7 @@ Two lookups in `packages/core/src/earlier-steps.ts` reach one step back from an 
 
 ### Plans
 
-`itemPlan(catalog, id, count)` in `packages/core/src/plan.ts` answers the whole of "how do I get this item?": the steps to take, the materials they stop at, and the totals. `count` defaults to 1. An unknown id throws an error naming it, and a count that is not a whole number of at least 1 throws a `RangeError`. `ItemPlanSchema` describes the answer:
+`itemPlan(catalog, id, count)` in `packages/core/src/plan.ts` answers the whole of "how do I get this item?": the steps to take, the materials they stop at, and the totals. `count` defaults to 1. An unknown id throws an error naming it, and a count that is not a whole number of at least 1 throws a `RangeError`. So does a plan whose counts or station time would leave the safe-integer range, rather than answer with rounded numbers. `ItemPlanSchema` describes the answer:
 
 - **Steps**, inputs first and the item last, each item once. A step holds the item, its chosen way, how many the plan needs, the runs that takes (the count over the recipe's output count, rounded up), its item inputs and its currency costs for every run together, its coins and station time (the recipe's duration times its runs), the recipe's `unlockText` as its requirement, and the item's other ways, unexpanded.
 - **Materials**, the items no step makes, each with its count and every way to get it. An empty list means the data knows no way.
@@ -159,9 +159,9 @@ A way expands only when it is a Make way on a plannable station or a Buy way (an
 
 Each item gets one way, by the first of these rules that gives one. Without market prices, the plan cannot compare a craft with a purchase, so the order is fixed:
 
-1. **A coins-only NPC offer.** The plan assumes a player buys what an NPC sells for coins rather than crafting it, even where the craft's inputs cost less. Among several, the plan takes the one costing the fewest coins for the item's whole demand, so one `ARROW` comes from the Weaponsmith and 64 from Jax. On a tie, an offer with no `when` or `mayorPerk` tag wins, then the first in snapshot order, which sorts by seller id.
-2. **A Make recipe**: the first in ways order whose item inputs all have a known way, which a currency always has. When no recipe qualifies, it takes the first eligible one. This keeps `PIGGY_BANK` from planning as the repair of a broken bank that nothing produces.
-3. **An offer with item or currency costs**, only when it is the item's one eligible offer. Offers with identical costs count as one. When the offers differ, the item is a material listing them: `EMERALD` has 30 villager trades, and picking the first would plan millions of logs.
+1. **A coins-only NPC offer.** The plan assumes a player buys what an NPC sells for coins rather than crafting it, even where the craft's inputs cost less. Among several, the plan takes the one costing the fewest coins for the item's whole demand, so one `ARROW` comes from the Weaponsmith and 64 from Jax. On a tie, the first in snapshot order wins, which sorts by seller id. An offer with a `when` or `mayorPerk` tag counts only when nothing always open replaces it: no ungated coins-only offer, and no Make recipe whose inputs each have an ungated way. `PACKED_ICE` is bought from Sherry, during Jerry's Workshop, because its craft needs `ICE`, which only Sherry and event mobs give.
+2. **A Make recipe**: the first in ways order whose item inputs each have an ungated way, then the first whose inputs all have a known way, which a currency always has. When no recipe qualifies, it takes the first eligible one. This keeps `PIGGY_BANK` from planning as the repair of a broken bank that nothing produces.
+3. **An offer with item or currency costs**, only when it is the item's one eligible offer. Offers with identical costs count as one, and an ungated one among them is taken. When the offers differ, the item is a material listing them: `EMERALD` has 30 villager trades, and picking the first would plan millions of logs.
 
 Otherwise the item is a material.
 

@@ -329,9 +329,9 @@ describe('itemPlan', () => {
       ]);
     });
 
-    it('breaks a tie on price for an ungated seller, then by snapshot order', () => {
+    it('takes an ungated seller over a cheaper gated one, then the first on a tie', () => {
       // events.ts gates BINGO_NPC's whole shop to Bingo.
-      const gated = npc('TOP', [coins(10)], 'BINGO_NPC');
+      const gated = npc('TOP', [coins(5)], 'BINGO_NPC');
       const first = npc('TOP', [coins(10)], 'FIRST_NPC');
       const second = npc('TOP', [coins(10)], 'SECOND_NPC');
       const plan = itemPlan(
@@ -339,6 +339,24 @@ describe('itemPlan', () => {
         'TOP',
       );
       expect(recordOf(plan, 'TOP')).toEqual(first);
+    });
+
+    it('takes a craft over a gated coins-only offer only when its inputs have an ungated way', () => {
+      const gated = npc('TOP', [coins(10)], 'BINGO_NPC');
+      const crafted = craft('TOP', [['BASE', 1]]);
+      const planOf = (base: NpcRecipe) =>
+        itemPlan(catalogOf({ recipes: [gated, crafted, base] }), 'TOP');
+      expect(recordOf(planOf(npc('BASE', [coins(1)])), 'TOP')).toEqual(crafted);
+      expect(
+        recordOf(planOf(npc('BASE', [coins(1)], 'BINGO_NPC')), 'TOP'),
+      ).toEqual(gated);
+    });
+
+    it('takes an ungated offer among identical offers with item costs', () => {
+      const gated = npc('TOP', [item('BASE', 1)], 'BINGO_NPC');
+      const open = npc('TOP', [item('BASE', 1)], 'OPEN_NPC');
+      const plan = itemPlan(catalogOf({ recipes: [gated, open] }), 'TOP');
+      expect(recordOf(plan, 'TOP')).toEqual(open);
     });
 
     it("expands an item's one eligible offer, counting identical offers once", () => {
@@ -459,6 +477,43 @@ describe('itemPlan', () => {
     );
     const catalog = catalogOf({ recipes: [craft('TOP', [['BASE', 1]])] });
     expect(() => itemPlan(catalog, 'TOP', 0)).toThrow(RangeError);
+  });
+
+  it('rejects a plan whose counts or station time pass the safe-integer range', () => {
+    const doubled = catalogOf({ recipes: [craft('TOP', [['BASE', 2]])] });
+    expect(() => itemPlan(doubled, 'TOP', Number.MAX_SAFE_INTEGER)).toThrow(
+      new RangeError('The plan needs more BASE than a count can hold exactly.'),
+    );
+    const priced = catalogOf({ recipes: [craft('TOP', [['BIT', 2]])] }, [
+      'BIT',
+    ]);
+    expect(() => itemPlan(priced, 'TOP', Number.MAX_SAFE_INTEGER)).toThrow(
+      new RangeError('The plan needs more BIT than a count can hold exactly.'),
+    );
+    const forge: ForgeRecipe = {
+      kind: 'forge',
+      id: 'GEAR:forge:0',
+      output: 'GEAR',
+      outputCount: 1,
+      completeness: { status: 'complete' },
+      costs: [{ kind: 'item', id: 'ORE', count: 1 }],
+      durationSeconds: 3600,
+      hotmTier: 1,
+    };
+    const forged = catalogOf({ recipes: [forge] });
+    expect(() => itemPlan(forged, 'GEAR', Number.MAX_SAFE_INTEGER)).toThrow(
+      RangeError,
+    );
+  });
+
+  it('plans past a recipe it does not choose whose costs pass the safe-integer range', () => {
+    const bought = npc('TOP', [coins(1)]);
+    const huge = craft('TOP', [
+      ['BASE', Number.MAX_SAFE_INTEGER],
+      ['BASE', 1],
+    ]);
+    const plan = itemPlan(catalogOf({ recipes: [huge, bought] }), 'TOP');
+    expect(plan.steps).toMatchObject([{ way: { record: bought } }]);
   });
 
   it('breaks a loop through three items at the item that would close it', () => {

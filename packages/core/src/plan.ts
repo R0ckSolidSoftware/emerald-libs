@@ -112,9 +112,9 @@ const isFixed = ({ record }: RecipeWay) =>
   record.kind !== 'trade' ||
   record.costs.every((cost) => (cost.maxCount ?? cost.count) <= cost.count);
 
-/** Whether an offer is open only during an event or under a mayor perk. */
-const isGated = (way: RecipeWay) =>
-  way.tags.some((tag) => tag.kind === 'when' || tag.kind === 'mayorPerk');
+/** Whether a way is always open: no event or mayor perk gates it. */
+const isOpen = (way: Way) =>
+  !way.tags.some((tag) => tag.kind === 'when' || tag.kind === 'mayorPerk');
 
 /**
  * Whether a way unpacks its output's packed form: it has a single item cost entry, and
@@ -136,6 +136,18 @@ function unpacks(catalog: ItemCatalog, way: RecipeWay): boolean {
         ),
       )
   );
+}
+
+/**
+ * Returns a count, or throws a RangeError naming what it counts once it leaves the
+ * safe-integer range, where a number can no longer hold every digit.
+ */
+function exact(count: number, what: string): number {
+  if (!Number.isSafeInteger(count))
+    throw new RangeError(
+      `The plan needs more ${what} than a count can hold exactly.`,
+    );
+  return count;
 }
 
 /** Adds a count to an id's entry, keeping the order ids first appear in. */
@@ -184,10 +196,7 @@ const offerKey = (catalog: ItemCatalog, way: RecipeWay) => {
 const runsFor = (way: RecipeWay, needed: number) =>
   Math.ceil(needed / way.record.outputCount);
 
-/**
- * The coins-only offer costing least for `needed` of its output, an ungated one on a tie,
- * then the first.
- */
+/** The coins-only offer costing least for `needed` of its output, then the first. */
 function cheapest(
   catalog: ItemCatalog,
   offers: readonly [RecipeWay, ...RecipeWay[]],
@@ -195,11 +204,9 @@ function cheapest(
 ): RecipeWay {
   const price = (offer: RecipeWay) =>
     runCosts(catalog, offer).coins * runsFor(offer, needed);
-  return offers.reduce((best, offer) => {
-    const saving = price(best) - price(offer);
-    const ungatedTie = saving === 0 && isGated(best) && !isGated(offer);
-    return saving > 0 || ungatedTie ? offer : best;
-  });
+  return offers.reduce((best, offer) =>
+    price(offer) < price(best) ? offer : best,
+  );
 }
 
 /**
@@ -222,12 +229,14 @@ type Choice =
  * A way expands only when it is a Make way on a plannable station or a Buy way, its
  * recipe is complete, its costs are fixed, and it neither unpacks nor takes an item the
  * plan is still breaking down. Each item gets one way, by the first rule that gives one:
- * 1. A coins-only NPC offer: the cheapest for the item's whole demand, an ungated one on
- *    a tie, then the first.
+ * 1. A coins-only NPC offer: the cheapest for the item's whole demand, then the first.
+ *    Gated offers, open only during an event or under a mayor perk, count only when no
+ *    ungated offer exists and no Make recipe has inputs that each have an ungated way.
  * 2. A Make recipe: the first in ways order (station, then snapshot order) whose item
- *    inputs all have a known way, else the first.
+ *    inputs each have an ungated way, else whose inputs all have a known way, else the
+ *    first.
  * 3. An offer with item or currency costs, when it is the item's only one; offers with
- *    identical costs count as one.
+ *    identical costs count as one, and an ungated one among them is taken.
  *
  * An item's demand from every step that needs it is merged before its runs are rounded
  * up. Currencies are totalled, never planned.
@@ -238,7 +247,8 @@ type Choice =
  * @returns The plan. An item with nothing to expand, a currency included, plans as no
  * steps, with itself as the only material.
  * @throws Error naming an id with no item, and RangeError for a count that is not a
- * whole number of at least 1.
+ * whole number of at least 1, or for a plan whose counts or station time leave the
+ * safe-integer range.
  */
 export function itemPlan(
   catalog: ItemCatalog,
@@ -276,20 +286,27 @@ export function itemPlan(
           !unpacks(catalog, way) &&
           !inputIds(catalog, way).some((input) => path.has(input)),
       );
-    const [coinOffer, ...coinOffers] = eligible.filter(isCoinsOnly);
-    if (coinOffer)
-      return { kind: 'coinOffers', offers: [coinOffer, ...coinOffers] };
     const recipes = eligible.filter((way) => way.branch === 'make');
+    const sourced = (way: RecipeWay, test: (input: Way) => boolean) =>
+      inputIds(catalog, way).every((input) => waysOf(input).some(test));
+    const openRecipe = recipes.find((way) => sourced(way, isOpen));
+    // A gated offer is bought only when nothing always open replaces it.
+    const coinOffers = eligible.filter(isCoinsOnly);
+    const openOffers = coinOffers.filter(isOpen);
+    const [coinOffer, ...otherOffers] =
+      openOffers.length > 0 || openRecipe ? openOffers : coinOffers;
+    if (coinOffer)
+      return { kind: 'coinOffers', offers: [coinOffer, ...otherOffers] };
     const recipe =
-      recipes.find((way) =>
-        inputIds(catalog, way).every((input) => waysOf(input).length > 0),
-      ) ?? recipes[0];
+      openRecipe ??
+      recipes.find((way) => sourced(way, () => true)) ??
+      recipes[0];
     if (recipe) return { kind: 'way', way: recipe };
     const offers = eligible.filter((way) => way.branch === 'obtain');
     const [offer] = offers;
     return offer &&
       new Set(offers.map((each) => offerKey(catalog, each))).size === 1
-      ? { kind: 'way', way: offer }
+      ? { kind: 'way', way: offers.find(isOpen) ?? offer }
       : { kind: 'material' };
   };
   const visited = new Set<string>();
@@ -307,12 +324,13 @@ export function itemPlan(
   visit(id);
 
   // The demand pass, item last to inputs first: every item that needs an input comes
-  // before it, so an item's demand is whole when its runs are set.
+  // before it, so an item's demand is whole when its runs are set. Every input a step
+  // takes is visited here, so checking each demand checks every input count.
   const demand = new Map([[id, count]]);
   const steps: PlanStep[] = [];
   const materials: PlanMaterial[] = [];
   for (const { item, choice } of order.toReversed()) {
-    const needed = demand.get(item) ?? 0;
+    const needed = exact(demand.get(item) ?? 0, item);
     if (choice.kind === 'material') {
       materials.unshift({ item, count: needed, ways: waysOf(item) });
       continue;
@@ -346,15 +364,16 @@ export function itemPlan(
   const currencies = new Map<string, number>();
   for (const step of steps)
     for (const cost of step.currencies) add(currencies, cost.id, cost.count);
+  for (const [currency, total] of currencies) exact(total, currency);
   return {
     steps,
     materials,
     totals: {
       coins: steps.reduce((total, step) => total + step.coins, 0),
       currencies: counted(currencies),
-      durationSeconds: steps.reduce(
-        (total, step) => total + step.durationSeconds,
-        0,
+      durationSeconds: exact(
+        steps.reduce((total, step) => total + step.durationSeconds, 0),
+        'station time',
       ),
     },
   };
