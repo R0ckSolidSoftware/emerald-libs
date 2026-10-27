@@ -57,17 +57,21 @@ function fakeTerminal(rows = 20) {
   };
 }
 
-it('draws the search field and its rows, and passes keys to the state machine', async () => {
+it('draws the palette and its rows, and passes keys to the state machine', async () => {
   const fake = fakeTerminal();
   const running = runInteractive(catalog, fake.terminal);
 
   await fake.press(...'tiger');
   const search = fake.drawn();
-  expect(search).toContain('Search: tiger');
-  expect(search).toContain('TIGER;4');
+  expect(search).toContain('⌕  tiger');
+  expect(search).toContain('Tiger');
 
-  await fake.press('\u001b[B', '\r');
-  expect(fake.drawn()).toContain('Inputs (');
+  // → picks the family's next variant, and Enter starts its quest.
+  await fake.press('\u001b[C', '\r');
+  const quest = fake.drawn();
+  expect(quest).toContain('Quest accepted: Tiger');
+  // The chicken Oringo takes is gathered, not bought.
+  expect(quest).toMatch(/128× Raw Chicken +gather · Farming \+1/);
 
   await fake.press('\u0003');
   await expect(running).resolves.toBeUndefined();
@@ -79,22 +83,26 @@ it('types pasted text and shifted keys sent as escape sequences', async () => {
 
   // A bracketed paste, then Shift+E as modifyOtherKeys sends it.
   await fake.press('\u001b[200~tig\u001b[201~', '\u001b[27;2;69~');
-  expect(fake.drawn()).toContain('Search: tigE');
+  expect(fake.drawn()).toContain('⌕  tigE');
 
   await fake.press('\u0003');
   await running;
 });
 
-it("scrolls an item's ways by a page", async () => {
-  const fake = fakeTerminal(8);
+it("scrolls a tree node's ways by a page, and closes them on Esc", async () => {
+  const fake = fakeTerminal(14);
   const running = runInteractive(catalog, fake.terminal);
 
-  await fake.press(...'refined diamond', '\r');
-  expect(fake.drawn()).not.toContain('Make › Forging');
-  await fake.press('\u001b[6~', '\u001b[6~', '\u001b[6~');
+  await fake.press(...'refined diamond', '\r', '\r');
+  const overlay = fake.drawn();
+  expect(overlay).toContain('Ways to get it');
+  expect(overlay).not.toContain('Make › Forging');
+  await fake.press(...Array(4).fill('\u001b[6~'));
   expect(fake.drawn()).toContain('Make › Forging');
 
-  await fake.press('\u0003');
+  await fake.press('\u001b');
+  expect(fake.drawn()).not.toContain('Ways to get it');
+  await fake.press('q');
   await running;
 });
 
@@ -112,7 +120,8 @@ it('hands the terminal back with its cursor shown when drawing fails', async () 
     'broken record',
   );
 
-  await fake.press(...'tiger', ...Array(4).fill('\u001b[B'), '\r');
+  // → picks Tiger's last variant, which the palette then draws.
+  await fake.press(...'tiger', ...Array(4).fill('\u001b[C'));
   await failed;
   const afterExit = fake.raw().split('\u001b[?1049l').at(-1) ?? '';
   expect(afterExit).toContain('\u001b[?25h');
