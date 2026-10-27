@@ -484,6 +484,12 @@ describe('itemPlan', () => {
     expect(() => itemPlan(doubled, 'TOP', Number.MAX_SAFE_INTEGER)).toThrow(
       new RangeError('The plan needs more BASE than a count can hold exactly.'),
     );
+    const priced = catalogOf({ recipes: [craft('TOP', [['BIT', 2]])] }, [
+      'BIT',
+    ]);
+    expect(() => itemPlan(priced, 'TOP', Number.MAX_SAFE_INTEGER)).toThrow(
+      new RangeError('The plan needs more BIT than a count can hold exactly.'),
+    );
     const forge: ForgeRecipe = {
       kind: 'forge',
       id: 'GEAR:forge:0',
@@ -498,6 +504,16 @@ describe('itemPlan', () => {
     expect(() => itemPlan(forged, 'GEAR', Number.MAX_SAFE_INTEGER)).toThrow(
       RangeError,
     );
+  });
+
+  it('plans past a recipe it does not choose whose costs pass the safe-integer range', () => {
+    const bought = npc('TOP', [coins(1)]);
+    const huge = craft('TOP', [
+      ['BASE', Number.MAX_SAFE_INTEGER],
+      ['BASE', 1],
+    ]);
+    const plan = itemPlan(catalogOf({ recipes: [huge, bought] }), 'TOP');
+    expect(plan.steps).toMatchObject([{ way: { record: bought } }]);
   });
 
   it('breaks a loop through three items at the item that would close it', () => {

@@ -150,12 +150,9 @@ function exact(count: number, what: string): number {
   return count;
 }
 
-/**
- * Adds a count to an id's entry, keeping the order ids first appear in. Every count a
- * plan holds passes through here, so a sum past the safe-integer range throws.
- */
+/** Adds a count to an id's entry, keeping the order ids first appear in. */
 const add = (counts: Map<string, number>, id: string, count: number) =>
-  counts.set(id, exact((counts.get(id) ?? 0) + count, id));
+  counts.set(id, (counts.get(id) ?? 0) + count);
 
 /** Lists counts as the schema's `{ id, count }` entries, each multiplied by `times`. */
 const counted = (counts: ReadonlyMap<string, number>, times = 1) =>
@@ -327,12 +324,13 @@ export function itemPlan(
   visit(id);
 
   // The demand pass, item last to inputs first: every item that needs an input comes
-  // before it, so an item's demand is whole when its runs are set.
+  // before it, so an item's demand is whole when its runs are set. Every input a step
+  // takes is visited here, so checking each demand checks every input count.
   const demand = new Map([[id, count]]);
   const steps: PlanStep[] = [];
   const materials: PlanMaterial[] = [];
   for (const { item, choice } of order.toReversed()) {
-    const needed = demand.get(item) ?? 0;
+    const needed = exact(demand.get(item) ?? 0, item);
     if (choice.kind === 'material') {
       materials.unshift({ item, count: needed, ways: waysOf(item) });
       continue;
@@ -366,6 +364,7 @@ export function itemPlan(
   const currencies = new Map<string, number>();
   for (const step of steps)
     for (const cost of step.currencies) add(currencies, cost.id, cost.count);
+  for (const [currency, total] of currencies) exact(total, currency);
   return {
     steps,
     materials,
