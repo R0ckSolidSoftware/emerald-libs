@@ -29,6 +29,17 @@ export * from './icon-path.ts';
 export * from './model.ts';
 export * from './pet.ts';
 export {
+  ItemPlanSchema,
+  itemPlan,
+  PlanMaterialSchema,
+  PlanStepSchema,
+  PlanTotalsSchema,
+  type ItemPlan,
+  type PlanMaterial,
+  type PlanStep,
+  type PlanTotals,
+} from './plan.ts';
+export {
   SearchPageSchema,
   SearchRowSchema,
   type SearchFilter,
