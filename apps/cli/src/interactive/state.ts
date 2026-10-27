@@ -80,12 +80,13 @@ function wayInputs(way: Way): readonly string[] {
       return [...way.record.idOrigins, ...way.record.chameleonOrigins].flatMap(
         (pair) => pair.map(({ id }) => id),
       );
-    // A drop's mob and a shard's hunting lines are not things it is made from.
+    // A drop's mob, a collection and a shard's hunting lines are not things it is made from.
+    case 'gathering':
     case 'mobDrops':
     case 'slayers':
     case 'dungeons':
     case 'glaciteMineshafts':
-    case 'gathering':
+    case 'treeGifts':
     case 'hunting':
     case 'openingContainers':
       return [];

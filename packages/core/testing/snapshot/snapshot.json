@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 8,
+  "schemaVersion": 9,
   "items": [
     {
       "id": "TIMBER_CRATE",
@@ -1271,6 +1271,15 @@
       "seller": { "id": "MINE_MERCHANT_NPC", "displayName": "Mine Merchant" }
     },
     {
+      "kind": "npc",
+      "id": "RAW_CHICKEN:npc:0",
+      "output": "RAW_CHICKEN",
+      "outputCount": 1,
+      "completeness": { "status": "complete" },
+      "costs": [{ "kind": "coins", "amount": 5 }],
+      "seller": { "id": "FARM_MERCHANT_NPC", "displayName": "Farm Merchant" }
+    },
+    {
       "kind": "kat",
       "id": "SHEEP;1:kat:0",
       "output": "SHEEP;1",
@@ -1609,6 +1618,7 @@
       "fusingLines": []
     }
   ],
+  "collections": [{ "item": "RAW_CHICKEN", "skill": "FARMING" }],
   "glyphs": {
     "\u262f": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "\ue001": "9999999999999999999999999999999999999999999999999999999999999999",

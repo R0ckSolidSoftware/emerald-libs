@@ -343,6 +343,12 @@ describe('search rows', () => {
       ...aiming.slice(0, 4),
       '*AIMING;5',
     ]);
+    // A level written as a number names it too.
+    expect(shapeOf('dragon tracer 4')[0]).toEqual([
+      ...aiming.slice(0, 3),
+      '*AIMING;4',
+      'AIMING;5',
+    ]);
     expect(books.search('telekinesis', 10, 0).rows).toEqual([
       {
         kind: 'item',

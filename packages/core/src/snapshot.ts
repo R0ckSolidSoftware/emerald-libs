@@ -1,4 +1,5 @@
 import { Type, type Static } from 'typebox';
+import { CollectionSchema } from './collections.ts';
 import { GlyphTableSchema } from './glyphs.ts';
 import {
   DropSourceSchema,
@@ -11,7 +12,7 @@ import { ShardRecordSchema } from './shard.ts';
 import { StatTableSchema } from './stats.ts';
 
 /** Snapshot format this build reads and writes. Bump it on any incompatible model change. */
-export const SCHEMA_VERSION = 8;
+export const SCHEMA_VERSION = 9;
 
 export const SnapshotSchema = Type.Object(
   {
@@ -21,6 +22,8 @@ export const SnapshotSchema = Type.Object(
     dropSources: ImmutableArray(DropSourceSchema),
     /** One record per attribute shard, lowest rarity first, then lower number. */
     shards: ImmutableArray(ShardRecordSchema),
+    /** One record per collection item, by skill in `SKILLS` order, then by item id. */
+    collections: ImmutableArray(CollectionSchema),
     glyphs: GlyphTableSchema,
     stats: StatTableSchema,
   },
@@ -35,8 +38,9 @@ export type Snapshot = Static<typeof SnapshotSchema>;
  * `kind` names what was left out: `file` is a whole item file, `recipe` a recipe other
  * than an NPC offer, `offer` one line of an NPC's shop, `ingredient` one cost of a recipe
  * that was kept without it, `drop` one line of a mob's drop table, `link` one wiki
- * link of an item, and `stat` one stat line whose colour the stat table overrules, or a
- * fortune stat left without a glyph.
+ * link of an item, `stat` one stat line whose colour the stat table overrules, or a
+ * fortune stat left without a glyph, and `collection` one item of Hypixel's collections
+ * resource, whose `file` is `collections`.
  */
 export const CoverageEntrySchema = Type.Object(
   {
@@ -48,6 +52,7 @@ export const CoverageEntrySchema = Type.Object(
       Type.Literal('offer'),
       Type.Literal('drop'),
       Type.Literal('stat'),
+      Type.Literal('collection'),
     ]),
     file: Type.String(),
     reason: Type.String(),
@@ -86,6 +91,17 @@ export const MetaSchema = Type.Object(
     /** Official resource pack pinned alongside the Minecraft release. */
     hypixel: HypixelReleaseSchema,
     /**
+     * Hypixel's collections resource the collection records were read from: the
+     * `version` it states and the SHA-1 of the body as fetched.
+     */
+    collections: Type.Object(
+      {
+        version: Type.String({ minLength: 1 }),
+        sha1: Type.String({ pattern: '^[0-9a-f]{40}$' }),
+      },
+      { additionalProperties: false },
+    ),
+    /**
      * The Minecraft release whose client jar supplies build resources. The jar is
      * downloaded from Mojang and checked against `jarSha1` before resources are read.
      */
@@ -119,6 +135,7 @@ export const MetaSchema = Type.Object(
         items: Type.Integer({ minimum: 0 }),
         dropSources: Type.Integer({ minimum: 0 }),
         shards: Type.Integer({ minimum: 0 }),
+        collections: Type.Integer({ minimum: 0 }),
         recipes: Type.Record(
           Type.Enum(RECIPE_KINDS),
           Type.Integer({ minimum: 0 }),

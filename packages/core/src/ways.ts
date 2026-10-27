@@ -2,6 +2,7 @@
 // into it. Records keep their snapshot shapes; only their place is derived here.
 import { Type, type Static, type TSchema } from 'typebox';
 import type { DeepReadonly, ItemCatalog } from './catalog.ts';
+import { CollectionSchema } from './collections.ts';
 import { sortDropSources } from './drops.ts';
 import { dropTagsOf, EventTagSchema, offerTagsOf } from './events.ts';
 import { earlierTierInputOf } from './family.ts';
@@ -29,11 +30,12 @@ import type { ShardRecord } from './shard.ts';
  */
 export const OBTAIN_GROUPS = {
   activities: [
+    'gathering',
     'mobDrops',
     'slayers',
     'dungeons',
     'glaciteMineshafts',
-    'gathering',
+    'treeGifts',
     'hunting',
   ],
   buy: ['npcShopsAndTrades'],
@@ -144,11 +146,13 @@ const shardPair = ({ origin, partner }: FusionPair): ShardPair => {
 };
 
 const ActivityWaySchema = Type.Union([
-  obtainWay('activities', 'mobDrops', DropSourceSchema),
   obtainWay('activities', 'slayers', DropSourceSchema),
   obtainWay('activities', 'dungeons', DropSourceSchema),
   obtainWay('activities', 'glaciteMineshafts', DropSourceSchema),
-  obtainWay('activities', 'gathering', DropSourceSchema),
+  obtainWay('activities', 'treeGifts', DropSourceSchema),
+  // A collection item, gathered by hand in its skill.
+  obtainWay('activities', 'gathering', CollectionSchema),
+  obtainWay('activities', 'mobDrops', DropSourceSchema),
   // A shard's Attribute Menu lines on hunting it, as one fact about the item.
   obtainWay(
     'activities',
@@ -312,7 +316,7 @@ type DropWay = WayOf<
   | 'slayers'
   | 'dungeons'
   | 'glaciteMineshafts'
-  | 'gathering'
+  | 'treeGifts'
   | 'openingContainers'
 >;
 
@@ -325,7 +329,7 @@ type DropWay = WayOf<
  *    per chest roll, mob lore with a `Health (MM)` line, or a Master Mode table.
  * 2. Slayers: a slayer boss's mob id, or a slayer-quest miniboss's lore.
  * 3. Glacite Mineshafts: a requirement naming them, as the corpses' does.
- * 4. Gathering: a tree gift, earned by cutting a tree down.
+ * 4. Tree gifts: a tree gift, earned by cutting a tree down.
  * 5. Opening containers: a gift or treat bag.
  * 6. Mob drops: everything else.
  *
@@ -354,7 +358,7 @@ function dropWay(
   if (mobRequirements.some((line) => line.includes('Glacite Mineshafts')))
     return obtain('activities', 'glaciteMineshafts', source, tags);
   if (mobRequirements.some((line) => line.startsWith('Tree Gifts are bundles')))
-    return obtain('activities', 'gathering', source, tags);
+    return obtain('activities', 'treeGifts', source, tags);
   if (CONTAINERS.has(mob.itemId))
     return obtain('openAndBreakDown', 'openingContainers', source, tags);
   return obtain('activities', 'mobDrops', source, tags);
@@ -374,7 +378,8 @@ const byActivity = (
  * @remarks
  * Craft, forge and Kat recipes go to their stations, and NPC offers and trades to Buy, in
  * snapshot order. Each drop source goes to the activity its mob belongs to, or to Opening
- * containers, best odds first by {@link sortDropSources} within each. A shard gets one
+ * containers, best odds first by {@link sortDropSources} within each. A collection item
+ * gets one Gathering way holding its collection, first among its activities. A shard gets one
  * Hunting way when it has hunting lines, and one Shard fusion way when it has fusing
  * lines or any origin pair. Its shard drops stay where the drop rules put them.
  *
@@ -403,11 +408,13 @@ export function itemWays(catalog: ItemCatalog, id: string): ItemWays {
   const dropWays = sortDropSources(catalog.dropSourcesFor(id)).map((source) =>
     dropWay(catalog, source),
   );
+  const collection = catalog.collectionOf(id);
 
   return {
     obtain: {
       activities: [
         ...dropWays.filter((way) => way.group === 'activities'),
+        ...(collection ? [obtain('activities', 'gathering', collection)] : []),
         ...(huntingLines.length > 0
           ? [obtain('activities', 'hunting', { huntingLines })]
           : []),

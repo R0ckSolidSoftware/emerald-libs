@@ -317,7 +317,8 @@ const MIN_BASE_LETTERS = 3;
 export type VariantWord = {
   /** The rest of the query, which is matched against names as usual. */
   base: string;
-  kind: FamilyTag['kind'];
+  /** A pet's rarity, or a number: a minion's tier or a book's level. */
+  kind: 'pet' | 'tier';
   /** The variant's `order`, as in {@link FamilyTag}. */
   order: number;
 };
@@ -326,7 +327,7 @@ export type VariantWord = {
  * Reads one word of a query as a variant, if it can only be one.
  *
  * @param word - One lower-case word of the query.
- * @param maxTier - The highest minion tier worth naming.
+ * @param maxTier - The highest tier or level worth naming.
  * @returns The variant the word names, or `undefined`.
  */
 function variantOf(
@@ -348,21 +349,21 @@ function variantOf(
   const numeralTooShort = /^[a-z]$/.test(word) && !['v', 'x'].includes(word);
   if (tier === undefined || tier < 1 || tier > maxTier || numeralTooShort)
     return undefined;
-  return { kind: 'minion', order: tier };
+  return { kind: 'tier', order: tier };
 }
 
 /**
- * Finds the one word of a query that names a pet rarity or a minion tier, such as the
- * `leg` in `leg bee` or the `3` in `mithril 3`.
+ * Finds the one word of a query that names a pet rarity, or a minion tier or book level,
+ * such as the `leg` in `leg bee`, the `3` in `mithril 3` or the `7` in `sharpness 7`.
  *
  * @remarks
- * A pet rarity is its name or a prefix of at least three letters; a minion tier is a
+ * A pet rarity is its name or a prefix of at least three letters; a tier or level is a
  * number, or a Roman numeral from 1 to `maxTier`. A query with no such word, several
  * of them, or fewer than three other letters names no variant.
  *
  * @param query - What the user typed. Case and surrounding whitespace are ignored;
  * words split on whitespace only, so callers normalise other separators first.
- * @param maxTier - The highest minion tier worth naming, so that `13` or `mix` is a word.
+ * @param maxTier - The highest tier or level worth naming, so that `13` or `mix` is a word.
  * @returns The variant and the rest of the query, or `undefined`.
  */
 export function parseVariantWord(

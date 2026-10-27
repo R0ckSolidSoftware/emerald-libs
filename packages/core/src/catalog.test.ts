@@ -20,6 +20,15 @@ describe('createItemCatalog', () => {
         slot,
       })),
     };
+    const offer: Recipe = {
+      kind: 'npc',
+      id: 'DIAMOND:npc:0',
+      output: 'DIAMOND',
+      outputCount: 1,
+      completeness: { status: 'complete' },
+      costs: [{ kind: 'coins', amount: 50 }],
+      seller: { id: 'MINE_MERCHANT_NPC', displayName: 'Mine Merchant' },
+    };
     const drop: DropSource = {
       item: 'DIAMOND',
       mob: {
@@ -44,8 +53,9 @@ describe('createItemCatalog', () => {
             petType: 'BEE',
           })),
         ],
-        recipes: [craft],
+        recipes: [craft, offer],
         dropSources: [drop],
+        collections: [{ item: 'DIAMOND', skill: 'MINING' }],
         glyphs: { '❤': heart },
       },
       new Map([[heart, { width: 16, height: 18 }]]),
@@ -54,6 +64,12 @@ describe('createItemCatalog', () => {
     expect(catalog.item('DIAMOND')).toMatchObject({ displayName: 'Diamond' });
     expect(catalog.recipesFor('DIAMOND_BLOCK')).toEqual([craft]);
     expect(catalog.usesOf('DIAMOND')).toEqual([craft]);
+    expect(catalog.offersBy('MINE_MERCHANT_NPC')).toEqual([offer]);
+    expect(catalog.offersBy('DIAMOND')).toEqual([]);
+    expect(catalog.collectionOf('DIAMOND')).toEqual({
+      item: 'DIAMOND',
+      skill: 'MINING',
+    });
     expect(catalog.dropSourcesFor('DIAMOND')).toEqual([drop]);
     expect(catalog.dropsOf('GOBLIN_MONSTER')).toEqual([drop]);
     expect(catalog.summaryOf('BEE;2')).toMatchObject({

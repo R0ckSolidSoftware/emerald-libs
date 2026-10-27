@@ -8,6 +8,7 @@ import {
   type ObtainGroup,
   type Recipe,
   type ShardPair,
+  type Skill,
   type TradeCost,
   type Way,
 } from '@grind/core';
@@ -20,6 +21,7 @@ export const METHOD_NAMES: Readonly<Record<Way['method'], string>> = {
   dungeons: 'Dungeons',
   glaciteMineshafts: 'Glacite Mineshafts',
   gathering: 'Gathering',
+  treeGifts: 'Tree gifts',
   hunting: 'Hunting',
   npcShopsAndTrades: 'NPC shops and trades',
   openingContainers: 'Opening containers',
@@ -27,6 +29,15 @@ export const METHOD_NAMES: Readonly<Record<Way['method'], string>> = {
   forging: 'Forging',
   kat: 'Kat',
   shardFusion: 'Shard fusion',
+};
+/** How each skill is named, as the game names its collections. */
+export const SKILL_NAMES: Readonly<Record<Skill, string>> = {
+  FARMING: 'Farming',
+  MINING: 'Mining',
+  COMBAT: 'Combat',
+  FORAGING: 'Foraging',
+  FISHING: 'Fishing',
+  RIFT: 'Rift',
 };
 const GROUP_NAMES: Readonly<Record<ObtainGroup, string>> = {
   activities: 'Activities',
@@ -37,8 +48,14 @@ const GROUP_NAMES: Readonly<Record<ObtainGroup, string>> = {
 /** A count or amount with thousands separators, such as `1,024`. */
 export const number = (value: number) => value.toLocaleString('en');
 
+/** How an item is named in way lines: its id by default, as the headless commands print. */
+type Namer = (id: string) => string;
+
 /** Item costs by id, summed across grid slots, then coins, such as `2 × DIAMOND, 500 coins`. */
-function costsText(costs: readonly (Cost | CraftCost | TradeCost)[]): string {
+function costsText(
+  costs: readonly (Cost | CraftCost | TradeCost)[],
+  name: Namer,
+): string {
   const items = new Map<string, { count: number; maxCount: number }>();
   let coins = 0;
   for (const cost of costs) {
@@ -56,8 +73,8 @@ function costsText(costs: readonly (Cost | CraftCost | TradeCost)[]): string {
   return [
     ...[...items].map(([id, { count, maxCount }]) =>
       count === maxCount
-        ? `${number(count)} × ${id}`
-        : `${number(count)}–${number(maxCount)} × ${id}`,
+        ? `${number(count)} × ${name(id)}`
+        : `${number(count)}–${number(maxCount)} × ${name(id)}`,
     ),
     ...(coins > 0 ? [`${number(coins)} coins`] : []),
   ].join(', ');
@@ -116,13 +133,15 @@ function recipeNotes(
 }
 
 /** A way as text lines: what it takes, then its tags on the first line. */
-function wayLines(way: Way): readonly string[] {
+function wayLines(way: Way, name: Namer): readonly string[] {
   switch (way.method) {
+    case 'gathering':
+      return [`${SKILL_NAMES[way.record.skill]} collection`];
     case 'mobDrops':
     case 'slayers':
     case 'dungeons':
     case 'glaciteMineshafts':
-    case 'gathering':
+    case 'treeGifts':
     case 'openingContainers':
       return [dropText(way.record)];
     case 'hunting':
@@ -130,18 +149,20 @@ function wayLines(way: Way): readonly string[] {
     case 'npcShopsAndTrades': {
       const { record } = way;
       const from = record.kind === 'npc' ? record.seller.displayName : 'Trade';
-      return [`${from}: ${costsText(record.costs)}${recipeNotes(record)}`];
+      return [
+        `${from}: ${costsText(record.costs, name)}${recipeNotes(record)}`,
+      ];
     }
     case 'crafting':
-      return [`${costsText(way.record.costs)}${recipeNotes(way.record)}`];
+      return [`${costsText(way.record.costs, name)}${recipeNotes(way.record)}`];
     case 'forging':
     case 'kat':
       return [
-        `${costsText(way.record.costs)} · ${durationText(way.record.durationSeconds)}${recipeNotes(way.record)}`,
+        `${costsText(way.record.costs, name)} · ${durationText(way.record.durationSeconds)}${recipeNotes(way.record)}`,
       ];
     case 'shardFusion': {
       const pair = ([origin, partner]: ShardPair) =>
-        `${origin.amount} × ${origin.id} + ${partner.amount} × ${partner.id}`;
+        `${origin.amount} × ${name(origin.id)} + ${partner.amount} × ${name(partner.id)}`;
       return [
         ...way.record.fusingLines,
         ...way.record.idOrigins.map((each) => `ID fusion: ${pair(each)}`),
@@ -175,9 +196,11 @@ export function tagsText(tags: Way['tags']): string {
  * lines and fusion pairs continue on the lines below it. Callers lay the sections out.
  *
  * @param ways - The ways, in taxonomy order, as {@link listWays} gives them.
+ * @param name - How an item is named; by default its id, which `grind ways` takes.
  */
 export function waySections(
   ways: readonly Way[],
+  name: Namer = (id) => id,
 ): readonly { heading: string; lines: string[] }[] {
   const sections: { heading: string; lines: string[] }[] = [];
   for (const way of ways) {
@@ -188,7 +211,7 @@ export function waySections(
       section = { heading, lines: [] };
       sections.push(section);
     }
-    const [first = '', ...rest] = wayLines(way);
+    const [first = '', ...rest] = wayLines(way, name);
     section.lines.push(`${first}${tagsText(way.tags)}`, ...rest);
   }
   return sections;

@@ -227,17 +227,17 @@ describe('parseVariantWord', () => {
   it('reads a minion tier from a number or a Roman numeral', () => {
     expect(parse('mithril 3')).toEqual({
       base: 'mithril',
-      kind: 'minion',
+      kind: 'tier',
       order: 3,
     });
     expect(parse('acacia minion xii')).toEqual({
       base: 'acacia minion',
-      kind: 'minion',
+      kind: 'tier',
       order: 12,
     });
     expect(parse('wheat v')).toEqual({
       base: 'wheat',
-      kind: 'minion',
+      kind: 'tier',
       order: 5,
     });
   });
@@ -257,7 +257,7 @@ describe('parseVariantWord', () => {
     // A letter or two matches nearly every family, so it names none.
     expect(parse('a 3')).toBeUndefined();
     expect(parse('ab leg')).toBeUndefined();
-    expect(parse('bee 3')).toEqual({ base: 'bee', kind: 'minion', order: 3 });
+    expect(parse('bee 3')).toEqual({ base: 'bee', kind: 'tier', order: 3 });
     expect(parse('3')).toBeUndefined();
     expect(parse('epic minion 5')).toBeUndefined();
     expect(parse('bee')).toBeUndefined();

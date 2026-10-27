@@ -19,7 +19,7 @@ const methodsByTable = new Map<string, Set<string>>();
 for (const item of new Set(dropSources.map((source) => source.item))) {
   const { obtain } = itemWays(catalog, item);
   for (const way of [...obtain.activities, ...obtain.openAndBreakDown]) {
-    if (way.method === 'hunting') continue;
+    if (way.method === 'hunting' || way.method === 'gathering') continue;
     const methods = methodsByTable.get(way.record.mob.id) ?? new Set();
     methodsByTable.set(way.record.mob.id, methods.add(way.method));
   }
@@ -30,7 +30,7 @@ describe('drop attribution on the committed snapshot', () => {
     ['BONZO_BOSS', 'dungeons'],
     ['REVENANT_HORROR_5_BOSS', 'slayers'],
     ['SKYBLOCK_CORPSE_LAPIS', 'glaciteMineshafts'],
-    ['SKYBLOCK_FIG_TREE_GIFTS', 'gathering'],
+    ['SKYBLOCK_FIG_TREE_GIFTS', 'treeGifts'],
     ['GREEN_GIFT', 'openingContainers'],
     ['ZOMBIE_MONSTER', 'mobDrops'],
   ])('places every drop of %s under %s', (mob, method) => {

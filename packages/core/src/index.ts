@@ -2,10 +2,12 @@
 // internal to the package.
 export {
   createItemCatalog,
+  type DeepReadonly,
   type GlyphSize,
   type ItemCatalog,
 } from './catalog.ts';
 export * from './category.ts';
+export * from './collections.ts';
 export * from './details.ts';
 export * from './drops.ts';
 export * from './earlier-steps.ts';
@@ -34,10 +36,12 @@ export {
   PlanMaterialSchema,
   PlanStepSchema,
   PlanTotalsSchema,
+  PurchaseSchema,
   type ItemPlan,
   type PlanMaterial,
   type PlanStep,
   type PlanTotals,
+  type Purchase,
 } from './plan.ts';
 export {
   SearchPageSchema,

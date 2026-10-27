@@ -1,6 +1,7 @@
+import type { Collection } from './collections.ts';
 import { createFusion, type ShardOrigins } from './fusion.ts';
 import type { Glyph } from './glyphs.ts';
-import type { DropSource, Item, Recipe } from './model.ts';
+import type { DropSource, Item, NpcRecipe, Recipe } from './model.ts';
 import {
   searchIndex,
   searchPage,
@@ -42,6 +43,8 @@ export type ItemCatalog = {
   readonly recipesFor: (id: string) => DeepReadonly<Recipe[]>;
   /** Every recipe whose costs include the item. Drop sources are not uses. */
   readonly usesOf: (id: string) => DeepReadonly<Recipe[]>;
+  /** Every offer the NPC with this id sells, in snapshot order. */
+  readonly offersBy: (id: string) => DeepReadonly<NpcRecipe[]>;
   /** Every mob drop of the item, in snapshot order: the mobs that drop it. */
   readonly dropSourcesFor: (id: string) => DeepReadonly<DropSource[]>;
   /**
@@ -56,6 +59,8 @@ export type ItemCatalog = {
    * engine's index, built once when the catalog loads; `undefined` for any other item.
    */
   readonly shardOf: (id: string) => DeepReadonly<ShardOrigins> | undefined;
+  /** The collection of an item gathered by hand, naming its skill; `undefined` for any other item. */
+  readonly collectionOf: (id: string) => DeepReadonly<Collection> | undefined;
   /**
    * One page of rows for the items whose display name or id best matches the query:
    * at most `limit` rows, best first, after skipping the best `offset` rows. Matching
@@ -180,12 +185,19 @@ export function createItemCatalog(
     for (const cost of recipe.costs) if (cost.kind === 'item') ids.add(cost.id);
     return ids;
   });
+  const offers = groupBy(
+    snapshot.recipes.filter((recipe) => recipe.kind === 'npc'),
+    (offer) => [offer.seller.id],
+  );
   const dropSources = groupBy(snapshot.dropSources, (source) => [source.item]);
   const dropsByMob = groupBy(snapshot.dropSources, (source) => [
     source.mob.itemId,
   ]);
   const index = searchIndex(snapshot.items);
   const fusion = createFusion(snapshot.shards);
+  const collections = new Map(
+    snapshot.collections.map((collection) => [collection.item, collection]),
+  );
 
   return {
     meta,
@@ -194,6 +206,7 @@ export function createItemCatalog(
     item: (id) => items.get(id),
     recipesFor: (id) => recipes.get(id) ?? [],
     usesOf: (id) => uses.get(id) ?? [],
+    offersBy: (id) => offers.get(id) ?? [],
     dropSourcesFor: (id) => dropSources.get(id) ?? [],
     dropsOf: (id) => dropsByMob.get(id) ?? [],
     summaryOf: (id) => {
@@ -203,6 +216,7 @@ export function createItemCatalog(
       return family ? { ...summary, family } : summary;
     },
     shardOf: fusion.originsOf,
+    collectionOf: (id) => collections.get(id),
     search: (query, limit, offset, filter) =>
       searchPage(index, query, limit, offset, filter),
   };

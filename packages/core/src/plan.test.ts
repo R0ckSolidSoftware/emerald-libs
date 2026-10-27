@@ -76,7 +76,7 @@ const trade = (
  * listed currencies carry NEU's currency lore line.
  */
 const catalogOf = (
-  records: Partial<Pick<Snapshot, 'recipes'>>,
+  records: Partial<Pick<Snapshot, 'recipes' | 'collections'>>,
   currencies: readonly string[] = [],
 ) => {
   const ids = new Set(
@@ -408,6 +408,53 @@ describe('itemPlan', () => {
         'GEM',
       );
       expect(plan.steps).toEqual([]);
+    });
+  });
+
+  describe('gathering', () => {
+    const sold = npc('OBSIDIAN', [coins(50)], 'PEARL_DEALER_NPC');
+    const packed = craft('OBSIDIAN', [['OBSIDIAN_BLOCK', 1]], 9);
+    const catalog = catalogOf({
+      recipes: [sold, packed, craft('TOP', [['OBSIDIAN', 2]])],
+      collections: [{ item: 'OBSIDIAN', skill: 'MINING' }],
+    });
+
+    it('leaves a gathered item a material, even when an NPC sells it for coins or a recipe makes it', () => {
+      const plan = itemPlan(catalog, 'TOP', 3);
+      expect(plan.steps.map((step) => step.item)).toEqual(['TOP']);
+      expect(plan.materials).toMatchObject([
+        {
+          item: 'OBSIDIAN',
+          count: 6,
+          ways: [
+            { method: 'gathering', record: { skill: 'MINING' } },
+            { record: sold },
+            { record: packed },
+          ],
+        },
+      ]);
+      expect(plan.totals.coins).toBe(0);
+    });
+
+    it('prices buying a gathered material on its entry, by its cheapest always-open coins-only offer', () => {
+      const stack = npc('OBSIDIAN', [coins(2000)], 'BULK_NPC', 64);
+      const gated = npc('OBSIDIAN', [coins(1)], 'BINGO_NPC');
+      const bulk = catalogOf({
+        recipes: [sold, stack, gated],
+        collections: [{ item: 'OBSIDIAN', skill: 'MINING' }],
+      });
+      const purchase = (count: number) =>
+        itemPlan(bulk, 'OBSIDIAN', count).materials[0]?.purchase;
+      expect(purchase(6)).toEqual({ offer: sold, runs: 6, coins: 300 });
+      expect(purchase(64)).toEqual({ offer: stack, runs: 1, coins: 2000 });
+      // A gathered material nobody sells has no price.
+      const unsold = catalogOf({
+        recipes: [craft('TOP', [['ORE', 1]])],
+        collections: [{ item: 'ORE', skill: 'MINING' }],
+      });
+      expect(itemPlan(unsold, 'TOP').materials).toEqual([
+        { item: 'ORE', count: 1, ways: expect.any(Array) },
+      ]);
     });
   });
 

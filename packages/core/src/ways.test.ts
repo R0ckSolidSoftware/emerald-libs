@@ -253,7 +253,11 @@ describe('itemWays on drop sources', () => {
     const { obtain } = itemWays(catalog, 'LOOT');
     return [...obtain.activities, ...obtain.openAndBreakDown].map((way) => [
       way.method,
-      way.method === 'hunting' ? '' : way.record.mob.itemId,
+      way.method === 'hunting'
+        ? ''
+        : way.method === 'gathering'
+          ? way.record.skill
+          : way.record.mob.itemId,
     ]);
   };
 
@@ -297,8 +301,19 @@ describe('itemWays on drop sources', () => {
       ['dungeons', 'WITHERMANCER_MONSTER'],
       ['dungeons', 'ZOMBIE_SOLDIER_MONSTER'],
       ['glaciteMineshafts', 'SKYBLOCK_CORPSE_LAPIS'],
-      ['gathering', 'SKYBLOCK_FIG_TREE_GIFTS'],
+      ['treeGifts', 'SKYBLOCK_FIG_TREE_GIFTS'],
       ['openingContainers', 'GREEN_GIFT'],
+    ]);
+  });
+
+  it("gives a collection item one Gathering way holding its skill, before its mobs' drops", () => {
+    const catalog = testCatalog({
+      collections: [{ item: 'LOOT', skill: 'COMBAT' }],
+      dropSources: [dropOf('ZOMBIE')],
+    });
+    expect(placesOf(catalog)).toEqual([
+      ['gathering', 'COMBAT'],
+      ['mobDrops', 'ZOMBIE'],
     ]);
   });
 
