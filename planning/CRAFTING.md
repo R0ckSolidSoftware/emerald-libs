@@ -62,6 +62,7 @@ This builds on `PLAN.md`: the planner reads each item's ways from the ways query
   - an intermediate needed both directly and through another intermediate, rounded once after all its demand arrives
   - the rule's order: a coins-only NPC offer beats a craft, and a craft beats an NPC offer with item costs
   - the coins-only offer chosen by total cost, changing with the count
+  - counts or station time past the safe-integer range rejected rather than rounded
   - a Make recipe with an unsourced input losing to a later one whose inputs all have a way
   - an item whose one Buy offer is a trade, expanded into its costs; an item with two differing offers, left a material listing both; a ranged trade, never expanded
   - a block pair whose unpacking recipe is skipped, an unpacking NPC offer, and a loop through three items broken by the safety net

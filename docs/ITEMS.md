@@ -144,7 +144,7 @@ Two lookups in `packages/core/src/earlier-steps.ts` reach one step back from an 
 
 ### Plans
 
-`itemPlan(catalog, id, count)` in `packages/core/src/plan.ts` answers the whole of "how do I get this item?": the steps to take, the materials they stop at, and the totals. `count` defaults to 1. An unknown id throws an error naming it, and a count that is not a whole number of at least 1 throws a `RangeError`. `ItemPlanSchema` describes the answer:
+`itemPlan(catalog, id, count)` in `packages/core/src/plan.ts` answers the whole of "how do I get this item?": the steps to take, the materials they stop at, and the totals. `count` defaults to 1. An unknown id throws an error naming it, and a count that is not a whole number of at least 1 throws a `RangeError`. So does a plan whose counts or station time would leave the safe-integer range, rather than answer with rounded numbers. `ItemPlanSchema` describes the answer:
 
 - **Steps**, inputs first and the item last, each item once. A step holds the item, its chosen way, how many the plan needs, the runs that takes (the count over the recipe's output count, rounded up), its item inputs and its currency costs for every run together, its coins and station time (the recipe's duration times its runs), the recipe's `unlockText` as its requirement, and the item's other ways, unexpanded.
 - **Materials**, the items no step makes, each with its count and every way to get it. An empty list means the data knows no way.

@@ -461,6 +461,27 @@ describe('itemPlan', () => {
     expect(() => itemPlan(catalog, 'TOP', 0)).toThrow(RangeError);
   });
 
+  it('rejects a plan whose counts or station time pass the safe-integer range', () => {
+    const doubled = catalogOf({ recipes: [craft('TOP', [['BASE', 2]])] });
+    expect(() => itemPlan(doubled, 'TOP', Number.MAX_SAFE_INTEGER)).toThrow(
+      new RangeError('The plan needs more BASE than a count can hold exactly.'),
+    );
+    const forge: ForgeRecipe = {
+      kind: 'forge',
+      id: 'GEAR:forge:0',
+      output: 'GEAR',
+      outputCount: 1,
+      completeness: { status: 'complete' },
+      costs: [{ kind: 'item', id: 'ORE', count: 1 }],
+      durationSeconds: 3600,
+      hotmTier: 1,
+    };
+    const forged = catalogOf({ recipes: [forge] });
+    expect(() => itemPlan(forged, 'GEAR', Number.MAX_SAFE_INTEGER)).toThrow(
+      RangeError,
+    );
+  });
+
   it('breaks a loop through three items at the item that would close it', () => {
     const catalog = catalogOf({
       recipes: [

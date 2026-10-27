@@ -138,9 +138,24 @@ function unpacks(catalog: ItemCatalog, way: RecipeWay): boolean {
   );
 }
 
-/** Adds a count to an id's entry, keeping the order ids first appear in. */
+/**
+ * Returns a count, or throws a RangeError naming what it counts once it leaves the
+ * safe-integer range, where a number can no longer hold every digit.
+ */
+function exact(count: number, what: string): number {
+  if (!Number.isSafeInteger(count))
+    throw new RangeError(
+      `The plan needs more ${what} than a count can hold exactly.`,
+    );
+  return count;
+}
+
+/**
+ * Adds a count to an id's entry, keeping the order ids first appear in. Every count a
+ * plan holds passes through here, so a sum past the safe-integer range throws.
+ */
 const add = (counts: Map<string, number>, id: string, count: number) =>
-  counts.set(id, (counts.get(id) ?? 0) + count);
+  counts.set(id, exact((counts.get(id) ?? 0) + count, id));
 
 /** Lists counts as the schema's `{ id, count }` entries, each multiplied by `times`. */
 const counted = (counts: ReadonlyMap<string, number>, times = 1) =>
@@ -238,7 +253,8 @@ type Choice =
  * @returns The plan. An item with nothing to expand, a currency included, plans as no
  * steps, with itself as the only material.
  * @throws Error naming an id with no item, and RangeError for a count that is not a
- * whole number of at least 1.
+ * whole number of at least 1, or for a plan whose counts or station time leave the
+ * safe-integer range.
  */
 export function itemPlan(
   catalog: ItemCatalog,
@@ -352,9 +368,9 @@ export function itemPlan(
     totals: {
       coins: steps.reduce((total, step) => total + step.coins, 0),
       currencies: counted(currencies),
-      durationSeconds: steps.reduce(
-        (total, step) => total + step.durationSeconds,
-        0,
+      durationSeconds: exact(
+        steps.reduce((total, step) => total + step.durationSeconds, 0),
+        'station time',
       ),
     },
   };
