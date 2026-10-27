@@ -64,7 +64,7 @@ export function drawFrame(
     };
   }
 
-  const item = catalog.item(screen.id);
+  const item = catalog.summaryOf(screen.id);
   const ways = item ? formatWays(item, screen.ways).split('\n') : [];
   // A third of the window, at least three lines, but never so tall that the help, one
   // line of ways and the panel's heading no longer fit.
@@ -84,7 +84,7 @@ export function drawFrame(
           .slice(first, first + panelSize)
           .map(
             (id) =>
-              `  ${style.title(id)}  ${catalog.item(id)?.displayName ?? ''}`,
+              `  ${style.title(id)}  ${catalog.summaryOf(id)?.displayName ?? ''}`,
           );
   const room = Math.max(1, height - 2 - 1 - inputs.length);
   const used = Math.max(0, Math.min(scroll, ways.length - room));

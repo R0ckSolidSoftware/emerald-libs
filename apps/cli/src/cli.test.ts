@@ -47,6 +47,17 @@ describe('grind ways', () => {
     ).toContain('\n  Catch with Lasso.\n  Charm Fly.\n');
   });
 
+  it('titles an item by its shown name, such as a book by its enchantment', () => {
+    for (const command of ['ways', 'plan']) {
+      const run = grind(command, '--snapshot', fixture, 'LIFE_STEAL;3');
+
+      expect(run.status).toBe(0);
+      expect(run.stdout.split('\n')[0]).toContain(
+        'LIFE_STEAL;3  Life Steal III',
+      );
+    }
+  });
+
   it('colours text only where colour can show', () => {
     const escape = String.fromCharCode(27);
     const piped = grind('ways', '--snapshot', fixture, 'TIGER;4');

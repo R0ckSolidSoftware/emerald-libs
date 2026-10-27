@@ -101,9 +101,9 @@ it("scrolls an item's ways by a page", async () => {
 it('hands the terminal back with its cursor shown when drawing fails', async () => {
   const failing = {
     ...catalog,
-    item: (id: string) => {
+    summaryOf: (id: string) => {
       if (id === 'TIGER;4') throw new Error('broken record');
-      return catalog.item(id);
+      return catalog.summaryOf(id);
     },
   };
   const fake = fakeTerminal();
