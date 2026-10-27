@@ -85,6 +85,17 @@ describe('plans on the committed snapshot', () => {
     );
   });
 
+  // Sherry sells only during Jerry's Workshop, but the craft's ICE is gated too, so no
+  // always-open route replaces her. An ungated way to get ICE would flip this to the craft.
+  it("buys PACKED_ICE from Sherry, since its craft's ICE is gated too", () => {
+    const way = stepOf('PACKED_ICE')?.way;
+    expect(
+      way?.method === 'npcShopsAndTrades' && way.record.kind === 'npc'
+        ? way.record.seller.id
+        : undefined,
+    ).toBe('SHERRY_NPC');
+  });
+
   it('leaves a fusion-only shard a material listing its fusion', () => {
     const id = 'ATTRIBUTE_SHARD_NATURE_ELEMENTAL;1';
     expect(plan(id).steps).toEqual([]);

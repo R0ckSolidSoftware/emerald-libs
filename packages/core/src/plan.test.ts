@@ -329,9 +329,9 @@ describe('itemPlan', () => {
       ]);
     });
 
-    it('breaks a tie on price for an ungated seller, then by snapshot order', () => {
+    it('takes an ungated seller over a cheaper gated one, then the first on a tie', () => {
       // events.ts gates BINGO_NPC's whole shop to Bingo.
-      const gated = npc('TOP', [coins(10)], 'BINGO_NPC');
+      const gated = npc('TOP', [coins(5)], 'BINGO_NPC');
       const first = npc('TOP', [coins(10)], 'FIRST_NPC');
       const second = npc('TOP', [coins(10)], 'SECOND_NPC');
       const plan = itemPlan(
@@ -339,6 +339,24 @@ describe('itemPlan', () => {
         'TOP',
       );
       expect(recordOf(plan, 'TOP')).toEqual(first);
+    });
+
+    it('takes a craft over a gated coins-only offer only when its inputs have an ungated way', () => {
+      const gated = npc('TOP', [coins(10)], 'BINGO_NPC');
+      const crafted = craft('TOP', [['BASE', 1]]);
+      const planOf = (base: NpcRecipe) =>
+        itemPlan(catalogOf({ recipes: [gated, crafted, base] }), 'TOP');
+      expect(recordOf(planOf(npc('BASE', [coins(1)])), 'TOP')).toEqual(crafted);
+      expect(
+        recordOf(planOf(npc('BASE', [coins(1)], 'BINGO_NPC')), 'TOP'),
+      ).toEqual(gated);
+    });
+
+    it('takes an ungated offer among identical offers with item costs', () => {
+      const gated = npc('TOP', [item('BASE', 1)], 'BINGO_NPC');
+      const open = npc('TOP', [item('BASE', 1)], 'OPEN_NPC');
+      const plan = itemPlan(catalogOf({ recipes: [gated, open] }), 'TOP');
+      expect(recordOf(plan, 'TOP')).toEqual(open);
     });
 
     it("expands an item's one eligible offer, counting identical offers once", () => {
