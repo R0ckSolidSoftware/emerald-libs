@@ -88,6 +88,16 @@ pnpm grind ways REFINED_DIAMOND --snapshot path/to/snapshot
 
 `grind ways <item-id>` prints every way to get an item, as the core's `itemWays` query answers it: each Obtain group's methods and each Make station that has ways, each way on its own line with its costs, a drop's notes, such as the chest it is found in, and its tags, such as `[upgrade]` or `[during Jerry's Workshop]`. Items are named by catalog id, so an input can be passed straight to the next lookup. `--json` prints the query's answer exactly.
 
+### Plan an item
+
+```sh
+pnpm grind plan 'BEE;4'
+pnpm grind plan PIGGY_BANK --count 3
+pnpm grind plan PIGGY_BANK --json
+```
+
+`grind plan <item-id>` prints every step to get an item, as the core's `itemPlan` query answers it (see [Plans](ITEMS.md#plans)). It lists numbered steps, inputs first and the item last: what each makes, its way and runs, then what it takes over every run (inputs, currencies, coins and station time) and its unlock requirement. Then it lists the materials no step makes, each with its count and its ways as `grind ways` prints them. Then it prints the totals of coins, each currency and station time, leaving out any that are zero. The totals are the snapshot's base values, requirements rather than a shopping list. A section with nothing in it is left out, so an item with no way to expand, such as `EMERALD`, prints only itself as a material. `--count` (default 1) plans for that many of the item; a value that is not a whole number in range is a usage error. `--json` prints the query's answer exactly.
+
 ## Benchmark search
 
 ```sh

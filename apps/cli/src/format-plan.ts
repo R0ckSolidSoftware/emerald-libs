@@ -1,0 +1,93 @@
+import type { Item, ItemPlan, PlanStep, Way } from '@grind/core';
+import {
+  durationText,
+  METHOD_NAMES,
+  NO_WAY,
+  number,
+  tagsText,
+  waySections,
+} from './format-ways.ts';
+import * as style from './style.ts';
+
+/** Where a step's way comes from, such as `Kat`, `Trade` or `Buy from Oringo`. */
+function wayName(way: Way): string {
+  if (way.method !== 'npcShopsAndTrades') return METHOD_NAMES[way.method];
+  return way.record.kind === 'npc'
+    ? `Buy from ${way.record.seller.displayName}`
+    : 'Trade';
+}
+
+/** What a step takes over all its runs, such as `128 × RAW_CHICKEN, 10,000 coins · 1d`. */
+function takesText({
+  inputs,
+  currencies,
+  coins,
+  durationSeconds,
+}: PlanStep): string {
+  const costs = [
+    ...[...inputs, ...currencies].map(
+      ({ id, count }) => `${number(count)} × ${id}`,
+    ),
+    ...(coins > 0 ? [`${number(coins)} coins`] : []),
+  ].join(', ');
+  return [
+    ...(costs ? [costs] : []),
+    ...(durationSeconds > 0 ? [durationText(durationSeconds)] : []),
+  ].join(' · ');
+}
+
+/**
+ * Prints an item's plan as text: numbered steps, inputs first, each with its way, runs and
+ * tags, then what it takes and its unlock requirement; then the materials, each with its
+ * ways as `grind ways` lists them; then the totals that are not zero, labelled as base
+ * values. A section with nothing in it is left out. Items are named by id, so one can be
+ * passed straight to `grind ways` or `grind plan`.
+ *
+ * @param item - The item planned, for the title line.
+ * @param count - How many of it the plan is for.
+ * @param plan - Its plan, as the plan query answers it.
+ */
+export function formatPlan(
+  item: Pick<Item, 'id' | 'displayName'>,
+  count: number,
+  plan: ItemPlan,
+): string {
+  const lines = [
+    style.title(`${number(count)} × ${item.id}  ${item.displayName}`),
+  ];
+  const { steps, materials, totals } = plan;
+  if (steps.length > 0) lines.push('', style.heading('Steps'));
+  const width = String(steps.length).length;
+  steps.forEach((step, index) => {
+    const runs = `${number(step.runs)} run${step.runs === 1 ? '' : 's'}`;
+    const indent = ' '.repeat(width + 4);
+    const takes = takesText(step);
+    lines.push(
+      `  ${`${index + 1}.`.padStart(width + 1)} ${number(step.count)} × ${step.item} · ${wayName(step.way)}, ${runs}${tagsText(step.way.tags)}`,
+      ...(takes ? [`${indent}${takes}`] : []),
+      ...(step.requirement ? [`${indent}${style.dim(step.requirement)}`] : []),
+    );
+  });
+  if (materials.length > 0) lines.push('', style.heading('Materials'));
+  for (const material of materials) {
+    const sections = waySections(material.ways);
+    lines.push(
+      `  ${number(material.count)} × ${material.item}`,
+      ...(sections.length === 0 ? [`    ${NO_WAY}`] : []),
+      ...sections.flatMap(({ heading, lines: ways }) => [
+        `    ${style.heading(heading)}`,
+        ...ways.map((line) => `      ${line}`),
+      ]),
+    );
+  }
+  const totalLines = [
+    ...(totals.coins > 0 ? [`  Coins: ${number(totals.coins)}`] : []),
+    ...totals.currencies.map(({ id, count }) => `  ${id}: ${number(count)}`),
+    ...(totals.durationSeconds > 0
+      ? [`  Station time: ${durationText(totals.durationSeconds)}`]
+      : []),
+  ];
+  if (totalLines.length > 0)
+    lines.push('', style.heading('Totals, at base values'), ...totalLines);
+  return lines.join('\n');
+}
