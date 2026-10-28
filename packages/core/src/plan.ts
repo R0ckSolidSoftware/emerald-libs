@@ -269,7 +269,7 @@ function purchaseOf(
     ? {
         offer: way.record,
         runs,
-        coins: exact(runCosts(catalog, way).coins * runs, 'coins'),
+        coins: runCosts(catalog, way).coins * runs,
       }
     : undefined;
 }

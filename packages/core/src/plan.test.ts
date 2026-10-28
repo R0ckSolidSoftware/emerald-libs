@@ -447,6 +447,17 @@ describe('itemPlan', () => {
         itemPlan(bulk, 'OBSIDIAN', count).materials[0]?.purchase;
       expect(purchase(6)).toEqual({ offer: sold, runs: 6, coins: 300 });
       expect(purchase(64)).toEqual({ offer: stack, runs: 1, coins: 2000 });
+      // A price is coins, not a count, so a fraction of a coin is kept as it is.
+      const half = npc('OBSIDIAN', [coins(0.5)], 'HALF_NPC');
+      const cheap = catalogOf({
+        recipes: [half],
+        collections: [{ item: 'OBSIDIAN', skill: 'MINING' }],
+      });
+      expect(itemPlan(cheap, 'OBSIDIAN', 3).materials[0]?.purchase).toEqual({
+        offer: half,
+        runs: 3,
+        coins: 1.5,
+      });
       // A gathered material nobody sells has no price.
       const unsold = catalogOf({
         recipes: [craft('TOP', [['ORE', 1]])],

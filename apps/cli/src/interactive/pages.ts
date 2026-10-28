@@ -2,6 +2,7 @@
 // the view lays it out.
 import {
   huntsOfDrop,
+  sortDropSources,
   type DeepReadonly,
   type DropSource,
   type Hunt,
@@ -19,7 +20,7 @@ export type MobVariant = {
   readonly level: number | undefined;
   /** Its requirement lines, such as a skill level, without the heading. */
   readonly needs: readonly string[];
-  /** What it drops, best odds first, each identical drop once. */
+  /** What it drops, best odds first as `sortDropSources` orders them, each identical drop once. */
   readonly drops: readonly DeepReadonly<DropSource>[];
   /** The shards hunted from it, one row per method. */
   readonly hunts: readonly MobHunt[];
@@ -84,8 +85,17 @@ function variantLabels(mobs: readonly DeepReadonly<DropSource['mob']>[]) {
   });
 }
 
-const percentOf = ({ chance }: DeepReadonly<DropSource>) =>
-  chance.kind === 'parsed' ? chance.percent : -1;
+/**
+ * The health a lore line states, as `13,000` or `200,000,000 (MM)`: a mob's
+ * `❤ Health (MM): …`, or a slayer boss's `Health: 10,000,000❤`.
+ */
+function healthOf(line: string): string | undefined {
+  const mob = /^❤ Health\s*(\(.*?\))?\s*:\s*(.*)$/.exec(line);
+  const amount = mob
+    ? [mob[2], mob[1]].filter(Boolean).join(' ')
+    : /^Health:\s*(.+?)\s*❤$/.exec(line)?.[1];
+  return amount || undefined;
+}
 
 /**
  * A mob's page, read from its lore and its drop tables. Each drop table is a variant,
@@ -101,10 +111,7 @@ export function mobOf(catalog: ItemCatalog, id: string): Mob {
     (mob) => mob.id,
   );
   const labels = variantLabels(mobs);
-  const health = lore.flatMap((line) => {
-    const match = /^❤ Health\s*(\(.*?\))?\s*:\s*(.*)$/.exec(line);
-    return match ? [[match[2], match[1]].filter(Boolean).join(' ')] : [];
-  });
+  const health = lore.flatMap((line) => healthOf(line.trim()) ?? []);
   return {
     id,
     about: lore
@@ -113,6 +120,7 @@ export function mobOf(catalog: ItemCatalog, id: string): Mob {
         (line) =>
           line &&
           !line.startsWith('❤') &&
+          healthOf(line) === undefined &&
           !line.startsWith('Mob Types:') &&
           // The closing rarity and kind line, such as `MONSTER`.
           !/^[A-Z_ ]+$/.test(line),
@@ -131,24 +139,26 @@ export function mobOf(catalog: ItemCatalog, id: string): Mob {
         needs: (drops[0]?.mobRequirements ?? [])
           .filter((line) => !/^Requirements:?$/.test(line.trim()))
           .map(noteText),
-        drops: unique(
-          drops.filter((drop) => huntsOfDrop(catalog, drop).length === 0),
-          (drop) =>
-            JSON.stringify([
-              drop.item,
-              drop.chance,
-              drop.minCount,
-              drop.maxCount,
-              drop.qualifier,
-              drop.notes,
-            ]),
-        ).sort((a, b) => percentOf(b) - percentOf(a)),
+        drops: sortDropSources(
+          unique(
+            drops.filter((drop) => huntsOfDrop(catalog, drop).length === 0),
+            (drop) =>
+              JSON.stringify([
+                drop.item,
+                drop.chance,
+                drop.minCount,
+                drop.maxCount,
+                drop.qualifier,
+                drop.notes,
+              ]),
+          ),
+        ),
         hunts: unique(
           drops.flatMap((drop) =>
-            huntsOfDrop(catalog, drop).map((hunt) => ({
-              item: drop.item,
-              hunt,
-            })),
+            huntsOfDrop(catalog, drop)
+              // Any other note tells how else to get the shard, not how to hunt this mob.
+              .filter((hunt) => hunt.kind !== 'other')
+              .map((hunt) => ({ item: drop.item, hunt })),
           ),
           (row) => JSON.stringify(row),
         ),

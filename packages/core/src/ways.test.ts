@@ -331,7 +331,7 @@ describe('itemWays on drop sources', () => {
 });
 
 describe('itemWays on hunting', () => {
-  it("makes a shard's tables naming hunting methods its Hunting ways, then the menu lines none names", () => {
+  it("makes a shard's tables naming hunting methods its Hunting ways, then the menu lines and other notes none states", () => {
     const catalog = testCatalog({
       items: [
         {
@@ -343,7 +343,14 @@ describe('itemWays on hunting', () => {
         {
           ...drop,
           chance: { kind: 'parsed', percent: 100 },
-          notes: [' - Catch with Pocket Black Hole.', ' - Charm Skeletor.'],
+          notes: [
+            ' - Catch with Pocket Black Hole.',
+            ' - Charm Skeletor.',
+            // A fusion, which the shard's fusing lines state, and a way in that is no
+            // way to hunt this mob.
+            ' - Fusing Lapis Skeleton Shard with Rare or higher.',
+            ' - Obtained from Pandas on Galatea.',
+          ],
         },
         // The same mob's other table names a method again, which is kept once.
         { ...rareDrop, notes: [' - Catch with Pocket Black Hole.'] },
@@ -374,6 +381,7 @@ describe('itemWays on hunting', () => {
       { hunt: { kind: 'catch', tool: 'Pocket Black Hole' }, mob: drop.mob },
       { hunt: { kind: 'charm', mobs: 'Skeletor' }, mob: drop.mob },
       { hunt: { kind: 'trap', place: 'Crypt' } },
+      { hunt: { kind: 'other', text: 'Obtained from Pandas on Galatea.' } },
     ]);
   });
 });

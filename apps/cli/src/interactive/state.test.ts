@@ -178,8 +178,8 @@ describe('pages', () => {
 
   it("opens a row's quest, and Esc returns to the page as it was left", () => {
     const mob = after([type('zealot'), open, type('G')]);
-    // Two drops, then the shard's two hunting methods.
-    expect(mob.screen).toMatchObject({ cursor: 3 });
+    // Three drops, then the shard's two hunting methods.
+    expect(mob.screen).toMatchObject({ cursor: 4 });
     const shard = after([open], mob);
     expect(shard.screen).toMatchObject({
       kind: 'quest',

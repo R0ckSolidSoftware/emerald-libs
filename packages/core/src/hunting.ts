@@ -84,18 +84,22 @@ export function huntsInNotes(notes: readonly string[]): readonly Hunt[] {
 }
 
 /**
- * The hunting methods a drop names, when it is a hunt rather than a drop: an attribute
- * shard's drop table whose notes name at least one set method, such as a Zealot's
- * `Catch with Pocket Black Hole`. A shard dropped outright, such as by a slayer boss or
- * from a Tree Gift, has notes naming none, and stays a drop.
+ * What a drop's notes say about hunting its shard, when it is a hunt rather than a drop: an
+ * attribute shard's drop table whose notes name at least one set method, such as a
+ * Zealot's `Catch with Pocket Black Hole`. A shard dropped outright, such as by a slayer
+ * boss or from a Tree Gift, has notes naming none, and stays a drop.
  *
- * @returns Every method its notes name, `other` ones included; empty for a drop.
+ * @returns The methods its notes name, then any other note as `other`, which tells how
+ * else to get the shard rather than how to hunt this mob. A fusion note is left out, as
+ * the shard's fusing lines state it. Empty for a drop.
  */
 export function huntsOfDrop(
   catalog: ItemCatalog,
   source: DeepReadonly<DropSource>,
 ): readonly Hunt[] {
   if (catalog.summaryOf(source.item)?.category !== 'shard') return [];
-  const hunts = huntsInNotes(source.notes);
+  const hunts = huntsInNotes(source.notes).filter(
+    (hunt) => !(hunt.kind === 'other' && hunt.text.startsWith('Fusing')),
+  );
   return hunts.some((hunt) => hunt.kind !== 'other') ? hunts : [];
 }

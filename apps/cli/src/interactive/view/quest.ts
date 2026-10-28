@@ -127,7 +127,12 @@ export function questView(kit: Kit) {
         .filter((child) => child.kind !== 'currency')
         .map((child) => `${t.text(number(child.count))} ${named(child.item)}`)
         .join(t.subtle(', '));
-      return `${named(node.item)} ${t.subtle('takes')} ${takes || t.subtle('nothing')}${node.step.requirement ? `  ${t.requirement(`⚑ ${node.step.requirement}`)}` : ''}`;
+      // A step with inputs but none in this branch is made by another branch's runs.
+      const covered =
+        node.step.inputs.length > 0
+          ? 'nothing more: another branch makes these'
+          : 'nothing';
+      return `${named(node.item)} ${t.subtle('takes')} ${takes || t.subtle(covered)}${node.step.requirement ? `  ${t.requirement(`⚑ ${node.step.requirement}`)}` : ''}`;
     }
     if (node.kind === 'currency')
       return `${named(node.item)} ${t.subtle('a currency cost')}`;

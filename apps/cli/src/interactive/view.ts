@@ -21,8 +21,13 @@ export type Frame = {
   readonly waysScroll: number;
 };
 
+/** The smallest window the screens and overlays are laid out for. */
+export const MIN_SIZE = { width: 40, height: 12 } as const;
+
 /**
- * Draws one frame of a state.
+ * Draws one frame of a state. A window smaller than {@link MIN_SIZE} shows only a line
+ * asking for a larger one, and keeps every scroll position, so nothing is lost while the
+ * window is small.
  *
  * @param catalog - The item catalog, for names, ways and plans.
  * @param state - The state to draw.
@@ -40,6 +45,21 @@ export function drawFrame(
 ): Frame {
   const { width, height } = size;
   const kit = kitOf(catalog, paint);
+  if (width < MIN_SIZE.width || height < MIN_SIZE.height)
+    return {
+      lines: Array.from({ length: height }, (_, index) =>
+        kit.fill(
+          index === 0
+            ? kit.t.muted(
+                `Make the window at least ${MIN_SIZE.width} × ${MIN_SIZE.height}.`,
+              )
+            : '',
+          width,
+        ),
+      ),
+      scroll,
+      waysScroll: state.ways?.scroll ?? 0,
+    };
   const { screen } = state;
   const drawn =
     screen.kind === 'quest'

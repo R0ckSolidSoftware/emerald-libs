@@ -10,8 +10,8 @@ import {
 
 /**
  * One node of the tree. `key` is its path, `root/0/2`, so an item two steps need has a
- * node under each. `count` is how many this branch needs: its parent's input, scaled to
- * the parent's share of its step.
+ * node under each. `count` is how many this branch needs: its part of what its parent's
+ * step takes, so the branches of one step add up to the plan's count for it.
  */
 export type Node = {
   readonly key: string;
@@ -58,8 +58,44 @@ export const parentKey = (key: string) =>
   key.includes('/') ? key.slice(0, key.lastIndexOf('/')) : undefined;
 
 /**
+ * Splits a whole `total` into whole parts in proportion to `weights`, adding up to it
+ * exactly: each part is its quota rounded down, and what that leaves goes one each to the
+ * largest remainders, the earliest first.
+ */
+function apportion(total: number, weights: readonly number[]): number[] {
+  const sum = weights.reduce((all, weight) => all + weight, 0);
+  if (sum === 0) return weights.map(() => 0);
+  const quotas = weights.map((weight) => (total * weight) / sum);
+  const parts = quotas.map(Math.floor);
+  const left = total - parts.reduce((all, part) => all + part, 0);
+  const byRemainder = quotas
+    .map((quota, index) => ({ index, remainder: quota - Math.floor(quota) }))
+    .sort((a, b) => b.remainder - a.remainder || a.index - b.index);
+  const extra = new Set(byRemainder.slice(0, left).map(({ index }) => index));
+  return parts.map((part, index) => part + (extra.has(index) ? 1 : 0));
+}
+
+/** A tree node before its count is known. */
+type Shape = {
+  readonly key: string;
+  readonly item: string;
+  readonly depth: number;
+  readonly currency: boolean;
+  /** The step's inputs, then its currencies, in the step's order. */
+  readonly children: readonly Shape[];
+};
+
+/**
  * Builds the quest for a count of an item from its plan: the item at the root, each
  * step's inputs and currencies below it, and materials as leaves.
+ *
+ * @remarks
+ * The plan pools an item's demand before rounding its runs, so an item two branches need
+ * is made once for both. The quest keeps that: each input and currency total of a step is
+ * split across the step's nodes in proportion to their counts, in whole items (see
+ * {@link apportion}). Every item's counts across the tree then add up to the plan's, and
+ * a branch whose part comes to nothing, because another branch's runs cover it, is left
+ * out.
  *
  * @throws As {@link itemPlan} does, for an unknown id or a count out of range.
  */
@@ -73,11 +109,60 @@ export function questOf(
   const materials = new Map(
     plan.materials.map((material) => [material.item, material]),
   );
-  const grow = (id: string, need: number, key: string, depth: number): Node => {
-    const base = { key, item: id, count: need, depth };
+
+  const shapeOf = (id: string, key: string, depth: number): Shape => {
     const step = steps.get(id);
+    const children =
+      step && depth < MAX_DEPTH
+        ? [
+            ...step.inputs.map((input, index) =>
+              shapeOf(input.id, `${key}/${index}`, depth + 1),
+            ),
+            ...step.currencies.map((currency, index) => ({
+              key: `${key}/$${index}`,
+              item: currency.id,
+              depth: depth + 1,
+              currency: true,
+              children: [],
+            })),
+          ]
+        : [];
+    return { key, item: id, depth, currency: false, children };
+  };
+  const shape = shapeOf(item, 'root', 0);
+
+  // Steps from the item down: the plan lists each step after its inputs, so every step
+  // that needs this one has had its counts split before it.
+  const counts = new Map([[shape.key, count]]);
+  const byItem = new Map<string, Shape[]>();
+  for (const node of flatten(shape)) {
+    if (node.currency || !steps.has(node.item)) continue;
+    const nodes = byItem.get(node.item) ?? [];
+    nodes.push(node);
+    byItem.set(node.item, nodes);
+  }
+  for (const step of plan.steps.toReversed()) {
+    const nodes = byItem.get(step.item) ?? [];
+    const needs = nodes.map((node) => counts.get(node.key) ?? 0);
+    [...step.inputs, ...step.currencies].forEach((part, index) =>
+      apportion(part.count, needs).forEach((each, at) => {
+        const child = nodes[at]?.children[index];
+        if (child) counts.set(child.key, each);
+      }),
+    );
+  }
+
+  const grow = (node: Shape): Node => {
+    const base = {
+      key: node.key,
+      item: node.item,
+      count: counts.get(node.key) ?? 0,
+      depth: node.depth,
+    };
+    if (node.currency) return { ...base, children: [], kind: 'currency' };
+    const step = steps.get(node.item);
     if (!step) {
-      const material = materials.get(id);
+      const material = materials.get(node.item);
       return {
         ...base,
         children: [],
@@ -86,29 +171,25 @@ export function questOf(
         purchase: material?.purchase,
       };
     }
-    const share = need / step.count;
-    const scaled = (total: number) => Math.max(1, Math.ceil(total * share));
-    const children: Node[] =
-      depth < MAX_DEPTH
-        ? [
-            ...step.inputs.map((input, index) =>
-              grow(input.id, scaled(input.count), `${key}/${index}`, depth + 1),
-            ),
-            ...step.currencies.map((currency, index): Node => ({
-              key: `${key}/$${index}`,
-              item: currency.id,
-              count: scaled(currency.count),
-              depth: depth + 1,
-              children: [],
-              kind: 'currency',
-            })),
-          ]
-        : [];
-    return { ...base, children, kind: 'step', step, share };
+    return {
+      ...base,
+      children: node.children
+        .filter((child) => (counts.get(child.key) ?? 0) > 0)
+        .map(grow),
+      kind: 'step',
+      step,
+      share: base.count / step.count,
+    };
   };
-  const root = grow(item, count, 'root', 0);
+  const root = grow(shape);
   return { item, count, root, nodes: subtree(root) };
 }
+
+/** A shape and every shape below it, preorder. */
+const flatten = (shape: Shape): Shape[] => [
+  shape,
+  ...shape.children.flatMap(flatten),
+];
 
 /**
  * Ticks a node off, or back on: ticking marks its whole subtree done, since its inputs are

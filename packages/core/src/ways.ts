@@ -366,9 +366,9 @@ function dropWay(
 }
 
 /**
- * A shard's Hunting ways: each method its hunted drop tables name, once per mob, best odds
- * first and tagged as the drop would be, then each Attribute Menu line whose method no
- * table names, in the menu's order.
+ * A shard's Hunting ways: each set method its hunted drop tables name, once per mob, best
+ * odds first and tagged as the drop would be; then, naming no mob, each Attribute Menu line
+ * and each other note of those tables that no earlier way states, in that order.
  */
 function huntingWays(
   catalog: ItemCatalog,
@@ -378,28 +378,40 @@ function huntingWays(
   }[],
   lines: readonly string[],
 ): WayOf<'hunting'>[] {
-  const seen = new Set<string>();
+  const stated = new Set<string>();
+  /** Whether a key is new, remembering it. */
+  const isNew = (key: string) => {
+    if (stated.has(key)) return false;
+    stated.add(key);
+    return true;
+  };
   const fromMobs = hunted.flatMap(({ source, hunts }) =>
-    hunts.flatMap((hunt) => {
-      const key = JSON.stringify([hunt, source.mob.itemId]);
-      if (seen.has(key)) return [];
-      seen.add(key);
-      return [
+    hunts
+      .filter(
+        (hunt) =>
+          hunt.kind !== 'other' &&
+          isNew(JSON.stringify([hunt, source.mob.itemId])),
+      )
+      .map((hunt) =>
         obtain(
           'activities',
           'hunting',
           { hunt, mob: source.mob },
           dropTagsOf(source, catalog.summaryOf(source.mob.itemId)?.mobKind),
         ),
-      ];
-    }),
+      ),
   );
-  const named = new Set(fromMobs.map((way) => JSON.stringify(way.record.hunt)));
+  for (const way of fromMobs) stated.add(JSON.stringify(way.record.hunt));
+  const rest = [
+    ...lines.map((line) => huntOf(line)),
+    ...hunted.flatMap(({ hunts }) =>
+      hunts.filter((hunt) => hunt.kind === 'other'),
+    ),
+  ];
   return [
     ...fromMobs,
-    ...lines
-      .map((line) => huntOf(line))
-      .filter((hunt) => !named.has(JSON.stringify(hunt)))
+    ...rest
+      .filter((hunt) => isNew(JSON.stringify(hunt)))
       .map((hunt) => obtain('activities', 'hunting', { hunt })),
   ];
 }

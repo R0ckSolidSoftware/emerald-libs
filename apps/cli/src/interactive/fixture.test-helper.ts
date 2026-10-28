@@ -1,5 +1,5 @@
 // The fixture snapshot, extended in memory with a mob that has variants and a shard to hunt,
-// and an NPC's own item, which the fixture lacks.
+// a slayer boss's lore, and an NPC's own item, which the fixture lacks.
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import {
@@ -52,7 +52,7 @@ const drop = (
   mobRequirements: ['Requirements:', ' - Combat Level 12'],
 });
 
-/** The fixture catalog, with Zealot (two variants) and the Mine Merchant as items. */
+/** The fixture catalog, with Zealot (two variants), a slayer boss and the Mine Merchant as items. */
 export const catalog = createItemCatalog(
   {
     ...snapshot,
@@ -64,6 +64,11 @@ export const catalog = createItemCatalog(
         'Mob Types: Ender',
         'MONSTER',
       ]),
+      item('REVENANT_HORROR_5_BOSS', 'Revenant Horror (Boss)', [
+        'Excruciating',
+        'Health: 10,000,000❤',
+        'BOSS',
+      ]),
       item('MINE_MERCHANT_NPC', 'Mine Merchant (NPC)', ['Sells gems.']),
     ],
     dropSources: [
@@ -72,9 +77,14 @@ export const catalog = createItemCatalog(
       drop(0, 'Zealot', 'EMERALD', 100),
       // NEU lists one drop twice.
       drop(0, 'Zealot', 'EMERALD', 100),
+      // A count that can be zero makes the odds per kill unknown.
+      { ...drop(0, 'Zealot', 'DIAMONITE', 100), minCount: 0, maxCount: 2 },
+      // Beside its methods, a hunted table's notes can word a fusion or another way in.
       drop(0, 'Zealot', SHARD, 100, [
         ' - Catch with Pocket Black Hole.',
         ' - Kill Zealot while using Salts.',
+        ' - Fusing Zealot Shard with Ender Category.',
+        ' - Obtained from Pandas on Galatea.',
       ]),
       drop(1, 'Zealot (Special)', 'EMERALD', 100),
     ],

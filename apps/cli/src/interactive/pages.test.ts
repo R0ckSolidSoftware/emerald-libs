@@ -9,9 +9,14 @@ describe('mobOf', () => {
       types: 'Ender',
       health: ['13,000'],
     });
+    // A slayer boss words its health the other way round.
+    expect(mobOf(catalog, 'REVENANT_HORROR_5_BOSS')).toMatchObject({
+      about: 'Excruciating',
+      health: ['10,000,000'],
+    });
   });
 
-  it('makes each drop table a variant, its drops best first and each once, its shards hunts', () => {
+  it('makes each drop table a variant, its drops best first and each once, its shards hunted only by their methods', () => {
     const [plain, special] = mobOf(catalog, 'ZEALOT_MONSTER').variants;
 
     expect(plain).toMatchObject({
@@ -23,9 +28,11 @@ describe('mobOf', () => {
         { item: SHARD, hunt: { kind: 'salts', mobs: 'Zealot' } },
       ],
     });
+    // Odds per kill come first, then a count that can be zero.
     expect(plain?.drops.map((each) => each.item)).toEqual([
       'EMERALD',
       'REFINED_DIAMOND',
+      'DIAMONITE',
     ]);
     expect(special).toMatchObject({ label: 'Zealot (Special)', hunts: [] });
   });
