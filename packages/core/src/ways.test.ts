@@ -121,7 +121,7 @@ describe('itemWays', () => {
             branch: 'obtain',
             group: 'activities',
             method: 'hunting',
-            record: { huntingLines: ['Charm Skeletor.'] },
+            record: { hunt: { kind: 'charm', mobs: 'Skeletor' } },
             tags: [],
           },
         ],
@@ -327,6 +327,54 @@ describe('itemWays on drop sources', () => {
       ],
     });
     expect(placesOf(catalog)).toEqual([['dungeons', 'REVENANT_HORROR_3_BOSS']]);
+  });
+});
+
+describe('itemWays on hunting', () => {
+  it("makes a shard's tables naming hunting methods its Hunting ways, then the menu lines none names", () => {
+    const catalog = testCatalog({
+      items: [
+        {
+          ...testItem(id, 'Skeletor Shard'),
+          lore: ['RARE COMBAT SHARD (ID R30)'],
+        },
+      ],
+      dropSources: [
+        {
+          ...drop,
+          chance: { kind: 'parsed', percent: 100 },
+          notes: [' - Catch with Pocket Black Hole.', ' - Charm Skeletor.'],
+        },
+        // The same mob's other table names a method again, which is kept once.
+        { ...rareDrop, notes: [' - Catch with Pocket Black Hole.'] },
+        // A slayer boss drops the shard outright, so that stays a drop.
+        {
+          ...drop,
+          mob: {
+            id: 'REVENANT_HORROR_4_BOSS__0',
+            itemId: 'REVENANT_HORROR_4_BOSS',
+            displayName: 'Revenant Horror IV',
+          },
+        },
+      ],
+      shards: [
+        {
+          ...skeletor,
+          huntingLines: ['Charm Skeletor.', 'Place Hunting Traps in Crypt.'],
+        },
+      ],
+    });
+
+    expect(
+      itemWays(catalog, id).obtain.activities.map((way) =>
+        way.method === 'hunting' ? way.record : way.method,
+      ),
+    ).toEqual([
+      'slayers',
+      { hunt: { kind: 'catch', tool: 'Pocket Black Hole' }, mob: drop.mob },
+      { hunt: { kind: 'charm', mobs: 'Skeletor' }, mob: drop.mob },
+      { hunt: { kind: 'trap', place: 'Crypt' } },
+    ]);
   });
 });
 

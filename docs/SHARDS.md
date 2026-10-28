@@ -33,7 +33,7 @@ SkyShards is an app's data files, not a published dataset, so the import is reje
 - the input amount, how many of the shard one fusion consumes: 1 for Chameleon, 2 or 5 for the rest;
 - the flags synthesizable and Chameleon-able;
 - the Special recipe, if any;
-- the menu's lines as plain text in game order, with obfuscated segments and the leading "- " dropped, in two lists: `fusingLines`, the lines starting "Fusing", which word the Special recipe, and `huntingLines`, every other line.
+- the menu's lines as plain text in game order, with obfuscated segments, control characters and the leading "- " dropped, in two lists: `fusingLines`, the lines starting "Fusing", which word the Special recipe, and `huntingLines`, every other line.
 
 Only facts are stored, never fusion results.
 

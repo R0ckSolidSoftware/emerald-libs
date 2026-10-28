@@ -1,39 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { catalog, SHARD } from './fixture.test-helper.ts';
-import { huntMethods, mobOf, noWayOf, npcOf } from './pages.ts';
-
-describe('huntMethods', () => {
-  it('names each method in note order, joining a note NEU wraps over lines', () => {
-    expect(
-      huntMethods([
-        ' - Place Traps in Murkwater Depths.',
-        '(Underwater).',
-        ' - Catch with a Fishing Net.',
-        ' - Kill Cricket, Fly, or',
-        'Mite while using Salts.',
-        ' - Charm Fly.',
-      ]),
-    ).toEqual([
-      { method: 'Hunting Trap', note: 'Murkwater Depths (Underwater)' },
-      { method: 'Fishing Net', note: '' },
-      { method: 'Salts', note: 'kill Cricket, Fly, or Mite' },
-      { method: 'Charm', note: '' },
-    ]);
-    // Notes without a full stop stay apart.
-    expect(
-      huntMethods([
-        ' - Catch with Lasso',
-        ' - Kill Dreadwing while using Salts',
-      ]),
-    ).toEqual([
-      { method: 'Lasso', note: '' },
-      { method: 'Salts', note: 'kill Dreadwing' },
-    ]);
-    expect(huntMethods([' - Found in Helix Tree Gifts.'])).toEqual([
-      { method: 'Other', note: 'Found in Helix Tree Gifts.' },
-    ]);
-  });
-});
+import { mobOf, noWayOf, npcOf } from './pages.ts';
 
 describe('mobOf', () => {
   it("reads the mob's lore into where it lives, its types and health", () => {
@@ -52,8 +19,8 @@ describe('mobOf', () => {
       level: 55,
       needs: ['Combat Level 12'],
       hunts: [
-        { item: SHARD, method: 'Pocket Black Hole', note: '' },
-        { item: SHARD, method: 'Salts', note: 'kill Zealot' },
+        { item: SHARD, hunt: { kind: 'catch', tool: 'Pocket Black Hole' } },
+        { item: SHARD, hunt: { kind: 'salts', mobs: 'Zealot' } },
       ],
     });
     expect(plain?.drops.map((each) => each.item)).toEqual([

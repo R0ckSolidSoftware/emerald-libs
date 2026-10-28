@@ -1,19 +1,17 @@
 // What a mob's, an NPC's and a no-way item's pages hold, read from the catalog. Pure data:
 // the view lays it out.
-import type {
-  DeepReadonly,
-  DropSource,
-  ItemCatalog,
-  NpcRecipe,
-  Recipe,
+import {
+  huntsOfDrop,
+  type DeepReadonly,
+  type DropSource,
+  type Hunt,
+  type ItemCatalog,
+  type NpcRecipe,
+  type Recipe,
 } from '@grind/core';
 
-/** One way to hunt a shard from a mob: the method, and what else its note says. */
-export type Hunt = {
-  readonly item: string;
-  readonly method: string;
-  readonly note: string;
-};
+/** One way to hunt a shard from a mob: the shard, and the method. */
+export type MobHunt = { readonly item: string; readonly hunt: Hunt };
 
 /** One of a mob's variants, such as Zealot (Enderchest): its tab label, drops and hunts. */
 export type MobVariant = {
@@ -24,7 +22,7 @@ export type MobVariant = {
   /** What it drops, best odds first, each identical drop once. */
   readonly drops: readonly DeepReadonly<DropSource>[];
   /** The shards hunted from it, one row per method. */
-  readonly hunts: readonly Hunt[];
+  readonly hunts: readonly MobHunt[];
 };
 
 /** A mob's page: what its lore says, and what each of its variants drops. */
@@ -69,42 +67,6 @@ const unique = <Row>(
   });
 };
 
-/** One hunting note, without its full stop, as the method it names. */
-function huntMethod(note: string): Omit<Hunt, 'item'> {
-  const text = note.replace(/\.$/, '');
-  const tool = /^Catch with (?:an? )?(.+)$/.exec(text);
-  if (tool?.[1]) return { method: tool[1], note: '' };
-  const trap =
-    /^Place (?:Hunting )?Traps in (.+?)\s*\.?\s*(\(Underwater\))?$/.exec(text);
-  if (trap?.[1])
-    return {
-      method: 'Hunting Trap',
-      note: [trap[1], trap[2]].filter(Boolean).join(' '),
-    };
-  if (text.startsWith('Charm ')) return { method: 'Charm', note: '' };
-  const salts = /^Kill (.+?) while using\s+Salts$/.exec(text);
-  if (salts?.[1]) return { method: 'Salts', note: `kill ${salts[1]}` };
-  return { method: 'Other', note: note };
-}
-
-/**
- * The ways a shard is hunted, one per note, in the order its drop names them: Pocket
- * Black Hole, Salts (`kill Zealot`), Hunting Trap (`Murkwater Depths`), Lasso, Fishing
- * Net, Charm. A note starts with ` - `, and NEU wraps a long one onto lines without it,
- * which are joined back. A note that names no method is an `Other` way, shown whole.
- */
-export function huntMethods(
-  notes: readonly string[],
-): readonly Omit<Hunt, 'item'>[] {
-  const joined = notes.reduce<string[]>((all, line) => {
-    const last = all.at(-1);
-    if (/^\s*-\s/.test(line) || last === undefined) all.push(noteText(line));
-    else all[all.length - 1] = `${last} ${line.trim()}`;
-    return all;
-  }, []);
-  return joined.map(huntMethod);
-}
-
 /**
  * Each variant's tab label: its name when the variants' names differ, and its level when
  * another variant shares that name (`Zealot (Special)`, `Blaze`, `Lv 25`).
@@ -127,8 +89,9 @@ const percentOf = ({ chance }: DeepReadonly<DropSource>) =>
 
 /**
  * A mob's page, read from its lore and its drop tables. Each drop table is a variant,
- * since variants drop different things at different odds. A shard's "drop" is caught
- * by hunting, not dropped, so its 100% ×1 is left out and its methods kept instead.
+ * since variants drop different things at different odds. A shard's table that is a hunt
+ * (see `huntsOfDrop`) is left out of the drops and its methods kept instead; a shard
+ * dropped outright, such as by a slayer boss, stays a drop.
  */
 export function mobOf(catalog: ItemCatalog, id: string): Mob {
   const lore = catalog.item(id)?.lore ?? [];
@@ -138,8 +101,6 @@ export function mobOf(catalog: ItemCatalog, id: string): Mob {
     (mob) => mob.id,
   );
   const labels = variantLabels(mobs);
-  const isShard = (drop: DeepReadonly<DropSource>) =>
-    catalog.summaryOf(drop.item)?.category === 'shard';
   const health = lore.flatMap((line) => {
     const match = /^❤ Health\s*(\(.*?\))?\s*:\s*(.*)$/.exec(line);
     return match ? [[match[2], match[1]].filter(Boolean).join(' ')] : [];
@@ -171,7 +132,7 @@ export function mobOf(catalog: ItemCatalog, id: string): Mob {
           .filter((line) => !/^Requirements:?$/.test(line.trim()))
           .map(noteText),
         drops: unique(
-          drops.filter((drop) => !isShard(drop)),
+          drops.filter((drop) => huntsOfDrop(catalog, drop).length === 0),
           (drop) =>
             JSON.stringify([
               drop.item,
@@ -183,13 +144,13 @@ export function mobOf(catalog: ItemCatalog, id: string): Mob {
             ]),
         ).sort((a, b) => percentOf(b) - percentOf(a)),
         hunts: unique(
-          drops.filter(isShard).flatMap((drop) =>
-            huntMethods(drop.notes).map((way) => ({
+          drops.flatMap((drop) =>
+            huntsOfDrop(catalog, drop).map((hunt) => ({
               item: drop.item,
-              ...way,
+              hunt,
             })),
           ),
-          (hunt) => `${hunt.item}|${hunt.method}|${hunt.note}`,
+          (row) => JSON.stringify(row),
         ),
       };
     }),
@@ -216,3 +177,57 @@ export const noWayOf = (
   count,
   uses: unique(catalog.usesOf(id), (recipe) => recipe.output),
 });
+
+/** A page as its screen holds it: a mob with its chosen variant, an NPC or a no-way item. */
+export type Page =
+  | { readonly kind: 'mob'; readonly mob: Mob; readonly variant: number }
+  | { readonly kind: 'npc'; readonly npc: Npc }
+  | { readonly kind: 'noWay'; readonly page: NoWay };
+
+/** One of a page's tables, its rows in order. */
+export type Section =
+  | {
+      readonly kind: 'drops';
+      readonly rows: readonly DeepReadonly<DropSource>[];
+    }
+  | { readonly kind: 'hunts'; readonly rows: readonly MobHunt[] }
+  | { readonly kind: 'offers'; readonly rows: DeepReadonly<NpcRecipe[]> }
+  | { readonly kind: 'uses'; readonly rows: DeepReadonly<Recipe[]> };
+
+/**
+ * A page's tables in the order it shows them, which is the order its cursor moves through
+ * their rows: the view draws these, and the reducer opens {@link rowItems} of them. A mob
+ * only hunted, such as an Axolotl, has no empty Drops table.
+ */
+export function sectionsOf(page: Page): readonly Section[] {
+  switch (page.kind) {
+    case 'mob': {
+      const variant = page.mob.variants[page.variant];
+      const drops = variant?.drops ?? [];
+      const hunts = variant?.hunts ?? [];
+      return [
+        ...(drops.length > 0 || hunts.length === 0
+          ? [{ kind: 'drops' as const, rows: drops }]
+          : []),
+        ...(hunts.length > 0 ? [{ kind: 'hunts' as const, rows: hunts }] : []),
+      ];
+    }
+    case 'npc':
+      return [{ kind: 'offers', rows: page.npc.offers }];
+    case 'noWay':
+      return [{ kind: 'uses', rows: page.page.uses }];
+  }
+}
+
+/** The item each row of the sections opens, in the cursor's order. */
+export const rowItems = (sections: readonly Section[]): readonly string[] =>
+  sections.flatMap((section) => {
+    switch (section.kind) {
+      case 'drops':
+      case 'hunts':
+        return section.rows.map((row) => row.item);
+      case 'offers':
+      case 'uses':
+        return section.rows.map((row) => row.output);
+    }
+  });

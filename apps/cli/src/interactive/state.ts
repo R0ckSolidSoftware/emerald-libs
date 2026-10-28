@@ -12,6 +12,8 @@ import {
   mobOf,
   noWayOf,
   npcOf,
+  rowItems,
+  sectionsOf,
   type Mob,
   type NoWay,
   type Npc,
@@ -184,25 +186,11 @@ function paletteFor(catalog: ItemCatalog, state: State, text: string): Palette {
   return { text, entries, selected: 0 };
 }
 
-/** The item ids a page's rows open, in row order. */
-export function pageItems(screen: Screen): readonly string[] {
-  switch (screen.kind) {
-    case 'mob': {
-      const variant = screen.mob.variants[screen.variant];
-      return [
-        ...(variant?.drops ?? []).map((drop) => drop.item),
-        ...(variant?.hunts ?? []).map((hunt) => hunt.item),
-      ];
-    }
-    case 'npc':
-      return screen.npc.offers.map((offer) => offer.output);
-    case 'noWay':
-      return screen.page.uses.map((recipe) => recipe.output);
-    case 'home':
-    case 'quest':
-      return [];
-  }
-}
+/** The item ids a page's rows open, in row order; a quest's tree has rows of its own. */
+const pageItems = (screen: Screen): readonly string[] =>
+  screen.kind === 'home' || screen.kind === 'quest'
+    ? []
+    : rowItems(sectionsOf(screen));
 
 /** How many rows the screen's cursor moves over. */
 const rowCount = (screen: Screen) =>

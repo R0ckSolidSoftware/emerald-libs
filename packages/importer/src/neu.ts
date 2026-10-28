@@ -733,7 +733,7 @@ export function parseFile(json: NeuItemFile, icon: Icon): ParsedFile {
     ...(json.recipes ?? []).flatMap((recipe) => parseRecipe(recipe) ?? []),
   ].map((recipe): UnnumberedRecipe =>
     json.crafttext && recipe.kind !== 'npc'
-      ? { ...recipe, unlockText: json.crafttext }
+      ? { ...recipe, unlockText: stripColors(json.crafttext) }
       : recipe,
   );
 

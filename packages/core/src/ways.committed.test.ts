@@ -5,6 +5,7 @@ import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { OFFER_TAGS, REQUIREMENT_TAGS, SELLER_TAGS } from './events.ts';
+import { huntsOfDrop } from './hunting.ts';
 import { loadItemCatalog } from './loader.ts';
 import type { Snapshot } from './snapshot.ts';
 import { itemWays, listWays } from './ways.ts';
@@ -43,8 +44,12 @@ describe('drop attribution on the committed snapshot', () => {
   });
 
   it('places every drop source, and never splits a table across methods', () => {
+    // A shard's table that is a hunt is a Hunting way instead.
+    const drops = dropSources.filter(
+      (source) => huntsOfDrop(catalog, source).length === 0,
+    );
     expect(methodsByTable.size).toBe(
-      new Set(dropSources.map((source) => source.mob.id)).size,
+      new Set(drops.map((source) => source.mob.id)).size,
     );
     const split = [...methodsByTable].filter(([, methods]) => methods.size > 1);
     expect(split).toEqual([]);

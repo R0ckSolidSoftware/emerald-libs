@@ -40,11 +40,11 @@ describe('grind ways', () => {
     expect(run.stdout).toContain('Buy › NPC shops and trades');
     expect(run.stdout).toContain('Make › Kat');
     expect(run.stdout).toMatch(/TIGER;3.*\[upgrade\]/);
-    // A way's later lines, such as a second hunting line, line up with its first.
+    // Each hunting method is a way of its own.
     expect(
       grind('ways', '--snapshot', fixture, 'ATTRIBUTE_SHARD_FORTUNATE_FARMER;1')
         .stdout,
-    ).toContain('\n  Catch with Lasso.\n  Charm Fly.\n');
+    ).toContain('\n  Lasso\n  Charm · Fly\n');
   });
 
   it('titles an item by its shown name, such as a book by its enchantment', () => {

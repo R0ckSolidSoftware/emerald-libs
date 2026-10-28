@@ -7,6 +7,7 @@ import { sortDropSources } from './drops.ts';
 import { dropTagsOf, EventTagSchema, offerTagsOf } from './events.ts';
 import { earlierTierInputOf } from './family.ts';
 import type { FusionPair } from './fusion.ts';
+import { HuntSchema, huntOf, huntsOfDrop, type Hunt } from './hunting.ts';
 import {
   CraftRecipeSchema,
   DropSourceSchema,
@@ -153,12 +154,12 @@ const ActivityWaySchema = Type.Union([
   // A collection item, gathered by hand in its skill.
   obtainWay('activities', 'gathering', CollectionSchema),
   obtainWay('activities', 'mobDrops', DropSourceSchema),
-  // A shard's Attribute Menu lines on hunting it, as one fact about the item.
+  // One method of hunting a shard, and the mob it is hunted from when a drop table names one.
   obtainWay(
     'activities',
     'hunting',
     Type.Object(
-      { huntingLines: ImmutableArray(Type.String()) },
+      { hunt: HuntSchema, mob: Type.Optional(DropSourceSchema.properties.mob) },
       { additionalProperties: false },
     ),
   ),
@@ -364,6 +365,45 @@ function dropWay(
   return obtain('activities', 'mobDrops', source, tags);
 }
 
+/**
+ * A shard's Hunting ways: each method its hunted drop tables name, once per mob, best odds
+ * first and tagged as the drop would be, then each Attribute Menu line whose method no
+ * table names, in the menu's order.
+ */
+function huntingWays(
+  catalog: ItemCatalog,
+  hunted: readonly {
+    readonly source: DeepReadonly<DropSource>;
+    readonly hunts: readonly Hunt[];
+  }[],
+  lines: readonly string[],
+): WayOf<'hunting'>[] {
+  const seen = new Set<string>();
+  const fromMobs = hunted.flatMap(({ source, hunts }) =>
+    hunts.flatMap((hunt) => {
+      const key = JSON.stringify([hunt, source.mob.itemId]);
+      if (seen.has(key)) return [];
+      seen.add(key);
+      return [
+        obtain(
+          'activities',
+          'hunting',
+          { hunt, mob: source.mob },
+          dropTagsOf(source, catalog.summaryOf(source.mob.itemId)?.mobKind),
+        ),
+      ];
+    }),
+  );
+  const named = new Set(fromMobs.map((way) => JSON.stringify(way.record.hunt)));
+  return [
+    ...fromMobs,
+    ...lines
+      .map((line) => huntOf(line))
+      .filter((hunt) => !named.has(JSON.stringify(hunt)))
+      .map((hunt) => obtain('activities', 'hunting', { hunt })),
+  ];
+}
+
 /** Orders activities as the taxonomy lists them. */
 const byActivity = (
   a: WayOf<MethodOf<'activities'>>,
@@ -378,10 +418,10 @@ const byActivity = (
  * @remarks
  * Craft, forge and Kat recipes go to their stations, and NPC offers and trades to Buy, in
  * snapshot order. Each drop source goes to the activity its mob belongs to, or to Opening
- * containers, best odds first by {@link sortDropSources} within each. A collection item
- * gets one Gathering way holding its collection, first among its activities. A shard gets one
- * Hunting way when it has hunting lines, and one Shard fusion way when it has fusing
- * lines or any origin pair. Its shard drops stay where the drop rules put them.
+ * containers, best odds first by {@link sortDropSources} within each, except a shard's drop
+ * table that is a hunt (see {@link huntsOfDrop}). A collection item gets one Gathering way
+ * holding its collection, first among its activities. A shard gets its Hunting ways (see
+ * {@link huntingWays}), and one Shard fusion way when it has fusing lines or any origin pair.
  *
  * @param catalog - The item catalog.
  * @param id - The item's id.
@@ -405,9 +445,13 @@ export function itemWays(catalog: ItemCatalog, id: string): ItemWays {
       origins.idOrigins.length > 0 ||
       origins.chameleonOrigins.length > 0);
 
-  const dropWays = sortDropSources(catalog.dropSourcesFor(id)).map((source) =>
-    dropWay(catalog, source),
-  );
+  const sources = sortDropSources(catalog.dropSourcesFor(id)).map((source) => ({
+    source,
+    hunts: huntsOfDrop(catalog, source),
+  }));
+  const dropWays = sources
+    .filter(({ hunts }) => hunts.length === 0)
+    .map(({ source }) => dropWay(catalog, source));
   const collection = catalog.collectionOf(id);
 
   return {
@@ -415,9 +459,11 @@ export function itemWays(catalog: ItemCatalog, id: string): ItemWays {
       activities: [
         ...dropWays.filter((way) => way.group === 'activities'),
         ...(collection ? [obtain('activities', 'gathering', collection)] : []),
-        ...(huntingLines.length > 0
-          ? [obtain('activities', 'hunting', { huntingLines })]
-          : []),
+        ...huntingWays(
+          catalog,
+          sources.filter(({ hunts }) => hunts.length > 0),
+          huntingLines,
+        ),
       ].toSorted(byActivity),
       buy: at('npcShopsAndTrades'),
       openAndBreakDown: dropWays.filter(

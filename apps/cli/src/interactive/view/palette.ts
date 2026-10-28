@@ -1,0 +1,186 @@
+// The palette: a search box over the screen, its results and what Enter on one does.
+import {
+  entryId,
+  hasNoWay,
+  parseQuery,
+  type Entry,
+  type State,
+} from '../state.ts';
+import { colours } from '../theme.ts';
+import type { Kit } from './kit.ts';
+
+/** The palette box, drawn with a kit. */
+export function paletteView(kit: Kit) {
+  const { catalog, t, pad, fill, spread, band, hints } = kit;
+  const { rarityOf, nameOf, named, kindOf } = kit;
+
+  /** A family row: its name, its variant range, and the variant ←/→ has picked. */
+  function familyText(
+    entry: Extract<Entry, { kind: 'family' }>,
+    label: string,
+    isSelected: boolean,
+  ): string {
+    type Member = (typeof entry.members)[number];
+    const word = (member: Member) =>
+      member.family.kind === 'pet'
+        ? member.rarity.toLowerCase()
+        : member.family.kind === 'book'
+          ? member.family.level
+          : (/ ([IVXLCDM]+)$/.exec(member.displayName)?.[1] ??
+            String(member.family.order));
+    const first = entry.members[0];
+    const last = entry.members.at(-1);
+    const picked = entry.members[entry.selected];
+    const range =
+      first && last
+        ? `${word(first)}${first.family.kind === 'pet' ? ' → ' : '–'}${word(last)}`
+        : '';
+    let pick = '';
+    if (picked && isSelected)
+      pick = `   ${t.accent('◂')} ${t.title(word(picked))} ${t.accent('▸')}`;
+    else if (picked && entry.selected > 0) pick = `   ${t.muted(word(picked))}`;
+    return `${t.rarity(label, picked?.rarity ?? 'UNKNOWN')}  ${t.subtle(range)}${pick}`;
+  }
+
+  /** The palette's lines, on the overlay surface. */
+  function palette(state: State, width: number, height: number): string[] {
+    const open = state.palette;
+    if (!open) return [];
+    const boxWidth = Math.min(76, width - 4);
+    const inner = boxWidth - 2;
+    const on = colours.overlay;
+    const edge = (text: string) =>
+      fill(t.border('│') + pad(text, inner) + t.border('│'), boxWidth, on);
+    const line = (left: string, right: string) =>
+      fill(t.border(left + '─'.repeat(inner) + right), boxWidth, on);
+    const { query, count } = parseQuery(open.text);
+    const typed = open.text
+      ? t.title(open.text) + band(' ', colours.accent, on)
+      : band(' ', colours.accent, on) +
+        t.subtle('What do you want to make?   try "terminator x2"');
+    const lines = [
+      fill(
+        t.border('╭─') +
+          t.coins(' ★ ') +
+          t.title('New quest ') +
+          t.border('─'.repeat(Math.max(0, inner - 14)) + '╮'),
+        boxWidth,
+        on,
+      ),
+      edge(''),
+      edge(`  ${t.accent('⌕')}  ${typed}`),
+      edge(''),
+      line('├', '┤'),
+    ];
+    const room = Math.max(3, Math.min(9, height - 12));
+    const { entries, selected } = open;
+    if (!query.trim())
+      lines.push(
+        edge(
+          `  ${t.subtle(state.recent.length > 0 ? 'Recent and popular quests' : 'Popular quests')}`,
+        ),
+      );
+    if (entries.length === 0)
+      lines.push(
+        edge(
+          `  ${t.muted('Nothing matches')} ${t.text(`"${query}"`)}${t.muted('. Try fewer letters.')}`,
+        ),
+      );
+    // Each row's name, kind and rarity, so rows that share a name and kind tell themselves apart.
+    const looks = entries.map((entry) => {
+      const id = entryId(entry);
+      return {
+        label:
+          entry.kind === 'item'
+            ? nameOf(id)
+            : (entry.members[0]?.family.base ?? ''),
+        kind: kindOf(id),
+        rarity: rarityOf(id),
+      };
+    });
+    const firstShown = Math.max(
+      0,
+      Math.min(selected - room + 1, entries.length - room),
+    );
+    entries.slice(firstShown, firstShown + room).forEach((entry, offset) => {
+      const index = firstShown + offset;
+      const isSelected = index === selected;
+      const id = entryId(entry);
+      const look = looks[index];
+      const twins = looks.filter(
+        (each) =>
+          each !== look &&
+          each.label === look?.label &&
+          each.kind === look.kind,
+      );
+      let twin = '';
+      if (twins.length > 0 && entry.kind === 'item')
+        twin = twins.some((each) => each.rarity === look?.rarity)
+          ? `  ${t.subtle(id)}`
+          : `  ${t.muted(rarityOf(id).toLowerCase())}`;
+      const name =
+        entry.kind === 'item'
+          ? named(id) +
+            twin +
+            (isSelected && !twin.includes(id) ? `  ${t.subtle(id)}` : '')
+          : familyText(entry, look?.label ?? '', isSelected);
+      const noWay =
+        entry.kind === 'item' && look?.kind === 'item' && hasNoWay(catalog, id);
+      const kind =
+        (entry.kind === 'item' && entry.recent !== undefined && entry.recent > 1
+          ? t.subtle(`×${entry.recent} `)
+          : '') +
+        (noWay ? t.subtle('no way · ') : '') +
+        t.muted(look?.kind ?? '');
+      const text = spread(
+        ` ${isSelected ? t.accent('▸') : ' '} ${name}`,
+        `${isSelected && count > 1 ? t.accent(`×${count}  `) : ''}${kind} `,
+        inner,
+      );
+      lines.push(
+        fill(
+          t.border('│') +
+            (isSelected ? band(text, colours.selection, on) : text) +
+            t.border('│'),
+          boxWidth,
+          on,
+        ),
+      );
+    });
+    if (entries.length > room)
+      lines.push(
+        edge(`   ${t.subtle(`${selected + 1} of ${entries.length}`)}`),
+      );
+    const chosen = entries[selected];
+    const category = chosen
+      ? catalog.summaryOf(entryId(chosen))?.category
+      : undefined;
+    const enter =
+      category === 'mob'
+        ? 'open mob'
+        : category === 'npc'
+          ? 'open NPC'
+          : count > 1
+            ? `start quest ×${count}`
+            : 'start quest';
+    lines.push(
+      line('├', '┤'),
+      edge(
+        hints(
+          [
+            ['⏎', enter],
+            ['↑↓', 'choose'],
+            chosen?.kind === 'family' ? ['←→', 'variant'] : ['×N', 'more'],
+            ...(state.screen.kind === 'home' ? [] : [['esc', 'back'] as const]),
+          ],
+          inner,
+          on,
+        ),
+      ),
+      line('╰', '╯'),
+    );
+    return lines;
+  }
+
+  return { palette };
+}

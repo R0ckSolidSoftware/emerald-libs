@@ -10,6 +10,7 @@ import {
   type ShardToken,
 } from '@grind/core';
 import { misfit, readJson } from './checked.ts';
+import { stripColors } from './formatting.ts';
 
 // Only the fields the importer reads are checked; SkyShards' fusion results, origins and
 // pair lists follow a rule the game disproved and are never read.
@@ -93,12 +94,17 @@ function requireUnique(
   }
 }
 
-/** A menu line as plain text: obfuscated segments dropped, and the leading "- " stripped. */
+/**
+ * A menu line as plain text: obfuscated segments dropped, control characters removed as
+ * they are from NEU's text, and the leading "- " stripped.
+ */
 const plainLine = (segments: readonly { t: string; obfuscated?: boolean }[]) =>
-  segments
-    .filter(({ obfuscated }) => !obfuscated)
-    .map(({ t }) => t)
-    .join('')
+  stripColors(
+    segments
+      .filter(({ obfuscated }) => !obfuscated)
+      .map(({ t }) => t)
+      .join(''),
+  )
     .trim()
     .replace(/^- /, '');
 

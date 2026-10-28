@@ -27,6 +27,7 @@ export {
 } from './events.ts';
 export * from './family.ts';
 export * from './glyphs.ts';
+export * from './hunting.ts';
 export * from './icon-path.ts';
 export * from './model.ts';
 export * from './pet.ts';

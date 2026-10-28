@@ -10,27 +10,26 @@ const { dropSources }: Snapshot = JSON.parse(
   await readFile(join(COMMITTED_DATA_DIRECTORY, 'snapshot.json'), 'utf8'),
 );
 
-// NEU's hunting notes are prose its editors write by hand, so a refresh can bring a
-// wording the reader splits wrongly; a method outside this list needs a look.
-const METHODS = [
-  'Pocket Black Hole',
-  'Salts',
-  'Hunting Trap',
-  'Lasso',
-  'Fishing Net',
-  'Charm',
-  'Other',
-];
-
+// NEU's hunting notes are prose its editors write by hand, and wrap over lines, so a
+// refresh can bring a wording or a wrap the reader splits wrongly.
 it('reads every hunting note on the committed mobs as one known method', () => {
   const mobs = new Set(dropSources.map((source) => source.mob.itemId));
-  const methods = [...mobs].flatMap((id) =>
+  const hunts = [...mobs].flatMap((id) =>
     mobOf(catalog, id).variants.flatMap((variant) =>
-      variant.hunts.map((hunt) => hunt.method),
+      variant.hunts.map((row) => row.hunt),
     ),
   );
-  expect(methods.length).toBeGreaterThan(100);
+  expect(hunts.length).toBeGreaterThan(100);
   expect(
-    [...new Set(methods)].filter((method) => !METHODS.includes(method)),
+    new Set(
+      hunts.flatMap((hunt) => (hunt.kind === 'catch' ? [hunt.tool] : [])),
+    ),
+  ).toEqual(new Set(['Lasso', 'Fishing Net', 'Pocket Black Hole']));
+  expect(
+    hunts.filter(
+      (hunt) =>
+        hunt.kind === 'other' &&
+        /(Catch with|Traps|Charm|Salts)/.test(hunt.text),
+    ),
   ).toEqual([]);
 });

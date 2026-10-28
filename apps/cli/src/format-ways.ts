@@ -3,6 +3,7 @@ import {
   type Cost,
   type CraftCost,
   type DropSource,
+  type Hunt,
   type Item,
   type ItemWays,
   type ObtainGroup,
@@ -119,6 +120,28 @@ function dropText({
   ].join(' · ');
 }
 
+/**
+ * A hunting method's name and what else it says: `Lasso`, `Hunting Trap` in `Galatea (On
+ * Land)`, `Charm` `Fly`, `Salts` `kill Bal`. A line in no set wording is `Other`, whole.
+ */
+export function huntParts(hunt: Hunt): { method: string; note: string } {
+  switch (hunt.kind) {
+    case 'catch':
+      return { method: hunt.tool, note: '' };
+    case 'trap':
+      return {
+        method: 'Hunting Trap',
+        note: hunt.condition ? `${hunt.place} (${hunt.condition})` : hunt.place,
+      };
+    case 'charm':
+      return { method: 'Charm', note: hunt.mobs };
+    case 'salts':
+      return { method: 'Salts', note: `kill ${hunt.mobs}` };
+    case 'other':
+      return { method: 'Other', note: hunt.text };
+  }
+}
+
 /** A recipe's notes after its costs: what it makes beyond one, and what it needs. */
 function recipeNotes(
   recipe: Pick<Recipe, 'outputCount' | 'unlockText' | 'completeness'>,
@@ -144,8 +167,16 @@ function wayLines(way: Way, name: Namer): readonly string[] {
     case 'treeGifts':
     case 'openingContainers':
       return [dropText(way.record)];
-    case 'hunting':
-      return way.record.huntingLines;
+    case 'hunting': {
+      // A method a mob's drop table names leads with the mob, as a drop does.
+      const { hunt, mob } = way.record;
+      const { method, note } = huntParts(hunt);
+      const text =
+        hunt.kind === 'other'
+          ? hunt.text
+          : [method, note].filter(Boolean).join(' · ');
+      return [mob ? `${mob.displayName}: ${text}` : text];
+    }
     case 'npcShopsAndTrades': {
       const { record } = way;
       const from = record.kind === 'npc' ? record.seller.displayName : 'Trade';
@@ -192,8 +223,8 @@ export function tagsText(tags: Way['tags']): string {
 
 /**
  * Sorts ways into sections, one per method that has ways, each headed such as
- * `Buy › NPC shops and trades`. Each way starts on its own line, with its tags; hunting
- * lines and fusion pairs continue on the lines below it. Callers lay the sections out.
+ * `Buy › NPC shops and trades`. Each way starts on its own line, with its tags; a fusion's
+ * lines and pairs continue on the lines below it. Callers lay the sections out.
  *
  * @param ways - The ways, in taxonomy order, as {@link listWays} gives them.
  * @param name - How an item is named; by default its id, which `grind ways` takes.
