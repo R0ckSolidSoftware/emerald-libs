@@ -86,3 +86,27 @@ it('asks for a larger window below the smallest, keeping where the overlay was s
     expect(frame).toMatchObject({ scroll: 5, waysScroll: 3 });
   }
 });
+
+it('marks an incomplete NPC offer rather than pricing it as complete', () => {
+  const { lines } = drawFrame(
+    catalog,
+    screens.npc ?? initialState(catalog),
+    { width: 120, height: 40 },
+    0,
+    plain,
+  );
+  // The fixture's Diamonite offer names an item the snapshot lacks.
+  const row = lines.find((line) => line.includes('Diamonite'));
+  expect(row).toContain('incomplete');
+});
+
+it('labels the quest totals as base values', () => {
+  const { lines } = drawFrame(
+    catalog,
+    screens.quest ?? initialState(catalog),
+    { width: 160, height: 40 },
+    0,
+    plain,
+  );
+  expect(lines.join('\n')).toMatch(/base (coins left|station time)/);
+});

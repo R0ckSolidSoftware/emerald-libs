@@ -44,17 +44,23 @@ export function pageView(kit: Kit) {
       : t.text(`${Number(chance.percent.toPrecision(3))}%`);
   }
 
-  /** What an offer costs: `1.5M coins`, `8 × Enchanted Ender Pearl` … */
+  /**
+   * What an offer costs: `1.5M coins`, `8 × Enchanted Ender Pearl` … An incomplete
+   * offer's costs are partial, so they carry a warning and are never `free`.
+   */
   function cost(offer: DeepReadonly<NpcRecipe>): string {
-    return (
-      offer.costs
-        .map((each) =>
-          each.kind === 'coins'
-            ? t.coins(`${coins(each.amount)} coins`)
-            : `${t.text(`${number(each.count)} ×`)} ${named(each.id)}`,
-        )
-        .join(t.subtle(', ')) || t.subtle('free')
-    );
+    const known = offer.costs
+      .map((each) =>
+        each.kind === 'coins'
+          ? t.coins(`${coins(each.amount)} coins`)
+          : `${t.text(`${number(each.count)} ×`)} ${named(each.id)}`,
+      )
+      .join(t.subtle(', '));
+    if (offer.completeness.status === 'incomplete')
+      return [known, t.warning('incomplete')]
+        .filter(Boolean)
+        .join(t.subtle(', '));
+    return known || t.subtle('free');
   }
 
   /** A section as a table: its heading, columns and rows. */

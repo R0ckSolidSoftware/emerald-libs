@@ -168,14 +168,16 @@ export function questView(kit: Kit) {
     );
     const dot = t.subtle('  ·  ');
     const materialsLeft = left.gather.filter((each) => each.left > 0).length;
+    // Coins and station time are the snapshot's base values: pet and upgrade reductions
+    // are not modelled, and station times are summed rather than run side by side.
     out.push(
       complete
         ? `  ${t.coins('✦')} ${t.title('Quest complete!')} ${t.text('Your')} ${named(quest.item)} ${t.text('is ready.')} ${t.muted('Ctrl+K for the next one.')}`
-        : `  ${t.coins('◎')} ${left.coins > 0 ? `${t.coins(coins(left.coins))} ${t.muted('coins left')}` : t.muted('no coins needed')}` +
+        : `  ${t.coins('◎')} ${left.coins > 0 ? `${t.coins(coins(left.coins))} ${t.muted('base coins left')}` : t.muted('no coins needed')}` +
             `${dot}${t.text('▣')} ${t.title(String(left.steps))} ${t.muted('steps')}` +
             `${dot}${t.text('◇')} ${t.title(String(materialsLeft))} ${t.muted('materials')}` +
             (left.seconds > 0
-              ? `${dot}${t.text('◷')} ${t.title(durationText(left.seconds))} ${t.muted('station time')}`
+              ? `${dot}${t.text('◷')} ${t.title(durationText(left.seconds))} ${t.muted('base station time')}`
               : ''),
       '',
     );
