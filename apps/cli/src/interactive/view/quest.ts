@@ -1,0 +1,317 @@
+// The quest log's home splash and its quest screen: the recipe tree, the Gather panel and
+// the strip under them.
+import type { Way } from '@grind/core';
+import { durationText, number } from '../../format-ways.ts';
+import {
+  remaining,
+  subtree,
+  visibleRows,
+  type Node,
+  type Quest,
+} from '../quest.ts';
+import type { Flash, Screen } from '../state.ts';
+import { colours } from '../theme.ts';
+import { coins, sourceOf, wayTag, windowTop, type Kit } from './kit.ts';
+
+/** What ticking a node off says was done with it, by its step's way. */
+const VERB: Readonly<Record<Way['method'], string>> = {
+  gathering: 'gathered',
+  mobDrops: 'farmed',
+  slayers: 'farmed',
+  dungeons: 'looted',
+  glaciteMineshafts: 'looted',
+  treeGifts: 'gathered',
+  hunting: 'hunted',
+  npcShopsAndTrades: 'bought',
+  openingContainers: 'opened',
+  crafting: 'crafted',
+  forging: 'forged',
+  kat: 'upgraded',
+  shardFusion: 'fused',
+};
+
+/** The home splash and the quest screen, drawn with a kit. */
+export function questView(kit: Kit) {
+  const { t, pad, fill, spread, rule, hints, nameOf, named, header, buyText } =
+    kit;
+
+  function splash(width: number, height: number): string[] {
+    const lines = Array.from({ length: height }, () => '');
+    lines[0] = header();
+    const steps = [
+      ['①', 'Name it', 'any item, ×N for more'],
+      ['②', 'Follow the tree', 'every step to raw materials'],
+      ['③', 'Tick it off', 'watch coins and steps drain'],
+    ] as const;
+    const column = Math.floor((width - 4) / 3);
+    if (height >= 30) {
+      lines[height - 6] =
+        `  ${steps.map(([n, title]) => pad(`${t.accent(n)} ${t.title(title)}`, column)).join('')}`;
+      lines[height - 5] =
+        `  ${steps.map(([, , note]) => pad(`  ${t.muted(note)}`, column)).join('')}`;
+    }
+    lines[height - 1] = hints(
+      [
+        ['type', 'search'],
+        ['↑↓', 'choose'],
+        ['⏎', 'start quest'],
+        ['^C', 'quit'],
+      ],
+      width,
+    );
+    return lines;
+  }
+
+  /** A tree node's tag: its step's way and coins, a material's first way, or `currency`. */
+  function nodeTag(node: Node): string {
+    switch (node.kind) {
+      case 'step': {
+        const spend = Math.round(node.step.coins * node.share);
+        return (
+          t.muted(wayTag(node.step.way)) +
+          (spend > 0 ? t.subtle(' · ') + t.coins(coins(spend)) : '') +
+          (node.step.requirement ? t.requirement(' ⚑') : '')
+        );
+      }
+      case 'material': {
+        const first = sourceOf(node.ways);
+        if (!first) return t.danger('no known way');
+        const more = node.ways.length - 1;
+        return t.muted(wayTag(first)) + (more > 0 ? t.subtle(` +${more}`) : '');
+      }
+      case 'currency':
+        return t.subtle('currency');
+    }
+  }
+
+  /** The same tag without colour, for a done row. */
+  function plainTag(node: Node): string {
+    if (node.kind === 'step') return wayTag(node.step.way);
+    if (node.kind === 'currency') return 'currency';
+    const first = sourceOf(node.ways);
+    return first ? wayTag(first) : '';
+  }
+
+  function flashText(flash: Flash | undefined, quest: Quest): string {
+    if (!flash) return '';
+    switch (flash.kind) {
+      case 'accepted':
+        return `${t.coins('★')} ${t.title('Quest accepted:')} ${named(flash.item)} ${t.muted(`×${number(flash.count)}`)}  ${t.subtle('· space ticks a step off')}`;
+      case 'ticked': {
+        const { node } = flash;
+        const verb =
+          node.kind === 'step'
+            ? VERB[node.step.way.method]
+            : node.kind === 'material'
+              ? 'gathered'
+              : 'saved up';
+        return (
+          `${t.success('✓')} ${named(node.item)} ${t.muted(`×${number(node.count)} ${verb}`)}` +
+          (flash.ready
+            ? `   ${t.coins('✦')} ${t.text('Everything for')} ${named(flash.ready)} ${t.text('is ready!')}`
+            : '')
+        );
+      }
+      case 'unticked':
+        return `${t.warning('↺')} ${named(flash.node.item)} ${t.muted('back on the list')}`;
+      case 'complete':
+        return `${t.coins('✦ ✧ ✦')}  ${t.title('QUEST COMPLETE')}  ${t.coins('✦ ✧ ✦')}  ${named(quest.item)}`;
+    }
+  }
+
+  /** What the selected row takes or is, for the strip under the tree. */
+  function rowText(node: Node): string {
+    if (node.kind === 'step') {
+      // The node's input children carry this branch's counts, as the tree shows them.
+      const takes = node.children
+        .filter((child) => child.kind !== 'currency')
+        .map((child) => `${t.text(number(child.count))} ${named(child.item)}`)
+        .join(t.subtle(', '));
+      // A step with inputs but none in this branch is made by another branch's runs.
+      const covered =
+        node.step.inputs.length > 0
+          ? 'nothing more: another branch makes these'
+          : 'nothing';
+      return `${named(node.item)} ${t.subtle('takes')} ${takes || t.subtle(covered)}${node.step.requirement ? `  ${t.requirement(`⚑ ${node.step.requirement}`)}` : ''}`;
+    }
+    if (node.kind === 'currency')
+      return `${named(node.item)} ${t.subtle('a currency cost')}`;
+    const ways = node.ways.length;
+    return `${named(node.item)} ${t.subtle(`raw material · ${ways} way${ways === 1 ? '' : 's'} to get it`)}${buyText(node, node.count)}${t.subtle(' · ⏎ to see them')}`;
+  }
+
+  function quest(
+    screen: Extract<Screen, { kind: 'quest' }>,
+    flash: Flash | undefined,
+    canGoBack: boolean,
+    width: number,
+    height: number,
+    scroll: number,
+  ): { lines: string[]; scroll: number } {
+    const { quest, done, folded, cursor } = screen;
+    const left = remaining(quest, done);
+    const total = quest.nodes.length;
+    const complete = left.ticked === total;
+    const out = [
+      header(),
+      '',
+      `  ${t.coins('★')} ${named(quest.item, true)} ${t.title(`×${number(quest.count)}`)}  ${t.subtle(quest.item)}`,
+    ];
+    const barWidth = Math.max(10, Math.min(48, width - 40));
+    const progress = left.ticked / total;
+    const filled = Math.round(progress * barWidth);
+    const bar = complete
+      ? t.coins('█'.repeat(barWidth))
+      : t.success('█'.repeat(filled)) + t.subtle('░'.repeat(barWidth - filled));
+    out.push(
+      `  ${bar}  ${t.title(`${Math.floor(progress * 100)}%`)}  ${t.muted(`${left.ticked}/${total} objectives`)}`,
+    );
+    const dot = t.subtle('  ·  ');
+    const materialsLeft = left.gather.filter((each) => each.left > 0).length;
+    // Coins and station time are the snapshot's base values: pet and upgrade reductions
+    // are not modelled, and station times are summed rather than run side by side.
+    out.push(
+      complete
+        ? `  ${t.coins('✦')} ${t.title('Quest complete!')} ${t.text('Your')} ${named(quest.item)} ${t.text('is ready.')} ${t.muted('Ctrl+K for the next one.')}`
+        : `  ${t.coins('◎')} ${left.coins > 0 ? `${t.coins(coins(left.coins))} ${t.muted('base coins left')}` : t.muted('no coins needed')}` +
+            `${dot}${t.text('▣')} ${t.title(String(left.steps))} ${t.muted('steps')}` +
+            `${dot}${t.text('◇')} ${t.title(String(materialsLeft))} ${t.muted('materials')}` +
+            (left.seconds > 0
+              ? `${dot}${t.text('◷')} ${t.title(durationText(left.seconds))} ${t.muted('base station time')}`
+              : ''),
+      '',
+    );
+
+    // The tree, with a Gather panel beside it on a wide window.
+    const side = width >= 110 ? 38 : 0;
+    const treeWidth = width - (side > 0 ? side + 1 : 0);
+    const view = Math.max(1, height - out.length - 4);
+    const rows = visibleRows(quest, folded);
+    // A row stays in view above and below the cursor, so the tree reads on.
+    const top = windowTop(scroll, cursor, view, rows.length, 1, 1);
+    const tree = [
+      fill(
+        rule(
+          t.border('──') +
+            t.heading(' Recipe tree ') +
+            t.subtle(
+              `${rows.length} rows${rows.length > view ? ` · ${top + 1}–${Math.min(rows.length, top + view)}` : ''} `,
+            ),
+          treeWidth,
+        ),
+        treeWidth,
+      ),
+      ...rows.slice(top, top + view).map(({ node, guides }, offset) => {
+        const isDone = done.has(node.key);
+        const partial =
+          !isDone && subtree(node).some((each) => done.has(each.key));
+        const marker =
+          node.children.length > 0
+            ? folded.has(node.key)
+              ? '▸'
+              : '▾'
+            : node.depth === 0
+              ? '•'
+              : '─';
+        const check = isDone
+          ? t.success('☒')
+          : partial
+            ? t.warning('◐')
+            : t.muted('☐');
+        const name = isDone ? t.struck(nameOf(node.item)) : named(node.item);
+        const count = isDone
+          ? t.subtle(`${number(node.count)}×`)
+          : t.text(`${number(node.count)}×`);
+        const hidden =
+          folded.has(node.key) && node.children.length > 0
+            ? t.subtle(` (${subtree(node).length - 1})`)
+            : '';
+        const selected = top + offset === cursor;
+        const line = spread(
+          `${selected ? t.accent('▌') : ' '}${t.border(guides)}${t.subtle(marker)} ${check} ${count} ${name}${hidden}`,
+          `${isDone ? t.success('✓ ') + t.subtle(plainTag(node)) : nodeTag(node)} `,
+          treeWidth,
+        );
+        return fill(
+          line,
+          treeWidth,
+          selected ? colours.selection : colours.canvas,
+        );
+      }),
+    ];
+    while (tree.length < view + 1) tree.push(fill('', treeWidth));
+    if (side > 0) {
+      const gather = left.gather.toSorted(
+        (a, b) => Number(a.left === 0) - Number(b.left === 0),
+      );
+      const entries = gather.map(({ node, total: all, left: rest }) =>
+        rest === 0
+          ? [
+              ` ${t.success('✓')} ${t.subtle(`${number(all)}×`)} ${t.struck(nameOf(node.item))}`,
+            ]
+          : [
+              ` ${t.muted('○')} ${t.title(number(rest))} ${named(node.item)}${rest < all ? t.subtle(` of ${number(all)}`) : ''}`,
+              `     ${nodeTag(node)}${buyText(node, rest)}`,
+            ],
+      );
+      const room = view;
+      const panel: string[] = [];
+      let shown = 0;
+      for (const entry of entries) {
+        const reserve = shown < entries.length - 1 ? 1 : 0;
+        if (panel.length + entry.length > room - reserve) break;
+        panel.push(...entry);
+        shown++;
+      }
+      if (shown < entries.length)
+        panel.push(t.subtle(`   … ${entries.length - shown} more`));
+      if (left.coins > 0 && panel.length + 3 <= room)
+        panel.push(
+          '',
+          ` ${t.coins('◎')} ${t.coins(coins(left.coins))} ${t.muted('coins to spend')}`,
+        );
+      const sideLines = [
+        fill(
+          t.heading(' Gather ') +
+            t.muted(`${materialsLeft} of ${left.gather.length} left`),
+          side,
+          colours.inset,
+        ),
+        ...panel.map((line) => fill(line, side, colours.inset)),
+      ];
+      out.push(
+        ...tree.map(
+          (line, index) =>
+            line +
+            fill(t.border('│'), 1) +
+            (sideLines[index] ?? fill('', side, colours.inset)),
+        ),
+      );
+    } else out.push(...tree);
+
+    const row = rows[cursor];
+    const strip = flashText(flash, quest) || (row ? rowText(row.node) : '');
+    while (out.length < height - 3) out.push('');
+    out.push(
+      t.border('─'.repeat(width)),
+      `  ${strip}`,
+      hints(
+        [
+          ['↑↓', 'move'],
+          ['space', 'tick'],
+          ['⏎', 'ways'],
+          ['←→', 'fold'],
+          ['^K', 'new quest'],
+          ...(canGoBack ? [['esc', 'back'] as const] : []),
+          ['c', 'collapse'],
+          ['e', 'expand'],
+          ['q', 'quit'],
+        ],
+        width,
+      ),
+    );
+    return { lines: out, scroll: top };
+  }
+
+  return { splash, quest };
+}

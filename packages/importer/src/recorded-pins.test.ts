@@ -36,6 +36,22 @@ it('uses the pins and source revisions the committed meta records, without the n
   });
 });
 
+it('returns the recorded collections resource, which a meta may lack', async () => {
+  const collections = { version: '0.27.2.17', sha1: 'a'.repeat(40) };
+  await expect(
+    recordedPins(
+      {
+        minecraft,
+        hypixel,
+        unifont: FIXTURE_UNIFONT,
+        collections,
+        ...revisions,
+      },
+      offline,
+    ),
+  ).resolves.toMatchObject({ collections });
+});
+
 it('resolves Unifont from the recorded release when the meta has none', async () => {
   const versions: string[] = [];
   await expect(

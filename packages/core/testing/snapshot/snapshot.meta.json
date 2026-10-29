@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 8,
+  "schemaVersion": 9,
   "neuRevision": "f1x7ure0000000000000000000000000000000001",
   "neuCommitDate": "2026-01-02T03:04:05Z",
   "skyshardsRevision": "5ky5hard50000000000000000000000000000001",
@@ -19,11 +19,12 @@
     "items": 82,
     "dropSources": 2,
     "shards": 10,
+    "collections": 1,
     "recipes": {
       "craft": 3,
       "forge": 2,
       "kat": 5,
-      "npc": 4,
+      "npc": 5,
       "trade": 1
     },
     "incompleteRecipes": 2,
@@ -44,6 +45,10 @@
     "deployId": "b3749f35-aa7e-4e8e-8ffa-edd5fba20a5b",
     "packFormat": 97,
     "url": "https://resourcepacks.hypixel.net/SkyBlock/b3749f35-aa7e-4e8e-8ffa-edd5fba20a5b/97.zip",
+    "sha1": "ffffffffffffffffffffffffffffffffffffffff"
+  },
+  "collections": {
+    "version": "0.27.2.17",
     "sha1": "ffffffffffffffffffffffffffffffffffffffff"
   }
 }

@@ -6,13 +6,17 @@ const COLOR_CODE_SPLIT = /§([0-9a-fk-or])/i;
 const ENDS_OBFUSCATION = /^[0-9a-fr]$/i;
 
 /**
- * Removes Minecraft formatting codes, and the `Â` that a mis-decoded `§` leaves behind.
+ * Removes Minecraft formatting codes, the `Â` that a mis-decoded `§` leaves behind, and
+ * control characters, which a terminal showing the text would act on.
  *
  * @param text - Text as NEU stores it.
  * @returns The plain text.
  */
 export function stripColors(text: string): string {
-  return text.replace(COLOR_CODE, '').replace(/Â/g, '');
+  return text
+    .replace(COLOR_CODE, '')
+    .replace(/Â/g, '')
+    .replace(/\p{Cc}/gu, '');
 }
 
 /**

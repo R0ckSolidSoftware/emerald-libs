@@ -1,140 +1,206 @@
-import { fileURLToPath } from 'node:url';
-import { itemWays } from '@grind/core';
-import { loadItemCatalog } from '@grind/core/loader';
 import { describe, expect, it } from 'vitest';
-import { initialState, reduce, type Action, type State } from './state.ts';
+import { catalog, SHARD } from './fixture.test-helper.ts';
+import { visibleRows } from './quest.ts';
+import {
+  entryId,
+  initialState,
+  parseQuery,
+  reduce,
+  type Action,
+  type State,
+} from './state.ts';
 
-const fixture = fileURLToPath(
-  new URL('../../../../packages/core/testing/snapshot/', import.meta.url),
-);
-const catalog = await loadItemCatalog(fixture, null);
-
-/** The state after a run of actions from the start. */
-const after = (...actions: Action[]) =>
+/** The state after a run of actions from `from`, by default the start. */
+const after = (actions: Action[], from: State = initialState(catalog)) =>
   actions.reduce<State>(
     (state, action) => reduce(catalog, state, action),
-    initialState,
+    from,
   );
-const typing = (text: string): Action[] =>
-  [...text].map((character) => ({ type: 'type', text: character }));
+const type = (text: string): Action => ({ type: 'type', text });
+const open: Action = { type: 'open' };
+const back: Action = { type: 'back' };
 
-describe('the search screen', () => {
-  it("narrows its rows as the query grows, as the core's search ranks them", () => {
-    const state = after(...typing('diamond'));
+/** The id of the selected tree row of a quest screen. */
+const selectedItem = (state: State) =>
+  state.screen.kind === 'quest'
+    ? visibleRows(state.screen.quest, state.screen.folded)[state.screen.cursor]
+        ?.node.item
+    : undefined;
 
-    expect(state.screen).toMatchObject({
-      kind: 'search',
-      query: 'diamond',
-      rows: catalog.search('diamond', 50, 0).rows,
-      selected: 0,
+describe('the palette', () => {
+  it('opens over the splash, then leads with recent quests at the count they were started with', () => {
+    const start = initialState(catalog);
+    expect(start.screen.kind).toBe('home');
+    expect(start.palette?.text).toBe('');
+
+    const twice = after([
+      type('refined diamond x3'),
+      open,
+      { type: 'search' },
+      type('tiger'),
+      open,
+      { type: 'search' },
+      type('refined diamond x3'),
+      open,
+      { type: 'search' },
+    ]);
+    // Once each, latest first.
+    expect(twice.palette?.entries.slice(0, 2)).toEqual([
+      { kind: 'item', id: 'REFINED_DIAMOND', recent: 3 },
+      { kind: 'item', id: 'TIGER;0', recent: 1 },
+    ]);
+    expect(after([open], twice).screen).toMatchObject({
+      quest: { item: 'REFINED_DIAMOND', count: 3 },
     });
-    const widened = reduce(catalog, after(...typing('diamonds')), {
-      type: 'erase',
-    });
-    expect(widened.screen).toEqual(state.screen);
   });
 
-  it("makes each of a family's members its own entry", () => {
-    const state = after(...typing('tiger'));
-
-    expect(state.screen.kind === 'search' && state.screen.entries).toEqual(
-      [0, 1, 2, 3, 4].map((tier) => `TIGER;${tier}`),
+  it("ranks rows as the core's search does, a family as one row whose variant ←/→ picks", () => {
+    const tiger = after([type('tiger')]);
+    expect(tiger.palette?.entries).toHaveLength(
+      catalog.search('tiger', 40, 0).rows.length,
     );
-    const opened = reduce(
-      catalog,
-      reduce(catalog, state, { type: 'move', by: 4 }),
-      {
-        type: 'open',
-      },
-    );
-    expect(opened.screen).toMatchObject({ kind: 'item', id: 'TIGER;4' });
-    // Back restores the search as it was left, selection included.
-    expect(reduce(catalog, opened, { type: 'back' }).screen).toMatchObject({
-      kind: 'search',
-      query: 'tiger',
-      selected: 4,
-    });
-  });
+    const [family] = tiger.palette?.entries ?? [];
+    expect(family).toMatchObject({ kind: 'family', selected: 0 });
 
-  it('types q into the query rather than quitting', () => {
-    const state = after(...typing('quartz'));
-
-    expect(state.screen).toMatchObject({ kind: 'search', query: 'quartz' });
-    expect(state.quit).toBe(false);
-  });
-});
-
-describe('the item screen', () => {
-  it('shows the opened item with its ways, and walks to an input and back', () => {
-    const search = after(...typing('refined diamond'));
-    const item = reduce(catalog, search, { type: 'open' });
-
-    expect(item.screen).toEqual({
-      kind: 'item',
-      id: 'REFINED_DIAMOND',
-      ways: itemWays(catalog, 'REFINED_DIAMOND'),
-      // Two craft slots and a forge all take it; it is one input.
-      inputs: ['ENCHANTED_DIAMOND_BLOCK'],
-      selected: 0,
-    });
-
-    const input = reduce(catalog, item, { type: 'open' });
-    expect(input.screen).toMatchObject({
-      kind: 'item',
-      id: 'ENCHANTED_DIAMOND_BLOCK',
-    });
-    const back = reduce(catalog, input, { type: 'back' });
-    expect(back).toEqual(item);
-    expect(reduce(catalog, back, { type: 'back' })).toEqual(search);
-  });
-
-  it("lists a shard's fusion inputs once each, in the order its ways name them", () => {
-    const state = after(...typing('ATTRIBUTE_SHARD_DEADEYE;1'), {
-      type: 'open',
-    });
-
-    expect(state.screen).toMatchObject({
-      kind: 'item',
-      inputs: [
-        'ATTRIBUTE_SHARD_CATACOMBS_CAP;1',
-        'ATTRIBUTE_SHARD_UNDEAD_ESSENCE;1',
-        'ATTRIBUTE_SHARD_REPTILOID;1',
+    const picked = after(
+      [
+        { type: 'side', by: 1 },
+        { type: 'side', by: 1 },
       ],
+      tiger,
+    );
+    const [entry] = picked.palette?.entries ?? [];
+    expect(entry && entryId(entry)).toBe('TIGER;2');
+    expect(after([open], picked).screen).toMatchObject({
+      kind: 'quest',
+      quest: { item: 'TIGER;2', count: 1 },
     });
   });
 
-  it("takes an offer's item costs as inputs, leaving out ids without an item", () => {
-    const state = after(...typing('DIAMONITE'), { type: 'open' });
-
-    // Its craft takes Refined Diamond, its forge Emerald, and its NPC offer a Lost Gem
-    // the snapshot has no item for.
-    expect(state.screen).toMatchObject({
-      kind: 'item',
-      inputs: ['REFINED_DIAMOND', 'EMERALD'],
+  it('plans for a count typed after the name, and types q rather than quitting', () => {
+    expect(parseQuery('terminator x2')).toEqual({
+      query: 'terminator',
+      count: 2,
     });
+    expect(parseQuery('tiger ×0')).toEqual({ query: 'tiger ×0', count: 1 });
+
+    const state = after([type('refined diamond x3'), open]);
+    expect(state.screen).toMatchObject({ quest: { count: 3 } });
+    expect(state.flash).toEqual({
+      kind: 'accepted',
+      item: 'REFINED_DIAMOND',
+      count: 3,
+    });
+    expect(after([type('q')]).quit).toBe(false);
   });
 
-  it('quits on q', () => {
-    const state = after(...typing('tiger'), { type: 'open' }, ...typing('q'));
-
-    expect(state.quit).toBe(true);
+  it('clears on Esc over the splash, and closes over a screen', () => {
+    expect(after([type('tiger'), back]).palette?.text).toBe('');
+    const quest = after([type('tiger'), open]);
+    const searching = after([{ type: 'search' }, type('dia')], quest);
+    expect(after([back], searching)).toMatchObject({
+      palette: undefined,
+      screen: quest.screen,
+    });
   });
 });
 
-describe('actions that have nothing to act on', () => {
-  it('leave the state unchanged', () => {
-    const tiger = after(...typing('tiger'));
-    const noMatches = after(...typing('zzqqxx'));
+describe('a quest', () => {
+  const quest = after([
+    type('tiger'),
+    { type: 'side', by: 1 },
+    { type: 'side', by: 1 },
+    { type: 'side', by: 1 },
+    { type: 'side', by: 1 },
+    open,
+  ]);
 
-    expect(reduce(catalog, tiger, { type: 'move', by: -1 })).toBe(tiger);
-    const last = reduce(catalog, tiger, { type: 'move', by: 4 });
-    expect(reduce(catalog, last, { type: 'move', by: 1 })).toBe(last);
-    expect(reduce(catalog, noMatches, { type: 'open' })).toBe(noMatches);
-    expect(reduce(catalog, initialState, { type: 'back' })).toBe(initialState);
-    expect(reduce(catalog, initialState, { type: 'erase' })).toBe(initialState);
+  it('ticks the selected node off, folding its branch and moving on', () => {
+    const ticked = after([type('j'), type(' ')], quest);
+    expect(ticked.screen).toMatchObject({ cursor: 2 });
+    expect(selectedItem(ticked)).toBe('ENCHANTED_RAW_CHICKEN');
+    expect(ticked.flash).toMatchObject({
+      kind: 'ticked',
+      node: { item: 'TIGER;3' },
+    });
+    // Ticking the last input readies the root, and then the root completes the quest.
+    const ready = after([type('x')], ticked);
+    expect(ready.flash).toMatchObject({ ready: 'TIGER;4' });
+    expect(after([type('g'), type('x')], ready).flash).toEqual({
+      kind: 'complete',
+    });
   });
 
-  it('quit from anywhere', () => {
-    expect(reduce(catalog, initialState, { type: 'quit' }).quit).toBe(true);
+  it('folds with ←, steps to a parent, and folds every branch with c', () => {
+    const folded = after([type('j'), { type: 'side', by: -1 }], quest);
+    expect(folded.screen).toMatchObject({ cursor: 1 });
+    expect(
+      folded.screen.kind === 'quest' &&
+        visibleRows(folded.screen.quest, folded.screen.folded).length,
+    ).toBe(3);
+    expect(selectedItem(after([type('jjj'), type('c')], quest))).toBe(
+      'TIGER;3',
+    );
+  });
+
+  it("shows the selected node's ways in an overlay that scrolls, and Enter or Esc closes", () => {
+    const ways = after([open], quest);
+    expect(ways.ways).toMatchObject({ node: { item: 'TIGER;4' }, scroll: 0 });
+    // Arrows and j/k scroll it, never above its top, and leave the tree as it was.
+    const scrolled = after(
+      [type('jj'), { type: 'move', by: 3 }, type('k')],
+      ways,
+    );
+    expect(scrolled.ways?.scroll).toBe(4);
+    expect(scrolled.screen).toBe(ways.screen);
+    expect(after([type('g'), type('k')], scrolled).ways?.scroll).toBe(0);
+    expect(after([back], ways).ways).toBeUndefined();
+    expect(after([open], ways).ways).toBeUndefined();
+  });
+
+  it('opens the palette on Esc with nothing behind it, and quits on q', () => {
+    expect(after([back], quest).palette?.text).toBe('');
+    expect(after([type('q')], quest).quit).toBe(true);
+  });
+});
+
+describe('pages', () => {
+  it("opens a mob's page, whose ← → step through its variants", () => {
+    const mob = after([type('zealot'), open]);
+    expect(mob.screen).toMatchObject({ kind: 'mob', variant: 0 });
+    expect(after([{ type: 'side', by: 1 }], mob).screen).toMatchObject({
+      variant: 1,
+    });
+    expect(after([{ type: 'side', by: -1 }], mob).screen).toMatchObject({
+      variant: 1,
+    });
+  });
+
+  it("opens a row's quest, and Esc returns to the page as it was left", () => {
+    const mob = after([type('zealot'), open, type('G')]);
+    // Three drops, then the shard's two hunting methods.
+    expect(mob.screen).toMatchObject({ cursor: 4 });
+    const shard = after([open], mob);
+    expect(shard.screen).toMatchObject({
+      kind: 'quest',
+      quest: { item: SHARD },
+    });
+    expect(after([back], shard).screen).toEqual(mob.screen);
+  });
+
+  it("opens an NPC's page, and a page for an item no way is known for", () => {
+    expect(after([type('mine merchant'), open]).screen).toMatchObject({
+      kind: 'npc',
+      npc: {
+        offers: [
+          { output: 'DIAMONITE' },
+          { output: 'ENCHANTED_DIAMOND_BLOCK' },
+        ],
+      },
+    });
+    expect(after([type('enchanted raw chicken'), open]).screen).toMatchObject({
+      kind: 'noWay',
+      page: { uses: [{ output: 'TIGER;4' }] },
+    });
   });
 });

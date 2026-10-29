@@ -46,16 +46,24 @@ Nothing in `pnpm check` or the benchmark needs these icons. Run `pnpm textures` 
 pnpm grind
 ```
 
-Bare `grind` in a terminal opens the interactive mode. You search as you type, open an item to see its ways, and walk on to its inputs:
+Bare `grind` in a terminal opens the interactive mode, a quest log. A palette asks what you want to make: type a name, add `x2` for more, and press Enter. An item opens as a quest: its [plan](ITEMS.md#plans) as a tree from the item down to its materials, with the coins, steps and station time left, and a Gather panel of the materials on a wide window. A gathered material shows its skill and what buying it instead would cost. The plan makes an item that two branches need once for both, so the tree splits each step's inputs between its branches in whole items, and the tree's counts add up to the plan's exactly; a branch another branch's runs already cover has no inputs of its own. You tick steps off as you go, and the totals drain.
 
-| Key               | Search screen                       | Item screen        |
-| ----------------- | ----------------------------------- | ------------------ |
-| Typing, Backspace | Edits the query, including `q`      | Nothing; `q` quits |
-| ↑ / ↓             | Choose a result                     | Choose an input    |
-| Enter             | Open the result                     | Open the input     |
-| PgUp / PgDn       | Nothing                             | Scroll the ways    |
-| Esc               | Go back, if there is anywhere to go | Go back            |
-| Ctrl+C            | Quit                                | Quit               |
+Not everything is made. A mob opens a page of its drops, best odds first, and the shards hunted from it, one row per method; each drop table is a variant, shown as a tab. An NPC opens a page of what it sells, and an item no way is known for opens a page of what it is used in. Enter on a page's row opens that item.
+
+| Key               | Palette                             | Quest                              | Page                   |
+| ----------------- | ----------------------------------- | ---------------------------------- | ---------------------- |
+| Typing, Backspace | Edits the query, including `q`      | Shortcuts below; `q` quits         | `q` quits              |
+| ↑ / ↓, PgUp, PgDn | Choose a row                        | Move through the tree              | Move through the rows  |
+| ← / →             | Pick a family's variant             | Fold a branch, or step in and out  | Pick the mob's variant |
+| Enter             | Open the row                        | Show the node's ways in an overlay | Open the row           |
+| Space or `x`      | Types                               | Tick the node and its branch off   |                        |
+| `c` / `e`         | Type                                | Fold or unfold every branch        |                        |
+| Ctrl+K            | Start over                          | Open the palette                   | Open the palette       |
+| `/`               | Types                               | Open the palette                   | Open the palette       |
+| Esc               | Close it, or clear it with no quest | Go back, or open the palette       | Go back                |
+| Ctrl+C            | Quit                                | Quit                               | Quit                   |
+
+The ways overlay scrolls with ↑ / ↓, `j` / `k`, PgUp / PgDn, and Home / End or `g` / `G`; Esc, Enter or `q` closes it. Ctrl+W deletes the query's last word and Ctrl+U all of it.
 
 It runs on the alternate screen and restores the terminal when it exits, including after an error. Without a terminal on both stdin and stdout, bare `grind` prints usage and exits 2, so a script never lands in it.
 
@@ -96,7 +104,7 @@ pnpm grind plan PIGGY_BANK --count 3
 pnpm grind plan PIGGY_BANK --json
 ```
 
-`grind plan <item-id>` prints every step to get an item, as the core's `itemPlan` query answers it (see [Plans](ITEMS.md#plans)). It lists numbered steps, inputs first and the item last: what each makes, its way and runs, then what it takes over every run (inputs, currencies, coins and station time) and its unlock requirement. Then it lists the materials no step makes, each with its count and its ways as `grind ways` prints them. Then it prints the totals of coins, each currency and station time, leaving out any that are zero. The totals are the snapshot's base values, requirements rather than a shopping list. A section with nothing in it is left out, so an item with no way to expand, such as `EMERALD`, prints only itself as a material. `--count` (default 1) plans for that many of the item; a value that is not a whole number in range is a usage error. `--json` prints the query's answer exactly.
+`grind plan <item-id>` prints every step to get an item, as the core's `itemPlan` query answers it (see [Plans](ITEMS.md#plans)). It lists numbered steps, inputs first and the item last: what each makes, its way and runs, then what it takes over every run (inputs, currencies, coins and station time) and its unlock requirement. Then it lists the materials no step makes, each with its count and its ways as `grind ways` prints them; a gathered material also says what buying it instead would cost, and from whom. Then it prints the totals of coins, each currency and station time, leaving out any that are zero. The totals are the snapshot's base values, requirements rather than a shopping list. A section with nothing in it is left out, so an item with no way to expand, such as `EMERALD`, prints only itself as a material. `--count` (default 1) plans for that many of the item; a value that is not a whole number in range is a usage error. `--json` prints the query's answer exactly.
 
 ## Benchmark search
 

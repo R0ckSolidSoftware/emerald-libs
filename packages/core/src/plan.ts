@@ -2,7 +2,7 @@
 // It reads each item's ways from the ways query and does no I/O.
 import { Type, type Static } from 'typebox';
 import type { DeepReadonly, ItemCatalog } from './catalog.ts';
-import { IdSchema, ImmutableArray } from './model.ts';
+import { IdSchema, ImmutableArray, NpcRecipeSchema } from './model.ts';
 import { itemWays, listWays, WaySchema, type Way } from './ways.ts';
 
 /**
@@ -44,15 +44,31 @@ export const PlanStepSchema = Type.Object(
 export type PlanStep = DeepReadonly<Static<typeof PlanStepSchema>>;
 
 /**
+ * What buying a gathered material instead would take: the NPC offer, its runs for the
+ * material's count, and their coins.
+ */
+export const PurchaseSchema = Type.Object(
+  {
+    offer: NpcRecipeSchema,
+    runs: Type.Integer({ minimum: 1 }),
+    coins: Type.Number({ minimum: 0 }),
+  },
+  { additionalProperties: false },
+);
+export type Purchase = DeepReadonly<Static<typeof PurchaseSchema>>;
+
+/**
  * An item no step makes: how many of it the plan needs, and every way to get it. An empty
  * list means the data knows no way. A currency is a material only when it is the item
- * planned.
+ * planned. A material gathered by hand carries `purchase` when an NPC sells it for coins;
+ * the totals leave that price out.
  */
 export const PlanMaterialSchema = Type.Object(
   {
     item: IdSchema,
     count: Type.Integer({ minimum: 1 }),
     ways: ImmutableArray(WaySchema),
+    purchase: Type.Optional(PurchaseSchema),
   },
   { additionalProperties: false },
 );
@@ -222,13 +238,51 @@ type Choice =
     }
   | { readonly kind: 'material' };
 
+/** Whether an item is gathered by hand: it has a Gathering way. */
+const isGathered = (ways: readonly Way[]) =>
+  ways.some((way) => way.method === 'gathering');
+
+/**
+ * What buying a count of a gathered material instead would take: the complete,
+ * always-open coins-only NPC offer costing least for the count, then the first, with its
+ * runs and coins; `undefined` when the material has no such offer.
+ */
+function purchaseOf(
+  catalog: ItemCatalog,
+  ways: readonly Way[],
+  count: number,
+): Purchase | undefined {
+  const [first, ...rest] = ways
+    .filter(isRecipeWay)
+    .filter(
+      (way) =>
+        expands(way) &&
+        way.record.completeness.status === 'complete' &&
+        isCoinsOnly(way) &&
+        isOpen(way),
+    );
+  if (!first) return undefined;
+  const way = cheapest(catalog, [first, ...rest], count);
+  const runs = runsFor(way, count);
+  // isCoinsOnly kept NPC offers alone; the check narrows the record's type.
+  return way.record.kind === 'npc'
+    ? {
+        offer: way.record,
+        runs,
+        coins: runCosts(catalog, way).coins * runs,
+      }
+    : undefined;
+}
+
 /**
  * Plans how to get a count of an item, down to the materials no step makes.
  *
  * @remarks
  * A way expands only when it is a Make way on a plannable station or a Buy way, its
  * recipe is complete, its costs are fixed, and it neither unpacks nor takes an item the
- * plan is still breaking down. Each item gets one way, by the first rule that gives one:
+ * plan is still breaking down. An item gathered by hand, one with a Gathering way, is
+ * always a material, priced as a purchase when an NPC sells it. Any other item gets
+ * one way, by the first rule that gives one:
  * 1. A coins-only NPC offer: the cheapest for the item's whole demand, then the first.
  *    Gated offers, open only during an event or under a mayor perk, count only when no
  *    ungated offer exists and no Make recipe has inputs that each have an ungated way.
@@ -275,7 +329,8 @@ export function itemPlan(
   // never eligible. Finishing order puts every item after its inputs.
   const path = new Set<string>();
   const choose = (item: string): Choice => {
-    if (isCurrency(catalog, item)) return { kind: 'material' };
+    if (isCurrency(catalog, item) || isGathered(waysOf(item)))
+      return { kind: 'material' };
     const eligible = waysOf(item)
       .filter(isRecipeWay)
       .filter(
@@ -332,7 +387,16 @@ export function itemPlan(
   for (const { item, choice } of order.toReversed()) {
     const needed = exact(demand.get(item) ?? 0, item);
     if (choice.kind === 'material') {
-      materials.unshift({ item, count: needed, ways: waysOf(item) });
+      const ways = waysOf(item);
+      const purchase = isGathered(ways)
+        ? purchaseOf(catalog, ways, needed)
+        : undefined;
+      materials.unshift({
+        item,
+        count: needed,
+        ways,
+        ...(purchase && { purchase }),
+      });
       continue;
     }
     const way =

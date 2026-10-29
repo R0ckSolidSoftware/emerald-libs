@@ -476,7 +476,7 @@ export type SearchIndex = {
   readonly members: ReadonlyMap<string, readonly Member[]>;
   /** Every family member of each kind, so a variant word scans only those. */
   readonly kindMembers: ReadonlyMap<FamilyTag['kind'], readonly Searchable[]>;
-  /** The highest minion tier present, so a larger number reads as a word. */
+  /** The highest minion tier or book level present, so a larger number reads as a word. */
   readonly maxTier: number;
 };
 
@@ -515,7 +515,7 @@ export function searchIndex(items: readonly Item[]): SearchIndex {
   for (const list of members.values())
     list.sort((a, b) => a.family.order - b.family.order);
   const tiers = [...families.values()]
-    .filter((tag) => tag.kind === 'minion')
+    .filter((tag) => tag.kind !== 'pet')
     .map((tag) => tag.order);
   return {
     entries,
@@ -647,7 +647,11 @@ function targetedGroups(
   kept: Keeps,
 ): FamilyGroup[] {
   const groups = new Map<string, FamilyGroup>();
-  const candidates = (index.kindMembers.get(variant.kind) ?? []).filter(kept);
+  const kinds: readonly FamilyTag['kind'][] =
+    variant.kind === 'pet' ? ['pet'] : ['minion', 'book'];
+  const candidates = kinds
+    .flatMap((kind) => index.kindMembers.get(kind) ?? [])
+    .filter(kept);
   for (const { entry, score } of rankMatches(candidates, variant.base)) {
     // A base nothing holds as written ranks only misspellings and scattered letters,
     // which a variant word never targets.

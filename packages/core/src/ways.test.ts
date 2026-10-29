@@ -121,7 +121,7 @@ describe('itemWays', () => {
             branch: 'obtain',
             group: 'activities',
             method: 'hunting',
-            record: { huntingLines: ['Charm Skeletor.'] },
+            record: { hunt: { kind: 'charm', mobs: 'Skeletor' } },
             tags: [],
           },
         ],
@@ -253,7 +253,11 @@ describe('itemWays on drop sources', () => {
     const { obtain } = itemWays(catalog, 'LOOT');
     return [...obtain.activities, ...obtain.openAndBreakDown].map((way) => [
       way.method,
-      way.method === 'hunting' ? '' : way.record.mob.itemId,
+      way.method === 'hunting'
+        ? ''
+        : way.method === 'gathering'
+          ? way.record.skill
+          : way.record.mob.itemId,
     ]);
   };
 
@@ -297,8 +301,19 @@ describe('itemWays on drop sources', () => {
       ['dungeons', 'WITHERMANCER_MONSTER'],
       ['dungeons', 'ZOMBIE_SOLDIER_MONSTER'],
       ['glaciteMineshafts', 'SKYBLOCK_CORPSE_LAPIS'],
-      ['gathering', 'SKYBLOCK_FIG_TREE_GIFTS'],
+      ['treeGifts', 'SKYBLOCK_FIG_TREE_GIFTS'],
       ['openingContainers', 'GREEN_GIFT'],
+    ]);
+  });
+
+  it("gives a collection item one Gathering way holding its skill, before its mobs' drops", () => {
+    const catalog = testCatalog({
+      collections: [{ item: 'LOOT', skill: 'COMBAT' }],
+      dropSources: [dropOf('ZOMBIE')],
+    });
+    expect(placesOf(catalog)).toEqual([
+      ['gathering', 'COMBAT'],
+      ['mobDrops', 'ZOMBIE'],
     ]);
   });
 
@@ -312,6 +327,62 @@ describe('itemWays on drop sources', () => {
       ],
     });
     expect(placesOf(catalog)).toEqual([['dungeons', 'REVENANT_HORROR_3_BOSS']]);
+  });
+});
+
+describe('itemWays on hunting', () => {
+  it("makes a shard's tables naming hunting methods its Hunting ways, then the menu lines and other notes none states", () => {
+    const catalog = testCatalog({
+      items: [
+        {
+          ...testItem(id, 'Skeletor Shard'),
+          lore: ['RARE COMBAT SHARD (ID R30)'],
+        },
+      ],
+      dropSources: [
+        {
+          ...drop,
+          chance: { kind: 'parsed', percent: 100 },
+          notes: [
+            ' - Catch with Pocket Black Hole.',
+            ' - Charm Skeletor.',
+            // A fusion, which the shard's fusing lines state, and a way in that is no
+            // way to hunt this mob.
+            ' - Fusing Lapis Skeleton Shard with Rare or higher.',
+            ' - Obtained from Pandas on Galatea.',
+          ],
+        },
+        // The same mob's other table names a method again, which is kept once.
+        { ...rareDrop, notes: [' - Catch with Pocket Black Hole.'] },
+        // A slayer boss drops the shard outright, so that stays a drop.
+        {
+          ...drop,
+          mob: {
+            id: 'REVENANT_HORROR_4_BOSS__0',
+            itemId: 'REVENANT_HORROR_4_BOSS',
+            displayName: 'Revenant Horror IV',
+          },
+        },
+      ],
+      shards: [
+        {
+          ...skeletor,
+          huntingLines: ['Charm Skeletor.', 'Place Hunting Traps in Crypt.'],
+        },
+      ],
+    });
+
+    expect(
+      itemWays(catalog, id).obtain.activities.map((way) =>
+        way.method === 'hunting' ? way.record : way.method,
+      ),
+    ).toEqual([
+      'slayers',
+      { hunt: { kind: 'catch', tool: 'Pocket Black Hole' }, mob: drop.mob },
+      { hunt: { kind: 'charm', mobs: 'Skeletor' }, mob: drop.mob },
+      { hunt: { kind: 'trap', place: 'Crypt' } },
+      { hunt: { kind: 'other', text: 'Obtained from Pandas on Galatea.' } },
+    ]);
   });
 });
 

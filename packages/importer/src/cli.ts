@@ -17,6 +17,10 @@ import {
   readUnifont,
   resolveUnifont,
 } from './minecraft/unifont.ts';
+import { SnapshotSchema } from '@grind/core';
+import { Value } from 'typebox/value';
+import { fetchCollections, type CollectionsSource } from './collections.ts';
+import { at } from './minecraft/download.ts';
 import { importDirectory } from './import.ts';
 import { recordedPins, type OfficialPins } from './recorded-pins.ts';
 import { writeImport } from './write-import.ts';
@@ -39,6 +43,23 @@ const dataDirectory = fileURLToPath(
 const MINECRAFT_VERSION = '26.3';
 /** The official pack format qualified against this Minecraft release. */
 const HYPIXEL_PACK_FORMAT = 97;
+
+/**
+ * The collection records the committed snapshot holds, which a recorded import reuses.
+ *
+ * @throws Error when the committed snapshot holds none it can use.
+ */
+async function committedCollections() {
+  const records = at(
+    JSON.parse(await readFile(join(dataDirectory, 'snapshot.json'), 'utf8')),
+    'collections',
+  );
+  if (!Value.Check(SnapshotSchema.properties.collections, records))
+    throw new Error(
+      'The committed snapshot.json holds no usable collection records.',
+    );
+  return records;
+}
 
 /**
  * Runs git and returns what it printed.
@@ -145,7 +166,8 @@ const headOf = (clone: string) => ({
  * By default this is a deliberate refresh: NEU and SkyShards at their default branch's
  * HEAD, with the {@link latestPins}. With `recorded`, every input is the one the committed
  * meta records, the NEU and SkyShards revisions included, so the import reproduces the
- * committed data; see {@link recordedPins}.
+ * committed data; see {@link recordedPins}. Hypixel serves only its current collections
+ * resource, so a recorded import reuses the committed snapshot's collection records.
  *
  * @param repository - The NEU repository to fetch from.
  * @param recorded - Whether to reuse every input the committed meta records.
@@ -189,6 +211,14 @@ async function run(repository: string, recorded: boolean): Promise<void> {
     const pack = await acquireHypixel(pin);
     const jarLicense = minecraftLicense(jar);
     const unifontZip = await downloadUnifont(unifontPin);
+    // A meta written before collections records none, so that import fetches them.
+    const collections: CollectionsSource = recordedInputs?.collections
+      ? {
+          kind: 'recorded',
+          pin: recordedInputs.collections,
+          collections: await committedCollections(),
+        }
+      : { kind: 'served', body: await fetchCollections() };
 
     const result = await importDirectory(
       clone,
@@ -199,6 +229,7 @@ async function run(repository: string, recorded: boolean): Promise<void> {
         unifont: { pin: unifontPin, bitmaps: readUnifont(unifontZip) },
       },
       { directory: skyshards, ...headOf(skyshards) },
+      collections,
     );
     // NEU's and SkyShards' MIT notices travel with the data derived from them.
     // Publication validates every record and notice before staging any output.

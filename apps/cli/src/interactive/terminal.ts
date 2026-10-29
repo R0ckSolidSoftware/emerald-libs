@@ -1,26 +1,39 @@
 // The interactive mode's adapter to the terminal, and the only module that imports the
-// TUI library (see ADR 0002): it turns keys into the reducer's actions and draws its state.
+// TUI library (see ADR 0002): it turns keys into the reducer's actions, implements the
+// view's Paint, and draws the view's frames.
 import type { ItemCatalog } from '@grind/core';
 import {
+  backgroundAnsi,
+  compositeTuiLine,
   decodeKittyPrintable,
   getKeybindings,
+  getTerminalColorMode,
   Key,
   matchesKey,
+  parseColor,
   ProcessTerminal,
+  styleText,
   truncateToWidth,
   TuiAltScreen,
+  visibleWidth,
+  wrapTextWithAnsi,
+  type KeyId,
   type Terminal,
 } from '@earendil-works/pi-tui';
 import { initialState, reduce, type Action } from './state.ts';
+import type { Paint } from './theme.ts';
 import { drawFrame } from './view.ts';
 
-/** What a key does: a reducer action, a page of scrolling, or nothing. */
+/** What a key does: a reducer action, a page of moving, or nothing. */
 type KeyResult = Action | { readonly type: 'page'; readonly by: 1 | -1 };
 
-/** Lines the item screen keeps on screen when scrolling by a page. */
-const PAGE_OVERLAP = 6;
+/** Lines a page of moving keeps on screen. */
+const PAGE_OVERLAP = 12;
 
 const ESC = '\u001b';
+const RESET = `${ESC}[0m`;
+/** One column wide, so a cut line keeps more of its text than `...` does. */
+const ELLIPSIS = '…';
 const PASTE_START = `${ESC}[200~`;
 const PASTE_END = `${ESC}[201~`;
 
@@ -53,22 +66,32 @@ function keyResult(data: string): KeyResult | undefined {
       .join('');
     return text ? { type: 'type', text } : undefined;
   }
-  if (matchesKey(data, Key.ctrl('c'))) return { type: 'quit' };
-  if (matchesKey(data, Key.escape)) return { type: 'back' };
-  if (matchesKey(data, Key.enter)) return { type: 'open' };
-  if (matchesKey(data, Key.up)) return { type: 'move', by: -1 };
-  if (matchesKey(data, Key.down)) return { type: 'move', by: 1 };
-  if (matchesKey(data, Key.pageUp)) return { type: 'page', by: -1 };
-  if (matchesKey(data, Key.pageDown)) return { type: 'page', by: 1 };
-  if (matchesKey(data, Key.backspace)) return { type: 'erase' };
+  const keys: readonly (readonly [KeyId, KeyResult])[] = [
+    [Key.ctrl('c'), { type: 'quit' }],
+    [Key.ctrl('k'), { type: 'search' }],
+    [Key.escape, { type: 'back' }],
+    [Key.enter, { type: 'open' }],
+    [Key.up, { type: 'move', by: -1 }],
+    [Key.down, { type: 'move', by: 1 }],
+    [Key.left, { type: 'side', by: -1 }],
+    [Key.right, { type: 'side', by: 1 }],
+    [Key.home, { type: 'jump', to: 'first' }],
+    [Key.end, { type: 'jump', to: 'last' }],
+    [Key.pageUp, { type: 'page', by: -1 }],
+    [Key.pageDown, { type: 'page', by: 1 }],
+    [Key.backspace, { type: 'erase', what: 'character' }],
+    [Key.ctrl('w'), { type: 'erase', what: 'word' }],
+    [Key.ctrl('u'), { type: 'erase', what: 'all' }],
+  ];
+  const known = keys.find(([key]) => matchesKey(data, key));
+  if (known) return known[1];
   const text = typedText(data);
   return text === undefined ? undefined : { type: 'type', text };
 }
 
 /**
  * The alternate screen's own viewport keys. Its renderer handles them before any
- * component sees a key, so they are released for the interactive mode to use: paging
- * scrolls the item screen's ways, and the viewport's search and prompt jumps don't apply.
+ * component sees a key, so they are released for the interactive mode to use.
  */
 const RELEASED_KEYS = [
   'tui.altScreen.pageUp',
@@ -78,8 +101,38 @@ const RELEASED_KEYS = [
   'tui.altScreen.search',
 ];
 
-/** Marks the selected line in reverse video, which shows whatever the colour settings. */
-const reverse = (line: string) => `${ESC}[7m${line}${ESC}[27m`;
+/** The view's Paint, drawn with pi-tui in the colours the terminal supports. */
+function terminalPaint(): Paint {
+  const mode = getTerminalColorMode();
+  return {
+    style: (text, { fg, bg, bold, strikethrough }) =>
+      styleText(
+        text,
+        {
+          ...(fg && { fg: parseColor(fg) }),
+          ...(bg && { bg: parseColor(bg) }),
+          ...(bold && { bold }),
+          ...(strikethrough && { strikethrough }),
+        },
+        mode,
+      ),
+    background: (colour) => backgroundAnsi(parseColor(colour), mode),
+    line: (text, width, colour) => {
+      const background = backgroundAnsi(parseColor(colour), mode);
+      // Truncation and some styles end in a full reset, which would drop the background
+      // for the rest of the line; reopening it after each reset keeps the line whole.
+      const fitted = truncateToWidth(text, width, ELLIPSIS, true).replaceAll(
+        RESET,
+        RESET + background,
+      );
+      return `${background}${fitted}${ESC}[49m`;
+    },
+    width: visibleWidth,
+    truncate: (text, width) => truncateToWidth(text, width, ELLIPSIS),
+    wrap: (text, width) => wrapTextWithAnsi(text, width),
+    overlay: compositeTuiLine,
+  };
+}
 
 /**
  * Runs the interactive mode until the user quits, on the alternate screen, and always
@@ -96,10 +149,12 @@ export function runInteractive(
   getKeybindings().setUserBindings(
     Object.fromEntries(RELEASED_KEYS.map((id) => [id, []])),
   );
+  const paint = terminalPaint();
   return new Promise((resolve, reject) => {
     const tui = new TuiAltScreen(terminal);
-    let state = initialState;
-    // The item screen's scroll position is layout, so it lives here, not in the state.
+    let state = initialState(catalog);
+    // The screen's scroll position is layout, so it lives here, not in the state, and
+    // starts over whenever the screen changes.
     let scroll = 0;
     let done = false;
     const finish = (error?: unknown) => {
@@ -114,12 +169,21 @@ export function runInteractive(
     tui.addChild({
       render(width) {
         try {
-          const frame = drawFrame(catalog, state, terminal.rows, scroll);
+          const frame = drawFrame(
+            catalog,
+            state,
+            { width, height: terminal.rows },
+            scroll,
+            paint,
+          );
           scroll = frame.scroll;
-          return frame.lines.slice(0, terminal.rows).map((line, index) => {
-            const fitted = truncateToWidth(line, width);
-            return index === frame.selected ? reverse(fitted) : fitted;
-          });
+          // The overlay's scroll is the state's, kept within what the view could show.
+          if (state.ways && state.ways.scroll !== frame.waysScroll)
+            state = {
+              ...state,
+              ways: { ...state.ways, scroll: frame.waysScroll },
+            };
+          return frame.lines.map((line) => truncateToWidth(line, width));
         } catch (error) {
           // The renderer is still writing this frame; stop once it has finished.
           queueMicrotask(() => finish(error));
@@ -129,11 +193,22 @@ export function runInteractive(
       handleInput(data) {
         try {
           const result = keyResult(data);
-          if (result?.type === 'page') {
-            scroll += result.by * Math.max(1, terminal.rows - PAGE_OVERLAP);
-          } else if (result) {
-            state = reduce(catalog, state, result);
-            if (result.type === 'open' || result.type === 'back') scroll = 0;
+          const page = Math.max(1, terminal.rows - PAGE_OVERLAP);
+          if (result) {
+            const before = state;
+            state = reduce(
+              catalog,
+              state,
+              result.type === 'page'
+                ? { type: 'move', by: result.by * page }
+                : result,
+            );
+            // Opening a screen or going back changes the history, or at least the kind.
+            if (
+              state.history !== before.history ||
+              state.screen.kind !== before.screen.kind
+            )
+              scroll = 0;
           }
           if (state.quit) finish();
           else tui.requestRender();

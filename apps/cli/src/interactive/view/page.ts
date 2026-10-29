@@ -1,0 +1,352 @@
+// A mob's, an NPC's or a no-way item's page: its title, facts and the tables of its
+// sections, which scroll as one list under one cursor.
+import type { DeepReadonly, DropSource, NpcRecipe, Recipe } from '@grind/core';
+import { huntParts, number } from '../../format-ways.ts';
+import { noteText, sectionsOf, type Section } from '../pages.ts';
+import type { Screen } from '../state.ts';
+import { colours } from '../theme.ts';
+import { coins, windowTop, type Kit } from './kit.ts';
+
+/** A screen that is a page. */
+type PageScreen = Exclude<Screen, { kind: 'home' | 'quest' }>;
+
+/** One row of a page's table: the item Enter opens, its cells, and a fuller line for the strip. */
+type Row = {
+  readonly item: string;
+  readonly cells: readonly string[];
+  readonly detail: string;
+};
+type Table = {
+  readonly heading: string;
+  readonly columns: readonly string[];
+  readonly rows: readonly Row[];
+  readonly empty: string;
+};
+type PageLayout = {
+  readonly title: string;
+  readonly id: string;
+  readonly tabs:
+    | { readonly labels: readonly string[]; readonly index: number }
+    | undefined;
+  readonly facts: readonly (readonly [label: string, text: string])[];
+};
+
+/** The page screens, drawn with a kit. */
+export function pageView(kit: Kit) {
+  const { catalog, paint, t, pad, fill, spread, rule, band, hints } = kit;
+  const { rarityOf, nameOf, named, kindOf, header } = kit;
+
+  /** A drop's odds: `35%`, `1/2,000` below 1%, or the source's text when it could not be read. */
+  function odds(chance: DeepReadonly<DropSource>['chance']): string {
+    if (chance.kind === 'raw') return t.subtle(chance.text || '?');
+    return chance.percent < 1
+      ? t.text(`1/${number(Math.round(100 / chance.percent))}`)
+      : t.text(`${Number(chance.percent.toPrecision(3))}%`);
+  }
+
+  /**
+   * What an offer costs: `1.5M coins`, `8 × Enchanted Ender Pearl` … An incomplete
+   * offer's costs are partial, so they carry a warning and are never `free`.
+   */
+  function cost(offer: DeepReadonly<NpcRecipe>): string {
+    const known = offer.costs
+      .map((each) =>
+        each.kind === 'coins'
+          ? t.coins(`${coins(each.amount)} coins`)
+          : `${t.text(`${number(each.count)} ×`)} ${named(each.id)}`,
+      )
+      .join(t.subtle(', '));
+    if (offer.completeness.status === 'incomplete')
+      return [known, t.warning('incomplete')]
+        .filter(Boolean)
+        .join(t.subtle(', '));
+    return known || t.subtle('free');
+  }
+
+  /** A section as a table: its heading, columns and rows. */
+  function tableOf(section: Section, id: string): Table {
+    switch (section.kind) {
+      case 'drops':
+        return {
+          heading: 'Drops',
+          columns: ['Drop', 'Odds', 'Count', 'Notes'],
+          rows: section.rows.map((drop) => {
+            const notes = [
+              ...(drop.qualifier ? [drop.qualifier] : []),
+              ...drop.notes.map(noteText),
+            ].join(' · ');
+            const count =
+              drop.minCount === drop.maxCount
+                ? `×${number(drop.maxCount)}`
+                : `×${number(drop.minCount)}–${number(drop.maxCount)}`;
+            return {
+              item: drop.item,
+              cells: [
+                named(drop.item),
+                odds(drop.chance),
+                t.text(count),
+                t.muted(notes),
+              ],
+              detail: `${odds(drop.chance)} ${t.text(count)}${notes ? `  ${t.muted(notes)}` : ''}`,
+            };
+          }),
+          empty: 'No drops in the data.',
+        };
+      case 'hunts':
+        return {
+          heading: 'Hunt',
+          columns: ['Method', 'Shard', 'Notes'],
+          rows: section.rows.map(({ item, hunt }) => {
+            const { method, note } = huntParts(hunt);
+            return {
+              item,
+              cells: [t.text(method), named(item), t.muted(note)],
+              detail: `${t.subtle('by')} ${t.text(method)}${note ? `  ${t.muted(note)}` : ''}`,
+            };
+          }),
+          empty: '',
+        };
+      case 'offers': {
+        const unlocks = section.rows.some((offer) => offer.unlockText);
+        return {
+          heading: 'Sells',
+          columns: ['Item', 'Cost', ...(unlocks ? ['Unlock'] : [])],
+          rows: section.rows.map((offer) => ({
+            item: offer.output,
+            cells: [
+              `${t.text(`${number(offer.outputCount)} ×`)} ${named(offer.output)}`,
+              cost(offer),
+              ...(unlocks
+                ? [offer.unlockText ? t.requirement(offer.unlockText) : '']
+                : []),
+            ],
+            detail: `${t.subtle('for')} ${cost(offer)}${offer.unlockText ? `  ${t.requirement(`⚑ ${offer.unlockText}`)}` : ''}`,
+          })),
+          empty: 'Sells nothing in the data.',
+        };
+      }
+      case 'uses': {
+        const how = (recipe: DeepReadonly<Recipe>) =>
+          recipe.kind === 'npc'
+            ? `buy · ${recipe.seller.displayName}`
+            : recipe.kind;
+        const takes = (recipe: DeepReadonly<Recipe>) =>
+          recipe.costs.reduce(
+            (sum, each) =>
+              sum + (each.kind === 'item' && each.id === id ? each.count : 0),
+            0,
+          );
+        return {
+          heading: 'Used in',
+          columns: ['Item', 'How', 'Takes'],
+          rows: section.rows.map((recipe) => ({
+            item: recipe.output,
+            cells: [
+              named(recipe.output),
+              t.muted(how(recipe)),
+              t.text(`${number(takes(recipe))}×`),
+            ],
+            detail: `${t.subtle('takes')} ${t.text(number(takes(recipe)))} ${named(id)} ${t.subtle(`· ${how(recipe)}`)}`,
+          })),
+          empty: 'Not used in any recipe either.',
+        };
+      }
+    }
+  }
+
+  /** A page's title, tabs and facts, from its screen. */
+  function layoutOf(screen: PageScreen): PageLayout {
+    switch (screen.kind) {
+      case 'mob': {
+        const { mob } = screen;
+        const variant = mob.variants[screen.variant];
+        const summary = catalog.summaryOf(mob.id);
+        const level = variant?.level === undefined ? '' : `Lv ${variant.level}`;
+        return {
+          title: `${t.danger('✕')} ${t.rarity(nameOf(mob.id), summary?.rarity ?? 'UNKNOWN', true)}  ${t.muted([summary?.mobKind ?? 'mob', level].filter(Boolean).join(' · '))}`,
+          id: mob.id,
+          tabs:
+            mob.variants.length > 1
+              ? {
+                  labels: mob.variants.map((each) => each.label),
+                  index: screen.variant,
+                }
+              : undefined,
+          facts: [
+            [
+              'Where',
+              mob.about
+                ? t.text(mob.about)
+                : t.subtle('no description in the data'),
+            ],
+            ...(mob.types ? [['Type', t.muted(mob.types)] as const] : []),
+            ...(mob.health.length > 0
+              ? [
+                  [
+                    'Health',
+                    `${t.danger('♡')} ${t.text(mob.health.join(' · '))}`,
+                  ] as const,
+                ]
+              : []),
+            ...(variant && variant.needs.length > 0
+              ? [['Needs', t.requirement(variant.needs.join(' · '))] as const]
+              : []),
+          ],
+        };
+      }
+      case 'npc': {
+        const { npc } = screen;
+        return {
+          title: `${t.accent('☻')} ${t.rarity(nameOf(npc.id).replace(/\s*\((?:Rift )?NPC\)$/, ''), rarityOf(npc.id), true)}  ${t.muted('NPC')}`,
+          id: npc.id,
+          tabs: undefined,
+          facts: npc.about ? [['About', t.text(npc.about)]] : [],
+        };
+      }
+      case 'noWay': {
+        const { page } = screen;
+        return {
+          title: `${t.coins('★')} ${named(page.id, true)} ${t.title(`×${number(page.count)}`)}  ${t.muted(kindOf(page.id))}`,
+          id: page.id,
+          tabs: undefined,
+          facts: [
+            [
+              'Ways',
+              t.warning('No known way to get this item in the data yet.'),
+            ],
+          ],
+        };
+      }
+    }
+  }
+
+  /** A table's lines: its rule, column titles and rows, columns sized to their content. */
+  function tableLines(
+    table: Table,
+    width: number,
+    first: number,
+    cursor: number,
+  ): string[] {
+    const available = width - 3 - 2 * (table.columns.length - 1);
+    const last = table.columns.length - 1;
+    const widths = table.columns.map((title, column) =>
+      column === last
+        ? 0
+        : Math.min(
+            Math.max(
+              title.length,
+              ...table.rows.map((row) => paint.width(row.cells[column] ?? '')),
+            ),
+            Math.floor(available * (column === 0 ? 0.42 : 0.24)),
+          ),
+    );
+    widths[last] = Math.max(
+      1,
+      available - widths.reduce((sum, each) => sum + each, 0),
+    );
+    const line = (cells: readonly string[]) =>
+      cells.map((cell, column) => pad(cell, widths[column] ?? 1)).join('  ');
+    return [
+      rule(
+        t.border('──') +
+          t.heading(` ${table.heading} `) +
+          t.subtle(`${table.rows.length} `),
+        width,
+      ),
+      `   ${line(table.columns.map((title) => t.subtle(title)))}`,
+      ...(table.rows.length === 0 ? [`   ${t.muted(table.empty)}`] : []),
+      ...table.rows.map((row, index) => {
+        const selected = first + index === cursor;
+        return fill(
+          `${selected ? t.accent('▌') : ' '}  ${line(row.cells)}`,
+          width,
+          selected ? colours.selection : colours.canvas,
+        );
+      }),
+    ];
+  }
+
+  function page(
+    screen: PageScreen,
+    width: number,
+    height: number,
+    scroll: number,
+  ): { lines: string[]; scroll: number } {
+    const layout = layoutOf(screen);
+    const tables = sectionsOf(screen).map((section) =>
+      tableOf(section, layout.id),
+    );
+    const out = [
+      header(),
+      '',
+      spread(`  ${layout.title}`, `${t.subtle(layout.id)} `, width),
+    ];
+    if (layout.tabs) {
+      const { labels, index } = layout.tabs;
+      const tabs = labels.map((label, at) =>
+        at === index
+          ? band(` ${t.accent(label)} `, colours.selection, colours.canvas)
+          : t.muted(` ${label} `),
+      );
+      out.push(`  ${t.subtle('‹')}${tabs.join(t.subtle('·'))}${t.subtle('›')}`);
+    }
+    const labelWidth = Math.max(
+      0,
+      ...layout.facts.map(([label]) => label.length),
+    );
+    const facts = layout.facts.flatMap(([label, text]) =>
+      paint
+        .wrap(text, Math.max(10, width - labelWidth - 6))
+        .map(
+          (part, index) =>
+            `  ${t.muted((index === 0 ? label : '').padEnd(labelWidth))}  ${part}`,
+        ),
+    );
+    const room = Math.max(2, height - 15);
+    out.push(
+      ...(facts.length > room
+        ? [
+            ...facts.slice(0, room - 1),
+            `  ${' '.repeat(labelWidth)}  ${t.subtle('…')}`,
+          ]
+        : facts),
+      '',
+    );
+
+    // The tables scroll as one list; a table's rows start below its rule and column titles.
+    const view = Math.max(1, height - out.length - 3);
+    const body: string[] = [];
+    let cursorLine = 0;
+    let first = 0;
+    for (const [index, table] of tables.entries()) {
+      if (index > 0) body.push('');
+      if (screen.cursor >= first && screen.cursor < first + table.rows.length)
+        cursorLine = body.length + 2 + screen.cursor - first;
+      body.push(...tableLines(table, width, first, screen.cursor));
+      first += table.rows.length;
+    }
+    // Two lines above the cursor stay in view, so a table's first row shows its titles.
+    const top = windowTop(scroll, cursorLine, view, body.length, 2, 0);
+    out.push(...body.slice(top, top + view));
+    while (out.length < height - 3) out.push('');
+    const row = tables.flatMap((table) => table.rows)[screen.cursor];
+    out.push(
+      t.border('─'.repeat(width)),
+      row ? `  ${named(row.item)} ${row.detail}` : '',
+      hints(
+        [
+          ['↑↓', 'move'],
+          ...(layout.tabs ? [['←→', 'variant'] as const] : []),
+          ...(row ? [['⏎', 'open'] as const] : []),
+          ['esc', 'back'],
+          ['^K', 'search'],
+          ['q', 'quit'],
+        ],
+        width,
+      ),
+    );
+    return { lines: out, scroll: top };
+  }
+
+  return { page };
+}
