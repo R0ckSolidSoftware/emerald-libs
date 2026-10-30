@@ -653,4 +653,31 @@ describe('itemWays on listed sources', () => {
     ]);
     expect(listedOf(book('TEST;1'))).toEqual([]);
   });
+
+  it('reaches the methods only listed sources fill, in taxonomy order', () => {
+    const item = book(
+      'TEST;1',
+      'Sources:',
+      ' - Experiments (I)',
+      ' - Kuudra (I)',
+      ' - Catacombs (I)',
+      " - Jacob's Farming Contest (I)",
+    );
+    expect(listedOf(item).map((way) => way.method)).toEqual([
+      'dungeons',
+      'kuudra',
+      'experimentationTable',
+      'contests',
+    ]);
+  });
+
+  it('gates a Raffle of the Century line by its event', () => {
+    const [way] = listedOf(
+      book('TEST;3', 'Sources:', ' - Raffle of the Century (III)'),
+    );
+    expect(way?.method).toBe('contests');
+    expect(way?.tags).toEqual([
+      { kind: 'when', event: 'Raffle of the Century' },
+    ]);
+  });
 });

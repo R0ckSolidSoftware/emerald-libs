@@ -39,9 +39,16 @@ export const OBTAIN_GROUPS = {
     'mobDrops',
     'slayers',
     'dungeons',
+    'kuudra',
+    'crystalNucleus',
     'glaciteMineshafts',
+    'fossilExcavator',
     'gathering',
     'hunting',
+    'gardenVisitors',
+    'experimentationTable',
+    'contests',
+    'miningEvents',
   ],
   buy: ['npcShopsAndTrades'],
   openAndBreakDown: ['openingContainers'],
@@ -161,6 +168,13 @@ const ActivityWaySchema = Type.Union([
   obtainWay('activities', 'dungeons', ListedSourceSchema),
   obtainWay('activities', 'glaciteMineshafts', ListedSourceSchema),
   obtainWay('activities', 'gathering', ListedSourceSchema),
+  obtainWay('activities', 'kuudra', ListedSourceSchema),
+  obtainWay('activities', 'crystalNucleus', ListedSourceSchema),
+  obtainWay('activities', 'fossilExcavator', ListedSourceSchema),
+  obtainWay('activities', 'gardenVisitors', ListedSourceSchema),
+  obtainWay('activities', 'experimentationTable', ListedSourceSchema),
+  obtainWay('activities', 'contests', ListedSourceSchema),
+  obtainWay('activities', 'miningEvents', ListedSourceSchema),
   // A shard's Attribute Menu lines on hunting it, as one fact about the item.
   obtainWay(
     'activities',
@@ -416,6 +430,13 @@ function listedWay(
     case 'dungeons':
     case 'glaciteMineshafts':
     case 'gathering':
+    case 'kuudra':
+    case 'crystalNucleus':
+    case 'fossilExcavator':
+    case 'gardenVisitors':
+    case 'experimentationTable':
+    case 'contests':
+    case 'miningEvents':
       return obtain('activities', method, record, tags);
     case 'npcShopsAndTrades':
       return obtain('buy', method, record, tags);

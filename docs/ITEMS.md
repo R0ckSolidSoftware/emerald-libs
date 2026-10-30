@@ -62,7 +62,7 @@ A drop source's `mob` carries its drop table's `id`, the mob's item id and the t
 `itemWays(catalog, id)` in `packages/core/src/ways.ts` answers how to get an item. It sorts the item's records into a fixed taxonomy without changing them, and adds a book's listed sources, which it reads from the lore. Every way belongs to one of two branches:
 
 - **Obtain** is split into groups, and each group into methods.
-  - **Activities:** Mob drops, Slayers, Dungeons, Glacite Mineshafts, Gathering and Hunting.
+  - **Activities:** Mob drops, Slayers, Dungeons, Kuudra, Crystal Nucleus, Glacite Mineshafts, Fossil Excavator, Gathering, Hunting, Garden visitors, Experimentation table, Contests and Mining events.
   - **Buy:** NPC shops and trades.
   - **Open and break down:** Opening containers.
 - **Make** is split by station: Crafting, Forging, Kat and Shard fusion. Each station carries a plannable flag (`PLANNABLE`). The flag is true when the same inputs always give the same output, on demand, as they do at all four.
@@ -89,15 +89,15 @@ An Obtain way is tagged with what gates it: `when` names an event it is open dur
 
 The map leaves out gates that rest on the wiki alone or that sources contradict: `FEAST_BAKER_SCOTT_NPC`'s feast, `LIZ_NPC`'s Stock Exchange and Einary's December-only talismans. A seller with an unlock condition rather than a time, such as `GREGORY_NPC` during a dragon fight, has no tag. `ways.committed.test.ts` fails when a mapped seller, offer or line no longer occurs in the snapshot, so a renamed NPC can't silently drop its tag.
 
-`EVENTS` holds every event the map uses, each with its clock and, where a primary source settles it, its period. A period is a rule, never a computed next time:
+`EVENTS` holds every event the map or the source table uses, each with its clock and, where a primary source settles it, its period. A period is a rule, never a computed next time:
 
-| Event                                                                      | Clock    | Period                                                                                                                    |
-| -------------------------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------- |
-| Jerry's Workshop                                                           | SkyBlock | Late Winter 1 to Late Winter 31, the end of the year; a real-December opening is reported but unsettled, and not modelled |
-| Bingo                                                                      | Real     | The 1st of each month at 00:00 `America/New_York`; the length differs by kind, and only Hypixel's API gives it            |
-| Year of the Pig                                                            | SkyBlock | The whole year when `year % 12 == 11`                                                                                     |
-| Spooky Festival, New Year Celebration, Year of the Seal, Year of the Witch | SkyBlock | Not settled                                                                                                               |
-| The Great Spook                                                            | Real     | Not settled; a yearly window from mid or late October into early November, set anew each year                             |
+| Event                                                                                             | Clock    | Period                                                                                                                    |
+| ------------------------------------------------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Jerry's Workshop                                                                                  | SkyBlock | Late Winter 1 to Late Winter 31, the end of the year; a real-December opening is reported but unsettled, and not modelled |
+| Bingo                                                                                             | Real     | The 1st of each month at 00:00 `America/New_York`; the length differs by kind, and only Hypixel's API gives it            |
+| Year of the Pig                                                                                   | SkyBlock | The whole year when `year % 12 == 11`                                                                                     |
+| Spooky Festival, New Year Celebration, Year of the Seal, Year of the Witch, Raffle of the Century | SkyBlock | Not settled                                                                                                               |
+| The Great Spook                                                                                   | Real     | Not settled; a yearly window from mid or late October into early November, set anew each year                             |
 
 The SkyBlock clock runs 20 real minutes per SkyBlock day, 31 days per month, and 12 months per year (`SKYBLOCK_MONTHS`). Computing when an event next opens is out of scope.
 
@@ -113,7 +113,7 @@ The records map as follows:
   5. **Opening containers** (under Open and break down): the `GREEN_GIFT`, `RED_GIFT`, `WHITE_GIFT`, `PARTY_GIFT` and `SEAL_TREAT_BAG` tables.
   6. **Mob drops:** everything else.
 
-  "Mob lore" is the lore of the mob's own item record, joined with spaces. Lore is prose NEU editors write by hand, so `ways.committed.test.ts` checks named mobs and that no drop table splits across activities whenever the snapshot is refreshed. Kuudra and the other activities get no method, because no drop source belongs to them. The rules miss `SNIPER_MONSTER` and the five mineshaft mobs, whose records don't name their place; NEU's `panorama` field would, but importing it is a snapshot schema change. An attribute shard's drops stay where the rules put them, because its Hunting way already states that fact.
+  "Mob lore" is the lore of the mob's own item record, joined with spaces. Lore is prose NEU editors write by hand, so `ways.committed.test.ts` checks named mobs and that no drop table splits across activities whenever the snapshot is refreshed. Kuudra and the other activities that listed sources fill hold no drops, because no drop source belongs to them. The rules miss `SNIPER_MONSTER` and the five mineshaft mobs, whose records don't name their place; NEU's `panorama` field would, but importing it is a snapshot schema change. An attribute shard's drops stay where the rules put them, because its Hunting way already states that fact.
 
 - Each line of a levelled book's source block gives a listed source, a record holding only the source's name, when its level range covers the book's level. The block is the first `Source:` or `Sources:` heading down to the next blank line. Its lines are bulleted with the range last, ` - Catacombs (I-V)`, or start with the range, `I-V: SkyMart`, where a trailing comma carries the range onto the next line's name.
 
@@ -130,7 +130,7 @@ The records map as follows:
 
 The taxonomy holds only methods the snapshot has data for. A method that never occurs would still be a union member that every switch must handle. The game's other ways wait here until an import fills them:
 
-- **Activities:** Kuudra, Crystal Nucleus, Fossil Excavator, Greenhouse, Garden visitors, Experimentation table, Contests, Mining events, and Quests and milestones.
+- **Activities:** Greenhouse, and Quests and milestones.
 - **Buy:** Bazaar and Auction House, Player trades, Dark Auction, Shen's Auction and Stonks Auction.
 - **Passive:** Minions and Composting.
 - **Open and break down:** Salvaging and the Draconic Altar.

@@ -81,7 +81,7 @@ export const GameEventSchema = Type.Object(
 );
 export type GameEvent = Static<typeof GameEventSchema>;
 
-/** Every event a way can be tagged with. Only events the tag map uses are listed. */
+/** Every event a way can be tagged with. Only events the tag map or the source table uses are listed. */
 export const EVENT_NAMES = [
   "Jerry's Workshop",
   'Bingo',
@@ -91,6 +91,7 @@ export const EVENT_NAMES = [
   'New Year Celebration',
   'Year of the Seal',
   'Year of the Witch',
+  'Raffle of the Century',
 ] as const;
 export type EventName = (typeof EVENT_NAMES)[number];
 
@@ -126,6 +127,7 @@ export const EVENTS: DeepReadonly<Record<EventName, GameEvent>> = {
   'New Year Celebration': { clock: 'skyblock' },
   'Year of the Seal': { clock: 'skyblock' },
   'Year of the Witch': { clock: 'skyblock' },
+  'Raffle of the Century': { clock: 'skyblock' },
 };
 
 /**
@@ -158,7 +160,7 @@ export const EventTagSchema = Type.Union([
 ]);
 export type EventTag = Static<typeof EventTagSchema>;
 
-const when = (event: EventName): EventTag => ({ kind: 'when', event });
+export const when = (event: EventName): EventTag => ({ kind: 'when', event });
 export const perk = (name: MayorPerk): EventTag => ({
   kind: 'mayorPerk',
   perk: name,

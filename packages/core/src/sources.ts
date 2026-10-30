@@ -2,7 +2,7 @@
 // that gives each source name its place in the taxonomy.
 import { Type, type Static } from 'typebox';
 import { fromRoman } from './family.ts';
-import { perk, type EventTag } from './events.ts';
+import { perk, when, type EventTag } from './events.ts';
 import type { ListedMethod } from './ways.ts';
 
 /**
@@ -184,6 +184,18 @@ export const SOURCE_PLACES: ReadonlyMap<string, SourcePlace> = new Map([
       'SKYBLOCK_MANGROVE_TREE_GIFTS',
     ]),
   ],
+  ['Kuudra', at('kuudra')],
+  ['Crystal Nucleus', at('crystalNucleus')],
+  ['Fossil Excavation', at('fossilExcavator')],
+  ['Librarian Garden Visitor', at('gardenVisitors')],
+  ['Ravenous Rhino Garden Visitor', at('gardenVisitors')],
+  ['Experiments', at('experimentationTable')],
+  ["Jacob's Farming Contest", at('contests')],
+  [
+    'Raffle of the Century',
+    at('contests', [], [when('Raffle of the Century')]),
+  ],
+  ['Mining Events', at('miningEvents')],
   ['Pearl Dealer', npc('PEARL_DEALER_NPC')],
   ['SkyMart', npc('SKYMART_NPC')],
   ['Anita', npc('ANITA_NPC')],
