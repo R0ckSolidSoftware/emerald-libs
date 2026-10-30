@@ -136,6 +136,7 @@ export const EVENTS: DeepReadonly<Record<EventName, GameEvent>> = {
  */
 export const MAYOR_PERKS = [
   'Chivalrous Carnival',
+  'Darker Auctions',
   'Fishing Festival',
   'Mining Fiesta',
   'Mythological Ritual',

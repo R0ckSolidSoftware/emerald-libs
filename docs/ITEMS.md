@@ -63,9 +63,9 @@ A drop source's `mob` carries its drop table's `id`, the mob's item id and the t
 
 - **Obtain** is split into groups, and each group into methods.
   - **Activities:** Mob drops, Slayers, Dungeons, Kuudra, Crystal Nucleus, Glacite Mineshafts, Fossil Excavator, Gathering, Hunting, Garden visitors, Experimentation table, Contests and Mining events.
-  - **Buy:** NPC shops and trades.
+  - **Buy:** Bazaar and Auction House, NPC shops and trades, and Dark Auction.
   - **Open and break down:** Opening containers.
-- **Make** is split by station: Crafting, Forging, Kat and Shard fusion. Each station carries a plannable flag (`PLANNABLE`). The flag is true when the same inputs always give the same output, on demand, as they do at all four.
+- **Make** is split by station: Crafting, Forging, Kat, Shard fusion and Enchantment Table. Each station carries a plannable flag (`PLANNABLE`). The flag is true when the same inputs always give the same output, on demand, as they do at all five. The Enchantment Table turns a plain book into a new catalog id, so it is Make, not Change.
 
 The answer lists Obtain by group and Make by station, in that order, and every list is always present. `listWays(answer)` flattens it into one list in the same order, for a caller that iterates every way. An item without ways and an unknown id both answer every list empty, so "has a way" means `listWays(answer).length > 0`, and a caller tells an unknown id apart by looking the item up.
 
@@ -122,7 +122,7 @@ The records map as follows:
   - **A row's ids** already state the way, when the book has a drop from one of those mobs or an offer from that NPC.
   - **A Make › Crafting row**, when the book has any craft. Most collection lines are such crafts; the collection is the recipe's unlock.
 
-  A row naming an NPC takes that seller's gate. `isListedWay` tells a listed source from the records its method otherwise holds.
+  Bazaar and Auction House holds only listed sources until a market import adds prices to it. A row naming an NPC takes that seller's gate. `isListedWay` tells a listed source from the records its method otherwise holds.
 
 - An attribute shard has at most one Hunting way, holding its hunting lines, and at most one Shard fusion way, holding its fusing lines and its ID and Chameleon origin pairs as separate lists. Each pair gives both shards' ids with the amount the Fusion Machine takes.
 
@@ -131,7 +131,7 @@ The records map as follows:
 The taxonomy holds only methods the snapshot has data for. A method that never occurs would still be a union member that every switch must handle. The game's other ways wait here until an import fills them:
 
 - **Activities:** Greenhouse, and Quests and milestones.
-- **Buy:** Bazaar and Auction House, Player trades, Dark Auction, Shen's Auction and Stonks Auction.
+- **Buy:** Player trades, Shen's Auction and Stonks Auction.
 - **Passive:** Minions and Composting.
 - **Open and break down:** Salvaging and the Draconic Altar.
 - **Make:** Smelting, Brewing, Anvil (book combining), Runic Pedestal (rune fusion, not plannable because it can fail and still consume a rune) and Armor prestige.

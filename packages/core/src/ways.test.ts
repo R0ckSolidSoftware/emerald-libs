@@ -85,7 +85,13 @@ const rareDrop: DropSource = {
 
 const empty = {
   obtain: { activities: [], buy: [], openAndBreakDown: [] },
-  make: { crafting: [], forging: [], kat: [], shardFusion: [] },
+  make: {
+    crafting: [],
+    forging: [],
+    kat: [],
+    shardFusion: [],
+    enchantmentTable: [],
+  },
 };
 
 describe('itemWays', () => {
@@ -165,6 +171,7 @@ describe('itemWays', () => {
           },
         ],
         kat: [],
+        enchantmentTable: [],
         shardFusion: [
           {
             branch: 'make',
@@ -679,5 +686,41 @@ describe('itemWays on listed sources', () => {
     expect(way?.tags).toEqual([
       { kind: 'when', event: 'Raffle of the Century' },
     ]);
+  });
+
+  it('fills the Buy methods around NPC shops, in taxonomy order', () => {
+    const item = book(
+      'TEST;1',
+      'Sources:',
+      ' - Dark Auction (I)',
+      ' - Mollim (I)',
+      ' - Bazaar (I)',
+    );
+    const { buy } = itemWays(testCatalog({ items: [item] }), item.id).obtain;
+    expect(buy.map((way) => way.method)).toEqual([
+      'bazaarAndAuctionHouse',
+      'npcShopsAndTrades',
+      'darkAuction',
+    ]);
+  });
+
+  it('makes a book at the Enchantment Table, a plannable station', () => {
+    const item = book('TEST;1', 'Sources:', ' - Enchantment Table (I-V)');
+    const { make } = itemWays(testCatalog({ items: [item] }), item.id);
+    expect(make.enchantmentTable).toEqual([
+      {
+        branch: 'make',
+        method: 'enchantmentTable',
+        plannable: true,
+        record: { kind: 'listed', name: 'Enchantment Table' },
+        tags: [],
+      },
+    ]);
+  });
+
+  it('gates a Scorpius line by his Darker Auctions perk', () => {
+    const [way] = listedOf(book('TEST;7', 'Sources:', ' - Scorpius (VII)'));
+    expect(way?.method).toBe('darkAuction');
+    expect(way?.tags).toEqual([{ kind: 'mayorPerk', perk: 'Darker Auctions' }]);
   });
 });

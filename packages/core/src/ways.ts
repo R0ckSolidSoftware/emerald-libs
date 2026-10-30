@@ -50,7 +50,7 @@ export const OBTAIN_GROUPS = {
     'contests',
     'miningEvents',
   ],
-  buy: ['npcShopsAndTrades'],
+  buy: ['bazaarAndAuctionHouse', 'npcShopsAndTrades', 'darkAuction'],
   openAndBreakDown: ['openingContainers'],
 } as const;
 export type ObtainGroup = keyof typeof OBTAIN_GROUPS;
@@ -64,6 +64,7 @@ export const MAKE_STATIONS = [
   'forging',
   'kat',
   'shardFusion',
+  'enchantmentTable',
 ] as const;
 export type MakeStation = (typeof MAKE_STATIONS)[number];
 
@@ -76,6 +77,7 @@ export const PLANNABLE: Readonly<Record<MakeStation, boolean>> = {
   forging: true,
   kat: true,
   shardFusion: true,
+  enchantmentTable: true,
 };
 
 /**
@@ -191,7 +193,9 @@ const BuyWaySchema = Type.Union([
     'npcShopsAndTrades',
     Type.Union([NpcRecipeSchema, TradeRecipeSchema]),
   ),
+  obtainWay('buy', 'bazaarAndAuctionHouse', ListedSourceSchema),
   obtainWay('buy', 'npcShopsAndTrades', ListedSourceSchema),
+  obtainWay('buy', 'darkAuction', ListedSourceSchema),
 ]);
 const OpenWaySchema = obtainWay(
   'openAndBreakDown',
@@ -222,6 +226,11 @@ const ShardFusionWaySchema = makeWay(
   ),
 );
 
+const EnchantmentTableWaySchema = makeWay(
+  'enchantmentTable',
+  ListedSourceSchema,
+);
+
 /**
  * One way to get an item: its place in the taxonomy, the record it comes from, unchanged,
  * and its tags. `method` names the place, so narrowing on it gives the record's type once
@@ -237,6 +246,7 @@ export const WaySchema = Type.Union([
   ForgingWaySchema,
   KatWaySchema,
   ShardFusionWaySchema,
+  EnchantmentTableWaySchema,
 ]);
 export type Way = DeepReadonly<Static<typeof WaySchema>>;
 type WayOf<Method extends Way['method']> = Extract<Way, { method: Method }>;
@@ -275,6 +285,7 @@ export const ItemWaysSchema = Type.Object(
         forging: ImmutableArray(ForgingWaySchema),
         kat: ImmutableArray(KatWaySchema),
         shardFusion: ImmutableArray(ShardFusionWaySchema),
+        enchantmentTable: ImmutableArray(EnchantmentTableWaySchema),
       },
       { additionalProperties: false },
     ),
@@ -438,9 +449,12 @@ function listedWay(
     case 'contests':
     case 'miningEvents':
       return obtain('activities', method, record, tags);
+    case 'bazaarAndAuctionHouse':
     case 'npcShopsAndTrades':
+    case 'darkAuction':
       return obtain('buy', method, record, tags);
     case 'crafting':
+    case 'enchantmentTable':
       return make(method, record);
   }
 }
@@ -473,13 +487,11 @@ function listedWays(catalog: ItemCatalog, id: string): readonly ListedWay[] {
   });
 }
 
-/** Orders activities as the taxonomy lists them. */
-const byActivity = (
-  a: WayOf<MethodOf<'activities'>>,
-  b: WayOf<MethodOf<'activities'>>,
-) =>
-  OBTAIN_GROUPS.activities.indexOf(a.method) -
-  OBTAIN_GROUPS.activities.indexOf(b.method);
+/** Orders ways as the taxonomy lists their group's methods. */
+const byMethod =
+  <Method extends Way['method']>(methods: readonly Method[]) =>
+  (a: { method: Method }, b: { method: Method }) =>
+    methods.indexOf(a.method) - methods.indexOf(b.method);
 
 /**
  * Sorts an item's records into the taxonomy.
@@ -529,11 +541,13 @@ export function itemWays(catalog: ItemCatalog, id: string): ItemWays {
         ...listed.filter(
           (way) => way.branch === 'obtain' && way.group === 'activities',
         ),
-      ].toSorted(byActivity),
+      ].toSorted(byMethod(OBTAIN_GROUPS.activities)),
       buy: [
         ...at('npcShopsAndTrades'),
-        ...listed.filter((way) => way.method === 'npcShopsAndTrades'),
-      ],
+        ...listed.filter(
+          (way) => way.branch === 'obtain' && way.group === 'buy',
+        ),
+      ].toSorted(byMethod(OBTAIN_GROUPS.buy)),
       openAndBreakDown: dropWays.filter(
         (way) => way.group === 'openAndBreakDown',
       ),
@@ -554,6 +568,9 @@ export function itemWays(catalog: ItemCatalog, id: string): ItemWays {
             }),
           ]
         : [],
+      enchantmentTable: listed.filter(
+        (way) => way.method === 'enchantmentTable',
+      ),
     },
   };
 }

@@ -29,12 +29,15 @@ export const METHOD_NAMES: Readonly<Record<Way['method'], string>> = {
   experimentationTable: 'Experimentation table',
   contests: 'Contests',
   miningEvents: 'Mining events',
+  bazaarAndAuctionHouse: 'Bazaar and Auction House',
   npcShopsAndTrades: 'NPC shops and trades',
+  darkAuction: 'Dark Auction',
   openingContainers: 'Opening containers',
   crafting: 'Crafting',
   forging: 'Forging',
   kat: 'Kat',
   shardFusion: 'Shard fusion',
+  enchantmentTable: 'Enchantment Table',
 };
 const GROUP_NAMES: Readonly<Record<ObtainGroup, string>> = {
   activities: 'Activities',

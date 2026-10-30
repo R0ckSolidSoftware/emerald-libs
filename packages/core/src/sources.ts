@@ -196,6 +196,7 @@ export const SOURCE_PLACES: ReadonlyMap<string, SourcePlace> = new Map([
     at('contests', [], [when('Raffle of the Century')]),
   ],
   ['Mining Events', at('miningEvents')],
+  ['Bazaar', at('bazaarAndAuctionHouse')],
   ['Pearl Dealer', npc('PEARL_DEALER_NPC')],
   ['SkyMart', npc('SKYMART_NPC')],
   ['Anita', npc('ANITA_NPC')],
@@ -219,6 +220,9 @@ export const SOURCE_PLACES: ReadonlyMap<string, SourcePlace> = new Map([
   ['Regalia Room', at('npcShopsAndTrades')],
   // The Mirrorverse's NPC sells the bundle these books come in.
   ['Rift Mirrorverse', at('npcShopsAndTrades')],
+  ['Dark Auction', at('darkAuction')],
+  // His Darker Auctions perk adds these books, so a gate names it rather than him.
+  ['Scorpius', at('darkAuction', [], [perk('Darker Auctions')])],
   ['Crafting Recipe', at('crafting')],
   ['Chili Pepper Collection', at('crafting')],
   ['Gemstone Collection', at('crafting')],
@@ -227,6 +231,7 @@ export const SOURCE_PLACES: ReadonlyMap<string, SourcePlace> = new Map([
   ['Hemovibe Collection', at('crafting')],
   ['Cocoa Beans Collection', at('crafting')],
   ['Ice Collection', at('crafting')],
+  ['Enchantment Table', at('enchantmentTable')],
   ...UPGRADE_ITEMS.map((name): [string, SourcePlace] => [
     name,
     { kind: 'upgrade' },
