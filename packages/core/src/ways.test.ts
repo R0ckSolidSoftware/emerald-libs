@@ -7,10 +7,12 @@ import type {
   CraftRecipe,
   DropSource,
   ForgeRecipe,
+  Item,
   NpcRecipe,
   TradeRecipe,
 } from './model.ts';
 import {
+  isListedWay,
   itemWays,
   ItemWaysSchema,
   listWays,
@@ -190,7 +192,7 @@ describe('itemWays', () => {
         expectTypeOf(way.record).toEqualTypeOf<DeepReadonly<ForgeRecipe>>();
         return way.record.durationSeconds;
       }
-      if (way.method === 'npcShopsAndTrades')
+      if (way.method === 'npcShopsAndTrades' && !isListedWay(way))
         expectTypeOf(way.record).toEqualTypeOf<
           DeepReadonly<NpcRecipe | TradeRecipe>
         >();
@@ -253,7 +255,7 @@ describe('itemWays on drop sources', () => {
     const { obtain } = itemWays(catalog, 'LOOT');
     return [...obtain.activities, ...obtain.openAndBreakDown].map((way) => [
       way.method,
-      way.method === 'hunting' ? '' : way.record.mob.itemId,
+      way.method === 'hunting' || isListedWay(way) ? '' : way.record.mob.itemId,
     ]);
   };
 
@@ -473,5 +475,182 @@ describe('itemWays on events and mayor perks', () => {
       [{ kind: 'mayorPerk', perk: 'Mining Fiesta' }],
     ]);
     expect(tagsOf(catalog, 'MINING_PUMPKIN')).toEqual([[]]);
+  });
+});
+
+describe('itemWays on listed sources', () => {
+  /** A levelled book whose lore holds the given source block. */
+  const book = (id: string, ...block: readonly string[]): Item => ({
+    ...testItem(id, 'Enchanted Book'),
+    lore: [
+      'Combinable in Anvil',
+      '',
+      'Test Book I',
+      'Does a thing.',
+      '',
+      ...block,
+      '',
+      'Applied To:',
+      ' - Sword',
+      '',
+      'COMMON',
+    ],
+  });
+  const listedOf = (
+    item: Item,
+    records: Parameters<typeof testCatalog>[0] = {},
+  ) =>
+    listWays(
+      itemWays(testCatalog({ items: [item], ...records }), item.id),
+    ).filter(isListedWay);
+
+  it('places a line under its method, holding the name the lore writes', () => {
+    expect(listedOf(book('TEST;7', 'Sources:', ' - Catacombs (VII)'))).toEqual([
+      {
+        branch: 'obtain',
+        group: 'activities',
+        method: 'dungeons',
+        record: { kind: 'listed', name: 'Catacombs' },
+        tags: [],
+      },
+    ]);
+  });
+  it("keeps only lines whose level range covers the book's level", () => {
+    const names = (id: string, ...block: readonly string[]) =>
+      listedOf(book(id, 'Sources:', ...block)).map((way) => way.record.name);
+    expect(names('TEST;6', ' - Catacombs (VII)')).toEqual([]);
+    expect(names('TEST;6', ' - Catacombs (VI-VII)')).toEqual(['Catacombs']);
+    expect(names('TEST;8', ' - Catacombs (VI-VII)')).toEqual([]);
+    expect(names('TEST;4', ' - Catacombs (IV)')).toEqual(['Catacombs']);
+  });
+
+  it('reads both headings and both line shapes, in the first block only', () => {
+    const names = (id: string, ...lore: readonly string[]) =>
+      listedOf(book(id, ...lore)).map((way) => way.record.name);
+    expect(names('TEST;7', 'Source:', ' - Catacombs (VII)')).toEqual([
+      'Catacombs',
+    ]);
+    expect(names('TEST;3', 'Source:', 'I-V: Catacombs')).toEqual(['Catacombs']);
+    expect(names('TEST;6', 'Source:', 'I-V: Catacombs')).toEqual([]);
+    // A trailing comma carries the range onto the next line.
+    expect(names('TEST;2', 'Source:', 'I-II: Catacombs,', 'Fishing')).toEqual([
+      'Catacombs',
+      'Fishing',
+    ]);
+    // A block that closes the lore keeps its last line.
+    expect(
+      listedOf({
+        ...book('TEST;7'),
+        lore: [
+          'Combinable in Anvil',
+          '',
+          'Test Book I',
+          'Sources:',
+          ' - Catacombs (VII)',
+        ],
+      }).map((way) => way.record.name),
+    ).toEqual(['Catacombs']);
+    expect(
+      names(
+        'TEST;7',
+        'Sources:',
+        ' - Catacombs (VII)',
+        '',
+        'Source:',
+        'VII: Fishing',
+      ),
+    ).toEqual(['Catacombs']);
+  });
+
+  it('makes no way from an upgrade item, or from a name the table lacks', () => {
+    const lines = ['Sources:', ' - Catacombs (VII)', ' - Severed Hand (VII)'];
+    expect(
+      listedOf(book('TEST;7', ...lines)).map((way) => way.record.name),
+    ).toEqual(['Catacombs']);
+    expect(listedOf(book('TEST;7', 'Sources:', ' - Unheard Of (VII)'))).toEqual(
+      [],
+    );
+  });
+
+  it('drops a line repeating a structured drop, offer or craft, keeping the rest', () => {
+    const names = (item: Item, records: Parameters<typeof testCatalog>[0]) =>
+      listedOf(item, records).map((way) => way.record.name);
+    const id = 'TEST;1';
+    const blockOf = (...lines: readonly string[]) =>
+      book(id, 'Sources:', ...lines);
+
+    const fromMob = (itemId: string): DropSource => ({
+      ...drop,
+      item: id,
+      mob: { ...drop.mob, id: `${itemId}__0`, itemId },
+    });
+    const line = ' - Tarantula Broodfather (I)';
+    const other = ' - Riftstalker Bloodfiend (I)';
+    expect(
+      names(blockOf(line, other), {
+        dropSources: [fromMob('TARANTULA_BROODFATHER_3_BOSS')],
+      }),
+    ).toEqual(['Riftstalker Bloodfiend']);
+    // Another mob's drop in the same method repeats nothing.
+    expect(
+      names(blockOf(line), {
+        dropSources: [fromMob('SVEN_PACKMASTER_3_BOSS')],
+      }),
+    ).toEqual(['Tarantula Broodfather']);
+
+    const offerBy = (seller: string): NpcRecipe => ({
+      ...npc,
+      output: id,
+      seller: { id: seller, displayName: seller },
+    });
+    expect(
+      names(blockOf(' - Community Shop (I)', ' - Mollim (I)'), {
+        recipes: [offerBy('ELIZABETH_NPC')],
+      }),
+    ).toEqual(['Mollim']);
+    expect(
+      names(blockOf(' - Community Shop (I)'), {
+        recipes: [offerBy('PEARL_DEALER_NPC')],
+      }),
+    ).toEqual(['Community Shop']);
+
+    const crafted = { ...craft, output: id };
+    expect(
+      names(blockOf(' - Crafting Recipe (I)', ' - Gemstone Collection (I)'), {
+        recipes: [crafted],
+      }),
+    ).toEqual([]);
+    expect(names(blockOf(' - Ice Collection (I)'), {})).toEqual([
+      'Ice Collection',
+    ]);
+  });
+
+  it("tags a line with its row's gate, or its named NPC's", () => {
+    const tagsOf = (line: string) =>
+      listedOf(book('TEST;1', 'Sources:', line)).map((way) => way.tags);
+    expect(tagsOf(' - Frozen Alex (I)')).toEqual([
+      [{ kind: 'when', event: "Jerry's Workshop" }],
+    ]);
+    expect(tagsOf(' - Spooky Festival (I)')).toEqual([
+      [{ kind: 'when', event: 'Spooky Festival' }],
+    ]);
+    expect(tagsOf(' - Mythological Event (I)')).toEqual([
+      [{ kind: 'mayorPerk', perk: 'Mythological Ritual' }],
+    ]);
+    expect(tagsOf(' - Mollim (I)')).toEqual([[]]);
+  });
+
+  it('lists structured ways before listed ones, and answers none without a block', () => {
+    const item = book('TEST;1', 'Sources:', ' - Mollim (I)');
+    const offer: NpcRecipe = { ...npc, output: item.id };
+    const { buy } = itemWays(
+      testCatalog({ items: [item], recipes: [offer] }),
+      item.id,
+    ).obtain;
+    expect(buy.map((way) => way.record)).toEqual([
+      offer,
+      { kind: 'listed', name: 'Mollim' },
+    ]);
+    expect(listedOf(book('TEST;1'))).toEqual([]);
   });
 });

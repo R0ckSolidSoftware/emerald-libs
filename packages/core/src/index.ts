@@ -48,6 +48,7 @@ export {
 } from './search.ts';
 export * from './shard.ts';
 export * from './snapshot.ts';
+export { ListedSourceSchema, type ListedSource } from './sources.ts';
 export * from './stats.ts';
 export * from './summary.ts';
 export * from './ways.ts';

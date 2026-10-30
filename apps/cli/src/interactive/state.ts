@@ -2,6 +2,7 @@
 // The adapter draws a State and turns keys into Actions; nothing here draws or reads keys,
 // so the behaviour is tested directly and survives a change of terminal library.
 import {
+  isListedWay,
   itemWays,
   listWays,
   type ItemCatalog,
@@ -68,6 +69,7 @@ function searchScreen(catalog: ItemCatalog, query: string): SearchScreen {
 
 /** The item ids a way takes: its recipe's or offer's item costs, or its fusion shards. */
 function wayInputs(way: Way): readonly string[] {
+  if (isListedWay(way)) return [];
   switch (way.method) {
     case 'crafting':
     case 'forging':

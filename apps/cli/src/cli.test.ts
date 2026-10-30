@@ -47,6 +47,23 @@ describe('grind ways', () => {
     ).toContain('\n  Catch with Lasso.\n  Charm Fly.\n');
   });
 
+  it('prints a listed source as its name under its heading, tags included', () => {
+    const run = grind('ways', 'SUGAR_RUSH;2');
+
+    expect(run.status).toBe(0);
+    expect(run.stdout).toContain(
+      'Activities › Mob drops\n  Spooky Festival [during Spooky Festival]\n',
+    );
+    // --json states the kind the text leaves to its heading.
+    const { obtain } = JSON.parse(grind('ways', '--json', 'SMITE;7').stdout);
+    expect(obtain.activities).toContainEqual(
+      expect.objectContaining({
+        method: 'dungeons',
+        record: { kind: 'listed', name: 'Catacombs' },
+      }),
+    );
+  });
+
   it('colours text only where colour can show', () => {
     const escape = String.fromCharCode(27);
     const piped = grind('ways', '--snapshot', fixture, 'TIGER;4');

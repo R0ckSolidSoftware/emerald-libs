@@ -59,7 +59,7 @@ A drop source's `mob` carries its drop table's `id`, the mob's item id and the t
 
 ### Item ways
 
-`itemWays(catalog, id)` in `packages/core/src/ways.ts` answers how to get an item. It sorts the item's records into a fixed taxonomy without changing them. Every way belongs to one of two branches:
+`itemWays(catalog, id)` in `packages/core/src/ways.ts` answers how to get an item. It sorts the item's records into a fixed taxonomy without changing them, and adds a book's listed sources, which it reads from the lore. Every way belongs to one of two branches:
 
 - **Obtain** is split into groups, and each group into methods.
   - **Activities:** Mob drops, Slayers, Dungeons, Glacite Mineshafts, Gathering and Hunting.
@@ -69,11 +69,11 @@ A drop source's `mob` carries its drop table's `id`, the mob's item id and the t
 
 The answer lists Obtain by group and Make by station, in that order, and every list is always present. `listWays(answer)` flattens it into one list in the same order, for a caller that iterates every way. An item without ways and an unknown id both answer every list empty, so "has a way" means `listWays(answer).length > 0`, and a caller tells an unknown id apart by looking the item up.
 
-A way carries its place as `branch`, `group` (Obtain only) and `method`, the record it came from, unchanged and typed read-only because the catalog shares it with every caller, and a `tags` list: `MakeTagSchema` for Make ways and `ObtainTagSchema` for Obtain ways, so a gate can only appear on an Obtain way. Narrowing on `method` gives the record's type, so a way lifted out of the answer still says where it belongs.
+A way carries its place as `branch`, `group` (Obtain only) and `method`, the record it came from, unchanged and typed read-only because the catalog shares it with every caller, and a `tags` list: `MakeTagSchema` for Make ways and `ObtainTagSchema` for Obtain ways, so a gate can only appear on an Obtain way. Narrowing on `method` gives the record's type once `isListedWay` has set listed sources aside, so a way lifted out of the answer still says where it belongs.
 
 Tags are derived from the records, and nothing is stored. A way whose recipe takes an earlier tier of its output is tagged `upgrade`: a lower pet rarity, a lower minion tier or a lower book level, in the output's [family](#families). An upgrade is never Change, because each tier and level is its own catalog id. A Make way and a Buy way can both carry it: an NPC offer that takes an earlier tier, such as the tier XII minions sold for tier XI, is an upgrade too.
 
-An Obtain way is tagged with what gates it: `when` names an event it is open during, and `mayorPerk` names a perk that must be active. A gate names a perk, not a mayor, because a mayor holds only some perks per term and the minister adds one. `packages/core/src/events.ts` keeps the tags in one hand-kept map over a drop's requirement lines, the dropping mob's kind, as its name states it, and an NPC offer's seller:
+An Obtain way is tagged with what gates it: `when` names an event it is open during, and `mayorPerk` names a perk that must be active. A gate names a perk, not a mayor, because a mayor holds only some perks per term and the minister adds one. `packages/core/src/events.ts` keeps the tags in one hand-kept map over a drop's requirement lines, the dropping mob's kind, as its name states it, and an NPC offer's seller. A listed source's gates are instead in its row of the source table, described under the records below. The map:
 
 - **A drop source's requirement lines:** "- Jerry's Workshop" and "- Spooky Festival" are those events, and "the Year of the Pig event." is the Year of the Pig. "- Fishing Festival" is the Fishing Festival perk.
 - **The dropping mob's kind:** every drop of a Mythological Creature, as the mob's name marks it, needs the Mythological Ritual perk, because those creatures spawn only from the burrows it opens. NEU's "- Griffin" requirement line marks only some of them, so the name is the key.
@@ -114,6 +114,15 @@ The records map as follows:
   6. **Mob drops:** everything else.
 
   "Mob lore" is the lore of the mob's own item record, joined with spaces. Lore is prose NEU editors write by hand, so `ways.committed.test.ts` checks named mobs and that no drop table splits across activities whenever the snapshot is refreshed. Kuudra and the other activities get no method, because no drop source belongs to them. The rules miss `SNIPER_MONSTER` and the five mineshaft mobs, whose records don't name their place; NEU's `panorama` field would, but importing it is a snapshot schema change. An attribute shard's drops stay where the rules put them, because its Hunting way already states that fact.
+
+- Each line of a levelled book's source block gives a listed source, a record holding only the source's name, when its level range covers the book's level. The block is the first `Source:` or `Sources:` heading down to the next blank line. Its lines are bulleted with the range last, ` - Catacombs (I-V)`, or start with the range, `I-V: SkyMart`, where a trailing comma carries the range onto the next line's name.
+
+  `SOURCE_PLACES` in `packages/core/src/sources.ts` gives every source name, exactly as the lore writes it, its method, and optionally the catalog ids it names and its gates. A listed source follows the structured ways of its method. A line makes no way in three cases:
+  - **Upgrade items**, such as Severed Hand, apply to a tool and raise an enchantment there, not on a book.
+  - **A row's ids** already state the way, when the book has a drop from one of those mobs or an offer from that NPC.
+  - **A Make › Crafting row**, when the book has any craft. Most collection lines are such crafts; the collection is the recipe's unlock.
+
+  A row naming an NPC takes that seller's gate. `isListedWay` tells a listed source from the records its method otherwise holds.
 
 - An attribute shard has at most one Hunting way, holding its hunting lines, and at most one Shard fusion way, holding its fusing lines and its ID and Chameleon origin pairs as separate lists. Each pair gives both shards' ids with the amount the Fusion Machine takes.
 

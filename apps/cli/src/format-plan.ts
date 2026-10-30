@@ -1,4 +1,10 @@
-import type { Item, ItemPlan, PlanStep, Way } from '@grind/core';
+import {
+  isListedWay,
+  type Item,
+  type ItemPlan,
+  type PlanStep,
+  type Way,
+} from '@grind/core';
 import {
   durationText,
   METHOD_NAMES,
@@ -11,7 +17,8 @@ import * as style from './style.ts';
 
 /** Where a step's way comes from, such as `Kat`, `Trade` or `Buy from Oringo`. */
 function wayName(way: Way): string {
-  if (way.method !== 'npcShopsAndTrades') return METHOD_NAMES[way.method];
+  if (way.method !== 'npcShopsAndTrades' || isListedWay(way))
+    return METHOD_NAMES[way.method];
   return way.record.kind === 'npc'
     ? `Buy from ${way.record.seller.displayName}`
     : 'Trade';

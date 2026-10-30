@@ -133,6 +133,24 @@ const NUMERALS = [
 ] as const;
 
 /**
+ * Reads a canonical Roman numeral.
+ *
+ * @param numeral - The numeral, such as `XII`.
+ * @returns Its value.
+ */
+export function fromRoman(numeral: string): number {
+  let rest = numeral;
+  let value = 0;
+  for (const [step, symbol] of NUMERALS) {
+    while (rest.startsWith(symbol)) {
+      value += step;
+      rest = rest.slice(symbol.length);
+    }
+  }
+  return value;
+}
+
+/**
  * Writes a positive integer as a Roman numeral.
  *
  * @param value - The number, at least 1.

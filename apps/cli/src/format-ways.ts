@@ -1,4 +1,5 @@
 import {
+  isListedWay,
   listWays,
   type Cost,
   type CraftCost,
@@ -117,6 +118,7 @@ function recipeNotes(
 
 /** A way as text lines: what it takes, then its tags on the first line. */
 function wayLines(way: Way): readonly string[] {
+  if (isListedWay(way)) return [way.record.name];
   switch (way.method) {
     case 'mobDrops':
     case 'slayers':

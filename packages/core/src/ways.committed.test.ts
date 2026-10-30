@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { OFFER_TAGS, REQUIREMENT_TAGS, SELLER_TAGS } from './events.ts';
 import { loadItemCatalog } from './loader.ts';
 import type { Snapshot } from './snapshot.ts';
-import { itemWays, listWays } from './ways.ts';
+import { isListedWay, itemWays, listWays } from './ways.ts';
 
 const committed = fileURLToPath(new URL('../data/', import.meta.url));
 const catalog = await loadItemCatalog(committed, null);
@@ -19,7 +19,7 @@ const methodsByTable = new Map<string, Set<string>>();
 for (const item of new Set(dropSources.map((source) => source.item))) {
   const { obtain } = itemWays(catalog, item);
   for (const way of [...obtain.activities, ...obtain.openAndBreakDown]) {
-    if (way.method === 'hunting') continue;
+    if (way.method === 'hunting' || isListedWay(way)) continue;
     const methods = methodsByTable.get(way.record.mob.id) ?? new Set();
     methodsByTable.set(way.record.mob.id, methods.add(way.method));
   }

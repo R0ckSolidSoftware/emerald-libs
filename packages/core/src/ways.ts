@@ -1,10 +1,16 @@
 // The taxonomy of how an item comes to exist, and the query that sorts an item's records
-// into it. Records keep their snapshot shapes; only their place is derived here.
+// into it. Records keep their snapshot shapes; only their place is derived here, and a
+// book's listed sources, which come from its lore.
 import { Type, type Static, type TSchema } from 'typebox';
 import type { DeepReadonly, ItemCatalog } from './catalog.ts';
 import { sortDropSources } from './drops.ts';
-import { dropTagsOf, EventTagSchema, offerTagsOf } from './events.ts';
-import { earlierTierInputOf } from './family.ts';
+import {
+  dropTagsOf,
+  EventTagSchema,
+  offerTagsOf,
+  SELLER_TAGS,
+} from './events.ts';
+import { bookName, earlierTierInputOf } from './family.ts';
 import type { FusionPair } from './fusion.ts';
 import {
   CraftRecipeSchema,
@@ -19,6 +25,7 @@ import {
   type Recipe,
 } from './model.ts';
 import type { ShardRecord } from './shard.ts';
+import { ListedSourceSchema, sourceLinesOf, SOURCE_PLACES } from './sources.ts';
 
 /**
  * Obtain's groups and each group's methods, in taxonomy order.
@@ -149,6 +156,11 @@ const ActivityWaySchema = Type.Union([
   obtainWay('activities', 'dungeons', DropSourceSchema),
   obtainWay('activities', 'glaciteMineshafts', DropSourceSchema),
   obtainWay('activities', 'gathering', DropSourceSchema),
+  obtainWay('activities', 'mobDrops', ListedSourceSchema),
+  obtainWay('activities', 'slayers', ListedSourceSchema),
+  obtainWay('activities', 'dungeons', ListedSourceSchema),
+  obtainWay('activities', 'glaciteMineshafts', ListedSourceSchema),
+  obtainWay('activities', 'gathering', ListedSourceSchema),
   // A shard's Attribute Menu lines on hunting it, as one fact about the item.
   obtainWay(
     'activities',
@@ -159,17 +171,23 @@ const ActivityWaySchema = Type.Union([
     ),
   ),
 ]);
-const BuyWaySchema = obtainWay(
-  'buy',
-  'npcShopsAndTrades',
-  Type.Union([NpcRecipeSchema, TradeRecipeSchema]),
-);
+const BuyWaySchema = Type.Union([
+  obtainWay(
+    'buy',
+    'npcShopsAndTrades',
+    Type.Union([NpcRecipeSchema, TradeRecipeSchema]),
+  ),
+  obtainWay('buy', 'npcShopsAndTrades', ListedSourceSchema),
+]);
 const OpenWaySchema = obtainWay(
   'openAndBreakDown',
   'openingContainers',
   DropSourceSchema,
 );
-const CraftingWaySchema = makeWay('crafting', CraftRecipeSchema);
+const CraftingWaySchema = Type.Union([
+  makeWay('crafting', CraftRecipeSchema),
+  makeWay('crafting', ListedSourceSchema),
+]);
 const ForgingWaySchema = makeWay('forging', ForgeRecipeSchema);
 const KatWaySchema = makeWay('kat', KatRecipeSchema);
 /**
@@ -192,9 +210,10 @@ const ShardFusionWaySchema = makeWay(
 
 /**
  * One way to get an item: its place in the taxonomy, the record it comes from, unchanged,
- * and its tags. `method` names the place, so narrowing on it gives the record's type,
- * and a way lifted out of {@link ItemWays} still says where it belongs. The record is the
- * catalog's own, shared with every caller, so the type is read-only.
+ * and its tags. `method` names the place, so narrowing on it gives the record's type once
+ * {@link isListedWay} has set listed sources aside, and a way lifted out of
+ * {@link ItemWays} still says where it belongs. A record is the catalog's own, shared with
+ * every caller, so the type is read-only. Only a listed source is built from the lore.
  */
 export const WaySchema = Type.Union([
   ActivityWaySchema,
@@ -207,6 +226,20 @@ export const WaySchema = Type.Union([
 ]);
 export type Way = DeepReadonly<Static<typeof WaySchema>>;
 type WayOf<Method extends Way['method']> = Extract<Way, { method: Method }>;
+
+/** A way holding a listed source. */
+export type ListedWay = Extract<Way, { record: { kind: 'listed' } }>;
+/** The methods a listed source can land under. */
+export type ListedMethod = ListedWay['method'];
+
+/**
+ * Tells a listed source from the records its method otherwise holds. A false answer
+ * narrows the way to those records.
+ *
+ * @param way - Any way.
+ */
+export const isListedWay = (way: Way): way is ListedWay =>
+  'kind' in way.record && way.record.kind === 'listed';
 
 /**
  * Every way to get one item: Obtain by group and Make by station, each in taxonomy order.
@@ -259,7 +292,10 @@ const make = <Station extends MakeStation, Data>(
   tags,
 });
 
-type RecipeWay = WayOf<'npcShopsAndTrades' | 'crafting' | 'forging' | 'kat'>;
+type RecipeWay = Exclude<
+  WayOf<'npcShopsAndTrades' | 'crafting' | 'forging' | 'kat'>,
+  ListedWay
+>;
 
 /**
  * Places one recipe in the taxonomy, tagging it as an upgrade when it takes an earlier
@@ -307,13 +343,16 @@ const SLAYER_BOSS = /_\d_BOSS$/;
 /** A slayer-quest miniboss's lore, such as "… Revenant Horror Tier III+ Quest …". */
 const SLAYER_MINIBOSS = /Miniboss.*Quest/i;
 
-type DropWay = WayOf<
-  | 'mobDrops'
-  | 'slayers'
-  | 'dungeons'
-  | 'glaciteMineshafts'
-  | 'gathering'
-  | 'openingContainers'
+type DropWay = Exclude<
+  WayOf<
+    | 'mobDrops'
+    | 'slayers'
+    | 'dungeons'
+    | 'glaciteMineshafts'
+    | 'gathering'
+    | 'openingContainers'
+  >,
+  ListedWay
 >;
 
 /**
@@ -360,6 +399,59 @@ function dropWay(
   return obtain('activities', 'mobDrops', source, tags);
 }
 
+/**
+ * Places one listed source in the taxonomy. Every method has a case, so a new one fails
+ * to compile here until it has a place. Only an Obtain way can be gated, so a Make way
+ * takes no tags.
+ */
+function listedWay(
+  method: ListedMethod,
+  name: string,
+  tags: readonly ObtainTag[],
+): ListedWay {
+  const record = { kind: 'listed', name } as const;
+  switch (method) {
+    case 'mobDrops':
+    case 'slayers':
+    case 'dungeons':
+    case 'glaciteMineshafts':
+    case 'gathering':
+      return obtain('activities', method, record, tags);
+    case 'npcShopsAndTrades':
+      return obtain('buy', method, record, tags);
+    case 'crafting':
+      return make(method, record);
+  }
+}
+
+/**
+ * The ways a book's lore names, in lore order: its source lines covering its level, less
+ * any an upgrade item fills or a structured way already states. Any other item has none.
+ */
+function listedWays(catalog: ItemCatalog, id: string): readonly ListedWay[] {
+  const item = catalog.item(id);
+  const book = item && bookName(item);
+  if (!book) return [];
+  const recipes = catalog.recipesFor(id);
+  const drops = catalog.dropSourcesFor(id);
+  return sourceLinesOf(item.lore).flatMap(({ name, from, to }) => {
+    const place = SOURCE_PLACES.get(name);
+    if (place?.kind !== 'way' || book.order < from || book.order > to)
+      return [];
+    const { method, ids, tags } = place;
+    const repeated =
+      drops.some(({ mob }) => ids.includes(mob.itemId)) ||
+      recipes.some((recipe) =>
+        recipe.kind === 'craft'
+          ? method === 'crafting'
+          : recipe.kind === 'npc' && ids.includes(recipe.seller.id),
+      );
+    if (repeated) return [];
+    const gates = ids.flatMap((named) => SELLER_TAGS.get(named) ?? []);
+    return [listedWay(method, name, [...tags, ...gates])];
+  });
+}
+
 /** Orders activities as the taxonomy lists them. */
 const byActivity = (
   a: WayOf<MethodOf<'activities'>>,
@@ -376,7 +468,8 @@ const byActivity = (
  * snapshot order. Each drop source goes to the activity its mob belongs to, or to Opening
  * containers, best odds first by {@link sortDropSources} within each. A shard gets one
  * Hunting way when it has hunting lines, and one Shard fusion way when it has fusing
- * lines or any origin pair. Its shard drops stay where the drop rules put them.
+ * lines or any origin pair. Its shard drops stay where the drop rules put them. A book's
+ * listed sources follow the structured ways of their method.
  *
  * @param catalog - The item catalog.
  * @param id - The item's id.
@@ -403,6 +496,7 @@ export function itemWays(catalog: ItemCatalog, id: string): ItemWays {
   const dropWays = sortDropSources(catalog.dropSourcesFor(id)).map((source) =>
     dropWay(catalog, source),
   );
+  const listed = listedWays(catalog, id);
 
   return {
     obtain: {
@@ -411,14 +505,23 @@ export function itemWays(catalog: ItemCatalog, id: string): ItemWays {
         ...(huntingLines.length > 0
           ? [obtain('activities', 'hunting', { huntingLines })]
           : []),
+        ...listed.filter(
+          (way) => way.branch === 'obtain' && way.group === 'activities',
+        ),
       ].toSorted(byActivity),
-      buy: at('npcShopsAndTrades'),
+      buy: [
+        ...at('npcShopsAndTrades'),
+        ...listed.filter((way) => way.method === 'npcShopsAndTrades'),
+      ],
       openAndBreakDown: dropWays.filter(
         (way) => way.group === 'openAndBreakDown',
       ),
     },
     make: {
-      crafting: at('crafting'),
+      crafting: [
+        ...at('crafting'),
+        ...listed.filter((way) => way.method === 'crafting'),
+      ],
       forging: at('forging'),
       kat: at('kat'),
       shardFusion: fuses

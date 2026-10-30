@@ -1,5 +1,6 @@
 // When an Obtain way is open: the named events and mayor perks that gate it, and the
-// hand-kept map that tags ways with them. Nothing here computes when an event next opens.
+// hand-kept map that tags ways with them. A listed source's own gates are in its table in
+// `sources.ts`. Nothing here computes when an event next opens.
 import { Type, type Static } from 'typebox';
 import type { DeepReadonly } from './catalog.ts';
 import type { MobKind } from './category.ts';
@@ -158,7 +159,7 @@ export const EventTagSchema = Type.Union([
 export type EventTag = Static<typeof EventTagSchema>;
 
 const when = (event: EventName): EventTag => ({ kind: 'when', event });
-const perk = (name: MayorPerk): EventTag => ({
+export const perk = (name: MayorPerk): EventTag => ({
   kind: 'mayorPerk',
   perk: name,
 });
