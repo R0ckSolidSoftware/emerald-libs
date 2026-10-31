@@ -414,7 +414,7 @@ export async function importDirectory(
     // silently rename every book.
     if (isLevelledBook(item) && !bookName(item)) {
       throw new Error(
-        `Enchanted book ${item.id} lacks the expected lore: "Combinable in Anvil", a blank line, then its name and level.`,
+        `Enchanted book ${item.id} lacks the expected lore: "Combinable in Anvil", a blank line, then its name and level. Its id must also give a level from 1 to 3999.`,
       );
     }
   }

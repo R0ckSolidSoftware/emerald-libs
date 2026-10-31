@@ -72,15 +72,16 @@ const trade = (
   costs,
 });
 
-/**
- * A catalog holding an item for every id the recipes name, and the given records. The
- * listed currencies carry NEU's currency lore line.
- */
 /** A levelled book whose lore lists one source, such as ` - Bazaar (I)`. */
 const listedBook = (id: string, line: string): Item => ({
   ...testItem(id, 'Enchanted Book'),
   lore: ['Combinable in Anvil', '', 'Test Book I', '', 'Sources:', line],
 });
+
+/**
+ * A catalog holding an item for every id the recipes name, and the given records. The
+ * listed currencies carry NEU's currency lore line.
+ */
 const catalogOf = (
   records: Partial<Pick<Snapshot, 'recipes' | 'collections'>>,
   currencies: readonly string[] = [],

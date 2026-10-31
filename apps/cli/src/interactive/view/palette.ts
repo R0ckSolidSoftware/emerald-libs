@@ -24,10 +24,8 @@ export function paletteView(kit: Kit) {
     const word = (member: Member) =>
       member.family.kind === 'pet'
         ? member.rarity.toLowerCase()
-        : member.family.kind === 'book'
-          ? member.family.level
-          : (/ ([IVXLCDM]+)$/.exec(member.displayName)?.[1] ??
-            String(member.family.order));
+        : (/ ([IVXLCDM]+)$/.exec(member.displayName)?.[1] ??
+          String(member.family.order));
     const first = entry.members[0];
     const last = entry.members.at(-1);
     const picked = entry.members[entry.selected];

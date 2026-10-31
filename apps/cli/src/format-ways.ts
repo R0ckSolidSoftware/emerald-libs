@@ -217,15 +217,21 @@ function wayLines(way: Way, name: Namer): readonly string[] {
   }
 }
 
-/** A way's tags, such as ` [upgrade] [during Bingo]`. */
-export function tagsText(tags: Way['tags']): string {
-  return tags
+/**
+ * A way's tags, such as ` [upgrade] [during Bingo]`. A listed source named for the event
+ * that gates it already says so, so that event isn't printed again.
+ */
+export function tagsText(way: Way): string {
+  const listedName = isListedWay(way) ? way.record.name : undefined;
+  return way.tags
     .map((tag) => {
       switch (tag.kind) {
         case 'upgrade':
           return ` ${style.tag('[upgrade]')}`;
         case 'when':
-          return ` ${style.tag(`[during ${tag.event}]`)}`;
+          return tag.event === listedName
+            ? ''
+            : ` ${style.tag(`[during ${tag.event}]`)}`;
         case 'mayorPerk':
           return ` ${style.tag(`[needs ${tag.perk}]`)}`;
       }
@@ -255,7 +261,7 @@ export function waySections(
       sections.push(section);
     }
     const [first = '', ...rest] = wayLines(way, name);
-    section.lines.push(`${first}${tagsText(way.tags)}`, ...rest);
+    section.lines.push(`${first}${tagsText(way)}`, ...rest);
   }
   return sections;
 }

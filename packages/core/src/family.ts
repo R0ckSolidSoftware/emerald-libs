@@ -1,13 +1,6 @@
 import { Type, type Static } from 'typebox';
 import type { Cost, Item, Rarity } from './model.ts';
 
-/** The fields every family tag carries. */
-const familyTagProperties = {
-  key: Type.String({ minLength: 1 }),
-  base: Type.String({ minLength: 1 }),
-  order: Type.Integer({ minimum: 0 }),
-};
-
 /**
  * Which family an item belongs to, and where it sorts within it. Search and uses group
  * pets, minions and enchanted books; anything else stays individual.
@@ -16,23 +9,16 @@ const familyTagProperties = {
  * `key` is stable across imports (`pet:BEE`, `minion:ACACIA`, `book:AIMING`). `base` is
  * the shared name a label starts with. `order` is the variant: the rarity index (0
  * Common to 5 Mythic) for a pet, the tier for a minion, the level for an enchanted book.
- * A book also keeps its `level` as its lore writes it, which is a Roman numeral except
- * for `SCUBA` above level 1 ("Scuba 2").
  */
-export const FamilyTagSchema = Type.Union([
-  Type.Object(
-    { kind: Type.Enum(['pet', 'minion']), ...familyTagProperties },
-    { additionalProperties: false },
-  ),
-  Type.Object(
-    {
-      kind: Type.Literal('book'),
-      ...familyTagProperties,
-      level: Type.String({ minLength: 1 }),
-    },
-    { additionalProperties: false },
-  ),
-]);
+export const FamilyTagSchema = Type.Object(
+  {
+    kind: Type.Enum(['pet', 'minion', 'book']),
+    key: Type.String({ minLength: 1 }),
+    base: Type.String({ minLength: 1 }),
+    order: Type.Integer({ minimum: 0 }),
+  },
+  { additionalProperties: false },
+);
 export type FamilyTag = Static<typeof FamilyTagSchema>;
 
 /** The fields family membership is decided from. */
@@ -57,8 +43,11 @@ const VARIANT_ID = /^([A-Z0-9_]+);([0-9]+)$/;
 const MINION_ID = /^([A-Z0-9_]+)_GENERATOR_([0-9]+)$/;
 /** A minion name: the shared base, then the tier as a numeral, such as `Acacia Minion XII`. */
 const MINION_NAME = /^(.+ Minion) ([IVXLCDM]+)$/;
-/** A book's name line: the enchantment, then its level, such as `Dragon Tracer V`. */
-const BOOK_LINE = /^(.+) ([IVXLCDM]+|[0-9]+)$/;
+/**
+ * A book's name line: the enchantment, then its level, such as `Dragon Tracer V`. Scuba
+ * above level 1 writes a number, as in `Scuba 2`.
+ */
+const BOOK_LINE = /^(.+) (?:[IVXLCDM]+|[0-9]+)$/;
 
 /** A levelled enchanted book's in-game name, read from its lore, and its id's parts. */
 export type BookName = {
@@ -66,12 +55,10 @@ export type BookName = {
   enchantment: string;
   /** The level the id gives, such as 5 for `AIMING;5`. */
   order: number;
-  /** The whole line, such as `Dragon Tracer V`. */
+  /** The name with its level as a Roman numeral, such as `Dragon Tracer V`. */
   line: string;
   /** The enchantment without its level, such as `Dragon Tracer`. */
   name: string;
-  /** The level as the lore writes it, such as `V`, or `2` for `Scuba 2`. */
-  level: string;
 };
 
 /**
@@ -93,7 +80,8 @@ export function isLevelledBook({
  * @remarks
  * A book's display name is only "Enchanted Book", and its id is no in-game name
  * (`AIMING` is Dragon Tracer). The lore opens with "Combinable in Anvil", a blank line,
- * then the name and level.
+ * then the name and level. The level comes from the id, because the lore doesn't always
+ * write it as a numeral.
  *
  * @param item - The item's identifying fields and lore.
  * @returns The name, or `undefined` when the item is no {@link isLevelledBook} or its
@@ -103,7 +91,9 @@ export function bookName(item: FamilyEvidence): BookName | undefined {
   if (!isLevelledBook(item)) return undefined;
   const [, enchantment, suffix] = VARIANT_ID.exec(item.id) ?? [];
   const [anvil, blank, line = ''] = item.lore;
-  const [, name, level] = BOOK_LINE.exec(line) ?? [];
+  const [, name] = BOOK_LINE.exec(line) ?? [];
+  const order = Number(suffix);
+  const level = toRoman(order);
   if (
     !enchantment ||
     anvil !== 'Combinable in Anvil' ||
@@ -112,7 +102,7 @@ export function bookName(item: FamilyEvidence): BookName | undefined {
     !level
   )
     return undefined;
-  return { enchantment, order: Number(suffix), line, name, level };
+  return { enchantment, order, line: `${name} ${level}`, name };
 }
 
 /** Roman numeral steps, largest first, subtractive pairs included. */
@@ -131,6 +121,9 @@ const NUMERALS = [
   [4, 'IV'],
   [1, 'I'],
 ] as const;
+
+/** The largest number a canonical numeral writes, which also bounds its length. */
+const MAX_NUMERAL = 3999;
 
 /**
  * Reads a canonical Roman numeral.
@@ -151,12 +144,14 @@ export function fromRoman(numeral: string): number | undefined {
 }
 
 /**
- * Writes a positive integer as a Roman numeral.
+ * Writes an integer as a Roman numeral.
  *
- * @param value - The number, at least 1.
- * @returns The numeral in canonical form, such as `XII`.
+ * @param value - The number. An id supplies it, so it can be any size.
+ * @returns The numeral in canonical form, such as `XII`, or an empty string when
+ * `value` is outside 1 to {@link MAX_NUMERAL}.
  */
 function toRoman(value: number): string {
+  if (value < 1 || value > MAX_NUMERAL) return '';
   let rest = value;
   return NUMERALS.map(([step, numeral]) => {
     const times = Math.floor(rest / step);
@@ -182,14 +177,8 @@ export function tagOf(item: FamilyEvidence): FamilyTag | undefined {
   const { id, displayName, rarity, petType } = item;
   const book = bookName(item);
   if (book) {
-    const { enchantment, name, order, level } = book;
-    return {
-      kind: 'book',
-      key: `book:${enchantment}`,
-      base: name,
-      order,
-      level,
-    };
+    const { enchantment, name, order } = book;
+    return { kind: 'book', key: `book:${enchantment}`, base: name, order };
   }
   if (petType !== undefined) {
     const [, base, suffix] = VARIANT_ID.exec(id) ?? [];
@@ -201,8 +190,7 @@ export function tagOf(item: FamilyEvidence): FamilyTag | undefined {
   if (base === undefined) return undefined;
   const [, name, numeral] = MINION_NAME.exec(displayName) ?? [];
   const tier = Number(tierText);
-  if (name === undefined || tier < 1 || toRoman(tier) !== numeral)
-    return undefined;
+  if (name === undefined || toRoman(tier) !== numeral) return undefined;
   return { kind: 'minion', key: `minion:${base}`, base: name, order: tier };
 }
 
@@ -290,9 +278,8 @@ export function petInputOf(
  * @param members - The tags of the members shown together, all of one family, in any
  * order; at least one.
  * @returns For pets how many rarities, such as `3 rarities`, since a row names the
- * rarities themselves in its rarity column; for minions the tiers, consecutive ones as
- * a run and every gap splitting it, such as `I – III, V`; for books the levels as the
- * lore writes them, run the same way, such as `I – V` or `I – II, V`.
+ * rarities themselves in its rarity column; for minions and books the tiers or levels,
+ * consecutive ones as a run and every gap splitting it, such as `I – III, V`.
  */
 export function familyVariants(members: readonly FamilyTag[]): string {
   const [first] = members;
@@ -306,20 +293,6 @@ export function familyVariants(members: readonly FamilyTag[]): string {
     const run = runs.at(-1);
     if (run && run.to === order - 1) run.to = order;
     else runs.push({ from: order, to: order });
-  }
-  if (first.kind === 'book') {
-    const levels = new Map(
-      members.flatMap((tag) =>
-        tag.kind === 'book' ? [[tag.order, tag.level] as const] : [],
-      ),
-    );
-    return runs
-      .map(({ from, to }) =>
-        from === to
-          ? levels.get(from)
-          : `${levels.get(from)} – ${levels.get(to)}`,
-      )
-      .join(', ');
   }
   return runs
     .map(({ from, to }) =>

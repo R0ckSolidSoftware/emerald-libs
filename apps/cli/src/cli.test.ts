@@ -59,11 +59,15 @@ describe('grind ways', () => {
   });
 
   it('prints a listed source as its name under its heading, tags included', () => {
-    const run = grind('ways', 'SUGAR_RUSH;2');
+    const run = grind('ways', 'ULTIMATE_CHIMERA;2');
 
     expect(run.status).toBe(0);
     expect(run.stdout).toContain(
-      'Activities › Mob drops\n  Spooky Festival [during Spooky Festival]\n',
+      'Activities › Mob drops\n  Mythological Event [needs Mythological Ritual]\n',
+    );
+    // A gate the source's own name states says nothing more.
+    expect(grind('ways', 'SUGAR_RUSH;2').stdout).toContain(
+      'Activities › Mob drops\n  Spooky Festival\n',
     );
     // --json states the kind the text leaves to its heading.
     const { obtain } = JSON.parse(grind('ways', '--json', 'SMITE;7').stdout);

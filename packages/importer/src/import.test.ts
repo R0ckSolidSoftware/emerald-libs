@@ -1614,6 +1614,9 @@ describe('importDirectory', () => {
       await expect(
         importWith(book('SMITE;1', ['§9Smite I', '§7Increases damage.'])),
       ).rejects.toThrow('Enchanted book SMITE;1');
+      await expect(importWith(book('SMITE;4000', layout))).rejects.toThrow(
+        'Enchanted book SMITE;4000',
+      );
     });
 
     const withSources = (...lines: string[]) => [

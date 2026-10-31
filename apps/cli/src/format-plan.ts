@@ -71,7 +71,7 @@ export function formatPlan(
     const indent = ' '.repeat(width + 4);
     const takes = takesText(step);
     lines.push(
-      `  ${`${index + 1}.`.padStart(width + 1)} ${number(step.count)} × ${step.item} · ${wayName(step.way)}, ${runs}${tagsText(step.way.tags)}`,
+      `  ${`${index + 1}.`.padStart(width + 1)} ${number(step.count)} × ${step.item} · ${wayName(step.way)}, ${runs}${tagsText(step.way)}`,
       ...(takes ? [`${indent}${takes}`] : []),
       ...(step.requirement ? [`${indent}${style.dim(step.requirement)}`] : []),
     );
