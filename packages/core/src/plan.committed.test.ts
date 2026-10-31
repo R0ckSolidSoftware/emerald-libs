@@ -4,15 +4,16 @@
 // the data changed or the rule is wrong before changing the assertion.
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
+import { Compile } from 'typebox/compile';
 import { describe, expect, it } from 'vitest';
 import { loadItemCatalog } from './loader.ts';
-import { isCurrency, itemPlan } from './plan.ts';
+import { isCurrency, ItemPlanSchema, itemPlan } from './plan.ts';
 import type { Snapshot } from './snapshot.ts';
-import { isListedWay } from './ways.ts';
+import { isListedWay, ItemWaysSchema, itemWays } from './ways.ts';
 
 const committed = fileURLToPath(new URL('../data/', import.meta.url));
 const catalog = await loadItemCatalog(committed, null);
-const { recipes }: Pick<Snapshot, 'recipes'> = JSON.parse(
+const { items, recipes }: Pick<Snapshot, 'items' | 'recipes'> = JSON.parse(
   await readFile(`${committed}snapshot.json`, 'utf8'),
 );
 
@@ -23,6 +24,17 @@ const materialOf = (id: string) =>
   plan(id).materials.find((material) => material.item === id);
 
 describe('plans on the committed snapshot', () => {
+  it("matches every item's ways and plan to their schemas", () => {
+    const ways = Compile(ItemWaysSchema);
+    const plans = Compile(ItemPlanSchema);
+    const invalid = items
+      .map((item) => item.id)
+      .filter(
+        (id) => !ways.Check(itemWays(catalog, id)) || !plans.Check(plan(id)),
+      );
+    expect(invalid).toEqual([]);
+  });
+
   it('leaves EMERALD a material listing its villager trades', () => {
     const trades = materialOf('EMERALD')?.ways.filter(
       (way) =>
