@@ -4,7 +4,12 @@
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { OFFER_TAGS, REQUIREMENT_TAGS, SELLER_TAGS } from './events.ts';
+import {
+  HUNT_LINE_TAGS,
+  OFFER_TAGS,
+  REQUIREMENT_TAGS,
+  SELLER_TAGS,
+} from './events.ts';
 import { isLevelledBook } from './family.ts';
 import { huntsOfDrop } from './hunting.ts';
 import { loadItemCatalog } from './loader.ts';
@@ -22,7 +27,8 @@ const {
   dropSources,
   items,
   recipes,
-}: Pick<Snapshot, 'dropSources' | 'items' | 'recipes'> = JSON.parse(
+  shards,
+}: Pick<Snapshot, 'dropSources' | 'items' | 'recipes' | 'shards'> = JSON.parse(
   await readFile(`${committed}snapshot.json`, 'utf8'),
 );
 
@@ -74,16 +80,20 @@ describe('drop attribution on the committed snapshot', () => {
 
 describe('event tags on the committed snapshot', () => {
   // A renamed NPC or a reworded line would silently stop tagging, so each key must occur.
-  it('finds every requirement line, seller and offer the tag map names', () => {
+  it('finds every requirement line, hunting line, seller and offer the tag map names', () => {
     const lines = new Set(
       dropSources.flatMap((source) => source.mobRequirements),
     );
+    const huntingLines = new Set(shards.flatMap((shard) => shard.huntingLines));
     const offers = recipes.flatMap((recipe) =>
       recipe.kind === 'npc' ? [`${recipe.seller.id} ${recipe.output}`] : [],
     );
     const sellers = new Set(offers.map((offer) => offer.split(' ')[0]));
     expect(
       [...REQUIREMENT_TAGS.keys()].filter((line) => !lines.has(line)),
+    ).toEqual([]);
+    expect(
+      [...HUNT_LINE_TAGS.keys()].filter((line) => !huntingLines.has(line)),
     ).toEqual([]);
     expect(
       [...SELLER_TAGS.keys()].filter((seller) => !sellers.has(seller)),

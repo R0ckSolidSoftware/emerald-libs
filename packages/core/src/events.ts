@@ -188,6 +188,21 @@ export const MOB_KIND_TAGS: ReadonlyMap<MobKind, EventTag> = new Map([
 ]);
 
 /**
+ * A shard's Attribute Menu line, as the snapshot holds it, and the gate it states. Such a
+ * line names no mob, so {@link dropTagsOf} never sees it.
+ */
+export const HUNT_LINE_TAGS: ReadonlyMap<string, EventTag> = new Map([
+  [
+    "Purchased from Brynmor's Shop while Mayor Cole's Mining Fiesta perk is active.",
+    perk('Mining Fiesta'),
+  ],
+  [
+    "Place Hunting Traps in Jerry's Workshop. (Underwater).",
+    when("Jerry's Workshop"),
+  ],
+]);
+
+/**
  * NPC sellers whose whole shop is gated, by seller id. Gates resting on the wiki alone or
  * contradicted by other sources are left out, such as `FEAST_BAKER_SCOTT_NPC`'s feast,
  * `LIZ_NPC`'s Stock Exchange and Einary's December-only talismans; sellers with an unlock
@@ -247,6 +262,17 @@ export function dropTagsOf(
       }),
     ]),
   ];
+}
+
+/**
+ * The gate a shard's Attribute Menu line states.
+ *
+ * @param line - The line, as the snapshot holds it.
+ * @returns The line's tag, or none.
+ */
+export function huntLineTagsOf(line: string): EventTag[] {
+  const tag = HUNT_LINE_TAGS.get(line);
+  return tag ? [tag] : [];
 }
 
 /**

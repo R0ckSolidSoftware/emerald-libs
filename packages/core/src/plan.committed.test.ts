@@ -122,6 +122,15 @@ describe('plans on the committed snapshot', () => {
     });
   });
 
+  // Brynmor sells this shard only under Mining Fiesta, and it fuses all year.
+  it("leaves the Packrat Shard a material rather than wait for Brynmor's gated offer", () => {
+    const id = 'ATTRIBUTE_SHARD_FIESTA_FORTUNE;1';
+    expect(plan(id).steps).toEqual([]);
+    expect(materialOf(id)?.ways.map((way) => way.method)).toContain(
+      'shardFusion',
+    );
+  });
+
   it("gathers TERMINATOR's Obsidian and Quartz rather than buy them", () => {
     const terminator = plan('TERMINATOR');
     expect(

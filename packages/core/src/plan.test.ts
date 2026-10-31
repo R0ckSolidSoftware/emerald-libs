@@ -419,6 +419,19 @@ describe('itemPlan', () => {
       expect(planOf(item('BASE', 1)).steps).toEqual([]);
     });
 
+    it('leaves a shard a material over a gated offer when it fuses', () => {
+      const { grove } = SHARDS;
+      const plan = itemPlan(
+        testCatalog({
+          items: [testItem(grove.id, 'Grove Shard')],
+          recipes: [npc(grove.id, [coins(5)], 'BINGO_NPC')],
+          shards: [grove],
+        }),
+        grove.id,
+      );
+      expect(plan.steps).toEqual([]);
+    });
+
     it('takes an ungated trade over a gated coins-only offer', () => {
       const gated = npc('TOP', [coins(5)], 'BINGO_NPC');
       const open = trade('TOP', [item('BASE', 1)]);

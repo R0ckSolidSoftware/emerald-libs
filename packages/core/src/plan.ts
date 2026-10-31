@@ -301,8 +301,8 @@ function purchaseOf(
  *    identical costs count as one.
  *
  * Gated offers, open only during an event or under a mayor perk, count only when nothing
- * always open replaces them: the item has no ungated Obtain way, and no Make recipe whose
- * inputs each have an ungated way.
+ * always open replaces them: the item has no ungated Obtain way, no Shard fusion way, and
+ * no Make recipe whose inputs each have an ungated way.
  *
  * A listed source never expands, but it is a known way, and an ungated one unless it
  * carries a gate.
@@ -361,10 +361,15 @@ export function itemPlan(
       inputIds(catalog, way).every((input) => waysOf(input).some(test));
     const openRecipe = recipes.find((way) => sourced(way, isOpen));
     // A gated offer is taken only when nothing always open replaces it. A recipe carries
-    // no gate of its own, so it answers by its inputs, as openRecipe.
+    // no gate of its own, so it answers by its inputs, as openRecipe. Shard fusion has many
+    // pairs to choose from, so it answers as it stands.
     const alwaysOpen =
       openRecipe !== undefined ||
-      waysOf(item).some((way) => way.branch === 'obtain' && isOpen(way));
+      waysOf(item).some(
+        (way) =>
+          (way.branch === 'obtain' || way.method === 'shardFusion') &&
+          isOpen(way),
+      );
     const offers = eligible.filter(
       (way) => way.branch === 'obtain' && (isOpen(way) || !alwaysOpen),
     );
