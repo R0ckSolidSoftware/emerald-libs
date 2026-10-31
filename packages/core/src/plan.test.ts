@@ -8,6 +8,7 @@ import {
   type Cost,
   type DropSource,
   type ForgeRecipe,
+  type Item,
   type NpcRecipe,
   type Recipe,
   type TradeCost,
@@ -75,6 +76,11 @@ const trade = (
  * A catalog holding an item for every id the recipes name, and the given records. The
  * listed currencies carry NEU's currency lore line.
  */
+/** A levelled book whose lore lists one source, such as ` - Bazaar (I)`. */
+const listedBook = (id: string, line: string): Item => ({
+  ...testItem(id, 'Enchanted Book'),
+  lore: ['Combinable in Anvil', '', 'Test Book I', '', 'Sources:', line],
+});
 const catalogOf = (
   records: Partial<Pick<Snapshot, 'recipes'>>,
   currencies: readonly string[] = [],
@@ -176,6 +182,8 @@ describe('itemPlan', () => {
               ...testItem('SKYBLOCK_BIT', 'Bits'),
               lore: ['Used for NEU NPC-Shops'],
             },
+            listedBook('LISTED;1', ' - Bazaar (I)'),
+            listedBook('GATED;1', ' - Scorpius (I)'),
           ],
           recipes: [...recipes, craft('SOURCED', [['UNSOURCED', 1]])],
         }),
@@ -190,6 +198,16 @@ describe('itemPlan', () => {
 
     it('counts a currency input as having a known way', () => {
       expect(topStep(unsourced, viaCurrency)?.way.record).toEqual(viaCurrency);
+    });
+
+    it('counts a listed source as a known way', () => {
+      const viaBook = craft('TOP', [['LISTED;1', 1]], 1, 3);
+      expect(topStep(unsourced, viaBook)?.way.record).toEqual(viaBook);
+    });
+
+    it('does not count a gated listed source as an ungated way', () => {
+      const viaGated = craft('TOP', [['GATED;1', 1]], 1, 3);
+      expect(topStep(viaGated, sourced)?.way.record).toEqual(sourced);
     });
 
     it('falls back to the first when none has every input sourced', () => {
@@ -300,6 +318,18 @@ describe('itemPlan', () => {
         { item: 'DUST', count: 1, ways: [] },
       ]);
     });
+  });
+
+  it('leaves a book with only a listed source a material, listing that way', () => {
+    const { steps, materials } = itemPlan(
+      testCatalog({ items: [listedBook('LISTED;1', ' - Bazaar (I)')] }),
+      'LISTED;1',
+    );
+    expect(steps).toEqual([]);
+    expect(materials.map(({ item }) => item)).toEqual(['LISTED;1']);
+    expect(materials[0]?.ways.map((way) => way.record)).toEqual([
+      { kind: 'listed', name: 'Bazaar' },
+    ]);
   });
 
   describe('buying', () => {

@@ -174,6 +174,8 @@ Each item gets one way, by the first of these rules that gives one. Without mark
 
 Otherwise the item is a material.
 
+A listed source has no costs, so it never expands, and a book whose only ways are listed sources is a material listing them. It still answers rule 2: it counts as a known way for a recipe's input, and as an ungated way unless its row gates it. No recipe in the snapshot takes a levelled book today, so this changes no plan's choice.
+
 An item's demand from every step that needs it, at any depth, is merged before its runs are rounded, so an intermediate reached twice is rounded once. Coins and durations are the snapshot's base values. The plan models no pet level, forge slots, parallel steps or NPC purchase limits, and its totals are requirements, not a shopping list.
 
 ### Search

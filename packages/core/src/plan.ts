@@ -89,7 +89,8 @@ export type ItemPlan = DeepReadonly<Static<typeof ItemPlanSchema>>;
 
 /**
  * A way with one list of costs: a Make station's recipe, or an NPC offer or trade. A
- * Shard fusion way holds many pairs instead, and a drop's yield is chance.
+ * Shard fusion way holds many pairs instead, a drop's yield is chance, and a listed source
+ * states no costs.
  */
 type RecipeWay = Extract<Way, { record: { costs: unknown } }>;
 
@@ -237,6 +238,9 @@ type Choice =
  *    first.
  * 3. An offer with item or currency costs, when it is the item's only one; offers with
  *    identical costs count as one, and an ungated one among them is taken.
+ *
+ * A listed source never expands, but it is a known way, and an ungated one unless it
+ * carries a gate.
  *
  * An item's demand from every step that needs it is merged before its runs are rounded
  * up. Currencies are totalled, never planned.
