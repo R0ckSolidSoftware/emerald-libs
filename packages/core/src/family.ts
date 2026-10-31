@@ -136,9 +136,9 @@ const NUMERALS = [
  * Reads a canonical Roman numeral.
  *
  * @param numeral - The numeral, such as `XII`.
- * @returns Its value.
+ * @returns Its value, or `undefined` when it isn't canonical, such as `IIX`.
  */
-export function fromRoman(numeral: string): number {
+export function fromRoman(numeral: string): number | undefined {
   let rest = numeral;
   let value = 0;
   for (const [step, symbol] of NUMERALS) {
@@ -147,7 +147,7 @@ export function fromRoman(numeral: string): number {
       rest = rest.slice(symbol.length);
     }
   }
-  return value;
+  return value > 0 && toRoman(value) === numeral ? value : undefined;
 }
 
 /**

@@ -28,35 +28,51 @@ const RANGE_FIRST_LINE =
 /** The name a range-first line's trailing comma carries onto the next line. */
 const CONTINUED_LINE = /^(?<name>.+?)(?<more>,?)$/;
 
+/** Reads a line's range, which gives no levels when a numeral or its order is wrong. */
+function levelsOf(fromNumeral: string, toNumeral: string) {
+  const from = fromRoman(fromNumeral);
+  const to = fromRoman(toNumeral);
+  return from && to && from <= to ? { from, to } : undefined;
+}
+
 /**
  * Reads the source block from a book's lore: its first `Source:` or `Sources:` heading,
  * down to the next blank line. `IMPALING;2`'s lore repeats its block, so later ones are
  * not read.
  *
  * @param lore - The book's lore.
- * @returns Its lines in lore order, or none without a block.
+ * @returns Every line of the block in lore order, with its source when the line parses.
  */
-export function sourceLinesOf(lore: readonly string[]): readonly SourceLine[] {
+function sourceBlockOf(lore: readonly string[]) {
   const heading = lore.findIndex((line) => /^Sources?:$/.test(line));
   if (heading < 0) return [];
-  const lines: SourceLine[] = [];
-  let open: Pick<SourceLine, 'from' | 'to'> | undefined;
+  const block: { text: string; source?: SourceLine }[] = [];
+  let open: ReturnType<typeof levelsOf>;
   const end = lore.indexOf('', heading);
-  for (const line of lore.slice(heading + 1, end < 0 ? undefined : end)) {
+  for (const text of lore.slice(heading + 1, end < 0 ? undefined : end)) {
     const { name, from, to, more } =
       (
-        BULLETED_LINE.exec(line) ??
-        RANGE_FIRST_LINE.exec(line) ??
-        (open && CONTINUED_LINE.exec(line))
+        BULLETED_LINE.exec(text) ??
+        RANGE_FIRST_LINE.exec(text) ??
+        (open && CONTINUED_LINE.exec(text))
       )?.groups ?? {};
-    const levels = from
-      ? { from: fromRoman(from), to: fromRoman(to ?? from) }
-      : open;
-    if (!name || !levels) continue;
-    lines.push({ name, ...levels });
+    const levels = from ? levelsOf(from, to ?? from) : open;
+    block.push(
+      name && levels ? { text, source: { name, ...levels } } : { text },
+    );
     open = more ? levels : undefined;
   }
-  return lines;
+  return block;
+}
+
+/**
+ * Reads the sources a book's lore names.
+ *
+ * @param lore - The book's lore.
+ * @returns The lines of its source block that parse, or none without a block.
+ */
+export function sourceLinesOf(lore: readonly string[]): readonly SourceLine[] {
+  return sourceBlockOf(lore).flatMap(({ source }) => source ?? []);
 }
 
 /**
@@ -237,3 +253,19 @@ export const SOURCE_PLACES: ReadonlyMap<string, SourcePlace> = new Map([
     { kind: 'upgrade' },
   ]),
 ]);
+
+/**
+ * Finds the lines of a book's source block that have no place: ones that don't parse, and
+ * ones naming a source {@link SOURCE_PLACES} lacks. The importer fails on them, so a new
+ * name is classified by hand rather than left out of `itemWays`.
+ *
+ * @param lore - The book's lore.
+ * @returns Those lines as the lore writes them.
+ */
+export function unplacedSourceLines(
+  lore: readonly string[],
+): readonly string[] {
+  return sourceBlockOf(lore).flatMap(({ text, source }) =>
+    source && SOURCE_PLACES.has(source.name) ? [] : text,
+  );
+}
