@@ -128,6 +128,12 @@ describe('listed sources on the committed snapshot', () => {
     expect(ids.filter((id) => !catalog.item(id))).toEqual([]);
   });
 
+  // A book that loses its heading has no line left for the import to reject.
+  it('finds a source block on every book', () => {
+    const bare = books.filter(({ lore }) => sourceLinesOf(lore).length === 0);
+    expect(bare.map(({ id }) => id)).toEqual([]);
+  });
+
   // The import rejects these, but the table is edited by hand between imports.
   it("places every line of every book's source block", () => {
     expect(books.flatMap(({ lore }) => unplacedSourceLines(lore))).toEqual([]);
