@@ -1,10 +1,10 @@
 {
-  "schemaVersion": 8,
+  "schemaVersion": 9,
   "neuRevision": "b19b032b79527c1999e278535160f411ad95bece",
   "neuCommitDate": "2026-10-17T16:56:53Z",
   "skyshardsRevision": "ef6ee8fa580fbcc9ef134b6982b1c6edccdd4ae6",
   "skyshardsCommitDate": "2026-10-15T16:19:29-07:00",
-  "importedAt": "2026-10-26T09:42:23.557Z",
+  "importedAt": "2026-10-27T23:13:42.881Z",
   "minecraft": {
     "version": "26.3",
     "jarUrl": "https://piston-data.mojang.com/v1/objects/e877b6a07acd633fb3bb475002175cec036e7b87/client.jar",
@@ -21,10 +21,15 @@
     "url": "https://resourcepacks.hypixel.net/SkyBlock/d8e24365-a992-480e-a1dc-7e95688f0b15/97.zip",
     "sha1": "51855dd566e020d36ade5727104de86c1ceb6a37"
   },
+  "collections": {
+    "version": "0.27.2.17",
+    "sha1": "f1997ac6be246dde97290df6c7a3ca17742fd005"
+  },
   "counts": {
     "items": 8937,
     "dropSources": 2666,
     "shards": 325,
+    "collections": 88,
     "recipes": {
       "craft": 2562,
       "forge": 124,

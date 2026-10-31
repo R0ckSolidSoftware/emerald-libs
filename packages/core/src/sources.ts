@@ -194,7 +194,7 @@ export const SOURCE_PLACES: ReadonlyMap<string, SourcePlace> = new Map([
   ],
   [
     'Tree Gifts',
-    at('gathering', [
+    at('treeGifts', [
       'SKYBLOCK_FIG_TREE_GIFTS',
       'SKYBLOCK_HELIX_TREE_GIFTS',
       'SKYBLOCK_MANGROVE_TREE_GIFTS',

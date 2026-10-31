@@ -31,6 +31,7 @@ import {
 import { displayIcons, glyphTable } from './display-icons.ts';
 import { fontGlyphs } from './minecraft/glyphs.ts';
 import { misfit } from './checked.ts';
+import { collectionsOf, type CollectionsSource } from './collections.ts';
 import { petLevelsOf, readPetNums } from './pets.ts';
 import { readShards } from './shards.ts';
 import { statTable } from './stat-table.ts';
@@ -184,6 +185,8 @@ function serializeSnapshot(snapshot: Snapshot): string {
     `${lines(snapshot.dropSources)}],`,
     '"shards":[',
     `${lines(snapshot.shards)}],`,
+    '"collections":[',
+    `${lines(snapshot.collections)}],`,
     `"glyphs":${JSON.stringify(snapshot.glyphs)},`,
     `"stats":${JSON.stringify(snapshot.stats)}}`,
     '',
@@ -200,6 +203,7 @@ function serializeSnapshot(snapshot: Snapshot): string {
  * @param skipped - Everything the import left out.
  * @param hypixel - The pack its icons and pack glyphs come from.
  * @param unifont - The Unifont its fallback glyphs come from.
+ * @param collections - The collections resource its collection records come from.
  * @returns The meta, with its counts taken from the snapshot.
  */
 function describeSnapshot(
@@ -210,6 +214,7 @@ function describeSnapshot(
   skipped: readonly CoverageEntry[],
   hypixel: HypixelRelease,
   unifont: UnifontRelease,
+  collections: Meta['collections'],
 ): Meta {
   const countOf = (kind: RecipeKind) =>
     snapshot.recipes.filter((recipe) => recipe.kind === kind).length;
@@ -225,10 +230,12 @@ function describeSnapshot(
     minecraft: release,
     unifont,
     hypixel,
+    collections,
     counts: {
       items: snapshot.items.length,
       dropSources: snapshot.dropSources.length,
       shards: snapshot.shards.length,
+      collections: snapshot.collections.length,
       // Spelled out so a new recipe kind fails to compile here.
       recipes: {
         craft: countOf('craft'),
@@ -347,18 +354,22 @@ export type ImportWarning = { file: string; reason: string };
  * @param minecraft - The pinned release and its jar, which picture the items.
  * @param skyshards - The SkyShards checkout; its shard records are checked against NEU's
  * shard constants and items, see {@link readShards}.
+ * @param collections - Where the records of the items gathered by hand come from; see
+ * {@link collectionsOf}.
  * @returns The validated snapshot and meta, with their file content.
  * @throws Error when no item file can be imported, when more than
  * {@link MAX_FAILED_FILE_RATIO} of them fail, when two files name the same item, when a
  * levelled book's lore breaks the layout its name is read from or holds a source line with
  * no place, when a pet's placeholder has no value in petnums or a petnums entry is used by
- * no pet, or when the SkyShards data does not match NEU.
+ * no pet, when the SkyShards data does not match NEU, or when the collections resource is
+ * unusable.
  */
 export async function importDirectory(
   directory: string,
   provenance: Provenance,
   minecraft: MinecraftSource,
   skyshards: SkyShardsSource,
+  collections: CollectionsSource,
 ): Promise<ImportResult> {
   const itemsDirectory = join(directory, 'items');
   const names = (await readdir(itemsDirectory))
@@ -433,6 +444,7 @@ export async function importDirectory(
   // A recipe or drop is looked up by its item, so one whose item has no item file could
   // never be shown. NEU's coins are the usual case: mobs drop them, and no item exists.
   const hasItemFile = (id: string) => itemIds.has(id);
+  const gathered = collectionsOf(collections, hasItemFile);
   const orphans = parsed.flatMap(({ file, recipes, dropSources }) => [
     ...recipes
       .filter((recipe) => !hasItemFile(recipe.output))
@@ -515,6 +527,7 @@ export async function importDirectory(
       .flatMap((file) => file.dropSources)
       .filter((source) => hasItemFile(source.item)),
     shards,
+    collections: gathered.collections,
     glyphs,
     stats,
   };
@@ -530,6 +543,7 @@ export async function importDirectory(
     ),
     ...orphans,
     ...statCoverage,
+    ...gathered.skipped,
   ];
   const meta = describeSnapshot(
     snapshot,
@@ -539,6 +553,7 @@ export async function importDirectory(
     skipped,
     minecraft.official.pin,
     minecraft.unifont.pin,
+    gathered.pin,
   );
   const metaProblem = misfit(MetaSchema, meta, 'Meta');
   if (metaProblem !== undefined) throw new Error(metaProblem);

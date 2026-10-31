@@ -1,0 +1,255 @@
+// What every surface of the view draws with: line helpers, item names and way tags, bound
+// to a catalog and a Paint.
+import {
+  isListedWay,
+  type ItemCatalog,
+  type ItemCategory,
+  type ListedWay,
+  type Rarity,
+  type Way,
+} from '@grind/core';
+import { durationText, huntParts, SKILL_NAMES } from '../../format-ways.ts';
+import type { Node } from '../quest.ts';
+import {
+  colours,
+  themed,
+  type Paint,
+  type Surface,
+  type Theme,
+} from '../theme.ts';
+
+/** Coins as players write them: `850`, `1.2k`, `49.2M`, `1.5B`. */
+export function coins(value: number): string {
+  if (value < 1_000) return `${value}`;
+  const [divisor, unit] =
+    value >= 1e9 ? [1e9, 'B'] : value >= 1e6 ? [1e6, 'M'] : [1e3, 'k'];
+  const scaled = value / divisor;
+  return `${scaled.toFixed(scaled < 10 ? 2 : 1).replace(/\.?0+$/, '')}${unit}`;
+}
+
+/**
+ * The first line of a window of `view` lines over `length` that shows line `at` with
+ * `above` lines above it and `below` below, moving as little as it can from `scroll`.
+ */
+export const windowTop = (
+  scroll: number,
+  at: number,
+  view: number,
+  length: number,
+  above: number,
+  below: number,
+) =>
+  Math.max(
+    0,
+    Math.min(
+      Math.max(0, length - view),
+      Math.min(at - above, Math.max(scroll, at - view + 1 + below)),
+    ),
+  );
+
+/** A way in a word or two, as a tree row's tag. A listed source's tag is its name. */
+const SHORT: Readonly<Record<Exclude<Way, ListedWay>['method'], string>> = {
+  gathering: 'gather',
+  mobDrops: 'drop',
+  slayers: 'slayer',
+  dungeons: 'dungeon',
+  glaciteMineshafts: 'mineshaft',
+  treeGifts: 'tree gift',
+  hunting: 'hunt',
+  npcShopsAndTrades: 'buy',
+  openingContainers: 'open',
+  crafting: 'craft',
+  forging: 'forge',
+  kat: 'kat',
+  shardFusion: 'fuse',
+};
+
+/** What each category is called on a palette row. */
+const KIND: Readonly<Record<ItemCategory, string>> = {
+  item: 'item',
+  pet: 'pet',
+  minion: 'minion',
+  enchantedBook: 'book',
+  shard: 'shard',
+  npc: 'NPC',
+  mob: 'mob',
+  skin: 'skin',
+  furniture: 'furniture',
+};
+
+/**
+ * A way's tag, such as `buy · Pearl Dealer`, `forge 1d`, `gather · Mining`, `drop · Zealot`,
+ * `hunt · Lasso` or `Catacombs`.
+ */
+export function wayTag(way: Way): string {
+  if (isListedWay(way)) return way.record.name;
+  switch (way.method) {
+    case 'npcShopsAndTrades':
+      return way.record.kind === 'npc'
+        ? `buy · ${way.record.seller.displayName}`
+        : 'trade';
+    case 'forging':
+    case 'kat':
+      return `${SHORT[way.method]} ${durationText(way.record.durationSeconds)}`;
+    case 'gathering':
+      return `gather · ${SKILL_NAMES[way.record.skill]}`;
+    case 'mobDrops':
+    case 'slayers':
+    case 'dungeons':
+    case 'glaciteMineshafts':
+    case 'treeGifts':
+    case 'openingContainers':
+      return `${SHORT[way.method]} · ${way.record.mob.displayName}`;
+    case 'hunting':
+      return way.record.hunt.kind === 'other'
+        ? SHORT.hunting
+        : `${SHORT.hunting} · ${huntParts(way.record.hunt).method}`;
+    case 'crafting':
+    case 'shardFusion':
+      return SHORT[way.method];
+  }
+}
+
+/** A material's first way to obtain it, else its first way to make it. */
+export const sourceOf = (ways: readonly Way[]) =>
+  ways.find((way) => way.branch !== 'make') ?? ways[0];
+
+/** The drawing helpers every surface shares, bound to a catalog and a Paint. */
+export function kitOf(catalog: ItemCatalog, paint: Paint) {
+  const t: Theme = themed(paint);
+
+  /** Cuts or pads a line to exactly `width` columns. */
+  function pad(line: string, width: number): string {
+    const cut = paint.truncate(line, width);
+    return cut + ' '.repeat(Math.max(0, width - paint.width(cut)));
+  }
+
+  /** A line of exactly `width` columns on a surface, the canvas unless given. */
+  function fill(
+    line: string,
+    width: number,
+    surface: Surface = colours.canvas,
+  ): string {
+    return paint.line(line, width, surface);
+  }
+
+  /** `left` and `right` on one line of `width`, the left cut first when they collide. */
+  function spread(left: string, right: string, width: number): string {
+    const room = width - paint.width(right) - 1;
+    if (room < 12) return pad(left, width);
+    return `${pad(left, room)} ${right}`;
+  }
+
+  /** A label followed by a rule to the end of `width`. */
+  function rule(label: string, width: number): string {
+    return (
+      label + t.border('─'.repeat(Math.max(0, width - paint.width(label))))
+    );
+  }
+
+  /** Text on its own background inside a line on `under`, reopening `under` after it. */
+  function band(text: string, bg: Surface, under: Surface): string {
+    return paint.line(text, paint.width(text), bg) + paint.background(under);
+  }
+
+  /** A key cap for a hint line, such as ` esc `, on a line of `under`. */
+  function cap(key: string, under: Surface = colours.canvas): string {
+    return t.key(` ${key} `) + paint.background(under);
+  }
+
+  /** A hint line: key caps and what they do, as many as fit. */
+  function hints(
+    pairs: readonly (readonly [string, string])[],
+    width: number,
+    under: Surface = colours.canvas,
+  ): string {
+    return pairs.reduce((line, [key, label]) => {
+      const next = `${line}${cap(key, under)} ${t.muted(label)}  `;
+      return paint.width(next) <= width ? next : line;
+    }, ' ');
+  }
+
+  /** Draws a box's lines over a frame's, centred, from line `top`. */
+  function over(
+    base: readonly string[],
+    box: readonly string[],
+    top: number,
+    width: number,
+  ): string[] {
+    const boxWidth = Math.max(0, ...box.map((line) => paint.width(line)));
+    const column = Math.max(0, Math.floor((width - boxWidth) / 2));
+    return base.map((line, index) => {
+      const boxLine = box[index - top];
+      return boxLine === undefined
+        ? line
+        : paint.overlay(line, boxLine, column, boxWidth, width);
+    });
+  }
+
+  function rarityOf(id: string): Rarity {
+    return catalog.summaryOf(id)?.rarity ?? 'UNKNOWN';
+  }
+
+  /** An item's shown name; its id when the catalog lacks it. */
+  function nameOf(id: string): string {
+    return catalog.summaryOf(id)?.displayName ?? id;
+  }
+
+  /** An item's shown name in its rarity's colour, a pet's rarity after it, as its tiers share a name. */
+  function named(id: string, bold = false): string {
+    const pet = catalog.summaryOf(id)?.category === 'pet';
+    return (
+      t.rarity(nameOf(id), rarityOf(id), bold) +
+      (pet ? t.subtle(` ${rarityOf(id).toLowerCase()}`) : '')
+    );
+  }
+
+  /** What an item is, for a palette row: `item`, `mob`, `mob · sea creature`, `NPC` … */
+  function kindOf(id: string): string {
+    const summary = catalog.summaryOf(id);
+    if (!summary) return 'item';
+    const mob =
+      summary.mobKind && summary.mobKind !== 'Monster'
+        ? ` · ${summary.mobKind.toLowerCase()}`
+        : '';
+    return KIND[summary.category] + mob;
+  }
+
+  /** The title line every screen starts with. */
+  function header(): string {
+    return ` ${t.heading('◆ QUEST LOG')}  ${t.subtle('grind')}`;
+  }
+
+  /**
+   * What buying `count` of a gathered material instead would cost, at the offer the plan
+   * priced: ` · or buy 49.2M`.
+   */
+  function buyText(node: Node, count: number): string {
+    if (node.kind !== 'material' || !node.purchase || count === 0) return '';
+    const { offer, runs, coins: total } = node.purchase;
+    const price = (total / runs) * Math.ceil(count / offer.outputCount);
+    return t.subtle(' · or buy ') + t.coins(coins(price));
+  }
+
+  return {
+    catalog,
+    paint,
+    t,
+    pad,
+    fill,
+    spread,
+    rule,
+    band,
+    hints,
+    over,
+    rarityOf,
+    nameOf,
+    named,
+    kindOf,
+    header,
+    buyText,
+  };
+}
+
+/** The shared helpers, as {@link kitOf} binds them. */
+export type Kit = ReturnType<typeof kitOf>;

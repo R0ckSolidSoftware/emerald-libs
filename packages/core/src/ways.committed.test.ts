@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { OFFER_TAGS, REQUIREMENT_TAGS, SELLER_TAGS } from './events.ts';
 import { isLevelledBook } from './family.ts';
+import { huntsOfDrop } from './hunting.ts';
 import { loadItemCatalog } from './loader.ts';
 import type { Snapshot } from './snapshot.ts';
 import {
@@ -30,7 +31,12 @@ const methodsByTable = new Map<string, Set<string>>();
 for (const item of new Set(dropSources.map((source) => source.item))) {
   const { obtain } = itemWays(catalog, item);
   for (const way of [...obtain.activities, ...obtain.openAndBreakDown]) {
-    if (way.method === 'hunting' || isListedWay(way)) continue;
+    if (
+      way.method === 'hunting' ||
+      way.method === 'gathering' ||
+      isListedWay(way)
+    )
+      continue;
     const methods = methodsByTable.get(way.record.mob.id) ?? new Set();
     methodsByTable.set(way.record.mob.id, methods.add(way.method));
   }
@@ -41,7 +47,7 @@ describe('drop attribution on the committed snapshot', () => {
     ['BONZO_BOSS', 'dungeons'],
     ['REVENANT_HORROR_5_BOSS', 'slayers'],
     ['SKYBLOCK_CORPSE_LAPIS', 'glaciteMineshafts'],
-    ['SKYBLOCK_FIG_TREE_GIFTS', 'gathering'],
+    ['SKYBLOCK_FIG_TREE_GIFTS', 'treeGifts'],
     ['GREEN_GIFT', 'openingContainers'],
     ['ZOMBIE_MONSTER', 'mobDrops'],
   ])('places every drop of %s under %s', (mob, method) => {
@@ -54,8 +60,12 @@ describe('drop attribution on the committed snapshot', () => {
   });
 
   it('places every drop source, and never splits a table across methods', () => {
+    // A shard's table that is a hunt is a Hunting way instead.
+    const drops = dropSources.filter(
+      (source) => huntsOfDrop(catalog, source).length === 0,
+    );
     expect(methodsByTable.size).toBe(
-      new Set(dropSources.map((source) => source.mob.id)).size,
+      new Set(drops.map((source) => source.mob.id)).size,
     );
     const split = [...methodsByTable].filter(([, methods]) => methods.size > 1);
     expect(split).toEqual([]);

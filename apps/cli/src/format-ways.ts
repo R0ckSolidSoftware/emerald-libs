@@ -4,11 +4,13 @@ import {
   type Cost,
   type CraftCost,
   type DropSource,
+  type Hunt,
   type Item,
   type ItemWays,
   type ObtainGroup,
   type Recipe,
   type ShardPair,
+  type Skill,
   type TradeCost,
   type Way,
 } from '@grind/core';
@@ -24,6 +26,7 @@ export const METHOD_NAMES: Readonly<Record<Way['method'], string>> = {
   glaciteMineshafts: 'Glacite Mineshafts',
   fossilExcavator: 'Fossil Excavator',
   gathering: 'Gathering',
+  treeGifts: 'Tree gifts',
   hunting: 'Hunting',
   gardenVisitors: 'Garden visitors',
   experimentationTable: 'Experimentation table',
@@ -39,6 +42,15 @@ export const METHOD_NAMES: Readonly<Record<Way['method'], string>> = {
   shardFusion: 'Shard fusion',
   enchantmentTable: 'Enchantment Table',
 };
+/** How each skill is named, as the game names its collections. */
+export const SKILL_NAMES: Readonly<Record<Skill, string>> = {
+  FARMING: 'Farming',
+  MINING: 'Mining',
+  COMBAT: 'Combat',
+  FORAGING: 'Foraging',
+  FISHING: 'Fishing',
+  RIFT: 'Rift',
+};
 const GROUP_NAMES: Readonly<Record<ObtainGroup, string>> = {
   activities: 'Activities',
   buy: 'Buy',
@@ -48,8 +60,14 @@ const GROUP_NAMES: Readonly<Record<ObtainGroup, string>> = {
 /** A count or amount with thousands separators, such as `1,024`. */
 export const number = (value: number) => value.toLocaleString('en');
 
+/** How an item is named in way lines: its id by default, as the headless commands print. */
+type Namer = (id: string) => string;
+
 /** Item costs by id, summed across grid slots, then coins, such as `2 × DIAMOND, 500 coins`. */
-function costsText(costs: readonly (Cost | CraftCost | TradeCost)[]): string {
+function costsText(
+  costs: readonly (Cost | CraftCost | TradeCost)[],
+  name: Namer,
+): string {
   const items = new Map<string, { count: number; maxCount: number }>();
   let coins = 0;
   for (const cost of costs) {
@@ -67,8 +85,8 @@ function costsText(costs: readonly (Cost | CraftCost | TradeCost)[]): string {
   return [
     ...[...items].map(([id, { count, maxCount }]) =>
       count === maxCount
-        ? `${number(count)} × ${id}`
-        : `${number(count)}–${number(maxCount)} × ${id}`,
+        ? `${number(count)} × ${name(id)}`
+        : `${number(count)}–${number(maxCount)} × ${name(id)}`,
     ),
     ...(coins > 0 ? [`${number(coins)} coins`] : []),
   ].join(', ');
@@ -113,6 +131,28 @@ function dropText({
   ].join(' · ');
 }
 
+/**
+ * A hunting method's name and what else it says: `Lasso`, `Hunting Trap` in `Galatea (On
+ * Land)`, `Charm` `Fly`, `Salts` `kill Bal`. A line in no set wording is `Other`, whole.
+ */
+export function huntParts(hunt: Hunt): { method: string; note: string } {
+  switch (hunt.kind) {
+    case 'catch':
+      return { method: hunt.tool, note: '' };
+    case 'trap':
+      return {
+        method: 'Hunting Trap',
+        note: hunt.condition ? `${hunt.place} (${hunt.condition})` : hunt.place,
+      };
+    case 'charm':
+      return { method: 'Charm', note: hunt.mobs };
+    case 'salts':
+      return { method: 'Salts', note: `kill ${hunt.mobs}` };
+    case 'other':
+      return { method: 'Other', note: hunt.text };
+  }
+}
+
 /** A recipe's notes after its costs: what it makes beyond one, and what it needs. */
 function recipeNotes(
   recipe: Pick<Recipe, 'outputCount' | 'unlockText' | 'completeness'>,
@@ -127,33 +167,45 @@ function recipeNotes(
 }
 
 /** A way as text lines: what it takes, then its tags on the first line. */
-function wayLines(way: Way): readonly string[] {
+function wayLines(way: Way, name: Namer): readonly string[] {
   if (isListedWay(way)) return [way.record.name];
   switch (way.method) {
+    case 'gathering':
+      return [`${SKILL_NAMES[way.record.skill]} collection`];
     case 'mobDrops':
     case 'slayers':
     case 'dungeons':
     case 'glaciteMineshafts':
-    case 'gathering':
+    case 'treeGifts':
     case 'openingContainers':
       return [dropText(way.record)];
-    case 'hunting':
-      return way.record.huntingLines;
+    case 'hunting': {
+      // A method a mob's drop table names leads with the mob, as a drop does.
+      const { hunt, mob } = way.record;
+      const { method, note } = huntParts(hunt);
+      const text =
+        hunt.kind === 'other'
+          ? hunt.text
+          : [method, note].filter(Boolean).join(' · ');
+      return [mob ? `${mob.displayName}: ${text}` : text];
+    }
     case 'npcShopsAndTrades': {
       const { record } = way;
       const from = record.kind === 'npc' ? record.seller.displayName : 'Trade';
-      return [`${from}: ${costsText(record.costs)}${recipeNotes(record)}`];
+      return [
+        `${from}: ${costsText(record.costs, name)}${recipeNotes(record)}`,
+      ];
     }
     case 'crafting':
-      return [`${costsText(way.record.costs)}${recipeNotes(way.record)}`];
+      return [`${costsText(way.record.costs, name)}${recipeNotes(way.record)}`];
     case 'forging':
     case 'kat':
       return [
-        `${costsText(way.record.costs)} · ${durationText(way.record.durationSeconds)}${recipeNotes(way.record)}`,
+        `${costsText(way.record.costs, name)} · ${durationText(way.record.durationSeconds)}${recipeNotes(way.record)}`,
       ];
     case 'shardFusion': {
       const pair = ([origin, partner]: ShardPair) =>
-        `${origin.amount} × ${origin.id} + ${partner.amount} × ${partner.id}`;
+        `${origin.amount} × ${name(origin.id)} + ${partner.amount} × ${name(partner.id)}`;
       return [
         ...way.record.fusingLines,
         ...way.record.idOrigins.map((each) => `ID fusion: ${pair(each)}`),
@@ -183,13 +235,15 @@ export function tagsText(tags: Way['tags']): string {
 
 /**
  * Sorts ways into sections, one per method that has ways, each headed such as
- * `Buy › NPC shops and trades`. Each way starts on its own line, with its tags; hunting
- * lines and fusion pairs continue on the lines below it. Callers lay the sections out.
+ * `Buy › NPC shops and trades`. Each way starts on its own line, with its tags; a fusion's
+ * lines and pairs continue on the lines below it. Callers lay the sections out.
  *
  * @param ways - The ways, in taxonomy order, as {@link listWays} gives them.
+ * @param name - How an item is named; by default its id, which `grind ways` takes.
  */
 export function waySections(
   ways: readonly Way[],
+  name: Namer = (id) => id,
 ): readonly { heading: string; lines: string[] }[] {
   const sections: { heading: string; lines: string[] }[] = [];
   for (const way of ways) {
@@ -200,7 +254,7 @@ export function waySections(
       section = { heading, lines: [] };
       sections.push(section);
     }
-    const [first = '', ...rest] = wayLines(way);
+    const [first = '', ...rest] = wayLines(way, name);
     section.lines.push(`${first}${tagsText(way.tags)}`, ...rest);
   }
   return sections;

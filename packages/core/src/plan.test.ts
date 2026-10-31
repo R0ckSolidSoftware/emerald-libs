@@ -82,7 +82,7 @@ const listedBook = (id: string, line: string): Item => ({
   lore: ['Combinable in Anvil', '', 'Test Book I', '', 'Sources:', line],
 });
 const catalogOf = (
-  records: Partial<Pick<Snapshot, 'recipes'>>,
+  records: Partial<Pick<Snapshot, 'recipes' | 'collections'>>,
   currencies: readonly string[] = [],
 ) => {
   const ids = new Set(
@@ -332,6 +332,21 @@ describe('itemPlan', () => {
     ]);
   });
 
+  it('still crafts a book listing Fishing, which is no gathering by hand', () => {
+    const recipe = craft('FISHED;1', [['SCRAP', 1]]);
+    const { steps } = itemPlan(
+      testCatalog({
+        items: [
+          listedBook('FISHED;1', ' - Fishing (I)'),
+          testItem('SCRAP', 'Scrap'),
+        ],
+        recipes: [recipe],
+      }),
+      'FISHED;1',
+    );
+    expect(steps.map((step) => step.way.record)).toEqual([recipe]);
+  });
+
   describe('buying', () => {
     const recordOf = (plan: ItemPlan, id: string) =>
       plan.steps.find((step) => step.item === id)?.way.record;
@@ -438,6 +453,64 @@ describe('itemPlan', () => {
         'GEM',
       );
       expect(plan.steps).toEqual([]);
+    });
+  });
+
+  describe('gathering', () => {
+    const sold = npc('OBSIDIAN', [coins(50)], 'PEARL_DEALER_NPC');
+    const packed = craft('OBSIDIAN', [['OBSIDIAN_BLOCK', 1]], 9);
+    const catalog = catalogOf({
+      recipes: [sold, packed, craft('TOP', [['OBSIDIAN', 2]])],
+      collections: [{ item: 'OBSIDIAN', skill: 'MINING' }],
+    });
+
+    it('leaves a gathered item a material, even when an NPC sells it for coins or a recipe makes it', () => {
+      const plan = itemPlan(catalog, 'TOP', 3);
+      expect(plan.steps.map((step) => step.item)).toEqual(['TOP']);
+      expect(plan.materials).toMatchObject([
+        {
+          item: 'OBSIDIAN',
+          count: 6,
+          ways: [
+            { method: 'gathering', record: { skill: 'MINING' } },
+            { record: sold },
+            { record: packed },
+          ],
+        },
+      ]);
+      expect(plan.totals.coins).toBe(0);
+    });
+
+    it('prices buying a gathered material on its entry, by its cheapest always-open coins-only offer', () => {
+      const stack = npc('OBSIDIAN', [coins(2000)], 'BULK_NPC', 64);
+      const gated = npc('OBSIDIAN', [coins(1)], 'BINGO_NPC');
+      const bulk = catalogOf({
+        recipes: [sold, stack, gated],
+        collections: [{ item: 'OBSIDIAN', skill: 'MINING' }],
+      });
+      const purchase = (count: number) =>
+        itemPlan(bulk, 'OBSIDIAN', count).materials[0]?.purchase;
+      expect(purchase(6)).toEqual({ offer: sold, runs: 6, coins: 300 });
+      expect(purchase(64)).toEqual({ offer: stack, runs: 1, coins: 2000 });
+      // A price is coins, not a count, so a fraction of a coin is kept as it is.
+      const half = npc('OBSIDIAN', [coins(0.5)], 'HALF_NPC');
+      const cheap = catalogOf({
+        recipes: [half],
+        collections: [{ item: 'OBSIDIAN', skill: 'MINING' }],
+      });
+      expect(itemPlan(cheap, 'OBSIDIAN', 3).materials[0]?.purchase).toEqual({
+        offer: half,
+        runs: 3,
+        coins: 1.5,
+      });
+      // A gathered material nobody sells has no price.
+      const unsold = catalogOf({
+        recipes: [craft('TOP', [['ORE', 1]])],
+        collections: [{ item: 'ORE', skill: 'MINING' }],
+      });
+      expect(itemPlan(unsold, 'TOP').materials).toEqual([
+        { item: 'ORE', count: 1, ways: expect.any(Array) },
+      ]);
     });
   });
 

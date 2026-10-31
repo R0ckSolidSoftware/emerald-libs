@@ -1,0 +1,243 @@
+// What a mob's, an NPC's and a no-way item's pages hold, read from the catalog. Pure data:
+// the view lays it out.
+import {
+  huntsOfDrop,
+  sortDropSources,
+  type DeepReadonly,
+  type DropSource,
+  type Hunt,
+  type ItemCatalog,
+  type NpcRecipe,
+  type Recipe,
+} from '@grind/core';
+
+/** One way to hunt a shard from a mob: the shard, and the method. */
+export type MobHunt = { readonly item: string; readonly hunt: Hunt };
+
+/** One of a mob's variants, such as Zealot (Enderchest): its tab label, drops and hunts. */
+export type MobVariant = {
+  readonly label: string;
+  readonly level: number | undefined;
+  /** Its requirement lines, such as a skill level, without the heading. */
+  readonly needs: readonly string[];
+  /** What it drops, best odds first as `sortDropSources` orders them, each identical drop once. */
+  readonly drops: readonly DeepReadonly<DropSource>[];
+  /** The shards hunted from it, one row per method. */
+  readonly hunts: readonly MobHunt[];
+};
+
+/** A mob's page: what its lore says, and what each of its variants drops. */
+export type Mob = {
+  readonly id: string;
+  /** The lore's prose: where it lives and how it behaves. */
+  readonly about: string;
+  readonly types: string | undefined;
+  /** Each health line of its lore, such as `13,000` or `200.000.000 (MM)`. */
+  readonly health: readonly string[];
+  readonly variants: readonly MobVariant[];
+};
+
+/** An NPC's page: what its lore says, and what it sells. */
+export type Npc = {
+  readonly id: string;
+  readonly about: string;
+  readonly offers: DeepReadonly<NpcRecipe[]>;
+};
+
+/** An item with no known way: the recipes it is used in, one per output. */
+export type NoWay = {
+  readonly id: string;
+  readonly count: number;
+  readonly uses: DeepReadonly<Recipe[]>;
+};
+
+/** A note line without NEU's leading ` - `. */
+export const noteText = (line: string) => line.replace(/^\s*-\s*/, '').trim();
+
+/** Rows whose key repeats one before them dropped, keeping the first. */
+const unique = <Row>(
+  rows: readonly Row[],
+  key: (row: Row) => string,
+): Row[] => {
+  const seen = new Set<string>();
+  return rows.filter((row) => {
+    const each = key(row);
+    if (seen.has(each)) return false;
+    seen.add(each);
+    return true;
+  });
+};
+
+/**
+ * Each variant's tab label: its name when the variants' names differ, and its level when
+ * another variant shares that name (`Zealot (Special)`, `Blaze`, `Lv 25`).
+ */
+function variantLabels(mobs: readonly DeepReadonly<DropSource['mob']>[]) {
+  const named = new Set(mobs.map((mob) => mob.displayName)).size > 1;
+  return mobs.map((mob) => {
+    const shared = mobs.some(
+      (other) => other !== mob && other.displayName === mob.displayName,
+    );
+    const level = shared && mob.level !== undefined ? `Lv ${mob.level}` : '';
+    return (
+      [named ? mob.displayName : '', level].filter(Boolean).join(' ') || mob.id
+    );
+  });
+}
+
+/**
+ * The health a lore line states, as `13,000` or `200,000,000 (MM)`: a mob's
+ * `❤ Health (MM): …`, or a slayer boss's `Health: 10,000,000❤`.
+ */
+function healthOf(line: string): string | undefined {
+  const mob = /^❤ Health\s*(\(.*?\))?\s*:\s*(.*)$/.exec(line);
+  const amount = mob
+    ? [mob[2], mob[1]].filter(Boolean).join(' ')
+    : /^Health:\s*(.+?)\s*❤$/.exec(line)?.[1];
+  return amount || undefined;
+}
+
+/**
+ * A mob's page, read from its lore and its drop tables. Each drop table is a variant,
+ * since variants drop different things at different odds. A shard's table that is a hunt
+ * (see `huntsOfDrop`) is left out of the drops and its methods kept instead; a shard
+ * dropped outright, such as by a slayer boss, stays a drop.
+ */
+export function mobOf(catalog: ItemCatalog, id: string): Mob {
+  const lore = catalog.item(id)?.lore ?? [];
+  const tables = catalog.dropsOf(id);
+  const mobs = unique(
+    tables.map((drop) => drop.mob),
+    (mob) => mob.id,
+  );
+  const labels = variantLabels(mobs);
+  const health = lore.flatMap((line) => healthOf(line.trim()) ?? []);
+  return {
+    id,
+    about: lore
+      .map((line) => line.trim())
+      .filter(
+        (line) =>
+          line &&
+          !line.startsWith('❤') &&
+          healthOf(line) === undefined &&
+          !line.startsWith('Mob Types:') &&
+          // The closing rarity and kind line, such as `MONSTER`.
+          !/^[A-Z_ ]+$/.test(line),
+      )
+      .join(' '),
+    types: lore
+      .find((line) => line.startsWith('Mob Types:'))
+      ?.replace('Mob Types:', '')
+      .trim(),
+    health,
+    variants: mobs.map((mob, index) => {
+      const drops = tables.filter((drop) => drop.mob.id === mob.id);
+      return {
+        label: labels[index] ?? mob.id,
+        level: mob.level,
+        needs: (drops[0]?.mobRequirements ?? [])
+          .filter((line) => !/^Requirements:?$/.test(line.trim()))
+          .map(noteText),
+        drops: sortDropSources(
+          unique(
+            drops.filter((drop) => huntsOfDrop(catalog, drop).length === 0),
+            (drop) =>
+              JSON.stringify([
+                drop.item,
+                drop.chance,
+                drop.minCount,
+                drop.maxCount,
+                drop.qualifier,
+                drop.notes,
+              ]),
+          ),
+        ),
+        hunts: unique(
+          drops.flatMap((drop) =>
+            huntsOfDrop(catalog, drop)
+              // Any other note tells how else to get the shard, not how to hunt this mob.
+              .filter((hunt) => hunt.kind !== 'other')
+              .map((hunt) => ({ item: drop.item, hunt })),
+          ),
+          (row) => JSON.stringify(row),
+        ),
+      };
+    }),
+  };
+}
+
+/** An NPC's page: its lore, and what it sells. */
+export const npcOf = (catalog: ItemCatalog, id: string): Npc => ({
+  id,
+  about: (catalog.item(id)?.lore ?? [])
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .join(' '),
+  offers: catalog.offersBy(id),
+});
+
+/** The page of an item with no known way: what it is used in, each output once. */
+export const noWayOf = (
+  catalog: ItemCatalog,
+  id: string,
+  count: number,
+): NoWay => ({
+  id,
+  count,
+  uses: unique(catalog.usesOf(id), (recipe) => recipe.output),
+});
+
+/** A page as its screen holds it: a mob with its chosen variant, an NPC or a no-way item. */
+export type Page =
+  | { readonly kind: 'mob'; readonly mob: Mob; readonly variant: number }
+  | { readonly kind: 'npc'; readonly npc: Npc }
+  | { readonly kind: 'noWay'; readonly page: NoWay };
+
+/** One of a page's tables, its rows in order. */
+export type Section =
+  | {
+      readonly kind: 'drops';
+      readonly rows: readonly DeepReadonly<DropSource>[];
+    }
+  | { readonly kind: 'hunts'; readonly rows: readonly MobHunt[] }
+  | { readonly kind: 'offers'; readonly rows: DeepReadonly<NpcRecipe[]> }
+  | { readonly kind: 'uses'; readonly rows: DeepReadonly<Recipe[]> };
+
+/**
+ * A page's tables in the order it shows them, which is the order its cursor moves through
+ * their rows: the view draws these, and the reducer opens {@link rowItems} of them. A mob
+ * only hunted, such as an Axolotl, has no empty Drops table.
+ */
+export function sectionsOf(page: Page): readonly Section[] {
+  switch (page.kind) {
+    case 'mob': {
+      const variant = page.mob.variants[page.variant];
+      const drops = variant?.drops ?? [];
+      const hunts = variant?.hunts ?? [];
+      return [
+        ...(drops.length > 0 || hunts.length === 0
+          ? [{ kind: 'drops' as const, rows: drops }]
+          : []),
+        ...(hunts.length > 0 ? [{ kind: 'hunts' as const, rows: hunts }] : []),
+      ];
+    }
+    case 'npc':
+      return [{ kind: 'offers', rows: page.npc.offers }];
+    case 'noWay':
+      return [{ kind: 'uses', rows: page.page.uses }];
+  }
+}
+
+/** The item each row of the sections opens, in the cursor's order. */
+export const rowItems = (sections: readonly Section[]): readonly string[] =>
+  sections.flatMap((section) => {
+    switch (section.kind) {
+      case 'drops':
+      case 'hunts':
+        return section.rows.map((row) => row.item);
+      case 'offers':
+      case 'uses':
+        return section.rows.map((row) => row.output);
+    }
+  });

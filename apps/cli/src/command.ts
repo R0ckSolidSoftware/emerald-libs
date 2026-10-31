@@ -89,8 +89,14 @@ type Context<Options extends Record<string, OptionSpec>> = {
   /** The command's argument; a variadic one is its words joined with spaces. */
   readonly argument: string;
   readonly catalog: ItemCatalog;
-  /** The item with this id; an unknown id throws an error naming it, which exits 1. */
-  readonly item: (id: string) => NonNullable<ReturnType<ItemCatalog['item']>>;
+  /**
+   * The item with this id as summaries show it, so an enchanted book is named by its
+   * enchantment and level, not "Enchanted Book". An unknown id throws an error naming
+   * it, which exits 1.
+   */
+  readonly item: (
+    id: string,
+  ) => NonNullable<ReturnType<ItemCatalog['summaryOf']>>;
 };
 
 /** A subcommand, as `main.ts` runs it. */
@@ -200,7 +206,7 @@ export function defineCommand<
         argument: positionals.join(' '),
         catalog,
         item: (id) => {
-          const item = catalog.item(id);
+          const item = catalog.summaryOf(id);
           if (!item) throw new Error(`no item has the id "${id}".`);
           return item;
         },

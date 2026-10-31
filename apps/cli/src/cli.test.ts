@@ -40,11 +40,22 @@ describe('grind ways', () => {
     expect(run.stdout).toContain('Buy › NPC shops and trades');
     expect(run.stdout).toContain('Make › Kat');
     expect(run.stdout).toMatch(/TIGER;3.*\[upgrade\]/);
-    // A way's later lines, such as a second hunting line, line up with its first.
+    // Each hunting method is a way of its own.
     expect(
       grind('ways', '--snapshot', fixture, 'ATTRIBUTE_SHARD_FORTUNATE_FARMER;1')
         .stdout,
-    ).toContain('\n  Catch with Lasso.\n  Charm Fly.\n');
+    ).toContain('\n  Lasso\n  Charm · Fly\n');
+  });
+
+  it('titles an item by its shown name, such as a book by its enchantment', () => {
+    for (const command of ['ways', 'plan']) {
+      const run = grind(command, '--snapshot', fixture, 'LIFE_STEAL;3');
+
+      expect(run.status).toBe(0);
+      expect(run.stdout.split('\n')[0]).toContain(
+        'LIFE_STEAL;3  Life Steal III',
+      );
+    }
   });
 
   it('prints a listed source as its name under its heading, tags included', () => {
@@ -159,6 +170,12 @@ describe('grind plan', () => {
     expect(run.stdout).toMatch(/^ +1\. 1 × TIGER;0 .*Oringo/m);
     expect(run.stdout).toMatch(/^ +5\. 1 × TIGER;4 .*Kat/m);
     expect(run.stdout).toContain('1,024 × ENCHANTED_RAW_CHICKEN');
+    // Gathered by hand, so never a step; buying it is shown beside it, not totalled.
+    expect(run.stdout).toContain(
+      '128 × RAW_CHICKEN · or buy for 640 coins from Farm Merchant',
+    );
+    expect(run.stdout).toContain('Activities › Gathering');
+    expect(run.stdout).toContain('Farming collection');
     expect(run.stdout).toMatch(/Totals, at base values/);
     expect(run.stdout).toMatch(/Coins: .*\d/);
     expect(run.stdout).toMatch(/Station time: .*\d+[dhms]/);

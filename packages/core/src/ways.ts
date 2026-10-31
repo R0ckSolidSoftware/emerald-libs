@@ -3,6 +3,7 @@
 // book's listed sources, which come from its lore.
 import { Type, type Static, type TSchema } from 'typebox';
 import type { DeepReadonly, ItemCatalog } from './catalog.ts';
+import { CollectionSchema } from './collections.ts';
 import { sortDropSources } from './drops.ts';
 import {
   dropTagsOf,
@@ -12,6 +13,7 @@ import {
 } from './events.ts';
 import { bookName, earlierTierInputOf } from './family.ts';
 import type { FusionPair } from './fusion.ts';
+import { HuntSchema, huntOf, huntsOfDrop, type Hunt } from './hunting.ts';
 import {
   CraftRecipeSchema,
   DropSourceSchema,
@@ -36,6 +38,7 @@ import { ListedSourceSchema, sourceLinesOf, SOURCE_PLACES } from './sources.ts';
  */
 export const OBTAIN_GROUPS = {
   activities: [
+    'gathering',
     'mobDrops',
     'slayers',
     'dungeons',
@@ -43,7 +46,7 @@ export const OBTAIN_GROUPS = {
     'crystalNucleus',
     'glaciteMineshafts',
     'fossilExcavator',
-    'gathering',
+    'treeGifts',
     'hunting',
     'gardenVisitors',
     'experimentationTable',
@@ -160,16 +163,19 @@ const shardPair = ({ origin, partner }: FusionPair): ShardPair => {
 };
 
 const ActivityWaySchema = Type.Union([
-  obtainWay('activities', 'mobDrops', DropSourceSchema),
   obtainWay('activities', 'slayers', DropSourceSchema),
   obtainWay('activities', 'dungeons', DropSourceSchema),
   obtainWay('activities', 'glaciteMineshafts', DropSourceSchema),
-  obtainWay('activities', 'gathering', DropSourceSchema),
+  obtainWay('activities', 'treeGifts', DropSourceSchema),
+  // A collection item, gathered by hand in its skill.
+  obtainWay('activities', 'gathering', CollectionSchema),
+  obtainWay('activities', 'mobDrops', DropSourceSchema),
   obtainWay('activities', 'mobDrops', ListedSourceSchema),
   obtainWay('activities', 'slayers', ListedSourceSchema),
   obtainWay('activities', 'dungeons', ListedSourceSchema),
   obtainWay('activities', 'glaciteMineshafts', ListedSourceSchema),
   obtainWay('activities', 'gathering', ListedSourceSchema),
+  obtainWay('activities', 'treeGifts', ListedSourceSchema),
   obtainWay('activities', 'kuudra', ListedSourceSchema),
   obtainWay('activities', 'crystalNucleus', ListedSourceSchema),
   obtainWay('activities', 'fossilExcavator', ListedSourceSchema),
@@ -177,12 +183,12 @@ const ActivityWaySchema = Type.Union([
   obtainWay('activities', 'experimentationTable', ListedSourceSchema),
   obtainWay('activities', 'contests', ListedSourceSchema),
   obtainWay('activities', 'miningEvents', ListedSourceSchema),
-  // A shard's Attribute Menu lines on hunting it, as one fact about the item.
+  // One method of hunting a shard, and the mob it is hunted from when a drop table names one.
   obtainWay(
     'activities',
     'hunting',
     Type.Object(
-      { huntingLines: ImmutableArray(Type.String()) },
+      { hunt: HuntSchema, mob: Type.Optional(DropSourceSchema.properties.mob) },
       { additionalProperties: false },
     ),
   ),
@@ -374,7 +380,7 @@ type DropWay = Exclude<
     | 'slayers'
     | 'dungeons'
     | 'glaciteMineshafts'
-    | 'gathering'
+    | 'treeGifts'
     | 'openingContainers'
   >,
   ListedWay
@@ -389,7 +395,7 @@ type DropWay = Exclude<
  *    per chest roll, mob lore with a `Health (MM)` line, or a Master Mode table.
  * 2. Slayers: a slayer boss's mob id, or a slayer-quest miniboss's lore.
  * 3. Glacite Mineshafts: a requirement naming them, as the corpses' does.
- * 4. Gathering: a tree gift, earned by cutting a tree down.
+ * 4. Tree gifts: a tree gift, earned by cutting a tree down.
  * 5. Opening containers: a gift or treat bag.
  * 6. Mob drops: everything else.
  *
@@ -418,10 +424,61 @@ function dropWay(
   if (mobRequirements.some((line) => line.includes('Glacite Mineshafts')))
     return obtain('activities', 'glaciteMineshafts', source, tags);
   if (mobRequirements.some((line) => line.startsWith('Tree Gifts are bundles')))
-    return obtain('activities', 'gathering', source, tags);
+    return obtain('activities', 'treeGifts', source, tags);
   if (CONTAINERS.has(mob.itemId))
     return obtain('openAndBreakDown', 'openingContainers', source, tags);
   return obtain('activities', 'mobDrops', source, tags);
+}
+
+/**
+ * A shard's Hunting ways: each set method its hunted drop tables name, once per mob, best
+ * odds first and tagged as the drop would be; then, naming no mob, each Attribute Menu line
+ * and each other note of those tables that no earlier way states, in that order.
+ */
+function huntingWays(
+  catalog: ItemCatalog,
+  hunted: readonly {
+    readonly source: DeepReadonly<DropSource>;
+    readonly hunts: readonly Hunt[];
+  }[],
+  lines: readonly string[],
+): WayOf<'hunting'>[] {
+  const stated = new Set<string>();
+  /** Whether a key is new, remembering it. */
+  const isNew = (key: string) => {
+    if (stated.has(key)) return false;
+    stated.add(key);
+    return true;
+  };
+  const fromMobs = hunted.flatMap(({ source, hunts }) =>
+    hunts
+      .filter(
+        (hunt) =>
+          hunt.kind !== 'other' &&
+          isNew(JSON.stringify([hunt, source.mob.itemId])),
+      )
+      .map((hunt) =>
+        obtain(
+          'activities',
+          'hunting',
+          { hunt, mob: source.mob },
+          dropTagsOf(source, catalog.summaryOf(source.mob.itemId)?.mobKind),
+        ),
+      ),
+  );
+  for (const way of fromMobs) stated.add(JSON.stringify(way.record.hunt));
+  const rest = [
+    ...lines.map((line) => huntOf(line)),
+    ...hunted.flatMap(({ hunts }) =>
+      hunts.filter((hunt) => hunt.kind === 'other'),
+    ),
+  ];
+  return [
+    ...fromMobs,
+    ...rest
+      .filter((hunt) => isNew(JSON.stringify(hunt)))
+      .map((hunt) => obtain('activities', 'hunting', { hunt })),
+  ];
 }
 
 /**
@@ -441,6 +498,7 @@ function listedWay(
     case 'dungeons':
     case 'glaciteMineshafts':
     case 'gathering':
+    case 'treeGifts':
     case 'kuudra':
     case 'crystalNucleus':
     case 'fossilExcavator':
@@ -499,10 +557,11 @@ const byMethod =
  * @remarks
  * Craft, forge and Kat recipes go to their stations, and NPC offers and trades to Buy, in
  * snapshot order. Each drop source goes to the activity its mob belongs to, or to Opening
- * containers, best odds first by {@link sortDropSources} within each. A shard gets one
- * Hunting way when it has hunting lines, and one Shard fusion way when it has fusing
- * lines or any origin pair. Its shard drops stay where the drop rules put them. A book's
- * listed sources follow the structured ways of their method.
+ * containers, best odds first by {@link sortDropSources} within each, except a shard's drop
+ * table that is a hunt (see {@link huntsOfDrop}). A collection item gets one Gathering way
+ * holding its collection, first among its activities. A shard gets its Hunting ways (see
+ * {@link huntingWays}), and one Shard fusion way when it has fusing lines or any origin pair.
+ * A book's listed sources follow the structured ways of their method.
  *
  * @param catalog - The item catalog.
  * @param id - The item's id.
@@ -526,18 +585,26 @@ export function itemWays(catalog: ItemCatalog, id: string): ItemWays {
       origins.idOrigins.length > 0 ||
       origins.chameleonOrigins.length > 0);
 
-  const dropWays = sortDropSources(catalog.dropSourcesFor(id)).map((source) =>
-    dropWay(catalog, source),
-  );
+  const sources = sortDropSources(catalog.dropSourcesFor(id)).map((source) => ({
+    source,
+    hunts: huntsOfDrop(catalog, source),
+  }));
+  const dropWays = sources
+    .filter(({ hunts }) => hunts.length === 0)
+    .map(({ source }) => dropWay(catalog, source));
+  const collection = catalog.collectionOf(id);
   const listed = listedWays(catalog, id);
 
   return {
     obtain: {
       activities: [
         ...dropWays.filter((way) => way.group === 'activities'),
-        ...(huntingLines.length > 0
-          ? [obtain('activities', 'hunting', { huntingLines })]
-          : []),
+        ...(collection ? [obtain('activities', 'gathering', collection)] : []),
+        ...huntingWays(
+          catalog,
+          sources.filter(({ hunts }) => hunts.length > 0),
+          huntingLines,
+        ),
         ...listed.filter(
           (way) => way.branch === 'obtain' && way.group === 'activities',
         ),

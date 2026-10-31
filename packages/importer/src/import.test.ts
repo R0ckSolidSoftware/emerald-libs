@@ -14,6 +14,7 @@ import { strToU8, zipSync } from 'fflate';
 import { Value } from 'typebox/value';
 import { describe, expect, it } from 'vitest';
 import { SnapshotSchema } from '@grind/core';
+import type { CollectionsSource } from './collections.ts';
 import { importDirectory, type MinecraftSource } from './import.ts';
 import { readPetNums } from './pets.ts';
 import { resourceArchive } from './minecraft/resources.ts';
@@ -21,6 +22,7 @@ import { readUnifont } from './minecraft/unifont.ts';
 import { DATA_SOURCES } from './data-sources.ts';
 import { writeImport } from './write-import.ts';
 import { acquireHypixel } from './minecraft/sources.ts';
+import { sha1Of } from './minecraft/download.ts';
 
 const fixture = fileURLToPath(new URL('../testing/neu/', import.meta.url));
 const provenance = {
@@ -144,6 +146,29 @@ const minecraft: MinecraftSource = {
 };
 
 /**
+ * Hypixel's collections resource, as served: two fixture items, an aggregate, and an
+ * item the fixture has no file for.
+ */
+const collectionsBody = new TextEncoder().encode(
+  JSON.stringify({
+    success: true,
+    lastUpdated: 1,
+    version: '0.27.2.17',
+    collections: {
+      MINING: {
+        name: 'Mining',
+        items: { DIAMOND: {}, GEMSTONE_COLLECTION: {}, NEW_ORE: {} },
+      },
+      FORAGING: { name: 'Foraging', items: { 'LOG:1': {} } },
+    },
+  }),
+);
+const collections: CollectionsSource = {
+  kind: 'served',
+  body: collectionsBody,
+};
+
+/**
  * Writes a SkyShards checkout that lists no shards.
  *
  * @param directory - Where to write it.
@@ -180,7 +205,13 @@ async function importWith(files: Record<string, string>, petnums?: unknown) {
         join(directory, 'constants', 'petnums.json'),
         JSON.stringify(petnums),
       );
-    return await importDirectory(directory, provenance, minecraft, skyshards);
+    return await importDirectory(
+      directory,
+      provenance,
+      minecraft,
+      skyshards,
+      collections,
+    );
   } finally {
     await rm(directory, { recursive: true });
   }
@@ -385,6 +416,7 @@ describe('importDirectory', () => {
           provenance,
           { ...minecraft, official: { pin, resources } },
           { ...skyshards, directory: noShards },
+          collections,
         );
         expect(result.meta.hypixel).toEqual(pin);
         expect(result.iconManifest?.items).toMatchObject([
@@ -412,6 +444,7 @@ describe('importDirectory', () => {
             ...skyshards,
             directory: noShards,
           },
+          collections,
         );
         expect(result.snapshotJson).not.toBe(ordinary.snapshotJson);
       } finally {
@@ -425,6 +458,7 @@ describe('importDirectory', () => {
       provenance,
       minecraft,
       skyshards,
+      collections,
     );
     const item = (id: string) =>
       snapshot.items.find((entry) => entry.id === id);
@@ -478,6 +512,7 @@ describe('importDirectory', () => {
       provenance,
       minecraft,
       skyshards,
+      collections,
     );
 
     expect(snapshot.shards.map(({ code }) => code)).toEqual([
@@ -498,12 +533,37 @@ describe('importDirectory', () => {
     });
   });
 
+  it("stores Hypixel's collection items, and the resource's version and SHA-1 in the meta", async () => {
+    const { snapshot, meta } = await importDirectory(
+      fixture,
+      provenance,
+      minecraft,
+      skyshards,
+      collections,
+    );
+
+    expect(snapshot.collections).toEqual([
+      { item: 'DIAMOND', skill: 'MINING' },
+      { item: 'LOG-1', skill: 'FORAGING' },
+    ]);
+    expect(meta).toMatchObject({
+      collections: { version: '0.27.2.17', sha1: sha1Of(collectionsBody) },
+      counts: { collections: 2 },
+    });
+    expect(meta.skipped).toContainEqual({
+      kind: 'collection',
+      file: 'collections',
+      reason: 'Mining collection item NEW_ORE has no item file.',
+    });
+  });
+
   it('keeps every crafting recipe of a file, numbered in source order', async () => {
     const { snapshot, meta } = await importDirectory(
       fixture,
       provenance,
       minecraft,
       skyshards,
+      collections,
     );
     const crafts = (id: string) =>
       snapshot.recipes.filter(
@@ -575,6 +635,7 @@ describe('importDirectory', () => {
       provenance,
       minecraft,
       skyshards,
+      collections,
     );
     const recipe = (id: string) =>
       snapshot.recipes.find((entry) => entry.id === id);
@@ -614,6 +675,7 @@ describe('importDirectory', () => {
       provenance,
       minecraft,
       skyshards,
+      collections,
     );
 
     expect(
@@ -667,6 +729,7 @@ describe('importDirectory', () => {
       provenance,
       minecraft,
       skyshards,
+      collections,
     );
     const mob = {
       id: 'DIAMOND_GOBLIN_MONSTER__0',
@@ -868,6 +931,7 @@ describe('importDirectory', () => {
       provenance,
       minecraft,
       skyshards,
+      collections,
     );
 
     expect(
@@ -902,6 +966,7 @@ describe('importDirectory', () => {
       provenance,
       minecraft,
       skyshards,
+      collections,
     );
 
     expect(
@@ -1140,6 +1205,7 @@ describe('importDirectory', () => {
       provenance,
       minecraft,
       skyshards,
+      collections,
     );
 
     expect(
@@ -1158,12 +1224,14 @@ describe('importDirectory', () => {
       provenance,
       minecraft,
       skyshards,
+      collections,
     );
     const second = await importDirectory(
       fixture,
       provenance,
       minecraft,
       skyshards,
+      collections,
     );
 
     expect(second.snapshotJson).toBe(first.snapshotJson);
@@ -1273,6 +1341,7 @@ describe('importDirectory', () => {
         provenance,
         minecraft,
         skyshards,
+        collections,
       );
 
       expect(snapshot.stats['Strength']).toEqual({
@@ -1425,6 +1494,7 @@ describe('importDirectory', () => {
       provenance,
       minecraft,
       skyshards,
+      collections,
     );
     const item = (id: string) =>
       snapshot.items.find((entry) => entry.id === id);
@@ -1595,7 +1665,13 @@ describe('importDirectory', () => {
       try {
         await mkdir(join(directory, 'items'));
         await expect(
-          importDirectory(directory, provenance, minecraft, skyshards),
+          importDirectory(
+            directory,
+            provenance,
+            minecraft,
+            skyshards,
+            collections,
+          ),
         ).rejects.toThrow('No item file could be imported');
       } finally {
         await rm(directory, { recursive: true });
@@ -1655,10 +1731,16 @@ describe('importDirectory', () => {
       const directory = await mkdtemp(join(tmpdir(), 'grind-no-shards-'));
       try {
         await expect(
-          importDirectory(fixture, provenance, minecraft, {
-            ...skyshards,
-            directory: await writeNoShards(directory),
-          }),
+          importDirectory(
+            fixture,
+            provenance,
+            minecraft,
+            {
+              ...skyshards,
+              directory: await writeNoShards(directory),
+            },
+            collections,
+          ),
         ).rejects.toThrow(
           'Shard C1 is missing from public/fusion-properties.json, src/desc.json, public/fusion-data.json.',
         );

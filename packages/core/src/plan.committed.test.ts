@@ -86,15 +86,23 @@ describe('plans on the committed snapshot', () => {
     );
   });
 
-  // Sherry sells only during Jerry's Workshop, but the craft's ICE is gated too, so no
-  // always-open route replaces her. An ungated way to get ICE would flip this to the craft.
-  it("buys PACKED_ICE from Sherry, since its craft's ICE is gated too", () => {
-    const way = stepOf('PACKED_ICE')?.way;
+  // Sherry sells only during Jerry's Workshop, and ICE is a Mining collection item, so the
+  // craft's input is always open and the craft replaces her.
+  it("crafts PACKED_ICE from gathered ICE rather than buy Sherry's gated offer", () => {
+    expect(stepOf('PACKED_ICE')?.way.method).toBe('crafting');
+    expect(materialOf('ICE')?.ways.map((way) => way.method)).toContain(
+      'gathering',
+    );
+  });
+
+  it("gathers TERMINATOR's Obsidian and Quartz rather than buy them", () => {
+    const terminator = plan('TERMINATOR');
     expect(
-      way?.method === 'npcShopsAndTrades' && way.record.kind === 'npc'
-        ? way.record.seller.id
-        : undefined,
-    ).toBe('SHERRY_NPC');
+      terminator.materials
+        .filter(({ item }) => item === 'OBSIDIAN' || item === 'QUARTZ')
+        .map(({ item }) => item),
+    ).toEqual(['OBSIDIAN', 'QUARTZ']);
+    expect(terminator.steps.map((step) => step.item)).not.toContain('OBSIDIAN');
   });
 
   it('leaves a fusion-only shard a material listing its fusion', () => {

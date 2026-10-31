@@ -22,6 +22,7 @@ const META: Meta = {
     url: 'https://resourcepacks.hypixel.net/SkyBlock/b3749f35-aa7e-4e8e-8ffa-edd5fba20a5b/97.zip',
     sha1: 'f'.repeat(40),
   },
+  collections: { version: '0.27.2.17', sha1: 'f'.repeat(40) },
   minecraft: {
     version: '26.3',
     jarUrl: `https://piston-data.mojang.com/v1/objects/${'f'.repeat(40)}/client.jar`,
@@ -36,6 +37,7 @@ const META: Meta = {
     items: 0,
     dropSources: 0,
     shards: 0,
+    collections: 0,
     recipes: { craft: 0, forge: 0, kat: 0, npc: 0, trade: 0 },
     incompleteRecipes: 0,
     icons: { generated: 0, head: 0, none: 0 },
@@ -61,6 +63,7 @@ export function testCatalog(
       recipes: [],
       dropSources: [],
       shards: [],
+      collections: [],
       glyphs: {},
       stats: {},
       ...records,
