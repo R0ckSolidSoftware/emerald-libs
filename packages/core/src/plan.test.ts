@@ -404,19 +404,52 @@ describe('itemPlan', () => {
     });
 
     it('leaves an item a material over a gated offer when a listed source is always open', () => {
-      const planOf = (cost: Cost) =>
+      const planOf = (line: string, cost: Cost) =>
         itemPlan(
           testCatalog({
-            items: [
-              listedBook('LISTED;1', ' - Bazaar (I)'),
-              testItem('BASE', 'Base'),
-            ],
+            items: [listedBook('LISTED;1', line), testItem('BASE', 'Base')],
             recipes: [npc('LISTED;1', [cost], 'BINGO_NPC')],
           }),
           'LISTED;1',
         );
-      expect(planOf(coins(5)).steps).toEqual([]);
-      expect(planOf(item('BASE', 1)).steps).toEqual([]);
+      expect(planOf(' - Bazaar (I)', coins(5)).steps).toEqual([]);
+      expect(planOf(' - Bazaar (I)', item('BASE', 1)).steps).toEqual([]);
+      expect(planOf(' - Enchantment Table (I)', coins(5)).steps).toEqual([]);
+    });
+
+    it('leaves an item a material over a gated offer when a chance drop is always open', () => {
+      const plan = itemPlan(
+        testCatalog({
+          items: [testItem('TOP', 'Top')],
+          recipes: [npc('TOP', [coins(5)], 'BINGO_NPC')],
+          dropSources: [
+            {
+              item: 'TOP',
+              mob: { id: 'ZOMBIE__0', itemId: 'ZOMBIE', displayName: 'Zombie' },
+              minCount: 1,
+              maxCount: 1,
+              chance: { kind: 'parsed', percent: 1 },
+              notes: [],
+              mobRequirements: [],
+            },
+          ],
+        }),
+        'TOP',
+      );
+      expect(plan.steps).toEqual([]);
+    });
+
+    it('leaves a shard a material over a gated offer when a Hunting way is always open', () => {
+      const { crow } = SHARDS;
+      const plan = itemPlan(
+        testCatalog({
+          items: [testItem(crow.id, 'Crow Shard')],
+          recipes: [npc(crow.id, [coins(5)], 'BINGO_NPC')],
+          shards: [crow],
+        }),
+        crow.id,
+      );
+      expect(plan.steps).toEqual([]);
     });
 
     it('leaves a shard a material over a gated offer when it fuses', () => {

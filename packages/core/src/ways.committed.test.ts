@@ -104,6 +104,21 @@ describe('event tags on the committed snapshot', () => {
     expect(named.filter((offer) => !offers.includes(offer))).toEqual([]);
   });
 
+  // Hunts that collapse into one way keep the first one's tags, so a refresh that adds an
+  // untagged twin of a mapped line would lose the gate while the line still occurs.
+  it("gates the Packrat and Snowfin Shards' Hunting rows", () => {
+    const huntTags = (id: string) =>
+      listWays(itemWays(catalog, id))
+        .filter((way) => way.method === 'hunting')
+        .map((way) => way.tags);
+    expect(huntTags('ATTRIBUTE_SHARD_FIESTA_FORTUNE;1')).toEqual([
+      [{ kind: 'mayorPerk', perk: 'Mining Fiesta' }],
+    ]);
+    expect(huntTags('ATTRIBUTE_SHARD_WINTER_SERENDIPITY;1')).toEqual([
+      [{ kind: 'when', event: "Jerry's Workshop" }],
+    ]);
+  });
+
   it("gates a mythological creature's drops, read from its name", () => {
     const [source] = catalog.dropsOf('CRETAN_BULL_MONSTER');
     const way = listWays(itemWays(catalog, source?.item ?? '')).find(

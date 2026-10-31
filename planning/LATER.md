@@ -24,6 +24,12 @@ This breaks the promise in `docs/ITEMS.md` that a recorded import with an unchan
 
 **Direction:** record the collection entries as read from the resource, before any are filtered by item file. Keep them beside the snapshot or in its meta, so a recorded import can run the same filtering again. At minimum, carry the skipped entries forward. If even that is too much, document that entries skipped by a recorded import need a fresh fetch to recover.
 
+## Mythological shards' Hunting rows may need a gate
+
+The Cretan Bull, Minos Hunter, Minotaur, Sphinx and King Minos Shards list `Catch with Pocket Black Hole.` and a charm line, and all their rows are untagged, although `docs/ITEMS.md` says a Mythological Creature's drops need the Mythological Ritual perk. These shards have no drop table, so `dropTagsOf` never sees them. It changes no plan today, because all five fuse.
+
+**Direction:** first confirm in the game whether these shards can only be caught while the perk is active. If so, key the gate on the shard, not on the line in `HUNT_LINE_TAGS`, because `Catch with Pocket Black Hole.` appears on 61 shards.
+
 ## `main` doesn't require its checks
 
 `.github/workflows/checks.yml` runs on pull requests and on pushes to `main`, but `main` has no branch protection or ruleset, so a failing check doesn't block a merge. `docs/ITEMS.md` and `refresh-items.yml` both call them required checks. The committed-snapshot tests depend on this: they are what catches a refresh that breaks a hand-kept table, such as a book losing its source block.
