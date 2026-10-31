@@ -1,18 +1,29 @@
-// The drop rules and the event map key on text NEU editors write by hand, so they are
-// checked against the committed snapshot: a refresh that moves a named mob, splits a
-// table, or renames a mapped seller or line fails here.
+// The drop rules, the event map and the source table key on text NEU editors write by
+// hand, so they are checked against the committed snapshot: a refresh that moves a named
+// mob, splits a table, or renames a mapped seller, line or source fails here.
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { OFFER_TAGS, REQUIREMENT_TAGS, SELLER_TAGS } from './events.ts';
+import { isLevelledBook } from './family.ts';
 import { loadItemCatalog } from './loader.ts';
 import type { Snapshot } from './snapshot.ts';
+import {
+  SOURCE_PLACES,
+  sourceLinesOf,
+  unplacedSourceLines,
+} from './sources.ts';
 import { isListedWay, itemWays, listWays } from './ways.ts';
 
 const committed = fileURLToPath(new URL('../data/', import.meta.url));
 const catalog = await loadItemCatalog(committed, null);
-const { dropSources, recipes }: Pick<Snapshot, 'dropSources' | 'recipes'> =
-  JSON.parse(await readFile(`${committed}snapshot.json`, 'utf8'));
+const {
+  dropSources,
+  items,
+  recipes,
+}: Pick<Snapshot, 'dropSources' | 'items' | 'recipes'> = JSON.parse(
+  await readFile(`${committed}snapshot.json`, 'utf8'),
+);
 
 /** The methods each drop table's drops were placed under, by table id. */
 const methodsByTable = new Map<string, Set<string>>();
@@ -82,5 +93,65 @@ describe('event tags on the committed snapshot', () => {
       kind: 'mayorPerk',
       perk: 'Mythological Ritual',
     });
+  });
+});
+
+describe('listed sources on the committed snapshot', () => {
+  const books = items.filter(isLevelledBook);
+  const listedOf = (id: string) =>
+    listWays(itemWays(catalog, id)).filter(isListedWay);
+
+  // Silex and Forest's Favor occur only out of any book's level, so every line counts.
+  it('finds every row of the source table on a book', () => {
+    const names = new Set(
+      books.flatMap(({ lore }) => sourceLinesOf(lore).map(({ name }) => name)),
+    );
+    expect(
+      [...SOURCE_PLACES.keys()].filter((name) => !names.has(name)),
+    ).toEqual([]);
+  });
+
+  it('names only catalog items in the source table', () => {
+    const ids = [...SOURCE_PLACES.values()].flatMap((place) =>
+      place.kind === 'way' ? place.ids : [],
+    );
+    expect(ids.filter((id) => !catalog.item(id))).toEqual([]);
+  });
+
+  // The import rejects these, but the table is edited by hand between imports.
+  it("places every line of every book's source block", () => {
+    expect(books.flatMap(({ lore }) => unplacedSourceLines(lore))).toEqual([]);
+  });
+
+  it.each([
+    ['SMITE;7', ['Catacombs']],
+    ['ABSORB;1', ['Bazaar', 'Community Shop']],
+    ['CHAMPION;1', ['Bazaar']],
+    ['AIMING;1', ['Enchantment Table']],
+    ['TELEKINESIS;1', ['Rusty', 'Enchantment Table']],
+    ['SHARPNESS;5', ['Enchantment Table']],
+    ['SHARPNESS;6', ['Experiments', 'Bazaar', 'Dark Auction']],
+    ['SHARPNESS;7', ['Experiments', 'Bazaar', 'Scorpius']],
+  ])('lists the sources of %s', (id, names) => {
+    expect(listedOf(id).map((way) => way.record.name)).toEqual(names);
+  });
+
+  it('keeps a slayer drop in place of the listed source repeating it', () => {
+    const slayers = listWays(itemWays(catalog, 'BANE_OF_ARTHROPODS;6')).filter(
+      (way) => way.method === 'slayers',
+    );
+    expect(slayers).toHaveLength(3);
+    expect(slayers.filter(isListedWay)).toEqual([]);
+  });
+
+  it('gates a Scorpius book by Darker Auctions', () => {
+    const scorpius = listedOf('SHARPNESS;7').at(-1);
+    expect(scorpius?.tags).toEqual([
+      { kind: 'mayorPerk', perk: 'Darker Auctions' },
+    ]);
+  });
+
+  it('answers no way for a book only an upgrade item reaches', () => {
+    expect(listWays(itemWays(catalog, 'TURBO_WHEAT;6'))).toEqual([]);
   });
 });
