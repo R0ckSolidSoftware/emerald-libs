@@ -4,7 +4,12 @@
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { OFFER_TAGS, REQUIREMENT_TAGS, SELLER_TAGS } from './events.ts';
+import {
+  HUNT_LINE_TAGS,
+  OFFER_TAGS,
+  REQUIREMENT_TAGS,
+  SELLER_TAGS,
+} from './events.ts';
 import { isLevelledBook } from './family.ts';
 import { huntsOfDrop } from './hunting.ts';
 import { loadItemCatalog } from './loader.ts';
@@ -22,7 +27,8 @@ const {
   dropSources,
   items,
   recipes,
-}: Pick<Snapshot, 'dropSources' | 'items' | 'recipes'> = JSON.parse(
+  shards,
+}: Pick<Snapshot, 'dropSources' | 'items' | 'recipes' | 'shards'> = JSON.parse(
   await readFile(`${committed}snapshot.json`, 'utf8'),
 );
 
@@ -74,10 +80,11 @@ describe('drop attribution on the committed snapshot', () => {
 
 describe('event tags on the committed snapshot', () => {
   // A renamed NPC or a reworded line would silently stop tagging, so each key must occur.
-  it('finds every requirement line, seller and offer the tag map names', () => {
+  it('finds every requirement line, hunting line, seller and offer the tag map names', () => {
     const lines = new Set(
       dropSources.flatMap((source) => source.mobRequirements),
     );
+    const huntingLines = new Set(shards.flatMap((shard) => shard.huntingLines));
     const offers = recipes.flatMap((recipe) =>
       recipe.kind === 'npc' ? [`${recipe.seller.id} ${recipe.output}`] : [],
     );
@@ -86,12 +93,30 @@ describe('event tags on the committed snapshot', () => {
       [...REQUIREMENT_TAGS.keys()].filter((line) => !lines.has(line)),
     ).toEqual([]);
     expect(
+      [...HUNT_LINE_TAGS.keys()].filter((line) => !huntingLines.has(line)),
+    ).toEqual([]);
+    expect(
       [...SELLER_TAGS.keys()].filter((seller) => !sellers.has(seller)),
     ).toEqual([]);
     const named = [...OFFER_TAGS].flatMap(([seller, outputs]) =>
       [...outputs.keys()].map((output) => `${seller} ${output}`),
     );
     expect(named.filter((offer) => !offers.includes(offer))).toEqual([]);
+  });
+
+  // Hunts that collapse into one way keep the first one's tags, so a refresh that adds an
+  // untagged twin of a mapped line would lose the gate while the line still occurs.
+  it("gates the Packrat and Snowfin Shards' Hunting rows", () => {
+    const huntTags = (id: string) =>
+      listWays(itemWays(catalog, id))
+        .filter((way) => way.method === 'hunting')
+        .map((way) => way.tags);
+    expect(huntTags('ATTRIBUTE_SHARD_FIESTA_FORTUNE;1')).toEqual([
+      [{ kind: 'mayorPerk', perk: 'Mining Fiesta' }],
+    ]);
+    expect(huntTags('ATTRIBUTE_SHARD_WINTER_SERENDIPITY;1')).toEqual([
+      [{ kind: 'when', event: "Jerry's Workshop" }],
+    ]);
   });
 
   it("gates a mythological creature's drops, read from its name", () => {

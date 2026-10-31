@@ -4,15 +4,16 @@
 // the data changed or the rule is wrong before changing the assertion.
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
+import { Compile } from 'typebox/compile';
 import { describe, expect, it } from 'vitest';
 import { loadItemCatalog } from './loader.ts';
-import { isCurrency, itemPlan } from './plan.ts';
+import { isCurrency, ItemPlanSchema, itemPlan } from './plan.ts';
 import type { Snapshot } from './snapshot.ts';
-import { isListedWay } from './ways.ts';
+import { isListedWay, ItemWaysSchema, itemWays } from './ways.ts';
 
 const committed = fileURLToPath(new URL('../data/', import.meta.url));
 const catalog = await loadItemCatalog(committed, null);
-const { recipes }: Pick<Snapshot, 'recipes'> = JSON.parse(
+const { items, recipes }: Pick<Snapshot, 'items' | 'recipes'> = JSON.parse(
   await readFile(`${committed}snapshot.json`, 'utf8'),
 );
 
@@ -23,6 +24,17 @@ const materialOf = (id: string) =>
   plan(id).materials.find((material) => material.item === id);
 
 describe('plans on the committed snapshot', () => {
+  it("matches every item's ways and plan to their schemas", () => {
+    const ways = Compile(ItemWaysSchema);
+    const plans = Compile(ItemPlanSchema);
+    const invalid = items
+      .map((item) => item.id)
+      .filter(
+        (id) => !ways.Check(itemWays(catalog, id)) || !plans.Check(plan(id)),
+      );
+    expect(invalid).toEqual([]);
+  });
+
   it('leaves EMERALD a material listing its villager trades', () => {
     const trades = materialOf('EMERALD')?.ways.filter(
       (way) =>
@@ -92,6 +104,30 @@ describe('plans on the committed snapshot', () => {
     expect(stepOf('PACKED_ICE')?.way.method).toBe('crafting');
     expect(materialOf('ICE')?.ways.map((way) => way.method)).toContain(
       'gathering',
+    );
+  });
+
+  // Einary sells this book only during Jerry's Workshop, and the Bazaar lists it all year.
+  it("leaves LOOTING;4 a material rather than wait for Einary's gated offer", () => {
+    expect(plan('LOOTING;4').steps).toEqual([]);
+    expect(materialOf('LOOTING;4')?.ways.map((way) => way.method)).toContain(
+      'bazaarAndAuctionHouse',
+    );
+  });
+
+  // Sherry sells this sack only during Jerry's Workshop, and a trade is always open.
+  it("trades for LARGE_WINTER_SACK rather than wait for Sherry's gated offer", () => {
+    expect(stepOf('LARGE_WINTER_SACK')?.way).toMatchObject({
+      record: { kind: 'trade' },
+    });
+  });
+
+  // Brynmor sells this shard only under Mining Fiesta, and it fuses all year.
+  it("leaves the Packrat Shard a material rather than wait for Brynmor's gated offer", () => {
+    const id = 'ATTRIBUTE_SHARD_FIESTA_FORTUNE;1';
+    expect(plan(id).steps).toEqual([]);
+    expect(materialOf(id)?.ways.map((way) => way.method)).toContain(
+      'shardFusion',
     );
   });
 

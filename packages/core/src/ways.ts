@@ -8,6 +8,7 @@ import { sortDropSources } from './drops.ts';
 import {
   dropTagsOf,
   EventTagSchema,
+  huntLineTagsOf,
   offerTagsOf,
   SELLER_TAGS,
 } from './events.ts';
@@ -433,7 +434,8 @@ function dropWay(
 /**
  * A shard's Hunting ways: each set method its hunted drop tables name, once per mob, best
  * odds first and tagged as the drop would be; then, naming no mob, each Attribute Menu line
- * and each other note of those tables that no earlier way states, in that order.
+ * with the gate it states, and each other note of those tables that no earlier way states,
+ * in that order.
  */
 function huntingWays(
   catalog: ItemCatalog,
@@ -468,16 +470,21 @@ function huntingWays(
   );
   for (const way of fromMobs) stated.add(JSON.stringify(way.record.hunt));
   const rest = [
-    ...lines.map((line) => huntOf(line)),
+    ...lines.map((line) => ({
+      hunt: huntOf(line),
+      tags: huntLineTagsOf(line),
+    })),
     ...hunted.flatMap(({ hunts }) =>
-      hunts.filter((hunt) => hunt.kind === 'other'),
+      hunts
+        .filter((hunt) => hunt.kind === 'other')
+        .map((hunt) => ({ hunt, tags: [] })),
     ),
   ];
   return [
     ...fromMobs,
     ...rest
-      .filter((hunt) => isNew(JSON.stringify(hunt)))
-      .map((hunt) => obtain('activities', 'hunting', { hunt })),
+      .filter(({ hunt }) => isNew(JSON.stringify(hunt)))
+      .map(({ hunt, tags }) => obtain('activities', 'hunting', { hunt }, tags)),
   ];
 }
 

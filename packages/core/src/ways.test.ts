@@ -500,6 +500,25 @@ describe('itemWays on events and mayor perks', () => {
     return [...obtain.activities, ...obtain.buy].map((way) => way.tags);
   };
 
+  it("tags a shard's Attribute Menu line that states a gate", () => {
+    const catalog = testCatalog({
+      items: [testItem(skeletor.id, 'Skeletor Shard')],
+      shards: [
+        {
+          ...skeletor,
+          huntingLines: [
+            "Place Hunting Traps in Jerry's Workshop. (Underwater).",
+            'Place Hunting Traps in Crypt.',
+          ],
+        },
+      ],
+    });
+    expect(tagsOf(catalog, skeletor.id)).toEqual([
+      [{ kind: 'when', event: "Jerry's Workshop" }],
+      [],
+    ]);
+  });
+
   it('tags a drop by its requirement lines', () => {
     const tags = (...lines: string[]) =>
       tagsOf(testCatalog({ dropSources: [drop(lines)] }), 'LOOT');
