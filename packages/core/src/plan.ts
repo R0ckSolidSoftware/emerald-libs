@@ -294,13 +294,15 @@ function purchaseOf(
  * Gathering way, is always a material, priced as a purchase when an NPC sells it. Any
  * other item gets one way, by the first rule that gives one:
  * 1. A coins-only NPC offer: the cheapest for the item's whole demand, then the first.
- *    Gated offers, open only during an event or under a mayor perk, count only when no
- *    ungated offer exists and no Make recipe has inputs that each have an ungated way.
  * 2. A Make recipe: the first in ways order (station, then snapshot order) whose item
  *    inputs each have an ungated way, else whose inputs all have a known way, else the
  *    first.
  * 3. An offer with item or currency costs, when it is the item's only one; offers with
- *    identical costs count as one, and an ungated one among them is taken.
+ *    identical costs count as one.
+ *
+ * Gated offers, open only during an event or under a mayor perk, count only when nothing
+ * always open replaces them: the item has no ungated Obtain way, and no Make recipe whose
+ * inputs each have an ungated way.
  *
  * A listed source never expands, but it is a known way, and an ungated one unless it
  * carries a gate.
@@ -358,11 +360,15 @@ export function itemPlan(
     const sourced = (way: RecipeWay, test: (input: Way) => boolean) =>
       inputIds(catalog, way).every((input) => waysOf(input).some(test));
     const openRecipe = recipes.find((way) => sourced(way, isOpen));
-    // A gated offer is bought only when nothing always open replaces it.
-    const coinOffers = eligible.filter(isCoinsOnly);
-    const openOffers = coinOffers.filter(isOpen);
-    const [coinOffer, ...otherOffers] =
-      openOffers.length > 0 || openRecipe ? openOffers : coinOffers;
+    // A gated offer is taken only when nothing always open replaces it. A recipe carries
+    // no gate of its own, so it answers by its inputs, as openRecipe.
+    const alwaysOpen =
+      openRecipe !== undefined ||
+      waysOf(item).some((way) => way.branch === 'obtain' && isOpen(way));
+    const offers = eligible.filter(
+      (way) => way.branch === 'obtain' && (isOpen(way) || !alwaysOpen),
+    );
+    const [coinOffer, ...otherOffers] = offers.filter(isCoinsOnly);
     if (coinOffer)
       return { kind: 'coinOffers', offers: [coinOffer, ...otherOffers] };
     const recipe =
@@ -370,11 +376,10 @@ export function itemPlan(
       recipes.find((way) => sourced(way, () => true)) ??
       recipes[0];
     if (recipe) return { kind: 'way', way: recipe };
-    const offers = eligible.filter((way) => way.branch === 'obtain');
     const [offer] = offers;
     return offer &&
       new Set(offers.map((each) => offerKey(catalog, each))).size === 1
-      ? { kind: 'way', way: offers.find(isOpen) ?? offer }
+      ? { kind: 'way', way: offer }
       : { kind: 'material' };
   };
   const visited = new Set<string>();

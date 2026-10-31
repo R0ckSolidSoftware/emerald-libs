@@ -95,6 +95,21 @@ describe('plans on the committed snapshot', () => {
     );
   });
 
+  // Einary sells this book only during Jerry's Workshop, and the Bazaar lists it all year.
+  it("leaves LOOTING;4 a material rather than wait for Einary's gated offer", () => {
+    expect(plan('LOOTING;4').steps).toEqual([]);
+    expect(materialOf('LOOTING;4')?.ways.map((way) => way.method)).toContain(
+      'bazaarAndAuctionHouse',
+    );
+  });
+
+  // Sherry sells this sack only during Jerry's Workshop, and a trade is always open.
+  it("trades for LARGE_WINTER_SACK rather than wait for Sherry's gated offer", () => {
+    expect(stepOf('LARGE_WINTER_SACK')?.way).toMatchObject({
+      record: { kind: 'trade' },
+    });
+  });
+
   it("gathers TERMINATOR's Obsidian and Quartz rather than buy them", () => {
     const terminator = plan('TERMINATOR');
     expect(

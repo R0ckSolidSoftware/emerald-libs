@@ -403,6 +403,29 @@ describe('itemPlan', () => {
       ).toEqual(gated);
     });
 
+    it('leaves an item a material over a gated offer when a listed source is always open', () => {
+      const planOf = (cost: Cost) =>
+        itemPlan(
+          testCatalog({
+            items: [
+              listedBook('LISTED;1', ' - Bazaar (I)'),
+              testItem('BASE', 'Base'),
+            ],
+            recipes: [npc('LISTED;1', [cost], 'BINGO_NPC')],
+          }),
+          'LISTED;1',
+        );
+      expect(planOf(coins(5)).steps).toEqual([]);
+      expect(planOf(item('BASE', 1)).steps).toEqual([]);
+    });
+
+    it('takes an ungated trade over a gated coins-only offer', () => {
+      const gated = npc('TOP', [coins(5)], 'BINGO_NPC');
+      const open = trade('TOP', [item('BASE', 1)]);
+      const plan = itemPlan(catalogOf({ recipes: [gated, open] }), 'TOP');
+      expect(recordOf(plan, 'TOP')).toEqual(open);
+    });
+
     it('takes an ungated offer among identical offers with item costs', () => {
       const gated = npc('TOP', [item('BASE', 1)], 'BINGO_NPC');
       const open = npc('TOP', [item('BASE', 1)], 'OPEN_NPC');
