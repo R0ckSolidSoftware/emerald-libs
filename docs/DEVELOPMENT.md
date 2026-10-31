@@ -94,7 +94,7 @@ pnpm grind ways REFINED_DIAMOND --json
 pnpm grind ways REFINED_DIAMOND --snapshot path/to/snapshot
 ```
 
-`grind ways <item-id>` prints every way to get an item, as the core's `itemWays` query answers it: each Obtain group's methods and each Make station that has ways, each way on its own line with its costs, a drop's notes, such as the chest it is found in, and its tags, such as `[upgrade]` or `[during Jerry's Workshop]`. Items are named by catalog id, so an input can be passed straight to the next lookup. `--json` prints the query's answer exactly.
+`grind ways <item-id>` prints every way to get an item, as the core's `itemWays` query answers it: each Obtain group's methods and each Make station that has ways, each way on its own line with its costs, a drop's notes, such as the chest it is found in, and its tags, such as `[upgrade]` or `[during Jerry's Workshop]`. A book's listed source prints as its name, then its tags. Items are named by catalog id, so an input can be passed straight to the next lookup. `--json` prints the query's answer exactly.
 
 ### Plan an item
 

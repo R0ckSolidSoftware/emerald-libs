@@ -377,6 +377,19 @@ describe('search rows', () => {
     ]);
   });
 
+  it('finds a book by its level as a number, though its name shows a numeral', () => {
+    const book = (id: string, line: string) => ({
+      ...item(id, 'Enchanted Book'),
+      lore: ['Combinable in Anvil', '', line],
+    });
+    const scuba = testCatalog({
+      items: [book('SCUBA;1', 'Scuba I'), book('SCUBA;2', 'Scuba 2')],
+    });
+    expect(scuba.search('scuba 2', 10, 0).rows).toMatchObject([
+      { kind: 'family', target: 'SCUBA;2' },
+    ]);
+  });
+
   it('matches a name by what is shown, without its game glyph', () => {
     const gems = testCatalog({
       items: [item('FINE_AMBER_GEM', ' Fine Amber Gemstone')],

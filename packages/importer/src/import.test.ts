@@ -1595,25 +1595,72 @@ describe('importDirectory', () => {
       );
     });
 
-    it("rejects the import when a levelled book's lore breaks the layout its name is read from", async () => {
-      const book = (id: string, lore: string[]) => ({
-        [`${id}.json`]: JSON.stringify({
-          internalname: id,
-          displayname: '§aEnchanted Book',
-          lore,
-        }),
-      });
-      const layout = [
-        '§8Combinable in Anvil',
-        '',
-        '§9Smite I',
-        '§7Increases damage.',
-      ];
+    const book = (id: string, lore: string[]) => ({
+      [`${id}.json`]: JSON.stringify({
+        internalname: id,
+        displayname: '§aEnchanted Book',
+        lore,
+      }),
+    });
+    const layout = [
+      '§8Combinable in Anvil',
+      '',
+      '§9Smite I',
+      '§7Increases damage.',
+    ];
 
+    it("rejects the import when a levelled book's lore breaks the layout its name is read from", async () => {
       await expect(importWith(book('SMITE;1', layout))).resolves.toBeDefined();
       await expect(
         importWith(book('SMITE;1', ['§9Smite I', '§7Increases damage.'])),
       ).rejects.toThrow('Enchanted book SMITE;1');
+      await expect(importWith(book('SMITE;4000', layout))).rejects.toThrow(
+        'Enchanted book SMITE;4000',
+      );
+    });
+
+    const withSources = (...lines: string[]) => [
+      ...layout,
+      '',
+      '§7Sources:',
+      ...lines,
+    ];
+
+    it('imports a levelled book whose source lines all have a place', async () => {
+      await expect(
+        importWith(book('SMITE;1', withSources('§7 - Catacombs (I)'))),
+      ).resolves.toBeDefined();
+    });
+
+    it.each([
+      ['on a later line', ' - Catacombs (I)', ' - New Source (I)'],
+      ['past the level', ' - New Source (V)'],
+      ['on a carried line', 'I-II: Catacombs,', 'New Source'],
+    ])(
+      "rejects the import when a levelled book's source line names a source the table lacks: %s",
+      async (_, ...lines) => {
+        await expect(
+          importWith(book('SMITE;1', withSources(...lines))),
+        ).rejects.toThrow(`SMITE;1: ${lines.at(-1)}`);
+      },
+    );
+
+    it.each([' - Catacombs', ' - Catacombs (IIX)', ' - Catacombs (V-I)'])(
+      "rejects the import when a levelled book's source line doesn't parse: %s",
+      async (line) => {
+        await expect(
+          importWith(book('SMITE;1', withSources(line))),
+        ).rejects.toThrow(`SMITE;1: ${line}`);
+      },
+    );
+
+    it('names every unplaced source line in one failure', async () => {
+      await expect(
+        importWith({
+          ...book('SMITE;1', withSources(' - New One (I)')),
+          ...book('SMITE;2', withSources(' - New Two (II)')),
+        }),
+      ).rejects.toThrow(/SMITE;1:  - New One \(I\)\n- SMITE;2:  - New Two/);
     });
 
     it('rejects the import when no item file parses', async () => {

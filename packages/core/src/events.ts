@@ -1,5 +1,6 @@
 // When an Obtain way is open: the named events and mayor perks that gate it, and the
-// hand-kept map that tags ways with them. Nothing here computes when an event next opens.
+// hand-kept map that tags ways with them. A listed source's own gates are in its table in
+// `sources.ts`. Nothing here computes when an event next opens.
 import { Type, type Static } from 'typebox';
 import type { DeepReadonly } from './catalog.ts';
 import type { MobKind } from './category.ts';
@@ -80,7 +81,7 @@ export const GameEventSchema = Type.Object(
 );
 export type GameEvent = Static<typeof GameEventSchema>;
 
-/** Every event a way can be tagged with. Only events the tag map uses are listed. */
+/** Every event a way can be tagged with. Only events the tag map or the source table uses are listed. */
 export const EVENT_NAMES = [
   "Jerry's Workshop",
   'Bingo',
@@ -90,6 +91,7 @@ export const EVENT_NAMES = [
   'New Year Celebration',
   'Year of the Seal',
   'Year of the Witch',
+  'Raffle of the Century',
 ] as const;
 export type EventName = (typeof EVENT_NAMES)[number];
 
@@ -125,6 +127,7 @@ export const EVENTS: DeepReadonly<Record<EventName, GameEvent>> = {
   'New Year Celebration': { clock: 'skyblock' },
   'Year of the Seal': { clock: 'skyblock' },
   'Year of the Witch': { clock: 'skyblock' },
+  'Raffle of the Century': { clock: 'skyblock' },
 };
 
 /**
@@ -133,6 +136,7 @@ export const EVENTS: DeepReadonly<Record<EventName, GameEvent>> = {
  */
 export const MAYOR_PERKS = [
   'Chivalrous Carnival',
+  'Darker Auctions',
   'Fishing Festival',
   'Mining Fiesta',
   'Mythological Ritual',
@@ -157,8 +161,8 @@ export const EventTagSchema = Type.Union([
 ]);
 export type EventTag = Static<typeof EventTagSchema>;
 
-const when = (event: EventName): EventTag => ({ kind: 'when', event });
-const perk = (name: MayorPerk): EventTag => ({
+export const when = (event: EventName): EventTag => ({ kind: 'when', event });
+export const perk = (name: MayorPerk): EventTag => ({
   kind: 'mayorPerk',
   perk: name,
 });

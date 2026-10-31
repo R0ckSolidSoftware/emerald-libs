@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  bookName,
   earlierTierInputOf,
   familyTags,
   familyVariants,
@@ -124,19 +125,31 @@ describe('familyTags', () => {
       key: 'book:AIMING',
       base: 'Dragon Tracer',
       order: 5,
-      level: 'V',
     });
     expect(tags.get('ULTIMATE_CHIMERA;2')?.base).toBe('Chimera');
     expect(tags.get('ULTIMATE_WISE;1')?.base).toBe('Ultimate Wise');
   });
 
-  it("keeps the numerals a book's lore writes", () => {
-    const tags = familyTags([
-      book('SCUBA;1', 'Scuba I'),
-      book('SCUBA;2', 'Scuba 2'),
-    ]);
+  it.each([
+    'TEST;0',
+    'TEST;4000',
+    'TEST;1000000000000',
+    `TEST;${'9'.repeat(310)}`,
+  ])('leaves out a book whose level no numeral can write: %s', (id) => {
+    expect(bookName(book(id, 'Test I'))).toBeUndefined();
+    expect(familyTags([book(id, 'Test I')]).size).toBe(0);
+  });
 
-    expect(tags.get('SCUBA;2')).toMatchObject({ order: 2, level: '2' });
+  it('leaves out a minion whose tier no numeral can write', () => {
+    const id = 'ACACIA_GENERATOR_1000000000000';
+    expect(familyTags([plain(id, 'Acacia Minion I')]).size).toBe(0);
+  });
+
+  it('names a book with a Roman numeral, even when its lore writes a number', () => {
+    expect(bookName(book('SCUBA;2', 'Scuba 2'))).toMatchObject({
+      name: 'Scuba',
+      line: 'Scuba II',
+    });
   });
 
   it('leaves out the generic book, a single level, and a book whose lore breaks the layout', () => {
@@ -200,10 +213,10 @@ describe('familyVariants', () => {
     ).toBe('I, III');
   });
 
-  it('spans book levels as the lore writes them, split at a gap', () => {
-    expect(familyVariants(tagsOf('SCUBA;2', 'SCUBA;1'))).toBe('I – 2');
+  it('spans book levels, split at a gap', () => {
+    expect(familyVariants(tagsOf('SCUBA;2', 'SCUBA;1'))).toBe('I – II');
     expect(familyVariants(tagsOf('SCUBA;5', 'SCUBA;1', 'SCUBA;2'))).toBe(
-      'I – 2, 5',
+      'I – II, V',
     );
   });
 });

@@ -1,4 +1,5 @@
 import {
+  isListedWay,
   listWays,
   type Cost,
   type CraftCost,
@@ -20,16 +21,26 @@ export const METHOD_NAMES: Readonly<Record<Way['method'], string>> = {
   mobDrops: 'Mob drops',
   slayers: 'Slayers',
   dungeons: 'Dungeons',
+  kuudra: 'Kuudra',
+  crystalNucleus: 'Crystal Nucleus',
   glaciteMineshafts: 'Glacite Mineshafts',
+  fossilExcavator: 'Fossil Excavator',
   gathering: 'Gathering',
   treeGifts: 'Tree gifts',
   hunting: 'Hunting',
+  gardenVisitors: 'Garden visitors',
+  experimentationTable: 'Experimentation table',
+  contests: 'Contests',
+  miningEvents: 'Mining events',
+  bazaarAndAuctionHouse: 'Bazaar and Auction House',
   npcShopsAndTrades: 'NPC shops and trades',
+  darkAuction: 'Dark Auction',
   openingContainers: 'Opening containers',
   crafting: 'Crafting',
   forging: 'Forging',
   kat: 'Kat',
   shardFusion: 'Shard fusion',
+  enchantmentTable: 'Enchantment Table',
 };
 /** How each skill is named, as the game names its collections. */
 export const SKILL_NAMES: Readonly<Record<Skill, string>> = {
@@ -157,6 +168,7 @@ function recipeNotes(
 
 /** A way as text lines: what it takes, then its tags on the first line. */
 function wayLines(way: Way, name: Namer): readonly string[] {
+  if (isListedWay(way)) return [way.record.name];
   switch (way.method) {
     case 'gathering':
       return [`${SKILL_NAMES[way.record.skill]} collection`];
@@ -205,15 +217,21 @@ function wayLines(way: Way, name: Namer): readonly string[] {
   }
 }
 
-/** A way's tags, such as ` [upgrade] [during Bingo]`. */
-export function tagsText(tags: Way['tags']): string {
-  return tags
+/**
+ * A way's tags, such as ` [upgrade] [during Bingo]`. A listed source named for the event
+ * that gates it already says so, so that event isn't printed again.
+ */
+export function tagsText(way: Way): string {
+  const listedName = isListedWay(way) ? way.record.name : undefined;
+  return way.tags
     .map((tag) => {
       switch (tag.kind) {
         case 'upgrade':
           return ` ${style.tag('[upgrade]')}`;
         case 'when':
-          return ` ${style.tag(`[during ${tag.event}]`)}`;
+          return tag.event === listedName
+            ? ''
+            : ` ${style.tag(`[during ${tag.event}]`)}`;
         case 'mayorPerk':
           return ` ${style.tag(`[needs ${tag.perk}]`)}`;
       }
@@ -243,7 +261,7 @@ export function waySections(
       sections.push(section);
     }
     const [first = '', ...rest] = wayLines(way, name);
-    section.lines.push(`${first}${tagsText(way.tags)}`, ...rest);
+    section.lines.push(`${first}${tagsText(way)}`, ...rest);
   }
   return sections;
 }

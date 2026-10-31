@@ -1,6 +1,13 @@
 // What every surface of the view draws with: line helpers, item names and way tags, bound
 // to a catalog and a Paint.
-import type { ItemCatalog, ItemCategory, Rarity, Way } from '@grind/core';
+import {
+  isListedWay,
+  type ItemCatalog,
+  type ItemCategory,
+  type ListedWay,
+  type Rarity,
+  type Way,
+} from '@grind/core';
 import { durationText, huntParts, SKILL_NAMES } from '../../format-ways.ts';
 import type { Node } from '../quest.ts';
 import {
@@ -40,8 +47,8 @@ export const windowTop = (
     ),
   );
 
-/** A way in a word or two, as a tree row's tag. */
-const SHORT: Readonly<Record<Way['method'], string>> = {
+/** A way in a word or two, as a tree row's tag. A listed source's tag is its name. */
+const SHORT: Readonly<Record<Exclude<Way, ListedWay>['method'], string>> = {
   gathering: 'gather',
   mobDrops: 'drop',
   slayers: 'slayer',
@@ -71,10 +78,11 @@ const KIND: Readonly<Record<ItemCategory, string>> = {
 };
 
 /**
- * A way's tag, such as `buy · Pearl Dealer`, `forge 1d`, `gather · Mining`, `drop · Zealot`
- * or `hunt · Lasso`.
+ * A way's tag, such as `buy · Pearl Dealer`, `forge 1d`, `gather · Mining`, `drop · Zealot`,
+ * `hunt · Lasso` or `Catacombs`.
  */
 export function wayTag(way: Way): string {
+  if (isListedWay(way)) return way.record.name;
   switch (way.method) {
     case 'npcShopsAndTrades':
       return way.record.kind === 'npc'

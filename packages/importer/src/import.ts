@@ -9,6 +9,7 @@ import {
   MetaSchema,
   RecipeSchema,
   SCHEMA_VERSION,
+  unplacedSourceLines,
   type CoverageEntry,
   type Item,
   type Meta,
@@ -357,9 +358,11 @@ export type ImportWarning = { file: string; reason: string };
  * {@link collectionsOf}.
  * @returns The validated snapshot and meta, with their file content.
  * @throws Error when no item file can be imported, when more than
- * {@link MAX_FAILED_FILE_RATIO} of them fail, when two files name the same item, or when
- * a pet's placeholder has no value in petnums or a petnums entry is used by no pet, when
- * the SkyShards data does not match NEU, or when the collections resource is unusable.
+ * {@link MAX_FAILED_FILE_RATIO} of them fail, when two files name the same item, when a
+ * levelled book's lore breaks the layout its name is read from or holds a source line with
+ * no place, when a pet's placeholder has no value in petnums or a petnums entry is used by
+ * no pet, when the SkyShards data does not match NEU, or when the collections resource is
+ * unusable.
  */
 export async function importDirectory(
   directory: string,
@@ -411,9 +414,25 @@ export async function importDirectory(
     // silently rename every book.
     if (isLevelledBook(item) && !bookName(item)) {
       throw new Error(
-        `Enchanted book ${item.id} lacks the expected lore: "Combinable in Anvil", a blank line, then its name and level.`,
+        `Enchanted book ${item.id} lacks the expected lore: "Combinable in Anvil", a blank line, then its name and level. Its id must also give a level from 1 to 3999.`,
       );
     }
+  }
+
+  // A source line left out would silently lose a way, so a person places it, and sees
+  // every such line at once rather than one per import.
+  const unplaced = parsed.flatMap(({ item }) =>
+    isLevelledBook(item)
+      ? unplacedSourceLines(item.lore).map((line) => `- ${item.id}: ${line}`)
+      : [],
+  );
+  if (unplaced.length > 0) {
+    throw new Error(
+      [
+        'These enchanted book source lines do not parse, or name a source missing from SOURCE_PLACES in packages/core/src/sources.ts:',
+        ...unplaced,
+      ].join('\n'),
+    );
   }
 
   const shards = await readShards(skyshards.directory, directory, itemIds);

@@ -1,6 +1,6 @@
 # Later
 
-Known problems that matter but don't need fixing yet. Neither problem below affects the committed snapshot. Each one is written so it can be picked up without other context.
+Known problems and wanted features that matter but don't need doing yet. None of them affects the committed snapshot. Each one is written so it can be picked up without other context.
 
 ## The quest tree copies shared ingredients and cuts deep chains
 
@@ -23,3 +23,11 @@ The depth cap is the only thing that loosely limits the copying, so it can't sim
 This breaks the promise in `docs/ITEMS.md` that a recorded import with an unchanged importer changes only the import time.
 
 **Direction:** record the collection entries as read from the resource, before any are filtered by item file. Keep them beside the snapshot or in its meta, so a recorded import can run the same filtering again. At minimum, carry the skipped entries forward. If even that is too much, document that entries skipped by a recorded import need a fresh fetch to recover.
+
+## A setting to show enchantment levels as numbers
+
+Enchanted book levels are Roman numerals, such as Sharpness VII, and higher levels are hard to read at a glance. A user setting would show them as plain numbers instead, such as Sharpness 7, everywhere a book's name or level appears.
+
+The name is fixed in the core today: `summarize` in `packages/core/src/category.ts` sets a book's display name to the line `bookName` builds, level included. A setting belongs in the app, not in the catalog, so the app has to build the name itself from the book's family tag, which holds the enchantment's `base` name and its level as `order`.
+
+**Direction:** decide first where the setting is kept, because the CLI has no saved settings yet, and whether minion tiers follow it, since they are Roman numerals too. Then format book names through one function in `apps/cli`, used by `grind ways`, `grind plan` and the interactive mode. `--json` keeps the core's values, and search should find a book by either form, as `smite 7` does today.
