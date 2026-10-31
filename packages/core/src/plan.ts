@@ -290,9 +290,9 @@ function purchaseOf(
  * @remarks
  * A way expands only when it is a Make way on a plannable station or a Buy way, its
  * recipe is complete, its costs are fixed, and it neither unpacks nor takes an item the
- * plan is still breaking down. An item gathered by hand, one with a Gathering way, is
- * always a material, priced as a purchase when an NPC sells it. Any other item gets
- * one way, by the first rule that gives one:
+ * plan is still breaking down. An item gathered by hand, one with a collection's
+ * Gathering way, is always a material, priced as a purchase when an NPC sells it. Any
+ * other item gets one way, by the first rule that gives one:
  * 1. A coins-only NPC offer: the cheapest for the item's whole demand, then the first.
  *    Gated offers, open only during an event or under a mayor perk, count only when no
  *    ungated offer exists and no Make recipe has inputs that each have an ungated way.
