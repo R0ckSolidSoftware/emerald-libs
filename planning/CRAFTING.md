@@ -31,6 +31,8 @@ This builds on `PLAN.md`: the planner reads each item's ways from the ways query
   3. **A Buy entry with item or currency costs, but only when it is the item's one eligible offer.** Offers with identical costs count as one, and an ungated one among them is taken. When the offers give a choice, the item becomes a material listing them. `EMERALD` has 30 villager trades with different inputs, and picking the first would plan 13 million spruce logs into one `WILL_O_WISP`. As a material, `EMERALD` shows all 30.
   4. **None.** The item is a material.
 
+  A listed source has no costs, so it never expands, and it counts as an ungated way unless its row gates it.
+
   The plan picks one way per item, not one per branch. An item shared by two branches is one step.
 
 - **Loops are broken by two rules, over every way that expands.**

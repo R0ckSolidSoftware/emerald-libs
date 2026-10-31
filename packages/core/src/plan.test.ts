@@ -206,6 +206,11 @@ describe('itemPlan', () => {
       expect(topStep(unsourced, viaBook)?.way.record).toEqual(viaBook);
     });
 
+    it('counts a gated listed source as a known way', () => {
+      const viaGated = craft('TOP', [['GATED;1', 1]], 1, 3);
+      expect(topStep(unsourced, viaGated)?.way.record).toEqual(viaGated);
+    });
+
     it('does not count a gated listed source as an ungated way', () => {
       const viaGated = craft('TOP', [['GATED;1', 1]], 1, 3);
       expect(topStep(viaGated, sourced)?.way.record).toEqual(sourced);
