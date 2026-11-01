@@ -55,6 +55,8 @@ const SUFFIXED_NAMES: Partial<Record<ItemCategory, RegExp>> = {
 const GAME_GLYPHS = /\s*\p{Co}+\s*/gu;
 /** A shard's closing lore line, such as `COMMON FOREST SHARD (ID C58)`. */
 const SHARD_LINE = /^[A-Z_]+ [A-Z ]+ SHARD \(ID [A-Z0-9]+\)$/;
+/** A rune's id, which ends in its level, such as `ANTLERS_RUNE;3`. */
+const RUNE_ID = /_RUNE;[0-9]+$/;
 
 /** The last lore line with text on it, or an empty string. */
 function lastLoreLine({ lore }: Item): string {
@@ -113,13 +115,14 @@ export function itemCategory(item: Item): ItemCategory {
  * keeps them. An NPC or mob is shown without the suffix its category already states
  * (`Beekeeper Bartholomew`, not `Beekeeper Bartholomew (NPC)`); a mob keeps that suffix as
  * its `mobKind` (`Ashfang (Miniboss)` is Ashfang, a Miniboss). A levelled enchanted book
- * is shown by the name its lore gives (`Dragon Tracer V`, not `Enchanted Book`). Search
- * matches both the source name and the shown name. Mayors and ultimate enchantments
- * carry a badge: an ultimate's id starts with `ULTIMATE_`, though its name often does
- * not say so (`ULTIMATE_CHIMERA` is Chimera).
+ * is shown by the name its lore gives (`Dragon Tracer V`, not `Enchanted Book`). Runes,
+ * enchanted books and minions write their level in the given style, and every other name
+ * keeps the game's spelling. Search matches both the source name and the shown name. Mayors
+ * and ultimate enchantments carry a badge: an ultimate's id starts with `ULTIMATE_`, though
+ * its name often does not say so (`ULTIMATE_CHIMERA` is Chimera).
  *
  * @param item - The item as the snapshot holds it.
- * @param style - How to write a level in the shown name; see {@link styledName}.
+ * @param style - How to write a level in the shown name.
  * @returns A new summary.
  */
 export function summarize(
@@ -139,9 +142,12 @@ export function summarize(
     : book?.enchantment.startsWith('ULTIMATE_')
       ? 'ultimate'
       : undefined;
+  const shownName = book?.line ?? unsuffixed;
+  const hasLevel =
+    category === 'enchantedBook' || category === 'minion' || RUNE_ID.test(id);
   return {
     id,
-    displayName: styledName(book?.line ?? unsuffixed, id, style),
+    displayName: hasLevel ? styledName(shownName, style) : shownName,
     rarity,
     icon,
     category,

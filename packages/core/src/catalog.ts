@@ -1,11 +1,7 @@
 import type { Collection } from './collections.ts';
 import { createFusion, type ShardOrigins } from './fusion.ts';
 import type { Glyph } from './glyphs.ts';
-import {
-  DEFAULT_LEVEL_STYLE,
-  styledName,
-  type LevelStyle,
-} from './level-style.ts';
+import { DEFAULT_LEVEL_STYLE, type LevelStyle } from './level-style.ts';
 import type { DropSource, Item, NpcRecipe, Recipe } from './model.ts';
 import {
   searchIndex,
@@ -105,8 +101,9 @@ export type CatalogOptions = {
    */
   readonly glyphSizes?: ReadonlyMap<string, GlyphSize>;
   /**
-   * How shown names and mob names write a level; see {@link styledName}. Defaults to
-   * `roman`, the game's own. Item records and lore keep the game's text in either style.
+   * How the shown names of runes, enchanted books and minions write a level. Defaults to
+   * `roman`, the game's own. Every other name, item records and lore keep the game's text
+   * in either style.
    */
   readonly levels?: LevelStyle | undefined;
 };
@@ -209,20 +206,10 @@ export function createItemCatalog(
     snapshot.recipes.filter((recipe) => recipe.kind === 'npc'),
     (offer) => [offer.seller.id],
   );
-  // A mob's name is read straight from its records, so it is styled here, once.
-  const styledDrops = snapshot.dropSources.map((source) => ({
-    ...source,
-    mob: {
-      ...source.mob,
-      displayName: styledName(
-        source.mob.displayName,
-        source.mob.itemId,
-        levels,
-      ),
-    },
-  }));
-  const dropSources = groupBy(styledDrops, (source) => [source.item]);
-  const dropsByMob = groupBy(styledDrops, (source) => [source.mob.itemId]);
+  const dropSources = groupBy(snapshot.dropSources, (source) => [source.item]);
+  const dropsByMob = groupBy(snapshot.dropSources, (source) => [
+    source.mob.itemId,
+  ]);
   const index = searchIndex(snapshot.items, levels);
   const fusion = createFusion(snapshot.shards);
   const collections = new Map(

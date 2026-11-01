@@ -6,29 +6,12 @@ import type { DropSource, Item } from './model.ts';
 
 describe('styledName', () => {
   it.each([
-    ['Dragon Tracer V', 'AIMING;5', 'Dragon Tracer 5'],
-    ['Acacia Minion XII', 'ACACIA_GENERATOR_12', 'Acacia Minion 12'],
-    ['Absorption VI Potion', 'POTION_ABSORPTION;6', 'Absorption 6 Potion'],
-    ['◆ Antlers Rune III', 'ANTLERS_RUNE;3', '◆ Antlers Rune 3'],
-    ['Inferno Demonlord IV', 'INFERNO_DEMONLORD_4_BOSS', 'Inferno Demonlord 4'],
-    ['Cactus Knife Mk. I', 'CACTUS_KNIFE', 'Cactus Knife Mk. 1'],
-    [
-      'Campfire Cultist Badge III',
-      'CAMPFIRE_TALISMAN_10',
-      'Campfire Cultist Badge 3',
-    ],
-    ['Abiphone XIII Jade', 'ABIPHONE_XIII_PRO', 'Abiphone 13 Jade'],
-  ])('writes the level of %s in digits', (name, id, shown) => {
-    expect(styledName(name, id, 'number')).toBe(shown);
-    expect(styledName(name, id, 'roman')).toBe(name);
-  });
-
-  it.each([
-    ['Barbarian Duke X', 'BARBARIAN_DUKE_X_MINIBOSS'],
-    ['Madame Eleanor Q. Goldsworth III', 'MADAME_ELEANOR_Q_GOLDSWORTH_III_NPC'],
-    ['AquaMaster™ X', 'AQUAMASTER_X'],
-  ])('keeps a numeral that is part of a title: %s', (name, id) => {
-    expect(styledName(name, id, 'number')).toBe(name);
+    ['Dragon Tracer V', 'Dragon Tracer 5'],
+    ['Acacia Minion XII', 'Acacia Minion 12'],
+    ['◆ Antlers Rune III', '◆ Antlers Rune 3'],
+  ])('writes the level of %s in digits', (name, shown) => {
+    expect(styledName(name, 'number')).toBe(shown);
+    expect(styledName(name, 'roman')).toBe(name);
   });
 });
 
@@ -45,6 +28,10 @@ describe('a catalog level style', () => {
     minion(1, 'I'),
     minion(2, 'II'),
     minion(12, 'XII'),
+    testItem('ANTLERS_RUNE;3', '◆ Antlers Rune III'),
+    testItem('POTION_ABSORPTION;6', 'Absorption VI Potion'),
+    testItem('CACTUS_KNIFE_2', 'Cactus Knife Mk. II'),
+    testItem('INFERNO_DEMONLORD_4_BOSS', 'Inferno Demonlord IV (Boss)'),
   ];
   const drop: DropSource = {
     item: 'ACACIA_GENERATOR_1',
@@ -62,13 +49,18 @@ describe('a catalog level style', () => {
   };
   const catalogIn = (levels?: LevelStyle) =>
     testCatalog({ items, dropSources: [drop] }, { levels });
+  const shownName = (levels: LevelStyle | undefined, id: string) =>
+    catalogIn(levels).summaryOf(id)?.displayName;
 
-  it('writes shown names, ranges and mob names in digits, and keeps the records', () => {
+  it('writes the levels of runes, books and minions in digits, and keeps the records', () => {
     const catalog = catalogIn('number');
 
     expect(catalog.summaryOf('SMITE;7')?.displayName).toBe('Smite 7');
     expect(catalog.summaryOf('ACACIA_GENERATOR_12')?.displayName).toBe(
       'Acacia Minion 12',
+    );
+    expect(catalog.summaryOf('ANTLERS_RUNE;3')?.displayName).toBe(
+      '◆ Antlers Rune 3',
     );
     const tags = familyTags(items);
     const smite = NUMERALS.flatMap((_, index) => {
@@ -76,27 +68,34 @@ describe('a catalog level style', () => {
       return tag ? [tag] : [];
     });
     expect(familyVariants(smite, catalog.levels)).toBe('1 – 7');
-    expect(
-      catalog.dropSourcesFor('ACACIA_GENERATOR_1')[0]?.mob.displayName,
-    ).toBe('Inferno Demonlord 4');
     expect(catalog.item('ACACIA_GENERATOR_12')?.displayName).toBe(
       'Acacia Minion XII',
     );
     expect(catalog.item('SMITE;7')?.lore).toContain('Smite VII');
   });
 
-  it("keeps the game's numerals by default", () => {
-    const catalog = catalogIn();
+  it.each([
+    ['POTION_ABSORPTION;6', 'Absorption VI Potion'],
+    ['CACTUS_KNIFE_2', 'Cactus Knife Mk. II'],
+    ['INFERNO_DEMONLORD_4_BOSS', 'Inferno Demonlord IV'],
+  ])('keeps the name of %s in either style', (id, name) => {
+    expect(shownName('number', id)).toBe(name);
+    expect(shownName('roman', id)).toBe(name);
+  });
 
-    expect(catalog.levels).toBe('roman');
-    expect(catalog.summaryOf('SMITE;7')?.displayName).toBe('Smite VII');
-    expect(catalog.summaryOf('ACACIA_GENERATOR_12')?.displayName).toBe(
+  it('keeps a mob name in a drop source in either style', () => {
+    expect(catalogIn('number').dropSourcesFor('ACACIA_GENERATOR_1')[0]).toEqual(
+      drop,
+    );
+  });
+
+  it("keeps the game's numerals by default", () => {
+    expect(catalogIn().levels).toBe('roman');
+    expect(shownName(undefined, 'SMITE;7')).toBe('Smite VII');
+    expect(shownName(undefined, 'ACACIA_GENERATOR_12')).toBe(
       'Acacia Minion XII',
     );
-    expect(catalog.dropSourcesFor('ACACIA_GENERATOR_1')[0]).toBe(
-      catalog.dropsOf('INFERNO_DEMONLORD_4_BOSS')[0],
-    );
-    expect(catalog.dropsOf('INFERNO_DEMONLORD_4_BOSS')[0]).toEqual(drop);
+    expect(shownName(undefined, 'ANTLERS_RUNE;3')).toBe('◆ Antlers Rune III');
   });
 
   it.each<LevelStyle>(['roman', 'number'])(

@@ -10,8 +10,8 @@ const help = () =>
   [
     `Usage: grind config levels [${STYLES}]`,
     '',
-    'Show or save how levels and tiers are written. With a style, saves it; without one,',
-    'prints the current style.',
+    'Show or save how runes, enchanted books and minions write their level. With a style,',
+    'saves it; without one, prints the current style.',
     '',
     `Settings file: ${settingsPath()}`,
     '',
