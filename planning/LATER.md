@@ -12,17 +12,6 @@ Separate ticks stay correct for shared items, because ticking a branch covers on
 
 **Direction:** leave this alone unless those repeated ticks annoy players or a refresh crosses the limit. If either happens, replace the tree with a flat checklist in the plan's step order, one row per item, labelled with what each is for. Ticks are then independent, which removes `apportion` and `share`. Keeping a tree with reference rows instead would need new rules, because ticking one parent of a shared item doesn't mean all of that item is in hand.
 
-## Recorded imports forget skipped collection entries
-
-`pnpm items:import --recorded` reuses the committed snapshot's collection records rather than fetching Hypixel's collections resource, because Hypixel serves only its current version (`packages/importer/src/cli.ts`, where the `CollectionsSource` is chosen). The snapshot holds only the records whose item had an item file. Entries skipped for a missing item file are gone. So `collectionsOf` in `packages/importer/src/collections.ts` can't reproduce the original import:
-
-- **Skipped entries disappear from the report.** A resource that names `DIAMOND` and `NEW_ORE`, with only `DIAMOND` having an item file, reports `NEW_ORE` as skipped. The recorded replay of that import reports nothing skipped.
-- **Fixed entries never come back.** If an importer change or a newer NEU revision gives `NEW_ORE` an item file, the recorded import still yields only `DIAMOND`. Only a fresh fetch recovers the entry.
-
-This breaks the promise in `docs/ITEMS.md` that a recorded import with an unchanged importer changes only the import time.
-
-**Direction:** record the collection entries as read from the resource, before any are filtered by item file. Keep them beside the snapshot or in its meta, so a recorded import can run the same filtering again. At minimum, carry the skipped entries forward. If even that is too much, document that entries skipped by a recorded import need a fresh fetch to recover.
-
 ## Mythological shards' Hunting rows may need a gate
 
 The Cretan Bull, Minos Hunter, Minotaur, Sphinx and King Minos Shards list `Catch with Pocket Black Hole.` and a charm line, and all their rows are untagged, although `docs/ITEMS.md` says a Mythological Creature's drops need the Mythological Ritual perk. These shards have no drop table, so `dropTagsOf` never sees them. It changes no plan today, because all five fuse.
