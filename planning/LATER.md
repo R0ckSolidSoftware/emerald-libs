@@ -2,27 +2,15 @@
 
 Known problems and wanted features that matter but don't need doing yet. None of them affects the committed snapshot. Each one is written so it can be picked up without other context.
 
-## The quest tree copies shared ingredients and cuts deep chains
+## The quest tree copies shared ingredients
 
-The core planner (`itemPlan`) makes each item once: it adds up every branch's demand for an item before rounding that item's runs. The interactive quest view (`questOf` in `apps/cli/src/interactive/quest.ts`) turns that plan into a tree to tick off, and the tree loses that sharing:
+The core planner (`itemPlan`) makes each item once: it adds up every branch's demand for an item before rounding that item's runs. The interactive quest view (`questOf` in `apps/cli/src/interactive/quest.ts`) turns that plan into a tree to tick off, and the tree loses that sharing: `shapeOf` expands every input under every step that takes it, and a shared step is split into one share per branch, each ticked separately.
 
-- **Shared ingredients are copied.** `shapeOf` expands every input under every step that takes it, before any count is known and before branches whose count is zero are dropped. A plan whose items share inputs level after level grows exponentially as a tree. For example, with two items at each level that both need the same two items at the next level, 20 levels make about 40 distinct steps but over a million tree nodes. `flatten` then walks all of them.
-- **Chains deeper than 40 levels are cut without warning.** `MAX_DEPTH` stops expansion at 40 levels, and the cut node stays as an ordinary step with no children. A valid linear chain of 42 steps plans correctly, but its quest loses the last step and the material, so the remaining totals and the Gather panel understate what is needed. Nothing tells the player the quest is incomplete.
+This costs little today. The largest committed plan, `INFERNO_GENERATOR_11`, has 339 tree nodes for 31 distinct items, and the deepest has 15 levels. `MAX_NODES` refuses a tree over 1,000 nodes before it is built, so a plan whose items share inputs level after level fails with a clear message instead of exhausting memory. `quest.committed.test.ts` builds every committed recipe output's quest, so a refresh that crosses the limit fails there rather than in front of a player. Because the interactive mode loads only the committed snapshot, that message isn't drawn as a screen; it would end the session.
 
-The depth cap is the only thing that loosely limits the copying, so it can't simply be removed. It isn't needed for termination: the planner never picks a way that takes an item still on its walk's path, so the steps always form an acyclic graph.
+Separate ticks stay correct for shared items, because ticking a branch covers only that branch's share. A third of the plans with steps share a step or material, so the only cost is ticking one ingredient in more than one place.
 
-**Direction:** build the quest from the plan's graph, expanding each step once. A shared ingredient's branch then appears in one place, and its other uses point to it. That changes ticking. Today a shared step is split into one share per branch, and each share is ticked separately. Expanding a step once means ticking follows the item instead. Ticking by item is probably closer to how a player gathers, since 128 Raw Chicken is gathered once, not once per branch. Make that decision first, then update the tick and totals tests in `apps/cli/src/interactive/quest.test.ts` and `apps/cli/src/interactive/state.test.ts` to match.
-
-## Recorded imports forget skipped collection entries
-
-`pnpm items:import --recorded` reuses the committed snapshot's collection records rather than fetching Hypixel's collections resource, because Hypixel serves only its current version (`packages/importer/src/cli.ts`, where the `CollectionsSource` is chosen). The snapshot holds only the records whose item had an item file. Entries skipped for a missing item file are gone. So `collectionsOf` in `packages/importer/src/collections.ts` can't reproduce the original import:
-
-- **Skipped entries disappear from the report.** A resource that names `DIAMOND` and `NEW_ORE`, with only `DIAMOND` having an item file, reports `NEW_ORE` as skipped. The recorded replay of that import reports nothing skipped.
-- **Fixed entries never come back.** If an importer change or a newer NEU revision gives `NEW_ORE` an item file, the recorded import still yields only `DIAMOND`. Only a fresh fetch recovers the entry.
-
-This breaks the promise in `docs/ITEMS.md` that a recorded import with an unchanged importer changes only the import time.
-
-**Direction:** record the collection entries as read from the resource, before any are filtered by item file. Keep them beside the snapshot or in its meta, so a recorded import can run the same filtering again. At minimum, carry the skipped entries forward. If even that is too much, document that entries skipped by a recorded import need a fresh fetch to recover.
+**Direction:** leave this alone unless those repeated ticks annoy players or a refresh crosses the limit. If either happens, replace the tree with a flat checklist in the plan's step order, one row per item, labelled with what each is for. Ticks are then independent, which removes `apportion` and `share`. Keeping a tree with reference rows instead would need new rules, because ticking one parent of a shared item doesn't mean all of that item is in hand.
 
 ## Mythological shards' Hunting rows may need a gate
 

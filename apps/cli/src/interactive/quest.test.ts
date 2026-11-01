@@ -1,6 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import { loadItemCatalog } from '@grind/core/loader';
 import { describe, expect, it } from 'vitest';
+import { catalogOfCrafts } from './fixture.test-helper.ts';
 import {
   questOf,
   remaining,
@@ -41,6 +42,40 @@ describe('questOf', () => {
       kind: 'material',
       count: 2048,
     });
+  });
+
+  it('keeps every step of a chain as long as a quest may be', () => {
+    const levels = 999;
+    const chain = new Map(
+      Array.from({ length: levels }, (_, level) => [
+        `LEVEL_${level}`,
+        [level === levels - 1 ? 'BASE' : `LEVEL_${level + 1}`],
+      ]),
+    );
+    const quest = questOf(catalogOfCrafts(chain), 'LEVEL_0', 1);
+
+    expect(quest.nodes).toHaveLength(levels + 1);
+    expect(
+      remaining(quest, new Set()).gather.map(({ node }) => node.item),
+    ).toEqual(['BASE']);
+  });
+
+  // Each level's two items share the next two, so the tree doubles at every level.
+  it('refuses a tree too large to show, instead of building it', () => {
+    const levels = 20;
+    const ladder = new Map(
+      Array.from({ length: levels }, (_, level) => {
+        const next = [`A_${level + 1}`, `B_${level + 1}`];
+        return [
+          [`A_${level}`, next],
+          [`B_${level}`, next],
+        ] as const;
+      }).flat(),
+    );
+
+    expect(() => questOf(catalogOfCrafts(ladder), 'A_0', 1)).toThrow(
+      /too large to show/,
+    );
   });
 });
 
