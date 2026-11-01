@@ -13,7 +13,7 @@ concurrency:
 env:
   HUSKY: '0'
 
-# Runs `pnpm items:import` on main and pushes any change to a new branch. A push made with
+# Runs `pnpm items:import` on dev and pushes any change to a new branch. A push made with
 # the workflow token starts no workflows, so the run summary links the pull request to
 # open; one opened by a person runs the required checks as usual.
 jobs:
@@ -23,10 +23,10 @@ jobs:
     timeout-minutes: 20
     steps:
       # Keeps the workflow token so the refresh branch can be pushed.
-      - name: Check out main
+      - name: Check out dev
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: main
+          ref: dev
       - name: Set up Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -64,5 +64,5 @@ jobs:
           {
             echo "Pushed \`$branch\`."
             echo
-            echo "[Open the pull request](https://github.com/$GITHUB_REPOSITORY/compare/main...$branch?expand=1), then review the \`skipped\` list and counts in \`$meta\`."
+            echo "[Open the pull request](https://github.com/$GITHUB_REPOSITORY/compare/dev...$branch?expand=1), then review the \`skipped\` list and counts in \`$meta\`."
           } >> "$GITHUB_STEP_SUMMARY"
