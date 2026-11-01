@@ -3,6 +3,7 @@
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import {
+  CRAFT_SLOTS,
   createItemCatalog,
   type DropSource,
   type Item,
@@ -51,6 +52,34 @@ const drop = (
   notes,
   mobRequirements: ['Requirements:', ' - Combat Level 12'],
 });
+
+/** The fixture's records, plus a complete craft of each key from one each of its ids. */
+export const catalogOfCrafts = (
+  crafts: ReadonlyMap<string, readonly string[]>,
+) => {
+  const ids = new Set([...crafts.keys(), ...[...crafts.values()].flat()]);
+  return createItemCatalog(
+    {
+      ...snapshot,
+      items: [...snapshot.items, ...[...ids].map((id) => item(id, id, []))],
+      recipes: [
+        ...snapshot.recipes,
+        ...[...crafts].map(([output, inputs]) => ({
+          kind: 'craft' as const,
+          id: `${output}:craft:0`,
+          output,
+          outputCount: 1,
+          completeness: { status: 'complete' as const },
+          costs: CRAFT_SLOTS.flatMap((slot, index) => {
+            const id = inputs[index];
+            return id ? [{ kind: 'item' as const, id, count: 1, slot }] : [];
+          }),
+        })),
+      ],
+    },
+    meta,
+  );
+};
 
 /** The fixture catalog, with Zealot (two variants), a slayer boss and the Mine Merchant as items. */
 export const catalog = createItemCatalog(

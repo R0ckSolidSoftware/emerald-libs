@@ -3,6 +3,7 @@
 import {
   itemPlan,
   type ItemCatalog,
+  type ItemPlan,
   type PlanStep,
   type Purchase,
   type Way,
@@ -44,8 +45,11 @@ export type Quest = {
   readonly nodes: readonly Node[];
 };
 
-/** Below this depth a branch is cut; a real plan is a few levels deep. */
-const MAX_DEPTH = 40;
+/**
+ * The most nodes a quest may have. Copying shared items can double a tree at every level,
+ * and a chain of a few thousand steps overflows the stack; a real plan stays in the hundreds.
+ */
+const MAX_NODES = 1000;
 
 /** A node and every node below it, preorder. */
 export const subtree = (node: Node): Node[] => [
@@ -75,6 +79,24 @@ function apportion(total: number, weights: readonly number[]): number[] {
   return parts.map((part, index) => part + (extra.has(index) ? 1 : 0));
 }
 
+/**
+ * How many nodes the tree of a plan's item has, counted without building it, since the
+ * tree may be too large to build. The plan lists each step after its inputs, so their
+ * sizes are known by then.
+ */
+function treeSize(plan: ItemPlan, item: string): number {
+  const sizes = new Map<string, number>();
+  for (const step of plan.steps)
+    sizes.set(
+      step.item,
+      step.inputs.reduce(
+        (size, input) => size + (sizes.get(input.id) ?? 1),
+        1 + step.currencies.length,
+      ),
+    );
+  return sizes.get(item) ?? 1;
+}
+
 /** A tree node before its count is known. */
 type Shape = {
   readonly key: string;
@@ -97,7 +119,8 @@ type Shape = {
  * a branch whose part comes to nothing, because another branch's runs cover it, is left
  * out.
  *
- * @throws As {@link itemPlan} does, for an unknown id or a count out of range.
+ * @throws As {@link itemPlan} does, for an unknown id or a count out of range, and for a
+ * tree of more than {@link MAX_NODES} nodes.
  */
 export function questOf(
   catalog: ItemCatalog,
@@ -110,23 +133,28 @@ export function questOf(
     plan.materials.map((material) => [material.item, material]),
   );
 
+  const size = treeSize(plan, item);
+  if (size > MAX_NODES)
+    throw new RangeError(
+      `The quest for ${item} is too large to show: ${size} nodes, over the limit of ${MAX_NODES}.`,
+    );
+
   const shapeOf = (id: string, key: string, depth: number): Shape => {
     const step = steps.get(id);
-    const children =
-      step && depth < MAX_DEPTH
-        ? [
-            ...step.inputs.map((input, index) =>
-              shapeOf(input.id, `${key}/${index}`, depth + 1),
-            ),
-            ...step.currencies.map((currency, index) => ({
-              key: `${key}/$${index}`,
-              item: currency.id,
-              depth: depth + 1,
-              currency: true,
-              children: [],
-            })),
-          ]
-        : [];
+    const children = step
+      ? [
+          ...step.inputs.map((input, index) =>
+            shapeOf(input.id, `${key}/${index}`, depth + 1),
+          ),
+          ...step.currencies.map((currency, index) => ({
+            key: `${key}/$${index}`,
+            item: currency.id,
+            depth: depth + 1,
+            currency: true,
+            children: [],
+          })),
+        ]
+      : [];
     return { key, item: id, depth, currency: false, children };
   };
   const shape = shapeOf(item, 'root', 0);
