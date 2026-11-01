@@ -5,6 +5,7 @@ import { Value } from 'typebox/value';
 import {
   checkStatGlyphs,
   createItemCatalog,
+  type CatalogOptions,
   type GlyphSize,
   type ItemCatalog,
 } from './catalog.ts';
@@ -98,6 +99,8 @@ async function glyphSize(directory: string, file: string): Promise<GlyphSize> {
  * @param generatedDirectory - The trusted directory containing their finished PNGs, or
  * `null` to load without images. It is never optional, so a missing setting cannot skip
  * the image checks unnoticed.
+ * @param options - How to write levels; see `CatalogOptions`. Glyph sizes come from the
+ * generated images.
  * @returns Lookups backed by maps built during this call.
  * @throws Error when either file is missing, cannot be parsed, or has an unsupported schema
  * version, malformed records, a stat glyph that the glyph table lacks, or a family whose
@@ -108,6 +111,7 @@ async function glyphSize(directory: string, file: string): Promise<GlyphSize> {
 export async function loadItemCatalog(
   directory: string,
   generatedDirectory: string | null,
+  options: Pick<CatalogOptions, 'levels'> = {},
 ): Promise<ItemCatalog> {
   const snapshot = await readVersioned(directory, 'snapshot.json');
   const meta = await readVersioned(directory, 'snapshot.meta.json');
@@ -116,7 +120,8 @@ export async function loadItemCatalog(
   if (!Value.Check(MetaSchema, meta))
     throw new Error('Invalid item-catalog records in snapshot.meta.json.');
   checkStatGlyphs(snapshot);
-  if (generatedDirectory === null) return createItemCatalog(snapshot, meta);
+  if (generatedDirectory === null)
+    return createItemCatalog(snapshot, meta, options);
 
   const files = new Set([
     ...snapshot.items.flatMap(({ icon }) =>
@@ -164,5 +169,5 @@ export async function loadItemCatalog(
     ),
   );
 
-  return createItemCatalog(snapshot, meta, glyphSizes);
+  return createItemCatalog(snapshot, meta, { ...options, glyphSizes });
 }

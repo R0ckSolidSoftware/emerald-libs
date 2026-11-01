@@ -3,12 +3,14 @@
 // interactive mode instead.
 import { COMMITTED_DATA_DIRECTORY, loadItemCatalog } from '@grind/core/loader';
 import { EXIT_CODES, UsageError, type Command } from './command.ts';
+import { config } from './config.ts';
 import { plan } from './plan.ts';
 import { search } from './search.ts';
+import { readSettings } from './settings.ts';
 import { ways } from './ways.ts';
 
 const COMMANDS: ReadonlyMap<string, Command> = new Map(
-  [search, ways, plan].map((command) => [command.name, command]),
+  [search, ways, plan, config].map((command) => [command.name, command]),
 );
 
 const usage = [
@@ -35,7 +37,10 @@ const [name, ...args] = process.argv.slice(2);
 const command = name === undefined ? undefined : COMMANDS.get(name);
 if (name === undefined && process.stdin.isTTY && process.stdout.isTTY) {
   try {
-    const catalog = await loadItemCatalog(COMMITTED_DATA_DIRECTORY, null);
+    const { levels } = await readSettings();
+    const catalog = await loadItemCatalog(COMMITTED_DATA_DIRECTORY, null, {
+      levels,
+    });
     // Loaded only here, so a subcommand never loads the terminal library.
     const { runInteractive } = await import('./interactive/terminal.ts');
     await runInteractive(catalog);

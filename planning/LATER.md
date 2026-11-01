@@ -23,11 +23,3 @@ The Cretan Bull, Minos Hunter, Minotaur, Sphinx and King Minos Shards list `Catc
 `.github/workflows/checks.yml` runs on pull requests and on pushes to `main`, but `main` has no branch protection or ruleset, so a failing check doesn't block a merge. `docs/ITEMS.md` and `refresh-items.yml` both call them required checks. The committed-snapshot tests depend on this: they are what catches a refresh that breaks a hand-kept table, such as a book losing its source block.
 
 **Direction:** add a ruleset requiring the `Format, lint, types, and tests` check on `main`. A ruleset also blocks direct pushes to `main`, so add a bypass for the owner if those should keep working.
-
-## A setting to show enchantment levels as numbers
-
-Enchanted book levels are Roman numerals, such as Sharpness VII, and higher levels are hard to read at a glance. A user setting would show them as plain numbers instead, such as Sharpness 7, everywhere a book's name or level appears.
-
-The name is fixed in the core today: `summarize` in `packages/core/src/category.ts` sets a book's display name to the line `bookName` builds, level included. A setting belongs in the app, not in the catalog, so the app has to build the name itself from the book's family tag, which holds the enchantment's `base` name and its level as `order`.
-
-**Direction:** decide first where the setting is kept, because the CLI has no saved settings yet, and whether minion tiers follow it, since they are Roman numerals too. Then format book names through one function in `apps/cli`, used by `grind ways`, `grind plan` and the interactive mode. `--json` keeps the core's values, and search should find a book by either form, as `smite 7` does today.

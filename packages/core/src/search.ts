@@ -6,6 +6,7 @@ import {
   type FamilyTag,
   type VariantWord,
 } from './family.ts';
+import { DEFAULT_LEVEL_STYLE, type LevelStyle } from './level-style.ts';
 import { IdSchema, ImmutableArray, type Item, type Rarity } from './model.ts';
 import {
   FamilyMemberSchema,
@@ -126,8 +127,8 @@ type Searchable = {
 };
 
 /** Summarizes an item and prepares its names and id for matching. */
-function searchable(item: Item): Searchable {
-  const summary = summarize(item);
+function searchable(item: Item, style: LevelStyle): Searchable {
+  const summary = summarize(item, style);
   return {
     item,
     summary,
@@ -488,12 +489,17 @@ export type SearchIndex = {
  * share its category; a family that mixes them is refused.
  *
  * @param items - Every item of the snapshot.
+ * @param style - How summaries write a level. Source names are matched as well, so both
+ * spellings stay searchable in either style.
  * @returns The index, which holds the items themselves, not copies.
  * @throws Error naming the family when its members fall in different categories.
  */
-export function searchIndex(items: readonly Item[]): SearchIndex {
+export function searchIndex(
+  items: readonly Item[],
+  style: LevelStyle = DEFAULT_LEVEL_STYLE,
+): SearchIndex {
   const families = familyTags(items);
-  const entries = items.map(searchable);
+  const entries = items.map((item) => searchable(item, style));
   const members = new Map<string, Member[]>();
   const kindMembers = new Map<FamilyTag['kind'], Searchable[]>();
   for (const entry of entries) {

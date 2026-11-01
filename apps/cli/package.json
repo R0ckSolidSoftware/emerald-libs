@@ -4,6 +4,7 @@
   "type": "module",
   "dependencies": {
     "@earendil-works/pi-tui": "1.4.0",
-    "@grind/core": "workspace:*"
+    "@grind/core": "workspace:*",
+    "typebox": "1.4.3"
   }
 }

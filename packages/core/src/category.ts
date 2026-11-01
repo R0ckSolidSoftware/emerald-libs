@@ -1,5 +1,10 @@
 import { Type, type Static } from 'typebox';
 import { bookName, tagOf } from './family.ts';
+import {
+  DEFAULT_LEVEL_STYLE,
+  styledName,
+  type LevelStyle,
+} from './level-style.ts';
 import type { Item } from './model.ts';
 import type { ItemSummary } from './summary.ts';
 
@@ -114,9 +119,13 @@ export function itemCategory(item: Item): ItemCategory {
  * not say so (`ULTIMATE_CHIMERA` is Chimera).
  *
  * @param item - The item as the snapshot holds it.
+ * @param style - How to write a level in the shown name; see {@link styledName}.
  * @returns A new summary.
  */
-export function summarize(item: Item): ItemSummary {
+export function summarize(
+  item: Item,
+  style: LevelStyle = DEFAULT_LEVEL_STYLE,
+): ItemSummary {
   const { id, rarity, icon } = item;
   const displayName = item.displayName.replace(GAME_GLYPHS, ' ').trim();
   const category = itemCategory(item);
@@ -132,7 +141,7 @@ export function summarize(item: Item): ItemSummary {
       : undefined;
   return {
     id,
-    displayName: book?.line ?? unsuffixed,
+    displayName: styledName(book?.line ?? unsuffixed, id, style),
     rarity,
     icon,
     category,
