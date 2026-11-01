@@ -1,0 +1,63 @@
+import { parseArgs } from 'node:util';
+import { DEFAULT_LEVEL_STYLE, LEVEL_STYLES, isLevelStyle } from '@grind/core';
+import { EXIT_CODES, UsageError, type Command } from './command.ts';
+import { readSettings, saveSettings, settingsPath } from './settings.ts';
+
+const STYLES = LEVEL_STYLES.join('|');
+
+/** `grind config --help`, built here because no option or argument is shared with the rest. */
+const help = () =>
+  [
+    `Usage: grind config levels [${STYLES}]`,
+    '',
+    'Show or save how runes, enchanted books and minions write their level. With a style,',
+    'saves it; without one, prints the current style.',
+    '',
+    `Settings file: ${settingsPath()}`,
+    '',
+    'Exit codes:',
+    ...EXIT_CODES.map((line) => `  ${line}`),
+  ].join('\n');
+
+/**
+ * `grind config levels [roman|number]`: shows or saves the level style. It isn't declared
+ * with `defineCommand`, because that loads the catalog, which a setting has no use for.
+ */
+export const config: Command = {
+  name: 'config',
+  summary: 'Show or save a setting.',
+  async run(args) {
+    let parsed;
+    try {
+      parsed = parseArgs({
+        args: [...args],
+        options: { help: { type: 'boolean', short: 'h' } },
+        allowPositionals: true,
+      });
+    } catch (error) {
+      throw new UsageError(
+        error instanceof Error ? error.message : String(error),
+      );
+    }
+    if (parsed.values.help) {
+      console.log(help());
+      return;
+    }
+    const [setting, value, extra] = parsed.positionals;
+    if (setting === undefined) throw new UsageError('missing <setting>.');
+    if (setting !== 'levels')
+      throw new UsageError(`unknown setting "${setting}"; try levels.`);
+    if (extra !== undefined)
+      throw new UsageError(`unexpected argument "${extra}".`);
+
+    const settings = await readSettings();
+    if (value === undefined) {
+      console.log(settings.levels ?? DEFAULT_LEVEL_STYLE);
+      return;
+    }
+    if (!isLevelStyle(value))
+      throw new UsageError(`levels must be ${STYLES}, not "${value}".`);
+    await saveSettings({ ...settings, levels: value });
+    console.log(value);
+  },
+};

@@ -1,6 +1,7 @@
 import type { Collection } from './collections.ts';
 import { createFusion, type ShardOrigins } from './fusion.ts';
 import type { Glyph } from './glyphs.ts';
+import { DEFAULT_LEVEL_STYLE, type LevelStyle } from './level-style.ts';
 import type { DropSource, Item, NpcRecipe, Recipe } from './model.ts';
 import {
   searchIndex,
@@ -30,6 +31,8 @@ export type DeepReadonly<T> = T extends object
 export type ItemCatalog = {
   /** Provenance and counts of the loaded snapshot. */
   readonly meta: DeepReadonly<Meta>;
+  /** How this catalog's shown names write a level; pass it to `familyVariants`. */
+  readonly levels: LevelStyle;
   /**
    * The game font's glyphs, by character, each with its PNG's size; see {@link Glyph}
    * and `GlyphTableSchema`. Empty when the catalog was built without generated images.
@@ -88,6 +91,21 @@ export type ItemCatalog = {
     offset: number,
     filter?: SearchFilter,
   ) => DeepReadonly<SearchPage>;
+};
+
+/** The choices a catalog is built with. */
+export type CatalogOptions = {
+  /**
+   * Each glyph PNG's size, by asset id. Without it, as when there are no generated images,
+   * the catalog's glyph table is empty.
+   */
+  readonly glyphSizes?: ReadonlyMap<string, GlyphSize>;
+  /**
+   * How the shown names of runes, enchanted books and minions write a level. Defaults to
+   * `roman`, the game's own. Every other name, item records and lore keep the game's text
+   * in either style.
+   */
+  readonly levels?: LevelStyle | undefined;
 };
 
 /**
@@ -164,8 +182,7 @@ function sizedGlyphs(
  * @param snapshot - A snapshot that has passed its schema check. Its records are trusted
  * as they are; only the cross-references below are checked.
  * @param meta - Its provenance, likewise checked.
- * @param glyphSizes - Each glyph PNG's size, by asset id. Without it, as when there are no
- * generated images, the catalog's glyph table is empty.
+ * @param options - What to build it with; see {@link CatalogOptions}.
  * @returns Lookups backed by maps built during this call.
  * @throws Error naming a stat whose glyph the glyph table lacks, a glyph whose asset has
  * no size, or a family whose members fall in different categories.
@@ -173,7 +190,7 @@ function sizedGlyphs(
 export function createItemCatalog(
   snapshot: Snapshot,
   meta: Meta,
-  glyphSizes?: ReadonlyMap<string, GlyphSize>,
+  { glyphSizes, levels = DEFAULT_LEVEL_STYLE }: CatalogOptions = {},
 ): ItemCatalog {
   checkStatGlyphs(snapshot);
   const glyphs = glyphSizes ? sizedGlyphs(snapshot.glyphs, glyphSizes) : {};
@@ -193,7 +210,7 @@ export function createItemCatalog(
   const dropsByMob = groupBy(snapshot.dropSources, (source) => [
     source.mob.itemId,
   ]);
-  const index = searchIndex(snapshot.items);
+  const index = searchIndex(snapshot.items, levels);
   const fusion = createFusion(snapshot.shards);
   const collections = new Map(
     snapshot.collections.map((collection) => [collection.item, collection]),
@@ -201,6 +218,7 @@ export function createItemCatalog(
 
   return {
     meta,
+    levels,
     glyphs,
     stats: snapshot.stats,
     item: (id) => items.get(id),

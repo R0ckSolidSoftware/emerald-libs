@@ -1,4 +1,5 @@
 import { Type, type Static } from 'typebox';
+import type { LevelStyle } from './level-style.ts';
 import type { Cost, Item, Rarity } from './model.ts';
 
 /**
@@ -277,11 +278,16 @@ export function petInputOf(
  *
  * @param members - The tags of the members shown together, all of one family, in any
  * order; at least one.
+ * @param style - How to write tiers and levels; pass the catalog's `levels`.
  * @returns For pets how many rarities, such as `3 rarities`, since a row names the
  * rarities themselves in its rarity column; for minions and books the tiers or levels,
- * consecutive ones as a run and every gap splitting it, such as `I – III, V`.
+ * consecutive ones as a run and every gap splitting it, such as `I – III, V`, or
+ * `1 – 3, 5` in the `number` style.
  */
-export function familyVariants(members: readonly FamilyTag[]): string {
+export function familyVariants(
+  members: readonly FamilyTag[],
+  style: LevelStyle = 'roman',
+): string {
   const [first] = members;
   if (!first) return '';
   if (first.kind === 'pet')
@@ -294,9 +300,10 @@ export function familyVariants(members: readonly FamilyTag[]): string {
     if (run && run.to === order - 1) run.to = order;
     else runs.push({ from: order, to: order });
   }
+  const write = style === 'number' ? String : toRoman;
   return runs
     .map(({ from, to }) =>
-      from === to ? toRoman(from) : `${toRoman(from)} – ${toRoman(to)}`,
+      from === to ? write(from) : `${write(from)} – ${write(to)}`,
     )
     .join(', ');
 }

@@ -69,7 +69,11 @@ It runs on the alternate screen and restores the terminal when it exits, includi
 
 `pnpm grind --help` lists the commands, and `pnpm grind <command> --help` lists a command's argument and options. Every command loads the committed snapshot from `packages/core/data/` without generated icons, so it needs no `pnpm textures` run and no Docker. `--snapshot <dir>` loads another snapshot directory instead, such as a fresh `pnpm items:import` output before it is committed; a relative path is taken from the directory you ran the command in.
 
-Commands are safe to call from scripts and agents. They never prompt, and their output doesn't change when a terminal is attached:
+Runes, enchanted books and minions write their level as the game does, such as `Acacia Minion XII`. `pnpm grind config levels number` saves digits instead, such as `Acacia Minion 12`, and `pnpm grind config levels roman` goes back; `pnpm grind config levels` prints the current style. The saved style applies to the interactive mode and to every command's text and `--json` output. `--levels <roman|number>` overrides it for one command, without reading the file. Every other name and all lore stay as the game writes them, and how the importer writes the snapshot doesn't depend on any of this.
+
+The setting lives in `settings.json` under `grind/` in `$XDG_CONFIG_HOME` when it is set, otherwise `%APPDATA%` on Windows, otherwise `~/.config`. A missing file means the defaults, and one that can't be read fails with a line naming it.
+
+Commands are safe to call from scripts and agents. They never prompt, and their output doesn't change when a terminal is attached. It does follow the saved level style, so pass `--levels` to pin a script's output:
 
 - stdout carries only the result, and stderr carries usage and errors. An error is one line; a usage error adds a line pointing to the command's `--help`.
 - `--json` prints one JSON document, the core query's answer exactly. Errors stay text on stderr even then.

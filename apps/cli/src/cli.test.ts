@@ -1,8 +1,11 @@
 import { spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { itemPlan, itemWays } from '@grind/core';
 import { loadItemCatalog } from '@grind/core/loader';
-import { describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it } from 'vitest';
 
 const main = fileURLToPath(new URL('./main.ts', import.meta.url));
 const fixture = fileURLToPath(
@@ -10,7 +13,12 @@ const fixture = fileURLToPath(
 );
 
 // The colour switches come from each test, never from the machine running the suite.
-const { FORCE_COLOR: _force, NO_COLOR: _none, ...env } = process.env;
+const { FORCE_COLOR: _force, NO_COLOR: _none, ...machine } = process.env;
+
+// Settings live in a directory of the suite's own, never the machine's.
+const temporary = mkdtempSync(join(tmpdir(), 'grind-cli-'));
+const env = { ...machine, XDG_CONFIG_HOME: join(temporary, 'unused') };
+afterAll(() => rmSync(temporary, { recursive: true, force: true }));
 
 /** Runs the real `grind` command as a process, as a user would. */
 const grind = (...args: string[]) =>
@@ -314,5 +322,62 @@ describe('grind search', () => {
     expect(grind('search', '--help').stdout).toMatch(
       /--limit <n>.*default: 25/,
     );
+  });
+});
+
+describe('level style', () => {
+  const config = join(temporary, 'config');
+  const inConfig = (...args: string[]) =>
+    spawnSync(process.execPath, [main, ...args], {
+      encoding: 'utf8',
+      env: { ...env, XDG_CONFIG_HOME: config },
+    });
+  const title = (run: { stdout: string }) => run.stdout.split('\n')[0];
+  const ways = ['ways', '--snapshot', fixture, 'LIFE_STEAL;3'];
+
+  // Six runs of the real command, which is more than the default timeout allows.
+  it(
+    'saves a style, which commands then use unless --levels pins one',
+    { timeout: 30_000 },
+    () => {
+      expect(inConfig('config', 'levels').stdout).toBe('roman\n');
+      expect(title(inConfig(...ways))).toContain('Life Steal III');
+
+      expect(inConfig('config', 'levels', 'number').status).toBe(0);
+      expect(inConfig('config', 'levels').stdout).toBe('number\n');
+      expect(title(inConfig(...ways))).toContain('Life Steal 3');
+      expect(title(inConfig(...ways, '--levels', 'roman'))).toContain(
+        'Life Steal III',
+      );
+    },
+  );
+
+  it('writes numbers for one command, and rejects an unknown style', () => {
+    expect(title(grind(...ways, '--levels', 'number'))).toContain(
+      'Life Steal 3',
+    );
+
+    const flag = grind(...ways, '--levels', 'binary');
+    expect(flag.status).toBe(2);
+    expect(flag.stderr).toMatch(/--levels must be roman or number/);
+    expect(grind('config', 'levels', 'binary').status).toBe(2);
+  });
+
+  it('names a corrupt settings file, which --levels gets past', () => {
+    const corrupt = join(temporary, 'corrupt');
+    const path = join(corrupt, 'grind', 'settings.json');
+    mkdirSync(join(corrupt, 'grind'), { recursive: true });
+    writeFileSync(path, '{ not json');
+    const run = (...args: string[]) =>
+      spawnSync(process.execPath, [main, ...args], {
+        encoding: 'utf8',
+        env: { ...env, XDG_CONFIG_HOME: corrupt },
+      });
+
+    const failed = run(...ways);
+    expect(failed.status).toBe(1);
+    expect(failed.stderr.trim().split('\n')).toHaveLength(1);
+    expect(failed.stderr).toContain(path);
+    expect(run(...ways, '--levels', 'number').status).toBe(0);
   });
 });

@@ -58,7 +58,7 @@ describe('createItemCatalog', () => {
         collections: [{ item: 'DIAMOND', skill: 'MINING' }],
         glyphs: { '❤': heart },
       },
-      new Map([[heart, { width: 16, height: 18 }]]),
+      { glyphSizes: new Map([[heart, { width: 16, height: 18 }]]) },
     );
 
     expect(catalog.item('DIAMOND')).toMatchObject({ displayName: 'Diamond' });
@@ -90,8 +90,8 @@ describe('createItemCatalog', () => {
     expect(() =>
       testCatalog({ stats: { Health: { glyph: '❤', colour: 'c' } } }),
     ).toThrow(/Health.*U\+2764/);
-    expect(() => testCatalog({ glyphs: { '❤': heart } }, new Map())).toThrow(
-      /U\+2764/,
-    );
+    expect(() =>
+      testCatalog({ glyphs: { '❤': heart } }, { glyphSizes: new Map() }),
+    ).toThrow(/U\+2764/);
   });
 });

@@ -1,10 +1,11 @@
-// What every `grind` subcommand shares: parsing its arguments, `--snapshot` and loading
-// the catalog, the unknown-id error, and `--help`. A command declares its argument and
+// What every `grind` subcommand shares: parsing its arguments, `--snapshot`, `--levels` and
+// loading the catalog, the unknown-id error, and `--help`. A command declares its argument and
 // options once with defineCommand, and its own code only answers the request.
 import { resolve } from 'node:path';
 import { parseArgs, type ParseArgsOptionDescriptor } from 'node:util';
-import type { ItemCatalog } from '@grind/core';
+import { LEVEL_STYLES, isLevelStyle, type ItemCatalog } from '@grind/core';
 import { COMMITTED_DATA_DIRECTORY, loadItemCatalog } from '@grind/core/loader';
+import { readSettings } from './settings.ts';
 
 /** The exit codes every command uses, as `--help` lists them. */
 export const EXIT_CODES: readonly string[] = [
@@ -41,6 +42,11 @@ const SHARED_OPTIONS = {
     type: 'string',
     value: 'dir',
     description: 'Load this snapshot directory instead of the committed one.',
+  },
+  levels: {
+    type: 'string',
+    value: 'style',
+    description: `Write levels as ${LEVEL_STYLES.join(' or ')}, over the saved setting.`,
   },
   help: { type: 'boolean', short: 'h', description: 'Show this help.' },
 } as const satisfies Record<string, OptionSpec>;
@@ -113,7 +119,8 @@ export type Command = {
 
 /**
  * Declares a subcommand. The returned command parses its arguments, prints `--help`,
- * loads the catalog from `--snapshot` or the committed snapshot, and then calls `run`.
+ * loads the catalog from `--snapshot` or the committed snapshot, in the level style of
+ * `--levels` or the saved setting, and then calls `run`.
  *
  * @param spec - The command's name, summary, its one argument (several words when
  * `variadic`), its own options, and what it does with them.
@@ -168,7 +175,11 @@ export function defineCommand<
       const { values, positionals } = parsed;
       // parseArgs' value types can't resolve while Options is generic; the shared
       // options are always in the config, so these two are always typed this way.
-      const shared = values as { help?: boolean; snapshot?: string };
+      const shared = values as {
+        help?: boolean;
+        snapshot?: string;
+        levels?: string;
+      };
       if (shared.help) {
         console.log(help);
         return;
@@ -180,6 +191,10 @@ export function defineCommand<
         throw new UsageError(`unexpected argument "${rest[0]}".`);
       if (shared.snapshot === '')
         throw new UsageError('--snapshot needs a directory.');
+      if (shared.levels !== undefined && !isLevelStyle(shared.levels))
+        throw new UsageError(
+          `--levels must be ${LEVEL_STYLES.join(' or ')}, not "${shared.levels}".`,
+        );
       const parsedValues: Record<string, unknown> = { ...values };
       for (const [name, option] of Object.entries(spec.options)) {
         const value = parsedValues[name];
@@ -198,7 +213,10 @@ export function defineCommand<
         process.env['INIT_CWD'] ?? process.cwd(),
         shared.snapshot ?? COMMITTED_DATA_DIRECTORY,
       );
-      const catalog = await loadItemCatalog(directory, null);
+      // Passing --levels skips the file, so a script that pins its style can't be stopped
+      // by a bad one.
+      const levels = shared.levels ?? (await readSettings()).levels;
+      const catalog = await loadItemCatalog(directory, null, { levels });
       await spec.run({
         // Built from `values` by each option's own parse step, which is what
         // ParsedValues states; TypeScript can't follow that through the loop.
