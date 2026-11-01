@@ -17,9 +17,3 @@ Separate ticks stay correct for shared items, because ticking a branch covers on
 The Cretan Bull, Minos Hunter, Minotaur, Sphinx and King Minos Shards list `Catch with Pocket Black Hole.` and a charm line, and all their rows are untagged, although `docs/ITEMS.md` says a Mythological Creature's drops need the Mythological Ritual perk. These shards have no drop table, so `dropTagsOf` never sees them. It changes no plan today, because all five fuse.
 
 **Direction:** first confirm in the game whether these shards can only be caught while the perk is active. If so, key the gate on the shard, not on the line in `HUNT_LINE_TAGS`, because `Catch with Pocket Black Hole.` appears on 61 shards.
-
-## Neither branch enforces its checks
-
-`.github/workflows/checks.yml` runs on pull requests into `dev` and `main`, but neither branch enforces the result. `dev`, the default branch where work merges, has no ruleset, so a failing check doesn't block a merge. `main`, the release branch, has the ruleset `read-only (main)`, which requires a check named `Checks passed`. No workflow produces that check, so nothing can merge into `main` until it changes. `docs/ITEMS.md` and `refresh-items.yml` both call these required checks. The committed-snapshot tests depend on this: they are what catches a refresh that breaks a hand-kept table or crosses the quest size limit.
-
-**Direction:** change the required check on `main` to `Format, lint, types, and tests`, and add a ruleset on `dev` requiring the same check. A required check also blocks direct pushes, so add a bypass for the owner if those should keep working.
