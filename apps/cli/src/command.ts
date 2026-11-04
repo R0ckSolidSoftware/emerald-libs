@@ -174,7 +174,7 @@ export function defineCommand<
       }
       const { values, positionals } = parsed;
       // parseArgs' value types can't resolve while Options is generic; the shared
-      // options are always in the config, so these two are always typed this way.
+      // options are always in the config, so they are always typed this way.
       const shared = values as {
         help?: boolean;
         snapshot?: string;
