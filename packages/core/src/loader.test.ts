@@ -40,6 +40,22 @@ describe('loadItemCatalog', () => {
     }
   });
 
+  it('rejects malformed metadata, naming the file', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'grind-invalid-meta-'));
+    try {
+      await cp(fixture, directory, { recursive: true });
+      const path = join(directory, 'snapshot.meta.json');
+      const meta = JSON.parse(await readFile(path, 'utf8'));
+      meta.counts.items = -1;
+      await writeFile(path, JSON.stringify(meta));
+      await expect(loadItemCatalog(directory, null)).rejects.toThrow(
+        'Invalid item-catalog records in snapshot.meta.json.',
+      );
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
+
   it('rejects a generated image reference whose file is missing', async () => {
     const directory = await mkdtemp(join(tmpdir(), 'grind-missing-icons-'));
     try {

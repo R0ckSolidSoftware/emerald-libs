@@ -1,7 +1,7 @@
 import { lstat, readFile, realpath } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { Value } from 'typebox/value';
+import { Compile } from 'typebox/compile';
 import {
   checkStatGlyphs,
   createItemCatalog,
@@ -19,6 +19,11 @@ import { MetaSchema, SCHEMA_VERSION, SnapshotSchema } from './snapshot.ts';
 export const COMMITTED_DATA_DIRECTORY = fileURLToPath(
   new URL('../data/', import.meta.url),
 );
+
+// Compiled once: `Value.Check` interprets the schema on every call, which took about
+// 300 ms on the committed snapshot against 13 ms compiled.
+const snapshotCheck = Compile(SnapshotSchema);
+const metaCheck = Compile(MetaSchema);
 
 /**
  * Parses one snapshot file and checks its schema version. Nothing else is checked.
@@ -115,9 +120,9 @@ export async function loadItemCatalog(
 ): Promise<ItemCatalog> {
   const snapshot = await readVersioned(directory, 'snapshot.json');
   const meta = await readVersioned(directory, 'snapshot.meta.json');
-  if (!Value.Check(SnapshotSchema, snapshot))
+  if (!snapshotCheck.Check(snapshot))
     throw new Error('Invalid item-catalog records in snapshot.json.');
-  if (!Value.Check(MetaSchema, meta))
+  if (!metaCheck.Check(meta))
     throw new Error('Invalid item-catalog records in snapshot.meta.json.');
   checkStatGlyphs(snapshot);
   if (generatedDirectory === null)
