@@ -45,6 +45,7 @@ describe('questOf', () => {
   });
 
   it('keeps every step of a chain as long as a quest may be', () => {
+    // MAX_NODES - 1 steps plus the base material: exactly at the limit.
     const levels = 999;
     const chain = new Map(
       Array.from({ length: levels }, (_, level) => [

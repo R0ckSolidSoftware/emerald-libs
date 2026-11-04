@@ -2,7 +2,7 @@
 // them, and every command reads them when it loads the catalog.
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname, isAbsolute, join } from 'node:path';
 import { LevelStyleSchema } from '@grind/core';
 import { Type, type Static } from 'typebox';
 import { Value } from 'typebox/value';
@@ -15,11 +15,15 @@ const SettingsSchema = Type.Object(
 /** What the user has chosen; anything left out takes its default. */
 export type Settings = Static<typeof SettingsSchema>;
 
-/** Where the settings live: the platform's per-user configuration directory. */
+/**
+ * Where the settings live: the platform's per-user configuration directory. A relative
+ * `XDG_CONFIG_HOME` is ignored, as the XDG spec says, so the path never depends on the
+ * directory a command runs in.
+ */
 export function settingsPath(): string {
   const { XDG_CONFIG_HOME: xdg, APPDATA: appData } = process.env;
   const base =
-    xdg ||
+    (xdg && isAbsolute(xdg) && xdg) ||
     (process.platform === 'win32' && appData) ||
     join(homedir(), '.config');
   return join(base, 'grind', 'settings.json');
@@ -46,7 +50,8 @@ export async function readSettings(): Promise<Settings> {
   }
   let settings: unknown;
   try {
-    settings = JSON.parse(text);
+    // Notepad and Windows PowerShell 5.1 can save UTF-8 with a byte order mark.
+    settings = JSON.parse(text.replace(/^\uFEFF/, ''));
   } catch {
     settings = undefined;
   }

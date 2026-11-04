@@ -83,7 +83,7 @@ describe('a catalog level style', () => {
     expect(shownName('roman', id)).toBe(name);
   });
 
-  it('keeps a mob name in a drop source in either style', () => {
+  it('keeps a mob name in a drop source in the number style', () => {
     expect(catalogIn('number').dropSourcesFor('ACACIA_GENERATOR_1')[0]).toEqual(
       drop,
     );
@@ -109,6 +109,9 @@ describe('a catalog level style', () => {
 
       expect(targetOf('smite 7')).toBe('SMITE;7');
       expect(targetOf('smite vii')).toBe('SMITE;7');
+      // A lone "I" is too common a word to read as a level, so only the name finds it.
+      expect(targetOf('smite 1')).toBe('SMITE;1');
+      expect(targetOf('smite i')).toBe('SMITE;1');
       expect(targetOf('acacia minion 12')).toBe('ACACIA_GENERATOR_12');
       expect(targetOf('acacia minion xii')).toBe('ACACIA_GENERATOR_12');
     },

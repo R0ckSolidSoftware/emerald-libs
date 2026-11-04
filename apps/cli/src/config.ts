@@ -1,7 +1,12 @@
 import { parseArgs } from 'node:util';
 import { DEFAULT_LEVEL_STYLE, LEVEL_STYLES, isLevelStyle } from '@grind/core';
 import { EXIT_CODES, UsageError, type Command } from './command.ts';
-import { readSettings, saveSettings, settingsPath } from './settings.ts';
+import {
+  readSettings,
+  saveSettings,
+  settingsPath,
+  type Settings,
+} from './settings.ts';
 
 const STYLES = LEVEL_STYLES.join('|');
 
@@ -50,13 +55,16 @@ export const config: Command = {
     if (extra !== undefined)
       throw new UsageError(`unexpected argument "${extra}".`);
 
-    const settings = await readSettings();
     if (value === undefined) {
-      console.log(settings.levels ?? DEFAULT_LEVEL_STYLE);
+      console.log((await readSettings()).levels ?? DEFAULT_LEVEL_STYLE);
       return;
     }
     if (!isLevelStyle(value))
-      throw new UsageError(`levels must be ${STYLES}, not "${value}".`);
+      throw new UsageError(
+        `levels must be ${LEVEL_STYLES.join(' or ')}, not "${value}".`,
+      );
+    // Saving replaces a file that can't be read as settings, so this command can repair it.
+    const settings = await readSettings().catch((): Settings => ({}));
     await saveSettings({ ...settings, levels: value });
     console.log(value);
   },

@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import {
   HUNT_LINE_TAGS,
+  HUNT_SHARD_TAGS,
   OFFER_TAGS,
   REQUIREMENT_TAGS,
   SELLER_TAGS,
@@ -119,23 +120,32 @@ describe('event tags on the committed snapshot', () => {
     ]);
   });
 
-  it.each([
-    'ATTRIBUTE_SHARD_MYTHOLOGICAL_RULER;1',
-    'ATTRIBUTE_SHARD_MYTHOLOGICAL_RESISTANCE;1',
-    'ATTRIBUTE_SHARD_TREE_LURKER;1',
-    'ATTRIBUTE_SHARD_MYTHOLOGICAL_FORTUNE;1',
-    'ATTRIBUTE_SHARD_BIG_GAME_HUNTER;1',
-    'ATTRIBUTE_SHARD_KING_OF_GREED;1',
-  ])("gates every Hunting row of %s, a mythological creature's shard", (id) => {
-    const tags = listWays(itemWays(catalog, id))
-      .filter((way) => way.method === 'hunting')
-      .map((way) => way.tags);
-    expect(tags).not.toEqual([]);
-    for (const each of tags)
-      expect(each).toEqual([
-        { kind: 'mayorPerk', perk: 'Mythological Ritual' },
-      ]);
+  // A refresh that adds a creature would otherwise leave its shard ungated.
+  it('gates exactly the shards named after a mythological creature', () => {
+    const creatures = items.flatMap(({ displayName }) => {
+      const [, name] =
+        /^(.+) \(Mythological Creature\)$/.exec(displayName) ?? [];
+      return name ? [`${name} Shard`] : [];
+    });
+    const named = items
+      .filter(({ displayName }) => creatures.includes(displayName))
+      .map(({ id }) => id);
+    expect(named.toSorted()).toEqual([...HUNT_SHARD_TAGS.keys()].toSorted());
   });
+
+  it.each([...HUNT_SHARD_TAGS.keys()])(
+    'gates every Hunting row of %s',
+    (id) => {
+      const tags = listWays(itemWays(catalog, id))
+        .filter((way) => way.method === 'hunting')
+        .map((way) => way.tags);
+      expect(tags).not.toEqual([]);
+      for (const each of tags)
+        expect(each).toEqual([
+          { kind: 'mayorPerk', perk: 'Mythological Ritual' },
+        ]);
+    },
+  );
 
   it("gates a mythological creature's drops, read from its name", () => {
     const [source] = catalog.dropsOf('CRETAN_BULL_MONSTER');

@@ -22,11 +22,11 @@ Installing also enables a Husky pre-commit hook that runs oxlint and oxfmt on th
 pnpm check
 ```
 
-`pnpm check` runs, in order, `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm typecheck:textures`, `pnpm test:textures` and `pnpm test`. Each also runs on its own. `pnpm format` formats sources and documentation. GitHub runs the same two installs and `pnpm check` on every pull request and push to `main` (`.github/workflows/checks.yml`).
+`pnpm check` runs, in order, `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm typecheck:textures`, `pnpm test:textures` and `pnpm test`. Each also runs on its own. `pnpm format` formats sources and documentation. GitHub runs the same two installs and `pnpm check` on every pull request into `dev` or `main`, and on every push to `main` (`.github/workflows/checks.yml`). `dev` is the default branch that pull requests target, and its ruleset requires that check; `main` is read-only.
 
 There is no build step: Node runs the TypeScript sources directly, and TypeScript only checks types. `pnpm typecheck` checks the library, the importer and the root `*.config.ts` files. It leaves out the texture addon, which `pnpm typecheck:textures` checks with its own `packages/textures/tsconfig.json` and Node's export conditions.
 
-`pnpm test` runs Vitest over every `*.test.ts` under `packages/`, except the texture addon's, in a few seconds and without Docker. The library's tests build small catalogs from the helpers in `packages/core/testing/`, and the loader tests read the fixture snapshot in `packages/core/testing/snapshot/`, so no test depends on generated icons.
+`pnpm test` runs Vitest over every `*.test.ts` under `apps/` and `packages/`, except the texture addon's, in a few seconds and without Docker. The library's tests build small catalogs from the helpers in `packages/core/testing/`, and the loader tests read the fixture snapshot in `packages/core/testing/snapshot/`, so no test depends on generated icons.
 
 The texture addon's tests use `node:test`. `pnpm test:textures` runs only `packages/textures/host.test.ts`, which checks the Docker launcher against a fake Docker. The export, build and generate tests (`export.test.ts`, `build.test.ts` and `generate.test.ts`) check the renderer environment before they emit pixels, so their rendering cases run only inside the qualified renderer: the Docker image pinned by `QUALIFIED_RENDERER_IMAGE` in `packages/importer/src/manifest.ts`. Anywhere else the export and generate tests fail with "Unqualified icon renderer environment." and the build test skips its rendering cases, which is why `pnpm check` leaves all three out. `node --test packages/textures/glyphs.test.ts` needs only `sharp`, so it runs on a development machine after the texture install. It slices the pinned Hypixel pack, which `pnpm items:import` caches under `grind-hypixel/` in the system temporary directory, and downloads the pack once when it is absent.
 
@@ -67,11 +67,11 @@ The ways overlay scrolls with ↑ / ↓, `j` / `k`, PgUp / PgDn, and Home / End 
 
 It runs on the alternate screen and restores the terminal when it exits, including after an error. Without a terminal on both stdin and stdout, bare `grind` prints usage and exits 2, so a script never lands in it.
 
-`pnpm grind --help` lists the commands, and `pnpm grind <command> --help` lists a command's argument and options. Every command loads the committed snapshot from `packages/core/data/` without generated icons, so it needs no `pnpm textures` run and no Docker. `--snapshot <dir>` loads another snapshot directory instead, such as a fresh `pnpm items:import` output before it is committed; a relative path is taken from the directory you ran the command in.
+`pnpm grind --help` lists the commands, and `pnpm grind <command> --help` lists a command's argument and options. Every command except `config` loads the committed snapshot from `packages/core/data/` without generated icons, so it needs no `pnpm textures` run and no Docker. `--snapshot <dir>` loads another snapshot directory instead, such as a fresh `pnpm items:import` output before it is committed; a relative path is taken from the directory you ran the command in.
 
 Runes, enchanted books and minions write their level as the game does, such as `Acacia Minion XII`. `pnpm grind config levels number` saves digits instead, such as `Acacia Minion 12`, and `pnpm grind config levels roman` goes back; `pnpm grind config levels` prints the current style. The saved style applies to the interactive mode and to every command's text and `--json` output. `--levels <roman|number>` overrides it for one command, without reading the file. Every other name and all lore stay as the game writes them, and how the importer writes the snapshot doesn't depend on any of this.
 
-The setting lives in `settings.json` under `grind/` in `$XDG_CONFIG_HOME` when it is set, otherwise `%APPDATA%` on Windows, otherwise `~/.config`. A missing file means the defaults, and one that can't be read fails with a line naming it.
+The setting lives in `settings.json` under `grind/` in `$XDG_CONFIG_HOME` when it is set to an absolute path, otherwise `%APPDATA%` on Windows, otherwise `~/.config`. A missing file means the defaults. One that can't be read fails every command with a line naming it, except `grind config levels <style>`, which replaces it.
 
 Commands are safe to call from scripts and agents. They never prompt, and their output doesn't change when a terminal is attached. It does follow the saved level style, so pass `--levels` to pin a script's output:
 

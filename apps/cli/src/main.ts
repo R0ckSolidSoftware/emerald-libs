@@ -1,6 +1,6 @@
-// The `grind` command: `grind <command> [arguments]`. Each subcommand is one module
-// declared with defineCommand and listed here. Bare `grind` in a terminal opens the
-// interactive mode instead.
+// The `grind` command: `grind <command> [arguments]`. Each subcommand is one module listed
+// here, and all but `config` are declared with defineCommand. Bare `grind` in a terminal
+// opens the interactive mode instead.
 import { COMMITTED_DATA_DIRECTORY, loadItemCatalog } from '@grind/core/loader';
 import { EXIT_CODES, UsageError, type Command } from './command.ts';
 import { config } from './config.ts';

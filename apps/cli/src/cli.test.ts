@@ -335,22 +335,17 @@ describe('level style', () => {
   const title = (run: { stdout: string }) => run.stdout.split('\n')[0];
   const ways = ['ways', '--snapshot', fixture, 'LIFE_STEAL;3'];
 
-  // Six runs of the real command, which is more than the default timeout allows.
-  it(
-    'saves a style, which commands then use unless --levels pins one',
-    { timeout: 30_000 },
-    () => {
-      expect(inConfig('config', 'levels').stdout).toBe('roman\n');
-      expect(title(inConfig(...ways))).toContain('Life Steal III');
+  it('saves a style, which commands then use unless --levels pins one', () => {
+    expect(inConfig('config', 'levels').stdout).toBe('roman\n');
+    expect(title(inConfig(...ways))).toContain('Life Steal III');
 
-      expect(inConfig('config', 'levels', 'number').status).toBe(0);
-      expect(inConfig('config', 'levels').stdout).toBe('number\n');
-      expect(title(inConfig(...ways))).toContain('Life Steal 3');
-      expect(title(inConfig(...ways, '--levels', 'roman'))).toContain(
-        'Life Steal III',
-      );
-    },
-  );
+    expect(inConfig('config', 'levels', 'number').status).toBe(0);
+    expect(inConfig('config', 'levels').stdout).toBe('number\n');
+    expect(title(inConfig(...ways))).toContain('Life Steal 3');
+    expect(title(inConfig(...ways, '--levels', 'roman'))).toContain(
+      'Life Steal III',
+    );
+  });
 
   it('writes numbers for one command, and rejects an unknown style', () => {
     expect(title(grind(...ways, '--levels', 'number'))).toContain(
@@ -360,10 +355,39 @@ describe('level style', () => {
     const flag = grind(...ways, '--levels', 'binary');
     expect(flag.status).toBe(2);
     expect(flag.stderr).toMatch(/--levels must be roman or number/);
-    expect(grind('config', 'levels', 'binary').status).toBe(2);
+    const saved = grind('config', 'levels', 'binary');
+    expect(saved.status).toBe(2);
+    expect(saved.stderr).toMatch(/levels must be roman or number/);
   });
 
-  it('names a corrupt settings file, which --levels gets past', () => {
+  it('reads a settings file saved with a byte order mark', () => {
+    const marked = join(temporary, 'marked');
+    mkdirSync(join(marked, 'grind'), { recursive: true });
+    writeFileSync(
+      join(marked, 'grind', 'settings.json'),
+      '\uFEFF{"levels":"number"}',
+    );
+    const run = spawnSync(process.execPath, [main, 'config', 'levels'], {
+      encoding: 'utf8',
+      env: { ...env, XDG_CONFIG_HOME: marked },
+    });
+
+    expect(run.stdout).toBe('number\n');
+  });
+
+  // The XDG spec calls a relative path invalid, and following one would read the
+  // settings of whatever directory the command runs in.
+  it('ignores a relative XDG_CONFIG_HOME', () => {
+    const run = spawnSync(process.execPath, [main, 'config', '--help'], {
+      encoding: 'utf8',
+      env: { ...env, XDG_CONFIG_HOME: 'relative' },
+    });
+
+    expect(run.stdout).toMatch(/Settings file: /);
+    expect(run.stdout).not.toMatch(/Settings file: relative/);
+  });
+
+  it('names a corrupt settings file, which --levels gets past and saving replaces', () => {
     const corrupt = join(temporary, 'corrupt');
     const path = join(corrupt, 'grind', 'settings.json');
     mkdirSync(join(corrupt, 'grind'), { recursive: true });
@@ -379,5 +403,8 @@ describe('level style', () => {
     expect(failed.stderr.trim().split('\n')).toHaveLength(1);
     expect(failed.stderr).toContain(path);
     expect(run(...ways, '--levels', 'number').status).toBe(0);
+
+    expect(run('config', 'levels', 'number').status).toBe(0);
+    expect(title(run(...ways))).toContain('Life Steal 3');
   });
 });
