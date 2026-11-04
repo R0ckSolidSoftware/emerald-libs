@@ -6,7 +6,7 @@ import {
   type FamilyTag,
   type VariantWord,
 } from './family.ts';
-import { DEFAULT_LEVEL_STYLE, type LevelStyle } from './level-style.ts';
+import type { LevelStyle } from './level-style.ts';
 import { IdSchema, ImmutableArray, type Item, type Rarity } from './model.ts';
 import {
   FamilyMemberSchema,
@@ -118,24 +118,26 @@ type Searchable = {
   /** The source display name. */
   readonly name: Prepared;
   /**
-   * The summary's display name, when it differs from the source one: a book's lore name,
-   * or an NPC or mob name without its suffix, whose exact match then outranks a prefix
-   * match on the source name.
+   * The summary's display names that differ from the source one: a book's lore name, or
+   * an NPC or mob name without its suffix, whose exact match then outranks a prefix match
+   * on the source name. In the `number` style the game's spelling is kept as well, since a
+   * book's source name holds neither, and a lone "I" is never read as a level.
    */
-  readonly shown?: Prepared;
+  readonly shown: readonly Prepared[];
   readonly id: Prepared;
 };
 
 /** Summarizes an item and prepares its names and id for matching. */
 function searchable(item: Item, style: LevelStyle): Searchable {
   const summary = summarize(item, style);
+  const game = style === 'roman' ? summary : summarize(item, 'roman');
+  const shown = new Set([summary.displayName, game.displayName]);
+  shown.delete(item.displayName);
   return {
     item,
     summary,
     name: prepare(item.displayName),
-    ...(summary.displayName !== item.displayName && {
-      shown: prepare(summary.displayName),
-    }),
+    shown: [...shown].map(prepare),
     id: prepare(item.id),
   };
 }
@@ -442,7 +444,7 @@ function rankMatches(entries: readonly Searchable[], query: string): Ranked[] {
         entry,
         score: Math.max(
           scoreMatch(match(entry.name, needle), 'name'),
-          entry.shown ? scoreMatch(match(entry.shown, needle), 'name') : 0,
+          ...entry.shown.map((name) => scoreMatch(match(name, needle), 'name')),
           scoreMatch(match(entry.id, needle), 'id'),
         ),
       }))
@@ -496,7 +498,7 @@ export type SearchIndex = {
  */
 export function searchIndex(
   items: readonly Item[],
-  style: LevelStyle = DEFAULT_LEVEL_STYLE,
+  style: LevelStyle,
 ): SearchIndex {
   const families = familyTags(items);
   const entries = items.map((item) => searchable(item, style));
@@ -586,7 +588,9 @@ function namedMember(
 ): string | undefined {
   const named = members.filter(
     ({ entry: { id, name, shown } }) =>
-      id.value === needle || name.value === needle || shown?.value === needle,
+      id.value === needle ||
+      name.value === needle ||
+      shown.some(({ value }) => value === needle),
   );
   const [only, ...rest] = named;
   return only && rest.length === 0 ? only.entry.item.id : undefined;
