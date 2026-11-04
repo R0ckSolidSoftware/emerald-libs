@@ -8,7 +8,7 @@ import { sortDropSources } from './drops.ts';
 import {
   dropTagsOf,
   EventTagSchema,
-  huntLineTagsOf,
+  huntTagsOf,
   offerTagsOf,
   SELLER_TAGS,
 } from './events.ts';
@@ -434,11 +434,12 @@ function dropWay(
 /**
  * A shard's Hunting ways: each set method its hunted drop tables name, once per mob, best
  * odds first and tagged as the drop would be; then, naming no mob, each Attribute Menu line
- * with the gate it states, and each other note of those tables that no earlier way states,
- * in that order.
+ * and each other note of those tables that no earlier way states, in that order, tagged by
+ * {@link huntTagsOf}.
  */
 function huntingWays(
   catalog: ItemCatalog,
+  id: string,
   hunted: readonly {
     readonly source: DeepReadonly<DropSource>;
     readonly hunts: readonly Hunt[];
@@ -472,12 +473,12 @@ function huntingWays(
   const rest = [
     ...lines.map((line) => ({
       hunt: huntOf(line),
-      tags: huntLineTagsOf(line),
+      tags: huntTagsOf(id, line),
     })),
     ...hunted.flatMap(({ hunts }) =>
       hunts
         .filter((hunt) => hunt.kind === 'other')
-        .map((hunt) => ({ hunt, tags: [] })),
+        .map((hunt) => ({ hunt, tags: huntTagsOf(id) })),
     ),
   ];
   return [
@@ -609,6 +610,7 @@ export function itemWays(catalog: ItemCatalog, id: string): ItemWays {
         ...(collection ? [obtain('activities', 'gathering', collection)] : []),
         ...huntingWays(
           catalog,
+          id,
           sources.filter(({ hunts }) => hunts.length > 0),
           huntingLines,
         ),

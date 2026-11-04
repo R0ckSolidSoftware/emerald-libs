@@ -119,6 +119,24 @@ describe('event tags on the committed snapshot', () => {
     ]);
   });
 
+  it.each([
+    'ATTRIBUTE_SHARD_MYTHOLOGICAL_RULER;1',
+    'ATTRIBUTE_SHARD_MYTHOLOGICAL_RESISTANCE;1',
+    'ATTRIBUTE_SHARD_TREE_LURKER;1',
+    'ATTRIBUTE_SHARD_MYTHOLOGICAL_FORTUNE;1',
+    'ATTRIBUTE_SHARD_BIG_GAME_HUNTER;1',
+    'ATTRIBUTE_SHARD_KING_OF_GREED;1',
+  ])("gates every Hunting row of %s, a mythological creature's shard", (id) => {
+    const tags = listWays(itemWays(catalog, id))
+      .filter((way) => way.method === 'hunting')
+      .map((way) => way.tags);
+    expect(tags).not.toEqual([]);
+    for (const each of tags)
+      expect(each).toEqual([
+        { kind: 'mayorPerk', perk: 'Mythological Ritual' },
+      ]);
+  });
+
   it("gates a mythological creature's drops, read from its name", () => {
     const [source] = catalog.dropsOf('CRETAN_BULL_MONSTER');
     const way = listWays(itemWays(catalog, source?.item ?? '')).find(
