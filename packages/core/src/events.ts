@@ -265,13 +265,34 @@ export function dropTagsOf(
 }
 
 /**
- * The gate a shard's Attribute Menu line states.
- *
- * @param line - The line, as the snapshot holds it.
- * @returns The line's tag, or none.
+ * The gate on every Hunting way of a shard that names no mob, by shard id, for shards whose
+ * lines don't state it. These are the shards of Mythological Creatures, which spawn only
+ * from the burrows Diana's Mythological Ritual perk opens. Their lines, such as `Catch with
+ * Pocket Black Hole.`, also appear on ungated shards, so the gate can't key on the line.
  */
-export function huntLineTagsOf(line: string): EventTag[] {
-  const tag = HUNT_LINE_TAGS.get(line);
+export const HUNT_SHARD_TAGS: ReadonlyMap<string, EventTag> = new Map(
+  [
+    'ATTRIBUTE_SHARD_MYTHOLOGICAL_RULER;1', // Minos Hunter
+    'ATTRIBUTE_SHARD_MYTHOLOGICAL_RESISTANCE;1', // Cretan Bull
+    'ATTRIBUTE_SHARD_TREE_LURKER;1', // Harpy
+    'ATTRIBUTE_SHARD_MYTHOLOGICAL_FORTUNE;1', // Minotaur
+    'ATTRIBUTE_SHARD_BIG_GAME_HUNTER;1', // Sphinx
+    'ATTRIBUTE_SHARD_KING_OF_GREED;1', // King Minos
+  ].map((id) => [id, perk('Mythological Ritual')]),
+);
+
+/**
+ * The gate on a shard's Hunting way that names no mob: the shard's own, or else the one
+ * its Attribute Menu line states.
+ *
+ * @param shard - The shard's id.
+ * @param line - The line the way comes from, as the snapshot holds it, if any.
+ * @returns The way's tag, or none.
+ */
+export function huntTagsOf(shard: string, line?: string): EventTag[] {
+  const tag =
+    HUNT_SHARD_TAGS.get(shard) ??
+    (line === undefined ? undefined : HUNT_LINE_TAGS.get(line));
   return tag ? [tag] : [];
 }
 
