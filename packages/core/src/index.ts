@@ -30,7 +30,14 @@ export * from './family.ts';
 export * from './glyphs.ts';
 export * from './hunting.ts';
 export * from './icon-path.ts';
-export * from './level-style.ts';
+// `styledName` stays internal: a catalog's answers already carry styled names.
+export {
+  DEFAULT_LEVEL_STYLE,
+  LEVEL_STYLES,
+  LevelStyleSchema,
+  isLevelStyle,
+  type LevelStyle,
+} from './level-style.ts';
 export * from './model.ts';
 export * from './pet.ts';
 export {
