@@ -19,6 +19,10 @@ Nothing in this repository is published yet. Settle every item below before the 
 - [ ] Audit `@emerald/core`'s main-entry surface, before Emerald moves onto the core queries, since that turns an accidental export into a real dependency. `index.ts` re-exports most modules with `export *`, so helpers that exist only for sibling modules, such as `tagOf`, `familyTags`, `parseVariantWord` and `packStatSymbols`, are public; list those modules by name or move the helpers. Export the types public signatures use: `ItemCatalog.shardOf` returns `ShardOrigins`, which `fusion.ts` keeps off the entry.
 - [ ] Decide the supported Node range. `engines` pins `>=26.12.1 <27`, which suits an app more than a library.
 
+## Icons
+
+- [ ] Publish the icon export. The Icons workflow (`.github/workflows/icons.yml`) builds and checks it but pushes nothing. Once the repository is in the `R0ckSolidSoftware` organisation, have the workflow push the export to the organisation's private registry as an image tagged with `@emerald/core`'s version, so Emerald can copy the icons instead of rendering them.
+
 ## Documentation
 
 - [ ] Write a README for each released package: what it answers, its entry points, and how to load the snapshot.

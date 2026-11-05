@@ -1,0 +1,97 @@
+name: Icons
+
+# Exports every item icon with `pnpm textures` whenever its inputs change. The launcher
+# verifies the renderer's identity and the export's shape, so a successful run is the check.
+# Pushes to `dev` run too: a pull request can restore only caches saved on its base branch or
+# on the default branch, so the renderer image cached here serves every later pull request.
+on:
+  pull_request:
+    branches: [main, dev]
+    # The export's inputs; keep both lists the same.
+    paths:
+      - packages/core/data/icon-manifest.json
+      - packages/core/data/LICENSE*
+      - packages/core/src/**
+      - packages/importer/src/**
+      - packages/textures/**
+      - Dockerfile
+      - .dockerignore
+      - .github/workflows/icons.yml
+  push:
+    branches: [dev]
+    paths:
+      - packages/core/data/icon-manifest.json
+      - packages/core/data/LICENSE*
+      - packages/core/src/**
+      - packages/importer/src/**
+      - packages/textures/**
+      - Dockerfile
+      - .dockerignore
+      - .github/workflows/icons.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: icons-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  HUSKY: '0'
+
+jobs:
+  export:
+    name: Export the icons
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - name: Install dependencies
+        run: |
+          node packages/textures/install-pnpm.mjs "$RUNNER_TEMP/pnpm"
+          export PATH="$RUNNER_TEMP/pnpm:$PATH"
+          echo "$RUNNER_TEMP/pnpm" >> "$GITHUB_PATH"
+          pnpm install --frozen-lockfile
+      # The cache key is the pinned configuration digest, so requalifying the renderer
+      # changes it. The launcher tags the renderer with the same digest.
+      - name: Read the renderer pin
+        id: renderer
+        run: |
+          digest=$(node --input-type=module -e "
+            const { QUALIFIED_RENDERER } = await import('./packages/importer/src/manifest.ts');
+            console.log(QUALIFIED_RENDERER.imageSha256);
+          ")
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+          echo "archive=$RUNNER_TEMP/renderer.tar" >> "$GITHUB_OUTPUT"
+      - name: Restore the renderer image
+        id: cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.renderer.outputs.archive }}
+          key: icon-renderer-${{ steps.renderer.outputs.digest }}
+      # With the image loaded, the launcher checks its identity and skips the 4–6 minute
+      # renderer build, which also depends on snapshot.debian.org being up.
+      - name: Load the cached renderer image
+        if: steps.cache.outputs.cache-hit == 'true'
+        run: |
+          docker load --input "${{ steps.renderer.outputs.archive }}"
+          docker image inspect "emerald-icon-renderer:${{ steps.renderer.outputs.digest }}" --format 'Loaded the cached renderer image {{.Id}}'
+      - name: Export the icons
+        run: pnpm textures
+      - name: Archive the renderer image
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: docker save --output "${{ steps.renderer.outputs.archive }}" "emerald-icon-renderer:${{ steps.renderer.outputs.digest }}"
+      - name: Save the renderer image
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.renderer.outputs.archive }}
+          key: icon-renderer-${{ steps.renderer.outputs.digest }}
