@@ -16,6 +16,14 @@ on:
       - packages/textures/**
       - Dockerfile
       - .dockerignore
+      - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - apps/*/package.json
+      - packages/*/package.json
+      - tsconfig.json
+      - .husky/install.mjs
+      - .node-version
       - .github/workflows/icons.yml
   push:
     branches: [dev]
@@ -27,6 +35,14 @@ on:
       - packages/textures/**
       - Dockerfile
       - .dockerignore
+      - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - apps/*/package.json
+      - packages/*/package.json
+      - tsconfig.json
+      - .husky/install.mjs
+      - .node-version
       - .github/workflows/icons.yml
 
 permissions:
@@ -60,8 +76,10 @@ jobs:
           export PATH="$RUNNER_TEMP/pnpm:$PATH"
           echo "$RUNNER_TEMP/pnpm" >> "$GITHUB_PATH"
           pnpm install --frozen-lockfile
-      # The cache key is the pinned configuration digest, so requalifying the renderer
-      # changes it. The launcher tags the renderer with the same digest.
+      # The cache key holds the pinned configuration digest, so requalifying the renderer
+      # changes it; the launcher tags the renderer with the same digest. It also holds the
+      # Docker image store: an archive saved from the classic store loads into containerd
+      # under a manifest id the launcher rejects, so the two stores never share a cache.
       - name: Read the renderer pin
         id: renderer
         run: |
@@ -69,14 +87,22 @@ jobs:
             const { QUALIFIED_RENDERER } = await import('./packages/importer/src/manifest.ts');
             console.log(QUALIFIED_RENDERER.imageSha256);
           ")
-          echo "digest=$digest" >> "$GITHUB_OUTPUT"
-          echo "archive=$RUNNER_TEMP/renderer.tar" >> "$GITHUB_OUTPUT"
+          if docker info --format '{{json .DriverStatus}}' | grep -q io.containerd.snapshotter; then
+            store=containerd
+          else
+            store=classic
+          fi
+          {
+            echo "digest=$digest"
+            echo "key=icon-renderer-$store-$digest"
+            echo "archive=$RUNNER_TEMP/renderer.tar"
+          } >> "$GITHUB_OUTPUT"
       - name: Restore the renderer image
         id: cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ steps.renderer.outputs.archive }}
-          key: icon-renderer-${{ steps.renderer.outputs.digest }}
+          key: ${{ steps.renderer.outputs.key }}
       # With the image loaded, the launcher checks its identity and skips the 4–6 minute
       # renderer build, which also depends on snapshot.debian.org being up.
       - name: Load the cached renderer image
@@ -94,4 +120,4 @@ jobs:
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ steps.renderer.outputs.archive }}
-          key: icon-renderer-${{ steps.renderer.outputs.digest }}
+          key: ${{ steps.renderer.outputs.key }}
