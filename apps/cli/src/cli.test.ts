@@ -1,5 +1,11 @@
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -398,6 +404,12 @@ describe('level style', () => {
     expect(title(await inConfig(...ways))).toContain('Life Steal III');
 
     expect((await inConfig('config', 'levels', 'number')).status).toBe(0);
+    // These runs share one process, so check the file: the style must outlive the process.
+    expect(
+      JSON.parse(
+        readFileSync(join(config, 'emerald', 'settings.json'), 'utf8'),
+      ),
+    ).toMatchObject({ levels: 'number' });
     expect((await inConfig('config', 'levels')).stdout).toBe('number\n');
     expect(title(await inConfig(...ways))).toContain('Life Steal 3');
     expect(title(await inConfig(...ways, '--levels', 'roman'))).toContain(
