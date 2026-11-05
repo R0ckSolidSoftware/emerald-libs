@@ -1,0 +1,210 @@
+// Proves the packed packages work once installed: packs `@emerald/core` and `@emerald/cli`
+// (each `prepack` builds), installs them into a fresh directory without the registry, then
+// runs the installed `emerald` and a consumer of the installed core, and typechecks that
+// consumer. It covers the build, the `exports` swap, the packed files, the data lookup and
+// the declarations, none of which the source-based suite sees. Run with `pnpm test:package`,
+// which supplies the pinned pnpm.
+import assert from 'node:assert/strict';
+import { spawnSync, type SpawnSyncOptions } from 'node:child_process';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { after, before, test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { itemPlan, itemWays } from '@emerald/core';
+import {
+  COMMITTED_DATA_DIRECTORY,
+  loadItemCatalog,
+} from '@emerald/core/loader';
+
+const repository = fileURLToPath(new URL('../../', import.meta.url));
+const temporary = mkdtempSync(join(tmpdir(), 'emerald-package-'));
+const tarballs = join(temporary, 'tarballs');
+const consumer = join(temporary, 'consumer');
+
+// Settings live in a directory of the test's own, never the machine's.
+const env = { ...process.env, XDG_CONFIG_HOME: join(temporary, 'settings') };
+
+// The pnpm running this test: the repository's pinned release, as an executable. Spawning it
+// directly, never through a shell, keeps paths with spaces whole on Windows.
+const pnpm =
+  process.env['npm_execpath'] ??
+  assert.fail('Run this test with `pnpm test:package`.');
+
+/** Runs a command to completion. */
+function run(command: string, args: string[], options: SpawnSyncOptions) {
+  return spawnSync(command, args, { encoding: 'utf8', env, ...options });
+}
+
+/** Like {@link run}, but fails the test with the command's output when it fails. */
+function succeed(command: string, args: string[], cwd: string): string {
+  const result = run(command, args, { cwd });
+  assert.equal(
+    result.status,
+    0,
+    `${command} ${args.join(' ')} failed:\n${result.stdout}${result.stderr}`,
+  );
+  return String(result.stdout);
+}
+
+const fromSource = (...args: string[]) =>
+  run(process.execPath, [join(repository, 'apps/cli/src/main.ts'), ...args], {
+    cwd: repository,
+  });
+const installed = (...args: string[]) =>
+  run(pnpm, ['exec', 'emerald', ...args], { cwd: consumer });
+
+/** Packs the package in `directory` into a folder of its own and returns the tarball's path. */
+function pack(directory: string, label: string): string {
+  const destination = join(tarballs, label);
+  succeed(pnpm, ['pack', '--pack-destination', destination], directory);
+  const [tarball] = readdirSync(destination);
+  assert.ok(tarball, `pnpm pack wrote nothing for ${label}`);
+  // Forward slashes keep the path literal inside the YAML and `file:` specifiers below.
+  return join(destination, tarball).replaceAll('\\', '/');
+}
+
+before(() => {
+  mkdirSync(consumer);
+  const core = pack(join(repository, 'packages/core'), 'core');
+  const cli = pack(join(repository, 'apps/cli'), 'cli');
+  // TypeBox comes from its installed copy, so the install never needs the registry.
+  const typebox = pack(
+    realpathSync(join(repository, 'packages/core/node_modules/typebox')),
+    'typebox',
+  );
+
+  writeFileSync(
+    join(consumer, 'package.json'),
+    JSON.stringify({ name: 'consumer', private: true, type: 'module' }),
+  );
+  // A plain `--offline` install fails: pnpm needs registry metadata for `@emerald/core`
+  // and `typebox` even when a tarball satisfies them. Overrides point both at the tarballs.
+  // The consumer declares no `packageManager`, so pnpm doesn't resolve a version of itself
+  // from the registry; the running pnpm is already the pinned one, as asserted below.
+  writeFileSync(
+    join(consumer, 'pnpm-workspace.yaml'),
+    [
+      'overrides:',
+      `  '@emerald/core': 'file:${core}'`,
+      `  typebox: 'file:${typebox}'`,
+      '',
+    ].join('\n'),
+  );
+  const { packageManager } = JSON.parse(
+    readFileSync(join(repository, 'package.json'), 'utf8'),
+  );
+  assert.equal(
+    `pnpm@${succeed(pnpm, ['--version'], consumer).trim()}`,
+    packageManager,
+  );
+  succeed(pnpm, ['add', '--offline', cli, core], consumer);
+});
+
+after(() => rmSync(temporary, { recursive: true, force: true }));
+
+test('the installed emerald answers as the sources do', () => {
+  for (const args of [
+    ['ways', 'REFINED_DIAMOND', '--json'],
+    ['plan', 'PIGGY_BANK', '--json'],
+  ]) {
+    const expected = fromSource(...args);
+    const actual = installed(...args);
+    assert.equal(expected.status, 0, String(expected.stderr));
+    assert.equal(actual.status, 0, String(actual.stderr));
+    assert.equal(actual.stdout, expected.stdout);
+  }
+});
+
+test('the installed emerald rejects an unknown command as the sources do', () => {
+  const expected = fromSource('bogus');
+  const actual = installed('bogus');
+  assert.equal(actual.status, expected.status);
+  assert.equal(actual.stderr, expected.stderr);
+});
+
+test('the installed emerald carries the licences of the code it inlines', () => {
+  const notices = readFileSync(
+    join(consumer, 'node_modules/@emerald/cli/dist/THIRD-PARTY-NOTICES.txt'),
+    'utf8',
+  );
+  assert.match(notices, /^typebox@\S+ \(MIT\)$/m);
+  assert.match(notices, /^@earendil-works\/pi-tui@\S+ \(MIT\)$/m);
+  // MIT requires each copyright and permission notice itself, not a mention of the licence.
+  assert.match(notices, /Copyright \(c\) 2025 Mario Zechner/);
+  for (const entry of notices.split(/^-{72}$/m)) {
+    assert.match(entry, /Copyright/);
+    assert.match(entry, /Permission is hereby granted/);
+  }
+});
+
+test("the installed core's JavaScript answers as the sources do", async () => {
+  writeFileSync(
+    join(consumer, 'runtime.mjs'),
+    [
+      "import { itemPlan, itemWays } from '@emerald/core';",
+      "import { COMMITTED_DATA_DIRECTORY, loadItemCatalog } from '@emerald/core/loader';",
+      'const catalog = await loadItemCatalog(COMMITTED_DATA_DIRECTORY, null);',
+      "const answers = [itemPlan(catalog, 'REFINED_DIAMOND'), itemWays(catalog, 'PIGGY_BANK')];",
+      'console.log(JSON.stringify(answers));',
+      '',
+    ].join('\n'),
+  );
+  const catalog = await loadItemCatalog(COMMITTED_DATA_DIRECTORY, null);
+  const expected = [
+    itemPlan(catalog, 'REFINED_DIAMOND'),
+    itemWays(catalog, 'PIGGY_BANK'),
+  ];
+  const output = succeed(process.execPath, ['runtime.mjs'], consumer);
+  assert.deepEqual(JSON.parse(output), JSON.parse(JSON.stringify(expected)));
+});
+
+test("the installed core's declarations keep their real types", () => {
+  writeFileSync(
+    join(consumer, 'tsconfig.json'),
+    JSON.stringify({
+      compilerOptions: {
+        module: 'nodenext',
+        strict: true,
+        noEmit: true,
+        skipLibCheck: true,
+        types: [],
+      },
+      files: ['consumer.mts'],
+    }),
+  );
+  // Each @ts-expect-error is unused, and fails the check, if its type became `any`.
+  writeFileSync(
+    join(consumer, 'consumer.mts'),
+    [
+      "import { itemPlan, itemWays, type ItemCatalog } from '@emerald/core';",
+      "import { COMMITTED_DATA_DIRECTORY, loadItemCatalog } from '@emerald/core/loader';",
+      'const catalog = await loadItemCatalog(COMMITTED_DATA_DIRECTORY, null);',
+      "const plan = itemPlan(catalog, 'REFINED_DIAMOND');",
+      "const ways = itemWays(catalog, 'REFINED_DIAMOND');",
+      '// @ts-expect-error A plan lists its steps.',
+      'const steps: number = plan.steps;',
+      '// @ts-expect-error Ways are read-only.',
+      'ways.obtain = ways.obtain;',
+      '// @ts-expect-error The data directory is a path.',
+      'const directory: number = COMMITTED_DATA_DIRECTORY;',
+      '// @ts-expect-error Loading is asynchronous.',
+      'const loaded: ItemCatalog = loadItemCatalog(COMMITTED_DATA_DIRECTORY, null);',
+      'export { steps, directory, loaded };',
+      '',
+    ].join('\n'),
+  );
+  succeed(
+    process.execPath,
+    [join(repository, 'node_modules/typescript/bin/tsc'), '-p', consumer],
+    consumer,
+  );
+});

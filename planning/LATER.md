@@ -39,3 +39,9 @@ The dependency points the wrong way. `level-style.ts`, the lower-level idea, imp
 An empty file, a misspelt style, an unknown key and malformed JSON all fail with the same line: `<path> holds no valid settings. Fix or delete it.` With `levels` as the only setting, that is enough to act on, and `emerald config levels <style>` replaces the file. An unknown key is rejected because the schema in `apps/cli/src/settings.ts` is closed, so a file written by a newer `emerald` with an extra setting would stop an older one.
 
 **Direction:** when a second setting is added, name the cause from the first `Value.Errors` entry, or say "is not JSON" when parsing fails. Decide then whether unknown keys should be ignored rather than rejected, and whether saving should still replace a file it can't read, since that would drop the other settings.
+
+## tsdown's declarations rely on a deprecated TypeScript 7.0 path
+
+`pnpm build:core` warns: "The `tsgo` generator on TypeScript 7.0 is deprecated and will be removed in the next minor. Upgrade to TypeScript 7.1 or later." tsdown is pinned to exactly `0.23.5` and TypeScript to `7.0.2`, so the build keeps working, but a tsdown upgrade on its own would stop emitting declarations.
+
+**Direction:** once a stable TypeScript 7.1 is released, upgrade tsdown and TypeScript together, not before. Then rebuild the core and check that its `dist/*.d.mts` still carry real types, not `any`.
