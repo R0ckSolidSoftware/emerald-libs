@@ -17,7 +17,7 @@
     "format": "oxfmt",
     "format:check": "oxfmt --check",
     "test": "vitest run",
-    "test:textures": "node --test packages/textures/host.test.ts",
+    "test:textures": "node --test packages/textures/host.test.ts \"packages/textures/*.unit.test.ts\"",
     "test:package": "node --test apps/cli/package.test.ts",
     "bench:search": "node --expose-gc packages/core/src/benchmark/search-benchmark.ts",
     "emerald": "node apps/cli/src/main.ts",
