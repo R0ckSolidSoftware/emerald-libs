@@ -32,7 +32,12 @@ export const FaceSchema = Type.Object({
     Type.Tuple([Type.Number(), Type.Number(), Type.Number(), Type.Number()]),
   ),
   rotation: Type.Optional(
-    Type.Union([0, 90, 180, 270].map((angle) => Type.Literal(angle))),
+    Type.Union([
+      Type.Literal(0),
+      Type.Literal(90),
+      Type.Literal(180),
+      Type.Literal(270),
+    ]),
   ),
   cullface: Type.Optional(DirectionSchema),
   tintindex: Type.Optional(Type.Integer({ minimum: -1 })),
