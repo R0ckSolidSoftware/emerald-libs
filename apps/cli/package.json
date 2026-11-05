@@ -1,10 +1,23 @@
 {
   "name": "@emerald/cli",
+  "version": "0.0.0",
   "private": true,
   "type": "module",
+  "bin": {
+    "emerald": "./dist/main.mjs"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsdown",
+    "prepack": "tsdown"
+  },
   "dependencies": {
+    "@emerald/core": "workspace:*"
+  },
+  "devDependencies": {
     "@earendil-works/pi-tui": "1.4.0",
-    "@emerald/core": "workspace:*",
     "typebox": "1.4.3"
   }
 }

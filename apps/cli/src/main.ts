@@ -1,3 +1,4 @@
+#!/usr/bin/env node
 // The `emerald` command: `emerald <command> [arguments]`. Each subcommand is one module listed
 // here, and all but `config` are declared with defineCommand. Bare `emerald` in a terminal
 // opens the interactive mode instead.

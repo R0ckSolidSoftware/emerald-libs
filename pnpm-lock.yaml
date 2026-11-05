@@ -199,12 +199,13 @@ importers:
 
   apps/cli:
     dependencies:
-      '@earendil-works/pi-tui':
-        specifier: 1.4.0
-        version: 1.4.0
       '@emerald/core':
         specifier: workspace:*
         version: link:../../packages/core
+    devDependencies:
+      '@earendil-works/pi-tui':
+        specifier: 1.4.0
+        version: 1.4.0
       typebox:
         specifier: 1.4.3
         version: 1.4.3
