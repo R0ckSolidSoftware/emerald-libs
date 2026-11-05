@@ -1,8 +1,9 @@
 // Proves the packed packages work once installed: packs `@emerald/core` and `@emerald/cli`
 // (each `prepack` builds), installs them into a fresh directory without the registry, then
-// runs the installed `emerald` and typechecks a consumer of the installed core. It covers
-// the build, the `exports` swap, the packed files, the data lookup and the declarations,
-// none of which the source-based suite sees. Run with `pnpm test:package`.
+// runs the installed `emerald` and a consumer of the installed core, and typechecks that
+// consumer. It covers the build, the `exports` swap, the packed files, the data lookup and
+// the declarations, none of which the source-based suite sees. Run with `pnpm test:package`,
+// which supplies the pinned pnpm.
 import assert from 'node:assert/strict';
 import { spawnSync, type SpawnSyncOptions } from 'node:child_process';
 import {
@@ -18,6 +19,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { itemPlan, itemWays } from '@emerald/core';
+import {
+  COMMITTED_DATA_DIRECTORY,
+  loadItemCatalog,
+} from '@emerald/core/loader';
 
 const repository = fileURLToPath(new URL('../../', import.meta.url));
 const temporary = mkdtempSync(join(tmpdir(), 'emerald-package-'));
@@ -27,14 +33,15 @@ const consumer = join(temporary, 'consumer');
 // Settings live in a directory of the test's own, never the machine's.
 const env = { ...process.env, XDG_CONFIG_HOME: join(temporary, 'settings') };
 
-/** Runs a command to completion. pnpm is a `.cmd` shim on Windows, which needs a shell. */
+// The pnpm running this test: the repository's pinned release, as an executable. Spawning it
+// directly, never through a shell, keeps paths with spaces whole on Windows.
+const pnpm =
+  process.env['npm_execpath'] ??
+  assert.fail('Run this test with `pnpm test:package`.');
+
+/** Runs a command to completion. */
 function run(command: string, args: string[], options: SpawnSyncOptions) {
-  return spawnSync(command, args, {
-    encoding: 'utf8',
-    env,
-    shell: command === 'pnpm' && process.platform === 'win32',
-    ...options,
-  });
+  return spawnSync(command, args, { encoding: 'utf8', env, ...options });
 }
 
 /** Like {@link run}, but fails the test with the command's output when it fails. */
@@ -53,12 +60,12 @@ const fromSource = (...args: string[]) =>
     cwd: repository,
   });
 const installed = (...args: string[]) =>
-  run('pnpm', ['exec', 'emerald', ...args], { cwd: consumer });
+  run(pnpm, ['exec', 'emerald', ...args], { cwd: consumer });
 
 /** Packs the package in `directory` into a folder of its own and returns the tarball's path. */
 function pack(directory: string, label: string): string {
   const destination = join(tarballs, label);
-  succeed('pnpm', ['pack', '--pack-destination', destination], directory);
+  succeed(pnpm, ['pack', '--pack-destination', destination], directory);
   const [tarball] = readdirSync(destination);
   assert.ok(tarball, `pnpm pack wrote nothing for ${label}`);
   // Forward slashes keep the path literal inside the YAML and `file:` specifiers below.
@@ -75,16 +82,14 @@ before(() => {
     'typebox',
   );
 
-  // The repository's pinned pnpm, not whichever one is on the path.
-  const { packageManager } = JSON.parse(
-    readFileSync(join(repository, 'package.json'), 'utf8'),
-  );
   writeFileSync(
     join(consumer, 'package.json'),
-    JSON.stringify({ name: 'consumer', private: true, packageManager }),
+    JSON.stringify({ name: 'consumer', private: true, type: 'module' }),
   );
   // A plain `--offline` install fails: pnpm needs registry metadata for `@emerald/core`
   // and `typebox` even when a tarball satisfies them. Overrides point both at the tarballs.
+  // The consumer declares no `packageManager`, so pnpm doesn't resolve a version of itself
+  // from the registry; the running pnpm is already the pinned one, as asserted below.
   writeFileSync(
     join(consumer, 'pnpm-workspace.yaml'),
     [
@@ -94,11 +99,14 @@ before(() => {
       '',
     ].join('\n'),
   );
-  assert.equal(
-    succeed('pnpm', ['--version'], consumer).trim(),
-    packageManager.replace(/^pnpm@/, ''),
+  const { packageManager } = JSON.parse(
+    readFileSync(join(repository, 'package.json'), 'utf8'),
   );
-  succeed('pnpm', ['add', '--offline', cli, core], consumer);
+  assert.equal(
+    `pnpm@${succeed(pnpm, ['--version'], consumer).trim()}`,
+    packageManager,
+  );
+  succeed(pnpm, ['add', '--offline', cli, core], consumer);
 });
 
 after(() => rmSync(temporary, { recursive: true, force: true }));
@@ -130,6 +138,33 @@ test('the installed emerald carries the licences of the code it inlines', () => 
   );
   assert.match(notices, /^typebox@\S+ \(MIT\)$/m);
   assert.match(notices, /^@earendil-works\/pi-tui@\S+ \(MIT\)$/m);
+  // MIT requires each copyright and permission notice itself, not a mention of the licence.
+  assert.match(notices, /Copyright \(c\) 2025 Mario Zechner/);
+  for (const entry of notices.split(/^-{72}$/m)) {
+    assert.match(entry, /Copyright/);
+    assert.match(entry, /Permission is hereby granted/);
+  }
+});
+
+test("the installed core's JavaScript answers as the sources do", async () => {
+  writeFileSync(
+    join(consumer, 'runtime.mjs'),
+    [
+      "import { itemPlan, itemWays } from '@emerald/core';",
+      "import { COMMITTED_DATA_DIRECTORY, loadItemCatalog } from '@emerald/core/loader';",
+      'const catalog = await loadItemCatalog(COMMITTED_DATA_DIRECTORY, null);',
+      "const answers = [itemPlan(catalog, 'REFINED_DIAMOND'), itemWays(catalog, 'PIGGY_BANK')];",
+      'console.log(JSON.stringify(answers));',
+      '',
+    ].join('\n'),
+  );
+  const catalog = await loadItemCatalog(COMMITTED_DATA_DIRECTORY, null);
+  const expected = [
+    itemPlan(catalog, 'REFINED_DIAMOND'),
+    itemWays(catalog, 'PIGGY_BANK'),
+  ];
+  const output = succeed(process.execPath, ['runtime.mjs'], consumer);
+  assert.deepEqual(JSON.parse(output), JSON.parse(JSON.stringify(expected)));
 });
 
 test("the installed core's declarations keep their real types", () => {
