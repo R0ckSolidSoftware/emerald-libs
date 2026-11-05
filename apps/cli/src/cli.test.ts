@@ -3,31 +3,68 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { format } from 'node:util';
 import { itemPlan, itemWays } from '@emerald/core';
 import { loadItemCatalog } from '@emerald/core/loader';
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
+import { run as runEmerald } from './run.ts';
 
 const main = fileURLToPath(new URL('./main.ts', import.meta.url));
 const fixture = fileURLToPath(
   new URL('../../../packages/core/testing/snapshot/', import.meta.url),
 );
 
-// The colour switches come from each test, never from the machine running the suite.
-const { FORCE_COLOR: _force, NO_COLOR: _none, ...machine } = process.env;
-
 // Settings live in a directory of the suite's own, never the machine's.
 const temporary = mkdtempSync(join(tmpdir(), 'emerald-cli-'));
-const env = { ...machine, XDG_CONFIG_HOME: join(temporary, 'unused') };
+const unused = join(temporary, 'unused');
 afterAll(() => rmSync(temporary, { recursive: true, force: true }));
 
-/** Runs the real `emerald` command as a process, as a user would. */
-const emerald = (...args: string[]) =>
-  spawnSync(process.execPath, [main, ...args], { encoding: 'utf8', env });
+/**
+ * Runs `emerald` in-process with settings in `settings`, capturing what it prints. Starting
+ * a process per case costs about half a second, so only the cases about the process itself,
+ * such as colour on a real stream, use {@link spawned}.
+ */
+async function emeraldIn(settings: string, args: readonly string[]) {
+  vi.stubEnv('XDG_CONFIG_HOME', settings);
+  // The colour switches come from each test, never from the machine running the suite.
+  vi.stubEnv('FORCE_COLOR', undefined);
+  vi.stubEnv('NO_COLOR', undefined);
+  let stdout = '';
+  let stderr = '';
+  const log = vi.spyOn(console, 'log').mockImplementation((...parts) => {
+    stdout += `${format(...parts)}\n`;
+  });
+  const error = vi.spyOn(console, 'error').mockImplementation((...parts) => {
+    stderr += `${format(...parts)}\n`;
+  });
+  try {
+    return { status: await runEmerald(args), stdout, stderr };
+  } finally {
+    log.mockRestore();
+    error.mockRestore();
+    vi.unstubAllEnvs();
+  }
+}
+
+/** Runs `emerald` in-process with the suite's empty settings. */
+const emerald = (...args: string[]) => emeraldIn(unused, args);
+
+/**
+ * Runs the real `emerald` command as a process, as a user would, with the suite's empty
+ * settings and no colour switches but those in `extra`.
+ */
+const spawned = (args: readonly string[], extra: NodeJS.ProcessEnv = {}) => {
+  const { FORCE_COLOR: _force, NO_COLOR: _none, ...machine } = process.env;
+  return spawnSync(process.execPath, [main, ...args], {
+    encoding: 'utf8',
+    env: { ...machine, XDG_CONFIG_HOME: unused, ...extra },
+  });
+};
 
 describe('emerald ways', () => {
   it('prints the query answer exactly with --json', async () => {
     const catalog = await loadItemCatalog(fixture, null);
-    const run = emerald(
+    const run = await emerald(
       'ways',
       '--json',
       '--snapshot',
@@ -41,8 +78,8 @@ describe('emerald ways', () => {
     );
   });
 
-  it('names each group and station with its ways and their tags', () => {
-    const run = emerald('ways', '--snapshot', fixture, 'TIGER;4');
+  it('names each group and station with its ways and their tags', async () => {
+    const run = await emerald('ways', '--snapshot', fixture, 'TIGER;4');
 
     expect(run.status).toBe(0);
     expect(run.stdout).toContain('Buy › NPC shops and trades');
@@ -50,18 +87,20 @@ describe('emerald ways', () => {
     expect(run.stdout).toMatch(/TIGER;3.*\[upgrade\]/);
     // Each hunting method is a way of its own.
     expect(
-      emerald(
-        'ways',
-        '--snapshot',
-        fixture,
-        'ATTRIBUTE_SHARD_FORTUNATE_FARMER;1',
+      (
+        await emerald(
+          'ways',
+          '--snapshot',
+          fixture,
+          'ATTRIBUTE_SHARD_FORTUNATE_FARMER;1',
+        )
       ).stdout,
     ).toContain('\n  Lasso\n  Charm · Fly\n');
   });
 
-  it('titles an item by its shown name, such as a book by its enchantment', () => {
+  it('titles an item by its shown name, such as a book by its enchantment', async () => {
     for (const command of ['ways', 'plan']) {
-      const run = emerald(command, '--snapshot', fixture, 'LIFE_STEAL;3');
+      const run = await emerald(command, '--snapshot', fixture, 'LIFE_STEAL;3');
 
       expect(run.status).toBe(0);
       expect(run.stdout.split('\n')[0]).toContain(
@@ -70,19 +109,21 @@ describe('emerald ways', () => {
     }
   });
 
-  it('prints a listed source as its name under its heading, tags included', () => {
-    const run = emerald('ways', 'ULTIMATE_CHIMERA;2');
+  it('prints a listed source as its name under its heading, tags included', async () => {
+    const run = await emerald('ways', 'ULTIMATE_CHIMERA;2');
 
     expect(run.status).toBe(0);
     expect(run.stdout).toContain(
       'Activities › Mob drops\n  Mythological Event [needs Mythological Ritual]\n',
     );
     // A gate the source's own name states says nothing more.
-    expect(emerald('ways', 'SUGAR_RUSH;2').stdout).toContain(
+    expect((await emerald('ways', 'SUGAR_RUSH;2')).stdout).toContain(
       'Activities › Mob drops\n  Spooky Festival\n',
     );
     // --json states the kind the text leaves to its heading.
-    const { obtain } = JSON.parse(emerald('ways', '--json', 'SMITE;7').stdout);
+    const { obtain } = JSON.parse(
+      (await emerald('ways', '--json', 'SMITE;7')).stdout,
+    );
     expect(obtain.activities).toContainEqual(
       expect.objectContaining({
         method: 'dungeons',
@@ -91,24 +132,20 @@ describe('emerald ways', () => {
     );
   });
 
-  it('colours text only where colour can show', () => {
+  it('colours text only where colour can show', async () => {
     const escape = String.fromCharCode(27);
-    const piped = emerald('ways', '--snapshot', fixture, 'TIGER;4');
+    const piped = await emerald('ways', '--snapshot', fixture, 'TIGER;4');
     expect(piped.stdout).not.toContain(escape);
 
     // FORCE_COLOR stands in for a terminal, as Node's styleText honours it.
-    const coloured = spawnSync(
-      process.execPath,
-      [main, 'ways', '--snapshot', fixture, 'TIGER;4'],
-      { encoding: 'utf8', env: { ...env, FORCE_COLOR: '1' } },
-    );
+    const coloured = spawned(['ways', '--snapshot', fixture, 'TIGER;4'], {
+      FORCE_COLOR: '1',
+    });
     expect(coloured.stdout).toContain(escape);
     // JSON is never styled, even where colour could show.
-    const json = spawnSync(
-      process.execPath,
-      [main, 'ways', '--json', '--snapshot', fixture, 'TIGER;4'],
-      { encoding: 'utf8', env: { ...env, FORCE_COLOR: '1' } },
-    );
+    const json = spawned(['ways', '--json', '--snapshot', fixture, 'TIGER;4'], {
+      FORCE_COLOR: '1',
+    });
     expect(json.stdout).not.toContain(escape);
     // The words are the same, only styled.
     expect(
@@ -116,18 +153,23 @@ describe('emerald ways', () => {
     ).toBe(piped.stdout);
   });
 
-  it('names an unknown id and exits with code 1', () => {
-    const run = emerald('ways', '--snapshot', fixture, 'NO_SUCH_ITEM');
+  it('names an unknown id and exits with code 1', async () => {
+    const run = await emerald('ways', '--snapshot', fixture, 'NO_SUCH_ITEM');
 
     expect(run.status).toBe(1);
     expect(run.stderr).toContain('NO_SUCH_ITEM');
     expect(
-      emerald('ways', '--json', '--snapshot', fixture, 'NO_SUCH_ITEM'),
+      await emerald('ways', '--json', '--snapshot', fixture, 'NO_SUCH_ITEM'),
     ).toMatchObject({ status: 1, stdout: '' });
   });
 
-  it('reports a snapshot it cannot load in one line, without a stack trace', () => {
-    const run = emerald('ways', '--snapshot', `${fixture}missing`, 'TIGER;4');
+  it('reports a snapshot it cannot load in one line, without a stack trace', async () => {
+    const run = await emerald(
+      'ways',
+      '--snapshot',
+      `${fixture}missing`,
+      'TIGER;4',
+    );
 
     expect(run.status).toBe(1);
     expect(run.stderr).toMatch(/^emerald ways: .*missing/);
@@ -138,7 +180,13 @@ describe('emerald ways', () => {
 describe('emerald plan', () => {
   it('prints the plan query answer exactly with --json', async () => {
     const catalog = await loadItemCatalog(fixture, null);
-    const run = emerald('plan', '--json', '--snapshot', fixture, 'TIGER;4');
+    const run = await emerald(
+      'plan',
+      '--json',
+      '--snapshot',
+      fixture,
+      'TIGER;4',
+    );
 
     expect(run.status).toBe(0);
     const plan = JSON.parse(run.stdout);
@@ -152,8 +200,8 @@ describe('emerald plan', () => {
     ]);
   });
 
-  it('plans for --count, and rejects a count below one before loading', () => {
-    const run = emerald(
+  it('plans for --count, and rejects a count below one before loading', async () => {
+    const run = await emerald(
       'plan',
       '--json',
       '--count',
@@ -167,7 +215,7 @@ describe('emerald plan', () => {
       { item: 'REFINED_DIAMOND', count: 3 },
     ]);
 
-    const zero = emerald(
+    const zero = await emerald(
       'plan',
       '--count',
       '0',
@@ -179,8 +227,8 @@ describe('emerald plan', () => {
     expect(zero.stderr).toMatch(/^emerald plan: --count/);
   });
 
-  it('prints numbered steps, materials and totals labelled as base values', () => {
-    const run = emerald('plan', '--snapshot', fixture, 'TIGER;4');
+  it('prints numbered steps, materials and totals labelled as base values', async () => {
+    const run = await emerald('plan', '--snapshot', fixture, 'TIGER;4');
 
     expect(run.status).toBe(0);
     expect(run.stdout).toMatch(/^ +1\. 1 × TIGER;0 .*Oringo/m);
@@ -197,8 +245,8 @@ describe('emerald plan', () => {
     expect(run.stdout).toMatch(/Station time: .*\d+[dhms]/);
   });
 
-  it('names an unknown id and exits with code 1', () => {
-    const run = emerald('plan', '--snapshot', fixture, 'NO_SUCH_ITEM');
+  it('names an unknown id and exits with code 1', async () => {
+    const run = await emerald('plan', '--snapshot', fixture, 'NO_SUCH_ITEM');
 
     expect(run.status).toBe(1);
     expect(run.stderr).toContain('NO_SUCH_ITEM');
@@ -206,16 +254,16 @@ describe('emerald plan', () => {
 });
 
 describe('emerald', () => {
-  it('lists its commands and exit codes with --help', () => {
-    const run = emerald('--help');
+  it('lists its commands and exit codes with --help', async () => {
+    const run = await emerald('--help');
 
     expect(run.status).toBe(0);
     expect(run.stdout).toMatch(/ways\s+Print every way to get an item/);
     expect(run.stdout).toMatch(/Exit codes:[\s\S]*0[\s\S]*1[\s\S]*2/);
   });
 
-  it("lists a command's options and exit codes with --help", () => {
-    const run = emerald('ways', '--help');
+  it("lists a command's options and exit codes with --help", async () => {
+    const run = await emerald('ways', '--help');
 
     expect(run.status).toBe(0);
     expect(run.stdout).toContain('Usage: emerald ways <item-id>');
@@ -224,16 +272,17 @@ describe('emerald', () => {
     expect(run.stdout).toContain('Exit codes:');
   });
 
+  // A real process, as its stdin and stdout decide whether a terminal is there.
   it('prints usage and exits 2 when run bare without a terminal', () => {
-    const run = emerald();
+    const run = spawned([]);
 
     expect(run.status).toBe(2);
     expect(run.stdout).toBe('');
     expect(run.stderr).toContain('Usage: emerald <command>');
   });
 
-  it('rejects an unknown option as a usage error', () => {
-    const run = emerald('ways', '--frob', 'TIGER;4');
+  it('rejects an unknown option as a usage error', async () => {
+    const run = await emerald('ways', '--frob', 'TIGER;4');
 
     expect(run.status).toBe(2);
     expect(run.stderr).toMatch(/^emerald ways: .*--frob/);
@@ -244,29 +293,37 @@ describe('emerald', () => {
 describe('emerald search', () => {
   it('prints the search page exactly with --json', async () => {
     const catalog = await loadItemCatalog(fixture, null);
-    const run = emerald('search', '--json', '--snapshot', fixture, 'diamond');
+    const run = await emerald(
+      'search',
+      '--json',
+      '--snapshot',
+      fixture,
+      'diamond',
+    );
 
     expect(run.status).toBe(0);
     expect(JSON.parse(run.stdout)).toEqual(catalog.search('diamond', 25, 0));
     expect(
       JSON.parse(
-        emerald(
-          'search',
-          '--json',
-          '--limit',
-          '1',
-          '--offset',
-          '1',
-          '--snapshot',
-          fixture,
-          'diamond',
+        (
+          await emerald(
+            'search',
+            '--json',
+            '--limit',
+            '1',
+            '--offset',
+            '1',
+            '--snapshot',
+            fixture,
+            'diamond',
+          )
         ).stdout,
       ),
     ).toEqual(catalog.search('diamond', 1, 1));
   });
 
-  it("prints a family row's members, each by an id emerald ways takes", () => {
-    const run = emerald('search', '--snapshot', fixture, 'tiger');
+  it("prints a family row's members, each by an id emerald ways takes", async () => {
+    const run = await emerald('search', '--snapshot', fixture, 'tiger');
 
     expect(run.status).toBe(0);
     expect(run.stdout).toMatch(/^Tiger\b.*pet/m);
@@ -274,17 +331,18 @@ describe('emerald search', () => {
       expect(run.stdout).toMatch(new RegExp(`^ +.*TIGER;${tier}  Tiger`, 'm'));
   });
 
-  it('joins several words into one query, marking the member it names', () => {
+  it('joins several words into one query, marking the member it names', async () => {
     expect(
-      emerald('search', '--snapshot', fixture, 'refined', 'diamond').stdout,
+      (await emerald('search', '--snapshot', fixture, 'refined', 'diamond'))
+        .stdout,
     ).toMatch(/^REFINED_DIAMOND  Refined Diamond/m);
     expect(
-      emerald('search', '--snapshot', fixture, 'leg', 'tiger').stdout,
+      (await emerald('search', '--snapshot', fixture, 'leg', 'tiger')).stdout,
     ).toMatch(/^> TIGER;4/m);
   });
 
-  it('says which offset shows the rows after a full page', () => {
-    const run = emerald(
+  it('says which offset shows the rows after a full page', async () => {
+    const run = await emerald(
       'search',
       '--limit',
       '1',
@@ -297,17 +355,17 @@ describe('emerald search', () => {
     expect(run.stdout).toMatch(/^more: --offset 1$/m);
   });
 
-  it('prints nothing for no matches and exits 0', () => {
-    const run = emerald('search', '--snapshot', fixture, 'zzqqxx');
+  it('prints nothing for no matches and exits 0', async () => {
+    const run = await emerald('search', '--snapshot', fixture, 'zzqqxx');
 
     expect(run.status).toBe(0);
     expect(run.stdout).toBe('');
   });
 
-  it('rejects a bad --limit before loading anything', () => {
+  it('rejects a bad --limit before loading anything', async () => {
     // Too many digits to hold exactly is as bad as no digits.
     for (const limit of ['abc', '9'.repeat(20)]) {
-      const run = emerald(
+      const run = await emerald(
         'search',
         '--limit',
         limit,
@@ -323,7 +381,7 @@ describe('emerald search', () => {
           : /^emerald search: --limit must be at most/,
       );
     }
-    expect(emerald('search', '--help').stdout).toMatch(
+    expect((await emerald('search', '--help')).stdout).toMatch(
       /--limit <n>.*default: 25/,
     );
   });
@@ -331,84 +389,70 @@ describe('emerald search', () => {
 
 describe('level style', () => {
   const config = join(temporary, 'config');
-  const inConfig = (...args: string[]) =>
-    spawnSync(process.execPath, [main, ...args], {
-      encoding: 'utf8',
-      env: { ...env, XDG_CONFIG_HOME: config },
-    });
+  const inConfig = (...args: string[]) => emeraldIn(config, args);
   const title = (run: { stdout: string }) => run.stdout.split('\n')[0];
   const ways = ['ways', '--snapshot', fixture, 'LIFE_STEAL;3'];
 
-  it('saves a style, which commands then use unless --levels pins one', () => {
-    expect(inConfig('config', 'levels').stdout).toBe('roman\n');
-    expect(title(inConfig(...ways))).toContain('Life Steal III');
+  it('saves a style, which commands then use unless --levels pins one', async () => {
+    expect((await inConfig('config', 'levels')).stdout).toBe('roman\n');
+    expect(title(await inConfig(...ways))).toContain('Life Steal III');
 
-    expect(inConfig('config', 'levels', 'number').status).toBe(0);
-    expect(inConfig('config', 'levels').stdout).toBe('number\n');
-    expect(title(inConfig(...ways))).toContain('Life Steal 3');
-    expect(title(inConfig(...ways, '--levels', 'roman'))).toContain(
+    expect((await inConfig('config', 'levels', 'number')).status).toBe(0);
+    expect((await inConfig('config', 'levels')).stdout).toBe('number\n');
+    expect(title(await inConfig(...ways))).toContain('Life Steal 3');
+    expect(title(await inConfig(...ways, '--levels', 'roman'))).toContain(
       'Life Steal III',
     );
   });
 
-  it('writes numbers for one command, and rejects an unknown style', () => {
-    expect(title(emerald(...ways, '--levels', 'number'))).toContain(
+  it('writes numbers for one command, and rejects an unknown style', async () => {
+    expect(title(await emerald(...ways, '--levels', 'number'))).toContain(
       'Life Steal 3',
     );
 
-    const flag = emerald(...ways, '--levels', 'binary');
+    const flag = await emerald(...ways, '--levels', 'binary');
     expect(flag.status).toBe(2);
     expect(flag.stderr).toMatch(/--levels must be roman or number/);
-    const saved = emerald('config', 'levels', 'binary');
+    const saved = await emerald('config', 'levels', 'binary');
     expect(saved.status).toBe(2);
     expect(saved.stderr).toMatch(/levels must be roman or number/);
   });
 
-  it('reads a settings file saved with a byte order mark', () => {
+  it('reads a settings file saved with a byte order mark', async () => {
     const marked = join(temporary, 'marked');
     mkdirSync(join(marked, 'emerald'), { recursive: true });
     writeFileSync(
       join(marked, 'emerald', 'settings.json'),
       '\uFEFF{"levels":"number"}',
     );
-    const run = spawnSync(process.execPath, [main, 'config', 'levels'], {
-      encoding: 'utf8',
-      env: { ...env, XDG_CONFIG_HOME: marked },
-    });
+    const run = await emeraldIn(marked, ['config', 'levels']);
 
     expect(run.stdout).toBe('number\n');
   });
 
   // The XDG spec calls a relative path invalid, and following one would read the
   // settings of whatever directory the command runs in.
-  it('ignores a relative XDG_CONFIG_HOME', () => {
-    const run = spawnSync(process.execPath, [main, 'config', '--help'], {
-      encoding: 'utf8',
-      env: { ...env, XDG_CONFIG_HOME: 'relative' },
-    });
+  it('ignores a relative XDG_CONFIG_HOME', async () => {
+    const run = await emeraldIn('relative', ['config', '--help']);
 
     expect(run.stdout).toMatch(/Settings file: /);
     expect(run.stdout).not.toMatch(/Settings file: relative/);
   });
 
-  it('names a corrupt settings file, which --levels gets past and saving replaces', () => {
+  it('names a corrupt settings file, which --levels gets past and saving replaces', async () => {
     const corrupt = join(temporary, 'corrupt');
     const path = join(corrupt, 'emerald', 'settings.json');
     mkdirSync(join(corrupt, 'emerald'), { recursive: true });
     writeFileSync(path, '{ not json');
-    const run = (...args: string[]) =>
-      spawnSync(process.execPath, [main, ...args], {
-        encoding: 'utf8',
-        env: { ...env, XDG_CONFIG_HOME: corrupt },
-      });
+    const run = (...args: string[]) => emeraldIn(corrupt, args);
 
-    const failed = run(...ways);
+    const failed = await run(...ways);
     expect(failed.status).toBe(1);
     expect(failed.stderr.trim().split('\n')).toHaveLength(1);
     expect(failed.stderr).toContain(path);
-    expect(run(...ways, '--levels', 'number').status).toBe(0);
+    expect((await run(...ways, '--levels', 'number')).status).toBe(0);
 
-    expect(run('config', 'levels', 'number').status).toBe(0);
-    expect(title(run(...ways))).toContain('Life Steal 3');
+    expect((await run('config', 'levels', 'number')).status).toBe(0);
+    expect(title(await run(...ways))).toContain('Life Steal 3');
   });
 });

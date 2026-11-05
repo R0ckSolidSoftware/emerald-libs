@@ -108,7 +108,7 @@ type Context<Options extends Record<string, OptionSpec>> = {
   ) => NonNullable<ReturnType<ItemCatalog['summaryOf']>>;
 };
 
-/** A subcommand, as `main.ts` runs it. */
+/** A subcommand, as `run.ts` runs it. */
 export type Command = {
   readonly name: string;
   /** One line for `emerald --help`. */
