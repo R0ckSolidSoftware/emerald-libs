@@ -32,57 +32,50 @@ const texture = {
   atlas: resource,
   forceTranslucent: Type.Optional(Type.Boolean()),
 };
-const part = {
-  model: resource,
-  gui,
-  lighting: Type.Union([Type.Literal('front'), Type.Literal('side')]),
-};
+const spritePart = Type.Object(
+  {
+    kind: Type.Literal('sprite'),
+    model: resource,
+    layers: Type.Array(
+      Type.Object({ ...texture, tint: Type.Optional(tint) }, strict),
+      { minItems: 1, maxItems: 4096 },
+    ),
+  },
+  strict,
+);
+const modelPart = Type.Object(
+  {
+    kind: Type.Literal('model'),
+    model: resource,
+    gui,
+    tints: Type.Array(tint),
+    elements: Type.Array(
+      Type.Object(
+        {
+          ...ElementSchema.properties,
+          faces: Type.Partial(
+            Type.Record(
+              DirectionSchema,
+              Type.Object({ ...FaceSchema.properties, ...texture }, strict),
+            ),
+            strict,
+          ),
+        },
+        strict,
+      ),
+      { minItems: 1, maxItems: 4096 },
+    ),
+  },
+  strict,
+);
+const parts = { minItems: 1, maxItems: 1024 };
+/** A recipe draws all sprites at their native size, or renders all models at each size. */
 const recipeSchema = Type.Object(
   {
-    parts: Type.Array(
-      Type.Union([
-        Type.Object(
-          {
-            ...part,
-            kind: Type.Literal('sprite'),
-            layers: Type.Array(
-              Type.Object({ ...texture, tint: Type.Optional(tint) }, strict),
-              { minItems: 1, maxItems: 4096 },
-            ),
-          },
-          strict,
-        ),
-        Type.Object(
-          {
-            ...part,
-            kind: Type.Literal('model'),
-            ambientOcclusion: Type.Boolean(),
-            tints: Type.Array(tint),
-            elements: Type.Array(
-              Type.Object(
-                {
-                  ...ElementSchema.properties,
-                  faces: Type.Partial(
-                    Type.Record(
-                      DirectionSchema,
-                      Type.Object(
-                        { ...FaceSchema.properties, ...texture },
-                        strict,
-                      ),
-                    ),
-                    strict,
-                  ),
-                },
-                strict,
-              ),
-              { minItems: 1, maxItems: 4096 },
-            ),
-          },
-          strict,
-        ),
-      ]),
-      { minItems: 1, maxItems: 1024 },
-    ),
+    parts: Type.Union([
+      Type.Array(spritePart, parts),
+      Type.Array(modelPart, parts),
+    ]),
     frame: Type.Literal(0),
     glint: Type.Literal(false),
   },

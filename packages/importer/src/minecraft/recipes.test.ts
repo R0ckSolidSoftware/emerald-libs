@@ -58,7 +58,7 @@ it('supports bounded atlas filters and rejects expressions that can backtrack', 
   );
 });
 
-it('inherits the vanilla sprite shape while preserving custom overrides, every layer, tints and GUI lighting', () => {
+it('inherits the vanilla sprite shape while preserving custom overrides, every layer and tints', () => {
   const resources = fixture(
     {
       'assets/hypixel_skyblock/items/item/phone.json': {
@@ -76,7 +76,6 @@ it('inherits the vanilla sprite shape while preserving custom overrides, every l
           layer1: 'minecraft:item/overlay',
           layer2: 'hypixel_skyblock:item/detail',
         },
-        display: { gui: { rotation: [0, 0, 15], scale: [0.8, 0.8, 0.8] } },
       },
       'assets/minecraft/models/item/paper.json': {
         parent: 'item/generated',
@@ -109,12 +108,6 @@ it('inherits the vanilla sprite shape while preserving custom overrides, every l
           { texture: 'minecraft:item/overlay', atlas: 'minecraft:items' },
           { texture: 'hypixel_skyblock:item/detail', atlas: 'minecraft:items' },
         ],
-        gui: {
-          rotation: [0, 0, 15],
-          translation: [0, 0, 0],
-          scale: [0.8, 0.8, 0.8],
-        },
-        lighting: 'front',
       },
     ],
   });
@@ -209,7 +202,7 @@ it('rejects cyclic, missing, malformed and unsafe source references instead of a
     ).toThrow();
 });
 
-it('retains inherited stair and fence geometry, face UVs, rotations, lighting and child element overrides', () => {
+it('retains inherited stair and fence geometry, face UVs, rotations and child element overrides, without the GUI shade direction', () => {
   const lower = {
     from: [0, 0, 0],
     to: [16, 8, 16],
@@ -227,6 +220,7 @@ it('retains inherited stair and fence geometry, face UVs, rotations, lighting an
     to: [16, 16, 16],
     rotation: { origin: [8, 8, 8], axis: 'y', angle: 22.5, rescale: true },
     shade: false,
+    shade_direction_override: 'up',
     faces: { up: { texture: '#top' } },
   };
   const files = {
@@ -243,7 +237,6 @@ it('retains inherited stair and fence geometry, face UVs, rotations, lighting an
     },
     'assets/minecraft/models/block/base.json': {
       elements: [lower, upper],
-      ambientocclusion: false,
       display: {
         gui: { rotation: [30, 225, 0], scale: [0.625, 0.625, 0.625] },
       },
@@ -273,11 +266,15 @@ it('retains inherited stair and fence geometry, face UVs, rotations, lighting an
     'assets/minecraft/textures/block/stone.png',
   ]);
   const stairs = resolveDefinition('stairs', resources).parts[0];
-  expect(stairs).toMatchObject({
+  const { shade_direction_override: _, ...drawn } = upper;
+  expect(stairs).toEqual({
     kind: 'model',
-    ambientOcclusion: false,
-    lighting: 'side',
-    gui: { rotation: [30, 225, 0], scale: [0.625, 0.625, 0.625] },
+    model: 'minecraft:block/stairs',
+    gui: {
+      rotation: [30, 225, 0],
+      translation: [0, 0, 0],
+      scale: [0.625, 0.625, 0.625],
+    },
     tints: [{ kind: 'fixed', color: '#abcdef' }],
     elements: [
       {
@@ -291,7 +288,7 @@ it('retains inherited stair and fence geometry, face UVs, rotations, lighting an
         },
       },
       {
-        ...upper,
+        ...drawn,
         faces: {
           up: { texture: 'minecraft:block/stone', atlas: 'minecraft:blocks' },
         },

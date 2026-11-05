@@ -11,115 +11,43 @@ import type { FontGlyph } from './minecraft/glyphs.ts';
 import type { UnifontRelease } from './minecraft/unifont.ts';
 import type { IconResolution } from './icons.ts';
 import { FIXTURE_UNIFONT } from './minecraft/mojang-fixture.test-helper.ts';
-import type { ModelRecipe, RenderingRecipe } from './minecraft/recipes.ts';
-
-it('retains the 26.3 geometry shade direction in the recipe and its identity', () => {
-  const geometry: RenderingRecipe = {
-    frame: 0,
-    glint: false,
-    parts: [
-      {
-        kind: 'model',
-        model: 'minecraft:block/plant',
-        gui: {
-          rotation: [30, 225, 0],
-          translation: [0, 0, 0],
-          scale: [1, 1, 1],
-        },
-        lighting: 'side',
-        ambientOcclusion: true,
-        tints: [],
-        elements: [
-          {
-            from: [0, 15, 0],
-            to: [16, 15, 16],
-            shade_direction_override: 'up',
-            faces: {
-              up: {
-                texture: 'minecraft:block/plant',
-                atlas: 'minecraft:blocks',
-              },
-            },
-          },
-        ],
-      },
-    ],
-  };
-  const manifest = createManifest(
-    ['PLANT'],
-    new Map([['PLANT', { icon: { kind: 'generated', recipe: geometry } }]]),
-    sources,
-    FIXTURE_UNIFONT,
-  );
-  expect(manifest.recipes[0]?.recipe).toEqual(geometry);
-  const changed: RenderingRecipe = {
-    ...geometry,
-    parts: geometry.parts.map((part): ModelRecipe =>
-      part.kind === 'model'
-        ? {
-            ...part,
-            elements: part.elements.map((element) => ({
-              ...element,
-              shade_direction_override: 'down',
-            })),
-          }
-        : part,
-    ),
-  };
-  expect(
-    createManifest(
-      ['PLANT'],
-      new Map([['PLANT', { icon: { kind: 'generated', recipe: changed } }]]),
-      sources,
-      FIXTURE_UNIFONT,
-    ).recipes[0]?.id,
-  ).not.toBe(manifest.recipes[0]?.id);
-});
+import type {
+  GeometryRecipe,
+  RenderingRecipe,
+  SpriteRecipe,
+} from './minecraft/recipes.ts';
 
 it('normalizes source comments out of geometry without changing render identity', () => {
-  const geometry: RenderingRecipe = {
-    frame: 0,
-    glint: false,
-    parts: [
+  const fence: GeometryRecipe = {
+    kind: 'model',
+    model: 'minecraft:block/fence',
+    gui: { rotation: [30, 225, 0], translation: [0, 0, 0], scale: [1, 1, 1] },
+    tints: [],
+    elements: [
       {
-        kind: 'model',
-        model: 'minecraft:block/fence',
-        gui: {
-          rotation: [30, 225, 0],
-          translation: [0, 0, 0],
-          scale: [1, 1, 1],
-        },
-        lighting: 'side',
-        ambientOcclusion: true,
-        tints: [],
-        elements: [
-          {
-            from: [0, 0, 0],
-            to: [4, 16, 4],
-            faces: {
-              north: {
-                texture: 'minecraft:block/stone',
-                atlas: 'minecraft:blocks',
-              },
-            },
+        from: [0, 0, 0],
+        to: [4, 16, 4],
+        faces: {
+          north: {
+            texture: 'minecraft:block/stone',
+            atlas: 'minecraft:blocks',
           },
-        ],
+        },
       },
     ],
   };
+  const geometry: RenderingRecipe = { frame: 0, glint: false, parts: [fence] };
   const annotated = {
     ...geometry,
-    parts: geometry.parts.map((part) =>
-      part.kind === 'model'
-        ? {
-            ...part,
-            elements: part.elements.map((element) => ({
-              ...element,
-              __comment: 'Left post',
-            })),
-          }
-        : part,
-    ),
+    parts: [
+      {
+        ...fence,
+        elements: fence.elements.map((element) => ({
+          ...element,
+          __comment: 'Left post',
+        })),
+      },
+    ],
   };
   const manifest = createManifest(
     ['PLAIN', 'ANNOTATED'],
@@ -164,25 +92,18 @@ const sources = {
     sha1: 'c'.repeat(40),
   },
 };
-const recipe: RenderingRecipe = {
-  frame: 0,
-  glint: false,
-  parts: [
+const diamond: SpriteRecipe = {
+  kind: 'sprite',
+  model: 'minecraft:item/diamond',
+  layers: [
     {
-      kind: 'sprite',
-      model: 'minecraft:item/diamond',
-      gui: { rotation: [0, 0, 0], translation: [0, 0, 0], scale: [1, 1, 1] },
-      lighting: 'front',
-      layers: [
-        {
-          texture: 'minecraft:item/diamond',
-          atlas: 'minecraft:items',
-          tint: { kind: 'fixed', color: '#abcdef' },
-        },
-      ],
+      texture: 'minecraft:item/diamond',
+      atlas: 'minecraft:items',
+      tint: { kind: 'fixed', color: '#abcdef' },
     },
   ],
 };
+const recipe: RenderingRecipe = { frame: 0, glint: false, parts: [diamond] };
 const generated: IconResolution = { icon: { kind: 'generated', recipe } };
 
 it('emits one complete mapping per item and deduplicates equivalent recipes without generating heads', () => {
@@ -258,13 +179,8 @@ it('keeps identity independent of object key and item order, but invalidates eve
   );
   const original = manifest.recipes[0]?.id;
   expect(original).toBeDefined();
-  const reordered = {
-    ...recipe,
-    parts: recipe.parts.map((part) => {
-      const { lighting, ...rest } = part;
-      return { lighting, ...rest };
-    }),
-  };
+  const { kind, ...rest } = diamond;
+  const reordered = { ...recipe, parts: [{ ...rest, kind }] };
   expect(
     canonicalJson(
       createManifest(
@@ -328,13 +244,17 @@ it('keeps identity independent of object key and item order, but invalidates eve
         changed,
       ).recipes[0]?.id,
     ).not.toBe(original);
-  const rotation: [number, number, number] = [0, 0, 10];
   const changedRecipe = {
     ...recipe,
-    parts: recipe.parts.map((part) => ({
-      ...part,
-      gui: { ...part.gui, rotation },
-    })),
+    parts: [
+      {
+        ...diamond,
+        layers: diamond.layers.map((layer) => ({
+          ...layer,
+          tint: { kind: 'fixed' as const, color: '#fedcba' },
+        })),
+      },
+    ],
   };
   expect(
     createManifest(

@@ -31,29 +31,20 @@ export async function generateRecipe(
   const outputs: GeneratedOutput[] = [];
   for (const plan of planOutputs(entry, manifest.renderer)) {
     const images = [];
-    for (const part of entry.recipe.parts) {
-      if (plan.kind === 'native') {
-        if (part.kind !== 'sprite')
-          throw new Error('Expected a native sprite.');
+    if (plan.kind === 'native') {
+      for (const part of plan.parts)
         images.push(await spriteImage(part, resources));
-      } else {
-        const { renderGeometry, renderSprite } = await import('./render.ts');
+    } else {
+      const { renderGeometry } = await import('./render.ts');
+      for (const part of plan.parts)
         images.push(
-          part.kind === 'model'
-            ? await renderGeometry(
-                part,
-                resources,
-                plan.size,
-                manifest.sources.minecraft.version,
-              )
-            : await renderSprite(
-                part,
-                await spriteImage(part, resources),
-                plan.size,
-                manifest.sources.minecraft.version,
-              ),
+          await renderGeometry(
+            part,
+            resources,
+            plan.size,
+            manifest.sources.minecraft.version,
+          ),
         );
-      }
     }
     const image = await composeImages(images);
     await writeFile(join(out, plan.file), image.bytes);

@@ -18,6 +18,7 @@ import sharp from 'sharp';
 import type {
   GeometryRecipe,
   RenderingRecipe,
+  SpriteRecipe,
 } from '../importer/src/minecraft/recipes.ts';
 
 globalThis.fetch = async () => {
@@ -91,7 +92,7 @@ test('heads and no-picture outcomes generate no files and read no resources', as
   }
 });
 
-test('authored sprite poses render at both sizes and multi-part recipes preserve their ordered overlays', async () => {
+test('multi-part sprite recipes preserve their ordered overlays', async () => {
   const base = await sharp(
     Buffer.from(
       Array.from({ length: 256 }, (_, i) =>
@@ -99,9 +100,7 @@ test('authored sprite poses render at both sizes and multi-part recipes preserve
         i % 16 < 14 &&
         Math.floor(i / 16) >= 2 &&
         Math.floor(i / 16) < 14
-          ? i % 16 < 6 && Math.floor(i / 16) < 6
-            ? [255, 0, 0, 255]
-            : [255, 255, 255, 128]
+          ? [255, 255, 255, 128]
           : [0, 0, 0, 0],
       ).flat(),
     ),
@@ -124,46 +123,25 @@ test('authored sprite poses render at both sizes and multi-part recipes preserve
   )
     .png()
     .toBuffer();
-  const part: RenderingRecipe['parts'][number] = {
+  const part: SpriteRecipe = {
     kind: 'sprite',
-    model: 'probe:item/pose',
-    gui: { rotation: [0, 0, 0], translation: [0, 0, 0], scale: [1, 1, 1] },
-    lighting: 'front',
+    model: 'probe:item/composite',
     layers: [{ texture: 'probe:base', atlas: 'minecraft:items' }],
   };
-  const recipes = new Map<string, RenderingRecipe>([
-    ['FLAT', { frame: 0, glint: false, parts: [part] }],
-    [
-      'ROTATED',
+  const recipe: RenderingRecipe = {
+    frame: 0,
+    glint: false,
+    parts: [
+      part,
       {
-        frame: 0,
-        glint: false,
-        parts: [{ ...part, gui: { ...part.gui, rotation: [0, 0, 90] } }],
+        ...part,
+        layers: [{ texture: 'probe:overlay', atlas: 'minecraft:items' }],
       },
     ],
-    [
-      'COMPOSITE',
-      {
-        frame: 0,
-        glint: false,
-        parts: [
-          part,
-          {
-            ...part,
-            layers: [{ texture: 'probe:overlay', atlas: 'minecraft:items' }],
-          },
-        ],
-      },
-    ],
-  ]);
+  };
   const manifest = createManifest(
-    [...recipes.keys()],
-    new Map(
-      [...recipes].map(([id, recipe]) => [
-        id,
-        { icon: { kind: 'generated', recipe } },
-      ]),
-    ),
+    ['COMPOSITE'],
+    new Map([['COMPOSITE', { icon: { kind: 'generated', recipe } }]]),
     sources,
     FIXTURE_UNIFONT,
   );
@@ -177,49 +155,8 @@ test('authored sprite poses render at both sizes and multi-part recipes preserve
       },
       out,
     );
-    assert.equal(outputs.length, 4);
-    const mapping = (id: string) => {
-      const item = manifest.items.find((item) => item.id === id);
-      assert(item?.icon.kind === 'generated');
-      return item.icon.assetId;
-    };
-    for (const size of [32, 48]) {
-      const output = outputs.find(
-        (output) =>
-          output.assetId === mapping('ROTATED') && output.width === size,
-      );
-      assert(output);
-      const rotated = await sharp(await readFile(join(out, output.file)))
-        .ensureAlpha()
-        .raw()
-        .toBuffer();
-      const flat = await sharp(base)
-        .resize(size, size, { kernel: 'nearest' })
-        .raw()
-        .toBuffer();
-      assert.notDeepEqual(rotated, flat, 'authored rotation is applied');
-      const marker = Array.from({ length: size * size }, (_, i) => i).filter(
-        (i) =>
-          (rotated[i * 4] ?? 0) > 200 &&
-          (rotated[i * 4 + 1] ?? 0) < 30 &&
-          (rotated[i * 4 + 2] ?? 0) < 30 &&
-          (rotated[i * 4 + 3] ?? 0) > 200,
-      );
-      assert(marker.length > 0, 'the red orientation marker remains visible');
-      assert(
-        marker.every((i) => i % size < size / 2 && i / size >= size / 2),
-        'positive 90-degree rotation moves the upper-left marker to the lower-left',
-      );
-      assert(
-        Array.from(rotated).filter(
-          (value, index) => index % 4 === 3 && value > 0 && value < 255,
-        ).length > 0,
-        'partial alpha survives sprite rendering',
-      );
-    }
-    const composite = outputs.find(
-      (output) => output.assetId === mapping('COMPOSITE'),
-    );
+    assert.equal(outputs.length, 1);
+    const composite = outputs[0];
     assert(composite);
     const pixels = await sharp(await readFile(join(out, composite.file)))
       .ensureAlpha()
@@ -230,7 +167,7 @@ test('authored sprite poses render at both sizes and multi-part recipes preserve
       [0, 255, 0, 255],
     );
     assert.equal(pixels[(7 * 16 + 7) * 4 + 3], 128);
-    await retain(manifest, outputs, out, 'poses');
+    await retain(manifest, outputs, out, 'overlays');
   } finally {
     await rm(out, { recursive: true, force: true });
   }
@@ -285,8 +222,6 @@ test('geometry outputs preserve visible face orientation, UV markers, stair leve
       translation: [0, 0, 0],
       scale: [0.625, 0.625, 0.625],
     },
-    lighting: 'side',
-    ambientOcclusion: true,
     tints: [],
     elements: [element([0, 0, 0], [16, 16, 16])],
   };
@@ -318,10 +253,6 @@ test('geometry outputs preserve visible face orientation, UV markers, stair leve
   const recipes = new Map<string, RenderingRecipe>([
     ['CUBE', { frame: 0, glint: false, parts: [cube] }],
     ['REVERSED', { frame: 0, glint: false, parts: [reverse] }],
-    [
-      'FRONT',
-      { frame: 0, glint: false, parts: [{ ...cube, lighting: 'front' }] },
-    ],
     ['TINTED', { frame: 0, glint: false, parts: [tinted] }],
     [
       'STAIR',
@@ -389,7 +320,7 @@ test('geometry outputs preserve visible face orientation, UV markers, stair leve
       },
       out,
     );
-    assert.equal(outputs.length, 14);
+    assert.equal(outputs.length, 12);
     const image = async (id: string, size: number) => {
       const mapping = manifest.items.find((item) => item.id === id);
       assert(mapping?.icon.kind === 'generated');
@@ -432,13 +363,7 @@ test('geometry outputs preserve visible face orientation, UV markers, stair leve
       const fence = await image('FENCE', size);
       const slab = await image('SLAB', size);
       const reversed = await image('REVERSED', size);
-      const front = await image('FRONT', size);
       const translucent = await image('TINTED', size);
-      assert.notDeepEqual(
-        full.data,
-        front.data,
-        'resolved GUI lighting changes pixels',
-      );
       assert(
         translucent.pixels.some(
           ([r = 0, g = 0, b = 0, a = 0]) => a > 0 && a < 255 && g > b && b > r,
@@ -538,8 +463,6 @@ test('sprite composition selects the first animation entry and retains tint, ove
       {
         kind: 'sprite',
         model: 'probe:item/composed',
-        gui: { rotation: [0, 0, 0], translation: [0, 0, 0], scale: [1, 1, 1] },
-        lighting: 'front',
         layers: [
           {
             texture: 'probe:animated',
@@ -606,8 +529,6 @@ test('native single sprites retain every source pixel and share one declared out
       {
         kind: 'sprite',
         model: 'probe:item/native',
-        gui: { rotation: [0, 0, 0], translation: [0, 0, 0], scale: [1, 1, 1] },
-        lighting: 'front',
         layers: [{ texture: 'probe:native', atlas: 'minecraft:items' }],
       },
     ],
@@ -660,8 +581,6 @@ test('repeated generation reproduces bytes and changed pins select new identitie
       {
         kind: 'sprite',
         model: 'probe:item/repeat',
-        gui: { rotation: [0, 0, 0], translation: [0, 0, 0], scale: [1, 1, 1] },
-        lighting: 'front',
         layers: [{ texture: 'probe:repeat', atlas: 'minecraft:items' }],
       },
     ],

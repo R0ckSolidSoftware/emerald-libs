@@ -353,105 +353,98 @@ describe('importDirectory', () => {
       await rm(directory, { recursive: true, force: true });
     }
   });
-  it.each([
-    [0, 'native'],
-    [45, 'sized'],
-  ] as const)(
-    'publishes a finished display descriptor for a sprite with %s degrees of GUI rotation',
-    async (rotation, variant) => {
-      const directory = await mkdtemp(join(tmpdir(), 'emerald-source-import-'));
-      const pin = {
-        deployId: 'b3749f35-aa7e-4e8e-8ffa-edd5fba20a5b',
-        packFormat: 97,
-        url: 'https://resourcepacks.hypixel.net/SkyBlock/b3749f35-aa7e-4e8e-8ffa-edd5fba20a5b/97.zip',
-        sha1: 'a'.repeat(40),
-      };
-      try {
-        await mkdir(join(directory, 'items'));
-        // A checkout without pets has no pet values.
-        await mkdir(join(directory, 'constants'));
-        await writeFile(join(directory, 'constants', 'petnums.json'), '{}');
-        // Nor shards: NEU's shard constants and a SkyShards checkout list none.
-        await writeFile(
-          join(directory, 'constants', 'attribute_shards.json'),
-          '{"attributes":[]}',
-        );
-        const noShards = await writeNoShards(join(directory, 'skyshards'));
-        await writeFile(
-          join(directory, 'items', 'PHONE.json'),
-          JSON.stringify({
-            internalname: 'PHONE',
-            displayname: 'Phone',
-            lore: ['COMMON'],
-            itemid: 'minecraft:paper',
-            nbttag: '{ItemModel:"hypixel_skyblock:item/phone"}',
-          }),
-        );
-        const resources = resourceArchive([
-          zipSync({
-            'assets/minecraft/atlases/items.json': strToU8(
-              '{"sources":[{"type":"directory","source":"item","prefix":"item/"}]}',
-            ),
-            'assets/minecraft/models/item/generated.json': strToU8(
-              '{"parent":"builtin/generated"}',
-            ),
-            'assets/hypixel_skyblock/items/item/phone.json': strToU8(
-              '{"model":{"type":"model","model":"hypixel_skyblock:item/phone"}}',
-            ),
-            'assets/hypixel_skyblock/models/item/phone.json': strToU8(
-              JSON.stringify({
-                parent: 'item/generated',
-                textures: { layer0: 'hypixel_skyblock:item/phone' },
-                display: { gui: { rotation: [0, 0, rotation] } },
-              }),
-            ),
-            'assets/hypixel_skyblock/textures/item/phone.png': new Uint8Array([
-              1,
-            ]),
-            ...font,
-          }),
-        ]);
-        const result = await importDirectory(
-          directory,
-          provenance,
-          { ...minecraft, official: { pin, resources } },
-          { ...skyshards, directory: noShards },
-          collections,
-        );
-        expect(result.meta.hypixel).toEqual(pin);
-        expect(result.iconManifest?.items).toMatchObject([
-          { id: 'PHONE', icon: { kind: 'generated', renderKind: 'sprite' } },
-        ]);
-        expect(result.resolvedIcons.get('PHONE')).toMatchObject({
-          icon: {
-            kind: 'generated',
-            recipe: {
-              parts: [{ layers: [{ texture: 'hypixel_skyblock:item/phone' }] }],
-            },
-          },
-        });
-        expect(result.snapshot.items[0]?.icon).toEqual({
+  it('publishes a finished display descriptor for a sprite', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'emerald-source-import-'));
+    const pin = {
+      deployId: 'b3749f35-aa7e-4e8e-8ffa-edd5fba20a5b',
+      packFormat: 97,
+      url: 'https://resourcepacks.hypixel.net/SkyBlock/b3749f35-aa7e-4e8e-8ffa-edd5fba20a5b/97.zip',
+      sha1: 'a'.repeat(40),
+    };
+    try {
+      await mkdir(join(directory, 'items'));
+      // A checkout without pets has no pet values.
+      await mkdir(join(directory, 'constants'));
+      await writeFile(join(directory, 'constants', 'petnums.json'), '{}');
+      // Nor shards: NEU's shard constants and a SkyShards checkout list none.
+      await writeFile(
+        join(directory, 'constants', 'attribute_shards.json'),
+        '{"attributes":[]}',
+      );
+      const noShards = await writeNoShards(join(directory, 'skyshards'));
+      await writeFile(
+        join(directory, 'items', 'PHONE.json'),
+        JSON.stringify({
+          internalname: 'PHONE',
+          displayname: 'Phone',
+          lore: ['COMMON'],
+          itemid: 'minecraft:paper',
+          nbttag: '{ItemModel:"hypixel_skyblock:item/phone"}',
+        }),
+      );
+      const resources = resourceArchive([
+        zipSync({
+          'assets/minecraft/atlases/items.json': strToU8(
+            '{"sources":[{"type":"directory","source":"item","prefix":"item/"}]}',
+          ),
+          'assets/minecraft/models/item/generated.json': strToU8(
+            '{"parent":"builtin/generated"}',
+          ),
+          'assets/hypixel_skyblock/items/item/phone.json': strToU8(
+            '{"model":{"type":"model","model":"hypixel_skyblock:item/phone"}}',
+          ),
+          'assets/hypixel_skyblock/models/item/phone.json': strToU8(
+            JSON.stringify({
+              parent: 'item/generated',
+              textures: { layer0: 'hypixel_skyblock:item/phone' },
+            }),
+          ),
+          'assets/hypixel_skyblock/textures/item/phone.png': new Uint8Array([
+            1,
+          ]),
+          ...font,
+        }),
+      ]);
+      const result = await importDirectory(
+        directory,
+        provenance,
+        { ...minecraft, official: { pin, resources } },
+        { ...skyshards, directory: noShards },
+        collections,
+      );
+      expect(result.meta.hypixel).toEqual(pin);
+      expect(result.iconManifest?.items).toMatchObject([
+        { id: 'PHONE', icon: { kind: 'generated', renderKind: 'sprite' } },
+      ]);
+      expect(result.resolvedIcons.get('PHONE')).toMatchObject({
+        icon: {
           kind: 'generated',
-          assetId: result.iconManifest?.recipes[0]?.id,
-          variant,
-        });
-        expect(Value.Check(SnapshotSchema, result.snapshot)).toBe(true);
-        const ordinary = await importDirectory(
-          directory,
-          provenance,
-          minecraft,
-          {
-            ...skyshards,
-            directory: noShards,
+          recipe: {
+            parts: [{ layers: [{ texture: 'hypixel_skyblock:item/phone' }] }],
           },
-          collections,
-        );
-        expect(result.snapshotJson).not.toBe(ordinary.snapshotJson);
-      } finally {
-        await rm(directory, { recursive: true, force: true });
-      }
-    },
-  );
+        },
+      });
+      expect(result.snapshot.items[0]?.icon).toEqual({
+        kind: 'generated',
+        assetId: result.iconManifest?.recipes[0]?.id,
+        variant: 'native',
+      });
+      expect(Value.Check(SnapshotSchema, result.snapshot)).toBe(true);
+      const ordinary = await importDirectory(
+        directory,
+        provenance,
+        minecraft,
+        {
+          ...skyshards,
+          directory: noShards,
+        },
+        collections,
+      );
+      expect(result.snapshotJson).not.toBe(ordinary.snapshotJson);
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
   it('stores each item file as an item with plain text and a lore-derived rarity', async () => {
     const { snapshot, meta } = await importDirectory(
       fixture,

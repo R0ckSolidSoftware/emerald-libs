@@ -1,8 +1,5 @@
 import { renderModel, type VirtualHandler } from 'block-model-renderer';
-import type {
-  GeometryRecipe,
-  SpriteRecipe,
-} from '../importer/src/minecraft/recipes.ts';
+import type { GeometryRecipe } from '../importer/src/minecraft/recipes.ts';
 import type { Resources } from '../importer/src/minecraft/resources.ts';
 import { sourceImage, type PixelImage } from './pixels.ts';
 
@@ -95,48 +92,11 @@ export async function renderGeometry(
       elements,
       textures,
       display: { gui: part.gui },
-      gui_light: part.lighting,
-      ambientocclusion: part.ambientOcclusion,
+      // Every recipe model is lit from the side.
+      gui_light: 'side',
       tints: part.tints.map((tint) =>
         tint.kind === 'fixed' ? tint.color : '#ffffff',
       ),
-    },
-    display: 'gui',
-    lighting: 'item',
-    version,
-    animated: false,
-    format: 'png',
-    width: size,
-    height: size,
-  });
-  return { bytes, width: size, height: size };
-}
-
-/** Applies an authored sprite pose to one already-composited layer, avoiding coplanar layer loss. */
-export async function renderSprite(
-  part: SpriteRecipe,
-  image: PixelImage,
-  size: number,
-  version: string,
-): Promise<PixelImage> {
-  const files = new Map<string, Uint8Array | string>([
-    ['assets/emerald_icons/textures/composited.png', Buffer.from(image.bytes)],
-    [
-      'assets/minecraft/atlases/items.json',
-      JSON.stringify({
-        sources: [
-          { type: 'minecraft:single', resource: 'emerald_icons:composited' },
-        ],
-      }),
-    ],
-  ]);
-  const bytes = await renderModel({
-    assets: virtualAssets(files),
-    model: {
-      parent: 'builtin/generated',
-      textures: { layer0: 'emerald_icons:composited' },
-      display: { gui: part.gui },
-      gui_light: part.lighting,
     },
     display: 'gui',
     lighting: 'item',

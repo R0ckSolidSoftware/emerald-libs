@@ -53,8 +53,6 @@ export async function exportFixture(root: string, missingTexture = false) {
       {
         kind: 'sprite',
         model: 'minecraft:item/diamond',
-        gui: { rotation: [0, 0, 0], translation: [0, 0, 0], scale: [1, 1, 1] },
-        lighting: 'front',
         layers: [
           {
             texture: missingTexture

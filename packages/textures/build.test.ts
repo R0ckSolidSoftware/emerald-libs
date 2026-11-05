@@ -134,8 +134,6 @@ async function fixture() {
       {
         kind: 'sprite',
         model: 'probe:item/red',
-        gui: { rotation: [0, 0, 0], translation: [0, 0, 0], scale: [1, 1, 1] },
-        lighting: 'front',
         layers: [{ texture: 'probe:red', atlas: 'minecraft:items' }],
       },
     ],
@@ -661,18 +659,39 @@ test('matched hashes cannot qualify malformed archives, traversal entries or mis
 });
 
 test(
-  'successful retries and missing posed-sprite sizes repair, while an invalid warm environment preserves selection',
+  'successful retries and missing model sizes repair, while an invalid warm environment preserves selection',
   { skip: !native },
   async () => {
     const data = await fixture();
     const root = await mkdtemp(join(tmpdir(), 'emerald-build-test-'));
-    const recipe = structuredClone(data.recipe);
-    const part = recipe.parts[0];
-    assert(part);
-    part.gui.rotation = [0, 0, 30];
+    const recipe: RenderingRecipe = {
+      frame: 0,
+      glint: false,
+      parts: [
+        {
+          kind: 'model',
+          model: 'probe:block/red',
+          gui: {
+            rotation: [30, 225, 0],
+            translation: [0, 0, 0],
+            scale: [0.625, 0.625, 0.625],
+          },
+          tints: [],
+          elements: [
+            {
+              from: [0, 0, 0],
+              to: [16, 16, 16],
+              faces: {
+                north: { texture: 'probe:red', atlas: 'minecraft:blocks' },
+              },
+            },
+          ],
+        },
+      ],
+    };
     const manifest = createManifest(
-      ['POSED'],
-      new Map([['POSED', { icon: { kind: 'generated', recipe } }]]),
+      ['MODEL'],
+      new Map([['MODEL', { icon: { kind: 'generated', recipe } }]]),
       data.pins,
       FIXTURE_UNIFONT,
     );
