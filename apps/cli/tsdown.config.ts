@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { defineConfig, type TsdownPlugin } from 'tsdown';
 
@@ -15,35 +15,36 @@ function packageRootOf(moduleId: string): string | undefined {
   return parts.slice(0, at + 1 + width).join('/');
 }
 
-type Manifest = {
-  name: string;
-  version: string;
-  license?: string;
-  author?: string | { name: string };
-  repository?: string | { url: string };
-};
+type Manifest = { name: string; version: string; license?: string };
 
-/** One package's entry: its licence file, or what its manifest declares when it ships none. */
+/**
+ * Licence texts for bundled packages that ship none, copied from the upstream release they
+ * were published from. A file is named `<name with / as +>@<version>.txt`, so a version bump
+ * fails the build until its licence is copied again.
+ */
+const VENDORED_LICENCES = new URL('./licences/', import.meta.url);
+
+/** One package's entry: its own licence file, else the vendored copy of its licence. */
 function noticeOf(root: string): string {
-  const manifest: Manifest = JSON.parse(
+  const { name, version, license }: Manifest = JSON.parse(
     readFileSync(join(root, 'package.json'), 'utf8'),
   );
   const licenceFile = readdirSync(root).find((file) =>
     /^licen[cs]e/i.test(file),
   );
-  const author =
-    typeof manifest.author === 'object'
-      ? manifest.author.name
-      : manifest.author;
-  const repository =
-    typeof manifest.repository === 'object'
-      ? manifest.repository.url
-      : manifest.repository;
-  const body =
-    licenceFile === undefined
-      ? `The package ships no licence file. Its package.json declares the ${manifest.license} licence, author ${author}, repository ${repository}.`
-      : readFileSync(join(root, licenceFile), 'utf8').trim();
-  return `${manifest.name}@${manifest.version} (${manifest.license})\n\n${body}`;
+  const vendored = new URL(
+    `${name.replace('/', '+')}@${version}.txt`,
+    VENDORED_LICENCES,
+  );
+  if (licenceFile === undefined && !existsSync(vendored))
+    throw new Error(
+      `${name}@${version} ships no licence file. Copy its licence into apps/cli/licences/.`,
+    );
+  const body = readFileSync(
+    licenceFile === undefined ? vendored : join(root, licenceFile),
+    'utf8',
+  ).trim();
+  return `${name}@${version} (${license})\n\n${body}`;
 }
 
 /**
