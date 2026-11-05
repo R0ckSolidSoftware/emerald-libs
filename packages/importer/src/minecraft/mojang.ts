@@ -9,7 +9,7 @@ import {
 } from './download.ts';
 
 /** Where downloaded Minecraft files, the client jar and Unifont, are kept between runs. */
-export const MINECRAFT_CACHE = join(tmpdir(), 'grind-minecraft');
+export const MINECRAFT_CACHE = join(tmpdir(), 'emerald-minecraft');
 
 /** Where Mojang serves version metadata and asset indexes. */
 export const PISTON_META = 'https://piston-meta.mojang.com/';

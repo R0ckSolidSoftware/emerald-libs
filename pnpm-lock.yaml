@@ -199,7 +199,7 @@ importers:
       '@earendil-works/pi-tui':
         specifier: 1.4.0
         version: 1.4.0
-      '@grind/core':
+      '@emerald/core':
         specifier: workspace:*
         version: link:../../packages/core
       typebox:
@@ -214,7 +214,7 @@ importers:
 
   packages/importer:
     dependencies:
-      '@grind/core':
+      '@emerald/core':
         specifier: workspace:*
         version: link:../core
       fflate:

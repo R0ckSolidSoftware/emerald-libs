@@ -20,7 +20,7 @@ const fixture = fileURLToPath(new URL('../testing/snapshot/', import.meta.url));
 
 describe('loadItemCatalog', () => {
   it('rejects malformed descriptors and redirected image directories before indexing', async () => {
-    const directory = await mkdtemp(join(tmpdir(), 'grind-invalid-icons-'));
+    const directory = await mkdtemp(join(tmpdir(), 'emerald-invalid-icons-'));
     try {
       await cp(fixture, directory, { recursive: true });
       const path = join(directory, 'snapshot.json');
@@ -41,7 +41,7 @@ describe('loadItemCatalog', () => {
   });
 
   it('rejects malformed metadata, naming the file', async () => {
-    const directory = await mkdtemp(join(tmpdir(), 'grind-invalid-meta-'));
+    const directory = await mkdtemp(join(tmpdir(), 'emerald-invalid-meta-'));
     try {
       await cp(fixture, directory, { recursive: true });
       const path = join(directory, 'snapshot.meta.json');
@@ -57,7 +57,7 @@ describe('loadItemCatalog', () => {
   });
 
   it('rejects a generated image reference whose file is missing', async () => {
-    const directory = await mkdtemp(join(tmpdir(), 'grind-missing-icons-'));
+    const directory = await mkdtemp(join(tmpdir(), 'emerald-missing-icons-'));
     try {
       await expect(loadItemCatalog(fixture, directory)).rejects.toThrow(
         /generated image/,
@@ -68,7 +68,7 @@ describe('loadItemCatalog', () => {
   });
 
   it('rejects a glyph whose file is missing, naming the file', async () => {
-    const directory = await mkdtemp(join(tmpdir(), 'grind-missing-glyph-'));
+    const directory = await mkdtemp(join(tmpdir(), 'emerald-missing-glyph-'));
     try {
       await cp(join(fixture, 'generated-icons'), directory, {
         recursive: true,
@@ -107,7 +107,7 @@ describe('loadItemCatalog', () => {
   });
 
   it('rejects a glyph whose file is not a PNG, naming the file', async () => {
-    const directory = await mkdtemp(join(tmpdir(), 'grind-invalid-glyph-'));
+    const directory = await mkdtemp(join(tmpdir(), 'emerald-invalid-glyph-'));
     try {
       await cp(join(fixture, 'generated-icons'), directory, {
         recursive: true,
@@ -137,7 +137,7 @@ describe('loadItemCatalog', () => {
   ])(
     'rejects a stat table with %s before reading images',
     async (_, stats, error) => {
-      const directory = await mkdtemp(join(tmpdir(), 'grind-stat-table-'));
+      const directory = await mkdtemp(join(tmpdir(), 'emerald-stat-table-'));
       try {
         await cp(fixture, directory, { recursive: true });
         const path = join(directory, 'snapshot.json');
@@ -154,7 +154,7 @@ describe('loadItemCatalog', () => {
   );
 
   it('rejects the retired layered-texture snapshot before indexing', async () => {
-    const directory = await mkdtemp(join(tmpdir(), 'grind-old-snapshot-'));
+    const directory = await mkdtemp(join(tmpdir(), 'emerald-old-snapshot-'));
     try {
       await cp(fixture, directory, { recursive: true });
       const path = join(directory, 'snapshot.json');
@@ -369,7 +369,7 @@ describe('loadItemCatalog', () => {
   it.each(['snapshot.json', 'snapshot.meta.json'])(
     'rejects %s written in an unsupported schema version',
     async (name) => {
-      const directory = await mkdtemp(join(tmpdir(), 'grind-items-'));
+      const directory = await mkdtemp(join(tmpdir(), 'emerald-items-'));
       try {
         await cp(fixture, directory, { recursive: true });
         const content: Record<string, unknown> = JSON.parse(
@@ -395,7 +395,7 @@ describe('loadItemCatalog', () => {
   it.each(['snapshot.json', 'snapshot.meta.json'])(
     'names %s when it cannot be parsed',
     async (name) => {
-      const directory = await mkdtemp(join(tmpdir(), 'grind-items-'));
+      const directory = await mkdtemp(join(tmpdir(), 'emerald-items-'));
       try {
         await cp(fixture, directory, { recursive: true });
         const content = await readFile(join(directory, name), 'utf8');

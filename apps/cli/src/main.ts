@@ -1,7 +1,10 @@
-// The `grind` command: `grind <command> [arguments]`. Each subcommand is one module listed
-// here, and all but `config` are declared with defineCommand. Bare `grind` in a terminal
+// The `emerald` command: `emerald <command> [arguments]`. Each subcommand is one module listed
+// here, and all but `config` are declared with defineCommand. Bare `emerald` in a terminal
 // opens the interactive mode instead.
-import { COMMITTED_DATA_DIRECTORY, loadItemCatalog } from '@grind/core/loader';
+import {
+  COMMITTED_DATA_DIRECTORY,
+  loadItemCatalog,
+} from '@emerald/core/loader';
 import { EXIT_CODES, UsageError, type Command } from './command.ts';
 import { config } from './config.ts';
 import { plan } from './plan.ts';
@@ -14,16 +17,16 @@ const COMMANDS: ReadonlyMap<string, Command> = new Map(
 );
 
 const usage = [
-  'Usage: grind <command> [arguments]',
+  'Usage: emerald <command> [arguments]',
   '',
-  'Run grind with no command in a terminal to browse items interactively.',
+  'Run emerald with no command in a terminal to browse items interactively.',
   '',
   'Commands:',
   ...[...COMMANDS.values()].map(
     ({ name, summary }) => `  ${name.padEnd(8)}${summary}`,
   ),
   '',
-  "Run 'grind <command> --help' for a command's arguments and options.",
+  "Run 'emerald <command> --help' for a command's arguments and options.",
   '',
   'Exit codes:',
   ...EXIT_CODES.map((line) => `  ${line}`),
@@ -45,7 +48,7 @@ if (name === undefined && process.stdin.isTTY && process.stdout.isTTY) {
     const { runInteractive } = await import('./interactive/terminal.ts');
     await runInteractive(catalog);
   } catch (error) {
-    console.error(`grind: ${messageOf(error)}`);
+    console.error(`emerald: ${messageOf(error)}`);
     process.exitCode = 1;
   }
 } else if (name === '--help' || name === '-h') {
@@ -54,13 +57,14 @@ if (name === undefined && process.stdin.isTTY && process.stdout.isTTY) {
   try {
     await command.run(args);
   } catch (error) {
-    console.error(`grind ${command.name}: ${messageOf(error)}`);
+    console.error(`emerald ${command.name}: ${messageOf(error)}`);
     if (error instanceof UsageError)
-      console.error(`Run 'grind ${command.name} --help' for its usage.`);
+      console.error(`Run 'emerald ${command.name} --help' for its usage.`);
     process.exitCode = error instanceof UsageError ? 2 : 1;
   }
 } else {
-  if (name !== undefined) console.error(`grind: unknown command "${name}".\n`);
+  if (name !== undefined)
+    console.error(`emerald: unknown command "${name}".\n`);
   console.error(usage);
   process.exitCode = 2;
 }

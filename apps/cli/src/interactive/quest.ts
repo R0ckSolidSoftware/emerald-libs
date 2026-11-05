@@ -7,7 +7,7 @@ import {
   type PlanStep,
   type Purchase,
   type Way,
-} from '@grind/core';
+} from '@emerald/core';
 
 /**
  * One node of the tree. `key` is its path, `root/0/2`, so an item two steps need has a

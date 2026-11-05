@@ -20,12 +20,12 @@ function record(value: unknown): value is Record<string, unknown> {
 
 /** Refuses to emit pixels under an unqualified native environment or identity descriptor. */
 export async function checkEnvironment(renderer: Renderer): Promise<void> {
-  const lockPath = process.env.GRIND_RENDERER_LOCK;
+  const lockPath = process.env.EMERALD_RENDERER_LOCK;
   if (
     canonicalJson(renderer) !== canonicalJson(QUALIFIED_RENDERER) ||
     process.versions.node !== renderer.nodeVersion ||
     sharp.versions.sharp !== renderer.sharpVersion ||
-    process.env.GRIND_RENDERER_IMAGE !== renderer.imageSha256 ||
+    process.env.EMERALD_RENDERER_IMAGE !== renderer.imageSha256 ||
     process.env.LIBGL_ALWAYS_SOFTWARE !== '1' ||
     !lockPath
   )

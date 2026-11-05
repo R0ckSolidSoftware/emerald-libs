@@ -1,5 +1,5 @@
 import { fileURLToPath } from 'node:url';
-import { loadItemCatalog } from '@grind/core/loader';
+import { loadItemCatalog } from '@emerald/core/loader';
 import { describe, expect, it } from 'vitest';
 import { catalogOfCrafts } from './fixture.test-helper.ts';
 import {

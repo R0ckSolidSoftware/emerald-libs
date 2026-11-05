@@ -46,7 +46,7 @@ test('a head/no-picture-only build publishes an empty complete set without reque
     sources,
     FIXTURE_UNIFONT,
   );
-  const root = await mkdtemp(join(tmpdir(), 'grind-build-test-'));
+  const root = await mkdtemp(join(tmpdir(), 'emerald-build-test-'));
   try {
     const result = await buildIcons(
       manifest,
@@ -100,7 +100,7 @@ test('a head/no-picture-only build publishes an empty complete set without reque
   }
 });
 
-const native = Boolean(process.env.GRIND_RENDERER_IMAGE);
+const native = Boolean(process.env.EMERALD_RENDERER_IMAGE);
 
 /** Supplies original PNG/ZIP bytes through the public request boundary. */
 async function fixture() {
@@ -167,7 +167,7 @@ test(
   { skip: !native },
   async () => {
     const data = await fixture();
-    const root = await mkdtemp(join(tmpdir(), 'grind-build-test-'));
+    const root = await mkdtemp(join(tmpdir(), 'emerald-build-test-'));
     const locations = {
       cacheRoot: join(root, 'cache'),
       publicationRoot: join(root, 'published'),
@@ -213,7 +213,7 @@ test(
 
 test('timeouts cancel stalled streamed bodies and retry only a finite number of times', async () => {
   const data = await fixture();
-  const root = await mkdtemp(join(tmpdir(), 'grind-build-test-'));
+  const root = await mkdtemp(join(tmpdir(), 'emerald-build-test-'));
   let calls = 0;
   let cancelled = 0;
   try {
@@ -255,7 +255,7 @@ test(
   { skip: !native },
   async () => {
     const data = await fixture();
-    const root = await mkdtemp(join(tmpdir(), 'grind-build-test-'));
+    const root = await mkdtemp(join(tmpdir(), 'emerald-build-test-'));
     const locations = {
       cacheRoot: join(root, 'cache'),
       publicationRoot: join(root, 'published'),
@@ -351,7 +351,7 @@ test(
   { skip: !native },
   async () => {
     const data = await fixture();
-    const root = await mkdtemp(join(tmpdir(), 'grind-build-test-'));
+    const root = await mkdtemp(join(tmpdir(), 'emerald-build-test-'));
     const locations = {
       cacheRoot: join(root, 'cache'),
       publicationRoot: join(root, 'published'),
@@ -440,7 +440,7 @@ test(
 );
 
 test('managed directory redirects and invalid manifest paths fail before outside writes', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'grind-build-test-'));
+  const root = await mkdtemp(join(tmpdir(), 'emerald-build-test-'));
   const manifest = createManifest(
     ['HEAD'],
     new Map([['HEAD', { icon: { kind: 'head', skin: 'd'.repeat(64) } }]]),
@@ -479,7 +479,7 @@ test('managed directory redirects and invalid manifest paths fail before outside
 
 test('streamed size limits, redirects, permanent HTTP failures and fresh hash mismatches cannot accept a source cache', async () => {
   const data = await fixture();
-  const root = await mkdtemp(join(tmpdir(), 'grind-build-test-'));
+  const root = await mkdtemp(join(tmpdir(), 'emerald-build-test-'));
   const cases = [
     {
       name: 'stream-limit',
@@ -545,7 +545,7 @@ test('streamed size limits, redirects, permanent HTTP failures and fresh hash mi
 
 test('transient HTTP and streamed transport failures exhaust three attempts per source', async () => {
   const data = await fixture();
-  const root = await mkdtemp(join(tmpdir(), 'grind-build-test-'));
+  const root = await mkdtemp(join(tmpdir(), 'emerald-build-test-'));
   try {
     for (const status of [408, 429, 503, 'body'] as const) {
       let calls = 0;
@@ -582,7 +582,7 @@ test('transient HTTP and streamed transport failures exhaust three attempts per 
 
 test('matched hashes cannot qualify malformed archives, traversal entries or missing notices', async () => {
   const data = await fixture();
-  const root = await mkdtemp(join(tmpdir(), 'grind-build-test-'));
+  const root = await mkdtemp(join(tmpdir(), 'emerald-build-test-'));
   const cases = [
     {
       name: 'malformed',
@@ -665,7 +665,7 @@ test(
   { skip: !native },
   async () => {
     const data = await fixture();
-    const root = await mkdtemp(join(tmpdir(), 'grind-build-test-'));
+    const root = await mkdtemp(join(tmpdir(), 'emerald-build-test-'));
     const recipe = structuredClone(data.recipe);
     const part = recipe.parts[0];
     assert(part);
@@ -712,9 +712,9 @@ test(
       const pointer = await readFile(
         join(locations.publicationRoot, 'current.json'),
       );
-      const image = process.env.GRIND_RENDERER_IMAGE;
+      const image = process.env.EMERALD_RENDERER_IMAGE;
       try {
-        process.env.GRIND_RENDERER_IMAGE = '0'.repeat(64);
+        process.env.EMERALD_RENDERER_IMAGE = '0'.repeat(64);
         await assert.rejects(
           buildIcons(manifest, locations),
           /environment|image|pin/i,
@@ -724,7 +724,7 @@ test(
           pointer,
         );
       } finally {
-        process.env.GRIND_RENDERER_IMAGE = image;
+        process.env.EMERALD_RENDERER_IMAGE = image;
       }
     } finally {
       await rm(root, { recursive: true, force: true });

@@ -17,7 +17,7 @@ import {
   readUnifont,
   resolveUnifont,
 } from './minecraft/unifont.ts';
-import { SnapshotSchema } from '@grind/core';
+import { SnapshotSchema } from '@emerald/core';
 import { Value } from 'typebox/value';
 import { fetchCollections, type CollectionsSource } from './collections.ts';
 import { at } from './minecraft/download.ts';
@@ -196,9 +196,9 @@ async function run(repository: string, recorded: boolean): Promise<void> {
     } = recordedInputs ?? (await latestPins());
 
     const cloneStarted = performance.now();
-    const clone = await temporary('grind-neu-');
+    const clone = await temporary('emerald-neu-');
     checkout('NEU', repository, clone, recordedInputs?.neuRevision);
-    const skyshards = await temporary('grind-skyshards-');
+    const skyshards = await temporary('emerald-skyshards-');
     checkout(
       'SkyShards',
       SKYSHARDS_REPOSITORY,

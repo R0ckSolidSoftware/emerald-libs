@@ -1,9 +1,9 @@
 {
-  "name": "@grind/importer",
+  "name": "@emerald/importer",
   "private": true,
   "type": "module",
   "dependencies": {
-    "@grind/core": "workspace:*",
+    "@emerald/core": "workspace:*",
     "fflate": "0.8.3",
     "typebox": "1.4.3"
   }

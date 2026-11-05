@@ -13,7 +13,7 @@ import {
   type Skill,
   type TradeCost,
   type Way,
-} from '@grind/core';
+} from '@emerald/core';
 import * as style from './style.ts';
 
 /** How each place in the taxonomy is named. A new method fails to compile until it has one. */
@@ -245,7 +245,7 @@ export function tagsText(way: Way): string {
  * lines and pairs continue on the lines below it. Callers lay the sections out.
  *
  * @param ways - The ways, in taxonomy order, as {@link listWays} gives them.
- * @param name - How an item is named; by default its id, which `grind ways` takes.
+ * @param name - How an item is named; by default its id, which `emerald ways` takes.
  */
 export function waySections(
   ways: readonly Way[],
@@ -271,7 +271,7 @@ export const NO_WAY = 'No known way to get it.';
 
 /**
  * Prints an item's ways as text: its title, then each of its {@link waySections} after a
- * blank line. Items are named by id, so one can be passed straight to `grind ways`.
+ * blank line. Items are named by id, so one can be passed straight to `emerald ways`.
  * Colour comes from {@link style}, so it shows only in a terminal.
  *
  * @param item - The item, for the title line.

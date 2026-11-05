@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 import { strToU8, zipSync } from 'fflate';
 import { Value } from 'typebox/value';
 import { describe, expect, it } from 'vitest';
-import { SnapshotSchema } from '@grind/core';
+import { SnapshotSchema } from '@emerald/core';
 import type { CollectionsSource } from './collections.ts';
 import { importDirectory, type MinecraftSource } from './import.ts';
 import { readPetNums } from './pets.ts';
@@ -194,7 +194,7 @@ async function writeNoShards(directory: string) {
  * @returns The import of the copy.
  */
 async function importWith(files: Record<string, string>, petnums?: unknown) {
-  const directory = await mkdtemp(join(tmpdir(), 'grind-neu-'));
+  const directory = await mkdtemp(join(tmpdir(), 'emerald-neu-'));
   try {
     await cp(fixture, directory, { recursive: true });
     for (const [name, content] of Object.entries(files)) {
@@ -220,7 +220,7 @@ async function importWith(files: Record<string, string>, petnums?: unknown) {
 describe('importDirectory', () => {
   it('publishes a validated manifest last and preserves prior outputs when validation or source acquisition fails', async () => {
     const directory = await mkdtemp(
-      join(tmpdir(), 'grind-manifest-publication-'),
+      join(tmpdir(), 'emerald-manifest-publication-'),
     );
     const imported = await importWith({});
     const iconManifest = imported.iconManifest;
@@ -359,7 +359,7 @@ describe('importDirectory', () => {
   ] as const)(
     'publishes a finished display descriptor for a sprite with %s degrees of GUI rotation',
     async (rotation, variant) => {
-      const directory = await mkdtemp(join(tmpdir(), 'grind-source-import-'));
+      const directory = await mkdtemp(join(tmpdir(), 'emerald-source-import-'));
       const pin = {
         deployId: 'b3749f35-aa7e-4e8e-8ffa-edd5fba20a5b',
         packFormat: 97,
@@ -1664,7 +1664,7 @@ describe('importDirectory', () => {
     });
 
     it('rejects the import when no item file parses', async () => {
-      const directory = await mkdtemp(join(tmpdir(), 'grind-neu-'));
+      const directory = await mkdtemp(join(tmpdir(), 'emerald-neu-'));
       try {
         await mkdir(join(directory, 'items'));
         await expect(
@@ -1731,7 +1731,7 @@ describe('importDirectory', () => {
     });
 
     it('rejects the import when the SkyShards data does not match NEU', async () => {
-      const directory = await mkdtemp(join(tmpdir(), 'grind-no-shards-'));
+      const directory = await mkdtemp(join(tmpdir(), 'emerald-no-shards-'));
       try {
         await expect(
           importDirectory(

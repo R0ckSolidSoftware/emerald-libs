@@ -14,4 +14,4 @@ coverage/
 # Generated assets; upstream pixels never enter Git
 /public/
 /build/
-**/.grind-assets-*/
+**/.emerald-assets-*/

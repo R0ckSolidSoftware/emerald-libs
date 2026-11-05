@@ -9,7 +9,7 @@ import { exportFixture, fixtureNotice } from './export-fixture.test-helper.ts';
 import { publishSet } from './assets.ts';
 
 test('asset export retains original notices and exports only the selected PNGs', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'grind-export-'));
+  const root = await mkdtemp(join(tmpdir(), 'emerald-export-'));
   try {
     const fixture = await exportFixture(root);
     const { manifest, png, jar, pack, sources, locations } = fixture;
@@ -57,7 +57,7 @@ test('asset export retains original notices and exports only the selected PNGs',
 });
 
 test('a notice that differs from its archive, or is blank, fails the export before any notice is written', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'grind-export-notices-'));
+  const root = await mkdtemp(join(tmpdir(), 'emerald-export-notices-'));
   try {
     for (const [file, text, expected] of [
       ['LICENSE.minecraft', 'Edited notice', /Minecraft notice differs/],
@@ -79,7 +79,7 @@ test('a notice that differs from its archive, or is blank, fails the export befo
 });
 
 test('failed acquisition and missing required outputs cannot export an incomplete replacement', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'grind-export-failure-'));
+  const root = await mkdtemp(join(tmpdir(), 'emerald-export-failure-'));
   try {
     const original = await exportFixture(join(root, 'original'));
     await exportAssets(original.locations, { request: original.request });

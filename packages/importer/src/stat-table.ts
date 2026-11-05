@@ -9,7 +9,7 @@ import {
   type StatColour,
   type StatLook,
   type StatTable,
-} from '@grind/core';
+} from '@emerald/core';
 import { stripColors } from './formatting.ts';
 
 /**

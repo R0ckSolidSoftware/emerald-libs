@@ -1,7 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import { stripVTControlCharacters } from 'node:util';
 import type { Terminal } from '@earendil-works/pi-tui';
-import { loadItemCatalog } from '@grind/core/loader';
+import { loadItemCatalog } from '@emerald/core/loader';
 import { expect, it } from 'vitest';
 import { runInteractive } from './terminal.ts';
 

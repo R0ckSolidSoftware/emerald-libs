@@ -1,4 +1,4 @@
-// How grind's text output is coloured, in one place so every command looks alike.
+// How emerald's text output is coloured, in one place so every command looks alike.
 // Node's styleText leaves text plain when stdout is not a terminal, NO_COLOR is set, or
 // the terminal has no colour, so piped output and scripts see the words alone.
 import { styleText } from 'node:util';

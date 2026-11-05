@@ -9,7 +9,7 @@ import {
   type ItemCatalog,
   type NpcRecipe,
   type Recipe,
-} from '@grind/core';
+} from '@emerald/core';
 
 /** One way to hunt a shard from a mob: the shard, and the method. */
 export type MobHunt = { readonly item: string; readonly hunt: Hunt };

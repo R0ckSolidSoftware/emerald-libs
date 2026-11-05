@@ -1,5 +1,5 @@
 import { parseArgs } from 'node:util';
-import { DEFAULT_LEVEL_STYLE, LEVEL_STYLES, isLevelStyle } from '@grind/core';
+import { DEFAULT_LEVEL_STYLE, LEVEL_STYLES, isLevelStyle } from '@emerald/core';
 import { EXIT_CODES, UsageError, type Command } from './command.ts';
 import {
   readSettings,
@@ -10,10 +10,10 @@ import {
 
 const STYLES = LEVEL_STYLES.join('|');
 
-/** `grind config --help`, built here because no option or argument is shared with the rest. */
+/** `emerald config --help`, built here because no option or argument is shared with the rest. */
 const help = () =>
   [
-    `Usage: grind config levels [${STYLES}]`,
+    `Usage: emerald config levels [${STYLES}]`,
     '',
     'Show or save how runes, enchanted books and minions write their level. With a style,',
     'saves it; without one, prints the current style.',
@@ -25,7 +25,7 @@ const help = () =>
   ].join('\n');
 
 /**
- * `grind config levels [roman|number]`: shows or saves the level style. It isn't declared
+ * `emerald config levels [roman|number]`: shows or saves the level style. It isn't declared
  * with `defineCommand`, because that loads the catalog, which a setting has no use for.
  */
 export const config: Command = {

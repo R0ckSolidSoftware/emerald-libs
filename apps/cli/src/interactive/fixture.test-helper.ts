@@ -9,7 +9,7 @@ import {
   type Item,
   type Meta,
   type Snapshot,
-} from '@grind/core';
+} from '@emerald/core';
 
 const fixture = new URL(
   '../../../../packages/core/testing/snapshot/',

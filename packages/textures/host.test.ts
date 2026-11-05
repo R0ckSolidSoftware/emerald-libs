@@ -14,7 +14,7 @@ import { QUALIFIED_RENDERER } from '../importer/src/manifest.ts';
 import { runAssets, type Docker } from './host.ts';
 
 test('cold renderer builds use a container exporter before loading into the daemon', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'grind cold renderer '));
+  const root = await mkdtemp(join(tmpdir(), 'emerald cold renderer '));
   try {
     const calls: string[][] = [];
     let loaded = false;
@@ -41,7 +41,7 @@ test('cold renderer builds use a container exporter before loading into the daem
         assert.equal(args[args.indexOf('--builder') + 1], 'default');
       return '';
     };
-    await runAssets(['image', '--load', '--tag', 'grind:cold'], root, docker);
+    await runAssets(['image', '--load', '--tag', 'emerald:cold'], root, docker);
     const created = calls.find((call) => call.includes('create'));
     assert(created);
     const name = created[created.indexOf('--name') + 1];
@@ -54,7 +54,7 @@ test('cold renderer builds use a container exporter before loading into the daem
 });
 
 test('the asset command verifies its builder and replaces only owned public directories after successful export', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'grind asset host '));
+  const root = await mkdtemp(join(tmpdir(), 'emerald asset host '));
   try {
     const publicRoot = join(root, 'web public');
     await mkdir(join(publicRoot, 'generated-icons'), { recursive: true });
@@ -119,7 +119,7 @@ test('the asset command verifies its builder and replaces only owned public dire
 });
 
 test('image builds retain release arguments, reject owned arguments and an unqualified platform, and propagate child failures', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'grind image host '));
+  const root = await mkdtemp(join(tmpdir(), 'emerald image host '));
   try {
     let built = false;
     const docker: Docker = async (args) => {
@@ -148,7 +148,7 @@ test('image builds retain release arguments, reject owned arguments and an unqua
         [
           'image',
           '--tag',
-          'grind:test',
+          'emerald:test',
           '--platform=linux/amd64',
           '--build-arg',
           'APP_VERSION=0.1.7',
@@ -160,7 +160,7 @@ test('image builds retain release arguments, reject owned arguments and an unqua
           if (args[0] === 'context') return 'default';
           if (args[0] === 'image')
             return `sha256:${QUALIFIED_RENDERER.imageSha256}`;
-          assert(args.includes('grind:test'));
+          assert(args.includes('emerald:test'));
           assert(args.includes('APP_VERSION=0.1.7'));
           assert(args.includes('org.opencontainers.image.revision=example'));
           throw new Error('Injected child failure.');
@@ -174,7 +174,7 @@ test('image builds retain release arguments, reject owned arguments and an unqua
 });
 
 test('failed partial installation restores the retired textures and existing images, and old output destinations fail before Docker', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'grind asset rollback '));
+  const root = await mkdtemp(join(tmpdir(), 'emerald asset rollback '));
   try {
     const publicRoot = join(root, 'public');
     for (const name of ['textures', 'generated-icons', 'unrelated'])

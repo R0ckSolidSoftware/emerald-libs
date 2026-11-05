@@ -1,9 +1,9 @@
-import { itemPlan } from '@grind/core';
+import { itemPlan } from '@emerald/core';
 import { defineCommand, wholeNumber } from './command.ts';
 import { formatPlan } from './format-plan.ts';
 
 /**
- * `grind plan <item-id>`: prints the steps to get a count of an item, the materials they
+ * `emerald plan <item-id>`: prints the steps to get a count of an item, the materials they
  * stop at and the totals, as text or, with `--json`, exactly as the plan query answers.
  */
 export const plan = defineCommand({

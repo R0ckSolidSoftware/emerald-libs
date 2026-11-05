@@ -46,7 +46,7 @@ test('slices every glyph of the pinned pack font, crisp at twice its size', asyn
     // No item text, so only the pack's own glyphs.
     fontGlyphs(resources, new Map(), []),
   );
-  const out = await mkdtemp(join(tmpdir(), 'grind-glyphs-'));
+  const out = await mkdtemp(join(tmpdir(), 'emerald-glyphs-'));
   try {
     const files = await writeGlyphs(manifest, resources, out);
     // As many as the committed import took from the same pack, so a pack refresh moves
@@ -157,7 +157,7 @@ test('trims and frames a tall Minecraft cell and a Unifont bitmap at two pixels 
       { source: 'unifont', char: '☘', bits: '3FFC'.repeat(16) },
     ],
   );
-  const out = await mkdtemp(join(tmpdir(), 'grind-glyphs-'));
+  const out = await mkdtemp(join(tmpdir(), 'emerald-glyphs-'));
   try {
     const [accented, unifont] = await writeGlyphs(manifest, resources, out);
     if (!accented || !unifont) throw new Error('Two glyphs were expected.');
@@ -235,7 +235,7 @@ test('refuses a sheet cell that would scale beyond the cap', async () => {
       },
     ],
   );
-  const out = await mkdtemp(join(tmpdir(), 'grind-glyphs-'));
+  const out = await mkdtemp(join(tmpdir(), 'emerald-glyphs-'));
   try {
     await assert.rejects(writeGlyphs(manifest, resources, out), /scale/);
   } finally {

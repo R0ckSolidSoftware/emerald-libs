@@ -28,14 +28,14 @@ The dependency points the wrong way. `level-style.ts`, the lower-level idea, imp
 
 **Direction:** decide both with the main-entry audit in `planning/PUBLISH-CHECK.md`, once Emerald, the first outside consumer, needs family labels. Either drop `ItemCatalog.levels` and keep `familyVariants(members, style)`, or keep both and have the palette use `familyVariants` with the catalog's style.
 
-## The saved level style changes `grind search --json`
+## The saved level style changes `emerald search --json`
 
-`docs/DEVELOPMENT.md` promises that `--json` prints the core query's answer exactly. The saved level style is a per-user file, but it still reaches that output: after `grind config levels number`, `grind search smite --json` returns `"Smite 1"` where it returned `"Smite I"`. A script that wants stable output has to pass `--levels`, as the guide says. Only `search` changes, because the `ways` and `plan` answers carry ids rather than names. The plan the setting replaced had kept `--json` on the core's values. That was reversed on purpose when the setting shipped, and the reversal is documented.
+`docs/DEVELOPMENT.md` promises that `--json` prints the core query's answer exactly. The saved level style is a per-user file, but it still reaches that output: after `emerald config levels number`, `emerald search smite --json` returns `"Smite 1"` where it returned `"Smite I"`. A script that wants stable output has to pass `--levels`, as the guide says. Only `search` changes, because the `ways` and `plan` answers carry ids rather than names. The plan the setting replaced had kept `--json` on the core's values. That was reversed on purpose when the setting shipped, and the reversal is documented.
 
 **Direction:** revisit only if a script or agent is caught out. The alternative is to have `--json` follow `--levels` alone, defaulting to `roman`, and the saved setting apply to text and the interactive mode. Moving `json` into `SHARED_OPTIONS` in `apps/cli/src/command.ts` lets `defineCommand` resolve the style once. That changes the output contract, so update `docs/DEVELOPMENT.md` with it.
 
 ## A bad settings file doesn't say what is wrong
 
-An empty file, a misspelt style, an unknown key and malformed JSON all fail with the same line: `<path> holds no valid settings. Fix or delete it.` With `levels` as the only setting, that is enough to act on, and `grind config levels <style>` replaces the file. An unknown key is rejected because the schema in `apps/cli/src/settings.ts` is closed, so a file written by a newer `grind` with an extra setting would stop an older one.
+An empty file, a misspelt style, an unknown key and malformed JSON all fail with the same line: `<path> holds no valid settings. Fix or delete it.` With `levels` as the only setting, that is enough to act on, and `emerald config levels <style>` replaces the file. An unknown key is rejected because the schema in `apps/cli/src/settings.ts` is closed, so a file written by a newer `emerald` with an extra setting would stop an older one.
 
 **Direction:** when a second setting is added, name the cause from the first `Value.Errors` entry, or say "is not JSON" when parsing fails. Decide then whether unknown keys should be ignored rather than rejected, and whether saving should still replace a file it can't read, since that would drop the other settings.

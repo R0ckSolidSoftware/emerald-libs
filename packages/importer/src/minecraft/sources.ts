@@ -2,7 +2,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { unzipSync } from 'fflate';
 import { Value } from 'typebox/value';
-import { HypixelReleaseSchema, type HypixelRelease } from '@grind/core';
+import { HypixelReleaseSchema, type HypixelRelease } from '@emerald/core';
 import {
   at,
   cachedDownload,
@@ -13,7 +13,7 @@ import {
 
 /** Public metadata; only deliberate refreshes consult this endpoint. */
 const PACK_API = 'https://api.hypixel.net/v2/resources/packs';
-const PACK_CACHE = join(tmpdir(), 'grind-hypixel');
+const PACK_CACHE = join(tmpdir(), 'emerald-hypixel');
 
 /** Rejects malformed pins and URLs outside the exact deployment/format they name. */
 function checkPin(pin: HypixelRelease): void {

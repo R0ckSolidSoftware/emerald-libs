@@ -1,5 +1,5 @@
 import { Type, type Static } from 'typebox';
-import { RARITIES, type Item, type PetLevels } from '@grind/core';
+import { RARITIES, type Item, type PetLevels } from '@emerald/core';
 import { readJson } from './checked.ts';
 
 /** One end of a petnums entry: the numbered values in order, and the named ones. */

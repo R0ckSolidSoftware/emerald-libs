@@ -1,6 +1,11 @@
 // A mob's, an NPC's or a no-way item's page: its title, facts and the tables of its
 // sections, which scroll as one list under one cursor.
-import type { DeepReadonly, DropSource, NpcRecipe, Recipe } from '@grind/core';
+import type {
+  DeepReadonly,
+  DropSource,
+  NpcRecipe,
+  Recipe,
+} from '@emerald/core';
 import { huntParts, number } from '../../format-ways.ts';
 import { noteText, sectionsOf, type Section } from '../pages.ts';
 import type { Screen } from '../state.ts';

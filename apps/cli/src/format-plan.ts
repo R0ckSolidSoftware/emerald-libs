@@ -4,7 +4,7 @@ import {
   type ItemPlan,
   type PlanStep,
   type Way,
-} from '@grind/core';
+} from '@emerald/core';
 import {
   durationText,
   METHOD_NAMES,
@@ -46,10 +46,10 @@ function takesText({
 /**
  * Prints an item's plan as text: numbered steps, inputs first, each with its way, runs and
  * tags, then what it takes and its unlock requirement; then the materials, each with its
- * ways as `grind ways` lists them, and a gathered one with what buying it instead would
+ * ways as `emerald ways` lists them, and a gathered one with what buying it instead would
  * cost; then the totals that are not zero, labelled as base values. A section with
  * nothing in it is left out. Items are named by id, so one can be passed straight to
- * `grind ways` or `grind plan`.
+ * `emerald ways` or `emerald plan`.
  *
  * @param item - The item planned, for the title line.
  * @param count - How many of it the plan is for.

@@ -1,5 +1,5 @@
 // The ways overlay: every way to get a tree node's item, and what uses it.
-import { itemWays, listWays } from '@grind/core';
+import { itemWays, listWays } from '@emerald/core';
 import { number, waySections } from '../../format-ways.ts';
 import type { Node } from '../quest.ts';
 import { colours } from '../theme.ts';

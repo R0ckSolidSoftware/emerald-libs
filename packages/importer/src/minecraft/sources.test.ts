@@ -26,7 +26,7 @@ it('refreshes a compatible official pack pin and verifies its archive and licenc
     ],
   }));
   expect(pin).toEqual({ deployId, packFormat: 97, url, sha1 });
-  const cache = await mkdtemp(join(tmpdir(), 'grind-pack-test-'));
+  const cache = await mkdtemp(join(tmpdir(), 'emerald-pack-test-'));
   try {
     let requests = 0;
     const source = await acquireHypixel(
@@ -64,7 +64,7 @@ it('retains the licence embedded in a Minecraft archive and refuses absent notic
 });
 
 it('uses recorded pins offline, replaces corrupt caches, and refuses foreign URLs and missing licences', async () => {
-  const cache = await mkdtemp(join(tmpdir(), 'grind-pack-test-'));
+  const cache = await mkdtemp(join(tmpdir(), 'emerald-pack-test-'));
   const archive = zipSync({ LICENSE: strToU8('Synthetic permission.') });
   const sha1 = createHash('sha1').update(archive).digest('hex');
   const pin = {

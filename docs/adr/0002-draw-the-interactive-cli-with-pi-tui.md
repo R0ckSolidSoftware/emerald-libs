@@ -5,7 +5,7 @@
 
 ## Context
 
-Bare `grind` in a terminal opens an interactive mode, like Claude Code or Codex: a search field that filters as you type, an item screen showing its ways, and a history to walk back through. Drawing that by hand means writing ANSI code for the alternate screen, differential redraws and key decoding, including Windows key sequences. A library is worth one dependency, kept in the CLI app; the core stays dependency-free.
+Bare `emerald` in a terminal opens an interactive mode, like Claude Code or Codex: a search field that filters as you type, an item screen showing its ways, and a history to walk back through. Drawing that by hand means writing ANSI code for the alternate screen, differential redraws and key decoding, including Windows key sequences. A library is worth one dependency, kept in the CLI app; the core stays dependency-free.
 
 The repository has no build step. Node 26 runs the TypeScript sources by stripping types, and it cannot run `.tsx`, so no candidate may need JSX. All of the mode's behaviour lives in a pure state machine, and one adapter module draws its state and maps keys to its actions, so the library only renders lines and reads keys.
 

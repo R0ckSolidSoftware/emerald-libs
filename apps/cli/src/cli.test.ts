@@ -3,8 +3,8 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { itemPlan, itemWays } from '@grind/core';
-import { loadItemCatalog } from '@grind/core/loader';
+import { itemPlan, itemWays } from '@emerald/core';
+import { loadItemCatalog } from '@emerald/core/loader';
 import { afterAll, describe, expect, it } from 'vitest';
 
 const main = fileURLToPath(new URL('./main.ts', import.meta.url));
@@ -16,18 +16,18 @@ const fixture = fileURLToPath(
 const { FORCE_COLOR: _force, NO_COLOR: _none, ...machine } = process.env;
 
 // Settings live in a directory of the suite's own, never the machine's.
-const temporary = mkdtempSync(join(tmpdir(), 'grind-cli-'));
+const temporary = mkdtempSync(join(tmpdir(), 'emerald-cli-'));
 const env = { ...machine, XDG_CONFIG_HOME: join(temporary, 'unused') };
 afterAll(() => rmSync(temporary, { recursive: true, force: true }));
 
-/** Runs the real `grind` command as a process, as a user would. */
-const grind = (...args: string[]) =>
+/** Runs the real `emerald` command as a process, as a user would. */
+const emerald = (...args: string[]) =>
   spawnSync(process.execPath, [main, ...args], { encoding: 'utf8', env });
 
-describe('grind ways', () => {
+describe('emerald ways', () => {
   it('prints the query answer exactly with --json', async () => {
     const catalog = await loadItemCatalog(fixture, null);
-    const run = grind(
+    const run = emerald(
       'ways',
       '--json',
       '--snapshot',
@@ -42,7 +42,7 @@ describe('grind ways', () => {
   });
 
   it('names each group and station with its ways and their tags', () => {
-    const run = grind('ways', '--snapshot', fixture, 'TIGER;4');
+    const run = emerald('ways', '--snapshot', fixture, 'TIGER;4');
 
     expect(run.status).toBe(0);
     expect(run.stdout).toContain('Buy › NPC shops and trades');
@@ -50,14 +50,18 @@ describe('grind ways', () => {
     expect(run.stdout).toMatch(/TIGER;3.*\[upgrade\]/);
     // Each hunting method is a way of its own.
     expect(
-      grind('ways', '--snapshot', fixture, 'ATTRIBUTE_SHARD_FORTUNATE_FARMER;1')
-        .stdout,
+      emerald(
+        'ways',
+        '--snapshot',
+        fixture,
+        'ATTRIBUTE_SHARD_FORTUNATE_FARMER;1',
+      ).stdout,
     ).toContain('\n  Lasso\n  Charm · Fly\n');
   });
 
   it('titles an item by its shown name, such as a book by its enchantment', () => {
     for (const command of ['ways', 'plan']) {
-      const run = grind(command, '--snapshot', fixture, 'LIFE_STEAL;3');
+      const run = emerald(command, '--snapshot', fixture, 'LIFE_STEAL;3');
 
       expect(run.status).toBe(0);
       expect(run.stdout.split('\n')[0]).toContain(
@@ -67,18 +71,18 @@ describe('grind ways', () => {
   });
 
   it('prints a listed source as its name under its heading, tags included', () => {
-    const run = grind('ways', 'ULTIMATE_CHIMERA;2');
+    const run = emerald('ways', 'ULTIMATE_CHIMERA;2');
 
     expect(run.status).toBe(0);
     expect(run.stdout).toContain(
       'Activities › Mob drops\n  Mythological Event [needs Mythological Ritual]\n',
     );
     // A gate the source's own name states says nothing more.
-    expect(grind('ways', 'SUGAR_RUSH;2').stdout).toContain(
+    expect(emerald('ways', 'SUGAR_RUSH;2').stdout).toContain(
       'Activities › Mob drops\n  Spooky Festival\n',
     );
     // --json states the kind the text leaves to its heading.
-    const { obtain } = JSON.parse(grind('ways', '--json', 'SMITE;7').stdout);
+    const { obtain } = JSON.parse(emerald('ways', '--json', 'SMITE;7').stdout);
     expect(obtain.activities).toContainEqual(
       expect.objectContaining({
         method: 'dungeons',
@@ -89,7 +93,7 @@ describe('grind ways', () => {
 
   it('colours text only where colour can show', () => {
     const escape = String.fromCharCode(27);
-    const piped = grind('ways', '--snapshot', fixture, 'TIGER;4');
+    const piped = emerald('ways', '--snapshot', fixture, 'TIGER;4');
     expect(piped.stdout).not.toContain(escape);
 
     // FORCE_COLOR stands in for a terminal, as Node's styleText honours it.
@@ -113,28 +117,28 @@ describe('grind ways', () => {
   });
 
   it('names an unknown id and exits with code 1', () => {
-    const run = grind('ways', '--snapshot', fixture, 'NO_SUCH_ITEM');
+    const run = emerald('ways', '--snapshot', fixture, 'NO_SUCH_ITEM');
 
     expect(run.status).toBe(1);
     expect(run.stderr).toContain('NO_SUCH_ITEM');
     expect(
-      grind('ways', '--json', '--snapshot', fixture, 'NO_SUCH_ITEM'),
+      emerald('ways', '--json', '--snapshot', fixture, 'NO_SUCH_ITEM'),
     ).toMatchObject({ status: 1, stdout: '' });
   });
 
   it('reports a snapshot it cannot load in one line, without a stack trace', () => {
-    const run = grind('ways', '--snapshot', `${fixture}missing`, 'TIGER;4');
+    const run = emerald('ways', '--snapshot', `${fixture}missing`, 'TIGER;4');
 
     expect(run.status).toBe(1);
-    expect(run.stderr).toMatch(/^grind ways: .*missing/);
+    expect(run.stderr).toMatch(/^emerald ways: .*missing/);
     expect(run.stderr).not.toContain('    at ');
   });
 });
 
-describe('grind plan', () => {
+describe('emerald plan', () => {
   it('prints the plan query answer exactly with --json', async () => {
     const catalog = await loadItemCatalog(fixture, null);
-    const run = grind('plan', '--json', '--snapshot', fixture, 'TIGER;4');
+    const run = emerald('plan', '--json', '--snapshot', fixture, 'TIGER;4');
 
     expect(run.status).toBe(0);
     const plan = JSON.parse(run.stdout);
@@ -149,7 +153,7 @@ describe('grind plan', () => {
   });
 
   it('plans for --count, and rejects a count below one before loading', () => {
-    const run = grind(
+    const run = emerald(
       'plan',
       '--json',
       '--count',
@@ -163,7 +167,7 @@ describe('grind plan', () => {
       { item: 'REFINED_DIAMOND', count: 3 },
     ]);
 
-    const zero = grind(
+    const zero = emerald(
       'plan',
       '--count',
       '0',
@@ -172,11 +176,11 @@ describe('grind plan', () => {
       'REFINED_DIAMOND',
     );
     expect(zero.status).toBe(2);
-    expect(zero.stderr).toMatch(/^grind plan: --count/);
+    expect(zero.stderr).toMatch(/^emerald plan: --count/);
   });
 
   it('prints numbered steps, materials and totals labelled as base values', () => {
-    const run = grind('plan', '--snapshot', fixture, 'TIGER;4');
+    const run = emerald('plan', '--snapshot', fixture, 'TIGER;4');
 
     expect(run.status).toBe(0);
     expect(run.stdout).toMatch(/^ +1\. 1 × TIGER;0 .*Oringo/m);
@@ -194,16 +198,16 @@ describe('grind plan', () => {
   });
 
   it('names an unknown id and exits with code 1', () => {
-    const run = grind('plan', '--snapshot', fixture, 'NO_SUCH_ITEM');
+    const run = emerald('plan', '--snapshot', fixture, 'NO_SUCH_ITEM');
 
     expect(run.status).toBe(1);
     expect(run.stderr).toContain('NO_SUCH_ITEM');
   });
 });
 
-describe('grind', () => {
+describe('emerald', () => {
   it('lists its commands and exit codes with --help', () => {
-    const run = grind('--help');
+    const run = emerald('--help');
 
     expect(run.status).toBe(0);
     expect(run.stdout).toMatch(/ways\s+Print every way to get an item/);
@@ -211,42 +215,42 @@ describe('grind', () => {
   });
 
   it("lists a command's options and exit codes with --help", () => {
-    const run = grind('ways', '--help');
+    const run = emerald('ways', '--help');
 
     expect(run.status).toBe(0);
-    expect(run.stdout).toContain('Usage: grind ways <item-id>');
+    expect(run.stdout).toContain('Usage: emerald ways <item-id>');
     for (const option of ['--json', '--snapshot <dir>', '--help'])
       expect(run.stdout).toContain(option);
     expect(run.stdout).toContain('Exit codes:');
   });
 
   it('prints usage and exits 2 when run bare without a terminal', () => {
-    const run = grind();
+    const run = emerald();
 
     expect(run.status).toBe(2);
     expect(run.stdout).toBe('');
-    expect(run.stderr).toContain('Usage: grind <command>');
+    expect(run.stderr).toContain('Usage: emerald <command>');
   });
 
   it('rejects an unknown option as a usage error', () => {
-    const run = grind('ways', '--frob', 'TIGER;4');
+    const run = emerald('ways', '--frob', 'TIGER;4');
 
     expect(run.status).toBe(2);
-    expect(run.stderr).toMatch(/^grind ways: .*--frob/);
-    expect(run.stderr).toContain('grind ways --help');
+    expect(run.stderr).toMatch(/^emerald ways: .*--frob/);
+    expect(run.stderr).toContain('emerald ways --help');
   });
 });
 
-describe('grind search', () => {
+describe('emerald search', () => {
   it('prints the search page exactly with --json', async () => {
     const catalog = await loadItemCatalog(fixture, null);
-    const run = grind('search', '--json', '--snapshot', fixture, 'diamond');
+    const run = emerald('search', '--json', '--snapshot', fixture, 'diamond');
 
     expect(run.status).toBe(0);
     expect(JSON.parse(run.stdout)).toEqual(catalog.search('diamond', 25, 0));
     expect(
       JSON.parse(
-        grind(
+        emerald(
           'search',
           '--json',
           '--limit',
@@ -261,8 +265,8 @@ describe('grind search', () => {
     ).toEqual(catalog.search('diamond', 1, 1));
   });
 
-  it("prints a family row's members, each by an id grind ways takes", () => {
-    const run = grind('search', '--snapshot', fixture, 'tiger');
+  it("prints a family row's members, each by an id emerald ways takes", () => {
+    const run = emerald('search', '--snapshot', fixture, 'tiger');
 
     expect(run.status).toBe(0);
     expect(run.stdout).toMatch(/^Tiger\b.*pet/m);
@@ -272,15 +276,15 @@ describe('grind search', () => {
 
   it('joins several words into one query, marking the member it names', () => {
     expect(
-      grind('search', '--snapshot', fixture, 'refined', 'diamond').stdout,
+      emerald('search', '--snapshot', fixture, 'refined', 'diamond').stdout,
     ).toMatch(/^REFINED_DIAMOND  Refined Diamond/m);
     expect(
-      grind('search', '--snapshot', fixture, 'leg', 'tiger').stdout,
+      emerald('search', '--snapshot', fixture, 'leg', 'tiger').stdout,
     ).toMatch(/^> TIGER;4/m);
   });
 
   it('says which offset shows the rows after a full page', () => {
-    const run = grind(
+    const run = emerald(
       'search',
       '--limit',
       '1',
@@ -294,7 +298,7 @@ describe('grind search', () => {
   });
 
   it('prints nothing for no matches and exits 0', () => {
-    const run = grind('search', '--snapshot', fixture, 'zzqqxx');
+    const run = emerald('search', '--snapshot', fixture, 'zzqqxx');
 
     expect(run.status).toBe(0);
     expect(run.stdout).toBe('');
@@ -303,7 +307,7 @@ describe('grind search', () => {
   it('rejects a bad --limit before loading anything', () => {
     // Too many digits to hold exactly is as bad as no digits.
     for (const limit of ['abc', '9'.repeat(20)]) {
-      const run = grind(
+      const run = emerald(
         'search',
         '--limit',
         limit,
@@ -315,11 +319,11 @@ describe('grind search', () => {
       expect(run.status).toBe(2);
       expect(run.stderr).toMatch(
         limit === 'abc'
-          ? /^grind search: --limit must be a whole number/
-          : /^grind search: --limit must be at most/,
+          ? /^emerald search: --limit must be a whole number/
+          : /^emerald search: --limit must be at most/,
       );
     }
-    expect(grind('search', '--help').stdout).toMatch(
+    expect(emerald('search', '--help').stdout).toMatch(
       /--limit <n>.*default: 25/,
     );
   });
@@ -348,23 +352,23 @@ describe('level style', () => {
   });
 
   it('writes numbers for one command, and rejects an unknown style', () => {
-    expect(title(grind(...ways, '--levels', 'number'))).toContain(
+    expect(title(emerald(...ways, '--levels', 'number'))).toContain(
       'Life Steal 3',
     );
 
-    const flag = grind(...ways, '--levels', 'binary');
+    const flag = emerald(...ways, '--levels', 'binary');
     expect(flag.status).toBe(2);
     expect(flag.stderr).toMatch(/--levels must be roman or number/);
-    const saved = grind('config', 'levels', 'binary');
+    const saved = emerald('config', 'levels', 'binary');
     expect(saved.status).toBe(2);
     expect(saved.stderr).toMatch(/levels must be roman or number/);
   });
 
   it('reads a settings file saved with a byte order mark', () => {
     const marked = join(temporary, 'marked');
-    mkdirSync(join(marked, 'grind'), { recursive: true });
+    mkdirSync(join(marked, 'emerald'), { recursive: true });
     writeFileSync(
-      join(marked, 'grind', 'settings.json'),
+      join(marked, 'emerald', 'settings.json'),
       '\uFEFF{"levels":"number"}',
     );
     const run = spawnSync(process.execPath, [main, 'config', 'levels'], {
@@ -389,8 +393,8 @@ describe('level style', () => {
 
   it('names a corrupt settings file, which --levels gets past and saving replaces', () => {
     const corrupt = join(temporary, 'corrupt');
-    const path = join(corrupt, 'grind', 'settings.json');
-    mkdirSync(join(corrupt, 'grind'), { recursive: true });
+    const path = join(corrupt, 'emerald', 'settings.json');
+    mkdirSync(join(corrupt, 'emerald'), { recursive: true });
     writeFileSync(path, '{ not json');
     const run = (...args: string[]) =>
       spawnSync(process.execPath, [main, ...args], {

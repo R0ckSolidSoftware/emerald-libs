@@ -1,5 +1,5 @@
 import { unzipSync } from 'fflate';
-import type { Meta } from '@grind/core';
+import type { Meta } from '@emerald/core';
 import {
   at,
   cachedDownload,
