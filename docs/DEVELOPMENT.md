@@ -28,7 +28,7 @@ There is no build step: Node runs the TypeScript sources directly, and TypeScrip
 
 `pnpm test` runs Vitest over every `*.test.ts` under `apps/` and `packages/`, except the texture addon's, in a few seconds and without Docker. The library's tests build small catalogs from the helpers in `packages/core/testing/`, and the loader tests read the fixture snapshot in `packages/core/testing/snapshot/`, so no test depends on generated icons.
 
-The texture addon's tests use `node:test`. `pnpm test:textures` runs only `packages/textures/host.test.ts`, which checks the Docker launcher against a fake Docker. The export, build and generate tests (`export.test.ts`, `build.test.ts` and `generate.test.ts`) check the renderer environment before they emit pixels, so their rendering cases run only inside the qualified renderer: the Docker image pinned by `QUALIFIED_RENDERER_IMAGE` in `packages/importer/src/manifest.ts`. Anywhere else the export and generate tests fail with "Unqualified icon renderer environment." and the build test skips its rendering cases, which is why `pnpm check` leaves all three out. `node --test packages/textures/glyphs.test.ts` needs only `sharp`, so it runs on a development machine after the texture install. It slices the pinned Hypixel pack, which `pnpm items:import` caches under `grind-hypixel/` in the system temporary directory, and downloads the pack once when it is absent.
+The texture addon's tests use `node:test`. `pnpm test:textures` runs only `packages/textures/host.test.ts`, which checks the Docker launcher against a fake Docker. The export, build and generate tests (`export.test.ts`, `build.test.ts` and `generate.test.ts`) check the renderer environment before they emit pixels, so their rendering cases run only inside the qualified renderer: the Docker image pinned by `QUALIFIED_RENDERER_IMAGE` in `packages/importer/src/manifest.ts`. Anywhere else the export and generate tests fail with "Unqualified icon renderer environment." and the build test skips its rendering cases, which is why `pnpm check` leaves all three out. `node --test packages/textures/glyphs.test.ts` needs only `sharp`, so it runs on a development machine after the texture install. It slices the pinned Hypixel pack, which `pnpm items:import` caches under `emerald-hypixel/` in the system temporary directory, and downloads the pack once when it is absent.
 
 ## Generate icons
 
@@ -40,13 +40,13 @@ pnpm textures
 
 Nothing in `pnpm check` or the benchmark needs these icons. Run `pnpm textures` when you need the PNGs, such as after a source refresh. [The texture addon's README](../packages/textures/README.md) covers its native environment, caching and publication, and [Item icons and glyphs](ICONS.md) describes what it generates.
 
-## Use the grind CLI
+## Use the emerald CLI
 
 ```sh
-pnpm grind
+pnpm emerald
 ```
 
-Bare `grind` in a terminal opens the interactive mode, a quest log. A palette asks what you want to make: type a name, add `x2` for more, and press Enter. An item opens as a quest: its [plan](ITEMS.md#plans) as a tree from the item down to its materials, with the coins, steps and station time left, and a Gather panel of the materials on a wide window. A gathered material shows its skill and what buying it instead would cost. The plan makes an item that two branches need once for both, so the tree splits each step's inputs between its branches in whole items, and the tree's counts add up to the plan's exactly; a branch another branch's runs already cover has no inputs of its own. You tick steps off as you go, and the totals drain.
+Bare `emerald` in a terminal opens the interactive mode, a quest log. A palette asks what you want to make: type a name, add `x2` for more, and press Enter. An item opens as a quest: its [plan](ITEMS.md#plans) as a tree from the item down to its materials, with the coins, steps and station time left, and a Gather panel of the materials on a wide window. A gathered material shows its skill and what buying it instead would cost. The plan makes an item that two branches need once for both, so the tree splits each step's inputs between its branches in whole items, and the tree's counts add up to the plan's exactly; a branch another branch's runs already cover has no inputs of its own. You tick steps off as you go, and the totals drain.
 
 Not everything is made. A mob opens a page of its drops, best odds first, and the shards hunted from it, one row per method; each drop table is a variant, shown as a tab. An NPC opens a page of what it sells, and an item no way is known for opens a page of what it is used in. Enter on a page's row opens that item.
 
@@ -65,13 +65,13 @@ Not everything is made. A mob opens a page of its drops, best odds first, and th
 
 The ways overlay scrolls with ↑ / ↓, `j` / `k`, PgUp / PgDn, and Home / End or `g` / `G`; Esc, Enter or `q` closes it. Ctrl+W deletes the query's last word and Ctrl+U all of it.
 
-It runs on the alternate screen and restores the terminal when it exits, including after an error. Without a terminal on both stdin and stdout, bare `grind` prints usage and exits 2, so a script never lands in it.
+It runs on the alternate screen and restores the terminal when it exits, including after an error. Without a terminal on both stdin and stdout, bare `emerald` prints usage and exits 2, so a script never lands in it.
 
-`pnpm grind --help` lists the commands, and `pnpm grind <command> --help` lists a command's argument and options. Every command except `config` loads the committed snapshot from `packages/core/data/` without generated icons, so it needs no `pnpm textures` run and no Docker. `--snapshot <dir>` loads another snapshot directory instead, such as a fresh `pnpm items:import` output before it is committed; a relative path is taken from the directory you ran the command in.
+`pnpm emerald --help` lists the commands, and `pnpm emerald <command> --help` lists a command's argument and options. Every command except `config` loads the committed snapshot from `packages/core/data/` without generated icons, so it needs no `pnpm textures` run and no Docker. `--snapshot <dir>` loads another snapshot directory instead, such as a fresh `pnpm items:import` output before it is committed; a relative path is taken from the directory you ran the command in.
 
-Runes, enchanted books and minions write their level as the game does, such as `Acacia Minion XII`. `pnpm grind config levels number` saves digits instead, such as `Acacia Minion 12`, and `pnpm grind config levels roman` goes back; `pnpm grind config levels` prints the current style. The saved style applies to the interactive mode and to every command's text and `--json` output. `--levels <roman|number>` overrides it for one command, without reading the file. Every other name and all lore stay as the game writes them, and how the importer writes the snapshot doesn't depend on any of this.
+Runes, enchanted books and minions write their level as the game does, such as `Acacia Minion XII`. `pnpm emerald config levels number` saves digits instead, such as `Acacia Minion 12`, and `pnpm emerald config levels roman` goes back; `pnpm emerald config levels` prints the current style. The saved style applies to the interactive mode and to every command's text and `--json` output. `--levels <roman|number>` overrides it for one command, without reading the file. Every other name and all lore stay as the game writes them, and how the importer writes the snapshot doesn't depend on any of this.
 
-The setting lives in `settings.json` under `grind/` in `$XDG_CONFIG_HOME` when it is set to an absolute path, otherwise `%APPDATA%` on Windows, otherwise `~/.config`. A missing file means the defaults. One that can't be read fails every command with a line naming it, except `grind config levels <style>`, which replaces it.
+The setting lives in `settings.json` under `emerald/` in `$XDG_CONFIG_HOME` when it is set to an absolute path, otherwise `%APPDATA%` on Windows, otherwise `~/.config`. A missing file means the defaults. One that can't be read fails every command with a line naming it, except `emerald config levels <style>`, which replaces it.
 
 Commands are safe to call from scripts and agents. They never prompt, and their output doesn't change when a terminal is attached. It does follow the saved level style, so pass `--levels` to pin a script's output:
 
@@ -83,32 +83,32 @@ Commands are safe to call from scripts and agents. They never prompt, and their 
 ### Find an item
 
 ```sh
-pnpm grind search refined diamond
-pnpm grind search leg bee --json
-pnpm grind search diamond --limit 10 --offset 10
+pnpm emerald search refined diamond
+pnpm emerald search leg bee --json
+pnpm emerald search diamond --limit 10 --offset 10
 ```
 
-`grind search <query>...` finds items by name or id, ranked by the core's `ItemCatalog.search`, which also matches typos and variant words such as `leg bee`. Several words form one query. An item row prints its id, shown name and category; a family row prints the family's name, then one line per member with its id, shown name and rarity, marking the member the query named with `>`. Every id printed can be passed straight to `grind ways`. `--json` prints the search page exactly, including `nextOffset` for the next page. `--limit` (default 25) and `--offset` (default 0) page through the rows, and when more rows follow, the text ends with a line naming the `--offset` that shows them; a value that is not a whole number in range is a usage error. A search that matches nothing prints nothing and exits 0.
+`emerald search <query>...` finds items by name or id, ranked by the core's `ItemCatalog.search`, which also matches typos and variant words such as `leg bee`. Several words form one query. An item row prints its id, shown name and category; a family row prints the family's name, then one line per member with its id, shown name and rarity, marking the member the query named with `>`. Every id printed can be passed straight to `emerald ways`. `--json` prints the search page exactly, including `nextOffset` for the next page. `--limit` (default 25) and `--offset` (default 0) page through the rows, and when more rows follow, the text ends with a line naming the `--offset` that shows them; a value that is not a whole number in range is a usage error. A search that matches nothing prints nothing and exits 0.
 
 ### Look up an item's ways
 
 ```sh
-pnpm grind ways REFINED_DIAMOND
-pnpm grind ways REFINED_DIAMOND --json
-pnpm grind ways REFINED_DIAMOND --snapshot path/to/snapshot
+pnpm emerald ways REFINED_DIAMOND
+pnpm emerald ways REFINED_DIAMOND --json
+pnpm emerald ways REFINED_DIAMOND --snapshot path/to/snapshot
 ```
 
-`grind ways <item-id>` prints every way to get an item, as the core's `itemWays` query answers it: each Obtain group's methods and each Make station that has ways, each way on its own line with its costs, a drop's notes, such as the chest it is found in, and its tags, such as `[upgrade]` or `[during Jerry's Workshop]`. A book's listed source prints as its name, then its tags. Items are named by catalog id, so an input can be passed straight to the next lookup. `--json` prints the query's answer exactly.
+`emerald ways <item-id>` prints every way to get an item, as the core's `itemWays` query answers it: each Obtain group's methods and each Make station that has ways, each way on its own line with its costs, a drop's notes, such as the chest it is found in, and its tags, such as `[upgrade]` or `[during Jerry's Workshop]`. A book's listed source prints as its name, then its tags. Items are named by catalog id, so an input can be passed straight to the next lookup. `--json` prints the query's answer exactly.
 
 ### Plan an item
 
 ```sh
-pnpm grind plan 'BEE;4'
-pnpm grind plan PIGGY_BANK --count 3
-pnpm grind plan PIGGY_BANK --json
+pnpm emerald plan 'BEE;4'
+pnpm emerald plan PIGGY_BANK --count 3
+pnpm emerald plan PIGGY_BANK --json
 ```
 
-`grind plan <item-id>` prints every step to get an item, as the core's `itemPlan` query answers it (see [Plans](ITEMS.md#plans)). It lists numbered steps, inputs first and the item last: what each makes, its way and runs, then what it takes over every run (inputs, currencies, coins and station time) and its unlock requirement. Then it lists the materials no step makes, each with its count and its ways as `grind ways` prints them; a gathered material also says what buying it instead would cost, and from whom. Then it prints the totals of coins, each currency and station time, leaving out any that are zero. The totals are the snapshot's base values, requirements rather than a shopping list. A section with nothing in it is left out, so an item with no way to expand, such as `EMERALD`, prints only itself as a material. `--count` (default 1) plans for that many of the item; a value that is not a whole number in range is a usage error. `--json` prints the query's answer exactly.
+`emerald plan <item-id>` prints every step to get an item, as the core's `itemPlan` query answers it (see [Plans](ITEMS.md#plans)). It lists numbered steps, inputs first and the item last: what each makes, its way and runs, then what it takes over every run (inputs, currencies, coins and station time) and its unlock requirement. Then it lists the materials no step makes, each with its count and its ways as `emerald ways` prints them; a gathered material also says what buying it instead would cost, and from whom. Then it prints the totals of coins, each currency and station time, leaving out any that are zero. The totals are the snapshot's base values, requirements rather than a shopping list. A section with nothing in it is left out, so an item with no way to expand, such as `EMERALD`, prints only itself as a material. `--count` (default 1) plans for that many of the item; a value that is not a whole number in range is a usage error. `--json` prints the query's answer exactly.
 
 ## Benchmark search
 

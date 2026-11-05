@@ -1,14 +1,14 @@
-# GRIND crafting expansion: a plan for any item
+# Emerald crafting expansion: a plan for any item
 
 ## Goal
 
-The ways query in `PLAN.md` answers "how do I get this item?" one level deep. It lists an item's Obtain and Make entries, but not how to get each input. Once this ships, `@grind/core` answers the whole question. Given an item and a count, it returns a plan: the steps a player takes, inputs first, down to the materials the plan does not break down further, each listed with every way to get it. `grind plan <item-id>` prints it. This widens the planner beyond craft and forge to every station and to Buy, and new stations join it without changes to the planner.
+The ways query in `PLAN.md` answers "how do I get this item?" one level deep. It lists an item's Obtain and Make entries, but not how to get each input. Once this ships, `@emerald/core` answers the whole question. Given an item and a count, it returns a plan: the steps a player takes, inputs first, down to the materials the plan does not break down further, each listed with every way to get it. `emerald plan <item-id>` prints it. This widens the planner beyond craft and forge to every station and to Buy, and new stations join it without changes to the planner.
 
-This builds on `PLAN.md`: the planner reads each item's ways from the ways query, with their branch, group, station, plannable flag and tags. It ships after that query and the `grind` CLI exist.
+This builds on `PLAN.md`: the planner reads each item's ways from the ways query, with their branch, group, station, plannable flag and tags. It ships after that query and the `emerald` CLI exist.
 
 ## Decisions
 
-- **The planner lives in `@grind/core`'s main entry, not an addon.** It is pure functions over the catalog and the ways query, with no Node, I/O or new dependencies, so nothing needs keeping out of the core. It reads the taxonomy, the plannable flag and tags. As an addon, those would have to become public API, and every taxonomy change would touch two packages. One home also keeps callers from planning their own way, which is how the server and the website ended up with two copies of the obtain rules. If live prices are ever fetched, that fetch belongs behind the loader or in an addon, and the planner takes prices as plain data.
+- **The planner lives in `@emerald/core`'s main entry, not an addon.** It is pure functions over the catalog and the ways query, with no Node, I/O or new dependencies, so nothing needs keeping out of the core. It reads the taxonomy, the plannable flag and tags. As an addon, those would have to become public API, and every taxonomy change would touch two packages. One home also keeps callers from planning their own way, which is how the server and the website ended up with two copies of the obtain rules. If live prices are ever fetched, that fetch belongs behind the loader or in an addon, and the planner takes prices as plain data.
 - **The core answers one new query: an item's plan.** Given a catalog, an item ID and a count (default 1), it returns:
   - **Steps**, in the order a player does them, inputs first and the item last. A step is one item, the way the plan chose for it, how many of the item the plan needs, how many runs that takes, its inputs by ID and count, its coins, its currency costs, its station time and its unlock requirement (the recipe's `unlockText`, such as "Requires: HotM 10"). It also lists the item's other ways, unexpanded.
   - **Materials**: the items no step makes, each with its total count and every way to get it that the plan did not expand. That includes Make and Buy entries, such as a shard's fusion pairs or the trades an item could come from. A material with an empty list has no known way. That marks a gap in the data, not a mistake in the plan.
@@ -47,7 +47,7 @@ This builds on `PLAN.md`: the planner reads each item's ways from the ways query
   Shen's Auction has an Ironman version with half the stock. It is an auction, not a purchase on demand, so no profile's plan chooses it. It is listed beside the item, filtered by the option like any other way.
 
 - **Plans stay small enough to return whole.** Over every item in the snapshot, the largest plan touches 67 distinct items (`WILL_O_WISP` and `ULTIMATE_BOBBIN_TIME;3`). The longest chain is 15 steps: `REVENANT_GENERATOR_12` down its twelve tiers, then `CRYSTALLIZED_HEART`, `ZOMBIE_HEART` and `ENCHANTED_ROTTEN_FLESH`, ending at `ROTTEN_FLESH` as a gathered material. `PERFECT_HELMET_12` is 14 steps, ending at `DIAMOND` as a material. The answer is a flat list of steps, not a tree. A caller that wants a tree draws one from each step's inputs.
-- **`grind plan <item-id>` is the CLI's second subcommand, with `--count <n>` and `--json`.** The text output is a numbered list of steps, each with its unlock requirement, then the materials with their ways, then the totals. `--json` prints the query's result exactly. As with `grind ways`, the command loads the snapshot through the loader, takes catalog IDs only and adds no dependencies.
+- **`emerald plan <item-id>` is the CLI's second subcommand, with `--count <n>` and `--json`.** The text output is a numbered list of steps, each with its unlock requirement, then the materials with their ways, then the totals. `--json` prints the query's result exactly. As with `emerald ways`, the command loads the snapshot through the loader, takes catalog IDs only and adds no dependencies.
 
 ## Testing
 
@@ -69,7 +69,7 @@ This builds on `PLAN.md`: the planner reads each item's ways from the ways query
   Tests assert on the returned plan only. The plannable flag lives in the core's taxonomy, not in a catalog, and every station with data is plannable, so the test that a non-plannable station is listed but not expanded arrives with the first non-plannable station's import, such as the Runic Pedestal.
 
 - **Real items, against the committed snapshot.** Synthetic catalogs pass even when the rule misjudges real data, so a committed-data test plans a handful of real items and asserts on what matters about each, not the whole plan: `EMERALD` is a material listing its trades, `ARROW`'s shop changes between 1 and 64, `PIGGY_BANK` crafts from a chest, `ABICASE_BLUE_AQUA` totals its Bits as currency, `JACOBS_TICKET` is a material listing its three medal offers, `BEE;4` walks its Kat chain to `BEE;0`, `PACKED_ICE` is crafted from gathered `ICE` rather than bought from Sherry, `LOOTING;4` is a material listing the Bazaar rather than a purchase from Einary, `LARGE_WINTER_SACK` takes its trade, and a fusion-only shard lists fusion. The same test checks that the only loops among expanding ways are unpacking pairs and self-loops, so a new loop shows up when the snapshot is refreshed, not in a user's plan.
-- **The CLI, end to end.** One run of `grind plan --json` against the fixture snapshot for an item with at least two levels, compared with the expected plan, and one run with an unknown ID, checking the error message and exit code.
+- **The CLI, end to end.** One run of `emerald plan --json` against the fixture snapshot for an item with at least two levels, compared with the expected plan, and one run with an unknown ID, checking the error message and exit code.
 
 ## Required Research
 

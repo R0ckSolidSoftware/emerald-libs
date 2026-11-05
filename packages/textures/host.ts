@@ -45,7 +45,7 @@ async function ensureRenderer(
   daemonBuilder: string,
   docker: Docker,
 ): Promise<string> {
-  const tag = `grind-icon-renderer:${QUALIFIED_RENDERER.imageSha256}`;
+  const tag = `emerald-icon-renderer:${QUALIFIED_RENDERER.imageSha256}`;
   let actual = await docker(
     ['image', 'inspect', tag, '--format', '{{.Id}}'],
     true,
@@ -53,7 +53,7 @@ async function ensureRenderer(
   if (actual === undefined) {
     const archive = join(work, 'renderer.tar');
     // Classic Docker cannot export a timestamp-normalized archive with its daemon driver.
-    const exporter = `grind-renderer-${randomUUID()}`;
+    const exporter = `emerald-renderer-${randomUUID()}`;
     await docker([
       'buildx',
       'create',
@@ -169,7 +169,7 @@ export async function runAssets(
         ['--builder', '--file', '-f', '--target', '--build-context'].includes(
           arg.split('=')[0] ?? '',
         ) ||
-        /(?:^|=)(RENDERER_IMAGE|GRIND_RENDERER_IMAGE)=/.test(arg)
+        /(?:^|=)(RENDERER_IMAGE|EMERALD_RENDERER_IMAGE)=/.test(arg)
       )
         throw new Error(
           'The image command owns its builder, Dockerfile, asset target and renderer pins.',
@@ -207,7 +207,7 @@ export async function runAssets(
       'Choose the public asset root for --out, such as public, rather than a textures directory.',
     );
   const publicRoot = await managedRoot(publicOut);
-  const work = await mkdtemp(join(publicRoot, '.grind-assets-'));
+  const work = await mkdtemp(join(publicRoot, '.emerald-assets-'));
   let preserveWork = false;
   try {
     const daemonBuilder = (await docker(['context', 'show'], true)).trim();
@@ -231,7 +231,7 @@ export async function runAssets(
       '--build-arg',
       `RENDERER_IMAGE=${image}`,
       '--build-arg',
-      `GRIND_RENDERER_IMAGE=${QUALIFIED_RENDERER.imageSha256}`,
+      `EMERALD_RENDERER_IMAGE=${QUALIFIED_RENDERER.imageSha256}`,
       '--build-context',
       `minecraft-seed=${seed}`,
     ];

@@ -7,7 +7,7 @@ import {
   type ItemCatalog,
   type RelatedItem,
   type SearchRow,
-} from '@grind/core';
+} from '@emerald/core';
 import {
   mobOf,
   noWayOf,

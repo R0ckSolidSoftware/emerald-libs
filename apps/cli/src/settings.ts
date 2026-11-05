@@ -1,9 +1,9 @@
-// The settings `grind` keeps between runs, in one JSON file per user. `grind config` writes
+// The settings `emerald` keeps between runs, in one JSON file per user. `emerald config` writes
 // them, and every command reads them when it loads the catalog.
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { dirname, isAbsolute, join } from 'node:path';
-import { LevelStyleSchema } from '@grind/core';
+import { LevelStyleSchema } from '@emerald/core';
 import { Type, type Static } from 'typebox';
 import { Value } from 'typebox/value';
 
@@ -26,7 +26,7 @@ export function settingsPath(): string {
     (xdg && isAbsolute(xdg) && xdg) ||
     (process.platform === 'win32' && appData) ||
     join(homedir(), '.config');
-  return join(base, 'grind', 'settings.json');
+  return join(base, 'emerald', 'settings.json');
 }
 
 /** Whether an error says a file doesn't exist. */

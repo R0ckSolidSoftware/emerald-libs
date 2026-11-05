@@ -7,7 +7,7 @@ import {
   type ListedWay,
   type Rarity,
   type Way,
-} from '@grind/core';
+} from '@emerald/core';
 import { durationText, huntParts, SKILL_NAMES } from '../../format-ways.ts';
 import type { Node } from '../quest.ts';
 import {
@@ -217,7 +217,7 @@ export function kitOf(catalog: ItemCatalog, paint: Paint) {
 
   /** The title line every screen starts with. */
   function header(): string {
-    return ` ${t.heading('◆ QUEST LOG')}  ${t.subtle('grind')}`;
+    return ` ${t.heading('◆ QUEST LOG')}  ${t.subtle('emerald')}`;
   }
 
   /**

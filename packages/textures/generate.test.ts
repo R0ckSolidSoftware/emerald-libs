@@ -46,7 +46,7 @@ async function retain(
   out: string,
   name: string,
 ) {
-  const root = process.env.GRIND_ICON_TEST_OUTPUT;
+  const root = process.env.EMERALD_ICON_TEST_OUTPUT;
   if (!root) return;
   const destination = join(root, name);
   await mkdir(destination, { recursive: true });
@@ -72,7 +72,7 @@ test('heads and no-picture outcomes generate no files and read no resources', as
     sources,
     FIXTURE_UNIFONT,
   );
-  const out = await mkdtemp(join(tmpdir(), 'grind-generator-test-'));
+  const out = await mkdtemp(join(tmpdir(), 'emerald-generator-test-'));
   const forbidden = () => {
     throw new Error('Unexpected resource read.');
   };
@@ -167,7 +167,7 @@ test('authored sprite poses render at both sizes and multi-part recipes preserve
     sources,
     FIXTURE_UNIFONT,
   );
-  const out = await mkdtemp(join(tmpdir(), 'grind-generator-test-'));
+  const out = await mkdtemp(join(tmpdir(), 'emerald-generator-test-'));
   try {
     const outputs = await generateIcons(
       manifest,
@@ -376,7 +376,7 @@ test('geometry outputs preserve visible face orientation, UV markers, stair leve
     sources,
     FIXTURE_UNIFONT,
   );
-  const out = await mkdtemp(join(tmpdir(), 'grind-generator-test-'));
+  const out = await mkdtemp(join(tmpdir(), 'emerald-generator-test-'));
   try {
     const outputs = await generateIcons(
       manifest,
@@ -557,7 +557,7 @@ test('sprite composition selects the first animation entry and retains tint, ove
     sources,
     FIXTURE_UNIFONT,
   );
-  const out = await mkdtemp(join(tmpdir(), 'grind-generator-test-'));
+  const out = await mkdtemp(join(tmpdir(), 'emerald-generator-test-'));
   try {
     const outputs = await generateIcons(
       manifest,
@@ -620,7 +620,7 @@ test('native single sprites retain every source pixel and share one declared out
     sources,
     FIXTURE_UNIFONT,
   );
-  const out = await mkdtemp(join(tmpdir(), 'grind-generator-test-'));
+  const out = await mkdtemp(join(tmpdir(), 'emerald-generator-test-'));
   try {
     const outputs = await generateIcons(
       manifest,
@@ -691,7 +691,7 @@ test('repeated generation reproduces bytes and changed pins select new identitie
     },
     FIXTURE_UNIFONT,
   );
-  const out = await mkdtemp(join(tmpdir(), 'grind-generator-test-'));
+  const out = await mkdtemp(join(tmpdir(), 'emerald-generator-test-'));
   const resources = { json: () => undefined, texture: () => input };
   try {
     const first = await generateIcons(manifest, resources, join(out, 'first'));
@@ -723,16 +723,16 @@ test('repeated generation reproduces bytes and changed pins select new identitie
       ),
       /manifest/,
     );
-    const oldImage = process.env.GRIND_RENDERER_IMAGE;
-    process.env.GRIND_RENDERER_IMAGE = '0'.repeat(64);
+    const oldImage = process.env.EMERALD_RENDERER_IMAGE;
+    process.env.EMERALD_RENDERER_IMAGE = '0'.repeat(64);
     try {
       await assert.rejects(
         generateIcons(manifest, resources, join(out, 'environment')),
         /Unqualified/,
       );
     } finally {
-      if (oldImage === undefined) delete process.env.GRIND_RENDERER_IMAGE;
-      else process.env.GRIND_RENDERER_IMAGE = oldImage;
+      if (oldImage === undefined) delete process.env.EMERALD_RENDERER_IMAGE;
+      else process.env.EMERALD_RENDERER_IMAGE = oldImage;
     }
     await assert.rejects(
       generateIcons(

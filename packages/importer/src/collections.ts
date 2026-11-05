@@ -6,7 +6,7 @@ import {
   type CoverageEntry,
   type Meta,
   type Skill,
-} from '@grind/core';
+} from '@emerald/core';
 import {
   at,
   fetchBytes,

@@ -34,7 +34,7 @@ async function readWith(
   file: string,
   rewrite: (text: string) => string | undefined,
 ) {
-  const directory = await mkdtemp(join(tmpdir(), 'grind-shards-'));
+  const directory = await mkdtemp(join(tmpdir(), 'emerald-shards-'));
   try {
     await cp(skyshards, join(directory, 'skyshards'), { recursive: true });
     await cp(neu, join(directory, 'neu'), { recursive: true });

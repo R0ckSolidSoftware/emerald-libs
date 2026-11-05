@@ -2,8 +2,8 @@ import { defineCommand, wholeNumber } from './command.ts';
 import { formatSearch } from './format-search.ts';
 
 /**
- * `grind search <query>...`: finds items by name or id, ranked as the core's search ranks
- * them, so a person or an agent can find the id `grind ways` takes.
+ * `emerald search <query>...`: finds items by name or id, ranked as the core's search ranks
+ * them, so a person or an agent can find the id `emerald ways` takes.
  */
 export const search = defineCommand({
   name: 'search',

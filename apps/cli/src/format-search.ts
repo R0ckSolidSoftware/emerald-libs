@@ -1,4 +1,4 @@
-import type { SearchPage } from '@grind/core';
+import type { SearchPage } from '@emerald/core';
 import * as style from './style.ts';
 
 /**
@@ -6,7 +6,7 @@ import * as style from './style.ts';
  * line; a family row as a heading with the family's name and category, then one indented
  * line per member with its id, shown name and rarity, the member the query named marked
  * with `>`. When more rows follow, a last line gives the `--offset` that shows them. Every
- * id printed can be passed straight to `grind ways`.
+ * id printed can be passed straight to `emerald ways`.
  *
  * @param page - A page the core's search answered.
  */

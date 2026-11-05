@@ -1,6 +1,6 @@
 import { Type, type Static } from 'typebox';
 import { Value } from 'typebox/value';
-import { isPrivateUse } from '@grind/core';
+import { isPrivateUse } from '@emerald/core';
 import { at } from './download.ts';
 import { resourceId, type Resources } from './resources.ts';
 import type { UnifontBitmaps } from './unifont.ts';

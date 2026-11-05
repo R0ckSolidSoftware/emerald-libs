@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { Type, type Static } from 'typebox';
 import { Value } from 'typebox/value';
-import { HypixelReleaseSchema, MetaSchema, type Meta } from '@grind/core';
+import { HypixelReleaseSchema, MetaSchema, type Meta } from '@emerald/core';
 import {
   DirectionSchema,
   ElementSchema,

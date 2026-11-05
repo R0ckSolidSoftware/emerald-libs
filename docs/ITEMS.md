@@ -30,14 +30,14 @@ Every recipe carries a `completeness`: `{ status: 'complete' }`, or `{ status: '
 
 ## Loading the catalog
 
-`loadItemCatalog(directory, generatedDirectory, options?)` from `@grind/core/loader` (`packages/core/src/loader.ts`) reads `snapshot.json` and `snapshot.meta.json` and indexes them once. It is the only part of the core that reads files; reading needs no git, network or database access. It fails when either file is missing, cannot be parsed, or carries an unsupported schema version, and when the records are malformed, a stat glyph is missing from the glyph table, or a family's members fall in different categories. A parse or version failure names the file. Records are checked before any image is read.
+`loadItemCatalog(directory, generatedDirectory, options?)` from `@emerald/core/loader` (`packages/core/src/loader.ts`) reads `snapshot.json` and `snapshot.meta.json` and indexes them once. It is the only part of the core that reads files; reading needs no git, network or database access. It fails when either file is missing, cannot be parsed, or carries an unsupported schema version, and when the records are malformed, a stat glyph is missing from the glyph table, or a family's members fall in different categories. A parse or version failure names the file. Records are checked before any image is read.
 
 The second argument says whether generated images exist, and is never optional, so a missing setting cannot skip the image checks unnoticed:
 
 - **A directory.** Every unique generated PNG the snapshot names, icons and glyphs alike, must be a regular file in that directory without symlink or junction redirection, or loading fails. Each glyph's width and height are read from its PNG header, so a page can lay text out before the images load.
 - **`null`.** No image is read, generated icon references are returned unchecked, and the catalog's glyph table is empty, so `itemGlyphs` finds no glyphs for any item. A consumer without the texture addon's output loads this way.
 
-`createItemCatalog(snapshot, meta, options?)` from the main entry, `@grind/core`, builds the same catalog from records already in memory, without Node. Without `glyphSizes` its glyph table is empty as well. The catalog is a set of synchronous lookups: `item`, `recipesFor`, `usesOf`, `offersBy`, `dropSourcesFor`, `dropsOf`, `summaryOf`, `shardOf`, `collectionOf` and `search`. Unknown ids answer `undefined` or an empty list. A new data generation means a new catalog; nothing is reloaded or invalidated in place.
+`createItemCatalog(snapshot, meta, options?)` from the main entry, `@emerald/core`, builds the same catalog from records already in memory, without Node. Without `glyphSizes` its glyph table is empty as well. The catalog is a set of synchronous lookups: `item`, `recipesFor`, `usesOf`, `offersBy`, `dropSourcesFor`, `dropsOf`, `summaryOf`, `shardOf`, `collectionOf` and `search`. Unknown ids answer `undefined` or an empty list. A new data generation means a new catalog; nothing is reloaded or invalidated in place.
 
 ## What the core derives
 

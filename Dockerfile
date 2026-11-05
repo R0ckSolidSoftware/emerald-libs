@@ -20,16 +20,16 @@ COPY packages/textures ./packages/textures
 RUN node node_modules/vite/bin/vite.js build --config packages/textures/bundle.config.ts
 
 FROM ${RENDERER_IMAGE} AS asset-generation
-ARG GRIND_RENDERER_IMAGE
-ENV GRIND_RENDERER_IMAGE=$GRIND_RENDERER_IMAGE \
-    GRIND_RENDERER_LOCK=/opt/qualification/pnpm-lock.yaml
+ARG EMERALD_RENDERER_IMAGE
+ENV EMERALD_RENDERER_IMAGE=$EMERALD_RENDERER_IMAGE \
+    EMERALD_RENDERER_LOCK=/opt/qualification/pnpm-lock.yaml
 COPY --from=asset-bundle /build/build/icon-generator/ /opt/qualification/generator/
 # Only what the export reads, so a snapshot-only change keeps this layer and the export cached.
 COPY packages/core/data/icon-manifest.json packages/core/data/LICENSE* /data/
 COPY --from=minecraft-seed / /seed/
 # The cache has one writer; publication/export remains outside it and fails before packaging.
 ARG ASSET_RUN=0
-ARG ICON_CACHE_ID=grind-official-icons-v1
+ARG ICON_CACHE_ID=emerald-official-icons-v1
 RUN --mount=type=cache,id=${ICON_CACHE_ID},target=/icon-cache,sharing=locked \
     ASSET_RUN=$ASSET_RUN xvfb-run -a node /opt/qualification/generator/export.mjs
 

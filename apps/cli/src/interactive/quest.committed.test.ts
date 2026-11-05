@@ -1,7 +1,10 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { itemPlan, type Snapshot } from '@grind/core';
-import { COMMITTED_DATA_DIRECTORY, loadItemCatalog } from '@grind/core/loader';
+import { itemPlan, type Snapshot } from '@emerald/core';
+import {
+  COMMITTED_DATA_DIRECTORY,
+  loadItemCatalog,
+} from '@emerald/core/loader';
 import { expect, it } from 'vitest';
 import { questOf, remaining } from './quest.ts';
 

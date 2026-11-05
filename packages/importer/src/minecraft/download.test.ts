@@ -17,7 +17,7 @@ const offline: FetchBytes = async () => {
 
 let cache = '';
 beforeEach(async () => {
-  cache = await mkdtemp(join(tmpdir(), 'grind-download-test-'));
+  cache = await mkdtemp(join(tmpdir(), 'emerald-download-test-'));
 });
 afterEach(async () => {
   await rm(cache, { recursive: true, force: true });

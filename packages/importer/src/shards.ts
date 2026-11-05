@@ -8,7 +8,7 @@ import {
   type ShardRecord,
   type ShardRequirement,
   type ShardToken,
-} from '@grind/core';
+} from '@emerald/core';
 import { misfit, readJson } from './checked.ts';
 import { stripColors } from './formatting.ts';
 

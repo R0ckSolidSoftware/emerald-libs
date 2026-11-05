@@ -1,10 +1,13 @@
-// What every `grind` subcommand shares: parsing its arguments, `--snapshot`, `--levels` and
+// What every `emerald` subcommand shares: parsing its arguments, `--snapshot`, `--levels` and
 // loading the catalog, the unknown-id error, and `--help`. A command declares its argument and
 // options once with defineCommand, and its own code only answers the request.
 import { resolve } from 'node:path';
 import { parseArgs, type ParseArgsOptionDescriptor } from 'node:util';
-import { LEVEL_STYLES, isLevelStyle, type ItemCatalog } from '@grind/core';
-import { COMMITTED_DATA_DIRECTORY, loadItemCatalog } from '@grind/core/loader';
+import { LEVEL_STYLES, isLevelStyle, type ItemCatalog } from '@emerald/core';
+import {
+  COMMITTED_DATA_DIRECTORY,
+  loadItemCatalog,
+} from '@emerald/core/loader';
 import { readSettings } from './settings.ts';
 
 /** The exit codes every command uses, as `--help` lists them. */
@@ -51,7 +54,7 @@ const SHARED_OPTIONS = {
   help: { type: 'boolean', short: 'h', description: 'Show this help.' },
 } as const satisfies Record<string, OptionSpec>;
 
-/** A usage error: grind prints it with a pointer to the command's `--help` and exits 2. */
+/** A usage error: emerald prints it with a pointer to the command's `--help` and exits 2. */
 export class UsageError extends Error {}
 
 /**
@@ -108,7 +111,7 @@ type Context<Options extends Record<string, OptionSpec>> = {
 /** A subcommand, as `main.ts` runs it. */
 export type Command = {
   readonly name: string;
-  /** One line for `grind --help`. */
+  /** One line for `emerald --help`. */
   readonly summary: string;
   /**
    * Answers the request, or throws: a {@link UsageError} exits 2, and anything else,
@@ -135,7 +138,7 @@ export function defineCommand<
   readonly run: (context: Context<Options>) => Promise<void>;
 }): Command {
   const options = { ...spec.options, ...SHARED_OPTIONS };
-  const usage = `Usage: grind ${spec.name} <${spec.argument.name}>${spec.argument.variadic ? '...' : ''} [options]`;
+  const usage = `Usage: emerald ${spec.name} <${spec.argument.name}>${spec.argument.variadic ? '...' : ''} [options]`;
   const help = [
     usage,
     '',
@@ -208,7 +211,7 @@ export function defineCommand<
         }
       }
 
-      // `pnpm grind` runs from the repository root; INIT_CWD is where it was typed.
+      // `pnpm emerald` runs from the repository root; INIT_CWD is where it was typed.
       const directory = resolve(
         process.env['INIT_CWD'] ?? process.cwd(),
         shared.snapshot ?? COMMITTED_DATA_DIRECTORY,
