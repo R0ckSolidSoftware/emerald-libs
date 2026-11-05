@@ -21,7 +21,7 @@ The repository keeps its name, `grind-core`. Nothing depends on it.
 
 ## Consequences
 
-- When Emerald moves onto these packages, it deletes its own `@emerald/items` and `@emerald/importer`. Two packages with one name can't sit in one dependency tree.
+- When Emerald moves onto these packages, it retires its own `@emerald/items` and `@emerald/importer`. `@emerald/core` replaces `@emerald/items` under a new name. Emerald's `@emerald/importer` has to go, because its workspace would otherwise hold a package with the same name as the dependency.
 - The CLI's settings file moves from `grind/settings.json` to `emerald/settings.json` under the same base directory. The old file isn't read, so a saved level style has to be saved again with `emerald config levels <style>`.
 - The renderer image is the same image, identified by its configuration digest (ADR 0001), so an image built under the old tag is retagged rather than requalified.
 - Temporary download caches move from `grind-minecraft` and `grind-hypixel` to `emerald-minecraft` and `emerald-hypixel`, so the next import downloads its sources once more.
