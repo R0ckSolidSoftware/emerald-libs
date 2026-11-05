@@ -18,11 +18,12 @@
     "format:check": "oxfmt --check",
     "test": "vitest run",
     "test:textures": "node --test packages/textures/host.test.ts",
+    "test:package": "node --test apps/cli/package.test.ts",
     "bench:search": "node --expose-gc packages/core/src/benchmark/search-benchmark.ts",
     "emerald": "node apps/cli/src/main.ts",
     "items:import": "node packages/importer/src/cli.ts",
     "textures": "node packages/textures/host-cli.ts textures",
-    "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm typecheck:textures && pnpm test:textures && pnpm test"
+    "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm typecheck:textures && pnpm test:textures && pnpm test && pnpm test:package"
   },
   "devDependencies": {
     "@types/node": "26.6.6",
