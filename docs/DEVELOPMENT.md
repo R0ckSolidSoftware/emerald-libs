@@ -22,7 +22,7 @@ Installing also enables a Husky pre-commit hook that runs oxlint and oxfmt on th
 pnpm check
 ```
 
-`pnpm check` runs, in order, `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm typecheck:textures`, `pnpm test:textures` and `pnpm test`. Each also runs on its own. `pnpm format` formats sources and documentation. GitHub runs the same two installs and `pnpm check` on every pull request into `dev` or `main`, and on every push to `main` (`.github/workflows/checks.yml`). `dev` is the default branch that pull requests target, and its ruleset requires that check; `main` is read-only.
+`pnpm check` runs, in order, `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm typecheck:textures`, `pnpm test:textures` and `pnpm test`. Each also runs on its own. `pnpm format` formats sources and documentation. GitHub runs the same two installs and `pnpm check` on every pull request into `dev` or `main`, and on every push to `main` (`.github/workflows/checks.yml`). The same job then builds the root `Dockerfile` up to its `asset-bundle` stage, which installs the workspace and bundles the icon generator without the renderer. That build catches a workspace project the `Dockerfile` or `.dockerignore` leaves out, which `pnpm check` can't, since it doesn't assume Docker. `dev` is the default branch that pull requests target, and its ruleset requires that check; `main` is read-only.
 
 There is no build step: Node runs the TypeScript sources directly, and TypeScript only checks types. `pnpm typecheck` checks the library, the importer and the root `*.config.ts` files. It leaves out the texture addon, which `pnpm typecheck:textures` checks with its own `packages/textures/tsconfig.json` and Node's export conditions.
 

@@ -41,3 +41,8 @@ jobs:
           pnpm --dir packages/textures install --frozen-lockfile --ignore-scripts
       - name: Check
         run: pnpm check
+      # `pnpm check` can't assume Docker. Building up to the generator bundle catches a workspace
+      # project the Dockerfile or .dockerignore leaves out, which only `pnpm textures` would hit.
+      # The bundle stages don't use the renderer, so a placeholder stands in for its image.
+      - name: Build the icon pipeline up to its generator bundle
+        run: docker build --target asset-bundle --build-arg RENDERER_IMAGE=scratch .

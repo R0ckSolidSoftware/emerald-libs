@@ -7,6 +7,7 @@ COPY packages/textures/install-pnpm.mjs /tmp/install-pnpm.mjs
 RUN node /tmp/install-pnpm.mjs /opt/pnpm && rm /tmp/install-pnpm.mjs
 ENV PATH=/opt/pnpm:$PATH
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY apps/cli/package.json apps/cli/package.json
 COPY packages/core/package.json packages/core/package.json
 COPY packages/importer/package.json packages/importer/package.json
 COPY .husky/install.mjs .husky/install.mjs
