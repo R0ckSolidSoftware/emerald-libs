@@ -70,8 +70,6 @@ BuildKit keeps archives by source hash and PNGs by complete asset identity under
 
 `pnpm textures` exports into its own staging directory and then replaces `generated-icons/` and `asset-notices/` under `public/` at the repository root, retiring a previous owned `textures/` directory. Other files in `public/` remain intact. `--out <public-root>` selects the root that owns these directories; old `textures` destinations are rejected with guidance. A partial installation rolls back the generated set and retired textures, retaining recovery files if installation fails. Old generated PNGs are replaced with the current set, and failed generation or export preserves existing public assets. These directories and staging files are ignored by Git and kept out of the Docker build context.
 
-The launcher's `image` command builds a consuming repository's application image through the qualified renderer, and grind-core keeps it for that consumer.
-
 The packaged notices, `asset-notices/index.txt`, retain the original Minecraft and Hypixel texts, the Unifont licence the importer read from the verified zip, the NEU and SkyShards MIT licences, the exact source pins, the renderer's MPL-2.0 text and its unmodified covered-source revision. Review source licences and Minecraft's [Usage Guidelines](https://www.minecraft.net/en-us/usage-guidelines) on every deliberate refresh, then commit the reviewed notices with the meta and manifest. Generation rejects original archive notices that differ from those reviewed records. Native software and Debian dependency notices remain in the builder and must accompany any separate builder distribution.
 
 ## Display contract
