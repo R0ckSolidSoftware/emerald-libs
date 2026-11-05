@@ -87,6 +87,12 @@ jobs:
             const { QUALIFIED_RENDERER } = await import('./packages/importer/src/manifest.ts');
             console.log(QUALIFIED_RENDERER.imageSha256);
           ")
+          # Every image id the launcher accepts: the configuration digest, which classic
+          # Docker reports, and the manifest digest, which containerd reports.
+          ids=$(node --input-type=module -e "
+            const { QUALIFIED_RENDERER_IMAGE } = await import('./packages/importer/src/manifest.ts');
+            console.log(Object.values(QUALIFIED_RENDERER_IMAGE).map((d) => 'sha256:' + d).join(' '));
+          ")
           if docker info --format '{{json .DriverStatus}}' | grep -q io.containerd.snapshotter; then
             store=containerd
           else
@@ -94,6 +100,7 @@ jobs:
           fi
           {
             echo "digest=$digest"
+            echo "ids=$ids"
             echo "key=icon-renderer-$store-$digest"
             echo "archive=$RUNNER_TEMP/renderer.tar"
           } >> "$GITHUB_OUTPUT"
@@ -112,11 +119,32 @@ jobs:
           docker image inspect "emerald-icon-renderer:${{ steps.renderer.outputs.digest }}" --format 'Loaded the cached renderer image {{.Id}}'
       - name: Export the icons
         run: pnpm textures
+      # A cold renderer build is the slow, flaky part, so its image is kept even when a later
+      # step of the export fails. The launcher loads a built image before checking it, so
+      # only an image with a qualified id is saved; a rejected one would poison the cache.
       - name: Archive the renderer image
-        if: steps.cache.outputs.cache-hit != 'true'
-        run: docker save --output "${{ steps.renderer.outputs.archive }}" "emerald-icon-renderer:${{ steps.renderer.outputs.digest }}"
+        id: archive
+        if: ${{ !cancelled() && steps.cache.outputs.cache-hit != 'true' }}
+        env:
+          TAG: emerald-icon-renderer:${{ steps.renderer.outputs.digest }}
+          IDS: ${{ steps.renderer.outputs.ids }}
+          ARCHIVE: ${{ steps.renderer.outputs.archive }}
+        run: |
+          if ! id=$(docker image inspect "$TAG" --format '{{.Id}}' 2>/dev/null); then
+            echo "No renderer image was built; nothing to cache."
+            exit 0
+          fi
+          case " $IDS " in
+            *" $id "*) ;;
+            *)
+              echo "The renderer image $id is not qualified; not caching it."
+              exit 0
+              ;;
+          esac
+          docker save --output "$ARCHIVE" "$TAG"
+          echo "saved=true" >> "$GITHUB_OUTPUT"
       - name: Save the renderer image
-        if: steps.cache.outputs.cache-hit != 'true'
+        if: ${{ !cancelled() && steps.archive.outputs.saved == 'true' }}
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ steps.renderer.outputs.archive }}
