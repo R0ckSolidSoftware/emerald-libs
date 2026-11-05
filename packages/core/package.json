@@ -1,13 +1,35 @@
 {
   "name": "@emerald/core",
+  "version": "0.0.0",
   "private": true,
   "type": "module",
   "files": [
-    "src"
+    "dist",
+    "data/snapshot.json",
+    "data/snapshot.meta.json",
+    "data/LICENSE*"
   ],
   "exports": {
     ".": "./src/index.ts",
-    "./loader": "./src/loader.ts"
+    "./loader": "./src/loader.ts",
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.mts",
+        "default": "./dist/index.mjs"
+      },
+      "./loader": {
+        "types": "./dist/loader.d.mts",
+        "default": "./dist/loader.mjs"
+      },
+      "./package.json": "./package.json"
+    }
+  },
+  "scripts": {
+    "build": "tsdown",
+    "prepack": "tsdown"
   },
   "dependencies": {
     "typebox": "1.4.3"

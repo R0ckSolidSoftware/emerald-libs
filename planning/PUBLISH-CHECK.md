@@ -10,9 +10,10 @@ Nothing in this repository is published yet. Settle every item below before the 
 
 ## Packaging
 
-- [ ] Ship JavaScript and type declarations, or decide not to. The packages export raw `.ts`, and Node refuses to strip types from files under `node_modules`, so an installed copy fails to load today. A `link:` dependency works only because it resolves outside `node_modules`.
-- [ ] Include `data/` in `@emerald/core`'s published files if the snapshot ships with it. Its `files` field lists only `src`. The loader entry's `COMMITTED_DATA_DIRECTORY`, which the `emerald` CLI loads by default, points there; if the snapshot does not ship, remove that export or have it name where the snapshot does live.
-- [ ] Keep `data/icon-manifest.json` (2.75 MB) out of `@emerald/core`'s published files, even if the snapshot ships in the package. It is a build input for the importer and the texture addon, not something the library reads.
+- [ ] Ship JavaScript and type declarations for `@emerald/cli`, or decide not to. It runs as raw `.ts`, and Node refuses to strip types from files under `node_modules`, so an installed copy fails to load. `@emerald/core` already ships them: tsdown builds `dist/`, and its `publishConfig.exports` names the built files.
+- [x] Include `data/` in `@emerald/core`'s published files. Its `files` field lists the snapshot, its meta file and the `LICENSE*` notices, and the loader entry's `COMMITTED_DATA_DIRECTORY`, which the `emerald` CLI loads by default, finds them through `@emerald/core/package.json`.
+- [x] Keep `data/icon-manifest.json` (2.75 MB) out of `@emerald/core`'s published files, even if the snapshot ships in the package. It is a build input for the importer and the texture addon, not something the library reads.
+- [ ] Publish with pnpm, not npm. Only pnpm substitutes `publishConfig.exports` for `exports` when packing, so `npm publish` would ship `exports` that name `@emerald/core`'s `.ts` sources.
 - [ ] Remove `private: true` from the packages that are released, set their versions, and claim the `@emerald` npm scope.
 - [ ] Audit `@emerald/core`'s main-entry surface, before Emerald moves onto the core queries, since that turns an accidental export into a real dependency. `index.ts` re-exports most modules with `export *`, so helpers that exist only for sibling modules, such as `tagOf`, `familyTags`, `parseVariantWord` and `packStatSymbols`, are public; list those modules by name or move the helpers. Export the types public signatures use: `ItemCatalog.shardOf` returns `ShardOrigins`, which `fusion.ts` keeps off the entry.
 - [ ] Decide the supported Node range. `engines` pins `>=26.12.1 <27`, which suits an app more than a library.

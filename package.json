@@ -8,6 +8,7 @@
     "pnpm": "12.7.0"
   },
   "scripts": {
+    "build:core": "pnpm --filter @emerald/core build",
     "typecheck": "tsc --noEmit",
     "typecheck:textures": "tsc --noEmit -p packages/textures/tsconfig.json",
     "lint": "oxlint --deny-warnings",
@@ -28,6 +29,7 @@
     "lint-staged": "17.6.0",
     "oxfmt": "0.75.0",
     "oxlint": "1.90.0",
+    "tsdown": "0.23.5",
     "typebox": "1.4.3",
     "typescript": "7.0.2",
     "vite": "8.3.5",
