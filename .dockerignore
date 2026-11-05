@@ -2,6 +2,7 @@
 !package.json
 !pnpm-lock.yaml
 !pnpm-workspace.yaml
+!apps/cli/package.json
 !tsconfig.json
 !.husky/
 !.husky/install.mjs
