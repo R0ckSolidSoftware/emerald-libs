@@ -12,7 +12,7 @@ export default defineConfig({
     environment: 'node',
     // Test files share one module cache per worker. Importing the same module graph again
     // for every file cost half the run (18.5s → 7s on one worker, as CI has). So a module
-    // must not keep state between calls, and every stub and spy is undone after each test.
+    // must not keep state between calls, and every stub and spy is undone before each test.
     isolate: false,
     unstubEnvs: true,
     unstubGlobals: true,
