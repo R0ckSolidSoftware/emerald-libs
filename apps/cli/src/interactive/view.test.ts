@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { catalog } from './fixture.test-helper.ts';
+import { catalog, catalogIn } from './fixture.test-helper.ts';
 import { initialState, reduce, type Action, type State } from './state.ts';
 import type { Paint } from './theme.ts';
 import { drawFrame, MIN_SIZE } from './view.ts';
@@ -110,3 +110,24 @@ it('labels the quest totals as base values', () => {
   );
   expect(lines.join('\n')).toMatch(/base (coins left|station time)/);
 });
+
+it.each([
+  ['roman', 'I–V'],
+  ['number', '1–5'],
+] as const)(
+  "writes a family row's tiers in the catalog's %s style",
+  (style, range) => {
+    const styled = catalogIn(style);
+    const { lines } = drawFrame(
+      styled,
+      reduce(styled, initialState(styled), type('acacia')),
+      { width: 120, height: 40 },
+      0,
+      plain,
+    );
+    // The fixture's Acacia Minions are tiers I, II, III and V.
+    expect(lines.find((line) => line.includes('Acacia Minion'))).toContain(
+      range,
+    );
+  },
+);

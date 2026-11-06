@@ -1,4 +1,5 @@
 // The palette: a search box over the screen, its results and what Enter on one does.
+import { familyVariants } from '@emerald/core';
 import {
   entryId,
   hasNoWay,
@@ -24,8 +25,7 @@ export function paletteView(kit: Kit) {
     const word = (member: Member) =>
       member.family.kind === 'pet'
         ? member.rarity.toLowerCase()
-        : (/ ([IVXLCDM]+)$/.exec(member.displayName)?.[1] ??
-          String(member.family.order));
+        : familyVariants([member.family], catalog.levels);
     const first = entry.members[0];
     const last = entry.members.at(-1);
     const picked = entry.members[entry.selected];

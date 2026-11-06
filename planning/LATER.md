@@ -18,15 +18,9 @@ The node limit also states the tree's shape twice. `treeSize` counts a step as `
 
 Writing a level in a style is done twice. `styledName` in `packages/core/src/level-style.ts` finds a trailing numeral in a shown name and rewrites it with `fromRoman`, and `familyVariants` in `packages/core/src/family.ts` writes levels with `style === 'number' ? String : toRoman`. A third style, or a change to how `number` writes, means editing both.
 
-The dependency points the wrong way. `level-style.ts`, the lower-level idea, imports `fromRoman` from `family.ts`. `family.ts` can therefore import `LevelStyle` only as a type, because `import/no-cycle` rejects a value cycle, and `familyVariants` hard-codes `'roman'` as its default instead of using `DEFAULT_LEVEL_STYLE`. A book's name also makes a round trip: `bookName` writes the level with `toRoman`, and `styledName` parses it back.
+The dependency points the wrong way. `level-style.ts`, the lower-level idea, imports `fromRoman` from `family.ts`. `family.ts` can therefore import `LevelStyle` only as a type, because `import/no-cycle` rejects a value cycle. A book's name also makes a round trip: `bookName` writes the level with `toRoman`, and `styledName` parses it back.
 
-**Direction:** when this code next changes, move `NUMERALS`, `toRoman` and `fromRoman` into `level-style.ts`, or into a leaf `numerals.ts` it imports, and add `writeLevel(order, style)` there. Then have `family.ts` and `sources.ts` import from it and `familyVariants` use `writeLevel` and `DEFAULT_LEVEL_STYLE`.
-
-## `ItemCatalog.levels` and `familyVariants` have no caller yet
-
-`ItemCatalog.levels` exists so that a caller can pass the catalog's style to `familyVariants`, as `docs/ITEMS.md` says. Outside tests, nothing reads the field, and nothing calls `familyVariants`. Whoever builds a catalog has already chosen its style, so the field holds state the caller already has. The interactive palette in `apps/cli/src/interactive/view/palette.ts` builds its level words with its own Roman regex over the shown name instead. In the `number` style that regex never matches, so the output is right only because it falls back to `family.order`.
-
-**Direction:** decide both with the main-entry audit in `planning/PUBLISH-CHECK.md`, once Emerald, the first outside consumer, needs family labels. Either drop `ItemCatalog.levels` and keep `familyVariants(members, style)`, or keep both and have the palette use `familyVariants` with the catalog's style.
+**Direction:** when this code next changes, move `NUMERALS`, `toRoman` and `fromRoman` into `level-style.ts`, or into a leaf `numerals.ts` it imports, and add `writeLevel(order, style)` there. Then have `family.ts` and `sources.ts` import from it and `familyVariants` use `writeLevel`.
 
 ## The saved level style changes `emerald search --json`
 

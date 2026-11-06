@@ -191,10 +191,12 @@ describe('familyVariants', () => {
     });
 
   it('counts the rarities a pet family shows', () => {
-    expect(familyVariants(tagsOf('EERIE;4', 'EERIE;0', 'EERIE;2'))).toBe(
-      '3 rarities',
+    expect(
+      familyVariants(tagsOf('EERIE;4', 'EERIE;0', 'EERIE;2'), 'roman'),
+    ).toBe('3 rarities');
+    expect(familyVariants(tagsOf('BEE;2', 'BEE;0'), 'roman')).toBe(
+      '2 rarities',
     );
-    expect(familyVariants(tagsOf('BEE;2', 'BEE;0'))).toBe('2 rarities');
   });
 
   it('runs consecutive minion tiers together and splits the run at a gap', () => {
@@ -206,18 +208,24 @@ describe('familyVariants', () => {
           'ACACIA_GENERATOR_2',
           'ACACIA_GENERATOR_3',
         ),
+        'roman',
       ),
     ).toBe('I – III, V');
     expect(
-      familyVariants(tagsOf('ACACIA_GENERATOR_1', 'ACACIA_GENERATOR_3')),
+      familyVariants(
+        tagsOf('ACACIA_GENERATOR_1', 'ACACIA_GENERATOR_3'),
+        'roman',
+      ),
     ).toBe('I, III');
   });
 
   it('spans book levels, split at a gap', () => {
-    expect(familyVariants(tagsOf('SCUBA;2', 'SCUBA;1'))).toBe('I – II');
-    expect(familyVariants(tagsOf('SCUBA;5', 'SCUBA;1', 'SCUBA;2'))).toBe(
-      'I – II, V',
+    expect(familyVariants(tagsOf('SCUBA;2', 'SCUBA;1'), 'roman')).toBe(
+      'I – II',
     );
+    expect(
+      familyVariants(tagsOf('SCUBA;5', 'SCUBA;1', 'SCUBA;2'), 'roman'),
+    ).toBe('I – II, V');
   });
 });
 
