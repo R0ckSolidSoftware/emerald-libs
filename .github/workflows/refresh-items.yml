@@ -13,7 +13,8 @@ concurrency:
 env:
   HUSKY: '0'
 
-# Runs `pnpm items:import` on dev and pushes any change to a new branch. A push made with
+# Runs `pnpm items:import` on dev, re-records the icons' golden list with
+# `pnpm textures --record`, and pushes any change to a new branch. A push made with
 # the workflow token starts no workflows, so the run summary links the pull request to
 # open; one opened by a person runs the required checks as usual.
 jobs:
@@ -34,12 +35,18 @@ jobs:
           package-manager-cache: false
       - name: Install dependencies
         run: |
-          node packages/textures/install-pnpm.mjs "$RUNNER_TEMP/pnpm"
+          node scripts/install-pnpm.mjs "$RUNNER_TEMP/pnpm"
           export PATH="$RUNNER_TEMP/pnpm:$PATH"
           echo "$RUNNER_TEMP/pnpm" >> "$GITHUB_PATH"
           pnpm install --frozen-lockfile
       - name: Import NEU master, SkyShards master and the latest compatible pack
         run: pnpm items:import
+      # A refresh renames icon ids, so the golden list follows it in the same branch, and the
+      # Icons workflow checks the new pixels on every platform once the pull request is open.
+      # Re-recording refuses a kept id whose pixels changed; on dev's unchanged code, that
+      # means dev's list is stale.
+      - name: Export the icons and re-record the golden list
+        run: pnpm textures --record
       - name: Push the refreshed snapshot
         run: |
           meta=packages/core/data/snapshot.meta.json

@@ -3,7 +3,7 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   test: {
     include: ['apps/**/*.test.ts', 'packages/**/*.test.ts'],
-    // The texture tool's tests use node:test and its own native dependencies.
+    // The texture tool's tests use node:test; `pnpm test:textures` runs them.
     exclude: [
       '**/node_modules/**',
       'packages/textures/**',

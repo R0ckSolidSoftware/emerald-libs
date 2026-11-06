@@ -5,10 +5,13 @@ import { syntheticArchive } from '../importer/src/minecraft/archive-fixture.test
 import { DATA_SOURCES, type SourceName } from '../importer/src/data-sources.ts';
 import {
   ICON_MANIFEST_FILE,
+  RENDERER,
   createManifest,
+  type Renderer,
 } from '../importer/src/manifest.ts';
 import { FIXTURE_UNIFONT } from '../importer/src/minecraft/mojang-fixture.test-helper.ts';
 import type { RenderingRecipe } from '../importer/src/minecraft/recipes.ts';
+import type { ArchiveRequest } from './acquire.ts';
 
 /**
  * The original notice the fixture commits for a data source. The synthetic jar and pack
@@ -17,8 +20,16 @@ import type { RenderingRecipe } from '../importer/src/minecraft/recipes.ts';
 export const fixtureNotice = (name: SourceName) =>
   `Original ${name} fixture notice`;
 
-/** Creates original synthetic archive/data inputs for public export and failed-package checks. */
-export async function exportFixture(root: string, missingTexture = false) {
+/**
+ * Creates original synthetic archive/data inputs for public export and failed-package checks.
+ *
+ * @param renderer - The renderer descriptor the manifest's ids name.
+ */
+export async function exportFixture(
+  root: string,
+  missingTexture = false,
+  renderer: Renderer = RENDERER,
+) {
   const dataDirectory = join(root, 'data');
   await mkdir(dataDirectory, { recursive: true });
   const png = Buffer.from(
@@ -53,8 +64,6 @@ export async function exportFixture(root: string, missingTexture = false) {
       {
         kind: 'sprite',
         model: 'minecraft:item/diamond',
-        gui: { rotation: [0, 0, 0], translation: [0, 0, 0], scale: [1, 1, 1] },
-        lighting: 'front',
         layers: [
           {
             texture: missingTexture
@@ -74,6 +83,7 @@ export async function exportFixture(root: string, missingTexture = false) {
     ]),
     sources,
     FIXTURE_UNIFONT,
+    renderer,
   );
   await writeFile(
     join(dataDirectory, ICON_MANIFEST_FILE),
@@ -81,10 +91,15 @@ export async function exportFixture(root: string, missingTexture = false) {
   );
   for (const { name, noticeFile } of DATA_SOURCES)
     await writeFile(join(dataDirectory, noticeFile), fixtureNotice(name));
-  await writeFile(
-    join(dataDirectory, 'renderer.txt'),
-    'Original renderer fixture notice',
-  );
+  // Typed by name: the core's declaration build checks every file in the root tsconfig,
+  // and an inferred `Response` from undici-types can't be named there.
+  const request: ArchiveRequest = async (url) => {
+    if (![sources.minecraft.jarUrl, sources.hypixel.url].includes(url))
+      throw new Error(`Unexpected fixture acquisition: ${url}`);
+    return new Response(
+      new Uint8Array(url === sources.minecraft.jarUrl ? jar : pack),
+    );
+  };
   return {
     manifest,
     png,
@@ -96,14 +111,7 @@ export async function exportFixture(root: string, missingTexture = false) {
       cacheRoot: join(root, 'cache'),
       publicationRoot: join(root, 'published'),
       outputRoot: join(root, 'export'),
-      rendererLicensePath: join(dataDirectory, 'renderer.txt'),
     },
-    request: async (url: string) => {
-      if (![sources.minecraft.jarUrl, sources.hypixel.url].includes(url))
-        throw new Error(`Unexpected fixture acquisition: ${url}`);
-      return new Response(
-        new Uint8Array(url === sources.minecraft.jarUrl ? jar : pack),
-      );
-    },
+    request,
   };
 }

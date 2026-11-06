@@ -5,6 +5,7 @@ import {
   rm,
   writeFile,
   readdir,
+  rename,
   symlink,
   mkdir,
 } from 'node:fs/promises';
@@ -13,9 +14,10 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { createHash } from 'node:crypto';
 import { syntheticArchive } from '../importer/src/minecraft/archive-fixture.test-helper.ts';
-import { createManifest } from '../importer/src/manifest.ts';
+import { createManifest, RENDERER } from '../importer/src/manifest.ts';
 import { FIXTURE_UNIFONT } from '../importer/src/minecraft/mojang-fixture.test-helper.ts';
 import { buildIcons } from './build.ts';
+import { decodePng } from './png.ts';
 import type { RenderingRecipe } from '../importer/src/minecraft/recipes.ts';
 
 const sources = {
@@ -33,7 +35,7 @@ const sources = {
   },
 };
 
-test('a head/no-picture-only build publishes an empty complete set without requests or native imports', async () => {
+test('a head/no-picture-only build publishes an empty complete set without requests', async () => {
   const manifest = createManifest(
     ['HEAD', 'NONE'],
     new Map([
@@ -100,15 +102,19 @@ test('a head/no-picture-only build publishes an empty complete set without reque
   }
 });
 
-const native = Boolean(process.env.EMERALD_RENDERER_IMAGE);
+/** The decoded pixels of a PNG file. */
+async function pixelsOf(file: string): Promise<Uint8Array> {
+  return decodePng(await readFile(file)).pixels;
+}
 
 /** Supplies original PNG/ZIP bytes through the public request boundary. */
 async function fixture() {
-  // Original four-pixel RGBA control, shared with the native sprite qualification.
+  // Original four-pixel RGBA control.
   const png = Buffer.from(
     'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAGElEQVQImWP4LyL3X8PIpoEBBKJS8v4DADJYBXLV0CnmAAAAAElFTkSuQmCC',
     'base64',
   );
+  const pixels = decodePng(png).pixels;
   const jar = syntheticArchive({
     'META-INF/LICENSE': 'Original synthetic Minecraft notice',
     'assets/probe/textures/red.png': png,
@@ -134,8 +140,6 @@ async function fixture() {
       {
         kind: 'sprite',
         model: 'probe:item/red',
-        gui: { rotation: [0, 0, 0], translation: [0, 0, 0], scale: [1, 1, 1] },
-        lighting: 'front',
         layers: [{ texture: 'probe:red', atlas: 'minecraft:items' }],
       },
     ],
@@ -159,57 +163,48 @@ async function fixture() {
       new Uint8Array(url === pins.minecraft.jarUrl ? jar : pack),
     );
   };
-  return { manifest, pins, request, png, jar, pack, recipe };
+  return { manifest, pins, request, png, pixels, jar, pack, recipe };
 }
 
-test(
-  'cold and warm builds deduplicate recipes and sources and preserve the PNG bytes',
-  { skip: !native },
-  async () => {
-    const data = await fixture();
-    const root = await mkdtemp(join(tmpdir(), 'emerald-build-test-'));
-    const locations = {
-      cacheRoot: join(root, 'cache'),
-      publicationRoot: join(root, 'published'),
-    };
-    let calls = 0;
-    try {
-      const cold = await buildIcons(data.manifest, locations, {
-        request: async (url, init) => {
-          calls++;
-          return data.request(url, init);
-        },
-      });
-      assert.equal(calls, 2);
-      assert.equal(cold.outputs.length, 1);
-      assert.deepEqual(
-        await readFile(
-          join(cold.directory, cold.outputs[0]?.file ?? 'missing'),
-        ),
-        data.png,
-      );
-      assert.equal(cold.reused, 0);
-      assert.equal(cold.generated, 1);
-      const warm = await buildIcons(data.manifest, locations, {
-        request: async () => {
-          throw new Error('Warm build must not download.');
-        },
-      });
-      assert.equal(warm.reused, 1);
-      assert.equal(warm.generated, 0);
-      assert.deepEqual(warm.outputs, cold.outputs);
-      assert.equal(warm.notices?.hypixel, 'Original synthetic Hypixel notice');
-      assert.deepEqual(
-        await readFile(
-          join(cold.directory, cold.outputs[0]?.file ?? 'missing'),
-        ),
-        data.png,
-      );
-    } finally {
-      await rm(root, { recursive: true, force: true });
-    }
-  },
-);
+test('cold and warm builds deduplicate recipes and sources and preserve the PNG bytes', async () => {
+  const data = await fixture();
+  const root = await mkdtemp(join(tmpdir(), 'emerald-build-test-'));
+  const locations = {
+    cacheRoot: join(root, 'cache'),
+    publicationRoot: join(root, 'published'),
+  };
+  let calls = 0;
+  try {
+    const cold = await buildIcons(data.manifest, locations, {
+      request: async (url, init) => {
+        calls++;
+        return data.request(url, init);
+      },
+    });
+    assert.equal(calls, 2);
+    assert.equal(cold.outputs.length, 1);
+    const file = join(cold.directory, cold.outputs[0]?.file ?? 'missing');
+    assert.deepEqual(await pixelsOf(file), data.pixels);
+    const bytes = await readFile(file);
+    assert.equal(cold.reused, 0);
+    assert.equal(cold.generated, 1);
+    const warm = await buildIcons(data.manifest, locations, {
+      request: async () => {
+        throw new Error('Warm build must not download.');
+      },
+    });
+    assert.equal(warm.reused, 1);
+    assert.equal(warm.generated, 0);
+    assert.deepEqual(warm.outputs, cold.outputs);
+    assert.equal(warm.notices?.hypixel, 'Original synthetic Hypixel notice');
+    assert.deepEqual(
+      await readFile(join(warm.directory, warm.outputs[0]?.file ?? 'missing')),
+      bytes,
+    );
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
 
 test('timeouts cancel stalled streamed bodies and retry only a finite number of times', async () => {
   const data = await fixture();
@@ -250,194 +245,187 @@ test('timeouts cancel stalled streamed bodies and retry only a finite number of 
   }
 });
 
-test(
-  'corrupt sources and PNGs repair once, changed pins miss, and cache repair cannot mutate published bytes',
-  { skip: !native },
-  async () => {
-    const data = await fixture();
-    const root = await mkdtemp(join(tmpdir(), 'emerald-build-test-'));
-    const locations = {
-      cacheRoot: join(root, 'cache'),
-      publicationRoot: join(root, 'published'),
-    };
-    try {
-      const first = await buildIcons(data.manifest, locations, {
-        request: data.request,
-      });
-      const output = first.outputs[0];
-      assert(output);
-      await writeFile(
-        join(root, 'cache/assets', output.assetId, output.file),
-        'corrupt PNG',
-      );
-      const repaired = await buildIcons(data.manifest, locations, {
-        request: async () => {
-          throw new Error('Source cache should be valid.');
-        },
-      });
-      assert.equal(repaired.generated, 1);
-      assert.equal(repaired.reused, 0);
-      assert.deepEqual(
-        await readFile(join(first.directory, output.file)),
-        data.png,
-      );
-      await writeFile(
-        join(
-          root,
-          'cache/sources',
-          `minecraft-${data.pins.minecraft.jarSha1}.jar`,
-        ),
-        'corrupt jar',
-      );
-      let requests = 0;
-      const sourceRepair = await buildIcons(data.manifest, locations, {
-        request: async (url, init) => {
-          requests++;
-          assert.equal(url, data.pins.minecraft.jarUrl);
-          return data.request(url, init);
-        },
-      });
-      assert.equal(requests, 1);
-      assert.equal(sourceRepair.reused, 1);
-      const changed = createManifest(
-        ['RED'],
-        new Map([
-          ['RED', { icon: { kind: 'generated', recipe: data.recipe } }],
-        ]),
-        { ...data.pins, neuRevision: 'e'.repeat(40) },
-        FIXTURE_UNIFONT,
-      );
-      const refresh = await buildIcons(changed, locations, {
-        request: async () => {
-          throw new Error('Archive pins did not change.');
-        },
-      });
-      assert.equal(refresh.generated, 1);
-      assert.notEqual(refresh.outputs[0]?.assetId, output.assetId);
-      await writeFile(
-        join(root, 'cache/assets', output.assetId, 'outputs.json'),
-        '{}',
-      );
-      assert.equal(
-        (await buildIcons(data.manifest, locations, { request: data.request }))
-          .generated,
-        1,
-      );
-      const selected = await readFile(
-        join(locations.publicationRoot, 'current.json'),
-      );
-      const outside = join(root, 'outside.png');
-      await writeFile(outside, data.png);
-      const cachePng = join(root, 'cache/assets', output.assetId, output.file);
-      await rm(cachePng);
-      await symlink(outside, cachePng, 'file');
-      await assert.rejects(
-        buildIcons(data.manifest, locations),
-        /Redirected managed path/,
-      );
-      assert.deepEqual(
-        await readFile(join(locations.publicationRoot, 'current.json')),
-        selected,
-      );
-      assert.deepEqual(await readFile(outside), data.png);
-    } finally {
-      await rm(root, { recursive: true, force: true });
-    }
-  },
-);
+test('corrupt sources and PNGs repair once, changed pins miss, and cache repair cannot mutate published bytes', async () => {
+  const data = await fixture();
+  const root = await mkdtemp(join(tmpdir(), 'emerald-build-test-'));
+  const locations = {
+    cacheRoot: join(root, 'cache'),
+    publicationRoot: join(root, 'published'),
+  };
+  try {
+    const first = await buildIcons(data.manifest, locations, {
+      request: data.request,
+    });
+    const output = first.outputs[0];
+    assert(output);
+    const published = await readFile(join(first.directory, output.file));
+    await writeFile(
+      join(root, 'cache/assets', output.assetId, output.file),
+      'corrupt PNG',
+    );
+    const repaired = await buildIcons(data.manifest, locations, {
+      request: async () => {
+        throw new Error('Source cache should be valid.');
+      },
+    });
+    assert.equal(repaired.generated, 1);
+    assert.equal(repaired.reused, 0);
+    assert.deepEqual(
+      await readFile(join(first.directory, output.file)),
+      published,
+    );
+    await writeFile(
+      join(
+        root,
+        'cache/sources',
+        `minecraft-${data.pins.minecraft.jarSha1}.jar`,
+      ),
+      'corrupt jar',
+    );
+    let requests = 0;
+    const sourceRepair = await buildIcons(data.manifest, locations, {
+      request: async (url, init) => {
+        requests++;
+        assert.equal(url, data.pins.minecraft.jarUrl);
+        return data.request(url, init);
+      },
+    });
+    assert.equal(requests, 1);
+    assert.equal(sourceRepair.reused, 1);
+    const changed = createManifest(
+      ['RED'],
+      new Map([['RED', { icon: { kind: 'generated', recipe: data.recipe } }]]),
+      { ...data.pins, neuRevision: 'e'.repeat(40) },
+      FIXTURE_UNIFONT,
+    );
+    const refresh = await buildIcons(changed, locations, {
+      request: async () => {
+        throw new Error('Archive pins did not change.');
+      },
+    });
+    assert.equal(refresh.generated, 1);
+    assert.notEqual(refresh.outputs[0]?.assetId, output.assetId);
+    await writeFile(
+      join(root, 'cache/assets', output.assetId, 'outputs.json'),
+      '{}',
+    );
+    assert.equal(
+      (await buildIcons(data.manifest, locations, { request: data.request }))
+        .generated,
+      1,
+    );
+    const selected = await readFile(
+      join(locations.publicationRoot, 'current.json'),
+    );
+    // A directory link, because Windows lets only administrators link files.
+    const outside = join(root, 'outside');
+    const recipeCache = join(root, 'cache/assets', output.assetId);
+    await rename(recipeCache, outside);
+    await symlink(
+      outside,
+      recipeCache,
+      process.platform === 'win32' ? 'junction' : 'dir',
+    );
+    await assert.rejects(
+      buildIcons(data.manifest, locations),
+      /Redirected managed path/,
+    );
+    assert.deepEqual(
+      await readFile(join(locations.publicationRoot, 'current.json')),
+      selected,
+    );
+    assert.deepEqual(await readFile(join(outside, output.file)), published);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
 
-test(
-  'a failure after one generated recipe and failed pointer replacement preserve the previous selected set',
-  { skip: !native },
-  async () => {
-    const data = await fixture();
-    const root = await mkdtemp(join(tmpdir(), 'emerald-build-test-'));
-    const locations = {
-      cacheRoot: join(root, 'cache'),
-      publicationRoot: join(root, 'published'),
-    };
-    try {
-      const original = await buildIcons(data.manifest, locations, {
-        request: data.request,
-      });
-      const pointer = await readFile(join(root, 'published/current.json'));
-      const pins = { ...data.pins, neuRevision: 'f'.repeat(40) };
-      const good = createManifest(
-        ['GOOD'],
+test('a failure after one generated recipe and failed pointer replacement preserve the previous selected set', async () => {
+  const data = await fixture();
+  const root = await mkdtemp(join(tmpdir(), 'emerald-build-test-'));
+  const locations = {
+    cacheRoot: join(root, 'cache'),
+    publicationRoot: join(root, 'published'),
+  };
+  try {
+    const original = await buildIcons(data.manifest, locations, {
+      request: data.request,
+    });
+    const pointer = await readFile(join(root, 'published/current.json'));
+    const pins = { ...data.pins, neuRevision: 'f'.repeat(40) };
+    const good = createManifest(
+      ['GOOD'],
+      new Map([['GOOD', { icon: { kind: 'generated', recipe: data.recipe } }]]),
+      pins,
+      FIXTURE_UNIFONT,
+    ).recipes[0];
+    assert(good);
+    let broken = data.manifest;
+    for (let i = 0; i < 100; i++) {
+      const bad = structuredClone(data.recipe);
+      const part = bad.parts[0];
+      assert(part);
+      assert(part.kind === 'sprite');
+      part.model = `probe:item/missing${i}`;
+      part.layers[0] = { texture: 'probe:missing', atlas: 'minecraft:items' };
+      broken = createManifest(
+        ['GOOD', 'BAD'],
         new Map([
           ['GOOD', { icon: { kind: 'generated', recipe: data.recipe } }],
+          ['BAD', { icon: { kind: 'generated', recipe: bad } }],
         ]),
         pins,
         FIXTURE_UNIFONT,
-      ).recipes[0];
-      assert(good);
-      let broken = data.manifest;
-      for (let i = 0; i < 100; i++) {
-        const bad = structuredClone(data.recipe);
-        const part = bad.parts[0];
-        assert(part);
-        assert(part.kind === 'sprite');
-        part.model = `probe:item/missing${i}`;
-        part.layers[0] = { texture: 'probe:missing', atlas: 'minecraft:items' };
-        broken = createManifest(
-          ['GOOD', 'BAD'],
-          new Map([
-            ['GOOD', { icon: { kind: 'generated', recipe: data.recipe } }],
-            ['BAD', { icon: { kind: 'generated', recipe: bad } }],
-          ]),
-          pins,
-          FIXTURE_UNIFONT,
-        );
-        if (broken.recipes[0]?.id === good.id) break;
-      }
-      assert.equal(
-        broken.recipes[0]?.id,
-        good.id,
-        'successful recipe executes before the controlled failure',
       );
-      await assert.rejects(
-        buildIcons(broken, locations, { request: data.request }),
-        /Missing texture/,
-      );
-      assert.deepEqual(
-        await readFile(join(root, 'published/current.json')),
-        pointer,
-      );
-      assert.deepEqual(
-        await readFile(
-          join(original.directory, original.outputs[0]?.file ?? 'missing'),
-        ),
-        data.png,
-      );
-      assert.equal(
-        (await readdir(join(root, 'cache/assets', good.id))).length,
-        2,
-        'first recipe completed and was cached before the second failed',
-      );
-      await assert.rejects(
-        buildIcons(data.manifest, locations, {
-          request: data.request,
-          replacePointer: async () => {
-            throw new Error('Injected filesystem rename failure.');
-          },
-        }),
-        /rename failure/,
-      );
-      assert.deepEqual(
-        await readFile(join(root, 'published/current.json')),
-        pointer,
-      );
-      assert(
-        !(await readdir(locations.publicationRoot)).some(
-          (name) =>
-            name.startsWith('.staging-') || name.startsWith('.temporary-'),
-        ),
-      );
-    } finally {
-      await rm(root, { recursive: true, force: true });
+      if (broken.recipes[0]?.id === good.id) break;
     }
-  },
-);
+    assert.equal(
+      broken.recipes[0]?.id,
+      good.id,
+      'successful recipe executes before the controlled failure',
+    );
+    await assert.rejects(
+      buildIcons(broken, locations, { request: data.request }),
+      /Missing texture/,
+    );
+    assert.deepEqual(
+      await readFile(join(root, 'published/current.json')),
+      pointer,
+    );
+    assert.deepEqual(
+      await pixelsOf(
+        join(original.directory, original.outputs[0]?.file ?? 'missing'),
+      ),
+      data.pixels,
+    );
+    assert.equal(
+      (await readdir(join(root, 'cache/assets', good.id))).length,
+      2,
+      'first recipe completed and was cached before the second failed',
+    );
+    await assert.rejects(
+      buildIcons(data.manifest, locations, {
+        request: data.request,
+        replacePointer: async () => {
+          throw new Error('Injected filesystem rename failure.');
+        },
+      }),
+      /rename failure/,
+    );
+    assert.deepEqual(
+      await readFile(join(root, 'published/current.json')),
+      pointer,
+    );
+    assert(
+      !(await readdir(locations.publicationRoot)).some(
+        (name) =>
+          name.startsWith('.staging-') || name.startsWith('.temporary-'),
+      ),
+    );
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
 
 test('managed directory redirects and invalid manifest paths fail before outside writes', async () => {
   const root = await mkdtemp(join(tmpdir(), 'emerald-build-test-'));
@@ -470,6 +458,22 @@ test('managed directory redirects and invalid manifest paths fail before outside
         publicationRoot: join(root, 'never'),
       }),
       /manifest|source pin/,
+    );
+    await assert.rejects(
+      buildIcons(
+        createManifest(
+          ['HEAD'],
+          new Map([['HEAD', { icon: { kind: 'head', skin: 'd'.repeat(64) } }]]),
+          sources,
+          FIXTURE_UNIFONT,
+          { ...RENDERER, revision: RENDERER.revision + 1 },
+        ),
+        {
+          cacheRoot: join(root, 'untouched'),
+          publicationRoot: join(root, 'never'),
+        },
+      ),
+      /renderer revision/,
     );
     await assert.rejects(readdir(join(root, 'untouched')), { code: 'ENOENT' });
   } finally {
@@ -660,74 +664,74 @@ test('matched hashes cannot qualify malformed archives, traversal entries or mis
   }
 });
 
-test(
-  'successful retries and missing posed-sprite sizes repair, while an invalid warm environment preserves selection',
-  { skip: !native },
-  async () => {
-    const data = await fixture();
-    const root = await mkdtemp(join(tmpdir(), 'emerald-build-test-'));
-    const recipe = structuredClone(data.recipe);
-    const part = recipe.parts[0];
-    assert(part);
-    part.gui.rotation = [0, 0, 30];
-    const manifest = createManifest(
-      ['POSED'],
-      new Map([['POSED', { icon: { kind: 'generated', recipe } }]]),
-      data.pins,
-      FIXTURE_UNIFONT,
+test('successful retries and missing model sizes repair', async () => {
+  const data = await fixture();
+  const root = await mkdtemp(join(tmpdir(), 'emerald-build-test-'));
+  const recipe: RenderingRecipe = {
+    frame: 0,
+    glint: false,
+    parts: [
+      {
+        kind: 'model',
+        model: 'probe:block/red',
+        gui: {
+          rotation: [30, 225, 0],
+          translation: [0, 0, 0],
+          scale: [0.625, 0.625, 0.625],
+        },
+        tints: [],
+        elements: [
+          {
+            from: [0, 0, 0],
+            to: [16, 16, 16],
+            faces: {
+              north: { texture: 'probe:red', atlas: 'minecraft:blocks' },
+            },
+          },
+        ],
+      },
+    ],
+  };
+  const manifest = createManifest(
+    ['MODEL'],
+    new Map([['MODEL', { icon: { kind: 'generated', recipe } }]]),
+    data.pins,
+    FIXTURE_UNIFONT,
+  );
+  const locations = {
+    cacheRoot: join(root, 'cache'),
+    publicationRoot: join(root, 'published'),
+  };
+  const attempts = new Map<string, number>();
+  try {
+    const cold = await buildIcons(manifest, locations, {
+      request: async (url, init) => {
+        const count = (attempts.get(url) ?? 0) + 1;
+        attempts.set(url, count);
+        return count === 1
+          ? new Response(null, { status: 503 })
+          : data.request(url, init);
+      },
+      downloadPolicy: { retryDelays: [0, 0] },
+    });
+    assert.deepEqual([...attempts.values()], [2, 2]);
+    assert.deepEqual(
+      cold.outputs.map((output) => output.width),
+      [32, 48],
     );
-    const locations = {
-      cacheRoot: join(root, 'cache'),
-      publicationRoot: join(root, 'published'),
-    };
-    const attempts = new Map<string, number>();
-    try {
-      const cold = await buildIcons(manifest, locations, {
-        request: async (url, init) => {
-          const count = (attempts.get(url) ?? 0) + 1;
-          attempts.set(url, count);
-          return count === 1
-            ? new Response(null, { status: 503 })
-            : data.request(url, init);
-        },
-        downloadPolicy: { retryDelays: [0, 0] },
-      });
-      assert.deepEqual([...attempts.values()], [2, 2]);
-      assert.deepEqual(
-        cold.outputs.map((output) => output.width),
-        [32, 48],
-      );
-      const missing = cold.outputs.find((output) => output.width === 48);
-      assert(missing);
-      await rm(
-        join(locations.cacheRoot, 'assets', missing.assetId, missing.file),
-      );
-      const repaired = await buildIcons(manifest, locations, {
-        request: async () => {
-          throw new Error('No download expected.');
-        },
-      });
-      assert.equal(repaired.generated, 1);
-      assert.deepEqual(repaired.outputs, cold.outputs);
-      const pointer = await readFile(
-        join(locations.publicationRoot, 'current.json'),
-      );
-      const image = process.env.EMERALD_RENDERER_IMAGE;
-      try {
-        process.env.EMERALD_RENDERER_IMAGE = '0'.repeat(64);
-        await assert.rejects(
-          buildIcons(manifest, locations),
-          /environment|image|pin/i,
-        );
-        assert.deepEqual(
-          await readFile(join(locations.publicationRoot, 'current.json')),
-          pointer,
-        );
-      } finally {
-        process.env.EMERALD_RENDERER_IMAGE = image;
-      }
-    } finally {
-      await rm(root, { recursive: true, force: true });
-    }
-  },
-);
+    const missing = cold.outputs.find((output) => output.width === 48);
+    assert(missing);
+    await rm(
+      join(locations.cacheRoot, 'assets', missing.assetId, missing.file),
+    );
+    const repaired = await buildIcons(manifest, locations, {
+      request: async () => {
+        throw new Error('No download expected.');
+      },
+    });
+    assert.equal(repaired.generated, 1);
+    assert.deepEqual(repaired.outputs, cold.outputs);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});

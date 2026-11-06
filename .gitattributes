@@ -1,4 +1,4 @@
-# Normalize every text file to LF, on every platform. The texture addon's qualified renderer
-# inputs and the generated item snapshot rely on it: their exact bytes are part of their
-# identity, and a refresh must be the only thing that rewrites the snapshot.
+# Normalize every text file to LF, on every platform. The generated item snapshot relies on
+# it: its exact bytes are part of its identity, and a refresh must be the only thing that
+# rewrites it.
 * text=auto eol=lf

@@ -18,6 +18,7 @@ import {
   type GeneratedOutput,
   type RecipeEntry,
 } from './generate.ts';
+import { decodePng } from './png.ts';
 
 export type CheckedOutput = GeneratedOutput & { sha256: string; bytes: number };
 
@@ -116,22 +117,21 @@ export async function checkOutputs(
   entry: RecipeEntry,
   root: string,
 ): Promise<CheckedOutput[]> {
-  const { default: sharp } = await import('sharp');
   const outputs = [];
   for (const plan of planOutputs(entry, manifest.renderer)) {
     const bytes = await regularBytes(root, plan.file, 64 * 1024 * 1024);
     if (!bytes) throw new Error(`Missing generated output ${plan.file}.`);
-    const image = sharp(bytes, { limitInputPixels: 4096 * 4096 });
-    const { format, width, height } = await image.metadata();
+    let width: number, height: number;
+    try {
+      ({ width, height } = decodePng(bytes));
+    } catch (cause) {
+      throw new Error(`Invalid generated PNG ${plan.file}.`, { cause });
+    }
     if (
-      format !== 'png' ||
-      !width ||
-      !height ||
-      (plan.kind === 'rendered' &&
-        (width !== plan.size || height !== plan.size))
+      plan.kind === 'rendered' &&
+      (width !== plan.size || height !== plan.size)
     )
       throw new Error(`Invalid generated PNG ${plan.file}.`);
-    await image.raw().toBuffer();
     outputs.push({
       assetId: entry.id,
       file: plan.file,

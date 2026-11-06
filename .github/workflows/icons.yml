@@ -1,47 +1,25 @@
 name: Icons
 
-# Exports every item icon with `pnpm textures` whenever its inputs change. The launcher
-# verifies the renderer's identity and the export's shape, so a successful run is the check.
-# Pushes to `dev` run too: a pull request can restore only caches saved on its base branch or
-# on the default branch, so the renderer image cached here serves every later pull request.
+# Exports every item icon with `pnpm textures --check` whenever its inputs change, on each
+# platform the export supports. The export checks the manifest's renderer revision and every
+# PNG it writes, then compares their pixels with the committed golden list
+# (packages/textures/golden-pixels.txt), so a successful run is the check.
 on:
   pull_request:
     branches: [main, dev]
-    # The export's inputs; keep both lists the same.
+    # The export's inputs.
     paths:
       - packages/core/data/icon-manifest.json
       - packages/core/data/LICENSE*
       - packages/core/src/**
       - packages/importer/src/**
       - packages/textures/**
-      - Dockerfile
-      - .dockerignore
+      - scripts/install-pnpm.mjs
       - package.json
       - pnpm-lock.yaml
       - pnpm-workspace.yaml
       - apps/*/package.json
       - packages/*/package.json
-      - tsconfig.json
-      - .husky/install.mjs
-      - .node-version
-      - .github/workflows/icons.yml
-  push:
-    branches: [dev]
-    paths:
-      - packages/core/data/icon-manifest.json
-      - packages/core/data/LICENSE*
-      - packages/core/src/**
-      - packages/importer/src/**
-      - packages/textures/**
-      - Dockerfile
-      - .dockerignore
-      - package.json
-      - pnpm-lock.yaml
-      - pnpm-workspace.yaml
-      - apps/*/package.json
-      - packages/*/package.json
-      - tsconfig.json
-      - .husky/install.mjs
       - .node-version
       - .github/workflows/icons.yml
 
@@ -57,9 +35,17 @@ env:
 
 jobs:
   export:
-    name: Export the icons
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    name: Export the icons (${{ matrix.runner }})
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-latest, ubuntu-24.04-arm, windows-latest]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    # Windows steps would otherwise run in PowerShell.
+    defaults:
+      run:
+        shell: bash
     steps:
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -70,82 +56,13 @@ jobs:
         with:
           node-version-file: .node-version
           package-manager-cache: false
-      - name: Install dependencies
+      # pnpm reaches PATH through GITHUB_PATH, from the next step on: prepending a Windows
+      # path to Git Bash's PATH here would break at the drive colon.
+      - name: Install pnpm
         run: |
-          node packages/textures/install-pnpm.mjs "$RUNNER_TEMP/pnpm"
-          export PATH="$RUNNER_TEMP/pnpm:$PATH"
+          node scripts/install-pnpm.mjs "$RUNNER_TEMP/pnpm"
           echo "$RUNNER_TEMP/pnpm" >> "$GITHUB_PATH"
-          pnpm install --frozen-lockfile
-      # The cache key holds the pinned configuration digest, so requalifying the renderer
-      # changes it; the launcher tags the renderer with the same digest. It also holds the
-      # Docker image store: an archive saved from the classic store loads into containerd
-      # under a manifest id the launcher rejects, so the two stores never share a cache.
-      - name: Read the renderer pin
-        id: renderer
-        run: |
-          digest=$(node --input-type=module -e "
-            const { QUALIFIED_RENDERER } = await import('./packages/importer/src/manifest.ts');
-            console.log(QUALIFIED_RENDERER.imageSha256);
-          ")
-          # Every image id the launcher accepts: the configuration digest, which classic
-          # Docker reports, and the manifest digest, which containerd reports.
-          ids=$(node --input-type=module -e "
-            const { QUALIFIED_RENDERER_IMAGE } = await import('./packages/importer/src/manifest.ts');
-            console.log(Object.values(QUALIFIED_RENDERER_IMAGE).map((d) => 'sha256:' + d).join(' '));
-          ")
-          if docker info --format '{{json .DriverStatus}}' | grep -q io.containerd.snapshotter; then
-            store=containerd
-          else
-            store=classic
-          fi
-          {
-            echo "digest=$digest"
-            echo "ids=$ids"
-            echo "key=icon-renderer-$store-$digest"
-            echo "archive=$RUNNER_TEMP/renderer.tar"
-          } >> "$GITHUB_OUTPUT"
-      - name: Restore the renderer image
-        id: cache
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ${{ steps.renderer.outputs.archive }}
-          key: ${{ steps.renderer.outputs.key }}
-      # With the image loaded, the launcher checks its identity and skips the 4–6 minute
-      # renderer build, which also depends on snapshot.debian.org being up.
-      - name: Load the cached renderer image
-        if: steps.cache.outputs.cache-hit == 'true'
-        run: |
-          docker load --input "${{ steps.renderer.outputs.archive }}"
-          docker image inspect "emerald-icon-renderer:${{ steps.renderer.outputs.digest }}" --format 'Loaded the cached renderer image {{.Id}}'
-      - name: Export the icons
-        run: pnpm textures
-      # A cold renderer build is the slow, flaky part, so its image is kept even when a later
-      # step of the export fails. The launcher loads a built image before checking it, so
-      # only an image with a qualified id is saved; a rejected one would poison the cache.
-      - name: Archive the renderer image
-        id: archive
-        if: ${{ !cancelled() && steps.cache.outputs.cache-hit != 'true' }}
-        env:
-          TAG: emerald-icon-renderer:${{ steps.renderer.outputs.digest }}
-          IDS: ${{ steps.renderer.outputs.ids }}
-          ARCHIVE: ${{ steps.renderer.outputs.archive }}
-        run: |
-          if ! id=$(docker image inspect "$TAG" --format '{{.Id}}' 2>/dev/null); then
-            echo "No renderer image was built; nothing to cache."
-            exit 0
-          fi
-          case " $IDS " in
-            *" $id "*) ;;
-            *)
-              echo "The renderer image $id is not qualified; not caching it."
-              exit 0
-              ;;
-          esac
-          docker save --output "$ARCHIVE" "$TAG"
-          echo "saved=true" >> "$GITHUB_OUTPUT"
-      - name: Save the renderer image
-        if: ${{ !cancelled() && steps.archive.outputs.saved == 'true' }}
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ${{ steps.renderer.outputs.archive }}
-          key: ${{ steps.renderer.outputs.key }}
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Export the icons and check them against the golden list
+        run: pnpm textures --check

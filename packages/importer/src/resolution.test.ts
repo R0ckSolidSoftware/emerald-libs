@@ -34,6 +34,39 @@ function resources() {
     'assets/hypixel_skyblock/items/item/unsupported.json': {
       model: { type: 'special' },
     },
+    'assets/hypixel_skyblock/models/block/cube.json': {
+      textures: { all: 'hypixel_skyblock:item/custom' },
+      elements: [
+        {
+          from: [0, 0, 0],
+          to: [16, 16, 16],
+          faces: { north: { texture: '#all' } },
+        },
+      ],
+    },
+    'assets/hypixel_skyblock/items/item/posed.json': {
+      model: { type: 'model', model: 'hypixel_skyblock:item/posed' },
+    },
+    'assets/hypixel_skyblock/models/item/posed.json': {
+      parent: 'hypixel_skyblock:item/custom',
+      display: { gui: { rotation: [0, 0, 15] } },
+    },
+    'assets/hypixel_skyblock/items/item/front_lit.json': {
+      model: { type: 'model', model: 'hypixel_skyblock:block/front_lit' },
+    },
+    'assets/hypixel_skyblock/models/block/front_lit.json': {
+      parent: 'hypixel_skyblock:block/cube',
+      gui_light: 'front',
+    },
+    'assets/hypixel_skyblock/items/item/mixed.json': {
+      model: {
+        type: 'composite',
+        models: [
+          { type: 'model', model: 'hypixel_skyblock:item/custom' },
+          { type: 'model', model: 'hypixel_skyblock:block/cube' },
+        ],
+      },
+    },
   };
   return resourceArchive([
     zipSync({
@@ -128,3 +161,34 @@ it('prefers supported custom models over paper and heads, preserves explicit fal
     vi.unstubAllGlobals();
   }
 });
+
+it.each([
+  ['posed', /Unsupported posed sprite hypixel_skyblock:item\/posed/],
+  [
+    'front_lit',
+    /Unsupported front-lit model hypixel_skyblock:block\/front_lit/,
+  ],
+  [
+    'mixed',
+    /Unsupported mix of sprite and model parts in hypixel_skyblock:item\/mixed/,
+  ],
+])(
+  'falls back to the vanilla item for a %s custom model the renderer cannot draw',
+  (model, reason) => {
+    expect(
+      resolveIcon(
+        {
+          itemid: 'minecraft:paper',
+          nbttag: `{ItemModel:"hypixel_skyblock:item/${model}"}`,
+        },
+        resources(),
+      ),
+    ).toMatchObject({
+      icon: {
+        kind: 'generated',
+        recipe: { parts: [{ layers: [{ texture: 'minecraft:item/paper' }] }] },
+      },
+      fallbackReason: expect.stringMatching(reason),
+    });
+  },
+);

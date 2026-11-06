@@ -184,17 +184,18 @@ function generatedIcon(
     kind: 'generated',
     recipe: {
       ...recipe,
-      parts: recipe.parts.map((part) =>
-        part.kind === 'sprite'
-          ? {
-              ...part,
-              layers: part.layers.map((layer) => ({
-                ...layer,
-                ...(layer.tint && { tint: fixedTint(layer.tint) }),
-              })),
-            }
-          : { ...part, tints: part.tints.map(fixedTint) },
-      ),
+      parts: recipe.parts.every((part) => part.kind === 'sprite')
+        ? recipe.parts.map((part) => ({
+            ...part,
+            layers: part.layers.map((layer) => ({
+              ...layer,
+              ...(layer.tint && { tint: fixedTint(layer.tint) }),
+            })),
+          }))
+        : recipe.parts.map((part) => ({
+            ...part,
+            tints: part.tints.map(fixedTint),
+          })),
     },
   };
 }

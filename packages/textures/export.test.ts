@@ -7,6 +7,13 @@ import { exportAssets } from './export.ts';
 import { DATA_SOURCES } from '../importer/src/data-sources.ts';
 import { exportFixture, fixtureNotice } from './export-fixture.test-helper.ts';
 import { publishSet } from './assets.ts';
+import { decodePng } from './png.ts';
+import { RENDERER } from '../importer/src/manifest.ts';
+
+/** The decoded pixels of a PNG file. */
+async function pixelsOf(file: string): Promise<Uint8Array> {
+  return decodePng(await readFile(file)).pixels;
+}
 
 test('asset export retains original notices and exports only the selected PNGs', async () => {
   const root = await mkdtemp(join(tmpdir(), 'emerald-export-'));
@@ -32,8 +39,8 @@ test('asset export retains original notices and exports only the selected PNGs',
       [file],
     );
     assert.deepEqual(
-      await readFile(join(locations.outputRoot, 'generated-icons', file)),
-      png,
+      await pixelsOf(join(locations.outputRoot, 'generated-icons', file)),
+      decodePng(png).pixels,
     );
     assert.deepEqual((await readdir(locations.outputRoot)).sort(), [
       'asset-notices',
@@ -45,12 +52,29 @@ test('asset export retains original notices and exports only the selected PNGs',
     );
     for (const text of [
       ...DATA_SOURCES.map(({ name }) => fixtureNotice(name)),
-      'Original renderer fixture notice',
+      `Emerald icon renderer, revision ${manifest.renderer.revision}`,
       'NOT AN OFFICIAL MINECRAFT PRODUCT',
       'R0ckSolidSoftware',
       sources.neuRevision,
     ])
       assert(notices.includes(text), text);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test('a manifest for another renderer revision is refused before any file is written', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'emerald-export-revision-'));
+  try {
+    const fixture = await exportFixture(root, false, {
+      ...RENDERER,
+      revision: RENDERER.revision + 1,
+    });
+    await assert.rejects(
+      exportAssets(fixture.locations, { request: fixture.request }),
+      /renderer revision/,
+    );
+    assert.deepEqual(await readdir(root), ['data']);
   } finally {
     await rm(root, { recursive: true, force: true });
   }
@@ -116,14 +140,14 @@ test('failed acquisition and missing required outputs cannot export an incomplet
       assert.deepEqual(await readdir(locations.outputRoot), []);
       assert.deepEqual(await readFile(pointerPath), pointer);
       assert.deepEqual(
-        await readFile(
+        await pixelsOf(
           join(
             original.locations.outputRoot,
             'generated-icons',
             `${original.manifest.recipes[0]?.id}-native.png`,
           ),
         ),
-        original.png,
+        decodePng(original.png).pixels,
       );
     }
     await assert.rejects(

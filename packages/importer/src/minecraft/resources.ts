@@ -22,7 +22,7 @@ export function resourceId(name: string): string {
 export type Resources = {
   json: (kind: 'items' | 'models' | 'atlases' | 'font', id: string) => unknown;
   texture: (id: string) => Uint8Array | undefined;
-  /** Optional PNG metadata; only the first animation frame is used by icon generation. */
+  /** Optional PNG metadata; icon generation draws the first animation frame. */
   animation?: (id: string) => unknown;
 };
 

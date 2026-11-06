@@ -32,57 +32,50 @@ const texture = {
   atlas: resource,
   forceTranslucent: Type.Optional(Type.Boolean()),
 };
-const part = {
-  model: resource,
-  gui,
-  lighting: Type.Union([Type.Literal('front'), Type.Literal('side')]),
-};
+const spritePart = Type.Object(
+  {
+    kind: Type.Literal('sprite'),
+    model: resource,
+    layers: Type.Array(
+      Type.Object({ ...texture, tint: Type.Optional(tint) }, strict),
+      { minItems: 1, maxItems: 4096 },
+    ),
+  },
+  strict,
+);
+const modelPart = Type.Object(
+  {
+    kind: Type.Literal('model'),
+    model: resource,
+    gui,
+    tints: Type.Array(tint),
+    elements: Type.Array(
+      Type.Object(
+        {
+          ...ElementSchema.properties,
+          faces: Type.Partial(
+            Type.Record(
+              DirectionSchema,
+              Type.Object({ ...FaceSchema.properties, ...texture }, strict),
+            ),
+            strict,
+          ),
+        },
+        strict,
+      ),
+      { minItems: 1, maxItems: 4096 },
+    ),
+  },
+  strict,
+);
+const parts = { minItems: 1, maxItems: 1024 };
+/** A recipe draws all sprites at their native size, or renders all models at each size. */
 const recipeSchema = Type.Object(
   {
-    parts: Type.Array(
-      Type.Union([
-        Type.Object(
-          {
-            ...part,
-            kind: Type.Literal('sprite'),
-            layers: Type.Array(
-              Type.Object({ ...texture, tint: Type.Optional(tint) }, strict),
-              { minItems: 1, maxItems: 4096 },
-            ),
-          },
-          strict,
-        ),
-        Type.Object(
-          {
-            ...part,
-            kind: Type.Literal('model'),
-            ambientOcclusion: Type.Boolean(),
-            tints: Type.Array(tint),
-            elements: Type.Array(
-              Type.Object(
-                {
-                  ...ElementSchema.properties,
-                  faces: Type.Partial(
-                    Type.Record(
-                      DirectionSchema,
-                      Type.Object(
-                        { ...FaceSchema.properties, ...texture },
-                        strict,
-                      ),
-                    ),
-                    strict,
-                  ),
-                },
-                strict,
-              ),
-              { minItems: 1, maxItems: 4096 },
-            ),
-          },
-          strict,
-        ),
-      ]),
-      { minItems: 1, maxItems: 1024 },
-    ),
+    parts: Type.Union([
+      Type.Array(spritePart, parts),
+      Type.Array(modelPart, parts),
+    ]),
     frame: Type.Literal(0),
     glint: Type.Literal(false),
   },
@@ -97,15 +90,10 @@ const SourcesSchema = Type.Object(
   },
   strict,
 );
+/** Which revision of the icon renderer draws generated icons, and at which model sizes. */
 const RendererSchema = Type.Object(
   {
-    name: Type.Literal('block-model-renderer'),
-    version: Type.String({ minLength: 1 }),
-    integrity: Type.String({ minLength: 1 }),
-    dependencyLockSha256: sha256,
-    imageSha256: sha256,
-    nodeVersion: Type.String({ minLength: 1 }),
-    sharpVersion: Type.String({ minLength: 1 }),
+    revision: Type.Integer({ minimum: 1 }),
     settings: Type.Object(
       {
         modelSizes: Type.Array(Type.Integer({ minimum: 1, maximum: 512 }), {
@@ -113,14 +101,6 @@ const RendererSchema = Type.Object(
           maxItems: 8,
           uniqueItems: true,
         }),
-        spriteMode: Type.Literal('native'),
-        display: Type.Literal('gui'),
-        lighting: Type.Literal('item'),
-        animated: Type.Literal(false),
-        format: Type.Literal('png'),
-        background: Type.Literal('transparent'),
-        softwareGL: Type.Boolean(),
-        composition: Type.String({ minLength: 1 }),
       },
       strict,
     ),
@@ -194,9 +174,8 @@ const glyphEntry = {
  *
  * @remarks
  * - `pack`: a cell of a pack sheet, doubled by nearest neighbour, as the first glyphs were.
- *   Its `scale` is always 2 and tells the generator nothing new, but pack glyphs were named
- *   by a recipe that held it before the other sources existed, so it stays and their ids
- *   stay unchanged.
+ *   Its `scale` is always 2 and tells the generator nothing new; it is kept from the
+ *   recipe the first glyphs were named by, before the other sources existed.
  * - `minecraft`: a cell of one of Minecraft's sheets, placed on the line by its provider's
  *   ascent and height. Its scale follows from those and the cell's pixel size, so it is
  *   not recorded.
@@ -289,36 +268,21 @@ export type Renderer = Static<typeof RendererSchema>;
 /** The manifest's file in the data directory, written by the import beside the snapshot. */
 export const ICON_MANIFEST_FILE = 'icon-manifest.json';
 
-/** One qualified artifact; Docker stores expose either member of this pair as the image id. */
-export const QUALIFIED_RENDERER_IMAGE = {
-  configurationSha256:
-    'dd154cb0df514f9479c504aa9597d2044746fcefe42b295ca590d091bc8d7ec4',
-  manifestSha256:
-    '629ad7562eeb82360e9df8188bcc0461f6b4f62ab1b1fad6f1073a910cfdd27d',
-} as const;
-
-/** Fingerprint of the qualified environment; imageSha256 is its portable image configuration digest. */
-export const QUALIFIED_RENDERER: Renderer = {
-  name: 'block-model-renderer',
-  version: '2.20.0',
-  integrity:
-    'sha512-UuYiRedK8rBh1LxFDh5jMg12iyrYiXAXzXYC44k7e5qUC+EpHfFvQj+jXkeJr5QMALeFsCmH4ZwN40A3EPqppw==',
-  dependencyLockSha256:
-    'bc7bfc9287636fa4374274f7722dcfe4d4c9aa6da02f73a519f099a4897e6e33',
-  imageSha256: QUALIFIED_RENDERER_IMAGE.configurationSha256,
-  nodeVersion: '24.8.0',
-  sharpVersion: '0.35.5',
-  settings: {
-    modelSizes: [32, 48],
-    spriteMode: 'native',
-    display: 'gui',
-    lighting: 'item',
-    animated: false,
-    format: 'png',
-    background: 'transparent',
-    softwareGL: true,
-    composition: 'tint-rgb-source-over-v1',
-  },
+/**
+ * The icon renderer in `packages/textures`, hashed into every generated icon's id.
+ *
+ * @remarks
+ * Bump `revision` whenever a change can alter the pixels of an id that already exists: how
+ * models are drawn and lit, how sprites are tinted and stacked, or how textures are
+ * decoded. Their ids then change too, so no stale PNG is served under an old id.
+ * Generation, the build and the export refuse a manifest whose descriptor differs from
+ * this one. In the same commit as a bump, regenerate
+ * the data with `pnpm items:import --recorded` and re-record the golden list with
+ * `pnpm textures --record`, which refuses new pixels under a file name it already lists.
+ */
+export const RENDERER: Renderer = {
+  revision: 1,
+  settings: { modelSizes: [32, 48] },
 };
 const CATALOGUE: Static<typeof CatalogueSchema> = {
   revision: 1,
@@ -385,26 +349,25 @@ export function assetIdentity(input: unknown): string {
 }
 
 /**
- * The revision of the rules that frame `minecraft` and `unifont` glyphs: how the icon
- * generator trims, pads and scales them, and the line it centres them on.
+ * The revision of the code that draws glyphs: how the icon generator decodes, crops and
+ * scales a sheet cell or bitmap, and how it trims, pads and centres the framed ones.
  *
  * @remarks
- * Those rules live in `packages/textures/glyphs.ts`, outside anything a glyph's identity
- * hashes, so bump this whenever trimming, padding, scale or centre-line rules change. That
- * renames every framed glyph, so no stale PNG is served under its old id. Pack glyphs are
- * drawn as whole cells, so their identity leaves it out and stays unchanged.
+ * That code lives in `packages/textures` (`glyphs.ts`, `image-ops.ts`, `png.ts`), outside
+ * anything else a glyph's identity hashes, so bump this whenever it can change the pixels
+ * of a glyph that already exists. That renames every glyph, so no stale PNG is served under its old id.
  */
-export const GLYPH_FRAME_REVISION = 1;
+export const GLYPH_REVISION = 1;
 
 /**
- * Names one glyph by what draws it: the pins its pixels come from and its recipe.
+ * Names one glyph by what draws it: the pins its pixels come from, the
+ * {@link GLYPH_REVISION} and its recipe.
  *
  * @remarks
- * Glyphs are cropped and scaled outside the qualified renderer, so its fingerprint is not
- * part of their identity, and neither is the NEU pin. A pack glyph names only the pack, as
- * it always has. A Minecraft sheet is read with the pack layered over the jar, so a pack
- * could replace it, and its glyphs name both. A Unifont glyph names the Unifont pin. Both
- * also name the {@link GLYPH_FRAME_REVISION}.
+ * Glyphs are only cropped and scaled, so the renderer descriptor is not part of their
+ * identity, and neither is the NEU pin. A pack glyph names the pack. A Minecraft sheet is
+ * read with the pack layered over the jar, so a pack could replace it, and its glyphs name
+ * both. A Unifont glyph names the Unifont pin.
  *
  * @param sources - The manifest's pins.
  * @param unifont - The manifest's Unifont pin.
@@ -416,19 +379,23 @@ function glyphIdentity(
   unifont: UnifontRelease,
   glyph: GlyphDrawing,
 ): string {
-  const frameRevision = GLYPH_FRAME_REVISION;
+  const glyphRevision = GLYPH_REVISION;
   switch (glyph.source) {
     case 'pack':
-      return assetIdentity({ hypixel: sources.hypixel, glyph: glyph.recipe });
+      return assetIdentity({
+        hypixel: sources.hypixel,
+        glyphRevision,
+        glyph: glyph.recipe,
+      });
     case 'minecraft':
       return assetIdentity({
         minecraft: sources.minecraft,
         hypixel: sources.hypixel,
-        frameRevision,
+        glyphRevision,
         glyph: glyph.recipe,
       });
     case 'unifont':
-      return assetIdentity({ unifont, frameRevision, glyph: glyph.recipe });
+      return assetIdentity({ unifont, glyphRevision, glyph: glyph.recipe });
   }
 }
 
@@ -607,7 +574,7 @@ export function validateManifest(
  * @param resolutions - Each item's resolved picture.
  * @param sources - The pins the pictures come from.
  * @param unifont - The Unifont pin the `unifont` glyphs come from.
- * @param renderer - The qualified renderer that draws models.
+ * @param renderer - The renderer that draws generated icons.
  * @param glyphs - The game font's glyphs, in provider order; the generator draws one PNG each.
  * @returns The validated manifest.
  */
@@ -616,7 +583,7 @@ export function createManifest(
   resolutions: ReadonlyMap<string, IconResolution>,
   sources: IconSources,
   unifont: UnifontRelease,
-  renderer: Renderer = QUALIFIED_RENDERER,
+  renderer: Renderer = RENDERER,
   glyphs: readonly FontGlyph[] = [],
 ): IconManifest {
   if (new Set(itemIds).size !== itemIds.length)

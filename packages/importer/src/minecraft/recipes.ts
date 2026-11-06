@@ -32,7 +32,12 @@ export const FaceSchema = Type.Object({
     Type.Tuple([Type.Number(), Type.Number(), Type.Number(), Type.Number()]),
   ),
   rotation: Type.Optional(
-    Type.Union([0, 90, 180, 270].map((angle) => Type.Literal(angle))),
+    Type.Union([
+      Type.Literal(0),
+      Type.Literal(90),
+      Type.Literal(180),
+      Type.Literal(270),
+    ]),
   ),
   cullface: Type.Optional(DirectionSchema),
   tintindex: Type.Optional(Type.Integer({ minimum: -1 })),
@@ -53,7 +58,6 @@ export const ElementSchema = Type.Object({
     }),
   ),
   shade: Type.Optional(Type.Boolean()),
-  shade_direction_override: Type.Optional(DirectionSchema),
   light_emission: Type.Optional(Type.Integer({ minimum: 0, maximum: 15 })),
   faces: Type.Partial(Type.Record(DirectionSchema, FaceSchema), {
     additionalProperties: false,
@@ -66,8 +70,16 @@ const ModelSchema = Type.Object({
   gui_light: Type.Optional(
     Type.Union([Type.Literal('front'), Type.Literal('side')]),
   ),
-  ambientocclusion: Type.Optional(Type.Boolean()),
-  elements: Type.Optional(Type.Array(ElementSchema, { maxItems: 4096 })),
+  elements: Type.Optional(
+    Type.Array(
+      // Minecraft ignores the shade direction override in the GUI, so recipes drop it.
+      Type.Object({
+        ...ElementSchema.properties,
+        shade_direction_override: Type.Optional(DirectionSchema),
+      }),
+      { maxItems: 4096 },
+    ),
+  ),
 });
 type Model = Static<typeof ModelSchema>;
 
@@ -83,15 +95,16 @@ export type RecipeTexture = {
   atlas: string;
   forceTranslucent?: boolean;
 };
-/** One complete sprite selected by a catalogue definition. */
+/** One complete sprite selected by a catalogue definition, drawn unposed and unlit. */
 export type SpriteRecipe = {
   kind: 'sprite';
   model: string;
   layers: (RecipeTexture & { tint?: LayerTint })[];
-  gui: GuiTransform;
-  lighting: 'front' | 'side';
 };
-/** Actual cuboids and their resolved face textures; the renderer derives omitted UVs. */
+/**
+ * Actual cuboids and their resolved face textures under the model's GUI pose, always lit
+ * from the side; the renderer derives omitted UVs.
+ */
 export type GeometryRecipe = {
   kind: 'model';
   model: string;
@@ -107,13 +120,18 @@ export type GeometryRecipe = {
     >;
   })[];
   gui: GuiTransform;
-  lighting: 'front' | 'side';
-  ambientOcclusion: boolean;
   tints: LayerTint[];
 };
-export type ModelRecipe = SpriteRecipe | GeometryRecipe;
-/** The complete fixed catalogue view; animation and glint are deliberately static. */
-export type RenderingRecipe = { parts: ModelRecipe[]; frame: 0; glint: false };
+type ModelRecipe = SpriteRecipe | GeometryRecipe;
+/**
+ * The complete fixed catalogue view; animation and glint are deliberately static. Its parts
+ * are all sprites, drawn at their native size, or all models, rendered at each model size.
+ */
+export type RenderingRecipe = {
+  parts: SpriteRecipe[] | GeometryRecipe[];
+  frame: 0;
+  glint: false;
+};
 
 /** Narrows source JSON without accepting arrays as objects. */
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -260,7 +278,12 @@ function modelChain(
   return { chain, generated: name === 'minecraft:builtin/generated' };
 }
 
-/** Flattens inherited model data with nearest-child overrides into a renderable part. */
+/**
+ * Flattens inherited model data with nearest-child overrides into a renderable part.
+ *
+ * @throws Error for a part the renderer can't draw, such as a posed sprite or a front-lit
+ * model, so the item falls back as for any unsupported model.
+ */
 function modelRecipe(
   id: string,
   tints: LayerTint[],
@@ -277,24 +300,24 @@ function modelRecipe(
     translation: guiSource?.translation ?? [0, 0, 0],
     scale: guiSource?.scale ?? [1, 1, 1],
   };
-  const lighting =
-    chain.find((model) => model.gui_light !== undefined)?.gui_light ?? 'side';
   const elements = chain.find(
     (model) => model.elements !== undefined,
   )?.elements;
   if (elements !== undefined) {
     if (elements.length === 0)
       throw new Error(`Empty model geometry in ${id}.`);
+    if (
+      chain.find((model) => model.gui_light !== undefined)?.gui_light ===
+      'front'
+    )
+      throw new Error(`Unsupported front-lit model ${id}.`);
     return {
       kind: 'model',
       model: resourceId(id),
       gui,
-      lighting,
       tints,
-      ambientOcclusion:
-        chain.find((model) => model.ambientocclusion !== undefined)
-          ?.ambientocclusion ?? true,
-      elements: elements.map((element) => {
+      elements: elements.map((source) => {
+        const { shade_direction_override: _, ...element } = source;
         if (
           Object.keys(element.faces).length === 0 ||
           element.from.some(
@@ -335,11 +358,15 @@ function modelRecipe(
     slots.some((slot, index) => slot !== `layer${index}`)
   )
     throw new Error(`Missing sprite layer in ${id}.`);
+  if (
+    gui.rotation.some((value) => value !== 0) ||
+    gui.translation.some((value) => value !== 0) ||
+    gui.scale.some((value) => value !== 1)
+  )
+    throw new Error(`Unsupported posed sprite ${id}.`);
   return {
     kind: 'sprite',
     model: resourceId(id),
-    gui,
-    lighting,
     layers: slots.map((slot, index) => ({
       ...textureIn(slot, textures, resources, 'minecraft:items'),
       ...(tints[index] && { tint: tints[index] }),
@@ -347,7 +374,12 @@ function modelRecipe(
   };
 }
 
-/** Resolves an item definition to every supported part of its fixed catalogue view. */
+/**
+ * Resolves an item definition to every supported part of its fixed catalogue view.
+ *
+ * @throws Error for a view the renderer can't draw, including one that mixes sprite and
+ * model parts.
+ */
 export function resolveDefinition(
   id: string,
   resources: Resources,
@@ -389,8 +421,13 @@ export function resolveDefinition(
         throw new Error(`Unsupported item definition ${node.type} in ${id}.`);
     }
   };
+  const parts = walk(isRecord(definition) ? definition.model : undefined);
+  const sprites = parts.filter((part) => part.kind === 'sprite');
+  const models = parts.filter((part) => part.kind === 'model');
+  if (sprites.length > 0 && models.length > 0)
+    throw new Error(`Unsupported mix of sprite and model parts in ${id}.`);
   return {
-    parts: walk(isRecord(definition) ? definition.model : undefined),
+    parts: models.length > 0 ? models : sprites,
     frame: 0,
     glint: false,
   };
