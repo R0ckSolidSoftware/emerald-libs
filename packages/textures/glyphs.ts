@@ -51,9 +51,9 @@ const MAX_SCALE = 8;
  * advances one unit past a glyph's ink, and padded with transparent rows until its middle
  * is the {@link CENTRE_LINE}, so the page can place every glyph from its image's size alone.
  * This step only crops and scales, so it ignores the renderer revision. Bump
- * `GLYPH_FRAME_REVISION` in `packages/importer/src/manifest.ts`
- * whenever these trimming, padding, scale or centre-line rules change, so the framed
- * glyphs are renamed.
+ * `GLYPH_REVISION` in `packages/importer/src/manifest.ts` whenever a change here, or in
+ * the decoding, cropping or scaling it calls, changes a glyph's pixels, so every glyph is
+ * renamed.
  *
  * @param manifest - A validated manifest; its glyphs name their sheet cell or bitmap.
  * @param resources - The verified pack layered over the jar, where the sheets are.

@@ -96,7 +96,7 @@ export async function recordGolden(
   const changed = previous ? changedFiles(previous, entries) : [];
   if (changed.length)
     throw new Error(
-      `The same file name must keep the same pixels, but these changed. Bump RENDERER.revision in packages/importer/src/manifest.ts, or GLYPH_FRAME_REVISION there for Minecraft and Unifont glyphs, so that they get new names:\n  ${changed.join('\n  ')}`,
+      `The same file name must keep the same pixels, but these changed. Bump RENDERER.revision in packages/importer/src/manifest.ts, or GLYPH_REVISION there for glyphs, so that they get new names:\n  ${changed.join('\n  ')}`,
     );
   await writeFile(listFile, formatList(entries));
 }

@@ -174,9 +174,8 @@ const glyphEntry = {
  *
  * @remarks
  * - `pack`: a cell of a pack sheet, doubled by nearest neighbour, as the first glyphs were.
- *   Its `scale` is always 2 and tells the generator nothing new, but pack glyphs were named
- *   by a recipe that held it before the other sources existed, so it stays and their ids
- *   stay unchanged.
+ *   Its `scale` is always 2 and tells the generator nothing new; it is kept from the
+ *   recipe the first glyphs were named by, before the other sources existed.
  * - `minecraft`: a cell of one of Minecraft's sheets, placed on the line by its provider's
  *   ascent and height. Its scale follows from those and the cell's pixel size, so it is
  *   not recorded.
@@ -349,26 +348,25 @@ export function assetIdentity(input: unknown): string {
 }
 
 /**
- * The revision of the rules that frame `minecraft` and `unifont` glyphs: how the icon
- * generator trims, pads and scales them, and the line it centres them on.
+ * The revision of the code that draws glyphs: how the icon generator decodes, crops and
+ * scales a sheet cell or bitmap, and how it trims, pads and centres the framed ones.
  *
  * @remarks
- * Those rules live in `packages/textures/glyphs.ts`, outside anything a glyph's identity
- * hashes, so bump this whenever trimming, padding, scale or centre-line rules change. That
- * renames every framed glyph, so no stale PNG is served under its old id. Pack glyphs are
- * drawn as whole cells, so their identity leaves it out and stays unchanged.
+ * That code lives in `packages/textures` (`glyphs.ts`, `image-ops.ts`, `png.ts`), outside
+ * anything else a glyph's identity hashes, so bump this whenever it changes a glyph's
+ * pixels. That renames every glyph, so no stale PNG is served under its old id.
  */
-export const GLYPH_FRAME_REVISION = 1;
+export const GLYPH_REVISION = 1;
 
 /**
- * Names one glyph by what draws it: the pins its pixels come from and its recipe.
+ * Names one glyph by what draws it: the pins its pixels come from, the
+ * {@link GLYPH_REVISION} and its recipe.
  *
  * @remarks
  * Glyphs are only cropped and scaled, so the renderer descriptor is not part of their
- * identity, and neither is the NEU pin. A pack glyph names only the pack, as
- * it always has. A Minecraft sheet is read with the pack layered over the jar, so a pack
- * could replace it, and its glyphs name both. A Unifont glyph names the Unifont pin. Both
- * also name the {@link GLYPH_FRAME_REVISION}.
+ * identity, and neither is the NEU pin. A pack glyph names the pack. A Minecraft sheet is
+ * read with the pack layered over the jar, so a pack could replace it, and its glyphs name
+ * both. A Unifont glyph names the Unifont pin.
  *
  * @param sources - The manifest's pins.
  * @param unifont - The manifest's Unifont pin.
@@ -380,19 +378,23 @@ function glyphIdentity(
   unifont: UnifontRelease,
   glyph: GlyphDrawing,
 ): string {
-  const frameRevision = GLYPH_FRAME_REVISION;
+  const glyphRevision = GLYPH_REVISION;
   switch (glyph.source) {
     case 'pack':
-      return assetIdentity({ hypixel: sources.hypixel, glyph: glyph.recipe });
+      return assetIdentity({
+        hypixel: sources.hypixel,
+        glyphRevision,
+        glyph: glyph.recipe,
+      });
     case 'minecraft':
       return assetIdentity({
         minecraft: sources.minecraft,
         hypixel: sources.hypixel,
-        frameRevision,
+        glyphRevision,
         glyph: glyph.recipe,
       });
     case 'unifont':
-      return assetIdentity({ unifont, frameRevision, glyph: glyph.recipe });
+      return assetIdentity({ unifont, glyphRevision, glyph: glyph.recipe });
   }
 }
 

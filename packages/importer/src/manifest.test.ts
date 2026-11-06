@@ -3,7 +3,7 @@ import {
   assetIdentity,
   canonicalJson,
   createManifest,
-  GLYPH_FRAME_REVISION,
+  GLYPH_REVISION,
   validateManifest,
   type IconSources,
 } from './manifest.ts';
@@ -378,7 +378,7 @@ describe('glyphs', () => {
       ({ id }) => id,
     );
 
-  it('names a pack glyph by the pack, and the others by their pins and the frame revision', () => {
+  it('names every glyph by its pins and the glyph revision', () => {
     const [pack, minecraft, unifont] = createManifest(
       [],
       new Map(),
@@ -388,20 +388,24 @@ describe('glyphs', () => {
       glyphs,
     ).glyphs;
     expect(pack?.id).toBe(
-      assetIdentity({ hypixel: sources.hypixel, glyph: pack?.recipe }),
+      assetIdentity({
+        hypixel: sources.hypixel,
+        glyphRevision: GLYPH_REVISION,
+        glyph: pack?.recipe,
+      }),
     );
     expect(minecraft?.id).toBe(
       assetIdentity({
         minecraft: sources.minecraft,
         hypixel: sources.hypixel,
-        frameRevision: GLYPH_FRAME_REVISION,
+        glyphRevision: GLYPH_REVISION,
         glyph: minecraft?.recipe,
       }),
     );
     expect(unifont?.id).toBe(
       assetIdentity({
         unifont: FIXTURE_UNIFONT,
-        frameRevision: GLYPH_FRAME_REVISION,
+        glyphRevision: GLYPH_REVISION,
         glyph: unifont?.recipe,
       }),
     );

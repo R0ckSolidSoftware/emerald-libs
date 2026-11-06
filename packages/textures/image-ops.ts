@@ -4,7 +4,7 @@ import type { DecodedImage } from './png.ts';
 // `sharp` did to the pinned sources, so sprites and glyphs kept their pixels when it was replaced.
 // A change to what they output changes icon pixels, so bump `RENDERER.revision` in
 // `packages/importer/src/manifest.ts`; `crop`, `resize`, `trimToInk` and `pad` also draw glyphs,
-// so bump `GLYPH_FRAME_REVISION` there too when they change.
+// so bump `GLYPH_REVISION` there too when they change.
 //
 // Typed-array and channel reads use `!` where a loop bound or `% 4` keeps the index in range;
 // `noUncheckedIndexedAccess` cannot see either.
