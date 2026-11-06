@@ -17,7 +17,7 @@
     "@emerald/core": "workspace:*"
   },
   "devDependencies": {
-    "@earendil-works/pi-tui": "1.4.0",
+    "@earendil-works/pi-tui": "1.5.0",
     "typebox": "1.4.3"
   }
 }
