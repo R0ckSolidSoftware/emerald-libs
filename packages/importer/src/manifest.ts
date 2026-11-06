@@ -272,10 +272,11 @@ export const ICON_MANIFEST_FILE = 'icon-manifest.json';
  * The icon renderer in `packages/textures`, hashed into every generated icon's id.
  *
  * @remarks
- * Bump `revision` whenever generated pixels change: how models are drawn and lit, how
- * sprites are tinted and stacked, or how textures are decoded. Their ids then change too,
- * so no stale PNG is served under an old id. Generation, the build and the export refuse a
- * manifest whose descriptor differs from this one. In the same commit as a bump, regenerate
+ * Bump `revision` whenever a change can alter the pixels of an id that already exists: how
+ * models are drawn and lit, how sprites are tinted and stacked, or how textures are
+ * decoded. Their ids then change too, so no stale PNG is served under an old id.
+ * Generation, the build and the export refuse a manifest whose descriptor differs from
+ * this one. In the same commit as a bump, regenerate
  * the data with `pnpm items:import --recorded` and re-record the golden list with
  * `pnpm textures --record`, which refuses new pixels under a file name it already lists.
  */
@@ -353,8 +354,8 @@ export function assetIdentity(input: unknown): string {
  *
  * @remarks
  * That code lives in `packages/textures` (`glyphs.ts`, `image-ops.ts`, `png.ts`), outside
- * anything else a glyph's identity hashes, so bump this whenever it changes a glyph's
- * pixels. That renames every glyph, so no stale PNG is served under its old id.
+ * anything else a glyph's identity hashes, so bump this whenever it can change the pixels
+ * of a glyph that already exists. That renames every glyph, so no stale PNG is served under its old id.
  */
 export const GLYPH_REVISION = 1;
 

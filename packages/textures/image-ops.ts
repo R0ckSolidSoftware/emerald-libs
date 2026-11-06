@@ -51,8 +51,9 @@ function record(value: unknown): value is Record<string, unknown> {
 }
 
 /**
- * A texture's animation frames, left in place on their sheet. Every frame is the size of
- * `drawn`, so a sheet of any number of frames takes no more memory than the sheet itself.
+ * A texture's animation frames, left in place on their sheet. Only the drawn frame is
+ * copied; every other frame costs eight bytes of `offsets`, so memory stays bounded by the
+ * decoder's pixel limit (at worst, 4096 × 4096 one-pixel frames take 128 MiB of offsets).
  */
 export type Frames = {
   /** The frame drawn, copied out of the sheet. */

@@ -97,7 +97,7 @@ The packaged notices, `asset-notices/index.txt`, retain the original Minecraft a
 
 Every PNG is named by what draws it, so one file name must always hold the same pixels. The revision rule keeps that promise, and the golden list checks it.
 
-Bump the revision whenever generated pixels change: how models are drawn and lit, how sprites are tinted and stacked, or how textures are decoded. For item icons, bump `RENDERER.revision` in `packages/importer/src/manifest.ts`. For glyphs, bump `GLYPH_REVISION` beside it (see [Glyphs](#glyphs)). In the same commit, regenerate the data with `pnpm items:import --recorded`, which renames the affected ids, and re-record the golden list with `pnpm textures --record`.
+Bump the revision whenever a change can alter the pixels of an id that already exists: how models are drawn and lit, how sprites are tinted and stacked, or how textures are decoded. An id hashes its source pins, so a fix whose effect no pinned source can reach changes no existing id's pixels and needs no bump. The golden check confirms that on every platform. For item icons, bump `RENDERER.revision` in `packages/importer/src/manifest.ts`. For glyphs, bump `GLYPH_REVISION` beside it (see [Glyphs](#glyphs)). In the same commit, regenerate the data with `pnpm items:import --recorded`, which renames the affected ids, and re-record the golden list with `pnpm textures --record`.
 
 The golden list, `packages/textures/golden-pixels.txt`, holds one line per exported PNG, icons and glyphs alike, sorted by name with LF line endings: the file name, its width and height, and the SHA-256 of its decoded RGBA pixels. Hashing pixels rather than bytes keeps the PNG codec out of the guarantee. `packages/textures/golden.ts` reads and writes it.
 
