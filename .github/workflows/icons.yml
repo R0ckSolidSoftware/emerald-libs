@@ -4,11 +4,15 @@ name: Icons
 # platform the export supports. The export checks the manifest's renderer revision and every
 # PNG it writes, then compares their pixels with the committed golden list
 # (packages/textures/golden-pixels.txt), so a successful run is the check.
+#
+# On dev, once every platform passes, the publish job pushes the export to the private registry
+# as ghcr.io/r0cksolidsoftware/emerald-icons, tagged with the commit and `dev`, for Emerald to
+# copy. Dispatching the workflow on dev publishes without an input change.
 on:
   pull_request:
     branches: [main, dev]
     # The export's inputs.
-    paths:
+    paths: &inputs
       - packages/core/data/icon-manifest.json
       - packages/core/data/LICENSE*
       - packages/core/src/**
@@ -22,6 +26,10 @@ on:
       - packages/*/package.json
       - .node-version
       - .github/workflows/icons.yml
+  push:
+    branches: [dev]
+    paths: *inputs
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -66,3 +74,58 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Export the icons and check them against the golden list
         run: pnpm textures --check
+
+  # The image holds only the checked PNGs and their notices, with no renderer code, source
+  # archives or cache. Emerald pins it by digest; the run summary prints the digest.
+  publish:
+    name: Publish the icon image
+    needs: export
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/dev'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE: ghcr.io/r0cksolidsoftware/emerald-icons
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - name: Install pnpm
+        run: |
+          node scripts/install-pnpm.mjs "$RUNNER_TEMP/pnpm"
+          echo "$RUNNER_TEMP/pnpm" >> "$GITHUB_PATH"
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Export the icons and check them against the golden list
+        run: pnpm textures --check --out "$RUNNER_TEMP/icon-image"
+      # The source label links the package to this repository.
+      - name: Build the image
+        run: |
+          docker build --tag "$IMAGE:$GITHUB_SHA" --tag "$IMAGE:dev" \
+            --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            --file - "$RUNNER_TEMP/icon-image" <<'EOF'
+          FROM scratch
+          COPY generated-icons/ /generated-icons/
+          COPY asset-notices/ /asset-notices/
+          EOF
+      - name: Authenticate to the private image registry
+        env:
+          REGISTRY_TOKEN: ${{ github.token }}
+        run: printf '%s' "$REGISTRY_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+      - name: Push the image
+        run: |
+          docker push --all-tags "$IMAGE"
+          digest=$(docker inspect --format '{{index .RepoDigests 0}}' "$IMAGE:$GITHUB_SHA")
+          echo "Published \`$digest\`, tagged \`$GITHUB_SHA\` and \`dev\`." >> "$GITHUB_STEP_SUMMARY"
+      - name: Clear registry authentication
+        if: always()
+        run: docker logout ghcr.io
