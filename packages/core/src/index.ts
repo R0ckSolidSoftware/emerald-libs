@@ -41,9 +41,10 @@ export {
   familyVariants,
   isLevelledBook,
   type BookName,
+  type FamilyEvidence,
   type FamilyTag,
 } from './family.ts';
-export type { ShardOrigins } from './fusion.ts';
+export type { FusionPair, ShardOrigins } from './fusion.ts';
 export * from './glyphs.ts';
 export { HuntSchema, huntsOfDrop, type Hunt } from './hunting.ts';
 export * from './icon-path.ts';
@@ -56,7 +57,7 @@ export {
   type LevelStyle,
 } from './level-style.ts';
 export * from './model.ts';
-export { PetLevelsSchema, type PetLevels } from './pet.ts';
+export * from './pet.ts';
 export {
   ItemPlanSchema,
   itemPlan,
@@ -95,14 +96,7 @@ export {
   type StatLook,
   type StatTable,
 } from './stats.ts';
-export {
-  FamilyMemberSchema,
-  ItemSummarySchema,
-  RelatedItemSchema,
-  type FamilyMember,
-  type ItemSummary,
-  type RelatedItem,
-} from './summary.ts';
+export * from './summary.ts';
 // `PLANNABLE` stays internal: a way's own `plannable` flag answers it.
 export {
   ItemWaysSchema,

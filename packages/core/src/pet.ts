@@ -10,7 +10,7 @@ const LevelSchema = Type.Integer({ minimum: 1 });
  * @remarks
  * A key is the placeholder's name without braces: `DEFENSE` for `{DEFENSE}`, `0` for `{0}`.
  * The range is 1 to 100, or 101 to 200 for a pet whose values only start at level 101.
- * A value between the ends lies on the straight line between them.
+ * A value between the ends lies on the straight line between them: see {@link petValueAt}.
  */
 export const PetLevelsSchema = Type.Object(
   {
