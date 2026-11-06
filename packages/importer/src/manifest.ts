@@ -276,7 +276,9 @@ export const ICON_MANIFEST_FILE = 'icon-manifest.json';
  * Bump `revision` whenever generated pixels change: how models are drawn and lit, how
  * sprites are tinted and stacked, or how textures are decoded. Their ids then change too,
  * so no stale PNG is served under an old id. Generation, the build and the export refuse a
- * manifest whose descriptor differs from this one.
+ * manifest whose descriptor differs from this one. In the same commit as a bump, regenerate
+ * the data with `pnpm items:import --recorded` and re-record the golden list with
+ * `pnpm textures --record`, which refuses new pixels under a file name it already lists.
  */
 export const RENDERER: Renderer = {
   revision: 1,

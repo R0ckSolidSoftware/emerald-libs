@@ -12,6 +12,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import type { ExportLocations } from './export.ts';
 import { runAssets, type Exporter } from './host.ts';
+import { encodePng } from './png.ts';
 
 /**
  * An exporter that writes what a successful export leaves in its output root: one
@@ -70,6 +71,41 @@ test('the asset command reads the committed data and replaces only owned public 
       'favicon.svg',
       'generated-icons',
     ]);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test('--record writes the golden list and --check refuses an export that differs from it before installing', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'emerald asset golden '));
+  try {
+    const publicRoot = join(root, 'public');
+    await mkdir(join(root, 'packages/textures'), { recursive: true });
+    /** Exports one 1 × 1 PNG whose red sample is `red`. */
+    const exporter =
+      (red: number): Exporter =>
+      async (locations) => {
+        const result = await fakeExport()(locations);
+        await writeFile(
+          join(locations.outputRoot, 'generated-icons/current.png'),
+          encodePng({
+            width: 1,
+            height: 1,
+            pixels: Uint8Array.of(red, 0, 0, 255),
+          }),
+        );
+        return result;
+      };
+    await runAssets(['--out', publicRoot, '--record'], root, exporter(0));
+    await runAssets(['--out', publicRoot, '--check'], root, exporter(0));
+    await rm(publicRoot, { recursive: true });
+    await assert.rejects(
+      runAssets(['--out', publicRoot, '--check'], root, exporter(1)),
+      /changed: current\.png/,
+    );
+    await assert.rejects(readdir(join(publicRoot, 'generated-icons')), {
+      code: 'ENOENT',
+    });
   } finally {
     await rm(root, { recursive: true, force: true });
   }

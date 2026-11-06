@@ -1,7 +1,9 @@
 name: Icons
 
-# Exports every item icon with `pnpm textures` whenever its inputs change. The export checks
-# the manifest's renderer revision and every PNG it writes, so a successful run is the check.
+# Exports every item icon with `pnpm textures --check` whenever its inputs change, on each
+# platform the export supports. The export checks the manifest's renderer revision and every
+# PNG it writes, then compares their pixels with the committed golden list
+# (packages/textures/golden-pixels.txt), so a successful run is the check.
 on:
   pull_request:
     branches: [main, dev]
@@ -33,9 +35,17 @@ env:
 
 jobs:
   export:
-    name: Export the icons
-    runs-on: ubuntu-latest
+    name: Export the icons (${{ matrix.runner }})
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-latest, ubuntu-24.04-arm, windows-latest]
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 15
+    # Windows steps would otherwise run in PowerShell.
+    defaults:
+      run:
+        shell: bash
     steps:
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -46,11 +56,13 @@ jobs:
         with:
           node-version-file: .node-version
           package-manager-cache: false
-      - name: Install dependencies
+      # pnpm reaches PATH through GITHUB_PATH, from the next step on: prepending a Windows
+      # path to Git Bash's PATH here would break at the drive colon.
+      - name: Install pnpm
         run: |
           node scripts/install-pnpm.mjs "$RUNNER_TEMP/pnpm"
-          export PATH="$RUNNER_TEMP/pnpm:$PATH"
           echo "$RUNNER_TEMP/pnpm" >> "$GITHUB_PATH"
-          pnpm install --frozen-lockfile
-      - name: Export the icons
-        run: pnpm textures
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Export the icons and check them against the golden list
+        run: pnpm textures --check

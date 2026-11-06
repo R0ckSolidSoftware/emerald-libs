@@ -4,9 +4,12 @@ import { dirname, join, basename, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { absent, managedPath, managedRoot } from './assets.ts';
 import { exportAssets } from './export.ts';
+import { checkGolden, recordGolden } from './golden.ts';
 
 /** Where source archives and generated icons are kept between runs, beside the importer's caches. */
 const ICON_CACHE = join(tmpdir(), 'emerald-icons');
+/** The committed golden list, relative to the repository root. */
+const GOLDEN_LIST = 'packages/textures/golden-pixels.txt';
 
 /** Writes a complete export into `outputRoot`; `exportAssets` outside tests. */
 export type Exporter = typeof exportAssets;
@@ -66,7 +69,8 @@ async function installPublicAssets(
 /**
  * Runs `pnpm textures`: exports the icons from the committed manifest in `root`, then
  * installs them into the public root (`--out`, `public/` by default). `--jar` seeds the
- * cache with a local copy of the pinned client jar.
+ * cache with a local copy of the pinned client jar. Before installing, `--check` compares
+ * the PNGs with the golden list and `--record` re-records it; see `golden.ts`.
  */
 export async function runAssets(
   args: string[],
@@ -78,6 +82,8 @@ export async function runAssets(
     options: {
       out: { type: 'string', default: join(root, 'public') },
       jar: { type: 'string' },
+      check: { type: 'boolean', default: false },
+      record: { type: 'boolean', default: false },
     },
   }).values;
   const publicOut = resolve(parsed.out);
@@ -107,6 +113,16 @@ export async function runAssets(
     console.log(
       `Exported ${result.pngs} icons and ${result.glyphs} glyphs: generated ${result.generated} recipes and reused ${result.reused} from ${ICON_CACHE}.`,
     );
+    const icons = join(output, 'generated-icons');
+    const list = join(root, GOLDEN_LIST);
+    if (parsed.check) {
+      await checkGolden(icons, list);
+      console.log(`Every exported PNG matches ${GOLDEN_LIST}.`);
+    }
+    if (parsed.record) {
+      await recordGolden(icons, list);
+      console.log(`Recorded the exported PNGs in ${GOLDEN_LIST}.`);
+    }
     try {
       await installPublicAssets(output, publicRoot, work);
     } catch (error) {
