@@ -4,7 +4,8 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
-// CI and both build stages use the same immutable Linux/amd64 pnpm release.
+// Every workflow installs this immutable Linux/amd64 pnpm release. The Corepack bundled
+// with the pinned Node can't launch pnpm's native releases.
 const url =
   'https://github.com/pnpm/pnpm/releases/download/v12.7.0/pnpm-linux-x64.tar.gz';
 const sha256 =

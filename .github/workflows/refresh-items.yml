@@ -34,7 +34,7 @@ jobs:
           package-manager-cache: false
       - name: Install dependencies
         run: |
-          node packages/textures/install-pnpm.mjs "$RUNNER_TEMP/pnpm"
+          node scripts/install-pnpm.mjs "$RUNNER_TEMP/pnpm"
           export PATH="$RUNNER_TEMP/pnpm:$PATH"
           echo "$RUNNER_TEMP/pnpm" >> "$GITHUB_PATH"
           pnpm install --frozen-lockfile

@@ -270,17 +270,6 @@ export type Renderer = Static<typeof RendererSchema>;
 export const ICON_MANIFEST_FILE = 'icon-manifest.json';
 
 /**
- * The renderer image the Docker launcher in `packages/textures/host.ts` still verifies. Docker
- * stores expose either member of this pair as the image id.
- */
-export const QUALIFIED_RENDERER_IMAGE = {
-  configurationSha256:
-    'dd154cb0df514f9479c504aa9597d2044746fcefe42b295ca590d091bc8d7ec4',
-  manifestSha256:
-    '629ad7562eeb82360e9df8188bcc0461f6b4f62ab1b1fad6f1073a910cfdd27d',
-} as const;
-
-/**
  * The icon renderer in `packages/textures`, hashed into every generated icon's id.
  *
  * @remarks

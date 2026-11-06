@@ -1,8 +1,7 @@
 {
-  "name": "emerald-renderer-qualification",
-  "version": "1.0.0",
+  "name": "@emerald/textures",
   "private": true,
-  "packageManager": "pnpm@12.7.0",
+  "type": "module",
   "dependencies": {
     "fflate": "0.8.3"
   }

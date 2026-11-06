@@ -10,72 +10,30 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { QUALIFIED_RENDERER_IMAGE } from '../importer/src/manifest.ts';
-import { runAssets, type Docker } from './host.ts';
+import type { ExportLocations } from './export.ts';
+import { runAssets, type Exporter } from './host.ts';
 
 /**
- * Writes what a successful `asset-export` build leaves at its `--output` destination:
- * one generated icon whose file name is `icon`, and the notices index.
+ * An exporter that writes what a successful export leaves in its output root: one
+ * generated icon whose file name is `icon`, and the notices index.
  */
-async function fakeExport(args: string[], icon = 'current.png'): Promise<void> {
-  const output = args[args.indexOf('--output') + 1];
-  assert(output);
-  assert(output.startsWith('type=local,dest='));
-  const destination = output.slice('type=local,dest='.length);
-  for (const dir of ['generated-icons', 'asset-notices'])
-    await mkdir(join(destination, dir), { recursive: true });
-  await writeFile(join(destination, 'generated-icons', icon), icon);
-  await writeFile(join(destination, 'asset-notices/index.txt'), 'notices');
+function fakeExport(icon = 'current.png'): Exporter {
+  return async ({ outputRoot }: ExportLocations) => {
+    for (const dir of ['generated-icons', 'asset-notices'])
+      await mkdir(join(outputRoot, dir), { recursive: true });
+    await writeFile(join(outputRoot, 'generated-icons', icon), icon);
+    await writeFile(join(outputRoot, 'asset-notices/index.txt'), 'notices');
+    return {
+      generated: 1,
+      reused: 0,
+      pngs: 1,
+      glyphs: 0,
+      remoteHeadsSkipped: 0,
+    };
+  };
 }
 
-test('cold renderer builds use a container exporter before loading into the daemon', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'emerald cold renderer '));
-  try {
-    const calls: string[][] = [];
-    let loaded = false;
-    let exported = false;
-    const docker: Docker = async (args) => {
-      calls.push(args);
-      if (args[0] === 'context') return 'default';
-      if (args[0] === 'image') {
-        if (!loaded) throw new Error('No such image.');
-        return `sha256:${QUALIFIED_RENDERER_IMAGE.configurationSha256}`;
-      }
-      if (args[0] === 'load') loaded = true;
-      // Both builds pass --output: the renderer exports a Docker archive, the icons a directory.
-      if (args.some((arg) => arg.startsWith('type=docker'))) {
-        const created = calls.find((call) => call.includes('create'));
-        assert(created);
-        assert(created.includes('docker-container'));
-        assert.equal(
-          args[args.indexOf('--builder') + 1],
-          created[created.indexOf('--name') + 1],
-        );
-        assert(args.some((arg) => arg.includes('rewrite-timestamp=true')));
-        assert(args.some((arg) => arg.includes('oci-mediatypes=false')));
-      }
-      if (args.includes('asset-export')) {
-        assert(loaded);
-        assert.equal(args[args.indexOf('--builder') + 1], 'default');
-        await fakeExport(args);
-        exported = true;
-      }
-      return '';
-    };
-    await runAssets(['textures', '--out', join(root, 'public')], root, docker);
-    const created = calls.find((call) => call.includes('create'));
-    assert(created);
-    const name = created[created.indexOf('--name') + 1];
-    assert(name);
-    assert(calls.some((args) => args.includes('rm') && args.includes(name)));
-    assert(loaded);
-    assert(exported);
-  } finally {
-    await rm(root, { recursive: true, force: true });
-  }
-});
-
-test('the asset command verifies its builder and replaces only owned public directories after successful export', async () => {
+test('the asset command reads the committed data and replaces only owned public directories after a successful export', async () => {
   const root = await mkdtemp(join(tmpdir(), 'emerald asset host '));
   try {
     const publicRoot = join(root, 'web public');
@@ -84,16 +42,14 @@ test('the asset command verifies its builder and replaces only owned public dire
     await writeFile(join(publicRoot, 'favicon.svg'), 'original');
     await mkdir(join(publicRoot, 'textures'));
     await writeFile(join(publicRoot, 'textures/legacy.png'), 'legacy');
-    const calls: string[][] = [];
-    const docker: Docker = async (args) => {
-      calls.push(args);
-      if (args[0] === 'context') return 'default';
-      if (args[0] === 'image')
-        return `sha256:${QUALIFIED_RENDERER_IMAGE.configurationSha256}\n`;
-      if (args.includes('asset-export')) await fakeExport(args);
-      return '';
-    };
-    await runAssets(['textures', '--out', publicRoot], root, docker);
+    const calls: ExportLocations[] = [];
+    const exporter = fakeExport();
+    await runAssets(['--out', publicRoot], root, async (locations) => {
+      calls.push(locations);
+      return exporter(locations);
+    });
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0]?.dataDirectory, join(root, 'packages/core/data'));
     assert.equal(
       await readFile(join(publicRoot, 'favicon.svg'), 'utf8'),
       'original',
@@ -108,24 +64,18 @@ test('the asset command verifies its builder and replaces only owned public dire
       await readFile(join(publicRoot, 'asset-notices/index.txt'), 'utf8'),
       'notices',
     );
-    assert(calls.some((args) => args.includes('asset-export')));
-    await assert.rejects(
-      runAssets(['textures', '--out', publicRoot], root, async (args) => {
-        if (args[0] === 'context') return 'default';
-        if (args[0] === 'image') return `sha256:${'0'.repeat(64)}`;
-        return '';
-      }),
-      /identity/,
-    );
-    assert.deepEqual(await readdir(join(publicRoot, 'generated-icons')), [
-      'current.png',
+    // Nothing of the run's work directory stays behind.
+    assert.deepEqual((await readdir(publicRoot)).sort(), [
+      'asset-notices',
+      'favicon.svg',
+      'generated-icons',
     ]);
   } finally {
     await rm(root, { recursive: true, force: true });
   }
 });
 
-test('failed partial installation restores the retired textures and existing images, and old output destinations fail before Docker', async () => {
+test('failed partial installation restores the retired textures and existing images, and old output destinations fail before export', async () => {
   const root = await mkdtemp(join(tmpdir(), 'emerald asset rollback '));
   try {
     const publicRoot = join(root, 'public');
@@ -135,15 +85,8 @@ test('failed partial installation restores the retired textures and existing ima
     await writeFile(join(publicRoot, 'generated-icons/old.png'), 'old image');
     await writeFile(join(publicRoot, 'unrelated/keep.txt'), 'keep');
     await writeFile(join(publicRoot, 'asset-notices'), 'blocks installation');
-    const docker: Docker = async (args) => {
-      if (args[0] === 'context') return 'default';
-      if (args[0] === 'image')
-        return `sha256:${QUALIFIED_RENDERER_IMAGE.configurationSha256}`;
-      await fakeExport(args, 'new.png');
-      return '';
-    };
     await assert.rejects(
-      runAssets(['textures', '--out', publicRoot], root, docker),
+      runAssets(['--out', publicRoot], root, fakeExport('new.png')),
       /installation failed/,
     );
     assert.equal(
@@ -158,13 +101,9 @@ test('failed partial installation restores the retired textures and existing ima
       'keep',
     );
     await assert.rejects(
-      runAssets(
-        ['textures', '--out', join(publicRoot, 'textures')],
-        root,
-        async () => {
-          throw new Error('Docker must not run.');
-        },
-      ),
+      runAssets(['--out', join(publicRoot, 'textures')], root, async () => {
+        throw new Error('The export must not run.');
+      }),
       /public asset root/,
     );
   } finally {

@@ -1,103 +1,15 @@
-import { spawn } from 'node:child_process';
-import { randomUUID } from 'node:crypto';
-import {
-  mkdtemp,
-  readFile,
-  rename,
-  rm,
-  lstat,
-  copyFile,
-  mkdir,
-} from 'node:fs/promises';
+import { mkdtemp, rename, rm, lstat } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { dirname, join, basename, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
-import { QUALIFIED_RENDERER_IMAGE } from '../importer/src/manifest.ts';
 import { absent, managedPath, managedRoot } from './assets.ts';
+import { exportAssets } from './export.ts';
 
-export type Docker = (args: string[], capture?: boolean) => Promise<string>;
+/** Where source archives and generated icons are kept between runs, beside the importer's caches. */
+const ICON_CACHE = join(tmpdir(), 'emerald-icons');
 
-/** Keeps Docker arguments separate from the shell on Windows and Linux. */
-async function execute(args: string[], capture = false): Promise<string> {
-  return new Promise((accept, reject) => {
-    const child = spawn('docker', args, {
-      stdio: ['ignore', capture ? 'pipe' : 'inherit', 'inherit'],
-    });
-    let output = '';
-    child.stdout?.on('data', (bytes: Buffer) => {
-      output += bytes.toString();
-    });
-    child.on('error', reject);
-    child.on('exit', (code) =>
-      code === 0
-        ? accept(output)
-        : reject(new Error(`Docker failed (${code}).`)),
-    );
-  });
-}
-
-/** Loads a normalized native artifact only when this machine lacks the qualified image. */
-async function ensureRenderer(
-  root: string,
-  work: string,
-  daemonBuilder: string,
-  docker: Docker,
-): Promise<string> {
-  const tag = `emerald-icon-renderer:${QUALIFIED_RENDERER_IMAGE.configurationSha256}`;
-  let actual = await docker(
-    ['image', 'inspect', tag, '--format', '{{.Id}}'],
-    true,
-  ).catch(() => undefined);
-  if (actual === undefined) {
-    const archive = join(work, 'renderer.tar');
-    // Classic Docker cannot export a timestamp-normalized archive with its daemon driver.
-    const exporter = `emerald-renderer-${randomUUID()}`;
-    await docker([
-      'buildx',
-      'create',
-      '--name',
-      exporter,
-      '--driver',
-      'docker-container',
-      daemonBuilder,
-    ]);
-    try {
-      await docker([
-        'buildx',
-        'build',
-        '--builder',
-        exporter,
-        '--platform',
-        'linux/amd64',
-        '--build-arg',
-        'SOURCE_DATE_EPOCH=1757289600',
-        '--provenance=false',
-        '--output',
-        `type=docker,dest=${archive},rewrite-timestamp=true,oci-mediatypes=false`,
-        '--tag',
-        tag,
-        '--file',
-        join(root, 'packages/textures/renderer.Dockerfile'),
-        join(root, 'packages/textures'),
-      ]);
-    } finally {
-      await docker(['buildx', 'rm', exporter]);
-    }
-    await docker(['load', '--input', archive]);
-    actual = await docker(
-      ['image', 'inspect', tag, '--format', '{{.Id}}'],
-      true,
-    );
-  }
-  if (
-    !Object.values(QUALIFIED_RENDERER_IMAGE).some(
-      (digest) => actual.trim() === `sha256:${digest}`,
-    )
-  )
-    throw new Error(
-      'Native renderer image identity does not match its qualified pin.',
-    );
-  return tag;
-}
+/** Writes a complete export into `outputRoot`; `exportAssets` outside tests. */
+export type Exporter = typeof exportAssets;
 
 /** Replaces only pipeline-owned directories, rolling back an interrupted installation. */
 async function installPublicAssets(
@@ -151,21 +63,20 @@ async function installPublicAssets(
   }
 }
 
-/** Runs `textures`, the launcher's one command: exports the icons and installs them. */
+/**
+ * Runs `pnpm textures`: exports the icons from the committed manifest in `root`, then
+ * installs them into the public root (`--out`, `public/` by default). `--jar` seeds the
+ * cache with a local copy of the pinned client jar.
+ */
 export async function runAssets(
   args: string[],
   root: string,
-  docker: Docker = execute,
+  exporter: Exporter = exportAssets,
 ): Promise<void> {
-  const [command, ...options] = args;
-  if (command !== 'textures') throw new Error('Use textures.');
   const parsed = parseArgs({
-    args: options,
+    args,
     options: {
-      out: {
-        type: 'string',
-        default: join(root, 'public'),
-      },
+      out: { type: 'string', default: join(root, 'public') },
       jar: { type: 'string' },
     },
   }).values;
@@ -180,51 +91,22 @@ export async function runAssets(
       'Choose the public asset root for --out, such as public, rather than a textures directory.',
     );
   const publicRoot = await managedRoot(publicOut);
+  // Inside the public root, because installing renames the export and a rename can't cross
+  // file systems.
   const work = await mkdtemp(join(publicRoot, '.emerald-assets-'));
   let preserveWork = false;
   try {
-    const daemonBuilder = (await docker(['context', 'show'], true)).trim();
-    if (!daemonBuilder)
-      throw new Error('Docker did not report its current context.');
-    const image = await ensureRenderer(root, work, daemonBuilder, docker);
-    const seed = join(work, 'seed');
-    await mkdir(seed);
-    if (parsed.jar) {
-      const jar = resolve(parsed.jar);
-      const info = await lstat(jar);
-      if (!info.isFile() || info.size > 64 * 1024 * 1024)
-        throw new Error('The jar seed must be a bounded regular file.');
-      await copyFile(jar, join(seed, 'client.jar'));
-    }
     const output = join(work, 'export');
-    await docker([
-      'buildx',
-      'build',
-      '--builder',
-      daemonBuilder,
-      '--build-arg',
-      `RENDERER_IMAGE=${image}`,
-      '--build-arg',
-      `EMERALD_RENDERER_IMAGE=${QUALIFIED_RENDERER_IMAGE.configurationSha256}`,
-      '--build-context',
-      `minecraft-seed=${seed}`,
-      '--platform',
-      'linux/amd64',
-      '--target',
-      'asset-export',
-      '--build-arg',
-      `ASSET_RUN=${randomUUID()}`,
-      '--output',
-      `type=local,dest=${output}`,
-      root,
-    ]);
-    // A successful Docker target exports exactly these complete public directories.
-    for (const name of ['generated-icons', 'asset-notices']) {
-      const info = await lstat(await managedPath(output, name));
-      if (!info.isDirectory())
-        throw new Error(`Missing exported asset directory: ${name}.`);
-    }
-    await readFile(join(output, 'asset-notices/index.txt'));
+    const result = await exporter({
+      dataDirectory: join(root, 'packages/core/data'),
+      cacheRoot: ICON_CACHE,
+      publicationRoot: join(work, 'publication'),
+      outputRoot: output,
+      ...(parsed.jar ? { jarSeed: resolve(parsed.jar) } : {}),
+    });
+    console.log(
+      `Exported ${result.pngs} icons and ${result.glyphs} glyphs: generated ${result.generated} recipes and reused ${result.reused} from ${ICON_CACHE}.`,
+    );
     try {
       await installPublicAssets(output, publicRoot, work);
     } catch (error) {

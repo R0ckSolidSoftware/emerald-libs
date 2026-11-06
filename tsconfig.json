@@ -17,5 +17,5 @@
     "types": ["node"]
   },
   "include": ["apps/**/*.ts", "packages/**/*.ts", "*.config.ts"],
-  "exclude": ["**/node_modules", "**/dist", "packages/textures"]
+  "exclude": ["**/node_modules", "**/dist"]
 }

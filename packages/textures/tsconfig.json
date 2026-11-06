@@ -1,6 +1,0 @@
-{
-  "extends": "../../tsconfig.json",
-  "compilerOptions": { "customConditions": ["node"] },
-  "include": ["./*.ts"],
-  "exclude": ["node_modules", "dist"]
-}
