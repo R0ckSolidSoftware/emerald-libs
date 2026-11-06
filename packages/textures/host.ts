@@ -11,10 +11,7 @@ import {
 } from 'node:fs/promises';
 import { dirname, join, basename, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
-import {
-  QUALIFIED_RENDERER,
-  QUALIFIED_RENDERER_IMAGE,
-} from '../importer/src/manifest.ts';
+import { QUALIFIED_RENDERER_IMAGE } from '../importer/src/manifest.ts';
 import { absent, managedPath, managedRoot } from './assets.ts';
 
 export type Docker = (args: string[], capture?: boolean) => Promise<string>;
@@ -45,7 +42,7 @@ async function ensureRenderer(
   daemonBuilder: string,
   docker: Docker,
 ): Promise<string> {
-  const tag = `emerald-icon-renderer:${QUALIFIED_RENDERER.imageSha256}`;
+  const tag = `emerald-icon-renderer:${QUALIFIED_RENDERER_IMAGE.configurationSha256}`;
   let actual = await docker(
     ['image', 'inspect', tag, '--format', '{{.Id}}'],
     true,
@@ -208,7 +205,7 @@ export async function runAssets(
       '--build-arg',
       `RENDERER_IMAGE=${image}`,
       '--build-arg',
-      `EMERALD_RENDERER_IMAGE=${QUALIFIED_RENDERER.imageSha256}`,
+      `EMERALD_RENDERER_IMAGE=${QUALIFIED_RENDERER_IMAGE.configurationSha256}`,
       '--build-context',
       `minecraft-seed=${seed}`,
       '--platform',

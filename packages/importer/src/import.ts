@@ -23,11 +23,7 @@ import type { MinecraftRelease } from './minecraft/jar.ts';
 import type { Resources } from './minecraft/resources.ts';
 import type { UnifontBitmaps, UnifontRelease } from './minecraft/unifont.ts';
 import { resolveIcon, type IconResolution } from './icons.ts';
-import {
-  createManifest,
-  QUALIFIED_RENDERER,
-  type IconManifest,
-} from './manifest.ts';
+import { createManifest, RENDERER, type IconManifest } from './manifest.ts';
 import { displayIcons, glyphTable } from './display-icons.ts';
 import { fontGlyphs } from './minecraft/glyphs.ts';
 import { misfit } from './checked.ts';
@@ -501,7 +497,7 @@ export async function importDirectory(
       hypixel: minecraft.official.pin,
     },
     minecraft.unifont.pin,
-    QUALIFIED_RENDERER,
+    RENDERER,
     fontGlyphs(
       minecraft.official.resources,
       minecraft.unifont.bitmaps,

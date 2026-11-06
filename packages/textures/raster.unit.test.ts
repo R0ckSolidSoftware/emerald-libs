@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { GeometryRecipe } from '../importer/src/minecraft/recipes.ts';
+import { animationFrames, type Frames } from './image-ops.ts';
 import type { DecodedImage } from './png.ts';
 import { rasterise, sinCos } from './raster.ts';
 
@@ -34,24 +35,39 @@ function solid(rgba: number[]): DecodedImage {
   return { width: 1, height: 1, pixels: new Uint8Array(rgba) };
 }
 
-const TEXTURES = new Map(
-  Object.entries({
-    white: solid([255, 255, 255, 255]),
-    red: solid([255, 0, 0, 255]),
-    blue: solid([0, 0, 255, 255]),
-    faint: solid([255, 255, 255, 25]),
-    dim: solid([255, 255, 255, 26]),
-    glassRed: solid([255, 0, 0, 128]),
-    glassGreen: solid([0, 255, 0, 128]),
-    // Red top-left, green top-right, blue bottom-left, white bottom-right.
-    markers: {
-      width: 2,
-      height: 2,
-      pixels: new Uint8Array([
-        255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 255, 255, 255, 255,
-      ]),
-    },
-  }),
+/** Each test texture, drawn as a single frame. */
+const IMAGES = {
+  white: solid([255, 255, 255, 255]),
+  red: solid([255, 0, 0, 255]),
+  blue: solid([0, 0, 255, 255]),
+  faint: solid([255, 255, 255, 25]),
+  dim: solid([255, 255, 255, 26]),
+  glassRed: solid([255, 0, 0, 128]),
+  glassGreen: solid([0, 255, 0, 128]),
+  // Red top-left, green top-right, blue bottom-left, white bottom-right.
+  markers: {
+    width: 2,
+    height: 2,
+    pixels: new Uint8Array([
+      255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 255, 255, 255, 255,
+    ]),
+  },
+};
+/** A texture without animation. */
+function still(image: DecodedImage): Frames {
+  return animationFrames(image, undefined);
+}
+
+/** A one-texel texture of one colour, opaque in the frame drawn and translucent in the next. */
+function pulsing(rgb: number[]): Frames {
+  return animationFrames(
+    { width: 1, height: 2, pixels: new Uint8Array([...rgb, 255, ...rgb, 128]) },
+    { animation: {} },
+  );
+}
+
+const TEXTURES: ReadonlyMap<string, Frames> = new Map(
+  Object.entries(IMAGES).map(([id, image]) => [id, still(image)]),
 );
 
 /** A face drawing `texture`, with any extra face fields. */
@@ -313,6 +329,61 @@ test('blends translucent faces over opaque ones, far to near', () => {
   assert.equal(a2, 192);
   assert.equal(b2, 0);
   assert.ok(Math.abs(g2 / r2 - 255 / 127) < 0.05, `${r2} ${g2}`);
+});
+
+/**
+ * Which colour channels show at (3, 8) where a white pane turned 45° about y crosses a small red
+ * one. The white pane is nearer there, but its centre is farther, so only the translucent pass,
+ * which sorts by centre, draws the red one on top.
+ */
+function paneOnTop(white: Frames, red: Frames): string {
+  return channels(
+    rasterise(
+      part(
+        [
+          {
+            ...element([0, 0, 8], [16, 16, 8], { south: face('white') }),
+            rotation: { origin: [8, 8, 8], axis: 'y', angle: 45 },
+          },
+          element([1, 6, 10], [5, 10, 10], { south: face('red') }),
+        ],
+        FLAT_GUI,
+      ),
+      new Map([
+        ['white', white],
+        ['red', red],
+      ]),
+      16,
+    ),
+    3,
+    8,
+  );
+}
+
+test('judges a face translucent over every animation frame, not only the one drawn', () => {
+  assert.equal(paneOnTop(still(IMAGES.white), still(IMAGES.red)), 'rgb');
+  assert.equal(paneOnTop(pulsing([255, 255, 255]), pulsing([255, 0, 0])), 'r');
+});
+
+test('judges translucency over a 4096 × 4096 sheet of one-texel frames in place', () => {
+  // 16,777,216 opaque frames but the last, the sheet's only translucent texel.
+  const sheet = (rgb: number[]): DecodedImage => {
+    const pixels = new Uint8Array(4096 * 4096 * 4);
+    pixels.set([...rgb, 255]);
+    for (let filled = 4; filled < pixels.length; filled *= 2)
+      pixels.copyWithin(filled, 0, filled);
+    pixels[pixels.length - 1] = 128;
+    return { width: 4096, height: 4096, pixels };
+  };
+  const metadata = { animation: { width: 1, height: 1 } };
+
+  assert.equal(
+    paneOnTop(
+      animationFrames(sheet([255, 255, 255]), metadata),
+      animationFrames(sheet([255, 0, 0]), metadata),
+    ),
+    'r',
+  );
 });
 
 test('returns straight colour, not premultiplied, where a translucent face covers nothing', () => {

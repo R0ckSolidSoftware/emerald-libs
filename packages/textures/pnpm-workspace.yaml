@@ -1,8 +1,2 @@
-# Standalone build tool: its native dependencies stay outside the application workspace.
+# Standalone build tool, outside the application workspace.
 savePrefix: ''
-overrides:
-  sharp: 0.35.5
-  tar: 7.5.22
-allowBuilds:
-  gl@8.1.6: true
-  skia-canvas@3.0.8: true

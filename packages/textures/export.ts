@@ -5,11 +5,7 @@ import {
   DATA_SOURCES,
   type ArchiveSourceId,
 } from '../importer/src/data-sources.ts';
-import {
-  ICON_MANIFEST_FILE,
-  canonicalJson,
-  validateManifest,
-} from '../importer/src/manifest.ts';
+import { ICON_MANIFEST_FILE, canonicalJson } from '../importer/src/manifest.ts';
 import { resourceArchive } from '../importer/src/minecraft/resources.ts';
 import { minecraftLicense } from '../importer/src/minecraft/sources.ts';
 import { checkJar } from '../importer/src/minecraft/jar.ts';
@@ -22,12 +18,13 @@ import {
   regularBytes,
 } from './assets.ts';
 import { buildIcons } from './build.ts';
+import { validateForRenderer } from './generate.ts';
+import { writeGlyphs } from './glyphs.ts';
 export type ExportLocations = {
   dataDirectory: string;
   cacheRoot: string;
   publicationRoot: string;
   outputRoot: string;
-  rendererLicensePath: string;
   jarSeed?: string;
 };
 
@@ -38,13 +35,14 @@ export type ExportLocations = {
  * Reads only `icon-manifest.json` and the notice files from the data directory, never the
  * snapshot. The manifest is validated without the snapshot's items: its agreement with
  * the snapshot (item coverage, display icons, source pins) is checked by the import
- * before it writes either file, not here.
+ * before it writes either file, not here. A manifest for another renderer descriptor is
+ * refused before anything is written.
  */
 export async function exportAssets(
   locations: ExportLocations,
   dependencies: BuildDependencies = {},
 ) {
-  const manifest = validateManifest(
+  const manifest = validateForRenderer(
     JSON.parse(
       await readFile(join(locations.dataDirectory, ICON_MANIFEST_FILE), 'utf8'),
     ),
@@ -97,8 +95,6 @@ export async function exportAssets(
       return { heading: dataSource.heading, notice };
     }),
   );
-  const rendererLicense = await readFile(locations.rendererLicensePath, 'utf8');
-  if (!rendererLicense.trim()) throw new Error('Missing renderer notice.');
   const generated = await managedRoot(
     await managedPath(outputRoot, 'generated-icons'),
   );
@@ -112,12 +108,8 @@ export async function exportAssets(
     checked.push(...(await checkOutputs(manifest, recipe, generated)));
   if (canonicalJson(checked) !== canonicalJson(result.outputs))
     throw new Error('Exported generated PNGs changed.');
-  // Glyphs are only cropped and scaled, so they need neither the renderer nor its cache.
-  const glyphs = manifest.glyphs.length
-    ? await (
-        await import('./glyphs.ts')
-      ).writeGlyphs(manifest, source.resources, generated)
-    : [];
+  // Glyphs are only cropped and scaled, so they skip the generated-icon cache.
+  const glyphs = await writeGlyphs(manifest, source.resources, generated);
   const notices = await managedRoot(
     await managedPath(outputRoot, 'asset-notices'),
   );
@@ -131,12 +123,8 @@ export async function exportAssets(
       'Contact: https://github.com/R0ckSolidSoftware/Emerald/issues',
       ...DATA_SOURCES.flatMap((dataSource) => dataSource.credits(manifest)),
       'Legacy heads are loaded directly by the browser from textures.minecraft.net; no skin pixels are packaged.',
-      `Renderer: ${manifest.renderer.name} ${manifest.renderer.version}; MPL-2.0; unmodified upstream source: https://github.com/ewanhowell5195/block-model-renderer/tree/f008738736efa8617eaa93b4c06872738fe83cb3`,
-      `Renderer package integrity: ${manifest.renderer.integrity}`,
-      `Renderer lock SHA-256: ${manifest.renderer.dependencyLockSha256}; qualified image: ${manifest.renderer.imageSha256}`,
+      `Renderer: Emerald icon renderer, revision ${manifest.renderer.revision}`,
       ...sourceNotices.flatMap(({ heading, notice }) => [heading, notice]),
-      'Renderer MPL-2.0 notice',
-      rendererLicense,
     ].join('\n\n') + '\n',
   );
   return {

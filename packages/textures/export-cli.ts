@@ -14,8 +14,6 @@ const result = await exportAssets({
   cacheRoot: '/icon-cache',
   publicationRoot: '/tmp/icon-publication',
   outputRoot: '/export',
-  rendererLicensePath:
-    '/opt/qualification/node_modules/block-model-renderer/LICENSE',
   ...(seeded ? { jarSeed } : {}),
 });
 console.log(JSON.stringify(result));

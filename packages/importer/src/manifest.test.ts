@@ -219,19 +219,10 @@ it('keeps identity independent of object key and item order, but invalidates eve
       ).recipes[0]?.id,
     ).not.toBe(original);
   const changedRenderers = [
-    { ...manifest.renderer, version: '2.17.3' },
-    { ...manifest.renderer, dependencyLockSha256: 'e'.repeat(64) },
-    { ...manifest.renderer, imageSha256: 'e'.repeat(64) },
+    { ...manifest.renderer, revision: 2 },
     {
       ...manifest.renderer,
       settings: { ...manifest.renderer.settings, modelSizes: [32, 64] },
-    },
-    {
-      ...manifest.renderer,
-      settings: {
-        ...manifest.renderer.settings,
-        composition: 'tint-rgb-source-over-v2',
-      },
     },
   ];
   for (const changed of changedRenderers)

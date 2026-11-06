@@ -10,7 +10,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { QUALIFIED_RENDERER } from '../importer/src/manifest.ts';
+import { QUALIFIED_RENDERER_IMAGE } from '../importer/src/manifest.ts';
 import { runAssets, type Docker } from './host.ts';
 
 /**
@@ -39,7 +39,7 @@ test('cold renderer builds use a container exporter before loading into the daem
       if (args[0] === 'context') return 'default';
       if (args[0] === 'image') {
         if (!loaded) throw new Error('No such image.');
-        return `sha256:${QUALIFIED_RENDERER.imageSha256}`;
+        return `sha256:${QUALIFIED_RENDERER_IMAGE.configurationSha256}`;
       }
       if (args[0] === 'load') loaded = true;
       // Both builds pass --output: the renderer exports a Docker archive, the icons a directory.
@@ -89,7 +89,7 @@ test('the asset command verifies its builder and replaces only owned public dire
       calls.push(args);
       if (args[0] === 'context') return 'default';
       if (args[0] === 'image')
-        return `sha256:${QUALIFIED_RENDERER.imageSha256}\n`;
+        return `sha256:${QUALIFIED_RENDERER_IMAGE.configurationSha256}\n`;
       if (args.includes('asset-export')) await fakeExport(args);
       return '';
     };
@@ -138,7 +138,7 @@ test('failed partial installation restores the retired textures and existing ima
     const docker: Docker = async (args) => {
       if (args[0] === 'context') return 'default';
       if (args[0] === 'image')
-        return `sha256:${QUALIFIED_RENDERER.imageSha256}`;
+        return `sha256:${QUALIFIED_RENDERER_IMAGE.configurationSha256}`;
       await fakeExport(args, 'new.png');
       return '';
     };

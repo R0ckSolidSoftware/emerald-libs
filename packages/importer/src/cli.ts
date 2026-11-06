@@ -38,7 +38,8 @@ const dataDirectory = fileURLToPath(
  * the compatible HYPIXEL_PACK_FORMAT and re-import; metadata records both source pins.
  * Coverage shows definitions that stop resolving, but not colours the game changed: check
  * the grass and default tints in `minecraft/definitions.ts` and the potion colours in
- * `icons.ts` against the new release.
+ * `icons.ts` against the new release, and the GUI lighting and translucency rules in
+ * `packages/textures/raster.ts`, bumping `RENDERER.revision` in `manifest.ts` if they change.
  */
 const MINECRAFT_VERSION = '26.3';
 /** The official pack format qualified against this Minecraft release. */

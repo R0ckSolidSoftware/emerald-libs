@@ -1,4 +1,3 @@
-import { validateManifest } from '../importer/src/manifest.ts';
 import {
   cachedOutputs,
   checkOutputs,
@@ -12,7 +11,7 @@ import {
   type ArchiveRequest,
   type DownloadPolicy,
 } from './acquire.ts';
-import { generateRecipe } from './generate.ts';
+import { generateRecipe, validateForRenderer } from './generate.ts';
 import type { rename } from 'node:fs/promises';
 
 export type BuildLocations = { cacheRoot: string; publicationRoot: string };
@@ -23,13 +22,13 @@ export type BuildDependencies = {
   replacePointer?: typeof rename;
 };
 
-/** Builds a complete selected set; remote-head-only inputs need neither archives nor native code. */
+/** Builds a complete selected set; remote-head-only inputs need no archives. */
 export async function buildIcons(
   input: unknown,
   locations: BuildLocations,
   dependencies: BuildDependencies = {},
 ) {
-  const manifest = validateManifest(input);
+  const manifest = validateForRenderer(input);
   let reused = 0;
   let generated = 0;
   const cache = await managedRoot(locations.cacheRoot);
@@ -42,10 +41,6 @@ export async function buildIcons(
         dependencies.downloadPolicy,
       )
     : undefined;
-  if (manifest.recipes.length) {
-    const { checkEnvironment } = await import('./pixels.ts');
-    await checkEnvironment(manifest.renderer);
-  }
   const result = await publishSet(
     locations.publicationRoot,
     manifest,

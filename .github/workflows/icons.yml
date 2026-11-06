@@ -84,8 +84,8 @@ jobs:
         id: renderer
         run: |
           digest=$(node --input-type=module -e "
-            const { QUALIFIED_RENDERER } = await import('./packages/importer/src/manifest.ts');
-            console.log(QUALIFIED_RENDERER.imageSha256);
+            const { QUALIFIED_RENDERER_IMAGE } = await import('./packages/importer/src/manifest.ts');
+            console.log(QUALIFIED_RENDERER_IMAGE.configurationSha256);
           ")
           # Every image id the launcher accepts: the configuration digest, which classic
           # Docker reports, and the manifest digest, which containerd reports.

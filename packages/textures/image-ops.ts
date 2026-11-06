@@ -1,7 +1,10 @@
 import type { DecodedImage } from './png.ts';
 
-// Pixel operations on decoded images for native sprites and glyphs. They reproduce what `sharp`
-// did to the pinned sources, so today's sprites and glyphs keep their pixels.
+// Pixel operations on decoded images for native sprites and glyphs. Their arithmetic matches what
+// `sharp` did to the pinned sources, so sprites and glyphs kept their pixels when it was replaced.
+// A change to what they output changes icon pixels, so bump `RENDERER.revision` in
+// `packages/importer/src/manifest.ts`; `crop`, `resize`, `trimToInk` and `pad` also draw glyphs,
+// so bump `GLYPH_FRAME_REVISION` there too when they change.
 //
 // Typed-array and channel reads use `!` where a loop bound or `% 4` keeps the index in range;
 // `noUncheckedIndexedAccess` cannot see either.
@@ -48,24 +51,40 @@ function record(value: unknown): value is Record<string, unknown> {
 }
 
 /**
- * Crops a texture to the first frame its `.mcmeta` animation declares, or returns it whole
- * when there is no animation.
+ * A texture's animation frames, left in place on their sheet. Every frame is the size of
+ * `drawn`, so a sheet of any number of frames takes no more memory than the sheet itself.
+ */
+export type Frames = {
+  /** The frame drawn, copied out of the sheet. */
+  drawn: DecodedImage;
+  /** The whole texture. */
+  sheet: DecodedImage;
+  /** Each frame's left and top on the sheet, in pairs: the drawn frame, then each other once. */
+  offsets: Uint16Array;
+};
+
+/**
+ * Finds the frames a texture's `.mcmeta` animation declares. A texture without animation is
+ * a single frame.
  *
  * @remarks
  * Frames are square by default, the length of the shorter side; a declared width or height
  * alone makes the other dimension the whole image's. Frames are numbered across, then down.
  * The first frame is the first entry of `frames`, a number or an `{ index }` record, or
- * frame 0 when `frames` is absent or empty.
+ * frame 0 when `frames` is absent or empty, which lists every frame in order. The rest
+ * follow in listed order without repeats, skipping indices outside the image as Minecraft
+ * does: icons draw the first, and Minecraft judges a face's translucency over them all.
  *
  * @param metadata - The texture's parsed `.mcmeta`, if it has one.
  * @throws Error when the animation is malformed, its frames do not tile the image, or the
  * first frame is out of range.
  */
-export function firstFrame(
+export function animationFrames(
   image: DecodedImage,
   metadata: unknown,
-): DecodedImage {
-  if (!record(metadata) || !('animation' in metadata)) return image;
+): Frames {
+  if (!record(metadata) || !('animation' in metadata))
+    return { drawn: image, sheet: image, offsets: new Uint16Array(2) };
   const { animation } = metadata;
   if (!record(animation)) throw new Error('Invalid animation metadata.');
   const dimension = (value: unknown, fallback: number) => {
@@ -92,25 +111,42 @@ export function firstFrame(
   const { frames } = animation;
   if (frames !== undefined && !Array.isArray(frames))
     throw new Error('Invalid animation frames.');
-  const first: unknown = frames?.length ? frames[0] : 0;
-  const index = record(first) ? first.index : first;
   const columns = width / frameWidth;
   const rows = height / frameHeight;
-  if (
-    typeof index !== 'number' ||
-    !Number.isInteger(index) ||
-    index < 0 ||
-    !Number.isInteger(columns) ||
-    !Number.isInteger(rows) ||
-    index >= columns * rows
-  )
-    throw new Error('Invalid first animation frame.');
-  return crop(image, {
-    left: (index % columns) * frameWidth,
-    top: Math.floor(index / columns) * frameHeight,
-    width: frameWidth,
-    height: frameHeight,
-  });
+  if (!Number.isInteger(columns) || !Number.isInteger(rows))
+    throw new Error('Invalid animation frames: they do not tile the texture.');
+  const count = columns * rows;
+  const inImage = (index: unknown): index is number =>
+    typeof index === 'number' &&
+    Number.isInteger(index) &&
+    index >= 0 &&
+    index < count;
+  // Without a list every frame is in order, so only a listed animation needs its indices kept.
+  const listed = frames?.length
+    ? frames.map((entry) => (record(entry) ? entry.index : entry))
+    : undefined;
+  const first = listed ? listed[0] : 0;
+  if (!inImage(first)) throw new Error('Invalid first animation frame.');
+  const order = listed && [...new Set([first, ...listed.filter(inImage)])];
+  const length = order?.length ?? count;
+  // Offsets are below 4096, the decoder's largest side, so they fit 16 bits.
+  const offsets = new Uint16Array(length * 2);
+  for (let i = 0; i < length; i++) {
+    // `!`: `i` is below `order.length` whenever `order` is set.
+    const index = order ? order[i]! : i;
+    offsets[2 * i] = (index % columns) * frameWidth;
+    offsets[2 * i + 1] = Math.floor(index / columns) * frameHeight;
+  }
+  return {
+    drawn: crop(image, {
+      left: (first % columns) * frameWidth,
+      top: Math.floor(first / columns) * frameHeight,
+      width: frameWidth,
+      height: frameHeight,
+    }),
+    sheet: image,
+    offsets,
+  };
 }
 
 /**

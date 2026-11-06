@@ -1,6 +1,10 @@
 import type { GeometryRecipe } from '../importer/src/minecraft/recipes.ts';
+import type { Frames } from './image-ops.ts';
 import type { DecodedImage } from './png.ts';
 
+// Any change to the pixels this draws must bump `RENDERER.revision` in
+// `packages/importer/src/manifest.ts`, so that changed icons get new ids.
+//
 // Typed-array and tuple reads in the pixel loops use `!` where the loop bounds keep the index in
 // range; `noUncheckedIndexedAccess` cannot see that.
 
@@ -297,25 +301,29 @@ function nearestAxis(normal: Vec3): Vec3 {
 
 /**
  * Whether Minecraft draws the face translucent (`FaceBakery.computeMaterialTransparency`): its
- * texture reference forces it, or a texel under its UV rectangle is neither fully transparent
- * nor fully opaque (`NativeImage.computeTransparency`).
+ * texture reference forces it, or a texel under its UV rectangle in any animation frame
+ * (`SpriteContents.computeTransparency`) is neither fully transparent nor fully opaque
+ * (`NativeImage.computeTransparency`). Each frame's rectangle is scanned in place on the sheet.
  */
 function isTranslucent(
   face: Face,
-  texture: DecodedImage,
+  { drawn: { width, height }, sheet, offsets }: Frames,
   [u1, v1, u2, v2]: [number, number, number, number],
 ): boolean {
   if (face.forceTranslucent) return true;
-  const { width, height, pixels } = texture;
   const left = Math.max(0, Math.floor((Math.min(u1, u2) / 16) * width));
   const right = Math.min(width, Math.ceil((Math.max(u1, u2) / 16) * width));
   const top = Math.max(0, Math.floor((Math.min(v1, v2) / 16) * height));
   const bottom = Math.min(height, Math.ceil((Math.max(v1, v2) / 16) * height));
-  for (let y = top; y < bottom; y++)
-    for (let x = left; x < right; x++) {
-      const alpha = pixels[(y * width + x) * 4 + 3];
-      if (alpha !== 0 && alpha !== 255) return true;
-    }
+  for (let f = 0; f < offsets.length; f += 2) {
+    const frameLeft = offsets[f]!;
+    const frameTop = offsets[f + 1]!;
+    for (let y = frameTop + top; y < frameTop + bottom; y++)
+      for (let x = frameLeft + left; x < frameLeft + right; x++) {
+        const alpha = sheet.pixels[(y * sheet.width + x) * 4 + 3];
+        if (alpha !== 0 && alpha !== 255) return true;
+      }
+  }
   return false;
 }
 
@@ -324,7 +332,7 @@ function quads(
   element: Element,
   display: Display,
   tints: GeometryRecipe['tints'],
-  textures: ReadonlyMap<string, DecodedImage>,
+  textures: ReadonlyMap<string, Frames>,
   size: number,
 ): Quad[] {
   const { turn, origin, stretch } = elementRotation(element);
@@ -352,8 +360,8 @@ function quads(
     const down = minus(project(corners[2]), topLeft);
     // Clockwise on screen means the face is turned away; edge-on faces cover nothing.
     if (across[0] * down[1] - across[1] * down[0] <= 0) return [];
-    const texture = textures.get(face.texture);
-    if (!texture) throw new Error(`Missing texture ${face.texture}.`);
+    const frames = textures.get(face.texture);
+    if (!frames) throw new Error(`Missing texture ${face.texture}.`);
     const uv = face.uv ?? defaultUv(direction, element.from, element.to);
     const [u1, v1, u2, v2] = uv;
     // Rotation turns the texture clockwise, so each face corner takes the UV corner
@@ -378,9 +386,9 @@ function quads(
         across,
         down,
         uv: [uvAt(0), uvAt(1), uvAt(3)],
-        texture,
+        texture: frames.drawn,
         colour: [tint[0] * light, tint[1] * light, tint[2] * light],
-        translucent: isTranslucent(face, texture, uv),
+        translucent: isTranslucent(face, frames, uv),
       },
     ];
   });
@@ -388,14 +396,15 @@ function quads(
 
 /**
  * Draws one model part as Minecraft 26.3 draws it in an inventory slot of `size` pixels.
- * `textures` holds every face texture by its resource id; animated textures are passed as the
- * frame to draw. The result has straight alpha, quantised to 8 bits once at the end.
+ * `textures` holds every face texture's {@link Frames} by its resource id: one frame is drawn,
+ * and all of them decide which faces are translucent. The result has straight alpha,
+ * quantised to 8 bits once at the end.
  *
  * @throws Error when a face's texture is missing.
  */
 export function rasterise(
   part: GeometryRecipe,
-  textures: ReadonlyMap<string, DecodedImage>,
+  textures: ReadonlyMap<string, Frames>,
   size: number,
 ): DecodedImage {
   const [rx, ry, rz] = part.gui.rotation;

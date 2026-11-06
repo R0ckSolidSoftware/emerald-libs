@@ -90,15 +90,10 @@ const SourcesSchema = Type.Object(
   },
   strict,
 );
+/** Which revision of the icon renderer draws generated icons, and at which model sizes. */
 const RendererSchema = Type.Object(
   {
-    name: Type.Literal('block-model-renderer'),
-    version: Type.String({ minLength: 1 }),
-    integrity: Type.String({ minLength: 1 }),
-    dependencyLockSha256: sha256,
-    imageSha256: sha256,
-    nodeVersion: Type.String({ minLength: 1 }),
-    sharpVersion: Type.String({ minLength: 1 }),
+    revision: Type.Integer({ minimum: 1 }),
     settings: Type.Object(
       {
         modelSizes: Type.Array(Type.Integer({ minimum: 1, maximum: 512 }), {
@@ -106,14 +101,6 @@ const RendererSchema = Type.Object(
           maxItems: 8,
           uniqueItems: true,
         }),
-        spriteMode: Type.Literal('native'),
-        display: Type.Literal('gui'),
-        lighting: Type.Literal('item'),
-        animated: Type.Literal(false),
-        format: Type.Literal('png'),
-        background: Type.Literal('transparent'),
-        softwareGL: Type.Boolean(),
-        composition: Type.String({ minLength: 1 }),
       },
       strict,
     ),
@@ -282,7 +269,10 @@ export type Renderer = Static<typeof RendererSchema>;
 /** The manifest's file in the data directory, written by the import beside the snapshot. */
 export const ICON_MANIFEST_FILE = 'icon-manifest.json';
 
-/** One qualified artifact; Docker stores expose either member of this pair as the image id. */
+/**
+ * The renderer image the Docker launcher in `packages/textures/host.ts` still verifies. Docker
+ * stores expose either member of this pair as the image id.
+ */
 export const QUALIFIED_RENDERER_IMAGE = {
   configurationSha256:
     'dd154cb0df514f9479c504aa9597d2044746fcefe42b295ca590d091bc8d7ec4',
@@ -290,28 +280,18 @@ export const QUALIFIED_RENDERER_IMAGE = {
     '629ad7562eeb82360e9df8188bcc0461f6b4f62ab1b1fad6f1073a910cfdd27d',
 } as const;
 
-/** Fingerprint of the qualified environment; imageSha256 is its portable image configuration digest. */
-export const QUALIFIED_RENDERER: Renderer = {
-  name: 'block-model-renderer',
-  version: '2.20.0',
-  integrity:
-    'sha512-UuYiRedK8rBh1LxFDh5jMg12iyrYiXAXzXYC44k7e5qUC+EpHfFvQj+jXkeJr5QMALeFsCmH4ZwN40A3EPqppw==',
-  dependencyLockSha256:
-    'bc7bfc9287636fa4374274f7722dcfe4d4c9aa6da02f73a519f099a4897e6e33',
-  imageSha256: QUALIFIED_RENDERER_IMAGE.configurationSha256,
-  nodeVersion: '24.8.0',
-  sharpVersion: '0.35.5',
-  settings: {
-    modelSizes: [32, 48],
-    spriteMode: 'native',
-    display: 'gui',
-    lighting: 'item',
-    animated: false,
-    format: 'png',
-    background: 'transparent',
-    softwareGL: true,
-    composition: 'tint-rgb-source-over-v1',
-  },
+/**
+ * The icon renderer in `packages/textures`, hashed into every generated icon's id.
+ *
+ * @remarks
+ * Bump `revision` whenever generated pixels change: how models are drawn and lit, how
+ * sprites are tinted and stacked, or how textures are decoded. Their ids then change too,
+ * so no stale PNG is served under an old id. Generation, the build and the export refuse a
+ * manifest whose descriptor differs from this one.
+ */
+export const RENDERER: Renderer = {
+  revision: 1,
+  settings: { modelSizes: [32, 48] },
 };
 const CATALOGUE: Static<typeof CatalogueSchema> = {
   revision: 1,
@@ -393,8 +373,8 @@ export const GLYPH_FRAME_REVISION = 1;
  * Names one glyph by what draws it: the pins its pixels come from and its recipe.
  *
  * @remarks
- * Glyphs are cropped and scaled outside the qualified renderer, so its fingerprint is not
- * part of their identity, and neither is the NEU pin. A pack glyph names only the pack, as
+ * Glyphs are only cropped and scaled, so the renderer descriptor is not part of their
+ * identity, and neither is the NEU pin. A pack glyph names only the pack, as
  * it always has. A Minecraft sheet is read with the pack layered over the jar, so a pack
  * could replace it, and its glyphs name both. A Unifont glyph names the Unifont pin. Both
  * also name the {@link GLYPH_FRAME_REVISION}.
@@ -600,7 +580,7 @@ export function validateManifest(
  * @param resolutions - Each item's resolved picture.
  * @param sources - The pins the pictures come from.
  * @param unifont - The Unifont pin the `unifont` glyphs come from.
- * @param renderer - The qualified renderer that draws models.
+ * @param renderer - The renderer that draws generated icons.
  * @param glyphs - The game font's glyphs, in provider order; the generator draws one PNG each.
  * @returns The validated manifest.
  */
@@ -609,7 +589,7 @@ export function createManifest(
   resolutions: ReadonlyMap<string, IconResolution>,
   sources: IconSources,
   unifont: UnifontRelease,
-  renderer: Renderer = QUALIFIED_RENDERER,
+  renderer: Renderer = RENDERER,
   glyphs: readonly FontGlyph[] = [],
 ): IconManifest {
   if (new Set(itemIds).size !== itemIds.length)

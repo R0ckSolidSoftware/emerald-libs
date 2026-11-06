@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import {
   composite,
   crop,
-  firstFrame,
+  animationFrames,
   pad,
   resize,
   tint,
@@ -68,18 +68,35 @@ test('a smaller layer is upscaled by nearest neighbour onto the largest layer’
   );
 });
 
-test('the first animation frame is the one the metadata declares, and bad metadata is refused', () => {
-  // A 2 × 6 strip whose red channel numbers its rows.
+test('animation frames start with the declared first frame, then each other listed frame once', () => {
+  // A 2 × 6 strip of three square frames, whose red channel numbers its rows.
   const row = (y: number) => [
     [y, 0, 0, 255],
     [y, 0, 0, 255],
   ];
   const strip = image([0, 1, 2, 3, 4, 5].map(row));
-  assert.deepEqual(firstFrame(strip, undefined), strip);
-  // Square 2 × 2 frames by default; the first listed frame is index 2, the bottom one.
+  const frame = (index: number) => image([2 * index, 2 * index + 1].map(row));
+  /** The frames on `strip`, with each one's left and top. */
+  const frames = (drawn: number, offsets: number[]) => ({
+    drawn: frame(drawn),
+    sheet: strip,
+    offsets: new Uint16Array(offsets),
+  });
+  assert.deepEqual(animationFrames(strip, undefined), {
+    drawn: strip,
+    sheet: strip,
+    offsets: new Uint16Array([0, 0]),
+  });
   assert.deepEqual(
-    firstFrame(strip, { animation: { frames: [{ index: 2, time: 5 }, 0] } }),
-    image([4, 5].map(row)),
+    animationFrames(strip, { animation: {} }),
+    frames(0, [0, 0, 0, 2, 0, 4]),
+  );
+  // Repeats are listed once, and Minecraft skips a later index outside the strip.
+  assert.deepEqual(
+    animationFrames(strip, {
+      animation: { frames: [{ index: 2, time: 5 }, 0, 2, 7] },
+    }),
+    frames(2, [0, 4, 0, 0]),
   );
   for (const animation of [
     'loop',
@@ -89,7 +106,7 @@ test('the first animation frame is the one the metadata declares, and bad metada
     { height: 4 },
     { width: 0 },
   ])
-    assert.throws(() => firstFrame(strip, { animation }), /animation/);
+    assert.throws(() => animationFrames(strip, { animation }), /animation/);
 });
 
 test('a glyph is cropped from its sheet, trimmed to its ink, scaled crisply and padded', () => {
