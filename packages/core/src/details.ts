@@ -163,8 +163,8 @@ type Stat = ItemDetails['stats'][number];
  * paragraphs.
  *
  * @remarks
- * The details read the lore with each old stat symbol redrawn as its stat's pack glyph;
- * see {@link packStatSymbols}. The item's lore itself keeps the symbols as written.
+ * The details read the lore with each old stat symbol redrawn as its stat's pack glyph.
+ * The item's lore itself keeps the symbols as written.
  *
  * @param item - The item, as the snapshot holds it.
  * @param table - The snapshot's stat table, which gives each stat its glyph and colour,

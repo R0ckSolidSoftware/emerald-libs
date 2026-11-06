@@ -286,7 +286,7 @@ export function petInputOf(
  */
 export function familyVariants(
   members: readonly FamilyTag[],
-  style: LevelStyle = 'roman',
+  style: LevelStyle,
 ): string {
   const [first] = members;
   if (!first) return '';

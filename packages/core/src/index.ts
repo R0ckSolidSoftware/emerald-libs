@@ -1,5 +1,6 @@
-// The public API: re-exports only. A module listed by name keeps the rest of its exports
-// internal to the package.
+// The public API: re-exports only. A module re-exported with `export *` has only public
+// exports. A module listed by name keeps the rest of its exports internal to the package:
+// helpers that exist only for sibling modules stay off this list.
 export {
   createItemCatalog,
   type CatalogOptions,
@@ -7,7 +8,15 @@ export {
   type GlyphSize,
   type ItemCatalog,
 } from './catalog.ts';
-export * from './category.ts';
+// `itemCategory` and `summarize` stay internal: a catalog's summaries carry the category.
+export {
+  ITEM_CATEGORIES,
+  ItemCategorySchema,
+  MOB_KINDS,
+  MobKindSchema,
+  type ItemCategory,
+  type MobKind,
+} from './category.ts';
 export * from './collections.ts';
 export * from './details.ts';
 export * from './drops.ts';
@@ -26,9 +35,18 @@ export {
   type MayorPerk,
   type EventTag,
 } from './events.ts';
-export * from './family.ts';
+export {
+  FamilyTagSchema,
+  bookName,
+  familyVariants,
+  isLevelledBook,
+  type BookName,
+  type FamilyEvidence,
+  type FamilyTag,
+} from './family.ts';
+export type { FusionPair, ShardOrigins } from './fusion.ts';
 export * from './glyphs.ts';
-export * from './hunting.ts';
+export { HuntSchema, huntsOfDrop, type Hunt } from './hunting.ts';
 export * from './icon-path.ts';
 // `styledName` stays internal: a catalog's answers already carry styled names.
 export {
@@ -67,6 +85,40 @@ export {
   unplacedSourceLines,
   type ListedSource,
 } from './sources.ts';
-export * from './stats.ts';
+export {
+  STAT_COLOURS,
+  StatColourSchema,
+  StatLookSchema,
+  StatTableSchema,
+  codePointLabel,
+  isPrivateUse,
+  type StatColour,
+  type StatLook,
+  type StatTable,
+} from './stats.ts';
 export * from './summary.ts';
-export * from './ways.ts';
+// `PLANNABLE` stays internal: a way's own `plannable` flag answers it.
+export {
+  ItemWaysSchema,
+  MAKE_STATIONS,
+  MakeTagSchema,
+  OBTAIN_GROUPS,
+  ObtainTagSchema,
+  ShardInputSchema,
+  ShardPairSchema,
+  WaySchema,
+  isListedWay,
+  itemWays,
+  listWays,
+  type ItemWays,
+  type ListedMethod,
+  type ListedWay,
+  type MakeStation,
+  type MakeTag,
+  type ObtainGroup,
+  type ObtainMethod,
+  type ObtainTag,
+  type ShardInput,
+  type ShardPair,
+  type Way,
+} from './ways.ts';

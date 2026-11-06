@@ -83,8 +83,7 @@ export type ItemGlyphs = Static<typeof ItemGlyphsSchema>;
  * so the two differ only for a glyph whose stats disagree.
  *
  * The text is read twice: as written, for the lore the page shows as the game does, and
- * with old stat symbols redrawn as pack glyphs, as the details read it; see
- * {@link packStatSymbols}.
+ * with old stat symbols redrawn as pack glyphs, as the details read it.
  *
  * @param item - The item; its display name and lore are its text.
  * @param details - The item's details; each stat's glyph is drawn beside its name.

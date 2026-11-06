@@ -7,6 +7,7 @@ import {
   createItemCatalog,
   type DropSource,
   type Item,
+  type LevelStyle,
   type Meta,
   type Snapshot,
 } from '@emerald/core';
@@ -81,42 +82,50 @@ export const catalogOfCrafts = (
   );
 };
 
-/** The fixture catalog, with Zealot (two variants), a slayer boss and the Mine Merchant as items. */
-export const catalog = createItemCatalog(
-  {
-    ...snapshot,
-    items: [
-      ...snapshot.items,
-      item('ZEALOT_MONSTER', 'Zealot (Monster)', [
-        'Found exclusively in the Dragon’s Nest.',
-        '❤ Health: 13,000',
-        'Mob Types: Ender',
-        'MONSTER',
-      ]),
-      item('REVENANT_HORROR_5_BOSS', 'Revenant Horror (Boss)', [
-        'Excruciating',
-        'Health: 10,000,000❤',
-        'BOSS',
-      ]),
-      item('MINE_MERCHANT_NPC', 'Mine Merchant (NPC)', ['Sells gems.']),
-    ],
-    dropSources: [
-      ...snapshot.dropSources,
-      drop(0, 'Zealot', 'REFINED_DIAMOND', 2),
-      drop(0, 'Zealot', 'EMERALD', 100),
-      // NEU lists one drop twice.
-      drop(0, 'Zealot', 'EMERALD', 100),
-      // A count that can be zero makes the odds per kill unknown.
-      { ...drop(0, 'Zealot', 'DIAMONITE', 100), minCount: 0, maxCount: 2 },
-      // Beside its methods, a hunted table's notes can word a fusion or another way in.
-      drop(0, 'Zealot', SHARD, 100, [
-        ' - Catch with Pocket Black Hole.',
-        ' - Kill Zealot while using Salts.',
-        ' - Fusing Zealot Shard with Ender Category.',
-        ' - Obtained from Pandas on Galatea.',
-      ]),
-      drop(1, 'Zealot (Special)', 'EMERALD', 100),
-    ],
-  },
-  meta,
-);
+/**
+ * The fixture catalog, with Zealot (two variants), a slayer boss and the Mine Merchant as
+ * items, writing levels in `levels`.
+ */
+export const catalogIn = (levels?: LevelStyle) =>
+  createItemCatalog(
+    {
+      ...snapshot,
+      items: [
+        ...snapshot.items,
+        item('ZEALOT_MONSTER', 'Zealot (Monster)', [
+          'Found exclusively in the Dragon’s Nest.',
+          '❤ Health: 13,000',
+          'Mob Types: Ender',
+          'MONSTER',
+        ]),
+        item('REVENANT_HORROR_5_BOSS', 'Revenant Horror (Boss)', [
+          'Excruciating',
+          'Health: 10,000,000❤',
+          'BOSS',
+        ]),
+        item('MINE_MERCHANT_NPC', 'Mine Merchant (NPC)', ['Sells gems.']),
+      ],
+      dropSources: [
+        ...snapshot.dropSources,
+        drop(0, 'Zealot', 'REFINED_DIAMOND', 2),
+        drop(0, 'Zealot', 'EMERALD', 100),
+        // NEU lists one drop twice.
+        drop(0, 'Zealot', 'EMERALD', 100),
+        // A count that can be zero makes the odds per kill unknown.
+        { ...drop(0, 'Zealot', 'DIAMONITE', 100), minCount: 0, maxCount: 2 },
+        // Beside its methods, a hunted table's notes can word a fusion or another way in.
+        drop(0, 'Zealot', SHARD, 100, [
+          ' - Catch with Pocket Black Hole.',
+          ' - Kill Zealot while using Salts.',
+          ' - Fusing Zealot Shard with Ender Category.',
+          ' - Obtained from Pandas on Galatea.',
+        ]),
+        drop(1, 'Zealot (Special)', 'EMERALD', 100),
+      ],
+    },
+    meta,
+    { levels },
+  );
+
+/** The fixture catalog in the default level style. */
+export const catalog = catalogIn();

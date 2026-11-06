@@ -76,9 +76,9 @@ const firstKatRecipe = (recipes: Recipes) =>
  * Walks a pet's Kat chain down from one of its Kat recipes.
  *
  * @remarks
- * Each step's pet input is its item cost in the output's pet family at a lower rarity
- * (see {@link petInputOf}); the walk continues from that pet's first Kat recipe. A lower
- * recipe without a pet input ends the chain above it.
+ * Each step's pet input is its item cost in the output's pet family at a lower rarity;
+ * the walk continues from that pet's first Kat recipe. A lower recipe without a pet input
+ * ends the chain above it.
  *
  * @param catalog - The item catalog.
  * @param recipe - The item's own Kat recipe, or none.
