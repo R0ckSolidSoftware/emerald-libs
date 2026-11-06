@@ -34,9 +34,11 @@ on:
 permissions:
   contents: read
 
+# A newer push makes a pull request's older run pointless, but every run on dev publishes an
+# image someone may pin, so dev's runs wait for each other instead.
 concurrency:
   group: icons-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   HUSKY: '0'

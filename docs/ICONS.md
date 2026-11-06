@@ -97,14 +97,16 @@ The packaged notices, `asset-notices/index.txt`, retain the original Minecraft a
 
 Emerald doesn't render icons. It copies them from `ghcr.io/r0cksolidsoftware/emerald-icons`, a private image in the `R0ckSolidSoftware` organisation's registry. The Icons workflow publishes it from `dev`, after every platform has passed, whenever a push changes an input of the export or someone dispatches the workflow. Its `publish` job exports once more with `pnpm textures --check` on `ubuntu-latest` and pushes a `FROM scratch` image that holds `/generated-icons/` and `/asset-notices/` and nothing else. Each image is tagged with the commit it was exported from and with `dev`, and the run summary prints its digest.
 
-The icon file names come from the manifest, so pin the image published from the commit whose snapshot you use. If that commit published none, because it changed no input of the export, pin the newest image before it:
+The icon file names come from the manifest, so pin the image published from the commit whose snapshot you use. A commit that changes no input of the export publishes nothing, because its icons are those of the newest image before it; pin that one. Runs on `dev` never cancel each other, but GitHub keeps only one waiting run, so of several pushes in quick succession only the first and the last publish. A commit whose run was replaced that way has no image of its own, so use a later commit's snapshot and image instead.
+
+Copy both directories by digest:
 
 ```dockerfile
 COPY --from=ghcr.io/r0cksolidsoftware/emerald-icons@sha256:<digest> /generated-icons/ ./public/generated-icons/
 COPY --from=ghcr.io/r0cksolidsoftware/emerald-icons@sha256:<digest> /asset-notices/ ./public/asset-notices/
 ```
 
-A workflow in another repository can pull the image with its own `GITHUB_TOKEN` only after the package's settings grant that repository read access, under "Manage Actions access".
+A workflow in another repository can pull the image with its own `GITHUB_TOKEN` only after the package's settings grant that repository read access, under "Manage Actions access", and the pulling job has `packages: read` permission.
 
 ## Revisions and the golden list
 
