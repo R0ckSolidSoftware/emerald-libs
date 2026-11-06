@@ -80,12 +80,12 @@ test('animation frames start with the declared first frame, then each other list
   const frames = (drawn: number, offsets: number[]) => ({
     drawn: frame(drawn),
     sheet: strip,
-    offsets: new Uint16Array(offsets),
+    offsets: new Uint32Array(offsets),
   });
   assert.deepEqual(animationFrames(strip, undefined), {
     drawn: strip,
     sheet: strip,
-    offsets: new Uint16Array([0, 0]),
+    offsets: new Uint32Array([0, 0]),
   });
   assert.deepEqual(
     animationFrames(strip, { animation: {} }),
@@ -107,6 +107,16 @@ test('animation frames start with the declared first frame, then each other list
     { width: 0 },
   ])
     assert.throws(() => animationFrames(strip, { animation }), /animation/);
+});
+
+test('a frame past column 65,535 keeps its full offset', () => {
+  // The decoder caps the pixel count, not each side, so a sheet can be this wide.
+  const width = 65_537;
+  const sheet = { width, height: 1, pixels: new Uint8Array(width * 4) };
+  const frames = animationFrames(sheet, {
+    animation: { width: 1, height: 1, frames: [65_536] },
+  });
+  assert.deepEqual([...frames.offsets], [65_536, 0]);
 });
 
 test('a glyph is cropped from its sheet, trimmed to its ink, scaled crisply and padded', () => {

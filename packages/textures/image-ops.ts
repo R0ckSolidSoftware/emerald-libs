@@ -60,7 +60,7 @@ export type Frames = {
   /** The whole texture. */
   sheet: DecodedImage;
   /** Each frame's left and top on the sheet, in pairs: the drawn frame, then each other once. */
-  offsets: Uint16Array;
+  offsets: Uint32Array;
 };
 
 /**
@@ -84,7 +84,7 @@ export function animationFrames(
   metadata: unknown,
 ): Frames {
   if (!record(metadata) || !('animation' in metadata))
-    return { drawn: image, sheet: image, offsets: new Uint16Array(2) };
+    return { drawn: image, sheet: image, offsets: new Uint32Array(2) };
   const { animation } = metadata;
   if (!record(animation)) throw new Error('Invalid animation metadata.');
   const dimension = (value: unknown, fallback: number) => {
@@ -129,8 +129,8 @@ export function animationFrames(
   if (!inImage(first)) throw new Error('Invalid first animation frame.');
   const order = listed && [...new Set([first, ...listed.filter(inImage)])];
   const length = order?.length ?? count;
-  // Offsets are below 4096, the decoder's largest side, so they fit 16 bits.
-  const offsets = new Uint16Array(length * 2);
+  // The decoder caps the pixel count, not each side, so an offset can pass 65,535.
+  const offsets = new Uint32Array(length * 2);
   for (let i = 0; i < length; i++) {
     // `!`: `i` is below `order.length` whenever `order` is set.
     const index = order ? order[i]! : i;
