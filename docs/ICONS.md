@@ -93,6 +93,21 @@ Source archives and generated PNGs are cached under `emerald-icons/` in the syst
 
 The packaged notices, `asset-notices/index.txt`, retain the original Minecraft and Hypixel texts, the Unifont licence the importer read from the verified zip, the NEU and SkyShards MIT licences, the exact source pins and the renderer revision. Review source licences and Minecraft's [Usage Guidelines](https://www.minecraft.net/en-us/usage-guidelines) on every deliberate refresh, then commit the reviewed notices with the meta and manifest. Generation rejects original archive notices that differ from those reviewed records.
 
+## The icon image
+
+Emerald doesn't render icons. It copies them from `ghcr.io/r0cksolidsoftware/emerald-icons`, a private image in the `R0ckSolidSoftware` organisation's registry. The Icons workflow publishes it from `dev`, after every platform has passed, whenever a push changes an input of the export or someone dispatches the workflow. Its `publish` job exports once more with `pnpm textures --check` on `ubuntu-latest` and pushes a `FROM scratch` image that holds `/generated-icons/` and `/asset-notices/` and nothing else. Each image is tagged with the commit it was exported from and with `dev`, and the run summary prints its digest.
+
+The icon file names come from the manifest, so pin the image published from the commit whose snapshot you use. A commit that changes no input of the export publishes nothing, because its icons are those of the newest image before it; pin that one. Runs on `dev` never cancel each other, but GitHub keeps only one waiting run, so of several pushes in quick succession only the first and the last publish. A commit whose run was replaced that way has no image of its own, so use a later commit's snapshot and image instead.
+
+Copy both directories by digest:
+
+```dockerfile
+COPY --from=ghcr.io/r0cksolidsoftware/emerald-icons@sha256:<digest> /generated-icons/ ./public/generated-icons/
+COPY --from=ghcr.io/r0cksolidsoftware/emerald-icons@sha256:<digest> /asset-notices/ ./public/asset-notices/
+```
+
+A workflow in another repository can pull the image with its own `GITHUB_TOKEN` only after the package's settings grant that repository read access, under "Manage Actions access", and the pulling job has `packages: read` permission.
+
 ## Revisions and the golden list
 
 Every PNG is named by what draws it, so one file name must always hold the same pixels. The revision rule keeps that promise, and the golden list checks it.
@@ -107,7 +122,7 @@ The golden list, `packages/textures/golden-pixels.txt`, holds one line per expor
 These checks cover the renderer:
 
 - `pnpm check` runs every textures test through `pnpm test:textures`: the codec, the rasteriser, the image operations, generation, the build, the export, the golden list and `runAssets`. They use synthetic fixtures and need no network.
-- The **Icons** workflow (`.github/workflows/icons.yml`) runs `pnpm textures --check` on `ubuntu-latest`, `ubuntu-24.04-arm` and `windows-latest`, for each pull request into `dev` or `main` that changes an input of the export. It is the only check that draws the real corpus, so it catches both a platform that draws differently and a pixel change that ships without a revision bump. It is not a required check.
+- The **Icons** workflow (`.github/workflows/icons.yml`) runs `pnpm textures --check` on `ubuntu-latest`, `ubuntu-24.04-arm` and `windows-latest`, for each pull request into `dev` or `main` that changes an input of the export. It is the only check that draws the real corpus, so it catches both a platform that draws differently and a pixel change that ships without a revision bump. It is not a required check. On `dev`, it also publishes [the icon image](#the-icon-image).
 - The **Refresh items** workflow (`.github/workflows/refresh-items.yml`) re-records the list after importing, so a refresh branch carries its own renamed entries, and the Icons workflow checks them once the pull request is open. If a kept file name's pixels changed, recording fails instead; on code that hasn't changed, that means the list on `dev` is stale.
 
 ## Display contract

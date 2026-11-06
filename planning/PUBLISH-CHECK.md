@@ -21,7 +21,8 @@ Nothing in this repository is published yet. Settle every item below before the 
 
 ## Icons
 
-- [ ] Publish the icon export. The Icons workflow (`.github/workflows/icons.yml`) exports and checks it on every platform it supports, but publishes nothing. Have the workflow push the export to the `R0ckSolidSoftware` organisation's private registry as an image tagged with `@emerald/core`'s version, so Emerald can copy the icons instead of rendering them. The image holds only the PNGs in `generated-icons/` and the notices in `asset-notices/`, with no renderer code, source archives or cache.
+- [x] Publish the icon export. The Icons workflow (`.github/workflows/icons.yml`) pushes it from `dev` to the organisation's private registry as `ghcr.io/r0cksolidsoftware/emerald-icons`, an image that holds only `generated-icons/` and `asset-notices/`, so Emerald can copy the icons instead of rendering them. `docs/ICONS.md` describes it.
+- [ ] Also tag the icon image with `@emerald/core`'s version once versions are set. Until then every version is `0.0.0`, so the image is tagged with its commit and `dev`, and Emerald pins it by digest.
 
 ## Documentation
 
