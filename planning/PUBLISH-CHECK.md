@@ -21,8 +21,7 @@ Nothing in this repository is published yet. Settle every item below before the 
 
 ## Icons
 
-- [ ] Publish the icon export. The Icons workflow (`.github/workflows/icons.yml`) builds and checks it but pushes nothing. Once the repository is in the `R0ckSolidSoftware` organisation, have the workflow push the export to the organisation's private registry as an image tagged with `@emerald/core`'s version, so Emerald can copy the icons instead of rendering them.
-- [ ] Host the qualified renderer image in the organisation's registry and pull it by digest, instead of rebuilding it. A cold build fetches pinned packages from `snapshot.debian.org`, which is often unavailable (503 "No healthy backends"), so a fresh machine, or a CI run whose renderer cache was evicted, can't export icons until it recovers. Changing `renderer.Dockerfile` to work around that would requalify the renderer. The launcher's identity check stays as it is. Check first that a registry round trip keeps the pinned ids: classic Docker reports the configuration digest, which survives a push, but containerd reports the manifest digest, which a push may change; pin the registry's manifest if it does.
+- [ ] Publish the icon export. The Icons workflow (`.github/workflows/icons.yml`) exports and checks it on every platform it supports, but publishes nothing. Have the workflow push the export to the `R0ckSolidSoftware` organisation's private registry as an image tagged with `@emerald/core`'s version, so Emerald can copy the icons instead of rendering them. The image holds only the PNGs in `generated-icons/` and the notices in `asset-notices/`, with no renderer code, source archives or cache.
 
 ## Documentation
 

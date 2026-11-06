@@ -1,6 +1,6 @@
 # 0001. Identify native renderers by image configuration
 
-- **Status:** Accepted
+- **Status:** Superseded by [0004](0004-draw-icons-with-our-own-renderer.md)
 - **Date:** 2026-10-02
 
 Carried over from Emerald's ADR 0003, where this decision was first made for the same texture pipeline.
