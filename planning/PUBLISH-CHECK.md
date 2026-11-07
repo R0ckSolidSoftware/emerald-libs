@@ -4,8 +4,8 @@ Nothing in this repository is published yet. Settle every item below before the 
 
 ## Licensing and notices
 
-- [ ] Add a licence for Emerald itself. The repository root has none; only the data sources' licences exist, under `packages/core/data/`.
-- [ ] Confirm the item snapshot may be redistributed in a package, under the NEU, SkyShards, Hypixel, Minecraft and Unifont terms, and that each `LICENSE*` file travels with it.
+- [x] License Emerald's own code under MIT, held by R0ck Solid Software, in the root `LICENSE`. pnpm packs it into a package that has no licence file of its own, but `@r0cksolid/emerald-core`'s `data/LICENSE` (NEU's) counts as one, so the core keeps a copy. `pnpm test:package` fails if either installed package lacks it. The licence covers this repository's code, not the snapshot's contents, which stay under their sources' terms. Switching to a copyleft licence later affects only releases after the switch.
+- [x] Confirm the item snapshot may be redistributed in a package. The Hypixel pack, Minecraft and Unifont contribute no content to it, only pins (a URL and a SHA-1), content hashes of icons and glyphs, private-use code points and Minecraft skin hashes; their pixels exist only in the icon export. NEU and SkyShards are MIT, and `files` ships each `LICENSE*` notice with the snapshot. Hypixel's collections resource contributes 88 item-to-skill pairs from its public API, which are facts. Item names and lore are Hypixel's text, transcribed by NEU, whose licence covers only its own work; the package follows the SkyBlock tooling norm of redistributing that text, as NEU's repository does, with attribution and a disclaimer of affiliation in each README.
 - [ ] Keep generated icons and upstream pixels out of every published package. They are build output and never enter Git.
 
 ## Packaging
@@ -27,3 +27,4 @@ Nothing in this repository is published yet. Settle every item below before the 
 ## Documentation
 
 - [ ] Write a README for each released package: what it answers, its entry points, and how to load the snapshot.
+- [ ] Credit every data source in `@r0cksolid/emerald-core`'s README, Hypixel's collections resource included, since it has no `LICENSE*` notice. State in each README that the package is not affiliated with or endorsed by Hypixel or Mojang, and that it is not an official Minecraft product.
