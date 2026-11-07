@@ -20,10 +20,10 @@ Every package moves to the `@r0cksolid` scope and keeps Emerald in its name:
 - `@emerald/importer` becomes `@r0cksolid/emerald-importer`.
 - `@emerald/textures` becomes `@r0cksolid/emerald-textures`.
 
-The unpublished importer and texture addon follow, so the workspace has one naming scheme. The rest of ADR 0003 stands: the command is still `emerald`, and the renderer's environment variables, Docker tag and cache ID keep their `emerald` names.
+The unpublished importer and texture addon follow, so the workspace has one naming scheme. The command is still `emerald`, and its settings file is still `emerald/settings.json`.
 
 ## Consequences
 
 - Emerald imports `@r0cksolid/emerald-core` in place of its own `@emerald/items`. Its own `@emerald/importer` no longer shares a name with this repository's importer, but it still retires, since this repository's importer replaces it.
-- The `emerald` command, its settings file and the renderer's caches are unchanged, because none of them depended on the scope.
+- The `emerald` command and its settings file are unchanged, because neither depended on the scope.
 - The scope also has room for R0ck Solid Software's other packages.
