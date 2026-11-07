@@ -1,5 +1,5 @@
 import { Type, type Static } from 'typebox';
-import type { LevelStyle } from './level-style.ts';
+import { toRoman, writeLevel, type LevelStyle } from './level-style.ts';
 import type { Cost, Item, Rarity } from './model.ts';
 
 /**
@@ -104,61 +104,6 @@ export function bookName(item: FamilyEvidence): BookName | undefined {
   )
     return undefined;
   return { enchantment, order, line: `${name} ${level}`, name };
-}
-
-/** Roman numeral steps, largest first, subtractive pairs included. */
-const NUMERALS = [
-  [1000, 'M'],
-  [900, 'CM'],
-  [500, 'D'],
-  [400, 'CD'],
-  [100, 'C'],
-  [90, 'XC'],
-  [50, 'L'],
-  [40, 'XL'],
-  [10, 'X'],
-  [9, 'IX'],
-  [5, 'V'],
-  [4, 'IV'],
-  [1, 'I'],
-] as const;
-
-/** The largest number a canonical numeral writes, which also bounds its length. */
-const MAX_NUMERAL = 3999;
-
-/**
- * Reads a canonical Roman numeral.
- *
- * @param numeral - The numeral, such as `XII`.
- * @returns Its value, or `undefined` when it isn't canonical, such as `IIX`.
- */
-export function fromRoman(numeral: string): number | undefined {
-  let rest = numeral;
-  let value = 0;
-  for (const [step, symbol] of NUMERALS) {
-    while (rest.startsWith(symbol)) {
-      value += step;
-      rest = rest.slice(symbol.length);
-    }
-  }
-  return value > 0 && toRoman(value) === numeral ? value : undefined;
-}
-
-/**
- * Writes an integer as a Roman numeral.
- *
- * @param value - The number. An id supplies it, so it can be any size.
- * @returns The numeral in canonical form, such as `XII`, or an empty string when
- * `value` is outside 1 to {@link MAX_NUMERAL}.
- */
-function toRoman(value: number): string {
-  if (value < 1 || value > MAX_NUMERAL) return '';
-  let rest = value;
-  return NUMERALS.map(([step, numeral]) => {
-    const times = Math.floor(rest / step);
-    rest -= times * step;
-    return numeral.repeat(times);
-  }).join('');
 }
 
 /**
@@ -300,7 +245,7 @@ export function familyVariants(
     if (run && run.to === order - 1) run.to = order;
     else runs.push({ from: order, to: order });
   }
-  const write = style === 'number' ? String : toRoman;
+  const write = (order: number) => writeLevel(order, style);
   return runs
     .map(({ from, to }) =>
       from === to ? write(from) : `${write(from)} – ${write(to)}`,
