@@ -5,7 +5,7 @@ import type {
   DropSource,
   NpcRecipe,
   Recipe,
-} from '@emerald/core';
+} from '@r0cksolid/emerald-core';
 import { huntParts, number } from '../../format-ways.ts';
 import { noteText, sectionsOf, type Section } from '../pages.ts';
 import type { Screen } from '../state.ts';

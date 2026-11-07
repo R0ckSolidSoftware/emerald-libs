@@ -7,7 +7,7 @@ import {
   type ItemCatalog,
   type RelatedItem,
   type SearchRow,
-} from '@emerald/core';
+} from '@r0cksolid/emerald-core';
 import {
   mobOf,
   noWayOf,

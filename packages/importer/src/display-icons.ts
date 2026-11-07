@@ -1,4 +1,4 @@
-import type { GlyphTable, Icon, Snapshot } from '@emerald/core';
+import type { GlyphTable, Icon, Snapshot } from '@r0cksolid/emerald-core';
 import { canonicalJson, type IconManifest } from './manifest.ts';
 import { planOutputs } from './output-plan.ts';
 

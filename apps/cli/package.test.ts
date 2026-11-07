@@ -1,4 +1,4 @@
-// Proves the packed packages work once installed: packs `@emerald/core` and `@emerald/cli`
+// Proves the packed packages work once installed: packs `@r0cksolid/emerald-core` and `@r0cksolid/emerald-cli`
 // (each `prepack` builds), installs them into a fresh directory without the registry, then
 // runs the installed `emerald` and a consumer of the installed core, and typechecks that
 // consumer. It covers the build, the `exports` swap, the packed files, the data lookup and
@@ -19,8 +19,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { itemPlan, itemWays } from '@emerald/core';
-import { committedDataDirectory, loadItemCatalog } from '@emerald/core/loader';
+import { itemPlan, itemWays } from '@r0cksolid/emerald-core';
+import {
+  committedDataDirectory,
+  loadItemCatalog,
+} from '@r0cksolid/emerald-core/loader';
 
 const repository = fileURLToPath(new URL('../../', import.meta.url));
 const temporary = mkdtempSync(join(tmpdir(), 'emerald-package-'));
@@ -83,7 +86,7 @@ before(() => {
     join(consumer, 'package.json'),
     JSON.stringify({ name: 'consumer', private: true, type: 'module' }),
   );
-  // A plain `--offline` install fails: pnpm needs registry metadata for `@emerald/core`
+  // A plain `--offline` install fails: pnpm needs registry metadata for `@r0cksolid/emerald-core`
   // and `typebox` even when a tarball satisfies them. Overrides point both at the tarballs.
   // The consumer declares no `packageManager`, so pnpm doesn't resolve a version of itself
   // from the registry; the running pnpm is already the pinned one, as asserted below.
@@ -91,7 +94,7 @@ before(() => {
     join(consumer, 'pnpm-workspace.yaml'),
     [
       'overrides:',
-      `  '@emerald/core': 'file:${core}'`,
+      `  '@r0cksolid/emerald-core': 'file:${core}'`,
       `  typebox: 'file:${typebox}'`,
       '',
     ].join('\n'),
@@ -130,7 +133,10 @@ test('the installed emerald rejects an unknown command as the sources do', () =>
 
 test('the installed emerald carries the licences of the code it inlines', () => {
   const notices = readFileSync(
-    join(consumer, 'node_modules/@emerald/cli/dist/THIRD-PARTY-NOTICES.txt'),
+    join(
+      consumer,
+      'node_modules/@r0cksolid/emerald-cli/dist/THIRD-PARTY-NOTICES.txt',
+    ),
     'utf8',
   );
   assert.match(notices, /^typebox@\S+ \(MIT\)$/m);
@@ -143,12 +149,24 @@ test('the installed emerald carries the licences of the code it inlines', () => 
   }
 });
 
+// pnpm packs the repository's licence into a package that has no licence file of its own.
+// The core's `data/LICENSE` is NEU's and counts as one, so the core keeps a copy.
+test("each installed package carries the repository's licence", () => {
+  const licence = readFileSync(join(repository, 'LICENSE'), 'utf8');
+  for (const name of ['@r0cksolid/emerald-core', '@r0cksolid/emerald-cli'])
+    assert.equal(
+      readFileSync(join(consumer, 'node_modules', name, 'LICENSE'), 'utf8'),
+      licence,
+      `${name} ships no copy of the repository's LICENSE`,
+    );
+});
+
 test("the installed core's JavaScript answers as the sources do", async () => {
   writeFileSync(
     join(consumer, 'runtime.mjs'),
     [
-      "import { itemPlan, itemWays } from '@emerald/core';",
-      "import { committedDataDirectory, loadItemCatalog } from '@emerald/core/loader';",
+      "import { itemPlan, itemWays } from '@r0cksolid/emerald-core';",
+      "import { committedDataDirectory, loadItemCatalog } from '@r0cksolid/emerald-core/loader';",
       'const catalog = await loadItemCatalog(committedDataDirectory(), null);',
       "const answers = [itemPlan(catalog, 'REFINED_DIAMOND'), itemWays(catalog, 'PIGGY_BANK')];",
       'console.log(JSON.stringify(answers));',
@@ -182,8 +200,8 @@ test("the installed core's declarations keep their real types", () => {
   writeFileSync(
     join(consumer, 'consumer.mts'),
     [
-      "import { itemPlan, itemWays, type ItemCatalog } from '@emerald/core';",
-      "import { committedDataDirectory, loadItemCatalog } from '@emerald/core/loader';",
+      "import { itemPlan, itemWays, type ItemCatalog } from '@r0cksolid/emerald-core';",
+      "import { committedDataDirectory, loadItemCatalog } from '@r0cksolid/emerald-core/loader';",
       'const catalog = await loadItemCatalog(committedDataDirectory(), null);',
       "const plan = itemPlan(catalog, 'REFINED_DIAMOND');",
       "const ways = itemWays(catalog, 'REFINED_DIAMOND');",

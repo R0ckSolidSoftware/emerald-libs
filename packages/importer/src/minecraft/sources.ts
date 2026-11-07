@@ -2,7 +2,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { unzipSync } from 'fflate';
 import { Value } from 'typebox/value';
-import { HypixelReleaseSchema, type HypixelRelease } from '@emerald/core';
+import {
+  HypixelReleaseSchema,
+  type HypixelRelease,
+} from '@r0cksolid/emerald-core';
 import {
   at,
   cachedDownload,

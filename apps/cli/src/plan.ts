@@ -1,4 +1,4 @@
-import { itemPlan } from '@emerald/core';
+import { itemPlan } from '@r0cksolid/emerald-core';
 import { defineCommand, wholeNumber } from './command.ts';
 import { formatPlan } from './format-plan.ts';
 

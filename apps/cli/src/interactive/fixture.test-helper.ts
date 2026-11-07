@@ -10,7 +10,7 @@ import {
   type LevelStyle,
   type Meta,
   type Snapshot,
-} from '@emerald/core';
+} from '@r0cksolid/emerald-core';
 
 const fixture = new URL(
   '../../../../packages/core/testing/snapshot/',

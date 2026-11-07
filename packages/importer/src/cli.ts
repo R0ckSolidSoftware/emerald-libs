@@ -17,7 +17,7 @@ import {
   readUnifont,
   resolveUnifont,
 } from './minecraft/unifont.ts';
-import { SnapshotSchema } from '@emerald/core';
+import { SnapshotSchema } from '@r0cksolid/emerald-core';
 import { Value } from 'typebox/value';
 import { fetchCollections, type CollectionsSource } from './collections.ts';
 import { at } from './minecraft/download.ts';

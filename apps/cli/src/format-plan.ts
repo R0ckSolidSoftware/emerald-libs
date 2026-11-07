@@ -4,7 +4,7 @@ import {
   type ItemPlan,
   type PlanStep,
   type Way,
-} from '@emerald/core';
+} from '@r0cksolid/emerald-core';
 import {
   durationText,
   METHOD_NAMES,

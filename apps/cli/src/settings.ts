@@ -3,7 +3,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { dirname, isAbsolute, join } from 'node:path';
-import { LevelStyleSchema } from '@emerald/core';
+import { LevelStyleSchema } from '@r0cksolid/emerald-core';
 import { Type, type Static } from 'typebox';
 import { Value } from 'typebox/value';
 

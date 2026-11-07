@@ -1,5 +1,5 @@
 import { unzipSync } from 'fflate';
-import type { Meta } from '@emerald/core';
+import type { Meta } from '@r0cksolid/emerald-core';
 import type { JarJson } from './definitions.ts';
 import {
   at,

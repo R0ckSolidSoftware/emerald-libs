@@ -5,7 +5,7 @@ import {
   MetaSchema,
   type HypixelRelease,
   type Meta,
-} from '@emerald/core';
+} from '@r0cksolid/emerald-core';
 import type { MinecraftRelease } from './minecraft/jar.ts';
 import type { UnifontRelease } from './minecraft/unifont.ts';
 

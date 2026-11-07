@@ -1,7 +1,10 @@
 // The `emerald` command: `emerald <command> [arguments]`. Each subcommand is one module listed
 // here, and all but `config` are declared with defineCommand. Bare `emerald` in a terminal
 // opens the interactive mode instead.
-import { committedDataDirectory, loadItemCatalog } from '@emerald/core/loader';
+import {
+  committedDataDirectory,
+  loadItemCatalog,
+} from '@r0cksolid/emerald-core/loader';
 import { EXIT_CODES, UsageError, type Command } from './command.ts';
 import { config } from './config.ts';
 import { plan } from './plan.ts';

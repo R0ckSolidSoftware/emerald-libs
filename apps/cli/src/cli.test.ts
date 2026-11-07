@@ -10,8 +10,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { format } from 'node:util';
-import { itemPlan, itemWays } from '@emerald/core';
-import { loadItemCatalog } from '@emerald/core/loader';
+import { itemPlan, itemWays } from '@r0cksolid/emerald-core';
+import { loadItemCatalog } from '@r0cksolid/emerald-core/loader';
 import { afterAll, describe, expect, it, vi } from 'vitest';
 import { run as runEmerald } from './run.ts';
 

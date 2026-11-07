@@ -3,8 +3,15 @@
 // options once with defineCommand, and its own code only answers the request.
 import { resolve } from 'node:path';
 import { parseArgs, type ParseArgsOptionDescriptor } from 'node:util';
-import { LEVEL_STYLES, isLevelStyle, type ItemCatalog } from '@emerald/core';
-import { committedDataDirectory, loadItemCatalog } from '@emerald/core/loader';
+import {
+  LEVEL_STYLES,
+  isLevelStyle,
+  type ItemCatalog,
+} from '@r0cksolid/emerald-core';
+import {
+  committedDataDirectory,
+  loadItemCatalog,
+} from '@r0cksolid/emerald-core/loader';
 import { readSettings } from './settings.ts';
 
 /** The exit codes every command uses, as `--help` lists them. */

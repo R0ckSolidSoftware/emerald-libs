@@ -461,12 +461,13 @@ describe('committedDataDirectory', () => {
   });
 
   // A bundle that inlines the loader and reads a snapshot of its own may run where
-  // `@emerald/core` isn't installed, so importing the entry must not look the package up.
+  // `@r0cksolid/emerald-core` isn't installed, so importing the entry must not look the
+  // package up.
   it('is not resolved while the loader entry is imported', () => {
     const hook = [
       "import { registerHooks } from 'node:module';",
       'registerHooks({ resolve(specifier, context, next) {',
-      "  if (specifier === '@emerald/core/package.json') throw new Error('resolved @emerald/core');",
+      "  if (specifier === '@r0cksolid/emerald-core/package.json') throw new Error('resolved @r0cksolid/emerald-core');",
       '  return next(specifier, context);',
       '} });',
     ].join('\n');
@@ -483,7 +484,7 @@ describe('committedDataDirectory', () => {
       { encoding: 'utf8' },
     );
 
-    expect(result.stderr).not.toContain('resolved @emerald/core');
+    expect(result.stderr).not.toContain('resolved @r0cksolid/emerald-core');
     expect(result.status).toBe(0);
   });
 });

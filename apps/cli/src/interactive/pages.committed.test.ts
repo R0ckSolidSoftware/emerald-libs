@@ -1,7 +1,10 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import type { Snapshot } from '@emerald/core';
-import { committedDataDirectory, loadItemCatalog } from '@emerald/core/loader';
+import type { Snapshot } from '@r0cksolid/emerald-core';
+import {
+  committedDataDirectory,
+  loadItemCatalog,
+} from '@r0cksolid/emerald-core/loader';
 import { expect, it } from 'vitest';
 import { mobOf } from './pages.ts';
 
