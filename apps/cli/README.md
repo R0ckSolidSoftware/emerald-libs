@@ -58,11 +58,11 @@ Bare `emerald` in a terminal opens an interactive mode: type an item's name and 
 
 ## Scripts and agents
 
-The commands never prompt, and their output does not change when a terminal is attached.
+The commands never prompt, and apart from colour their output does not change when a terminal is attached.
 
-- stdout carries only the result. Usage and errors go to stderr, one line per error.
+- stdout carries only the result, or the help that `--help` asks for. Usage errors and other errors go to stderr, one line per error.
 - `--json` prints one JSON document, exactly the answer of the `@r0cksolid/emerald-core` query behind the command: `ItemCatalog.search`, `itemWays` or `itemPlan`.
-- Text is coloured only when stdout is a terminal that supports colour. `NO_COLOR` turns colour off and `FORCE_COLOR` forces it on. `--json` is never coloured.
+- Text is coloured when stdout is a terminal that supports colour. `NO_COLOR` turns colour off. `FORCE_COLOR` forces it on, even when stdout is piped, and takes precedence over `NO_COLOR`. `--json` is never coloured.
 - The exit code is 0 on success, 1 when the request can't be answered, such as an unknown id or an unreadable snapshot, and 2 on a usage error. A search that matches nothing prints nothing and exits 0.
 - Output follows the saved level style, so pass `--levels` to pin a script's output.
 

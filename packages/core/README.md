@@ -67,7 +67,7 @@ Node 26 or later (`"engines": { "node": ">=26" }`).
 
 ## Data sources and credits
 
-The snapshot is derived from these sources. `snapshot.meta.json` records the exact revision, URL and SHA-1 of each, and `data/` keeps each source's original notice beside the snapshot.
+The snapshot is derived from these sources. `snapshot.meta.json` pins each one: the commits of NEU and SkyShards, the version or URL and the SHA-1 of the others, and `data/` keeps each source's original notice beside the snapshot.
 
 - **NotEnoughUpdates-REPO (NEU)**, MIT licence, copyright Moulberry; notice in `data/LICENSE`. NEU gives the item records, their names and lore, recipes, NPC offers and trades, mob drops, and pets' values at each level.
 - **SkyShards**, MIT licence, copyright Campion; notice in `data/LICENSE.skyshards`. SkyShards gives the attribute shards' fusion facts and their Attribute Menu text.
