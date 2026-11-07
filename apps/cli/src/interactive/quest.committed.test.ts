@@ -1,16 +1,13 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { itemPlan, type Snapshot } from '@emerald/core';
-import {
-  COMMITTED_DATA_DIRECTORY,
-  loadItemCatalog,
-} from '@emerald/core/loader';
+import { committedDataDirectory, loadItemCatalog } from '@emerald/core/loader';
 import { expect, it } from 'vitest';
 import { questOf, remaining } from './quest.ts';
 
-const catalog = await loadItemCatalog(COMMITTED_DATA_DIRECTORY, null);
+const catalog = await loadItemCatalog(committedDataDirectory(), null);
 const { recipes }: Snapshot = JSON.parse(
-  await readFile(join(COMMITTED_DATA_DIRECTORY, 'snapshot.json'), 'utf8'),
+  await readFile(join(committedDataDirectory(), 'snapshot.json'), 'utf8'),
 );
 
 /** Each material's and currency's count, by id, as the plan totals them and as the quest's tree does. */

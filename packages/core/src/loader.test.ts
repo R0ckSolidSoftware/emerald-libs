@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process';
 import {
   cp,
   mkdtemp,
@@ -12,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 import { Value } from 'typebox/value';
 import { describe, expect, it } from 'vitest';
 import { generatedGlyphFile } from './icon-path.ts';
-import { loadItemCatalog } from './loader.ts';
+import { committedDataDirectory, loadItemCatalog } from './loader.ts';
 import type { Item } from './model.ts';
 import { MetaSchema, SCHEMA_VERSION, SnapshotSchema } from './snapshot.ts';
 
@@ -449,6 +450,41 @@ describe('committed snapshot', () => {
     );
 
     expect([...Value.Errors(schema, content)]).toEqual([]);
+  });
+});
+
+describe('committedDataDirectory', () => {
+  it('names the committed data directory', () => {
+    expect(committedDataDirectory()).toBe(
+      fileURLToPath(new URL('../data/', import.meta.url)),
+    );
+  });
+
+  // A bundle that inlines the loader and reads a snapshot of its own may run where
+  // `@emerald/core` isn't installed, so importing the entry must not look the package up.
+  it('is not resolved while the loader entry is imported', () => {
+    const hook = [
+      "import { registerHooks } from 'node:module';",
+      'registerHooks({ resolve(specifier, context, next) {',
+      "  if (specifier === '@emerald/core/package.json') throw new Error('resolved @emerald/core');",
+      '  return next(specifier, context);',
+      '} });',
+    ].join('\n');
+    const loader = new URL('./loader.ts', import.meta.url).href;
+    const result = spawnSync(
+      process.execPath,
+      [
+        '--import',
+        `data:text/javascript,${encodeURIComponent(hook)}`,
+        '--input-type=module',
+        '--eval',
+        `await import(${JSON.stringify(loader)});`,
+      ],
+      { encoding: 'utf8' },
+    );
+
+    expect(result.stderr).not.toContain('resolved @emerald/core');
+    expect(result.status).toBe(0);
   });
 });
 

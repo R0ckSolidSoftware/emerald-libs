@@ -4,10 +4,7 @@
 import { resolve } from 'node:path';
 import { parseArgs, type ParseArgsOptionDescriptor } from 'node:util';
 import { LEVEL_STYLES, isLevelStyle, type ItemCatalog } from '@emerald/core';
-import {
-  COMMITTED_DATA_DIRECTORY,
-  loadItemCatalog,
-} from '@emerald/core/loader';
+import { committedDataDirectory, loadItemCatalog } from '@emerald/core/loader';
 import { readSettings } from './settings.ts';
 
 /** The exit codes every command uses, as `--help` lists them. */
@@ -214,7 +211,7 @@ export function defineCommand<
       // `pnpm emerald` runs from the repository root; INIT_CWD is where it was typed.
       const directory = resolve(
         process.env['INIT_CWD'] ?? process.cwd(),
-        shared.snapshot ?? COMMITTED_DATA_DIRECTORY,
+        shared.snapshot ?? committedDataDirectory(),
       );
       // Passing --levels skips the file, so a script that pins its style can't be stopped
       // by a bad one.

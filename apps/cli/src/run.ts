@@ -1,10 +1,7 @@
 // The `emerald` command: `emerald <command> [arguments]`. Each subcommand is one module listed
 // here, and all but `config` are declared with defineCommand. Bare `emerald` in a terminal
 // opens the interactive mode instead.
-import {
-  COMMITTED_DATA_DIRECTORY,
-  loadItemCatalog,
-} from '@emerald/core/loader';
+import { committedDataDirectory, loadItemCatalog } from '@emerald/core/loader';
 import { EXIT_CODES, UsageError, type Command } from './command.ts';
 import { config } from './config.ts';
 import { plan } from './plan.ts';
@@ -48,7 +45,7 @@ export async function run(argv: readonly string[]): Promise<number> {
   if (name === undefined && process.stdin.isTTY && process.stdout.isTTY) {
     try {
       const { levels } = await readSettings();
-      const catalog = await loadItemCatalog(COMMITTED_DATA_DIRECTORY, null, {
+      const catalog = await loadItemCatalog(committedDataDirectory(), null, {
         levels,
       });
       // Loaded only here, so a subcommand never loads the terminal library.
