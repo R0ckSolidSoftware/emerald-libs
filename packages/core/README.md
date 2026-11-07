@@ -18,6 +18,8 @@ The records and answers have TypeBox JSON Schemas beside their types, such as `I
 npm install @r0cksolid/emerald-core
 ```
 
+TypeBox 1.4.3 or a later 1.x is a peer dependency, which npm and pnpm install with it. Your code and the core then share one copy of TypeBox, so you can compose the core's schemas into your own.
+
 The package is ESM only and ships type declarations. It has two entries:
 
 - `@r0cksolid/emerald-core`, the main entry: the catalog, every query, the schemas and their types. It imports nothing from Node, so it runs in any JavaScript runtime.

@@ -1,7 +1,7 @@
 {
   "name": "@r0cksolid/emerald-core",
   "description": "Hypixel SkyBlock items, recipes and the ways to get them, as a typed library with a bundled snapshot.",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -41,7 +41,10 @@
     "build": "tsdown",
     "prepack": "tsdown"
   },
-  "dependencies": {
+  "peerDependencies": {
+    "typebox": "^1.4.3"
+  },
+  "devDependencies": {
     "typebox": "1.4.3"
   }
 }
