@@ -1,7 +1,7 @@
 // The sources an enchanted book's lore names: reading its block, and the hand-kept table
 // that gives each source name its place in the taxonomy.
 import { Type, type Static } from 'typebox';
-import { fromRoman } from './family.ts';
+import { fromRoman } from './level-style.ts';
 import { perk, when, type EventTag } from './events.ts';
 import type { ListedMethod } from './ways.ts';
 

@@ -14,14 +14,6 @@ Separate ticks stay correct for shared items, because ticking a branch covers on
 
 The node limit also states the tree's shape twice. `treeSize` counts a step as `1 + currencies + Σ inputs`, the same rule `shapeOf` builds by, and relies on the plan listing inputs before the steps that take them. If `shapeOf` changes, `treeSize` must change with it. An overcount refuses valid quests, and an undercount lets the exponential case through. Whichever replacement is chosen should drop `treeSize`. Until then, either budget `shapeOf` directly so it throws when it creates the 1,001st node, or keep the two in step.
 
-## Level writing lives in two modules
-
-Writing a level in a style is done twice. `styledName` in `packages/core/src/level-style.ts` finds a trailing numeral in a shown name and rewrites it with `fromRoman`, and `familyVariants` in `packages/core/src/family.ts` writes levels with `style === 'number' ? String : toRoman`. A third style, or a change to how `number` writes, means editing both.
-
-The dependency points the wrong way. `level-style.ts`, the lower-level idea, imports `fromRoman` from `family.ts`. `family.ts` can therefore import `LevelStyle` only as a type, because `import/no-cycle` rejects a value cycle. A book's name also makes a round trip: `bookName` writes the level with `toRoman`, and `styledName` parses it back.
-
-**Direction:** when this code next changes, move `NUMERALS`, `toRoman` and `fromRoman` into `level-style.ts`, or into a leaf `numerals.ts` it imports, and add `writeLevel(order, style)` there. Then have `family.ts` and `sources.ts` import from it and `familyVariants` use `writeLevel`.
-
 ## The saved level style changes `emerald search --json`
 
 `docs/DEVELOPMENT.md` promises that `--json` prints the core query's answer exactly. The saved level style is a per-user file, but it still reaches that output: after `emerald config levels number`, `emerald search smite --json` returns `"Smite 1"` where it returned `"Smite I"`. A script that wants stable output has to pass `--levels`, as the guide says. Only `search` changes, because the `ways` and `plan` answers carry ids rather than names. The plan the setting replaced had kept `--json` on the core's values. That was reversed on purpose when the setting shipped, and the reversal is documented.
