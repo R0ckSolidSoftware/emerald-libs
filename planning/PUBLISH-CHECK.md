@@ -26,5 +26,5 @@ Nothing in this repository is published yet. Settle every item below before the 
 
 ## Documentation
 
-- [ ] Write a README for each released package: what it answers, its entry points, and how to load the snapshot.
-- [ ] Credit every data source in `@r0cksolid/emerald-core`'s README, Hypixel's collections resource included, since it has no `LICENSE*` notice. State in each README that the package is not affiliated with or endorsed by Hypixel or Mojang, and that it is not an official Minecraft product.
+- [x] Write a README for each released package: what it answers, its entry points, and how to load the snapshot.
+- [x] Credit every data source in `@r0cksolid/emerald-core`'s README, Hypixel's collections resource included, since it has no `LICENSE*` notice. State in each README that the package is not affiliated with or endorsed by Hypixel or Mojang, and that it is not an official Minecraft product.
