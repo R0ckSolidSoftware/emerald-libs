@@ -15,7 +15,7 @@ import {
   type Recipe,
   type RecipeIssue,
   type TradeCost,
-} from '@emerald/core';
+} from '@r0cksolid/emerald-core';
 import { cleanName, stripColors } from './formatting.ts';
 
 type NeuCraftRecipe = Partial<Record<(typeof CRAFT_SLOTS)[number], string>> & {

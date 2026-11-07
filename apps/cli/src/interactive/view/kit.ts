@@ -7,7 +7,7 @@ import {
   type ListedWay,
   type Rarity,
   type Way,
-} from '@emerald/core';
+} from '@r0cksolid/emerald-core';
 import { durationText, huntParts, SKILL_NAMES } from '../../format-ways.ts';
 import type { Node } from '../quest.ts';
 import {

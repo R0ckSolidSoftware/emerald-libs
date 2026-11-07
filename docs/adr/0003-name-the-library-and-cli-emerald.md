@@ -1,6 +1,6 @@
 # 0003. Name the library and CLI Emerald
 
-- **Status:** Accepted
+- **Status:** Accepted; its package names are superseded by [ADR 0005](0005-publish-under-the-r0cksolid-scope.md)
 - **Date:** 2026-11-05
 
 ## Context

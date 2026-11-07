@@ -1,7 +1,7 @@
 import { mkdir, mkdtemp, rename, rm, writeFile } from 'node:fs/promises';
 import { join, resolve, sep } from 'node:path';
 import { Value } from 'typebox/value';
-import { MetaSchema, SnapshotSchema } from '@emerald/core';
+import { MetaSchema, SnapshotSchema } from '@r0cksolid/emerald-core';
 import type { ImportResult } from './import.ts';
 import {
   ICON_MANIFEST_FILE,

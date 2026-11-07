@@ -6,7 +6,7 @@ import {
   type CoverageEntry,
   type Meta,
   type Skill,
-} from '@emerald/core';
+} from '@r0cksolid/emerald-core';
 import {
   at,
   fetchBytes,

@@ -13,14 +13,14 @@ import { generatedGlyphFile, generatedIconFile } from './icon-path.ts';
 import { MetaSchema, SCHEMA_VERSION, SnapshotSchema } from './snapshot.ts';
 
 /**
- * The committed snapshot's directory, `data/` in the `@emerald/core` package, for a caller
+ * The committed snapshot's directory, `data/` in the `@r0cksolid/emerald-core` package, for a caller
  * that loads it with {@link loadItemCatalog}. An app reaches it only through this entry,
  * never by path. It is found through the package's name rather than this file's location,
  * so it stays right from the sources, from the built package, and from a bundle that
  * inlines this entry but installs the package beside it.
  */
 export const COMMITTED_DATA_DIRECTORY = fileURLToPath(
-  new URL('data/', import.meta.resolve('@emerald/core/package.json')),
+  new URL('data/', import.meta.resolve('@r0cksolid/emerald-core/package.json')),
 );
 
 // Compiled once: `Value.Check` interprets the schema on every call, which took about

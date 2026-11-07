@@ -1,6 +1,6 @@
 // The quest log's home splash and its quest screen: the recipe tree, the Gather panel and
 // the strip under them.
-import type { Way } from '@emerald/core';
+import type { Way } from '@r0cksolid/emerald-core';
 import { durationText, number } from '../../format-ways.ts';
 import {
   remaining,

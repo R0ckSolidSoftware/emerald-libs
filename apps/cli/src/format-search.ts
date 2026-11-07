@@ -1,4 +1,4 @@
-import type { SearchPage } from '@emerald/core';
+import type { SearchPage } from '@r0cksolid/emerald-core';
 import * as style from './style.ts';
 
 /**

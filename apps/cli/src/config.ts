@@ -1,5 +1,9 @@
 import { parseArgs } from 'node:util';
-import { DEFAULT_LEVEL_STYLE, LEVEL_STYLES, isLevelStyle } from '@emerald/core';
+import {
+  DEFAULT_LEVEL_STYLE,
+  LEVEL_STYLES,
+  isLevelStyle,
+} from '@r0cksolid/emerald-core';
 import { EXIT_CODES, UsageError, type Command } from './command.ts';
 import {
   readSettings,

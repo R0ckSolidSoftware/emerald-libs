@@ -4,7 +4,7 @@
 import {
   COMMITTED_DATA_DIRECTORY,
   loadItemCatalog,
-} from '@emerald/core/loader';
+} from '@r0cksolid/emerald-core/loader';
 import { EXIT_CODES, UsageError, type Command } from './command.ts';
 import { config } from './config.ts';
 import { plan } from './plan.ts';

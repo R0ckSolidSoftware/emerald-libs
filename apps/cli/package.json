@@ -1,5 +1,5 @@
 {
-  "name": "@emerald/cli",
+  "name": "@r0cksolid/emerald-cli",
   "version": "0.0.0",
   "license": "MIT",
   "private": true,
@@ -15,7 +15,7 @@
     "prepack": "tsdown"
   },
   "dependencies": {
-    "@emerald/core": "workspace:*"
+    "@r0cksolid/emerald-core": "workspace:*"
   },
   "devDependencies": {
     "@earendil-works/pi-tui": "1.5.0",

@@ -1,9 +1,9 @@
 {
-  "name": "@emerald/importer",
+  "name": "@r0cksolid/emerald-importer",
   "private": true,
   "type": "module",
   "dependencies": {
-    "@emerald/core": "workspace:*",
+    "@r0cksolid/emerald-core": "workspace:*",
     "fflate": "0.8.3",
     "typebox": "1.4.3"
   }

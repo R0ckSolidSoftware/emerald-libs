@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 import { strToU8, zipSync } from 'fflate';
 import { Value } from 'typebox/value';
 import { describe, expect, it } from 'vitest';
-import { SnapshotSchema } from '@emerald/core';
+import { SnapshotSchema } from '@r0cksolid/emerald-core';
 import type { CollectionsSource } from './collections.ts';
 import { importDirectory, type MinecraftSource } from './import.ts';
 import { readPetNums } from './pets.ts';
