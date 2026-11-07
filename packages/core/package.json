@@ -1,8 +1,13 @@
 {
   "name": "@r0cksolid/emerald-core",
-  "version": "0.0.0",
+  "description": "Hypixel SkyBlock items, recipes and the ways to get them, as a typed library with a bundled snapshot.",
+  "version": "0.1.0",
   "license": "MIT",
-  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/R0ckSolidSoftware/emerald-libs.git",
+    "directory": "packages/core"
+  },
   "type": "module",
   "engines": {
     "node": ">=26"
@@ -19,6 +24,7 @@
     "./package.json": "./package.json"
   },
   "publishConfig": {
+    "access": "public",
     "exports": {
       ".": {
         "types": "./dist/index.d.mts",

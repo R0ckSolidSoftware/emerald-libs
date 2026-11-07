@@ -1,8 +1,13 @@
 {
   "name": "@r0cksolid/emerald-cli",
-  "version": "0.0.0",
+  "description": "The emerald command: search Hypixel SkyBlock items, list every way to get one and plan its steps, in the terminal.",
+  "version": "0.1.0",
   "license": "MIT",
-  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/R0ckSolidSoftware/emerald-libs.git",
+    "directory": "apps/cli"
+  },
   "type": "module",
   "engines": {
     "node": ">=26"
@@ -23,5 +28,8 @@
   "devDependencies": {
     "@earendil-works/pi-tui": "1.5.0",
     "typebox": "1.4.3"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }
