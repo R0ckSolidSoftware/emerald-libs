@@ -130,20 +130,20 @@ The Release workflow (`.github/workflows/release.yml`) is the only workflow a ta
 
 ### First release and trusted publishing
 
-npm configures a trusted publisher only for a package that already exists, so each package's first version is published by hand from the commit you will tag:
+npm configures a trusted publisher only for a package that already exists, so each package's first version is published by hand from the commit you will tag, where `<version>` is the version both `package.json` files carry (0.1.0 was published this way):
 
 ```sh
 pnpm install --frozen-lockfile
 pnpm --filter @r0cksolid/emerald-core pack --pack-destination ../release
 pnpm --filter @r0cksolid/emerald-cli pack --pack-destination ../release
 npm login
-npm publish ../release/r0cksolid-emerald-core-0.1.0.tgz --access public
-npm publish ../release/r0cksolid-emerald-cli-0.1.0.tgz --access public
+npm publish ../release/r0cksolid-emerald-core-<version>.tgz --access public
+npm publish ../release/r0cksolid-emerald-cli-<version>.tgz --access public
 ```
 
 Then push the tag as above. The Release workflow finds both versions on npm and skips them, then still publishes the icon image tagged with the version.
 
-Before the next release, configure a trusted publisher for each package on npmjs.com, under the package's settings: GitHub Actions, the `R0ckSolidSoftware` organisation, the `emerald-libs` repository and the `release.yml` workflow. A new configuration expires unless a publish through it succeeds within 2 days, so configure it shortly before you push the release's tag.
+Before the next release, configure a trusted publisher for each package on npmjs.com, under the package's settings: GitHub Actions, the `R0ckSolidSoftware` organisation, the `emerald-libs` repository and the `release.yml` workflow, with no environment and with `npm publish` allowed, since the workflow publishes directly rather than staging. A new configuration expires unless a publish through it succeeds within 2 days, so configure it shortly before you push the release's tag.
 
 ## Benchmark search
 

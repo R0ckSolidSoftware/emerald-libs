@@ -213,7 +213,7 @@ importers:
   packages/core:
     dependencies:
       typebox:
-        specifier: 1.4.3
+        specifier: ^1.4.3
         version: 1.4.3
 
   packages/importer:
