@@ -4,7 +4,7 @@ Nothing in this repository is published yet. Settle every item below before the 
 
 ## Licensing and notices
 
-- [ ] Add a licence for Emerald itself. The repository root has none; only the data sources' licences exist, under `packages/core/data/`.
+- [x] License Emerald's own code under MIT, held by R0ck Solid Software, in the root `LICENSE`. pnpm packs it into a package that has no licence file of its own, but `@emerald/core`'s `data/LICENSE` (NEU's) counts as one, so the core keeps a copy. `pnpm test:package` fails if either installed package lacks it. The licence covers this repository's code, not the snapshot's contents, which stay under their sources' terms. Switching to a copyleft licence later affects only releases after the switch.
 - [ ] Confirm the item snapshot may be redistributed in a package, under the NEU, SkyShards, Hypixel, Minecraft and Unifont terms, and that each `LICENSE*` file travels with it.
 - [ ] Keep generated icons and upstream pixels out of every published package. They are build output and never enter Git.
 
