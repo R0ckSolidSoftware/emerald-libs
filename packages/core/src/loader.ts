@@ -13,15 +13,25 @@ import { generatedGlyphFile, generatedIconFile } from './icon-path.ts';
 import { MetaSchema, SCHEMA_VERSION, SnapshotSchema } from './snapshot.ts';
 
 /**
- * The committed snapshot's directory, `data/` in the `@r0cksolid/emerald-core` package, for a caller
- * that loads it with {@link loadItemCatalog}. An app reaches it only through this entry,
- * never by path. It is found through the package's name rather than this file's location,
- * so it stays right from the sources, from the built package, and from a bundle that
- * inlines this entry but installs the package beside it.
+ * Finds the committed snapshot's directory, `data/` in the `@r0cksolid/emerald-core`
+ * package, for a caller that loads it with {@link loadItemCatalog}. An app reaches it only
+ * through this entry, never by path. It is found through the package's name rather than
+ * this file's location, so it stays right from the sources, from the built package, and
+ * from a bundle that inlines this entry but installs the package beside it. It resolves
+ * only when called, so a bundle that loads a snapshot of its own runs without the package
+ * installed.
+ *
+ * @returns The directory's absolute path.
+ * @throws Error when `@r0cksolid/emerald-core` is not installed where the caller runs.
  */
-export const COMMITTED_DATA_DIRECTORY = fileURLToPath(
-  new URL('data/', import.meta.resolve('@r0cksolid/emerald-core/package.json')),
-);
+export function committedDataDirectory(): string {
+  return fileURLToPath(
+    new URL(
+      'data/',
+      import.meta.resolve('@r0cksolid/emerald-core/package.json'),
+    ),
+  );
+}
 
 // Compiled once: `Value.Check` interprets the schema on every call, which took about
 // 300 ms on the committed snapshot against 13 ms compiled.

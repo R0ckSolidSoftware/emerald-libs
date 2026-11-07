@@ -21,7 +21,7 @@ import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { itemPlan, itemWays } from '@r0cksolid/emerald-core';
 import {
-  COMMITTED_DATA_DIRECTORY,
+  committedDataDirectory,
   loadItemCatalog,
 } from '@r0cksolid/emerald-core/loader';
 
@@ -166,14 +166,14 @@ test("the installed core's JavaScript answers as the sources do", async () => {
     join(consumer, 'runtime.mjs'),
     [
       "import { itemPlan, itemWays } from '@r0cksolid/emerald-core';",
-      "import { COMMITTED_DATA_DIRECTORY, loadItemCatalog } from '@r0cksolid/emerald-core/loader';",
-      'const catalog = await loadItemCatalog(COMMITTED_DATA_DIRECTORY, null);',
+      "import { committedDataDirectory, loadItemCatalog } from '@r0cksolid/emerald-core/loader';",
+      'const catalog = await loadItemCatalog(committedDataDirectory(), null);',
       "const answers = [itemPlan(catalog, 'REFINED_DIAMOND'), itemWays(catalog, 'PIGGY_BANK')];",
       'console.log(JSON.stringify(answers));',
       '',
     ].join('\n'),
   );
-  const catalog = await loadItemCatalog(COMMITTED_DATA_DIRECTORY, null);
+  const catalog = await loadItemCatalog(committedDataDirectory(), null);
   const expected = [
     itemPlan(catalog, 'REFINED_DIAMOND'),
     itemWays(catalog, 'PIGGY_BANK'),
@@ -201,8 +201,8 @@ test("the installed core's declarations keep their real types", () => {
     join(consumer, 'consumer.mts'),
     [
       "import { itemPlan, itemWays, type ItemCatalog } from '@r0cksolid/emerald-core';",
-      "import { COMMITTED_DATA_DIRECTORY, loadItemCatalog } from '@r0cksolid/emerald-core/loader';",
-      'const catalog = await loadItemCatalog(COMMITTED_DATA_DIRECTORY, null);',
+      "import { committedDataDirectory, loadItemCatalog } from '@r0cksolid/emerald-core/loader';",
+      'const catalog = await loadItemCatalog(committedDataDirectory(), null);',
       "const plan = itemPlan(catalog, 'REFINED_DIAMOND');",
       "const ways = itemWays(catalog, 'REFINED_DIAMOND');",
       '// @ts-expect-error A plan lists its steps.',
@@ -210,9 +210,9 @@ test("the installed core's declarations keep their real types", () => {
       '// @ts-expect-error Ways are read-only.',
       'ways.obtain = ways.obtain;',
       '// @ts-expect-error The data directory is a path.',
-      'const directory: number = COMMITTED_DATA_DIRECTORY;',
+      'const directory: number = committedDataDirectory();',
       '// @ts-expect-error Loading is asynchronous.',
-      'const loaded: ItemCatalog = loadItemCatalog(COMMITTED_DATA_DIRECTORY, null);',
+      'const loaded: ItemCatalog = loadItemCatalog(committedDataDirectory(), null);',
       'export { steps, directory, loaded };',
       '',
     ].join('\n'),

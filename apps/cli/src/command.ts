@@ -9,7 +9,7 @@ import {
   type ItemCatalog,
 } from '@r0cksolid/emerald-core';
 import {
-  COMMITTED_DATA_DIRECTORY,
+  committedDataDirectory,
   loadItemCatalog,
 } from '@r0cksolid/emerald-core/loader';
 import { readSettings } from './settings.ts';
@@ -218,7 +218,7 @@ export function defineCommand<
       // `pnpm emerald` runs from the repository root; INIT_CWD is where it was typed.
       const directory = resolve(
         process.env['INIT_CWD'] ?? process.cwd(),
-        shared.snapshot ?? COMMITTED_DATA_DIRECTORY,
+        shared.snapshot ?? committedDataDirectory(),
       );
       // Passing --levels skips the file, so a script that pins its style can't be stopped
       // by a bad one.

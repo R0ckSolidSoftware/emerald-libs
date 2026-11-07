@@ -2,7 +2,7 @@
 // here, and all but `config` are declared with defineCommand. Bare `emerald` in a terminal
 // opens the interactive mode instead.
 import {
-  COMMITTED_DATA_DIRECTORY,
+  committedDataDirectory,
   loadItemCatalog,
 } from '@r0cksolid/emerald-core/loader';
 import { EXIT_CODES, UsageError, type Command } from './command.ts';
@@ -48,7 +48,7 @@ export async function run(argv: readonly string[]): Promise<number> {
   if (name === undefined && process.stdin.isTTY && process.stdout.isTTY) {
     try {
       const { levels } = await readSettings();
-      const catalog = await loadItemCatalog(COMMITTED_DATA_DIRECTORY, null, {
+      const catalog = await loadItemCatalog(committedDataDirectory(), null, {
         levels,
       });
       // Loaded only here, so a subcommand never loads the terminal library.
