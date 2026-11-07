@@ -146,6 +146,18 @@ test('the installed emerald carries the licences of the code it inlines', () => 
   }
 });
 
+// pnpm packs the repository's licence into a package that has no licence file of its own.
+// The core's `data/LICENSE` is NEU's and counts as one, so the core keeps a copy.
+test("each installed package carries the repository's licence", () => {
+  const licence = readFileSync(join(repository, 'LICENSE'), 'utf8');
+  for (const name of ['@emerald/core', '@emerald/cli'])
+    assert.equal(
+      readFileSync(join(consumer, 'node_modules', name, 'LICENSE'), 'utf8'),
+      licence,
+      `${name} ships no copy of the repository's LICENSE`,
+    );
+});
+
 test("the installed core's JavaScript answers as the sources do", async () => {
   writeFileSync(
     join(consumer, 'runtime.mjs'),
