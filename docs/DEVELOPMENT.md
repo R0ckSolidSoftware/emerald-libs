@@ -126,7 +126,7 @@ pnpm emerald plan PIGGY_BANK --json
    git push origin v0.2.0
    ```
 
-The Release workflow (`.github/workflows/release.yml`) refuses a tag that isn't on `dev` or that doesn't match both versions. It runs `pnpm check`, packs both packages with pnpm, and publishes the tarballs with npm, the core first. Packing with pnpm matters: only pnpm swaps in `publishConfig.exports` and rewrites the CLI's `workspace:*` dependency, so running `npm publish` in a package's directory would ship `exports` that name the `.ts` sources. A version already on npm is skipped, so rerunning the workflow finishes a release that failed partway. npm authenticates the workflow through trusted publishing, with no stored token. The repository is private, so npm attaches no provenance. The same tag makes the Icons workflow publish [the icon image](ICONS.md#the-icon-image), tagged with the version.
+The Release workflow (`.github/workflows/release.yml`) is the only workflow a tag starts. It first checks the tag, and publishes nothing unless the tag is a plain version such as `v0.2.0`, is on `dev`, and matches both packages' versions. It then runs `pnpm check`, packs both packages with pnpm, and publishes the tarballs with npm, the core first. Packing with pnpm matters: only pnpm swaps in `publishConfig.exports` and rewrites the CLI's `workspace:*` dependency, so running `npm publish` in a package's directory would ship `exports` that name the `.ts` sources. A version already on npm is skipped, so rerunning the workflow finishes a release that failed partway. npm authenticates the workflow through trusted publishing, with no stored token. The repository is private, so npm attaches no provenance. Once npm has the version, it calls the Icons workflow, which exports and checks the icons on every platform and publishes [the icon image](ICONS.md#the-icon-image) tagged with the version.
 
 ### First release and trusted publishing
 
@@ -141,7 +141,7 @@ npm publish ../release/r0cksolid-emerald-core-0.1.0.tgz --access public
 npm publish ../release/r0cksolid-emerald-cli-0.1.0.tgz --access public
 ```
 
-Then push the tag as above. The Release workflow finds both versions on npm and skips them, and the Icons workflow still tags the image.
+Then push the tag as above. The Release workflow finds both versions on npm and skips them, then still publishes the icon image tagged with the version.
 
 Before the next release, configure a trusted publisher for each package on npmjs.com, under the package's settings: GitHub Actions, the `R0ckSolidSoftware` organisation, the `emerald-libs` repository and the `release.yml` workflow. A new configuration expires unless a publish through it succeeds within 2 days, so configure it shortly before you push the release's tag.
 

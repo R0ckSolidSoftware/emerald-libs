@@ -23,7 +23,7 @@ Nothing in this repository is published yet. Settle every item below before the 
 ## Icons
 
 - [x] Publish the icon export. The Icons workflow (`.github/workflows/icons.yml`) pushes it from `dev` to the organisation's private registry as `ghcr.io/r0cksolidsoftware/emerald-icons`, an image that holds only `generated-icons/` and `asset-notices/`, so Emerald can copy the icons instead of rendering them. `docs/ICONS.md` describes it.
-- [x] Also tag the icon image with `@r0cksolid/emerald-core`'s version. A version tag such as `v0.1.0` makes the Icons workflow publish the image tagged with its commit and `0.1.0`. Emerald still pins it by digest.
+- [x] Also tag the icon image with `@r0cksolid/emerald-core`'s version. After a version tag such as `v0.1.0` passes its checks and the packages are on npm, the Release workflow calls the Icons workflow, which publishes the image tagged with its commit and `0.1.0`. A tag starts no other workflow, so an invalid tag publishes nothing. Emerald still pins it by digest.
 
 ## Documentation
 

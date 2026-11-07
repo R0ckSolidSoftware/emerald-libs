@@ -1,15 +1,16 @@
 name: Release
 
-# Publishes @r0cksolid/emerald-core and @r0cksolid/emerald-cli to npm when a version tag, such
-# as v0.1.0, is pushed on a commit of dev. Both packages share the tag's version, because the
-# CLI depends on the core at exactly its own version.
+# Releases @r0cksolid/emerald-core and @r0cksolid/emerald-cli when a version tag, such as
+# v0.1.0, is pushed on a commit of dev. Both packages share the tag's version, because the CLI
+# depends on the core at exactly its own version. This is the only workflow a tag starts: the
+# tag job checks the tag once, and nothing is published unless it passes.
 #
 # pnpm packs each package, which swaps in `publishConfig.exports` and rewrites the CLI's
 # `workspace:*` dependency to the version; npm then publishes the packed tarballs unchanged.
 # npm authenticates through trusted publishing (OIDC), so no npm token is stored. A package's
 # first version is published by hand, because a trusted publisher can only be configured for
-# a package that exists; docs/DEVELOPMENT.md describes both. The Icons workflow tags the icon
-# image with the same version.
+# a package that exists; docs/DEVELOPMENT.md describes both. Once npm has the version, the
+# Icons workflow exports the icons again and publishes the image tagged with the version.
 on:
   push:
     tags: ['v*']
@@ -25,14 +26,12 @@ env:
   HUSKY: '0'
 
 jobs:
-  publish:
-    name: Publish to npm
+  tag:
+    name: Check the tag
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    permissions:
-      contents: read
-      # npm trusted publishing exchanges the job's OIDC token for a publish token.
-      id-token: write
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.check.outputs.version }}
     steps:
       # Full history, so the tag can be checked against dev.
       - name: Check out source
@@ -40,8 +39,13 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Check that the tag is on dev and names the packages' version
+      # A plain version tag, on dev, naming both packages' version. Anything else, such as
+      # `vdev` or a tag on another branch, stops the release here.
+      - name: Check that the tag is a version on dev that both packages carry
+        id: check
         run: |
+          [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] ||
+            { echo "::error::$GITHUB_REF_NAME is not a version tag such as v1.2.3."; exit 1; }
           git merge-base --is-ancestor "$GITHUB_SHA" origin/dev ||
             { echo "::error::$GITHUB_REF_NAME is not on dev."; exit 1; }
           node -e '
@@ -54,7 +58,25 @@ jobs:
                 process.exitCode = 1;
               }
             }
-          ' "$GITHUB_REF_NAME"
+          ' "$GITHUB_REF_NAME" || exit 1
+          echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+
+  npm:
+    name: Publish to npm
+    needs: tag
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      # npm trusted publishing exchanges the job's OIDC token for a publish token.
+      id-token: write
+    env:
+      VERSION: ${{ needs.tag.outputs.version }}
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Set up Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -80,13 +102,24 @@ jobs:
       - name: Publish to npm
         run: |
           npm --version
-          version="${GITHUB_REF_NAME#v}"
           for package in core cli; do
             name="@r0cksolid/emerald-$package"
-            if npm view "$name@$version" version > /dev/null 2>&1; then
-              echo "$name@$version is already on npm." | tee -a "$GITHUB_STEP_SUMMARY"
+            if npm view "$name@$VERSION" version > /dev/null 2>&1; then
+              echo "$name@$VERSION is already on npm." | tee -a "$GITHUB_STEP_SUMMARY"
             else
               npm publish "$RUNNER_TEMP"/$package/*.tgz --access public
-              echo "Published \`$name@$version\`." >> "$GITHUB_STEP_SUMMARY"
+              echo "Published \`$name@$VERSION\`." >> "$GITHUB_STEP_SUMMARY"
             fi
           done
+
+  # The icons of a released version, exported and checked on every platform as on dev, then
+  # published tagged with the commit and the version.
+  icons:
+    name: Publish the icon image
+    needs: [tag, npm]
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/icons.yml
+    with:
+      version: ${{ needs.tag.outputs.version }}

@@ -7,9 +7,9 @@ name: Icons
 #
 # On dev, once every platform passes, the publish job pushes the export to the private registry
 # as ghcr.io/r0cksolidsoftware/emerald-icons, tagged with the commit and `dev`, for Emerald to
-# copy. Dispatching the workflow on dev publishes without an input change. A version tag, such
-# as v0.1.0, publishes the image tagged with the commit and the version (0.1.0) instead of
-# `dev`. GitHub doesn't apply path filters to tag pushes, so every version tag publishes.
+# copy. Dispatching the workflow on dev publishes without an input change. The Release workflow
+# calls it with a checked `version`, such as 0.1.0, and the image is then tagged with the
+# commit and that version instead of `dev`.
 on:
   pull_request:
     branches: [main, dev]
@@ -30,9 +30,14 @@ on:
       - .github/workflows/icons.yml
   push:
     branches: [dev]
-    tags: ['v*']
     paths: *inputs
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      version:
+        description: The released version the image is tagged with, such as 0.1.0.
+        type: string
+        required: true
 
 permissions:
   contents: read
@@ -85,9 +90,11 @@ jobs:
   publish:
     name: Publish the icon image
     needs: export
+    # A called run carries the caller's event and ref, so its version input marks it; other
+    # events have no version.
     if: >-
       github.event_name != 'pull_request' &&
-      (github.ref == 'refs/heads/dev' || startsWith(github.ref, 'refs/tags/v'))
+      (github.ref == 'refs/heads/dev' || inputs.version)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -95,6 +102,8 @@ jobs:
       packages: write
     env:
       IMAGE: ghcr.io/r0cksolidsoftware/emerald-icons
+      # A release's version, which the Release workflow has checked; empty on dev.
+      VERSION: ${{ inputs.version }}
     steps:
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -114,10 +123,10 @@ jobs:
       - name: Export the icons and check them against the golden list
         run: pnpm textures --check --out "$RUNNER_TEMP/icon-image"
       # The source label links the package to this repository. A run on dev moves the `dev`
-      # tag; a version tag's run adds the version, without its `v`, instead.
+      # tag; a release's run adds its version instead.
       - name: Build the image
         run: |
-          if [ "$GITHUB_REF_TYPE" = tag ]; then label="${GITHUB_REF_NAME#v}"; else label=dev; fi
+          label="${VERSION:-dev}"
           echo "LABEL=$label" >> "$GITHUB_ENV"
           docker build --tag "$IMAGE:$GITHUB_SHA" --tag "$IMAGE:$label" \
             --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
