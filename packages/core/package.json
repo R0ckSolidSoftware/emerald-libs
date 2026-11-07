@@ -41,10 +41,7 @@
     "build": "tsdown",
     "prepack": "tsdown"
   },
-  "peerDependencies": {
+  "dependencies": {
     "typebox": "^1.4.3"
-  },
-  "devDependencies": {
-    "typebox": "1.4.3"
   }
 }
