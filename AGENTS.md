@@ -2,7 +2,7 @@
 
 - Use `.ai/` for specs, tickets, research, reviews, and handoffs. It is not committed. Product documentation lives in `docs/`.
 - `packages/core` is `@r0cksolid/emerald-core`, the library. Its main entry imports nothing from Node; file access lives in its `./loader` entry. Apps under `apps/` consume it through those public entries only.
-- `planning/` holds the committed plans (`PLAN.md`, then `CRAFTING.md`, which builds on it) the release checklist (`PUBLISH-CHECK.md`), and known problems deferred for later (`LATER.md`). Nothing is published yet: when work defers something until the first release, add it to `planning/PUBLISH-CHECK.md`.
+- `planning/` holds the committed plans (`PLAN.md`, then `CRAFTING.md`, which builds on it) the release checklist (`PUBLISH-CHECK.md`), and known problems deferred for later (`LATER.md`). When work defers something until a release, add it to `planning/PUBLISH-CHECK.md`.
 
 ## Persistent artifacts
 
