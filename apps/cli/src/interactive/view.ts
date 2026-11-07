@@ -2,7 +2,7 @@
 // item's page, the palette and the ways overlay, as lines exactly the window's size. Pure:
 // the adapter supplies the Paint, and keeps the screen's scroll position the view returns.
 // Each surface draws in its own module under `view/`, with the helpers of `view/kit.ts`.
-import type { ItemCatalog } from '@emerald/core';
+import type { ItemCatalog } from '@r0cksolid/emerald-core';
 import type { State } from './state.ts';
 import type { Paint } from './theme.ts';
 import { kitOf } from './view/kit.ts';

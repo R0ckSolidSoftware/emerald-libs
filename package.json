@@ -8,8 +8,8 @@
     "pnpm": "12.7.0"
   },
   "scripts": {
-    "build:core": "pnpm --filter @emerald/core build",
-    "build:cli": "pnpm --filter @emerald/cli build",
+    "build:core": "pnpm --filter @r0cksolid/emerald-core build",
+    "build:cli": "pnpm --filter @r0cksolid/emerald-cli build",
     "typecheck": "tsc --noEmit",
     "lint": "oxlint --deny-warnings",
     "prepare": "node .husky/install.mjs",

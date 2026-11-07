@@ -1,5 +1,5 @@
 // The palette: a search box over the screen, its results and what Enter on one does.
-import { familyVariants } from '@emerald/core';
+import { familyVariants } from '@r0cksolid/emerald-core';
 import {
   entryId,
   hasNoWay,

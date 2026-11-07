@@ -199,7 +199,7 @@ importers:
 
   apps/cli:
     dependencies:
-      '@emerald/core':
+      '@r0cksolid/emerald-core':
         specifier: workspace:*
         version: link:../../packages/core
     devDependencies:
@@ -218,7 +218,7 @@ importers:
 
   packages/importer:
     dependencies:
-      '@emerald/core':
+      '@r0cksolid/emerald-core':
         specifier: workspace:*
         version: link:../core
       fflate:

@@ -18,7 +18,7 @@ import {
   type RecipeKind,
   type Snapshot,
   type HypixelRelease,
-} from '@emerald/core';
+} from '@r0cksolid/emerald-core';
 import type { MinecraftRelease } from './minecraft/jar.ts';
 import type { Resources } from './minecraft/resources.ts';
 import type { UnifontBitmaps, UnifontRelease } from './minecraft/unifont.ts';

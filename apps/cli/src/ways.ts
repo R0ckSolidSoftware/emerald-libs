@@ -1,4 +1,4 @@
-import { itemWays } from '@emerald/core';
+import { itemWays } from '@r0cksolid/emerald-core';
 import { defineCommand } from './command.ts';
 import { formatWays } from './format-ways.ts';
 

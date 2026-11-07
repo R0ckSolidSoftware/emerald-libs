@@ -13,7 +13,7 @@ import {
   type Skill,
   type TradeCost,
   type Way,
-} from '@emerald/core';
+} from '@r0cksolid/emerald-core';
 import * as style from './style.ts';
 
 /** How each place in the taxonomy is named. A new method fails to compile until it has one. */

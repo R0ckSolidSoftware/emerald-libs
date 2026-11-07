@@ -1,7 +1,7 @@
 // How the interactive mode looks: GitHub Dimmed for the interface, and the game's own colours
 // for what the game colours, softened just enough to sit on the dimmed canvas. The colours
 // are data; the adapter supplies the Paint that turns them into terminal text.
-import type { Rarity } from '@emerald/core';
+import type { Rarity } from '@r0cksolid/emerald-core';
 
 /** A colour as `#rrggbb`. */
 export type Colour = `#${string}`;
