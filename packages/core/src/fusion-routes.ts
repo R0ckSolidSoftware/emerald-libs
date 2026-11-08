@@ -28,6 +28,17 @@ const cheaper = (a: ShardCost, b: ShardCost) =>
 /** No route: it loses to every cost, and every fusion taking it costs the same. */
 const UNREACHABLE: ShardCost = { chance: Infinity, guaranteed: Infinity };
 
+/** What one output of a fusion costs, from what one of each input costs. */
+const fusionCost = (
+  { inputs: [x, y], count }: DeepReadonly<Fusion>,
+  a: ShardCost,
+  b: ShardCost,
+): ShardCost => ({
+  chance: (x.inputAmount * a.chance + y.inputAmount * b.chance) / count,
+  guaranteed:
+    (x.inputAmount * a.guaranteed + y.inputAmount * b.guaranteed) / count,
+});
+
 /**
  * Finds every shard's cheapest route.
  *
@@ -74,15 +85,7 @@ export function shardRoutes(
       for (const { fusion, first, second } of fusions) {
         const a = costs[first] ?? UNREACHABLE;
         const b = costs[second] ?? UNREACHABLE;
-        const [x, y] = fusion.inputs;
-        const cost = {
-          chance:
-            (x.inputAmount * a.chance + y.inputAmount * b.chance) /
-            fusion.count,
-          guaranteed:
-            (x.inputAmount * a.guaranteed + y.inputAmount * b.guaranteed) /
-            fusion.count,
-        };
+        const cost = fusionCost(fusion, a, b);
         if (cheaper(cost, best)) {
           best = cost;
           bestFusion = fusion;
@@ -101,4 +104,43 @@ export function shardRoutes(
       return [[id, fusion ? { cost, fusion } : { cost }] as const];
     }),
   );
+}
+
+/** A fusion and what one output of it costs. */
+export type PricedFusion = {
+  readonly fusion: DeepReadonly<Fusion>;
+  readonly cost: ShardCost;
+};
+
+/**
+ * Prices fusions by their inputs' routes and keeps the cheapest, by the order
+ * {@link shardRoutes} chooses by: of a fused shard's fusions, the first kept is its
+ * route's.
+ *
+ * @param fusions - The fusions into one shard, in `fusionsInto`'s order.
+ * @param routes - Every shard's route, from {@link shardRoutes}.
+ * @param limit - How many to keep.
+ * @returns At most `limit` fusions, cheapest first; one taking a shard with no route is
+ * left out, so every cost is finite.
+ */
+export function cheapestFusions(
+  fusions: DeepReadonly<Fusion[]>,
+  routes: ReadonlyMap<string, ShardRoute>,
+  limit: number,
+): PricedFusion[] {
+  // One pass keeping the cheapest so far: sorting a shard's thousands of pairs for every
+  // shard in every plan cost the committed quests tens of milliseconds. A fusion goes
+  // before the first kept one it costs less than, so ties keep their order.
+  const kept: PricedFusion[] = [];
+  for (const fusion of fusions) {
+    const a = routes.get(fusion.inputs[0].id)?.cost;
+    const b = routes.get(fusion.inputs[1].id)?.cost;
+    if (!a || !b) continue;
+    const cost = fusionCost(fusion, a, b);
+    const at = kept.findIndex((each) => cheaper(cost, each.cost));
+    if (at === -1) kept.push({ fusion, cost });
+    else kept.splice(at, 0, { fusion, cost });
+    if (kept.length > limit) kept.pop();
+  }
+  return kept;
 }

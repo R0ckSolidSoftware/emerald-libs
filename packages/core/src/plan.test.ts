@@ -772,6 +772,19 @@ describe('itemPlan', () => {
       });
     const a = shard(1, { huntingLines: lasso });
     const b = shard(2, { huntingLines: lasso });
+    /** A Special's option from two inputs in record order, costing only shards got every time. */
+    const option = (
+      first: ShardRecord,
+      second: ShardRecord,
+      guaranteed: number,
+    ) => ({
+      inputs: [first, second].map(({ id, inputAmount }) => ({
+        id,
+        inputAmount,
+      })),
+      outputCount: 2,
+      cost: { chance: 0, guaranteed },
+    });
 
     it('fuses a shard that can only be fused from its cheapest pair', () => {
       // Numbered first, so its pair comes first and only cost can pass it over.
@@ -793,7 +806,77 @@ describe('itemPlan', () => {
           durationSeconds: 0,
         },
       ]);
+      expect(plan.steps[0]?.fusionOptions).toEqual([
+        option(a, b, 2),
+        option(costly, b, 3.5),
+      ]);
+      // A shard nothing fuses into has no options.
+      expect(plan.materials).toEqual([
+        expect.not.objectContaining({ fusionOptions: expect.anything() }),
+        expect.not.objectContaining({ fusionOptions: expect.anything() }),
+      ]);
       expect(plan.materials.map(({ item }) => item)).toEqual([a.id, b.id]);
+    });
+
+    it("lists a hunted shard's three cheapest pairs, cheapest first", () => {
+      // Numbered so that record order differs from cost order.
+      const four = shard(5, { huntingLines: lasso, inputAmount: 4 });
+      const charmed = shard(6, { huntingLines: charm });
+      const three = shard(7, { huntingLines: lasso, inputAmount: 3 });
+      const target = shard(9, {
+        ...fusedFrom([a, four, charmed, three], [b]),
+        huntingLines: lasso,
+      });
+      const plan = itemPlan(
+        shardCatalog([a, b, four, charmed, three, target]),
+        target.id,
+      );
+      expect(plan.materials).toEqual([
+        {
+          item: target.id,
+          count: 1,
+          ways: expect.any(Array),
+          fusionOptions: [
+            option(a, b, 2),
+            option(b, three, 2.5),
+            option(b, four, 3),
+          ],
+        },
+      ]);
+    });
+
+    it('lists fewer pairs when an input has no route, and none for other items', () => {
+      const stranded = shard(5);
+      const target = shard(9, {
+        ...fusedFrom([a, stranded], [b]),
+        huntingLines: lasso,
+      });
+      const shards = [a, b, stranded, target];
+      const catalog = testCatalog({
+        items: [
+          ...shards.map(({ id }) => testItem(id, id)),
+          testItem('TOOL', 'Tool'),
+        ],
+        shards,
+        recipes: [craft('TOOL', [[target.id, 1]])],
+      });
+      const plan = itemPlan(catalog, 'TOOL');
+      expect(plan.steps[0]).not.toHaveProperty('fusionOptions');
+      expect(plan.materials[0]?.fusionOptions).toEqual([option(a, b, 2)]);
+    });
+
+    it('fuses the first of two equally cheap pairs, its first option', () => {
+      const twin = shard(3, { huntingLines: lasso });
+      const target = shard(9, fusedFrom([twin, a], [b]));
+      const [step] = itemPlan(
+        shardCatalog([a, b, twin, target]),
+        target.id,
+      ).steps;
+      expect(step?.inputs.map(({ id }) => id)).toEqual([a.id, b.id]);
+      expect(step?.fusionOptions).toEqual([
+        option(a, b, 2),
+        option(b, twin, 2),
+      ]);
     });
 
     it('keeps a shard hunted every time a material, though it fuses', () => {

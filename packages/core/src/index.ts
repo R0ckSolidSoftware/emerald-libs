@@ -59,12 +59,14 @@ export {
 export * from './model.ts';
 export * from './pet.ts';
 export {
+  FusionOptionSchema,
   ItemPlanSchema,
   itemPlan,
   PlanMaterialSchema,
   PlanStepSchema,
   PlanTotalsSchema,
   PurchaseSchema,
+  type FusionOption,
   type ItemPlan,
   type PlanMaterial,
   type PlanStep,
