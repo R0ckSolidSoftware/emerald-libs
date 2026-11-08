@@ -9,11 +9,13 @@ import {
   type SearchRow,
 } from '@r0cksolid/emerald-core';
 import {
+  greenhouseOf,
   mobOf,
   noWayOf,
   npcOf,
   rowItems,
   sectionsOf,
+  type Greenhouse,
   type Mob,
   type NoWay,
   type Npc,
@@ -80,7 +82,12 @@ export type Screen =
       readonly cursor: number;
     }
   | { readonly kind: 'npc'; readonly npc: Npc; readonly cursor: number }
-  | { readonly kind: 'noWay'; readonly page: NoWay; readonly cursor: number };
+  | { readonly kind: 'noWay'; readonly page: NoWay; readonly cursor: number }
+  | {
+      readonly kind: 'greenhouse';
+      readonly greenhouse: Greenhouse;
+      readonly cursor: number;
+    };
 
 /** What the last action did, shown until the next one. */
 export type Flash =
@@ -207,11 +214,15 @@ function withCursor(screen: Screen, cursor: number): Screen {
   return { ...screen, cursor: clamp(cursor, rowCount(screen)) };
 }
 
-/** Whether the data knows no way to get an item, so its quest would be empty. */
+/**
+ * Whether the data knows no way to get an item, so its quest would be empty. A Greenhouse
+ * mutation's way is its layout, which its own page shows.
+ */
 export const hasNoWay = (catalog: ItemCatalog, id: string) =>
+  catalog.mutationOf(id) === undefined &&
   listWays(itemWays(catalog, id)).length === 0;
 
-/** The screen an item opens: a mob or NPC page, a no-way page, or its quest. */
+/** The screen an item opens: a mob, NPC or mutation page, a no-way page, or its quest. */
 function screenFor(
   catalog: ItemCatalog,
   summary: RelatedItem | undefined,
@@ -222,6 +233,12 @@ function screenFor(
     return { kind: 'mob', mob: mobOf(catalog, id), variant: 0, cursor: 0 };
   if (summary?.category === 'npc')
     return { kind: 'npc', npc: npcOf(catalog, id), cursor: 0 };
+  if (catalog.mutationOf(id))
+    return {
+      kind: 'greenhouse',
+      greenhouse: greenhouseOf(catalog, id),
+      cursor: 0,
+    };
   if (hasNoWay(catalog, id))
     return { kind: 'noWay', page: noWayOf(catalog, id, count), cursor: 0 };
   return {

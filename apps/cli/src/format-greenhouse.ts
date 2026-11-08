@@ -16,7 +16,13 @@ const RULES: Readonly<Record<SpecialRule, string>> = {
   jerryseedQuest: 'comes from growing the Jerryseed.',
 };
 
-const surfaceText = (surface: Surface) => `on ${surface.replaceAll('_', ' ')}`;
+/** A special rule as a sentence about the mutation, such as `Lonelily spawns in …`. */
+export const ruleSentence = (name: string, rule: SpecialRule) =>
+  `${name} ${RULES[rule]}`;
+
+/** A surface as the legend says it, such as `on soul sand`. */
+export const surfaceText = (surface: Surface) =>
+  `on ${surface.replaceAll('_', ' ')}`;
 
 /** A placed plant's identity, which no item id can share with Fire. */
 const keyOf = ({ plant }: PlacedPlant) =>
@@ -29,15 +35,34 @@ const slotsOf = ({ x, z, size }: Footprint) =>
     (_, index) => `${x + (index % size)},${z + Math.floor(index / size)}`,
   );
 
+/** One kind of plant in a layout's legend: the first of its placed plants, and its letters. */
+export type PlantKind = {
+  readonly placed: PlacedPlant;
+  readonly symbols: readonly string[];
+};
+
 /**
- * The layout as rows of symbols, cropped to the occupied area: `*` for the target, the
- * plant's symbol for each slot a plant covers, and `·` for an empty slot.
+ * A layout's key, as the CLI and the interactive mode both draw it. `grid` is its rows of
+ * symbols, cropped to the occupied area: `*` for the target, a plant's letter for each
+ * slot it covers, and `·` for an empty slot. `kinds` lists each kind of plant in the order
+ * the layout first places it, with its letters. A letter stands for a kind of 1x1 plant, or for one
+ * large plant, so two large neighbours of one kind still show where each stands.
  */
-function gridLines(
-  target: Footprint,
-  plants: readonly PlacedPlant[],
-  symbolOf: (plant: PlacedPlant) => string,
-): string[] {
+export function greenhouseKey({
+  target,
+  plants,
+}: Extract<GreenhouseLayout, { kind: 'layout' }>): {
+  readonly grid: readonly (readonly string[])[];
+  readonly kinds: readonly PlantKind[];
+} {
+  const unitOf = (placed: PlacedPlant) =>
+    placed.size === 1
+      ? keyOf(placed)
+      : `${keyOf(placed)}@${placed.x},${placed.z}`;
+  const units = [...new Set(plants.map(unitOf))];
+  const symbolOf = (placed: PlacedPlant) =>
+    String.fromCharCode('A'.charCodeAt(0) + units.indexOf(unitOf(placed)));
+
   const symbols = new Map(slotsOf(target).map((slot) => [slot, '*']));
   for (const plant of plants)
     for (const slot of slotsOf(plant)) symbols.set(slot, symbolOf(plant));
@@ -48,12 +73,26 @@ function gridLines(
   const bottom = Math.max(...footprints.map(({ z, size }) => z + size));
   const span = (from: number, to: number) =>
     Array.from({ length: to - from }, (_, index) => from + index);
-  return span(top, bottom).map(
-    (z) =>
-      `  ${span(left, right)
-        .map((x) => symbols.get(`${x},${z}`) ?? '·')
-        .join(' ')}`,
+  const grid = span(top, bottom).map((z) =>
+    span(left, right).map((x) => symbols.get(`${x},${z}`) ?? '·'),
   );
+
+  const kinds = plants
+    .filter(
+      (plant, index) =>
+        plants.findIndex((other) => keyOf(other) === keyOf(plant)) === index,
+    )
+    .map((placed) => ({
+      placed,
+      symbols: [
+        ...new Set(
+          plants
+            .filter((other) => keyOf(other) === keyOf(placed))
+            .map(symbolOf),
+        ),
+      ],
+    }));
+  return { grid, kinds };
 }
 
 /**
@@ -72,34 +111,17 @@ export function formatGreenhouse(
 ): string {
   const title = style.title(`${item.id}  ${item.displayName}`);
   if (answer.kind === 'special')
-    return [title, '', `${item.displayName} ${RULES[answer.rule]}`].join('\n');
+    return [title, '', ruleSentence(item.displayName, answer.rule)].join('\n');
 
-  // A letter stands for a kind of 1x1 plant, or for one large plant, so two large
-  // neighbours of one kind still show where each stands.
-  const unitOf = (placed: PlacedPlant) =>
-    placed.size === 1
-      ? keyOf(placed)
-      : `${keyOf(placed)}@${placed.x},${placed.z}`;
-  const units = [...new Set(answer.plants.map(unitOf))];
-  const symbolOf = (placed: PlacedPlant) =>
-    String.fromCharCode('A'.charCodeAt(0) + units.indexOf(unitOf(placed)));
-  const distinct = answer.plants.filter(
-    (plant, index, all) =>
-      all.findIndex((other) => keyOf(other) === keyOf(plant)) === index,
-  );
-  const legend = distinct.map((placed) => {
-    const symbols = new Set(
-      answer.plants
-        .filter((other) => keyOf(other) === keyOf(placed))
-        .map(symbolOf),
-    );
+  const { grid, kinds } = greenhouseKey(answer);
+  const legend = kinds.map(({ placed, symbols }) => {
     const named =
       placed.plant.kind === 'fire'
         ? 'Fire'
         : `${placed.plant.id}  ${nameOf(placed.plant.id)}`;
-    return `  ${[...symbols].join(' ')}  ${named} · ${surfaceText(placed.surface)}`;
+    return `  ${symbols.join(' ')}  ${named} · ${surfaceText(placed.surface)}`;
   });
-  const inputs = distinct.flatMap(({ plant, mutation }) =>
+  const inputs = kinds.flatMap(({ placed: { plant, mutation } }) =>
     mutation && plant.kind === 'item'
       ? [`  emerald greenhouse ${plant.id}  ${nameOf(plant.id)}`]
       : [],
@@ -108,7 +130,7 @@ export function formatGreenhouse(
     title,
     '',
     style.heading('Layout'),
-    ...gridLines(answer.target, answer.plants, symbolOf),
+    ...grid.map((row) => `  ${row.join(' ')}`),
     '',
     style.heading('Plants'),
     `  *  ${item.id}  ${item.displayName} · ${surfaceText(answer.target.surface)}`,

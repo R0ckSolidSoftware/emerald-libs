@@ -45,6 +45,8 @@ const screens: Record<string, State> = {
   mob: after([type('zealot'), open]),
   npc: after([type('mine merchant'), open]),
   noWay: after([type('enchanted raw chicken'), open]),
+  greenhouse: after([type('duskbloom'), open]),
+  special: after([type('lonelily'), open]),
 };
 
 it('draws every screen and overlay to exactly the window, from the smallest up', () => {
@@ -98,6 +100,99 @@ it('marks an incomplete NPC offer rather than pricing it as complete', () => {
   // The fixture's Diamonite offer names an item the snapshot lacks.
   const row = lines.find((line) => line.includes('Diamonite'));
   expect(row).toContain('incomplete');
+});
+
+it("draws a mutation's grid, its plants with their surfaces, or its special rule", () => {
+  const draw = (state: State | undefined) =>
+    drawFrame(
+      catalog,
+      state ?? initialState(catalog),
+      { width: 120, height: 40 },
+      0,
+      plain,
+    ).lines;
+  const lines = draw(screens.greenhouse);
+  const grid = lines.findIndex((line) => line.includes('A A B'));
+  expect(lines[grid]).toContain('Layout');
+  expect(lines[grid + 1]).toContain('B * C');
+  expect(lines[grid + 2]).toContain('C D D');
+  expect(lines.find((line) => line.includes('Target'))).toContain(
+    '* on farmland',
+  );
+  expect(lines.find((line) => line.includes('Shadevine'))).toMatch(
+    /B .*Shadevine .*on farmland .*mutation/,
+  );
+  expect(lines.find((line) => line.includes('Moonflower'))).toMatch(
+    /A .*Moonflower .*on farmland .*base crop/,
+  );
+  expect(draw(screens.special).join(' ')).toContain(
+    'Lonelily spawns in a slot whose 8 surrounding slots are all empty.',
+  );
+});
+
+it("colours each plant kind's letters, alike in the grid and the table", () => {
+  // Tags each run of text with its colour, so a letter's colour can be read back.
+  const tagged: Paint = {
+    ...plain,
+    style: (text, style) => (style.fg ? `<${style.fg}>${text}` : text),
+  };
+  const { lines } = drawFrame(
+    catalog,
+    screens.greenhouse ?? initialState(catalog),
+    { width: 120, height: 40 },
+    0,
+    tagged,
+  );
+  const colourOf = (line: string | undefined, letter: string) =>
+    line?.match(new RegExp(`<(#\\w+)>${letter}\\b`))?.[1];
+  const grid = lines.find((line) => line.includes('Layout'));
+  const moonflower = colourOf(grid, 'A');
+  const shadevine = colourOf(grid, 'B');
+  expect(moonflower).toBeDefined();
+  expect(shadevine).toBeDefined();
+  expect(moonflower).not.toBe(shadevine);
+  expect(
+    colourOf(
+      lines.find((line) => line.includes('Shadevine')),
+      'B',
+    ),
+  ).toBe(shadevine);
+});
+
+it('marks an item with no way in the palette, but not a mutation, which has its layout', () => {
+  const row = (query: string, name: string) =>
+    drawFrame(
+      catalog,
+      after([type(query)]),
+      { width: 120, height: 40 },
+      0,
+      plain,
+    ).lines.find((line) => line.includes(name));
+  expect(row('enchanted raw chicken', 'Enchanted Raw Chicken')).toContain(
+    'no way',
+  );
+  expect(row('duskbloom', 'Duskbloom')).not.toContain('no way');
+});
+
+it("keeps a mutation's whole layout or rule in a short window, whose tables are short", () => {
+  const ashwreath = drawFrame(
+    catalog,
+    after([type('ashwreath'), open]),
+    { width: 80, height: 18 },
+    0,
+    plain,
+  ).lines;
+  expect(ashwreath.some((line) => line.includes('* on soul sand'))).toBe(true);
+  expect(ashwreath.some((line) => line.includes('B on netherrack'))).toBe(true);
+  const lonelily = drawFrame(
+    catalog,
+    screens.special ?? initialState(catalog),
+    MIN_SIZE,
+    0,
+    plain,
+  ).lines;
+  expect(lonelily.some((line) => line.trim() === '…')).toBe(false);
+  expect(lonelily.some((line) => line.includes('empty.'))).toBe(true);
 });
 
 it('labels the quest totals as base values', () => {

@@ -56,7 +56,7 @@ Totals, at base values
   Station time: 16h
 ```
 
-Bare `emerald` in a terminal opens an interactive mode: type an item's name and it opens as a checklist of its plan, which you tick off as you go. A mob opens a page of its drops, and an NPC a page of what it sells. Without a terminal on both stdin and stdout, bare `emerald` prints usage and exits 2.
+Bare `emerald` in a terminal opens an interactive mode: type an item's name and it opens as a checklist of its plan, which you tick off as you go. A mob opens a page of its drops, an NPC a page of what it sells, and a Greenhouse mutation a page of its layout, whose input mutations open their own. Without a terminal on both stdin and stdout, bare `emerald` prints usage and exits 2.
 
 ## Scripts and agents
 

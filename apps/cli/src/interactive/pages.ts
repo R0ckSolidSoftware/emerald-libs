@@ -1,15 +1,18 @@
-// What a mob's, an NPC's and a no-way item's pages hold, read from the catalog. Pure data:
-// the view lays it out.
+// What a mob's, an NPC's, a no-way item's and a mutation's pages hold, read from the
+// catalog. Pure data: the view lays it out.
 import {
+  greenhouseLayout,
   huntsOfDrop,
   sortDropSources,
   type DeepReadonly,
   type DropSource,
+  type GreenhouseLayout,
   type Hunt,
   type ItemCatalog,
   type NpcRecipe,
   type Recipe,
 } from '@r0cksolid/emerald-core';
+import { greenhouseKey, type PlantKind } from '../format-greenhouse.ts';
 
 /** One way to hunt a shard from a mob: the shard, and the method. */
 export type MobHunt = { readonly item: string; readonly hunt: Hunt };
@@ -49,6 +52,21 @@ export type NoWay = {
   readonly id: string;
   readonly count: number;
   readonly uses: DeepReadonly<Recipe[]>;
+};
+
+/** A mutation's Greenhouse page: how the layout query says to spawn it. */
+export type Greenhouse = {
+  readonly id: string;
+  readonly answer: GreenhouseLayout;
+};
+
+/**
+ * A legend plant with an item, which its page row opens; Fire has none. `legendIndex` is
+ * its kind's place in the legend, which colours its letters.
+ */
+export type PlantRow = PlantKind & {
+  readonly item: string;
+  readonly legendIndex: number;
 };
 
 /** A note line without NEU's leading ` - `. */
@@ -188,11 +206,21 @@ export const noWayOf = (
   uses: unique(catalog.usesOf(id), (recipe) => recipe.output),
 });
 
-/** A page as its screen holds it: a mob with its chosen variant, an NPC or a no-way item. */
+/** The page of a Greenhouse mutation. */
+export const greenhouseOf = (catalog: ItemCatalog, id: string): Greenhouse => ({
+  id,
+  answer: greenhouseLayout(catalog, id),
+});
+
+/**
+ * A page as its screen holds it: a mob with its chosen variant, an NPC, a no-way item or a
+ * Greenhouse mutation.
+ */
 export type Page =
   | { readonly kind: 'mob'; readonly mob: Mob; readonly variant: number }
   | { readonly kind: 'npc'; readonly npc: Npc }
-  | { readonly kind: 'noWay'; readonly page: NoWay };
+  | { readonly kind: 'noWay'; readonly page: NoWay }
+  | { readonly kind: 'greenhouse'; readonly greenhouse: Greenhouse };
 
 /** One of a page's tables, its rows in order. */
 export type Section =
@@ -201,6 +229,7 @@ export type Section =
       readonly rows: readonly DeepReadonly<DropSource>[];
     }
   | { readonly kind: 'hunts'; readonly rows: readonly MobHunt[] }
+  | { readonly kind: 'plants'; readonly rows: readonly PlantRow[] }
   | { readonly kind: 'offers'; readonly rows: DeepReadonly<NpcRecipe[]> }
   | { readonly kind: 'uses'; readonly rows: DeepReadonly<Recipe[]> };
 
@@ -226,6 +255,16 @@ export function sectionsOf(page: Page): readonly Section[] {
       return [{ kind: 'offers', rows: page.npc.offers }];
     case 'noWay':
       return [{ kind: 'uses', rows: page.page.uses }];
+    case 'greenhouse': {
+      const { answer } = page.greenhouse;
+      if (answer.kind === 'special') return [];
+      const rows = greenhouseKey(answer).kinds.flatMap((kind, legendIndex) =>
+        kind.placed.plant.kind === 'item'
+          ? [{ ...kind, item: kind.placed.plant.id, legendIndex }]
+          : [],
+      );
+      return [{ kind: 'plants', rows }];
+    }
   }
 }
 
@@ -235,6 +274,7 @@ export const rowItems = (sections: readonly Section[]): readonly string[] =>
     switch (section.kind) {
       case 'drops':
       case 'hunts':
+      case 'plants':
         return section.rows.map((row) => row.item);
       case 'offers':
       case 'uses':
