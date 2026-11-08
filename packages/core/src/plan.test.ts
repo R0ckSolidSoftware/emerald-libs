@@ -772,7 +772,7 @@ describe('itemPlan', () => {
       });
     const a = shard(1, { huntingLines: lasso });
     const b = shard(2, { huntingLines: lasso });
-    /** A Special's option from two inputs in record order, costing only shards got every time. */
+    /** A Special's option from two inputs in record order, costing only shards hunted every time. */
     const option = (
       first: ShardRecord,
       second: ShardRecord,
@@ -783,7 +783,7 @@ describe('itemPlan', () => {
         inputAmount,
       })),
       outputCount: 2,
-      cost: { chance: 0, guaranteed },
+      cost: { chance: 0, paid: 0, guaranteed },
     });
 
     it('fuses a shard that can only be fused from its cheapest pair', () => {
@@ -908,7 +908,7 @@ describe('itemPlan', () => {
       ]);
     });
 
-    it('takes more shards got every time over fewer with a charmed one', () => {
+    it('takes more lassoed shards over fewer with a charmed one', () => {
       // 5 lassoed and 2 lassoed per 2 outputs, against 2 charmed and 2 lassoed.
       // The charmed pair comes first, so only cost can pass it over.
       const charmed = shard(3, { huntingLines: charm });
@@ -929,7 +929,7 @@ describe('itemPlan', () => {
       ]);
     });
 
-    it('fuses a charmed shard from shards got every time, still listing its Charm', () => {
+    it('fuses a charmed shard from lassoed shards, still listing its Charm', () => {
       const target = shard(9, { ...fusedFrom([a], [b]), huntingLines: charm });
       const [step] = itemPlan(shardCatalog([a, b, target]), target.id).steps;
       expect(step?.way.method).toBe('shardFusion');
@@ -960,7 +960,7 @@ describe('itemPlan', () => {
       expect(plan.steps[0]?.inputs.map(({ id }) => id)).toEqual([a.id, b.id]);
     });
 
-    it('buys a shard sold for coins, and counts it as got every time', () => {
+    it('fuses from a shard sold for coins rather than a charmed one', () => {
       const sold = shard(4);
       const charmed = shard(3, { huntingLines: charm });
       const target = shard(9, fusedFrom([sold, charmed], [a]));
@@ -971,6 +971,32 @@ describe('itemPlan', () => {
       expect(plan.steps.map(({ item, way }) => [item, way.method])).toEqual([
         [sold.id, 'npcShopsAndTrades'],
         [target.id, 'shardFusion'],
+      ]);
+      expect(plan.steps[1]?.fusionOptions?.[0]?.cost).toEqual({
+        chance: 0,
+        paid: 1,
+        guaranteed: 1,
+      });
+    });
+
+    it('hunts a lassoed shard rather than buy it', () => {
+      const sold = shard(4, { huntingLines: lasso });
+      const plan = itemPlan(
+        shardCatalog([sold], [npc(sold.id, [coins(100)])]),
+        sold.id,
+      );
+      expect(plan.steps).toEqual([]);
+      expect(plan.materials.map(({ item }) => item)).toEqual([sold.id]);
+    });
+
+    it('fuses a shard sold for coins from hunted shards rather than buy it', () => {
+      const sold = shard(4, fusedFrom([a], [b]));
+      const plan = itemPlan(
+        shardCatalog([a, b, sold], [npc(sold.id, [coins(100)])]),
+        sold.id,
+      );
+      expect(plan.steps.map(({ item, way }) => [item, way.method])).toEqual([
+        [sold.id, 'shardFusion'],
       ]);
     });
   });

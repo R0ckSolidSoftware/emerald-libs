@@ -277,8 +277,9 @@ const oneDecimal = (value: number) =>
 
 /**
  * A shard's fusion options, one line each, cheapest first: each slot's amount and shard,
- * what a run gives, and the hunted shards one output costs, chance ones first, such as
- * `5 × Fly Shard + 5 × Earthworm Shard → 2 · each costs 5 guaranteed hunted shards`.
+ * what a run gives, and the shards one output costs by tier, chance first, then paid,
+ * then guaranteed, such as `5 × Fly Shard + 5 × Earthworm Shard → 2 · each costs 5
+ * guaranteed shards`.
  * `planned` marks the first option as the pair the plan fuses.
  */
 export function fusionOptionLines(
@@ -291,12 +292,13 @@ export function fusionOptionLines(
       .join(' + ');
     const costs = [
       ...(cost.chance > 0 ? [`${oneDecimal(cost.chance)} chance`] : []),
+      ...(cost.paid > 0 ? [`${oneDecimal(cost.paid)} paid`] : []),
       ...(cost.guaranteed > 0
         ? [`${oneDecimal(cost.guaranteed)} guaranteed`]
         : []),
     ].join(' + ');
     const mark = planned && index === 0 ? ' · planned' : '';
-    return `${pair} → ${number(outputCount)} · each costs ${costs} hunted shards${mark}`;
+    return `${pair} → ${number(outputCount)} · each costs ${costs} shards${mark}`;
   });
 }
 

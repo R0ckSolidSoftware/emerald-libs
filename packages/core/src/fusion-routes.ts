@@ -1,32 +1,42 @@
-// The cheapest way to get each shard, hunting it or fusing it, by the shards a route
+// The cheapest way to get each shard, its own way or a fusion, by the shards a route
 // consumes. The planner is its only caller.
 import type { DeepReadonly } from './catalog.ts';
 import type { Fusion } from './fusion.ts';
 import type { ShardRecord } from './shard.ts';
 
 /**
- * The shards one output takes: those hunted by a chance method, and those got every
- * time. A Special gives 2 per fusion, so either can be fractional.
+ * The shards one output takes, in three tiers: those hunted by a chance method, those paid
+ * for (bought, traded or crafted), and those hunted every time. A Special gives 2 per
+ * fusion, so any of them can be fractional.
  */
 export type ShardCost = {
   readonly chance: number;
+  readonly paid: number;
   readonly guaranteed: number;
 };
 
-/** A shard's cheapest route: its cost, and the fusion it takes, absent when it is hunted. */
+/** A shard's cheapest route: its cost, and the fusion it takes, absent when its own way wins. */
 export type ShardRoute = {
   readonly cost: ShardCost;
   readonly fusion?: DeepReadonly<Fusion>;
 };
 
-/** Whether `a` costs less than `b`: fewer chance shards always wins, then fewer in all. */
-const cheaper = (a: ShardCost, b: ShardCost) =>
-  a.chance === b.chance
-    ? a.chance + a.guaranteed < b.chance + b.guaranteed
-    : a.chance < b.chance;
+/**
+ * Whether `a` costs less than `b`: fewer chance shards always wins, then fewer paid ones,
+ * then fewer in all.
+ */
+function cheaper(a: ShardCost, b: ShardCost): boolean {
+  if (a.chance !== b.chance) return a.chance < b.chance;
+  if (a.paid !== b.paid) return a.paid < b.paid;
+  return a.guaranteed < b.guaranteed;
+}
 
 /** No route: it loses to every cost, and every fusion taking it costs the same. */
-const UNREACHABLE: ShardCost = { chance: Infinity, guaranteed: Infinity };
+const UNREACHABLE: ShardCost = {
+  chance: Infinity,
+  paid: Infinity,
+  guaranteed: Infinity,
+};
 
 /** What one output of a fusion costs, from what one of each input costs. */
 const fusionCost = (
@@ -35,6 +45,7 @@ const fusionCost = (
   b: ShardCost,
 ): ShardCost => ({
   chance: (x.inputAmount * a.chance + y.inputAmount * b.chance) / count,
+  paid: (x.inputAmount * a.paid + y.inputAmount * b.paid) / count,
   guaranteed:
     (x.inputAmount * a.guaranteed + y.inputAmount * b.guaranteed) / count,
 });
@@ -43,28 +54,29 @@ const fusionCost = (
  * Finds every shard's cheapest route.
  *
  * @remarks
- * Hunted shards start at their hunt cost and the rest have no route. Each pass recomputes
- * every shard from all its fusions, taking a fusion only when it costs less than hunting,
- * until a pass changes no cost; costs only fall, so the passes end. While each input's
- * amount is at least the output's count, as in every committed fusion, a fusion costs
- * more per output than either input, so no route makes a shard from itself. Among fusions
- * of equal cost the first in `fusionsInto`'s order wins.
+ * Shards with a way of their own start at its cost and the rest have no route. Each pass
+ * recomputes every shard from all its fusions, taking a fusion only when it costs less
+ * than the shard's own way, until a pass changes no cost; costs only fall, so the passes
+ * end. While each input's amount is at least the output's count, as in every committed
+ * fusion, a fusion costs more per output than either input in every tier, so no route
+ * makes a shard from itself. Among fusions of equal cost the first in `fusionsInto`'s
+ * order wins.
  *
  * @param shards - Every shard record.
  * @param fusionsInto - Every fusion that makes a shard, by its id.
- * @param huntCost - What getting one of a shard without fusing costs, or `undefined` when
+ * @param ownCost - What getting one of a shard without fusing costs, or `undefined` when
  * it can only be fused.
  * @returns Each shard's route by id; a shard with no route is absent.
  */
 export function shardRoutes(
   shards: DeepReadonly<ShardRecord[]>,
   fusionsInto: (id: string) => DeepReadonly<Fusion[]>,
-  huntCost: (shard: DeepReadonly<ShardRecord>) => ShardCost | undefined,
+  ownCost: (shard: DeepReadonly<ShardRecord>) => ShardCost | undefined,
 ): ReadonlyMap<string, ShardRoute> {
-  const hunts = shards.map((shard) => huntCost(shard) ?? UNREACHABLE);
+  const own = shards.map((shard) => ownCost(shard) ?? UNREACHABLE);
   // Each shard's cost by its index in `shards`, and each fusion's inputs by theirs, looked
   // up once: a solve prices every fusion each pass, a few hundred thousand times in all.
-  const costs = [...hunts];
+  const costs = [...own];
   const chosen: (DeepReadonly<Fusion> | undefined)[] = shards.map(
     () => undefined,
   );
@@ -80,7 +92,7 @@ export function shardRoutes(
   while (changed) {
     changed = false;
     options.forEach((fusions, target) => {
-      let best = hunts[target] ?? UNREACHABLE;
+      let best = own[target] ?? UNREACHABLE;
       let bestFusion: DeepReadonly<Fusion> | undefined;
       for (const { fusion, first, second } of fusions) {
         const a = costs[first] ?? UNREACHABLE;

@@ -113,14 +113,14 @@ it("lists a shard's fusion options in its ways overlay, marking the pair it fuse
     ).lines.join('\n');
   expect(drawn(screens.fusion)).toContain(
     // The overlay is at most 100 columns wide, and this test's paint wraps mid-word.
-    '• 5 × Fly Shard + 5 × Earthworm Shard → 2 · each costs 5 guaranteed hunted shards · plan',
+    '• 5 × Fly Shard + 5 × Earthworm Shard → 2 · each costs 5 guaranteed shards · plan',
   );
   const fly = drawn(
     after([type('grove shard'), open, { type: 'move', by: 1 }, open]),
   );
   expect(fly).toContain('Fly Shard  ATTRIBUTE_SHARD_FORTUNATE_FARMER;1');
   expect(fly).toContain(
-    '• 2 × Grove Shard + 2 × Grove Shard → 1 · each costs 20 guaranteed hunted shards',
+    '• 2 × Grove Shard + 2 × Grove Shard → 1 · each costs 20 guaranteed shards',
   );
   expect(fly).not.toContain('· plan');
 });

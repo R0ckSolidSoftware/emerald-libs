@@ -122,8 +122,8 @@ describe('plans on the committed snapshot', () => {
     });
   });
 
-  // Brynmor sells this shard only under Mining Fiesta, and it fuses all year.
-  it("fuses the Packrat Shard rather than wait for Brynmor's gated offer", () => {
+  // Brynmor sells this shard only under Mining Fiesta; fusing it costs no paid shards.
+  it('fuses the Packrat Shard rather than buy it from Brynmor', () => {
     expect(stepOf('ATTRIBUTE_SHARD_FIESTA_FORTUNE;1')?.way.method).toBe(
       'shardFusion',
     );

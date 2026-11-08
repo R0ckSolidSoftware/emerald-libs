@@ -13,6 +13,7 @@ import { format } from 'node:util';
 import { itemPlan, itemWays } from '@r0cksolid/emerald-core';
 import { loadItemCatalog } from '@r0cksolid/emerald-core/loader';
 import { afterAll, describe, expect, it, vi } from 'vitest';
+import { fusionOptionLines } from './format-ways.ts';
 import { run as runEmerald } from './run.ts';
 
 const main = fileURLToPath(new URL('./main.ts', import.meta.url));
@@ -266,20 +267,32 @@ describe('emerald plan', () => {
       [
         '     5 × ATTRIBUTE_SHARD_FORTUNATE_FARMER;1, 5 × ATTRIBUTE_SHARD_INFILTRATION;1',
         '     Fusion options',
-        '       5 × ATTRIBUTE_SHARD_FORTUNATE_FARMER;1 + 5 × ATTRIBUTE_SHARD_INFILTRATION;1 → 2 · each costs 5 guaranteed hunted shards · planned',
+        '       5 × ATTRIBUTE_SHARD_FORTUNATE_FARMER;1 + 5 × ATTRIBUTE_SHARD_INFILTRATION;1 → 2 · each costs 5 guaranteed shards · planned',
       ].join('\n'),
     );
     // A hunted material's options follow its ways, unmarked, a line's chance cost first.
     expect(run.stdout).toContain(
       [
         '    Fusion options',
-        '      2 × ATTRIBUTE_SHARD_NATURE_ELEMENTAL;1 + 2 × ATTRIBUTE_SHARD_NATURE_ELEMENTAL;1 → 1 · each costs 20 guaranteed hunted shards',
-        '      2 × ATTRIBUTE_SHARD_NATURE_ELEMENTAL;1 + 5 × ATTRIBUTE_SHARD_SPIDER_ESSENCE;1 → 1 · each costs 5 chance + 10 guaranteed hunted shards',
+        '      2 × ATTRIBUTE_SHARD_NATURE_ELEMENTAL;1 + 2 × ATTRIBUTE_SHARD_NATURE_ELEMENTAL;1 → 1 · each costs 20 guaranteed shards',
+        '      2 × ATTRIBUTE_SHARD_NATURE_ELEMENTAL;1 + 5 × ATTRIBUTE_SHARD_SPIDER_ESSENCE;1 → 1 · each costs 5 chance + 10 guaranteed shards',
       ].join('\n'),
     );
-    expect(run.stdout).toContain(
-      '→ 2 · each costs 27.5 guaranteed hunted shards',
-    );
+    expect(run.stdout).toContain('→ 2 · each costs 27.5 guaranteed shards');
+  });
+
+  it('names each cost tier a fusion option uses, chance first, to one decimal', () => {
+    const option = {
+      inputs: [
+        { id: 'A', inputAmount: 2 },
+        { id: 'B', inputAmount: 5 },
+      ],
+      outputCount: 1,
+      cost: { chance: 2.25, paid: 1, guaranteed: 10 / 3 },
+    } as const;
+    expect(fusionOptionLines([option], {})).toEqual([
+      '2 × A + 5 × B → 1 · each costs 2.3 chance + 1 paid + 3.3 guaranteed shards',
+    ]);
   });
 
   it('names an unknown id and exits with code 1', async () => {

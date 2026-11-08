@@ -40,8 +40,9 @@ const FusionInputSchema = Type.Object(
 
 /**
  * A pair that fuses into a shard: the two input shards in record order, how many of the
- * shard one run gives, and what one output costs, as shards hunted by a chance method and
- * shards got every time. A Special gives 2, so a cost can be fractional.
+ * shard one run gives, and what one output costs, as shards hunted by a chance method,
+ * shards paid for, and shards hunted every time. A Special gives 2, so a cost can be
+ * fractional.
  */
 export const FusionOptionSchema = Type.Object(
   {
@@ -50,6 +51,7 @@ export const FusionOptionSchema = Type.Object(
     cost: Type.Object(
       {
         chance: Type.Number({ minimum: 0 }),
+        paid: Type.Number({ minimum: 0 }),
         guaranteed: Type.Number({ minimum: 0 }),
       },
       { additionalProperties: false },
@@ -485,38 +487,43 @@ function memoWays(catalog: ItemCatalog): WaysOf {
   };
 }
 
-/** One shard got every time. */
-const GUARANTEED: ShardCost = { chance: 0, guaranteed: 1 };
+/** One shard hunted every time. */
+const GUARANTEED: ShardCost = { chance: 0, paid: 0, guaranteed: 1 };
+/** One shard paid for. */
+const PAID: ShardCost = { chance: 0, paid: 1, guaranteed: 0 };
 /** One shard hunted by chance. */
-const CHANCE: ShardCost = { chance: 1, guaranteed: 0 };
+const CHANCE: ShardCost = { chance: 1, paid: 0, guaranteed: 0 };
 
-/**
- * What one of a shard costs without fusing it. A shard the rules give a step, bought or
- * crafted, is got every time; `choose` gives such a shard that step for the same reason,
- * though on its walk a step closing a loop is refused, leaving the shard a material.
- * Here the shard is priced on its own, with nothing on the path. Otherwise its
- * always-open Obtain ways decide: a catch or a trap gives a shard every time, while
- * Charm, Salts and every other way are chance. `undefined` when it has no such way.
- */
-function huntCost(
-  catalog: ItemCatalog,
-  waysOf: WaysOf,
-  id: string,
-): ShardCost | undefined {
-  if (ruleChoice(catalog, waysOf, id, new Set()).kind !== 'material')
-    return GUARANTEED;
-  const ways = waysOf(id).filter(
-    (way) => way.branch === 'obtain' && isOpen(way),
-  );
-  if (ways.length === 0) return undefined;
-  return ways.some(
+/** A shard's always-open Obtain ways. */
+const openObtainWays = (waysOf: WaysOf, id: string) =>
+  waysOf(id).filter((way) => way.branch === 'obtain' && isOpen(way));
+
+/** Whether a shard is hunted every time: an always-open catch with a tool, or a trap. */
+const isHuntedEveryTime = (waysOf: WaysOf, id: string) =>
+  openObtainWays(waysOf, id).some(
     (way) =>
       way.method === 'hunting' &&
       !isListedWay(way) &&
       (way.record.hunt.kind === 'catch' || way.record.hunt.kind === 'trap'),
-  )
-    ? GUARANTEED
-    : CHANCE;
+  );
+
+/**
+ * What one of a shard costs without fusing it, by its best way: guaranteed when it is
+ * hunted every time. Otherwise a shard the rules give a step, bought, traded or crafted,
+ * is paid for; `choose` gives it that step, though on its walk a step closing a loop is
+ * refused, leaving the shard a material. Here the shard is priced on its own, with
+ * nothing on the path. Otherwise Charm, Salts and every other always-open Obtain way are
+ * chance. `undefined` when it has none of these.
+ */
+function ownCost(
+  catalog: ItemCatalog,
+  waysOf: WaysOf,
+  id: string,
+): ShardCost | undefined {
+  if (isHuntedEveryTime(waysOf, id)) return GUARANTEED;
+  if (ruleChoice(catalog, waysOf, id, new Set()).kind !== 'material')
+    return PAID;
+  return openObtainWays(waysOf, id).length > 0 ? CHANCE : undefined;
 }
 
 // A catalog never changes, so its shards' routes are solved once, on its first plan that
@@ -533,7 +540,7 @@ function routesOf(catalog: ItemCatalog): ReadonlyMap<string, ShardRoute> {
   if (known) return known;
   const waysOf = memoWays(catalog);
   const routes = shardRoutes(catalog.shards, catalog.fusionsInto, (shard) =>
-    huntCost(catalog, waysOf, shard.id),
+    ownCost(catalog, waysOf, shard.id),
   );
   routesByCatalog.set(catalog, routes);
   return routes;
@@ -579,13 +586,15 @@ function fusionOptions(
  * 3. An offer with item or currency costs, when it is the item's only one; offers with
  *    identical costs count as one.
  *
- * A shard these rules leave a material is fused when its cheapest route is a fusion: the
- * route that consumes the fewest chance-hunted shards, then the fewest in all (see
- * `docs/SHARDS.md`). Its step takes each input's amount per run, and its runs are the
- * demand over the output's count, rounded up.
+ * An attribute shard takes its cheapest route instead: the one consuming the fewest
+ * shards hunted by chance, then the fewest paid for, then the fewest in all (see
+ * `docs/SHARDS.md`). A fusion route gives a Shard fusion step, taking each input's amount
+ * per run, its runs the demand over the output's count, rounded up. A shard hunted every
+ * time is a material even when the rules would buy or craft it, and otherwise the rules
+ * decide.
  *
- * Every shard in the plan lists up to three of its cheapest pairs as `fusionOptions`, priced the
- * same way, so a fused shard's first is the pair it takes.
+ * Every shard in the plan lists up to three of its cheapest pairs as `fusionOptions`,
+ * priced the same way, so a fused shard's first is the pair it takes.
  *
  * Gated offers, open only during an event or under a mayor perk, count only when nothing
  * always open replaces them: the item has no ungated Obtain way, no Make way without a
@@ -621,21 +630,22 @@ export function itemPlan(
 
   // The choice pass: a depth-first walk that fixes each item's way the first time it is
   // reached. A way taking an item still on the walk's path would close a loop, so it is
-  // never eligible. Finishing order puts every item after its inputs. A shard the rules
-  // leave a material is fused when its cheapest route is a fusion.
+  // never eligible. Finishing order puts every item after its inputs. A shard takes its
+  // cheapest route: a fusion when that is cheapest, else a material when it is hunted
+  // every time, else the rules' choice.
   const path = new Set<string>();
   const choose = (item: string): Choice => {
     const choice = ruleChoice(catalog, waysOf, item, path);
     // Only a shard asks for routes, so a plan without one never solves them.
-    if (choice.kind !== 'material' || catalog.shardOf(item) === undefined)
-      return choice;
+    if (catalog.shardOf(item) === undefined) return choice;
     const fusion = routesOf(catalog).get(item)?.fusion;
     const way = waysOf(item).find(
       (each): each is ShardFusionWay => each.method === 'shardFusion',
     );
-    return fusion && way && !fusion.inputs.some(({ id }) => path.has(id))
-      ? { kind: 'fusion', way, fusion }
-      : choice;
+    if (fusion && way && !fusion.inputs.some(({ id }) => path.has(id)))
+      return { kind: 'fusion', way, fusion };
+    // Hunting every time beats paying, so the rules' step is not taken.
+    return isHuntedEveryTime(waysOf, item) ? { kind: 'material' } : choice;
   };
   const visited = new Set<string>();
   const order: { item: string; choice: Choice }[] = [];
