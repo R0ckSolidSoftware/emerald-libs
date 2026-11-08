@@ -4,7 +4,7 @@ A library of Hypixel SkyBlock items, with a snapshot of the game's data built in
 
 ## What it answers
 
-- **Lookups.** An `ItemCatalog` holds every item record, recipe, NPC offer and trade, mob drop, attribute shard and collection item in the snapshot. `item`, `summaryOf`, `recipesFor`, `usesOf`, `offersBy`, `dropSourcesFor`, `dropsOf`, `shardOf` and `collectionOf` look them up by id. An unknown id answers `undefined` or an empty list.
+- **Lookups.** An `ItemCatalog` holds every item record, recipe, NPC offer and trade, mob drop, attribute shard, collection item and Greenhouse mutation in the snapshot. `item`, `summaryOf`, `recipesFor`, `usesOf`, `offersBy`, `dropSourcesFor`, `dropsOf`, `shardOf`, `collectionOf` and `mutationOf` look them up by id, and `plantOf` gives the size and surface of any plant a mutation needs, Fire included. An unknown id answers `undefined` or an empty list.
 - **Search.** `catalog.search(query, limit, offset, filter?)` ranks items by name or id, tolerates typos, and groups pets, minions and enchanted books into one row per family. A variant word picks a member: `leg bee` targets the Legendary Bee.
 - **Ways to get an item.** `itemWays(catalog, id)` sorts every way to get an item into Obtain (activities, buying, opening containers) and Make (crafting, forging, Kat, shard fusion, the Enchantment Table), tagged with upgrades and the events or mayor perks that gate them. `listWays` flattens the answer.
 - **Plans.** `itemPlan(catalog, id, count)` expands an item into the steps that make it, inputs first, the materials those steps stop at, and the total coins, currencies and station time.

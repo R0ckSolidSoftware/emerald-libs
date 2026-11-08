@@ -1,6 +1,7 @@
 import type { Collection } from './collections.ts';
 import { createFusion, type ShardOrigins } from './fusion.ts';
 import type { Glyph } from './glyphs.ts';
+import type { MutationRecord, Plant, PlantSite } from './greenhouse.ts';
 import { DEFAULT_LEVEL_STYLE, type LevelStyle } from './level-style.ts';
 import type { DropSource, Item, NpcRecipe, Recipe } from './model.ts';
 import {
@@ -64,6 +65,15 @@ export type ItemCatalog = {
   readonly shardOf: (id: string) => DeepReadonly<ShardOrigins> | undefined;
   /** The collection of an item gathered by hand, naming its skill; `undefined` for any other item. */
   readonly collectionOf: (id: string) => DeepReadonly<Collection> | undefined;
+  /** The Greenhouse mutation with this id; `undefined` for any other item. */
+  readonly mutationOf: (id: string) => DeepReadonly<MutationRecord> | undefined;
+  /**
+   * Where a Greenhouse plant can stand, from its mutation or plant record. Every plant a
+   * requirement names has an answer; anything else answers `undefined`.
+   */
+  readonly plantOf: (
+    plant: DeepReadonly<Plant>,
+  ) => DeepReadonly<PlantSite> | undefined;
   /**
    * One page of rows for the items whose display name or id best matches the query:
    * at most `limit` rows, best first, after skipping the best `offset` rows. Matching
@@ -176,6 +186,42 @@ function sizedGlyphs(
 }
 
 /**
+ * Indexes where every Greenhouse plant can stand, mutations and plant records alike, and
+ * checks that every requirement names one of them.
+ *
+ * @param snapshot - A snapshot that has passed its schema check.
+ * @returns The catalog's `plantOf` lookup.
+ * @throws Error naming the first mutation with a requirement on a plant that has no record.
+ */
+function greenhouseSites({
+  mutations,
+  plants,
+}: Pick<Snapshot, 'mutations' | 'plants'>): ItemCatalog['plantOf'] {
+  const site = ({ size, surface }: PlantSite): PlantSite => ({ size, surface });
+  const items = new Map<string, PlantSite>();
+  let fire: PlantSite | undefined;
+  for (const record of plants) {
+    if (record.plant.kind === 'fire') fire = site(record);
+    else items.set(record.plant.id, site(record));
+  }
+  for (const mutation of mutations) items.set(mutation.id, site(mutation));
+
+  const plantOf = (plant: DeepReadonly<Plant>) =>
+    plant.kind === 'fire' ? fire : items.get(plant.id);
+  for (const mutation of mutations) {
+    if (!('requirements' in mutation)) continue;
+    const missing = mutation.requirements.find(
+      (requirement) => !plantOf(requirement.plant),
+    )?.plant;
+    if (missing)
+      throw new Error(
+        `The mutation ${mutation.id} requires ${missing.kind === 'fire' ? 'Fire' : missing.id}, which has no plant or mutation record.`,
+      );
+  }
+  return plantOf;
+}
+
+/**
  * Indexes a snapshot once into the catalog's lookups. Reads no files: the loader calls it
  * after reading and checking them, and tests and tools call it on records in memory.
  *
@@ -215,6 +261,10 @@ export function createItemCatalog(
   const collections = new Map(
     snapshot.collections.map((collection) => [collection.item, collection]),
   );
+  const mutations = new Map(
+    snapshot.mutations.map((mutation) => [mutation.id, mutation]),
+  );
+  const plantOf = greenhouseSites(snapshot);
 
   return {
     meta,
@@ -235,6 +285,8 @@ export function createItemCatalog(
     },
     shardOf: fusion.originsOf,
     collectionOf: (id) => collections.get(id),
+    mutationOf: (id) => mutations.get(id),
+    plantOf,
     search: (query, limit, offset, filter) =>
       searchPage(index, query, limit, offset, filter),
   };

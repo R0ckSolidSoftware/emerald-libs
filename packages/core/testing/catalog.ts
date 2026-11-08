@@ -63,6 +63,8 @@ export function testCatalog(
       dropSources: [],
       shards: [],
       collections: [],
+      mutations: [],
+      plants: [],
       glyphs: {},
       stats: {},
       ...records,

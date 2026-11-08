@@ -183,6 +183,10 @@ function serializeSnapshot(snapshot: Snapshot): string {
     `${lines(snapshot.shards)}],`,
     '"collections":[',
     `${lines(snapshot.collections)}],`,
+    '"mutations":[',
+    `${lines(snapshot.mutations)}],`,
+    '"plants":[',
+    `${lines(snapshot.plants)}],`,
     `"glyphs":${JSON.stringify(snapshot.glyphs)},`,
     `"stats":${JSON.stringify(snapshot.stats)}}`,
     '',
@@ -524,6 +528,9 @@ export async function importDirectory(
       .filter((source) => hasItemFile(source.item)),
     shards,
     collections: gathered.collections,
+    // No source holds Greenhouse records yet, so both lists stay empty.
+    mutations: [],
+    plants: [],
     glyphs,
     stats,
   };

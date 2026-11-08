@@ -46,6 +46,7 @@ export {
 } from './family.ts';
 export type { FusionPair, ShardOrigins } from './fusion.ts';
 export * from './glyphs.ts';
+export * from './greenhouse.ts';
 export { HuntSchema, huntsOfDrop, type Hunt } from './hunting.ts';
 export * from './icon-path.ts';
 // `styledName` stays internal: a catalog's answers already carry styled names.
