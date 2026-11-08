@@ -44,7 +44,7 @@ export {
   type FamilyEvidence,
   type FamilyTag,
 } from './family.ts';
-export type { FusionPair, ShardOrigins } from './fusion.ts';
+export type { Fusion, FusionPair, ShardOrigins } from './fusion.ts';
 export * from './glyphs.ts';
 export { HuntSchema, huntsOfDrop, type Hunt } from './hunting.ts';
 export * from './icon-path.ts';

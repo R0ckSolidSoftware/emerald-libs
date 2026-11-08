@@ -1,5 +1,5 @@
 import type { Collection } from './collections.ts';
-import { createFusion, type ShardOrigins } from './fusion.ts';
+import { createFusion, type Fusion, type ShardOrigins } from './fusion.ts';
 import type { Glyph } from './glyphs.ts';
 import { DEFAULT_LEVEL_STYLE, type LevelStyle } from './level-style.ts';
 import type { DropSource, Item, NpcRecipe, Recipe } from './model.ts';
@@ -62,6 +62,13 @@ export type ItemCatalog = {
    * engine's index, built once when the catalog loads; `undefined` for any other item.
    */
   readonly shardOf: (id: string) => DeepReadonly<ShardOrigins> | undefined;
+  /**
+   * Every pair the Fusion Machine offers a shard for, with the output's kind and count;
+   * empty for a shard nothing fuses into and for any other item. Unlike `shardOf`, it
+   * lists every pair, Specials included. The first call builds the table by fusing every
+   * pair of shards, a few hundred milliseconds on the committed snapshot, and keeps it.
+   */
+  readonly fusionsInto: (id: string) => DeepReadonly<Fusion[]>;
   /** The collection of an item gathered by hand, naming its skill; `undefined` for any other item. */
   readonly collectionOf: (id: string) => DeepReadonly<Collection> | undefined;
   /**
@@ -234,6 +241,7 @@ export function createItemCatalog(
       return family ? { ...summary, family } : summary;
     },
     shardOf: fusion.originsOf,
+    fusionsInto: fusion.fusionsInto,
     collectionOf: (id) => collections.get(id),
     search: (query, limit, offset, filter) =>
       searchPage(index, query, limit, offset, filter),
