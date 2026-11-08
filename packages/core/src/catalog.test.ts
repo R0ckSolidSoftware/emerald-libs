@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { testCatalog, testItem } from '../testing/catalog.ts';
+import { SHARDS } from '../testing/shards.ts';
 import type { DropSource, Recipe } from './model.ts';
 
 describe('createItemCatalog', () => {
@@ -93,5 +94,22 @@ describe('createItemCatalog', () => {
     expect(() =>
       testCatalog({ glyphs: { '❤': heart } }, { glyphSizes: new Map() }),
     ).toThrow(/U\+2764/);
+  });
+
+  it("answers every pair that fuses into a shard from the catalog's shards", () => {
+    const catalog = testCatalog({ shards: Object.values(SHARDS) });
+    expect(catalog.fusionsInto(SHARDS.folf.id)).toContainEqual({
+      inputs: [SHARDS.revenant, SHARDS.revenant],
+      kind: 'id',
+      count: 1,
+    });
+  });
+
+  it('lists every shard record, lowest rarity first, then lower number', () => {
+    const { folf, revenant, chocobun, foxtrot } = SHARDS;
+    const catalog = testCatalog({
+      shards: [folf, foxtrot, revenant, chocobun],
+    });
+    expect(catalog.shards).toEqual([chocobun, foxtrot, revenant, folf]);
   });
 });

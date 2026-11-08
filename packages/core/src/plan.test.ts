@@ -15,6 +15,7 @@ import {
   type TradeRecipe,
 } from './model.ts';
 import { itemPlan, type ItemPlan } from './plan.ts';
+import type { ShardRecipe, ShardRecord } from './shard.ts';
 import type { Snapshot } from './snapshot.ts';
 import { itemWays, listWays } from './ways.ts';
 
@@ -452,7 +453,7 @@ describe('itemPlan', () => {
       expect(plan.steps).toEqual([]);
     });
 
-    it('leaves a shard a material over a gated offer when it fuses', () => {
+    it('leaves a shard with a Shard fusion way a material over a gated offer', () => {
       const { grove } = SHARDS;
       const plan = itemPlan(
         testCatalog({
@@ -717,5 +718,304 @@ describe('itemPlan', () => {
       { item: 'C', ways: [{ record: { id: 'C:craft:0' } }] },
       { item: 'FILLER' },
     ]);
+  });
+
+  describe('shard fusion', () => {
+    /**
+     * A Common Forest shard, hunted as `huntingLines` say. It is not synthesizable, so it
+     * is no pair's ID result and every fusion in these tests comes from a Special recipe.
+     */
+    const shard = (
+      number: number,
+      overrides: Partial<ShardRecord> = {},
+    ): ShardRecord => ({
+      id: `SHARD_${number}`,
+      code: `C${number}`,
+      rarity: 'COMMON',
+      number,
+      category: 'Forest',
+      families: [],
+      skillTab: 'Global',
+      inputAmount: 2,
+      synthesizable: false,
+      chameleonable: false,
+      huntingLines: [],
+      fusingLines: [],
+      ...overrides,
+    });
+    const lasso = ['Catch with Lasso.'];
+    const charm = ['Charm Howling Spirit.'];
+    /** A Special recipe taking any of `first` in one slot and any of `second` in the other. */
+    const fusedFrom = (
+      first: readonly ShardRecord[],
+      second: readonly ShardRecord[],
+    ): Partial<ShardRecord> => {
+      const anyOf = (shards: readonly ShardRecord[]) => ({
+        join: 'or' as const,
+        tokens: shards.map(({ id }) => ({ kind: 'shard' as const, id })),
+      });
+      const recipe: ShardRecipe = {
+        inputs: [anyOf(first), anyOf(second)],
+        genericPlus: false,
+      };
+      return { recipe, fusingLines: ['Fusing the test shards.'] };
+    };
+    /** A catalog of shards, each also an item, plus any other records. */
+    const shardCatalog = (
+      shards: readonly ShardRecord[],
+      recipes: Recipe[] = [],
+    ) =>
+      testCatalog({
+        items: shards.map(({ id }) => testItem(id, id)),
+        shards: [...shards],
+        recipes,
+      });
+    const a = shard(1, { huntingLines: lasso });
+    const b = shard(2, { huntingLines: lasso });
+    /** A Special's option from two inputs in record order, costing only shards hunted every time. */
+    const option = (
+      first: ShardRecord,
+      second: ShardRecord,
+      guaranteed: number,
+    ) => ({
+      inputs: [first, second].map(({ id, inputAmount }) => ({
+        id,
+        inputAmount,
+      })),
+      outputCount: 2,
+      cost: { chance: 0, paid: 0, guaranteed },
+    });
+
+    it('fuses a shard that can only be fused from its cheapest pair', () => {
+      // Numbered first, so its pair comes first and only cost can pass it over.
+      const costly = shard(0, { huntingLines: lasso, inputAmount: 5 });
+      const target = shard(9, fusedFrom([costly, a], [b]));
+      const plan = itemPlan(shardCatalog([a, b, costly, target]), target.id, 2);
+      expect(plan.steps).toMatchObject([
+        {
+          item: target.id,
+          way: { method: 'shardFusion' },
+          count: 2,
+          runs: 1,
+          inputs: [
+            { id: a.id, count: 2 },
+            { id: b.id, count: 2 },
+          ],
+          currencies: [],
+          coins: 0,
+          durationSeconds: 0,
+        },
+      ]);
+      expect(plan.steps[0]?.fusionOptions).toEqual([
+        option(a, b, 2),
+        option(costly, b, 3.5),
+      ]);
+      // A shard nothing fuses into has no options.
+      expect(plan.materials).toEqual([
+        expect.not.objectContaining({ fusionOptions: expect.anything() }),
+        expect.not.objectContaining({ fusionOptions: expect.anything() }),
+      ]);
+      expect(plan.materials.map(({ item }) => item)).toEqual([a.id, b.id]);
+    });
+
+    it("lists a hunted shard's three cheapest pairs, cheapest first", () => {
+      // Numbered so that record order differs from cost order.
+      const four = shard(5, { huntingLines: lasso, inputAmount: 4 });
+      const charmed = shard(6, { huntingLines: charm });
+      const three = shard(7, { huntingLines: lasso, inputAmount: 3 });
+      const target = shard(9, {
+        ...fusedFrom([a, four, charmed, three], [b]),
+        huntingLines: lasso,
+      });
+      const plan = itemPlan(
+        shardCatalog([a, b, four, charmed, three, target]),
+        target.id,
+      );
+      expect(plan.materials).toEqual([
+        {
+          item: target.id,
+          count: 1,
+          ways: expect.any(Array),
+          fusionOptions: [
+            option(a, b, 2),
+            option(b, three, 2.5),
+            option(b, four, 3),
+          ],
+        },
+      ]);
+    });
+
+    it('lists fewer pairs when an input has no route, and none for other items', () => {
+      const stranded = shard(5);
+      const target = shard(9, {
+        ...fusedFrom([a, stranded], [b]),
+        huntingLines: lasso,
+      });
+      const shards = [a, b, stranded, target];
+      const catalog = testCatalog({
+        items: [
+          ...shards.map(({ id }) => testItem(id, id)),
+          testItem('TOOL', 'Tool'),
+        ],
+        shards,
+        recipes: [craft('TOOL', [[target.id, 1]])],
+      });
+      const plan = itemPlan(catalog, 'TOOL');
+      expect(plan.steps[0]).not.toHaveProperty('fusionOptions');
+      expect(plan.materials[0]?.fusionOptions).toEqual([option(a, b, 2)]);
+    });
+
+    it('fuses the first of two equally cheap pairs, its first option', () => {
+      const twin = shard(3, { huntingLines: lasso });
+      const target = shard(9, fusedFrom([twin, a], [b]));
+      const [step] = itemPlan(
+        shardCatalog([a, b, twin, target]),
+        target.id,
+      ).steps;
+      expect(step?.inputs.map(({ id }) => id)).toEqual([a.id, b.id]);
+      expect(step?.fusionOptions).toEqual([
+        option(a, b, 2),
+        option(b, twin, 2),
+      ]);
+    });
+
+    it('keeps a shard hunted every time a material, though it fuses', () => {
+      const target = shard(9, { ...fusedFrom([a], [b]), huntingLines: lasso });
+      expect(itemPlan(shardCatalog([a, b, target]), target.id).steps).toEqual(
+        [],
+      );
+    });
+
+    it('halves the runs for a Special, which gives 2', () => {
+      const target = shard(9, fusedFrom([a], [b]));
+      const plan = itemPlan(shardCatalog([a, b, target]), target.id, 3);
+      expect(plan.steps).toMatchObject([
+        {
+          runs: 2,
+          inputs: [
+            { id: a.id, count: 4 },
+            { id: b.id, count: 4 },
+          ],
+        },
+      ]);
+    });
+
+    it('takes twice the input amount from a self-pair', () => {
+      const target = shard(9, fusedFrom([a], [a]));
+      const plan = itemPlan(shardCatalog([a, target]), target.id, 2);
+      expect(plan.steps).toMatchObject([
+        { runs: 1, inputs: [{ id: a.id, count: 4 }] },
+      ]);
+    });
+
+    it('takes more lassoed shards over fewer with a charmed one', () => {
+      // 5 lassoed and 2 lassoed per 2 outputs, against 2 charmed and 2 lassoed.
+      // The charmed pair comes first, so only cost can pass it over.
+      const charmed = shard(3, { huntingLines: charm });
+      const many = shard(4, { huntingLines: lasso, inputAmount: 5 });
+      const target = shard(9, fusedFrom([charmed, many], [b]));
+      const plan = itemPlan(
+        shardCatalog([b, many, charmed, target]),
+        target.id,
+        2,
+      );
+      expect(plan.steps).toMatchObject([
+        {
+          inputs: [
+            { id: b.id, count: 2 },
+            { id: many.id, count: 5 },
+          ],
+        },
+      ]);
+    });
+
+    it('fuses a charmed shard from lassoed shards, still listing its Charm', () => {
+      const target = shard(9, { ...fusedFrom([a], [b]), huntingLines: charm });
+      const [step] = itemPlan(shardCatalog([a, b, target]), target.id).steps;
+      expect(step?.way.method).toBe('shardFusion');
+      expect(step?.otherWays).toContainEqual(
+        expect.objectContaining({
+          method: 'hunting',
+          record: { hunt: { kind: 'charm', mobs: 'Howling Spirit' } },
+        }),
+      );
+    });
+
+    it('fuses a shard down through another shard that can only be fused', () => {
+      const middle = shard(8, fusedFrom([a], [b]));
+      const target = shard(9, fusedFrom([middle], [a]));
+      const plan = itemPlan(shardCatalog([a, b, middle, target]), target.id, 2);
+      expect(plan.steps).toMatchObject([
+        { item: middle.id, runs: 1, inputs: [{ id: a.id }, { id: b.id }] },
+        { item: target.id, runs: 1, inputs: [{ id: a.id }, { id: middle.id }] },
+      ]);
+    });
+
+    it('takes the cheapest route between two shards that fuse into each other', () => {
+      // `looped` fuses from `other` and `a`, and `other` from `looped` or `b`, and `a`.
+      const looped = shard(8, fusedFrom([shard(9)], [a]));
+      const other = shard(9, fusedFrom([looped, b], [a]));
+      const plan = itemPlan(shardCatalog([a, b, looped, other]), looped.id, 2);
+      expect(plan.steps.map(({ item }) => item)).toEqual([other.id, looped.id]);
+      expect(plan.steps[0]?.inputs.map(({ id }) => id)).toEqual([a.id, b.id]);
+    });
+
+    it('leaves a shard a material when its fusion takes an item the plan is still breaking down', () => {
+      // `crafted` is crafted from `target`, whose cheapest route fuses it from `crafted`.
+      const crafted = shard(5);
+      const target = shard(9, {
+        ...fusedFrom([crafted], [a]),
+        huntingLines: charm,
+      });
+      const plan = itemPlan(
+        shardCatalog(
+          [a, crafted, target],
+          [craft(crafted.id, [[target.id, 1]])],
+        ),
+        crafted.id,
+      );
+      expect(plan.steps.map(({ item }) => item)).toEqual([crafted.id]);
+      expect(plan.materials.map(({ item }) => item)).toEqual([target.id]);
+    });
+
+    it('fuses from a shard sold for coins rather than a charmed one', () => {
+      const sold = shard(4);
+      const charmed = shard(3, { huntingLines: charm });
+      const target = shard(9, fusedFrom([sold, charmed], [a]));
+      const plan = itemPlan(
+        shardCatalog([a, sold, charmed, target], [npc(sold.id, [coins(100)])]),
+        target.id,
+      );
+      expect(plan.steps.map(({ item, way }) => [item, way.method])).toEqual([
+        [sold.id, 'npcShopsAndTrades'],
+        [target.id, 'shardFusion'],
+      ]);
+      expect(plan.steps[1]?.fusionOptions?.[0]?.cost).toEqual({
+        chance: 0,
+        paid: 1,
+        guaranteed: 1,
+      });
+    });
+
+    it('hunts a lassoed shard rather than buy it', () => {
+      const sold = shard(4, { huntingLines: lasso });
+      const plan = itemPlan(
+        shardCatalog([sold], [npc(sold.id, [coins(100)])]),
+        sold.id,
+      );
+      expect(plan.steps).toEqual([]);
+      expect(plan.materials.map(({ item }) => item)).toEqual([sold.id]);
+    });
+
+    it('fuses a shard sold for coins from hunted shards rather than buy it', () => {
+      const sold = shard(4, fusedFrom([a], [b]));
+      const plan = itemPlan(
+        shardCatalog([a, b, sold], [npc(sold.id, [coins(100)])]),
+        sold.id,
+      );
+      expect(plan.steps.map(({ item, way }) => [item, way.method])).toEqual([
+        [sold.id, 'shardFusion'],
+      ]);
+    });
   });
 });

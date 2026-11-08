@@ -44,7 +44,7 @@ export {
   type FamilyEvidence,
   type FamilyTag,
 } from './family.ts';
-export type { FusionPair, ShardOrigins } from './fusion.ts';
+export type { Fusion, FusionPair, ShardOrigins } from './fusion.ts';
 export * from './glyphs.ts';
 export { HuntSchema, huntsOfDrop, type Hunt } from './hunting.ts';
 export * from './icon-path.ts';
@@ -59,12 +59,14 @@ export {
 export * from './model.ts';
 export * from './pet.ts';
 export {
+  FusionOptionSchema,
   ItemPlanSchema,
   itemPlan,
   PlanMaterialSchema,
   PlanStepSchema,
   PlanTotalsSchema,
   PurchaseSchema,
+  type FusionOption,
   type ItemPlan,
   type PlanMaterial,
   type PlanStep,

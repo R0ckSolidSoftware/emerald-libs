@@ -1,6 +1,7 @@
-// The ways overlay: every way to get a tree node's item, and what uses it.
+// The ways overlay: every way to get a tree node's item, a shard's fusion options, and what
+// uses it.
 import { itemWays, listWays } from '@r0cksolid/emerald-core';
-import { number, waySections } from '../../format-ways.ts';
+import { fusionOptionLines, number, waySections } from '../../format-ways.ts';
 import type { Node } from '../quest.ts';
 import { colours } from '../theme.ts';
 import { wayTag, type Kit } from './kit.ts';
@@ -23,6 +24,8 @@ export function waysView(kit: Kit) {
       ...new Set(catalog.usesOf(node.item).map((recipe) => recipe.output)),
     ];
     const step = node.kind === 'step' ? node.step : undefined;
+    const options =
+      node.kind === 'material' ? node.fusionOptions : step?.fusionOptions;
     const runs =
       node.kind === 'step' ? Math.ceil(node.step.runs * node.share) : 0;
     const content = [
@@ -42,6 +45,16 @@ export function waysView(kit: Kit) {
         t.heading(heading),
         ...lines.map((line) => `  ${t.text('•')} ${line}`),
       ]),
+      ...(options
+        ? [
+            '',
+            t.heading('Fusion options'),
+            ...fusionOptionLines(options, {
+              name: (id) => named(id),
+              planned: step?.way.method === 'shardFusion',
+            }).map((line) => `  ${t.text('•')} ${line}`),
+          ]
+        : []),
       ...(uses.length > 0
         ? [
             '',

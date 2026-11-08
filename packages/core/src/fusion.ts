@@ -1,7 +1,6 @@
 import {
   SHARD_RARITIES,
   type ShardRarity,
-  type ShardRecipe,
   type ShardRecord,
   type ShardRequirement,
   type ShardToken,
@@ -21,6 +20,16 @@ export type FusionOutput = {
 export type FusionPair = {
   readonly origin: ShardRecord;
   readonly partner: ShardRecord;
+};
+
+/**
+ * One fusion that makes a shard, as `fusionsInto` answers it: the two inputs, in record
+ * order, and what the shard comes out as.
+ */
+export type Fusion = {
+  readonly inputs: readonly [ShardRecord, ShardRecord];
+  readonly kind: FusionKind;
+  readonly count: number;
 };
 
 /**
@@ -53,6 +62,9 @@ const rank = (rarity: ShardRarity) => SHARD_RARITIES.indexOf(rarity);
 /** The machine's order among outputs of one kind: highest rarity first, then lower number. */
 const byPriority = (a: ShardRecord, b: ShardRecord) =>
   rank(b.rarity) - rank(a.rarity) || a.number - b.number;
+/** The snapshot's record order: lowest rarity first, then lower number. */
+const byRecordOrder = (a: ShardRecord, b: ShardRecord) =>
+  rank(a.rarity) - rank(b.rarity) || a.number - b.number;
 const position = (rarity: ShardRarity, number: number) => `${rarity} ${number}`;
 
 /** Whether a shard meets one recipe token. */
@@ -81,15 +93,6 @@ function meets({ join, tokens }: ShardRequirement, shard: ShardRecord) {
     : tokens.some((token) => matches(token, shard));
 }
 
-/** Whether a pair meets a Special recipe, in either order. */
-const satisfies = (
-  { inputs: [first, second] }: ShardRecipe,
-  a: ShardRecord,
-  b: ShardRecord,
-) =>
-  (meets(first, a) && meets(second, b)) ||
-  (meets(first, b) && meets(second, a));
-
 /** Whether a shard can be an ID fusion's result: synthesizable, and no Special recipe stands in the way. */
 const isIdTarget = (shard: ShardRecord) =>
   shard.synthesizable && (!shard.recipe || shard.recipe.genericPlus);
@@ -100,8 +103,10 @@ const isIdTarget = (shard: ShardRecord) =>
  *
  * @remarks
  * Call it once per record set; `fuse` then answers each pair without scanning every pair,
- * and `originsOf` answers from an index built here. The records must be the whole set,
- * because ID and Chameleon results depend on which numbers exist.
+ * and `originsOf` answers from an index built here. `fusionsInto` builds its table of
+ * every pair on its first call instead. `shards` holds the records in record order. The
+ * records must be the whole set, because ID and Chameleon results depend on which numbers
+ * exist.
  *
  * @param shards - Every shard record.
  */
@@ -111,6 +116,7 @@ export function createFusion(shards: readonly ShardRecord[]) {
   );
   const byId = new Map(shards.map((shard) => [shard.id, shard]));
   const ordered = shards.toSorted(byPriority);
+  const inRecordOrder = shards.toSorted(byRecordOrder);
   // `GENERIC_PLUS` Specials come after every other Special, even a lower-rarity one.
   const withRecipe = (genericPlus: boolean) =>
     ordered.flatMap((shard) =>
@@ -119,6 +125,28 @@ export function createFusion(shards: readonly ShardRecord[]) {
         : [],
     );
   const specials = [...withRecipe(false), ...withRecipe(true)];
+  // Each shard's Specials as bitmasks, one bit per Special in the machine's order: those
+  // whose first input it meets, and those whose second. A pair's Specials then take a few
+  // word operations; matching tokens per pair was most of the pair table's cost.
+  const words = Array.from(
+    { length: Math.ceil(specials.length / 32) },
+    (_, word) => specials.slice(word * 32, word * 32 + 32),
+  );
+  /** One shard's bitmask per word: the Specials whose `slot` input it meets. */
+  const maskOf = (shard: ShardRecord, slot: 0 | 1) =>
+    words.map((word) =>
+      word.reduce(
+        (mask, { recipe }, bit) =>
+          meets(recipe.inputs[slot], shard) ? mask | (1 << bit) : mask,
+        0,
+      ),
+    );
+  const masks = new Map(
+    shards.map((shard) => [
+      shard.id,
+      { first: maskOf(shard, 0), second: maskOf(shard, 1) },
+    ]),
+  );
   // A shard's ID result is the next higher-numbered valid target of its rarity and category.
   const idResults = new Map(
     shards.map((shard) => [
@@ -155,6 +183,27 @@ export function createFusion(shards: readonly ShardRecord[]) {
     return results;
   }
 
+  /** The Specials a pair meets, in either order, in the machine's order. */
+  function specialsOf(a: ShardRecord, b: ShardRecord): ShardRecord[] {
+    const ofA = masks.get(a.id);
+    const ofB = masks.get(b.id);
+    if (!ofA || !ofB) return [];
+    const met: ShardRecord[] = [];
+    words.forEach((word, at) => {
+      let bits =
+        ((ofA.first[at] ?? 0) & (ofB.second[at] ?? 0)) |
+        ((ofB.first[at] ?? 0) & (ofA.second[at] ?? 0));
+      // Lowest bit first, which is the machine's order.
+      while (bits !== 0) {
+        const lowest = bits & -bits;
+        const special = word[31 - Math.clz32(lowest)];
+        if (special) met.push(special.shard);
+        bits ^= lowest;
+      }
+    });
+    return met;
+  }
+
   /**
    * Different categories offer both inputs' ID results. With the same category, only the
    * result of the higher rarity, then the higher number, counts, whatever the slot.
@@ -164,8 +213,11 @@ export function createFusion(shards: readonly ShardRecord[]) {
       a.rarity === b.rarity
         ? a.number >= b.number
         : rank(a.rarity) > rank(b.rarity);
-    const deciders = a.category !== b.category ? [a, b] : [aOutranks ? a : b];
-    return deciders
+    if (a.category === b.category) {
+      const result = idResults.get((aOutranks ? a : b).id);
+      return result ? [result] : [];
+    }
+    return [a, b]
       .flatMap((shard) => idResults.get(shard.id) ?? [])
       .toSorted(byPriority);
   }
@@ -176,35 +228,33 @@ export function createFusion(shards: readonly ShardRecord[]) {
    * @remarks
    * A Chameleon input offers only Chameleon results. Otherwise the Specials the pair
    * satisfies come first, then the ID results. An input or a repeat is never offered, and
-   * only the first three survive.
+   * only the first three survive. The outputs never depend on which slot holds which
+   * input; `fusionsInto` relies on that to fuse each unordered pair once.
    *
    * @returns The outputs in the machine's order; empty when the machine refuses the pair.
    */
   function fuse(a: ShardRecord, b: ShardRecord): FusionOutput[] {
-    const inputs = new Set([a.id, b.id]);
-    if (inputs.has(CHAMELEON_ID)) {
+    if (a.id === CHAMELEON_ID || b.id === CHAMELEON_ID) {
       const other = a.id === CHAMELEON_ID ? b : a;
-      return chameleonResults(other, inputs).map((shard) => ({
+      return chameleonResults(other, new Set([a.id, b.id])).map((shard) => ({
         shard,
         kind: 'chameleon',
         count: COUNTS.chameleon,
       }));
     }
-    const candidates = [
-      ...specials
-        .filter(({ recipe }) => satisfies(recipe, a, b))
-        .map(({ shard }) => ({ shard, kind: 'special' as const })),
-      ...idCandidates(a, b).map((shard) => ({ shard, kind: 'id' as const })),
-    ];
-    const offered = new Set(inputs);
-    return candidates
-      .filter(({ shard }) => {
-        if (offered.has(shard.id)) return false;
-        offered.add(shard.id);
-        return true;
-      })
-      .slice(0, MAX_OUTPUTS)
-      .map(({ shard, kind }) => ({ shard, kind, count: COUNTS[kind] }));
+    // Built in place, not filtered from a list: the pair table fuses every pair.
+    const outputs: FusionOutput[] = [];
+    const offer = (shard: ShardRecord, kind: 'special' | 'id') => {
+      const shown =
+        shard.id === a.id ||
+        shard.id === b.id ||
+        outputs.some((output) => output.shard.id === shard.id);
+      if (!shown && outputs.length < MAX_OUTPUTS)
+        outputs.push({ shard, kind, count: COUNTS[kind] });
+    };
+    for (const shard of specialsOf(a, b)) offer(shard, 'special');
+    for (const shard of idCandidates(a, b)) offer(shard, 'id');
+    return outputs;
   }
 
   /**
@@ -269,5 +319,45 @@ export function createFusion(shards: readonly ShardRecord[]) {
     };
   }
 
-  return { fuse, originsOf };
+  let fusions: ReadonlyMap<string, readonly Fusion[]> | undefined;
+
+  /**
+   * Indexes every pair's outputs by target, fusing each unordered pair once, self-pairs
+   * included, since `fuse` gives the same outputs in either order.
+   */
+  function indexFusions() {
+    const index = new Map<string, Fusion[]>();
+    inRecordOrder.forEach((first, at) => {
+      for (const second of inRecordOrder.slice(at)) {
+        // One tuple per pair, shared by its outputs: the table lives as long as the catalog.
+        const inputs = [first, second] as const;
+        for (const { shard, kind, count } of fuse(first, second)) {
+          // Pushing, not copying: a target can have thousands of pairs.
+          const list = index.get(shard.id);
+          if (list) list.push({ inputs, kind, count });
+          else index.set(shard.id, [{ inputs, kind, count }]);
+        }
+      }
+    });
+    return index;
+  }
+
+  /**
+   * Answers every pair the Fusion Machine offers a shard for.
+   *
+   * @remarks
+   * The first call builds the whole pair table and keeps it; later calls only look it
+   * up. `originsOf` lists one confirming pair per origin and no Special pairs; this lists
+   * them all.
+   *
+   * @param id - The shard's item id.
+   * @returns Each pair once, in record order of its first input, then its second;
+   * empty when nothing fuses into the shard or the id is no shard.
+   */
+  function fusionsInto(id: string): readonly Fusion[] {
+    fusions ??= indexFusions();
+    return fusions.get(id) ?? [];
+  }
+
+  return { shards: inRecordOrder, fuse, originsOf, fusionsInto };
 }

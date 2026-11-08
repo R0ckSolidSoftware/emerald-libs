@@ -6,7 +6,7 @@ import {
   loadItemCatalog,
 } from '@r0cksolid/emerald-core/loader';
 import { expect, it } from 'vitest';
-import { questOf, remaining } from './quest.ts';
+import { questOf, remaining, type Node } from './quest.ts';
 
 const catalog = await loadItemCatalog(committedDataDirectory(), null);
 const { recipes }: Snapshot = JSON.parse(
@@ -45,4 +45,27 @@ it("asks for every committed item's plan totals exactly", () => {
     },
   );
   expect(wrong).toEqual([]);
+});
+
+// Good Karma can only be fused, from Decent Karma, which can only be fused too.
+it('draws a fused shard as fusion steps down to hunted shards', () => {
+  const quest = questOf(catalog, 'ATTRIBUTE_SHARD_GOOD_KARMA;1', 1);
+  /** A node as its item and how it is got, with a step's inputs below it. */
+  const shape = (node: Node): unknown =>
+    node.kind === 'step'
+      ? {
+          [`${node.item} by ${node.step.way.method}`]: node.children.map(shape),
+        }
+      : `${node.item} hunted: ${node.kind === 'material' && node.ways.some((way) => way.method === 'hunting')}`;
+  expect(shape(quest.root)).toEqual({
+    'ATTRIBUTE_SHARD_GOOD_KARMA;1 by shardFusion': [
+      'ATTRIBUTE_SHARD_UNITY_IS_STRENGTH;1 hunted: true',
+      {
+        'ATTRIBUTE_SHARD_DECENT_KARMA;1 by shardFusion': [
+          'ATTRIBUTE_SHARD_UNITY_IS_STRENGTH;1 hunted: true',
+          'ATTRIBUTE_SHARD_BUCKET_LOVER;1 hunted: true',
+        ],
+      },
+    ],
+  });
 });
