@@ -960,6 +960,24 @@ describe('itemPlan', () => {
       expect(plan.steps[0]?.inputs.map(({ id }) => id)).toEqual([a.id, b.id]);
     });
 
+    it('leaves a shard a material when its fusion takes an item the plan is still breaking down', () => {
+      // `crafted` is crafted from `target`, whose cheapest route fuses it from `crafted`.
+      const crafted = shard(5);
+      const target = shard(9, {
+        ...fusedFrom([crafted], [a]),
+        huntingLines: charm,
+      });
+      const plan = itemPlan(
+        shardCatalog(
+          [a, crafted, target],
+          [craft(crafted.id, [[target.id, 1]])],
+        ),
+        crafted.id,
+      );
+      expect(plan.steps.map(({ item }) => item)).toEqual([crafted.id]);
+      expect(plan.materials.map(({ item }) => item)).toEqual([target.id]);
+    });
+
     it('fuses from a shard sold for coins rather than a charmed one', () => {
       const sold = shard(4);
       const charmed = shard(3, { huntingLines: charm });

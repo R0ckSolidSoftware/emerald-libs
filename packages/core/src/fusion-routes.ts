@@ -56,11 +56,12 @@ const fusionCost = (
  * @remarks
  * Shards with a way of their own start at its cost and the rest have no route. Each pass
  * recomputes every shard from all its fusions, taking a fusion only when it costs less
- * than the shard's own way, until a pass changes no cost; costs only fall, so the passes
- * end. While each input's amount is at least the output's count, as in every committed
- * fusion, a fusion costs more per output than either input in every tier, so no route
- * makes a shard from itself. Among fusions of equal cost the first in `fusionsInto`'s
- * order wins.
+ * than the shard's own way, until a pass changes no cost. Every cost is positive, and
+ * while each input's amount is at least the output's count, as in every committed
+ * fusion, a fusion costs strictly more per output than either input, compared tier by
+ * tier. So no route takes the shard it makes, every route is a tree, and a pass settles
+ * one more level of every tree, so the passes end. Among fusions of equal cost the first
+ * in `fusionsInto`'s order wins.
  *
  * @param shards - Every shard record.
  * @param fusionsInto - Every fusion that makes a shard, by its id.
