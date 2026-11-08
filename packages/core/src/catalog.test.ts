@@ -154,6 +154,29 @@ describe('Greenhouse lookups', () => {
         plants: PLANTS,
       }),
     ).toThrow(/DUSTGRAIN.*WHEAT twice/);
+    // An item whose id reads like Fire is still a different plant from the Fire block.
+    const { ashwreath } = MUTATIONS;
+    expect(() =>
+      testCatalog({
+        mutations: [
+          {
+            ...ashwreath,
+            requirements: [
+              ...ashwreath.requirements,
+              { plant: { kind: 'item', id: 'Fire' }, count: 1 },
+            ],
+          },
+        ],
+        plants: [
+          ...PLANTS,
+          {
+            plant: { kind: 'item', id: 'Fire' },
+            size: 1,
+            surface: 'farmland',
+          },
+        ],
+      }),
+    ).not.toThrow();
   });
 
   it('holds a mutation to either requirements or a special rule', () => {

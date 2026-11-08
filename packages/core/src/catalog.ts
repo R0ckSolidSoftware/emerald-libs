@@ -212,9 +212,12 @@ function greenhouseSites({
     plant.kind === 'fire' ? fire : items.get(plant.id);
   const nameOf = (plant: DeepReadonly<Plant>) =>
     plant.kind === 'fire' ? 'Fire' : plant.id;
+  // A plant's identity, which no item id can share with Fire.
+  const keyOf = (plant: DeepReadonly<Plant>) =>
+    plant.kind === 'fire' ? 'fire' : `item:${plant.id}`;
   for (const mutation of mutations) {
     if (!('requirements' in mutation)) continue;
-    const names = mutation.requirements.map(({ plant }) => nameOf(plant));
+    const keys = mutation.requirements.map(({ plant }) => keyOf(plant));
     const missing = mutation.requirements.find(
       (requirement) => !plantOf(requirement.plant),
     )?.plant;
@@ -222,9 +225,13 @@ function greenhouseSites({
       throw new Error(
         `The mutation ${mutation.id} requires ${nameOf(missing)}, which has no plant or mutation record.`,
       );
-    const twice = names.find((name, index) => names.indexOf(name) !== index);
+    const twice = mutation.requirements.find(
+      ({ plant }, index) => keys.indexOf(keyOf(plant)) !== index,
+    )?.plant;
     if (twice)
-      throw new Error(`The mutation ${mutation.id} requires ${twice} twice.`);
+      throw new Error(
+        `The mutation ${mutation.id} requires ${nameOf(twice)} twice.`,
+      );
   }
   return plantOf;
 }
