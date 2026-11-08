@@ -7,15 +7,21 @@ import {
 } from '@r0cksolid/emerald-core/loader';
 import { EXIT_CODES, UsageError, type Command } from './command.ts';
 import { config } from './config.ts';
+import { greenhouse } from './greenhouse.ts';
 import { plan } from './plan.ts';
 import { search } from './search.ts';
 import { readSettings } from './settings.ts';
 import { ways } from './ways.ts';
 
 const COMMANDS: ReadonlyMap<string, Command> = new Map(
-  [search, ways, plan, config].map((command) => [command.name, command]),
+  [search, ways, plan, greenhouse, config].map((command) => [
+    command.name,
+    command,
+  ]),
 );
 
+const nameWidth =
+  Math.max(...[...COMMANDS.keys()].map((name) => name.length)) + 2;
 const usage = [
   'Usage: emerald <command> [arguments]',
   '',
@@ -23,7 +29,7 @@ const usage = [
   '',
   'Commands:',
   ...[...COMMANDS.values()].map(
-    ({ name, summary }) => `  ${name.padEnd(8)}${summary}`,
+    ({ name, summary }) => `  ${name.padEnd(nameWidth)}${summary}`,
   ),
   '',
   "Run 'emerald <command> --help' for a command's arguments and options.",

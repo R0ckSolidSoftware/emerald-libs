@@ -1177,6 +1177,231 @@
         "kind": "head",
         "skin": "2dff94d27d328afc2d9ddbde7d1f160977028350b4c2bdd935e52188357c429d"
       }
+    },
+    {
+      "id": "ASHWREATH",
+      "displayName": "Ashwreath",
+      "rarity": "COMMON",
+      "lore": [
+        "It rises from ashen ground, gray",
+        "and whispering.",
+        "",
+        "Complete Visitor Beth's quest to",
+        "Analyze this crop!",
+        "",
+        "COMMON MUTATION"
+      ],
+      "wikiLinks": [],
+      "icon": {
+        "kind": "none"
+      }
+    },
+    {
+      "id": "WITHERBLOOM",
+      "displayName": "Witherbloom",
+      "rarity": "COMMON",
+      "lore": [
+        "A plant that only thrives in the",
+        "presence of decay, its petals",
+        "growing strong where life once was.",
+        "Only death thrives the living.",
+        "",
+        "Complete Visitor Beth's quest to",
+        "Analyze this crop!",
+        "",
+        "COMMON MUTATION"
+      ],
+      "wikiLinks": [],
+      "icon": {
+        "kind": "none"
+      }
+    },
+    {
+      "id": "CINDERSHADE",
+      "displayName": "Cindershade",
+      "rarity": "UNCOMMON",
+      "lore": [
+        "A hazy flower that glows like dying",
+        "embers, stuck somewhere between",
+        "fire and life.",
+        "",
+        "Complete Visitor Beth's quest to",
+        "Analyze this crop!",
+        "",
+        "UNCOMMON MUTATION"
+      ],
+      "wikiLinks": [],
+      "icon": {
+        "kind": "none"
+      }
+    },
+    {
+      "id": "LONELILY",
+      "displayName": "Lonelily",
+      "rarity": "COMMON",
+      "lore": [
+        "A delicate flower that only blooms",
+        "when left alone, thriving in the",
+        "stillness of its own space.",
+        "",
+        "Complete Visitor Beth's quest to",
+        "Analyze this crop!",
+        "",
+        "COMMON MUTATION"
+      ],
+      "wikiLinks": [],
+      "icon": {
+        "kind": "none"
+      }
+    },
+    {
+      "id": "DUSTGRAIN",
+      "displayName": "Dustgrain",
+      "rarity": "COMMON",
+      "lore": [
+        "Fragile and dry, it crumbles with the",
+        "slightest touch.",
+        "",
+        "Complete Visitor Beth's quest to",
+        "Analyze this crop!",
+        "",
+        "COMMON MUTATION"
+      ],
+      "wikiLinks": [],
+      "icon": {
+        "kind": "none"
+      }
+    },
+    {
+      "id": "SHADEVINE",
+      "displayName": "Shadevine",
+      "rarity": "COMMON",
+      "lore": [
+        "Tough and tangled, it grows where",
+        "few others can.",
+        "",
+        "Complete Visitor Beth's quest to",
+        "Analyze this crop!",
+        "",
+        "COMMON MUTATION"
+      ],
+      "wikiLinks": [],
+      "icon": {
+        "kind": "none"
+      }
+    },
+    {
+      "id": "DUSKBLOOM",
+      "displayName": "Duskbloom",
+      "rarity": "UNCOMMON",
+      "lore": [
+        "It turns to neither day nor night,",
+        "lost somewhere in between.",
+        "",
+        "Complete Visitor Beth's quest to",
+        "Analyze this crop!",
+        "",
+        "UNCOMMON MUTATION"
+      ],
+      "wikiLinks": [],
+      "icon": {
+        "kind": "none"
+      }
+    },
+    {
+      "id": "NOCTILUME",
+      "displayName": "Noctilume",
+      "rarity": "RARE",
+      "lore": [
+        "A delicate flower that needs just",
+        "the right balance of day and night,",
+        "changing colors to show when it's",
+        "craving more light or darkness.",
+        "",
+        "Complete Visitor Beth's quest to",
+        "Analyze this crop!",
+        "",
+        "RARE MUTATION"
+      ],
+      "wikiLinks": [],
+      "icon": {
+        "kind": "none"
+      }
+    },
+    {
+      "id": "NETHER_STALK",
+      "displayName": "Nether Wart",
+      "rarity": "COMMON",
+      "lore": ["Brewing Ingredient", "Collection Item", "", "COMMON"],
+      "wikiLinks": [],
+      "icon": {
+        "kind": "none"
+      }
+    },
+    {
+      "id": "DEAD_PLANT",
+      "displayName": "Dead Plant",
+      "rarity": "UNCOMMON",
+      "lore": [
+        "Once full of life, now a reminder of",
+        "your terrible gardening skills.",
+        "",
+        "UNCOMMON"
+      ],
+      "wikiLinks": [],
+      "icon": {
+        "kind": "none"
+      }
+    },
+    {
+      "id": "WHEAT",
+      "displayName": "Wheat",
+      "rarity": "COMMON",
+      "lore": ["Collection Item", "", "COMMON"],
+      "wikiLinks": [],
+      "icon": {
+        "kind": "none"
+      }
+    },
+    {
+      "id": "CACTUS",
+      "displayName": "Cactus",
+      "rarity": "COMMON",
+      "lore": ["Brewing Ingredient", "Collection Item", "", "COMMON"],
+      "wikiLinks": [],
+      "icon": {
+        "kind": "none"
+      }
+    },
+    {
+      "id": "SUGAR_CANE",
+      "displayName": "Sugar Cane",
+      "rarity": "COMMON",
+      "lore": ["Collection Item", "", "COMMON"],
+      "wikiLinks": [],
+      "icon": {
+        "kind": "none"
+      }
+    },
+    {
+      "id": "MOONFLOWER",
+      "displayName": "Moonflower",
+      "rarity": "COMMON",
+      "lore": ["Collection Item", "", "COMMON"],
+      "wikiLinks": [],
+      "icon": {
+        "kind": "none"
+      }
+    },
+    {
+      "id": "DOUBLE_PLANT",
+      "displayName": "Sunflower",
+      "rarity": "COMMON",
+      "lore": ["Collection Item", "", "COMMON"],
+      "wikiLinks": [],
+      "icon": {
+        "kind": "none"
+      }
     }
   ],
   "recipes": [

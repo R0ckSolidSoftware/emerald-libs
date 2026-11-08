@@ -114,6 +114,21 @@ pnpm emerald plan PIGGY_BANK --json
 
 `emerald plan <item-id>` prints every step to get an item, as the core's `itemPlan` query answers it (see [Plans](ITEMS.md#plans)). It lists numbered steps, inputs first and the item last: what each makes, its way and runs, then what it takes over every run (inputs, currencies, coins and station time) and its unlock requirement. Then it lists the materials no step makes, each with its count and its ways as `emerald ways` prints them; a gathered material also says what buying it instead would cost, and from whom. Then it prints the totals of coins, each currency and station time, leaving out any that are zero. The totals are the snapshot's base values, requirements rather than a shopping list. A section with nothing in it is left out, so an item with no way to expand, such as `EMERALD`, prints only itself as a material. `--count` (default 1) plans for that many of the item; a value that is not a whole number in range is a usage error. `--json` prints the query's answer exactly.
 
+### Lay out a Greenhouse mutation
+
+```sh
+pnpm emerald greenhouse DUSKBLOOM
+pnpm emerald greenhouse STOPLIGHT_PETAL --json
+```
+
+`emerald greenhouse <mutation-id>` prints how to spawn a Greenhouse mutation, as the core's `greenhouseLayout` query answers it (see [Layouts](GREENHOUSE.md#layouts)).
+
+- **The grid** is cropped to the occupied area. `*` marks the mutation, a letter marks each plant around it, and `·` marks an empty slot. A 1x1 plant has one letter per kind. Each 2x2 or 3x3 plant gets its own letter, so two large neighbours of one kind stay apart.
+- **The legend** names each plant by id and shown name, with its letters and the surface it stands on.
+- **The input mutations** follow the legend, each with the `emerald greenhouse` command that shows its own layout.
+
+A mutation with a special rule, such as `LONELILY`, prints the rule as a sentence instead. An id that names an item but not a mutation exits 1 with a message saying so. `--json` prints the query's answer exactly.
+
 ## Release
 
 `@r0cksolid/emerald-core` and `@r0cksolid/emerald-cli` are released together, at one version, because the CLI depends on the core at exactly its own version. A release is a tag on `dev`:
