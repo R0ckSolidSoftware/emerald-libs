@@ -104,4 +104,12 @@ describe('createItemCatalog', () => {
       count: 1,
     });
   });
+
+  it('lists every shard record, lowest rarity first, then lower number', () => {
+    const { folf, revenant, chocobun, foxtrot } = SHARDS;
+    const catalog = testCatalog({
+      shards: [folf, foxtrot, revenant, chocobun],
+    });
+    expect(catalog.shards).toEqual([chocobun, foxtrot, revenant, folf]);
+  });
 });

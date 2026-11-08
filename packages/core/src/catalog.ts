@@ -10,6 +10,7 @@ import {
   type SearchPage,
 } from './search.ts';
 import type { Meta, Snapshot } from './snapshot.ts';
+import type { ShardRecord } from './shard.ts';
 import { codePointLabel, type StatTable } from './stats.ts';
 import type { RelatedItem } from './summary.ts';
 
@@ -57,6 +58,8 @@ export type ItemCatalog = {
   readonly dropsOf: (id: string) => DeepReadonly<DropSource[]>;
   /** The item's summary, with its family when it has one. */
   readonly summaryOf: (id: string) => RelatedItem | undefined;
+  /** Every shard record, lowest rarity first, then lower number. */
+  readonly shards: DeepReadonly<ShardRecord[]>;
   /**
    * The shard record of a shard item and the pairs that fuse into it, from the fusion
    * engine's index, built once when the catalog loads; `undefined` for any other item.
@@ -66,7 +69,7 @@ export type ItemCatalog = {
    * Every pair the Fusion Machine offers a shard for, with the output's kind and count;
    * empty for a shard nothing fuses into and for any other item. Unlike `shardOf`, it
    * lists every pair, Specials included. The first call builds the table by fusing every
-   * pair of shards, a few hundred milliseconds on the committed snapshot, and keeps it.
+   * pair of shards, a few tens of milliseconds on the committed snapshot, and keeps it.
    */
   readonly fusionsInto: (id: string) => DeepReadonly<Fusion[]>;
   /** The collection of an item gathered by hand, naming its skill; `undefined` for any other item. */
@@ -240,6 +243,7 @@ export function createItemCatalog(
       const family = index.families.get(id);
       return family ? { ...summary, family } : summary;
     },
+    shards: fusion.shards,
     shardOf: fusion.originsOf,
     fusionsInto: fusion.fusionsInto,
     collectionOf: (id) => collections.get(id),
