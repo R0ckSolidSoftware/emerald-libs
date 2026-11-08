@@ -249,6 +249,37 @@ describe('emerald plan', () => {
     expect(run.stdout).toMatch(/Totals, at base values/);
     expect(run.stdout).toMatch(/Coins: .*\d/);
     expect(run.stdout).toMatch(/Station time: .*\d+[dhms]/);
+    expect(run.stdout).not.toContain('Fusion options');
+  });
+
+  it('lists fusion options under a fused shard and under a hunted shard material', async () => {
+    const run = await emerald(
+      'plan',
+      '--snapshot',
+      fixture,
+      'ATTRIBUTE_SHARD_NATURE_ELEMENTAL;1',
+    );
+
+    expect(run.status).toBe(0);
+    // The step's own pair comes first, under what the step takes.
+    expect(run.stdout).toContain(
+      [
+        '     5 × ATTRIBUTE_SHARD_FORTUNATE_FARMER;1, 5 × ATTRIBUTE_SHARD_INFILTRATION;1',
+        '     Fusion options',
+        '       5 × ATTRIBUTE_SHARD_FORTUNATE_FARMER;1 + 5 × ATTRIBUTE_SHARD_INFILTRATION;1 → 2 · each costs 5 guaranteed hunted shards · planned',
+      ].join('\n'),
+    );
+    // A hunted material's options follow its ways, unmarked, a line's chance cost first.
+    expect(run.stdout).toContain(
+      [
+        '    Fusion options',
+        '      2 × ATTRIBUTE_SHARD_NATURE_ELEMENTAL;1 + 2 × ATTRIBUTE_SHARD_NATURE_ELEMENTAL;1 → 1 · each costs 20 guaranteed hunted shards',
+        '      2 × ATTRIBUTE_SHARD_NATURE_ELEMENTAL;1 + 5 × ATTRIBUTE_SHARD_SPIDER_ESSENCE;1 → 1 · each costs 5 chance + 10 guaranteed hunted shards',
+      ].join('\n'),
+    );
+    expect(run.stdout).toContain(
+      '→ 2 · each costs 27.5 guaranteed hunted shards',
+    );
   });
 
   it('names an unknown id and exits with code 1', async () => {

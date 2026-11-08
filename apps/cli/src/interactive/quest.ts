@@ -2,6 +2,7 @@
 // the state holds a quest and its ticks, and the view draws them.
 import {
   itemPlan,
+  type FusionOption,
   type ItemCatalog,
   type ItemPlan,
   type PlanStep,
@@ -32,6 +33,8 @@ export type Node = {
       readonly ways: readonly Way[];
       /** What buying the whole quest's count of it would take, when it is gathered. */
       readonly purchase: Purchase | undefined;
+      /** A shard's cheapest pairs, as its plan lists them. */
+      readonly fusionOptions: readonly FusionOption[] | undefined;
     }
   | { readonly kind: 'currency' }
 );
@@ -197,6 +200,7 @@ export function questOf(
         kind: 'material',
         ways: material?.ways ?? [],
         purchase: material?.purchase,
+        fusionOptions: material?.fusionOptions,
       };
     }
     return {

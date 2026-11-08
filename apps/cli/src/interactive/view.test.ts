@@ -45,6 +45,7 @@ const screens: Record<string, State> = {
   mob: after([type('zealot'), open]),
   npc: after([type('mine merchant'), open]),
   noWay: after([type('enchanted raw chicken'), open]),
+  fusion: after([type('grove shard'), open, open]),
 };
 
 it('draws every screen and overlay to exactly the window, from the smallest up', () => {
@@ -98,6 +99,30 @@ it('marks an incomplete NPC offer rather than pricing it as complete', () => {
   // The fixture's Diamonite offer names an item the snapshot lacks.
   const row = lines.find((line) => line.includes('Diamonite'));
   expect(row).toContain('incomplete');
+});
+
+it("lists a shard's fusion options in its ways overlay, marking the pair it fuses", () => {
+  // The Grove Shard fuses from the Fly Shard below it, which is hunted.
+  const drawn = (state: State | undefined) =>
+    drawFrame(
+      catalog,
+      state ?? initialState(catalog),
+      { width: 160, height: 60 },
+      0,
+      plain,
+    ).lines.join('\n');
+  expect(drawn(screens.fusion)).toContain(
+    // The overlay is at most 100 columns wide, and this test's paint wraps mid-word.
+    '• 5 × Fly Shard + 5 × Earthworm Shard → 2 · each costs 5 guaranteed hunted shards · plan',
+  );
+  const fly = drawn(
+    after([type('grove shard'), open, { type: 'move', by: 1 }, open]),
+  );
+  expect(fly).toContain('Fly Shard  ATTRIBUTE_SHARD_FORTUNATE_FARMER;1');
+  expect(fly).toContain(
+    '• 2 × Grove Shard + 2 × Grove Shard → 1 · each costs 20 guaranteed hunted shards',
+  );
+  expect(fly).not.toContain('· plan');
 });
 
 it('labels the quest totals as base values', () => {

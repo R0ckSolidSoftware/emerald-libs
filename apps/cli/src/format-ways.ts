@@ -4,6 +4,7 @@ import {
   type Cost,
   type CraftCost,
   type DropSource,
+  type FusionOption,
   type Hunt,
   type Item,
   type ItemWays,
@@ -166,6 +167,10 @@ function recipeNotes(
     .join('');
 }
 
+/** One slot of a shard fusion: its amount and shard, such as `5 × Fly Shard`. */
+const slot = (amount: number, id: string, name: Namer) =>
+  `${number(amount)} × ${name(id)}`;
+
 /** A way as text lines: what it takes, then its tags on the first line. */
 function wayLines(way: Way, name: Namer): readonly string[] {
   if (isListedWay(way)) return [way.record.name];
@@ -205,7 +210,7 @@ function wayLines(way: Way, name: Namer): readonly string[] {
       ];
     case 'shardFusion': {
       const pair = ([origin, partner]: ShardPair) =>
-        `${origin.amount} × ${name(origin.id)} + ${partner.amount} × ${name(partner.id)}`;
+        `${slot(origin.amount, origin.id, name)} + ${slot(partner.amount, partner.id, name)}`;
       return [
         ...way.record.fusingLines,
         ...way.record.idOrigins.map((each) => `ID fusion: ${pair(each)}`),
@@ -264,6 +269,35 @@ export function waySections(
     section.lines.push(`${first}${tagsText(way)}`, ...rest);
   }
   return sections;
+}
+
+/** A count that may be fractional, to one decimal, such as `27.5` or `3.3`. */
+const oneDecimal = (value: number) =>
+  value.toLocaleString('en', { maximumFractionDigits: 1 });
+
+/**
+ * A shard's fusion options, one line each, cheapest first: each slot's amount and shard,
+ * what a run gives, and the hunted shards one output costs, chance ones first, such as
+ * `5 × Fly Shard + 5 × Earthworm Shard → 2 · each costs 5 guaranteed hunted shards`.
+ * `planned` marks the first option as the pair the plan fuses.
+ */
+export function fusionOptionLines(
+  options: readonly FusionOption[],
+  { name = (id) => id, planned = false }: { name?: Namer; planned?: boolean },
+): string[] {
+  return options.map(({ inputs, outputCount, cost }, index) => {
+    const pair = inputs
+      .map(({ id, inputAmount }) => slot(inputAmount, id, name))
+      .join(' + ');
+    const costs = [
+      ...(cost.chance > 0 ? [`${oneDecimal(cost.chance)} chance`] : []),
+      ...(cost.guaranteed > 0
+        ? [`${oneDecimal(cost.guaranteed)} guaranteed`]
+        : []),
+    ].join(' + ');
+    const mark = planned && index === 0 ? ' · planned' : '';
+    return `${pair} → ${number(outputCount)} · each costs ${costs} hunted shards${mark}`;
+  });
 }
 
 /** The line that stands in for an item's ways when it has none. */
