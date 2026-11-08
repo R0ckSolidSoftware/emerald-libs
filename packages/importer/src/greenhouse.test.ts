@@ -33,6 +33,7 @@ async function readWith(
     crops: Record<string, unknown>;
     mutations: Record<string, unknown> & {
       witherbloom: { requirements: unknown[] };
+      lonelily: { special: string; requirements: unknown[] };
     };
   }) => void,
   lore = LORE,
@@ -151,6 +152,22 @@ describe('readGreenhouse', () => {
         mutations.witherbloom.requirements.push({ crop: 'wheat', count: 1 });
       }),
     ).rejects.toThrow(/witherbloom.*wheat/);
+  });
+
+  it('rejects an unknown special label, naming the mutation and the label', async () => {
+    await expect(
+      readWith(({ mutations }) => {
+        mutations.lonelily.special = 'grow_a_beanstalk';
+      }),
+    ).rejects.toThrow(/lonelily.*grow_a_beanstalk/);
+  });
+
+  it('rejects a mutation with both a special label and requirements, naming it', async () => {
+    await expect(
+      readWith(({ mutations }) => {
+        mutations.lonelily.requirements.push({ crop: 'dead_plant', count: 1 });
+      }),
+    ).rejects.toThrow(/lonelily has both a special rule and requirements/);
   });
 
   it('rejects a mutation that requires one key twice, naming both', async () => {
