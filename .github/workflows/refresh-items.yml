@@ -19,7 +19,7 @@ env:
 # open; one opened by a person runs the required checks as usual.
 jobs:
   refresh:
-    name: Import NEU, SkyShards and the official pack
+    name: Import NEU, SkyShards, SkyShards-Greenhouse and the official pack
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -39,7 +39,7 @@ jobs:
           export PATH="$RUNNER_TEMP/pnpm:$PATH"
           echo "$RUNNER_TEMP/pnpm" >> "$GITHUB_PATH"
           pnpm install --frozen-lockfile
-      - name: Import NEU master, SkyShards master and the latest compatible pack
+      - name: Import NEU, SkyShards and SkyShards-Greenhouse at HEAD, and the latest compatible pack
         run: pnpm items:import
       # A refresh renames icon ids, so the golden list follows it in the same branch, and the
       # Icons workflow checks the new pixels on every platform once the pull request is open.
@@ -53,7 +53,7 @@ jobs:
           # Every import stamps a new importedAt, so that alone is no refresh.
           if [ "$(git status --porcelain)" = " M $meta" ] &&
             [ "$(git show "HEAD:$meta" | jq -S 'del(.importedAt)')" = "$(jq -S 'del(.importedAt)' "$meta")" ]; then
-            echo 'The snapshot already matches NEU, SkyShards and the official pack.' >> "$GITHUB_STEP_SUMMARY"
+            echo 'The snapshot already matches NEU, SkyShards, SkyShards-Greenhouse and the official pack.' >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
 
@@ -66,7 +66,7 @@ jobs:
             -c user.email='41898273+github-actions[bot]@users.noreply.github.com' \
             commit --quiet \
             --message "Refresh the item snapshot from NEU ${revision:0:7} and SkyShards ${skyshards:0:7}" \
-            --message "$(jq -r '"Imports NEU \(.neuRevision) from \(.neuCommitDate) and SkyShards \(.skyshardsRevision) from \(.skyshardsCommitDate) with Hypixel pack \(.hypixel.deployId) (format \(.hypixel.packFormat))."' "$meta")"
+            --message "$(jq -r '"Imports NEU \(.neuRevision) from \(.neuCommitDate), SkyShards \(.skyshardsRevision) from \(.skyshardsCommitDate) and SkyShards-Greenhouse \(.greenhouseRevision) from \(.greenhouseCommitDate) with Hypixel pack \(.hypixel.deployId) (format \(.hypixel.packFormat))."' "$meta")"
           git push --quiet origin "$branch"
           {
             echo "Pushed \`$branch\`."

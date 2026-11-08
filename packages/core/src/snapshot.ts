@@ -92,6 +92,9 @@ export const MetaSchema = Type.Object(
     /** The SkyShards commit the shard records were read from. */
     skyshardsRevision: Type.String({ minLength: 1 }),
     skyshardsCommitDate: Type.String(),
+    /** The SkyShards-Greenhouse commit the Greenhouse records were read from. */
+    greenhouseRevision: Type.String({ minLength: 1 }),
+    greenhouseCommitDate: Type.String(),
     importedAt: Type.String(),
     /** Official resource pack pinned alongside the Minecraft release. */
     hypixel: HypixelReleaseSchema,
@@ -141,6 +144,7 @@ export const MetaSchema = Type.Object(
         dropSources: Type.Integer({ minimum: 0 }),
         shards: Type.Integer({ minimum: 0 }),
         collections: Type.Integer({ minimum: 0 }),
+        mutations: Type.Integer({ minimum: 0 }),
         recipes: Type.Record(
           Type.Enum(RECIPE_KINDS),
           Type.Integer({ minimum: 0 }),

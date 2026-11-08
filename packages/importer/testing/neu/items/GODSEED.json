@@ -1,0 +1,13 @@
+{
+  "itemid": "minecraft:torchflower",
+  "displayname": "§6Godseed",
+  "lore": [
+    "§7Complete Visitor Beth's quest to",
+    "§7Analyze this crop!",
+    "",
+    "§6§lLEGENDARY MUTATION"
+  ],
+  "internalname": "GODSEED",
+  "crafttext": "",
+  "info": []
+}

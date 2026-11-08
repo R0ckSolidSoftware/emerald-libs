@@ -36,6 +36,14 @@ const skyshards = {
   revision: '5ky5hard50000000000000000000000000000001',
   commitDate: '2026-01-01T02:03:04+00:00',
 };
+/** The SkyShards-Greenhouse fixture, whose plants match the NEU fixture's items. */
+const greenhouse = {
+  directory: fileURLToPath(
+    new URL('../testing/skyshards-greenhouse/', import.meta.url),
+  ),
+  revision: '9reen0000000000000000000000000000000000001',
+  commitDate: '2026-01-01T03:04:05+00:00',
+};
 
 /**
  * A pack font with a sheet of one private-use symbol and a tick, and a sheet of three stat
@@ -169,7 +177,8 @@ const collections: CollectionsSource = {
 };
 
 /**
- * Writes a SkyShards checkout that lists no shards.
+ * Writes a checkout that serves as both a SkyShards checkout that lists no shards and a
+ * SkyShards-Greenhouse checkout that lists no plants.
  *
  * @param directory - Where to write it.
  * @returns The directory.
@@ -182,6 +191,11 @@ async function writeNoShards(directory: string) {
   await writeFile(
     join(directory, 'public', 'fusion-data.json'),
     '{"shards":{}}',
+  );
+  await mkdir(join(directory, 'public', 'greenhouse'));
+  await writeFile(
+    join(directory, 'public', 'greenhouse', 'data.json'),
+    '{"crops":{},"mutations":{}}',
   );
   return directory;
 }
@@ -210,6 +224,7 @@ async function importWith(files: Record<string, string>, petnums?: unknown) {
       provenance,
       minecraft,
       skyshards,
+      greenhouse,
       collections,
     );
   } finally {
@@ -228,6 +243,9 @@ describe('importDirectory', () => {
     const notices = {
       neu: Buffer.from('Synthetic NEU notice.'),
       skyshards: Buffer.from('Synthetic SkyShards notice.'),
+      'skyshards-greenhouse': Buffer.from(
+        'Synthetic SkyShards-Greenhouse notice.',
+      ),
       minecraft: 'Synthetic jar notice.',
       hypixel: 'Synthetic pack notice.',
       unifont: 'Synthetic Unifont notice.',
@@ -410,6 +428,7 @@ describe('importDirectory', () => {
         provenance,
         { ...minecraft, official: { pin, resources } },
         { ...skyshards, directory: noShards },
+        { ...greenhouse, directory: noShards },
         collections,
       );
       expect(result.meta.hypixel).toEqual(pin);
@@ -438,6 +457,7 @@ describe('importDirectory', () => {
           ...skyshards,
           directory: noShards,
         },
+        { ...greenhouse, directory: noShards },
         collections,
       );
       expect(result.snapshotJson).not.toBe(ordinary.snapshotJson);
@@ -451,6 +471,7 @@ describe('importDirectory', () => {
       provenance,
       minecraft,
       skyshards,
+      greenhouse,
       collections,
     );
     const item = (id: string) =>
@@ -496,7 +517,7 @@ describe('importDirectory', () => {
     expect(item('LOG-1')).toMatchObject({ icon: { kind: 'none' } });
     expect(meta.minecraft).toEqual(minecraft.release);
     // Three fixture items are diamonds; only the nine shards' skulls carry a skin.
-    expect(meta.counts.icons).toEqual({ generated: 3, head: 9, none: 13 });
+    expect(meta.counts.icons).toEqual({ generated: 3, head: 9, none: 20 });
   });
 
   it('stores a shard record per shard, and the SkyShards revision in the meta', async () => {
@@ -505,6 +526,7 @@ describe('importDirectory', () => {
       provenance,
       minecraft,
       skyshards,
+      greenhouse,
       collections,
     );
 
@@ -526,12 +548,38 @@ describe('importDirectory', () => {
     });
   });
 
+  it('stores the Greenhouse records, and the SkyShards-Greenhouse revision in the meta', async () => {
+    const { snapshot, meta } = await importDirectory(
+      fixture,
+      provenance,
+      minecraft,
+      skyshards,
+      greenhouse,
+      collections,
+    );
+
+    expect(snapshot.mutations.map(({ id }) => id)).toEqual([
+      'ASHWREATH',
+      'WITHERBLOOM',
+      'LONELILY',
+      'CINDERSHADE',
+      'GODSEED',
+    ]);
+    expect(snapshot.plants).toHaveLength(3);
+    expect(meta).toMatchObject({
+      greenhouseRevision: greenhouse.revision,
+      greenhouseCommitDate: greenhouse.commitDate,
+      counts: { mutations: 5 },
+    });
+  });
+
   it("stores Hypixel's collection items, and the resource's version and SHA-1 in the meta", async () => {
     const { snapshot, meta } = await importDirectory(
       fixture,
       provenance,
       minecraft,
       skyshards,
+      greenhouse,
       collections,
     );
 
@@ -556,6 +604,7 @@ describe('importDirectory', () => {
       provenance,
       minecraft,
       skyshards,
+      greenhouse,
       collections,
     );
     const crafts = (id: string) =>
@@ -628,6 +677,7 @@ describe('importDirectory', () => {
       provenance,
       minecraft,
       skyshards,
+      greenhouse,
       collections,
     );
     const recipe = (id: string) =>
@@ -668,6 +718,7 @@ describe('importDirectory', () => {
       provenance,
       minecraft,
       skyshards,
+      greenhouse,
       collections,
     );
 
@@ -722,6 +773,7 @@ describe('importDirectory', () => {
       provenance,
       minecraft,
       skyshards,
+      greenhouse,
       collections,
     );
     const mob = {
@@ -924,6 +976,7 @@ describe('importDirectory', () => {
       provenance,
       minecraft,
       skyshards,
+      greenhouse,
       collections,
     );
 
@@ -959,6 +1012,7 @@ describe('importDirectory', () => {
       provenance,
       minecraft,
       skyshards,
+      greenhouse,
       collections,
     );
 
@@ -1198,6 +1252,7 @@ describe('importDirectory', () => {
       provenance,
       minecraft,
       skyshards,
+      greenhouse,
       collections,
     );
 
@@ -1217,6 +1272,7 @@ describe('importDirectory', () => {
       provenance,
       minecraft,
       skyshards,
+      greenhouse,
       collections,
     );
     const second = await importDirectory(
@@ -1224,6 +1280,7 @@ describe('importDirectory', () => {
       provenance,
       minecraft,
       skyshards,
+      greenhouse,
       collections,
     );
 
@@ -1244,7 +1301,7 @@ describe('importDirectory', () => {
       neuCommitDate: provenance.commitDate,
       importedAt: provenance.importedAt,
       counts: {
-        items: 25,
+        items: 32,
         dropSources: 10,
         recipes: { craft: 4, forge: 1, kat: 1, npc: 4, trade: 3 },
       },
@@ -1334,6 +1391,7 @@ describe('importDirectory', () => {
         provenance,
         minecraft,
         skyshards,
+        greenhouse,
         collections,
       );
 
@@ -1487,6 +1545,7 @@ describe('importDirectory', () => {
       provenance,
       minecraft,
       skyshards,
+      greenhouse,
       collections,
     );
     const item = (id: string) =>
@@ -1567,7 +1626,7 @@ describe('importDirectory', () => {
         'BROKEN.json': '{ "oops"',
       });
 
-      expect(snapshot.items).toHaveLength(25);
+      expect(snapshot.items).toHaveLength(32);
       expect(meta.skipped).toContainEqual({
         kind: 'file',
         file: 'items/BROKEN.json',
@@ -1576,15 +1635,16 @@ describe('importDirectory', () => {
     });
 
     it('rejects the import when more than a tenth of the item files fail', async () => {
-      // Three of twenty-eight files. Skipped ingredients, offers, and drops never count.
+      // Four of thirty-six files. Skipped ingredients, offers, and drops never count.
       await expect(
         importWith({
           'BROKEN.json': '{ "oops"',
           'EMPTY.json': '',
           'NAMELESS.json': '{}',
+          'UNNAMED.json': '{}',
         }),
       ).rejects.toThrow(
-        /3 of 28 item files failed[^]*items\/BROKEN\.json[^]*items\/EMPTY\.json[^]*items\/NAMELESS\.json: The file has no internalname\./,
+        /4 of 36 item files failed[^]*items\/BROKEN\.json[^]*items\/EMPTY\.json[^]*items\/NAMELESS\.json: The file has no internalname\./,
       );
     });
 
@@ -1666,6 +1726,7 @@ describe('importDirectory', () => {
             provenance,
             minecraft,
             skyshards,
+            greenhouse,
             collections,
           ),
         ).rejects.toThrow('No item file could be imported');
@@ -1682,7 +1743,7 @@ describe('importDirectory', () => {
       });
 
       // Nothing of the file is kept, not even its valid item.
-      expect(snapshot.items).toHaveLength(25);
+      expect(snapshot.items).toHaveLength(32);
       expect(snapshot.recipes.map((recipe) => recipe.output)).not.toContain(
         'HALF',
       );
@@ -1735,6 +1796,7 @@ describe('importDirectory', () => {
               ...skyshards,
               directory: await writeNoShards(directory),
             },
+            greenhouse,
             collections,
           ),
         ).rejects.toThrow(

@@ -69,10 +69,11 @@ Node 26 or later (`"engines": { "node": ">=26" }`).
 
 ## Data sources and credits
 
-The snapshot is derived from these sources. `snapshot.meta.json` pins each one: the commits of NEU and SkyShards, the version or URL and the SHA-1 of the others, and `data/` keeps each source's original notice beside the snapshot.
+The snapshot is derived from these sources. `snapshot.meta.json` pins each one: the commits of NEU, SkyShards and SkyShards-Greenhouse, the version or URL and the SHA-1 of the others, and `data/` keeps each source's original notice beside the snapshot.
 
 - **NotEnoughUpdates-REPO (NEU)**, MIT licence, copyright Moulberry; notice in `data/LICENSE`. NEU gives the item records, their names and lore, recipes, NPC offers and trades, mob drops, and pets' values at each level.
 - **SkyShards**, MIT licence, copyright Campion; notice in `data/LICENSE.skyshards`. SkyShards gives the attribute shards' fusion facts and their Attribute Menu text.
+- **SkyShards-Greenhouse**, MIT licence, copyright Campion; notice in `data/LICENSE.skyshards-greenhouse`. SkyShards-Greenhouse gives what each Greenhouse mutation spawns from, and where each Greenhouse plant can stand.
 - **Hypixel's SkyBlock resource pack**, under its own licence; notice in `data/LICENSE.hypixel`. Item icons and the pack's stat, skill and mob symbols are drawn from it. The snapshot records only the pack's URL and SHA-1, content hashes that name the generated images, and the private-use code points of its symbols.
 - **Hypixel's collections resource**, `https://api.hypixel.net/v2/resources/skyblock/collections`, from Hypixel's public API. It gives the collection items and the skill each is gathered in, which is how a plan knows an item is gathered by hand. It comes with no licence notice, so it is credited here.
 - **Minecraft**, by Mojang Studios, under the Minecraft EULA and the Microsoft Services Agreement; notice in `data/LICENSE.minecraft`. Icons are drawn from a pinned client jar's models and textures, and some game-font symbols from its font sheets. The snapshot records only the release, the jar's URL and SHA-1, and image content hashes. Player heads are named by the skin hash Minecraft's texture server uses.

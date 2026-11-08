@@ -27,6 +27,7 @@ const RecordedSchema = Type.Object({
   collections: Type.Optional(MetaSchema.properties.collections),
   neuRevision: CommitSchema,
   skyshardsRevision: CommitSchema,
+  greenhouseRevision: CommitSchema,
 });
 
 /** The official sources an import reads, by their pins. */
@@ -43,10 +44,10 @@ export type OfficialPins = {
  * @param meta - The committed `snapshot.meta.json`, parsed.
  * @param resolveUnifont - Finds a release's Unifont, for a meta that records none.
  * @returns The recorded Minecraft release and Hypixel pack, the recorded Unifont or, when
- * there is none, the recorded release's, the NEU and SkyShards revisions, and the
- * recorded collections resource when there is one.
- * @throws Error when the meta records no usable Minecraft and Hypixel pins, or no NEU or
- * SkyShards revision.
+ * there is none, the recorded release's, the NEU, SkyShards and SkyShards-Greenhouse
+ * revisions, and the recorded collections resource when there is one.
+ * @throws Error when the meta records no usable Minecraft and Hypixel pins, or no NEU,
+ * SkyShards or SkyShards-Greenhouse revision.
  */
 export async function recordedPins(
   meta: unknown,
@@ -55,6 +56,7 @@ export async function recordedPins(
   OfficialPins & {
     neuRevision: string;
     skyshardsRevision: string;
+    greenhouseRevision: string;
     collections?: Meta['collections'];
   }
 > {
@@ -66,6 +68,7 @@ export async function recordedPins(
     unifont: meta.unifont ?? (await resolveUnifont(meta.minecraft.version)),
     neuRevision: meta.neuRevision,
     skyshardsRevision: meta.skyshardsRevision,
+    greenhouseRevision: meta.greenhouseRevision,
     ...(meta.collections && { collections: meta.collections }),
   };
 }

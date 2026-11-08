@@ -15,6 +15,8 @@ const META: Meta = {
   neuCommitDate: '2026-01-02T03:04:05Z',
   skyshardsRevision: '5ky5hard50000000000000000000000000000001',
   skyshardsCommitDate: '2026-01-01T12:00:00Z',
+  greenhouseRevision: '9reen0000000000000000000000000000000000001',
+  greenhouseCommitDate: '2026-01-01T13:00:00Z',
   importedAt: '2026-01-03T00:00:00Z',
   hypixel: {
     deployId: 'b3749f35-aa7e-4e8e-8ffa-edd5fba20a5b',
@@ -38,6 +40,7 @@ const META: Meta = {
     dropSources: 0,
     shards: 0,
     collections: 0,
+    mutations: 0,
     recipes: { craft: 0, forge: 0, kat: 0, npc: 0, trade: 0 },
     incompleteRecipes: 0,
     icons: { generated: 0, head: 0, none: 0 },
