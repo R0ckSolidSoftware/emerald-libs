@@ -138,6 +138,24 @@ describe('Greenhouse lookups', () => {
     ).toThrow(/ASHWREATH.*Fire/);
   });
 
+  it('rejects a mutation that requires one plant twice, naming the plant', () => {
+    const { dustgrain } = MUTATIONS;
+    expect(() =>
+      testCatalog({
+        mutations: [
+          {
+            ...dustgrain,
+            requirements: [
+              ...dustgrain.requirements,
+              ...dustgrain.requirements,
+            ],
+          },
+        ],
+        plants: PLANTS,
+      }),
+    ).toThrow(/DUSTGRAIN.*WHEAT twice/);
+  });
+
   it('holds a mutation to either requirements or a special rule', () => {
     const { lonelily, dustgrain } = MUTATIONS;
     expect(Value.Check(MutationRecordSchema, lonelily)).toBe(true);

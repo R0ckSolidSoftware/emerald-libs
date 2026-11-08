@@ -138,6 +138,14 @@ export async function readGreenhouse(
       const site = { id: key.toUpperCase(), size, surface: ground };
       let record: MutationRecord;
       if (special === undefined) {
+        const crops = requirements.map(({ crop }) => crop);
+        const twice = crops.find(
+          (crop, index) => crops.indexOf(crop) !== index,
+        );
+        if (twice !== undefined)
+          throw new Error(
+            `The SkyShards-Greenhouse mutation ${key} requires ${twice} twice.`,
+          );
         record = {
           ...site,
           requirements: requirements.map(({ crop, count }) => {

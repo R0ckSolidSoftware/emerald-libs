@@ -25,6 +25,10 @@
 - [x] Publish the icon export. The Icons workflow (`.github/workflows/icons.yml`) pushes it from `dev` to the organisation's private registry as `ghcr.io/r0cksolidsoftware/emerald-icons`, an image that holds only `generated-icons/` and `asset-notices/`, so Emerald can copy the icons instead of rendering them. `docs/ICONS.md` describes it.
 - [x] Also tag the icon image with `@r0cksolid/emerald-core`'s version. After a version tag such as `v0.1.0` passes its checks and the packages are on npm, the Release workflow calls the Icons workflow, which publishes the image tagged with its commit and `0.1.0`. A tag starts no other workflow, so an invalid tag publishes nothing. Emerald still pins it by digest.
 
+## Greenhouse
+
+- [ ] Confirm in game that a mutation's requirements count the 8 slots around it, not only the 4 orthogonal ones. `greenhouseLayout` and `ringSlots` assume the 8-way ring, as SkyShards-Greenhouse and the wiki do, but the patch notes say only "surrounded". Print a 4-requirement mutation's layout with `emerald greenhouse`, such as Duskbloom's, and compare it with the Carpenter's layout preview. If only the 4 orthogonal slots count, change `ringSlots` and the ring section of `docs/GREENHOUSE.md`.
+
 ## Documentation
 
 - [x] Write a README for each released package: what it answers, its entry points, and how to load the snapshot.

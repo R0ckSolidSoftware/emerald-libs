@@ -187,11 +187,13 @@ function sizedGlyphs(
 
 /**
  * Indexes where every Greenhouse plant can stand, mutations and plant records alike, and
- * checks that every requirement names one of them.
+ * checks that every requirement names one of them, and a different one from the
+ * mutation's other requirements.
  *
  * @param snapshot - A snapshot that has passed its schema check.
  * @returns The catalog's `plantOf` lookup.
- * @throws Error naming the first mutation with a requirement on a plant that has no record.
+ * @throws Error naming the first mutation with a requirement on a plant that has no
+ * record, or on a plant another of its requirements names.
  */
 function greenhouseSites({
   mutations,
@@ -208,15 +210,21 @@ function greenhouseSites({
 
   const plantOf = (plant: DeepReadonly<Plant>) =>
     plant.kind === 'fire' ? fire : items.get(plant.id);
+  const nameOf = (plant: DeepReadonly<Plant>) =>
+    plant.kind === 'fire' ? 'Fire' : plant.id;
   for (const mutation of mutations) {
     if (!('requirements' in mutation)) continue;
+    const names = mutation.requirements.map(({ plant }) => nameOf(plant));
     const missing = mutation.requirements.find(
       (requirement) => !plantOf(requirement.plant),
     )?.plant;
     if (missing)
       throw new Error(
-        `The mutation ${mutation.id} requires ${missing.kind === 'fire' ? 'Fire' : missing.id}, which has no plant or mutation record.`,
+        `The mutation ${mutation.id} requires ${nameOf(missing)}, which has no plant or mutation record.`,
       );
+    const twice = names.find((name, index) => names.indexOf(name) !== index);
+    if (twice)
+      throw new Error(`The mutation ${mutation.id} requires ${twice} twice.`);
   }
   return plantOf;
 }

@@ -152,4 +152,13 @@ describe('readGreenhouse', () => {
       }),
     ).rejects.toThrow(/witherbloom.*wheat/);
   });
+
+  it('rejects a mutation that requires one key twice, naming both', async () => {
+    await expect(
+      readWith(({ mutations }) => {
+        const { requirements } = mutations.witherbloom;
+        requirements.push(...requirements);
+      }),
+    ).rejects.toThrow(/witherbloom requires dead_plant twice/);
+  });
 });
