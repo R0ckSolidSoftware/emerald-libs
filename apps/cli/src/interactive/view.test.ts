@@ -47,6 +47,7 @@ const screens: Record<string, State> = {
   noWay: after([type('enchanted raw chicken'), open]),
   greenhouse: after([type('duskbloom'), open]),
   special: after([type('lonelily'), open]),
+  fusion: after([type('grove shard'), open, open]),
 };
 
 it('draws every screen and overlay to exactly the window, from the smallest up', () => {
@@ -193,6 +194,30 @@ it("keeps a mutation's whole layout or rule in a short window, whose tables are 
   ).lines;
   expect(lonelily.some((line) => line.trim() === '…')).toBe(false);
   expect(lonelily.some((line) => line.includes('empty.'))).toBe(true);
+});
+
+it("lists a shard's fusion options in its ways overlay, marking the pair it fuses", () => {
+  // The Grove Shard fuses from the Fly Shard below it, which is hunted.
+  const drawn = (state: State | undefined) =>
+    drawFrame(
+      catalog,
+      state ?? initialState(catalog),
+      { width: 160, height: 60 },
+      0,
+      plain,
+    ).lines.join('\n');
+  expect(drawn(screens.fusion)).toContain(
+    // The overlay is at most 100 columns wide, and this test's paint wraps mid-word.
+    '• 5 × Fly Shard + 5 × Earthworm Shard → 2 · each costs 5 guaranteed shards · plan',
+  );
+  const fly = drawn(
+    after([type('grove shard'), open, { type: 'move', by: 1 }, open]),
+  );
+  expect(fly).toContain('Fly Shard  ATTRIBUTE_SHARD_FORTUNATE_FARMER;1');
+  expect(fly).toContain(
+    '• 2 × Grove Shard + 2 × Grove Shard → 1 · each costs 20 guaranteed shards',
+  );
+  expect(fly).not.toContain('· plan');
 });
 
 it('labels the quest totals as base values', () => {

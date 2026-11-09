@@ -1,5 +1,6 @@
 import {
   isListedWay,
+  type FusionOption,
   type Item,
   type ItemPlan,
   type PlanStep,
@@ -7,6 +8,7 @@ import {
 } from '@r0cksolid/emerald-core';
 import {
   durationText,
+  fusionOptionLines,
   METHOD_NAMES,
   NO_WAY,
   number,
@@ -44,12 +46,31 @@ function takesText({
 }
 
 /**
+ * A shard's fusion options under a heading at `indent`, the first marked when the plan
+ * fuses it from that pair; nothing when it has none.
+ */
+function fusionOptionsSection(
+  options: readonly FusionOption[] | undefined,
+  indent: string,
+  planned: boolean,
+): string[] {
+  if (!options) return [];
+  return [
+    `${indent}${style.heading('Fusion options')}`,
+    ...fusionOptionLines(options, { planned }).map(
+      (line) => `${indent}  ${line}`,
+    ),
+  ];
+}
+
+/**
  * Prints an item's plan as text: numbered steps, inputs first, each with its way, runs and
  * tags, then what it takes and its unlock requirement; then the materials, each with its
  * ways as `emerald ways` lists them, and a gathered one with what buying it instead would
- * cost; then the totals that are not zero, labelled as base values. A section with
- * nothing in it is left out. Items are named by id, so one can be passed straight to
- * `emerald ways` or `emerald plan`.
+ * cost; an attribute shard, as a step or a material, ends with its fusion options; then
+ * the totals that are not zero, labelled as base values. A section with nothing in it is
+ * left out. Items are named by id, so one can be passed straight to `emerald ways` or
+ * `emerald plan`.
  *
  * @param item - The item planned, for the title line.
  * @param count - How many of it the plan is for.
@@ -74,6 +95,11 @@ export function formatPlan(
       `  ${`${index + 1}.`.padStart(width + 1)} ${number(step.count)} × ${step.item} · ${wayName(step.way)}, ${runs}${tagsText(step.way)}`,
       ...(takes ? [`${indent}${takes}`] : []),
       ...(step.requirement ? [`${indent}${style.dim(step.requirement)}`] : []),
+      ...fusionOptionsSection(
+        step.fusionOptions,
+        indent,
+        step.way.method === 'shardFusion',
+      ),
     );
   });
   if (materials.length > 0) lines.push('', style.heading('Materials'));
@@ -90,6 +116,7 @@ export function formatPlan(
         `    ${style.heading(heading)}`,
         ...ways.map((line) => `      ${line}`),
       ]),
+      ...fusionOptionsSection(material.fusionOptions, '    ', false),
     );
   }
   const totalLines = [

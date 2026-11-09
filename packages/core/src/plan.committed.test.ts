@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 import { loadItemCatalog } from './loader.ts';
 import { isCurrency, ItemPlanSchema, itemPlan } from './plan.ts';
 import type { Snapshot } from './snapshot.ts';
-import { isListedWay, ItemWaysSchema, itemWays } from './ways.ts';
+import { isListedWay, ItemWaysSchema, itemWays, type Way } from './ways.ts';
 
 const committed = fileURLToPath(new URL('../data/', import.meta.url));
 const catalog = await loadItemCatalog(committed, null);
@@ -122,11 +122,9 @@ describe('plans on the committed snapshot', () => {
     });
   });
 
-  // Brynmor sells this shard only under Mining Fiesta, and it fuses all year.
-  it("leaves the Packrat Shard a material rather than wait for Brynmor's gated offer", () => {
-    const id = 'ATTRIBUTE_SHARD_FIESTA_FORTUNE;1';
-    expect(plan(id).steps).toEqual([]);
-    expect(materialOf(id)?.ways.map((way) => way.method)).toContain(
+  // Brynmor sells this shard only under Mining Fiesta; fusing it costs no paid shards.
+  it('fuses the Packrat Shard rather than buy it from Brynmor', () => {
+    expect(stepOf('ATTRIBUTE_SHARD_FIESTA_FORTUNE;1')?.way.method).toBe(
       'shardFusion',
     );
   });
@@ -141,12 +139,54 @@ describe('plans on the committed snapshot', () => {
     expect(terminator.steps.map((step) => step.item)).not.toContain('OBSIDIAN');
   });
 
-  it('leaves a fusion-only shard a material listing its fusion', () => {
-    const id = 'ATTRIBUTE_SHARD_NATURE_ELEMENTAL;1';
-    expect(plan(id).steps).toEqual([]);
-    expect(materialOf(id)?.ways.map((way) => way.method)).toContain(
-      'shardFusion',
+  it('fuses a shard that can only be fused down to hunted shards', () => {
+    const fused = plan('ATTRIBUTE_SHARD_NATURE_ELEMENTAL;1');
+    expect(fused.steps.map((step) => step.way.method)).toEqual(['shardFusion']);
+    expect(
+      fused.materials.every(({ ways }) =>
+        ways.some((way) => way.method === 'hunting'),
+      ),
+    ).toBe(true);
+  });
+
+  // Every shard the planner can't get otherwise fuses down to shards it can hunt.
+  it('leaves every shard plan ending in shards with an always-open Obtain way', () => {
+    const open = (way: Way) =>
+      way.branch === 'obtain' &&
+      !way.tags.some((tag) => tag.kind === 'when' || tag.kind === 'mayorPerk');
+    const stranded = catalog.shards.flatMap((shard) =>
+      plan(shard.id)
+        .materials.filter(
+          ({ item, ways }) =>
+            catalog.shardOf(item) !== undefined && !ways.some(open),
+        )
+        .map(({ item }) => `${shard.id} needs ${item}`),
     );
+    expect(stranded).toEqual([]);
+  });
+
+  // Route costs rise along every fusion only while each input's amount is at least the
+  // output's count; with 1 per slot and 2 out, a route could make a shard from itself.
+  it('takes at least as many of each fusion input as the fusion gives', () => {
+    const cheap = catalog.shards.flatMap((shard) =>
+      catalog
+        .fusionsInto(shard.id)
+        .filter(({ inputs, count }) =>
+          inputs.some(({ inputAmount }) => inputAmount < count),
+        )
+        .map(
+          ({ inputs }) =>
+            `${inputs.map(({ id }) => id).join(' + ')} → ${shard.id}`,
+        ),
+    );
+    expect(cheap).toEqual([]);
+  });
+
+  it('buys the Arthropod Fortune Shard from Sanger rather than fuse it', () => {
+    expect(stepOf('ATTRIBUTE_SHARD_ARTHROPOD_FORTUNE;1')?.way).toMatchObject({
+      method: 'npcShopsAndTrades',
+      record: { seller: { displayName: 'Sanger' } },
+    });
   });
 
   // Every recipe kind is a plannable station or Buy today, so a recipe can expand when it
