@@ -396,9 +396,16 @@ export function pageView(kit: Kit) {
       first += table.rows.length;
     }
 
+    // The rule, the selected row's detail and the key hints.
+    const footer = 3;
     // Facts cannot scroll and tables can, so facts, such as a Greenhouse grid, keep all
     // but the 3 lines a table needs to show its rule, titles and selected row.
-    const room = Math.max(2, height - 7 - Math.min(3, body.length));
+    const tableRoom = Math.min(3, body.length);
+    const blankAfterFacts = 1;
+    const room = Math.max(
+      2,
+      height - out.length - blankAfterFacts - tableRoom - footer,
+    );
     out.push(
       ...(facts.length > room
         ? [
@@ -408,11 +415,11 @@ export function pageView(kit: Kit) {
         : facts),
       '',
     );
-    const view = Math.max(1, height - out.length - 3);
+    const view = Math.max(1, height - out.length - footer);
     // Two lines above the cursor stay in view, so a table's first row shows its titles.
     const top = windowTop(scroll, cursorLine, view, body.length, 2, 0);
     out.push(...body.slice(top, top + view));
-    while (out.length < height - 3) out.push('');
+    while (out.length < height - footer) out.push('');
     const row = tables.flatMap((table) => table.rows)[screen.cursor];
     out.push(
       t.border('─'.repeat(width)),
