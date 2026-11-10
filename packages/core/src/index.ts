@@ -46,6 +46,17 @@ export {
 } from './family.ts';
 export type { Fusion, FusionPair, ShardOrigins } from './fusion.ts';
 export * from './glyphs.ts';
+export * from './greenhouse.ts';
+// `ringSlots` stays internal: a layout's plants already stand in its target's ring.
+export {
+  FootprintSchema,
+  GreenhouseLayoutSchema,
+  PlacedPlantSchema,
+  greenhouseLayout,
+  type Footprint,
+  type GreenhouseLayout,
+  type PlacedPlant,
+} from './greenhouse-layout.ts';
 export { HuntSchema, huntsOfDrop, type Hunt } from './hunting.ts';
 export * from './icon-path.ts';
 // `styledName` stays internal: a catalog's answers already carry styled names.

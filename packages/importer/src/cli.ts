@@ -29,6 +29,9 @@ const NEU_REPOSITORY =
   'https://github.com/NotEnoughUpdates/NotEnoughUpdates-REPO.git';
 /** The shard data, read the way NEU is: at HEAD, or at the revision the meta records. */
 const SKYSHARDS_REPOSITORY = 'https://github.com/Campionnn/SkyShards.git';
+/** The Greenhouse plant data, read the same way. */
+const GREENHOUSE_REPOSITORY =
+  'https://github.com/Campionnn/SkyShards-Greenhouse.git';
 const dataDirectory = fileURLToPath(
   new URL('../../core/data/', import.meta.url),
 );
@@ -156,17 +159,17 @@ const headOf = (clone: string) => ({
 });
 
 /**
- * Imports NEU and SkyShards into the snapshot with official source pins, producing
+ * Imports NEU, SkyShards and SkyShards-Greenhouse into the snapshot with official source pins, producing
  * finished display descriptors and the validated build-only manifest.
  *
  * @remarks
- * Both clones are always fresh, shallow and removed afterwards. Nothing in the data
+ * The clones are always fresh, shallow and removed afterwards. Nothing in the data
  * directory is touched until the import has been validated and the licences read, so a
  * failed clone or a rejected import leaves the old snapshot.
  *
- * By default this is a deliberate refresh: NEU and SkyShards at their default branch's
- * HEAD, with the {@link latestPins}. With `recorded`, every input is the one the committed
- * meta records, the NEU and SkyShards revisions included, so the import reproduces the
+ * By default this is a deliberate refresh: NEU, SkyShards and SkyShards-Greenhouse at
+ * their default branch's HEAD, with the {@link latestPins}. With `recorded`, every input
+ * is the one the committed meta records, the three revisions included, so the import reproduces the
  * committed data; see {@link recordedPins}. Hypixel serves only its current collections
  * resource, so a recorded import reuses the committed snapshot's collection records.
  *
@@ -206,6 +209,13 @@ async function run(repository: string, recorded: boolean): Promise<void> {
       skyshards,
       recordedInputs?.skyshardsRevision,
     );
+    const greenhouse = await temporary('emerald-skyshards-greenhouse-');
+    checkout(
+      'SkyShards-Greenhouse',
+      GREENHOUSE_REPOSITORY,
+      greenhouse,
+      recordedInputs?.greenhouseRevision,
+    );
     const cloneSeconds = (performance.now() - cloneStarted) / 1000;
 
     const jar = await downloadJar(release);
@@ -230,13 +240,16 @@ async function run(repository: string, recorded: boolean): Promise<void> {
         unifont: { pin: unifontPin, bitmaps: readUnifont(unifontZip) },
       },
       { directory: skyshards, ...headOf(skyshards) },
+      { directory: greenhouse, ...headOf(greenhouse) },
       collections,
     );
-    // NEU's and SkyShards' MIT notices travel with the data derived from them.
+    // NEU's, SkyShards' and SkyShards-Greenhouse's MIT notices travel with the data
+    // derived from them.
     // Publication validates every record and notice before staging any output.
     await writeImport(dataDirectory, result, {
       neu: await readFile(join(clone, 'LICENSE')),
       skyshards: await readFile(join(skyshards, 'LICENSE')),
+      'skyshards-greenhouse': await readFile(join(greenhouse, 'LICENSE')),
       minecraft: jarLicense,
       hypixel: pack.license,
       unifont: unifontLicense(unifontZip),
@@ -244,7 +257,7 @@ async function run(repository: string, recorded: boolean): Promise<void> {
     const { meta, resolvedIcons, iconManifest } = result;
 
     console.log(
-      `Imported NEU ${meta.neuRevision} (${meta.neuCommitDate}) and SkyShards ${meta.skyshardsRevision} (${meta.skyshardsCommitDate}); the clones took ${cloneSeconds.toFixed(1)} s.`,
+      `Imported NEU ${meta.neuRevision} (${meta.neuCommitDate}), SkyShards ${meta.skyshardsRevision} (${meta.skyshardsCommitDate}) and SkyShards-Greenhouse ${meta.greenhouseRevision} (${meta.greenhouseCommitDate}); the clones took ${cloneSeconds.toFixed(1)} s.`,
     );
     console.log(JSON.stringify(meta.counts));
     if (iconManifest)

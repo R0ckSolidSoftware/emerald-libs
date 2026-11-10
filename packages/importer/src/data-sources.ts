@@ -54,6 +54,16 @@ export const DATA_SOURCES = [
     check: 'present',
   },
   {
+    id: 'skyshards-greenhouse',
+    name: 'SkyShards-Greenhouse',
+    noticeFile: 'LICENSE.skyshards-greenhouse',
+    heading:
+      'SkyShards-Greenhouse MIT notice, for the Greenhouse plant data from https://github.com/Campionnn/SkyShards-Greenhouse',
+    // Like SkyShards, it supplies records, not pictures.
+    credits: () => [],
+    check: 'present',
+  },
+  {
     id: 'minecraft',
     name: 'Minecraft',
     noticeFile: 'LICENSE.minecraft',

@@ -1,0 +1,13 @@
+{
+  "itemid": "minecraft:nether_wart",
+  "displayname": "§fAshwreath",
+  "lore": [
+    "§7Complete Visitor Beth's quest to",
+    "§7Analyze this crop!",
+    "",
+    "§f§lCOMMON MUTATION"
+  ],
+  "internalname": "ASHWREATH",
+  "crafttext": "",
+  "info": []
+}

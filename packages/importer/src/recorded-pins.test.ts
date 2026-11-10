@@ -17,6 +17,7 @@ const hypixel = {
 const revisions = {
   neuRevision: 'd'.repeat(40),
   skyshardsRevision: 'e'.repeat(40),
+  greenhouseRevision: 'f'.repeat(40),
 };
 const offline = async (): Promise<never> => {
   throw new Error('Network access is forbidden.');
@@ -74,14 +75,18 @@ it('refuses a meta without usable pins', async () => {
   );
 });
 
-it('refuses a meta whose NEU or SkyShards revision is missing or not a full commit ID', async () => {
-  const { neuRevision, skyshardsRevision } = revisions;
+it('refuses a meta whose NEU, SkyShards or SkyShards-Greenhouse revision is missing or not a full commit ID', async () => {
   for (const meta of [
-    { minecraft, hypixel, neuRevision },
-    { minecraft, hypixel, skyshardsRevision },
+    ...Object.keys(revisions).map((key) => ({
+      minecraft,
+      hypixel,
+      ...revisions,
+      [key]: undefined,
+    })),
     // A branch name would import whatever that branch holds now.
-    { minecraft, hypixel, neuRevision: 'main', skyshardsRevision },
-    { minecraft, hypixel, neuRevision, skyshardsRevision: 'ef6ee8f' },
+    { minecraft, hypixel, ...revisions, neuRevision: 'main' },
+    { minecraft, hypixel, ...revisions, skyshardsRevision: 'ef6ee8f' },
+    { minecraft, hypixel, ...revisions, greenhouseRevision: 'c6c8a7d' },
   ])
     await expect(recordedPins(meta, offline)).rejects.toThrow(
       /snapshot\.meta\.json/,

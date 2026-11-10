@@ -1,0 +1,8 @@
+{
+  "itemid": "minecraft:nether_wart",
+  "displayname": "§fNether Wart",
+  "lore": ["§8Collection Item", "", "§f§lCOMMON"],
+  "internalname": "NETHER_STALK",
+  "crafttext": "",
+  "info": []
+}

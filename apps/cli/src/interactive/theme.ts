@@ -99,6 +99,19 @@ const RARITY: Readonly<Record<Rarity, Colour>> = {
   UNKNOWN: game.gray,
 };
 
+/**
+ * The colours that tell a Greenhouse layout's plant kinds apart, by the kind's place in
+ * its legend. Letters carry the meaning; colour only helps the eye, so they may repeat.
+ */
+const PLANT_KINDS: readonly Colour[] = [
+  game.green,
+  game.aqua,
+  game.gold,
+  game.lightPurple,
+  game.blue,
+  game.red,
+];
+
 /** Text styles by meaning, drawn with a Paint. */
 export function themed(paint: Paint) {
   const as = (style: Style) => (text: string) => paint.style(text, style);
@@ -123,6 +136,12 @@ export function themed(paint: Paint) {
     requirement: as({ fg: game.red }),
     /** A way's tag, such as `upgrade` or `during Bingo`. */
     tag: as({ fg: game.yellow }),
+    /** A Greenhouse plant's letters, in the colour of its kind's place in the legend. */
+    plant: (text: string, kind: number) =>
+      paint.style(text, {
+        fg: PLANT_KINDS[kind % PLANT_KINDS.length] ?? colours.fg,
+        bold: true,
+      }),
     /** An item's name in its rarity's colour, bold for a title. */
     rarity: (text: string, rarity: Rarity, bold = false) =>
       paint.style(text, { fg: RARITY[rarity], bold }),

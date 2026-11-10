@@ -1,6 +1,9 @@
+import { Value } from 'typebox/value';
 import { describe, expect, it } from 'vitest';
 import { testCatalog, testItem } from '../testing/catalog.ts';
+import { MUTATIONS, PLANTS } from '../testing/greenhouse.ts';
 import { SHARDS } from '../testing/shards.ts';
+import { MutationRecordSchema } from './greenhouse.ts';
 import type { DropSource, Recipe } from './model.ts';
 
 describe('createItemCatalog', () => {
@@ -111,5 +114,97 @@ describe('createItemCatalog', () => {
       shards: [folf, foxtrot, revenant, chocobun],
     });
     expect(catalog.shards).toEqual([chocobun, foxtrot, revenant, folf]);
+  });
+});
+
+describe('Greenhouse lookups', () => {
+  const greenhouse = testCatalog({
+    mutations: Object.values(MUTATIONS),
+    plants: PLANTS,
+  });
+
+  it("answers a mutation's record, and nothing for any other id", () => {
+    expect(greenhouse.mutationOf('CINDERSHADE')).toEqual(MUTATIONS.cindershade);
+    expect(greenhouse.mutationOf('NETHER_STALK')).toBeUndefined();
+  });
+
+  it('answers where any plant a requirement names can stand', () => {
+    expect(greenhouse.plantOf({ kind: 'item', id: 'NETHER_STALK' })).toEqual({
+      size: 1,
+      surface: 'soul_sand',
+    });
+    expect(greenhouse.plantOf({ kind: 'fire' })).toEqual({
+      size: 1,
+      surface: 'netherrack',
+    });
+    expect(greenhouse.plantOf({ kind: 'item', id: 'NOCTILUME' })).toEqual({
+      size: 2,
+      surface: 'farmland',
+    });
+    expect(greenhouse.plantOf({ kind: 'item', id: 'DIAMOND' })).toBeUndefined();
+  });
+
+  it('rejects a requirement on a plant with no record, naming the mutation', () => {
+    expect(() =>
+      testCatalog({ mutations: [MUTATIONS.ashwreath], plants: [] }),
+    ).toThrow(/ASHWREATH.*NETHER_STALK/);
+    expect(() =>
+      testCatalog({
+        mutations: [MUTATIONS.ashwreath],
+        plants: PLANTS.filter(({ plant }) => plant.kind !== 'fire'),
+      }),
+    ).toThrow(/ASHWREATH.*Fire/);
+  });
+
+  it('rejects a mutation that requires one plant twice, naming the plant', () => {
+    const { dustgrain } = MUTATIONS;
+    expect(() =>
+      testCatalog({
+        mutations: [
+          {
+            ...dustgrain,
+            requirements: [
+              ...dustgrain.requirements,
+              ...dustgrain.requirements,
+            ],
+          },
+        ],
+        plants: PLANTS,
+      }),
+    ).toThrow(/DUSTGRAIN.*WHEAT twice/);
+    // An item whose id reads like Fire is still a different plant from the Fire block.
+    const { ashwreath } = MUTATIONS;
+    expect(() =>
+      testCatalog({
+        mutations: [
+          {
+            ...ashwreath,
+            requirements: [
+              ...ashwreath.requirements,
+              { plant: { kind: 'item', id: 'Fire' }, count: 1 },
+            ],
+          },
+        ],
+        plants: [
+          ...PLANTS,
+          {
+            plant: { kind: 'item', id: 'Fire' },
+            size: 1,
+            surface: 'farmland',
+          },
+        ],
+      }),
+    ).not.toThrow();
+  });
+
+  it('holds a mutation to either requirements or a special rule', () => {
+    const { lonelily, dustgrain } = MUTATIONS;
+    expect(Value.Check(MutationRecordSchema, lonelily)).toBe(true);
+    expect(
+      Value.Check(MutationRecordSchema, { ...dustgrain, special: 'emptyRing' }),
+    ).toBe(false);
+    expect(
+      Value.Check(MutationRecordSchema, { ...dustgrain, requirements: [] }),
+    ).toBe(false);
   });
 });

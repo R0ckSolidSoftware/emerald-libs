@@ -1,11 +1,16 @@
-// A mob's, an NPC's or a no-way item's page: its title, facts and the tables of its
-// sections, which scroll as one list under one cursor.
+// A mob's, an NPC's, a no-way item's or a mutation's page: its title, facts and the tables
+// of its sections, which scroll as one list under one cursor.
 import type {
   DeepReadonly,
   DropSource,
   NpcRecipe,
   Recipe,
 } from '@r0cksolid/emerald-core';
+import {
+  greenhouseKey,
+  ruleSentence,
+  surfaceText,
+} from '../../format-greenhouse.ts';
 import { huntParts, number } from '../../format-ways.ts';
 import { noteText, sectionsOf, type Section } from '../pages.ts';
 import type { Screen } from '../state.ts';
@@ -107,6 +112,26 @@ export function pageView(kit: Kit) {
               item,
               cells: [t.text(method), named(item), t.muted(note)],
               detail: `${t.subtle('by')} ${t.text(method)}${note ? `  ${t.muted(note)}` : ''}`,
+            };
+          }),
+          empty: '',
+        };
+      case 'plants':
+        return {
+          heading: 'Plants',
+          columns: ['Key', 'Plant', 'Surface', 'Kind'],
+          rows: section.rows.map(({ item, placed, symbols, legendIndex }) => {
+            const surface = t.text(surfaceText(placed.surface));
+            const kind = placed.mutation ? 'mutation' : 'base crop';
+            return {
+              item,
+              cells: [
+                t.plant(symbols.join(' '), legendIndex),
+                named(item),
+                surface,
+                t.muted(kind),
+              ],
+              detail: `${surface} ${t.subtle(`· ${kind}`)}`,
             };
           }),
           empty: '',
@@ -222,6 +247,58 @@ export function pageView(kit: Kit) {
           ],
         };
       }
+      case 'greenhouse': {
+        const { id, answer } = screen.greenhouse;
+        const title = `${t.accent('✿')} ${named(id, true)}  ${t.muted('Greenhouse mutation')}`;
+        if (answer.kind === 'special')
+          return {
+            title,
+            id,
+            tabs: undefined,
+            facts: [['Spawns', t.text(ruleSentence(nameOf(id), answer.rule))]],
+          };
+        const { grid, kinds } = greenhouseKey(answer);
+        const kindOfSymbol = new Map(
+          kinds.flatMap(({ symbols }, index) =>
+            symbols.map((symbol) => [symbol, index] as const),
+          ),
+        );
+        const drawn = (symbol: string) => {
+          const index = kindOfSymbol.get(symbol);
+          if (index !== undefined) return t.plant(symbol, index);
+          return symbol === '*' ? t.title(symbol) : t.subtle(symbol);
+        };
+        const fire = kinds.findIndex(
+          ({ placed }) => placed.plant.kind === 'fire',
+        );
+        const fireKind = kinds[fire];
+        return {
+          title,
+          id,
+          tabs: undefined,
+          facts: [
+            ...grid.map(
+              (row, index) =>
+                [
+                  index === 0 ? 'Layout' : '',
+                  row.map(drawn).join(' '),
+                ] as const,
+            ),
+            [
+              'Target',
+              `${t.title('*')} ${t.text(surfaceText(answer.target.surface))}`,
+            ],
+            ...(fireKind
+              ? [
+                  [
+                    'Fire',
+                    `${t.plant(fireKind.symbols.join(' '), fire)} ${t.text(surfaceText(fireKind.placed.surface))}`,
+                  ] as const,
+                ]
+              : []),
+          ],
+        };
+      }
     }
   }
 
@@ -307,19 +384,7 @@ export function pageView(kit: Kit) {
             `  ${t.muted((index === 0 ? label : '').padEnd(labelWidth))}  ${part}`,
         ),
     );
-    const room = Math.max(2, height - 15);
-    out.push(
-      ...(facts.length > room
-        ? [
-            ...facts.slice(0, room - 1),
-            `  ${' '.repeat(labelWidth)}  ${t.subtle('…')}`,
-          ]
-        : facts),
-      '',
-    );
-
     // The tables scroll as one list; a table's rows start below its rule and column titles.
-    const view = Math.max(1, height - out.length - 3);
     const body: string[] = [];
     let cursorLine = 0;
     let first = 0;
@@ -330,10 +395,31 @@ export function pageView(kit: Kit) {
       body.push(...tableLines(table, width, first, screen.cursor));
       first += table.rows.length;
     }
+
+    // The rule, the selected row's detail and the key hints.
+    const footer = 3;
+    // Facts cannot scroll and tables can, so facts, such as a Greenhouse grid, keep all
+    // but the 3 lines a table needs to show its rule, titles and selected row.
+    const tableRoom = Math.min(3, body.length);
+    const blankAfterFacts = 1;
+    const room = Math.max(
+      2,
+      height - out.length - blankAfterFacts - tableRoom - footer,
+    );
+    out.push(
+      ...(facts.length > room
+        ? [
+            ...facts.slice(0, room - 1),
+            `  ${' '.repeat(labelWidth)}  ${t.subtle('…')}`,
+          ]
+        : facts),
+      '',
+    );
+    const view = Math.max(1, height - out.length - footer);
     // Two lines above the cursor stay in view, so a table's first row shows its titles.
     const top = windowTop(scroll, cursorLine, view, body.length, 2, 0);
     out.push(...body.slice(top, top + view));
-    while (out.length < height - 3) out.push('');
+    while (out.length < height - footer) out.push('');
     const row = tables.flatMap((table) => table.rows)[screen.cursor];
     out.push(
       t.border('─'.repeat(width)),

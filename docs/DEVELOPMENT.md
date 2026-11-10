@@ -52,7 +52,7 @@ pnpm emerald
 
 Bare `emerald` in a terminal opens the interactive mode, a quest log. A palette asks what you want to make: type a name, add `x2` for more, and press Enter. An item opens as a quest: its [plan](ITEMS.md#plans) as a tree from the item down to its materials, with the coins, steps and station time left, and a Gather panel of the materials on a wide window. A gathered material shows its skill and what buying it instead would cost. The plan makes an item that two branches need once for both, so the tree splits each step's inputs between its branches in whole items, and the tree's counts add up to the plan's exactly; a branch another branch's runs already cover has no inputs of its own. You tick steps off as you go, and the totals drain.
 
-Not everything is made. A mob opens a page of its drops, best odds first, and the shards hunted from it, one row per method; each drop table is a variant, shown as a tab. An NPC opens a page of what it sells, and an item no way is known for opens a page of what it is used in. Enter on a page's row opens that item.
+Not everything is made. A mob opens a page of its drops, best odds first, and the shards hunted from it, one row per method; each drop table is a variant, shown as a tab. An NPC opens a page of what it sells, and an item no way is known for opens a page of what it is used in. A Greenhouse mutation opens a page of its layout, drawn as `emerald greenhouse` draws it: the grid and the surface its own slot needs, then one row per plant with its letters, surface and whether it is itself a mutation. Each kind of plant draws its letters in a colour of its own, in the grid and in its row. A mutation with a special rule states the rule instead. Enter on a page's row opens that item, so an input mutation opens its own layout.
 
 | Key               | Palette                             | Quest                              | Page                   |
 | ----------------- | ----------------------------------- | ---------------------------------- | ---------------------- |
@@ -113,6 +113,21 @@ pnpm emerald plan PIGGY_BANK --json
 ```
 
 `emerald plan <item-id>` prints every step to get an item, as the core's `itemPlan` query answers it (see [Plans](ITEMS.md#plans)). It lists numbered steps, inputs first and the item last: what each makes, its way and runs, then what it takes over every run (inputs, currencies, coins and station time) and its unlock requirement. Then it lists the materials no step makes, each with its count and its ways as `emerald ways` prints them; a gathered material also says what buying it instead would cost, and from whom. An attribute shard, as a step or a material, ends with its fusion options: up to three of its cheapest pairs, each as its two slots' amounts and shards, what one run gives, and the shards one output costs in each tier it uses, chance, then paid, then guaranteed (see [Choosing a fusion](SHARDS.md#choosing-a-fusion)), such as `5 × ATTRIBUTE_SHARD_FORTUNATE_FARMER;1 + 5 × ATTRIBUTE_SHARD_INFILTRATION;1 → 2 · each costs 5 guaranteed shards · planned`. The pair a fused shard's step takes comes first, marked `planned`. A cost can be fractional, since a Special gives 2, and prints to one decimal. Then it prints the totals of coins, each currency and station time, leaving out any that are zero. The totals are the snapshot's base values, requirements rather than a shopping list. A section with nothing in it is left out, so an item with no way to expand, such as `EMERALD`, prints only itself as a material. `--count` (default 1) plans for that many of the item; a value that is not a whole number in range is a usage error. `--json` prints the query's answer exactly.
+
+### Lay out a Greenhouse mutation
+
+```sh
+pnpm emerald greenhouse DUSKBLOOM
+pnpm emerald greenhouse STOPLIGHT_PETAL --json
+```
+
+`emerald greenhouse <mutation-id>` prints how to spawn a Greenhouse mutation, as the core's `greenhouseLayout` query answers it (see [Layouts](GREENHOUSE.md#layouts)).
+
+- **The grid** is cropped to the occupied area. `*` marks the mutation, a letter marks each plant around it, and `·` marks an empty slot. A 1x1 plant has one letter per kind. Each 2x2 or 3x3 plant gets its own letter, so two large neighbours of one kind stay apart.
+- **The legend** names each plant by id and shown name, with its letters and the surface it stands on.
+- **The input mutations** follow the legend, each with the `emerald greenhouse` command that shows its own layout.
+
+A mutation with a special rule, such as `LONELILY`, prints the rule as a sentence instead. An id that names an item but not a mutation exits 1 with a message saying so. `--json` prints the query's answer exactly.
 
 ## Release
 

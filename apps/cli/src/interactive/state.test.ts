@@ -203,4 +203,35 @@ describe('pages', () => {
       page: { uses: [{ output: 'TIGER;4' }] },
     });
   });
+
+  it("opens a mutation's Greenhouse page, whose plant rows open their own screens", () => {
+    const duskbloom = after([type('duskbloom'), open]);
+    expect(duskbloom.screen).toMatchObject({
+      kind: 'greenhouse',
+      greenhouse: { id: 'DUSKBLOOM', answer: { kind: 'layout' } },
+    });
+    // Its rows are its plants in requirement order: Moonflower, then Shadevine.
+    const shadevine = after([{ type: 'move', by: 1 }, open], duskbloom);
+    expect(shadevine.screen).toMatchObject({
+      kind: 'greenhouse',
+      greenhouse: { id: 'SHADEVINE' },
+    });
+    expect(after([back], shadevine).screen).toEqual(
+      after([{ type: 'move', by: 1 }], duskbloom).screen,
+    );
+    expect(after([open], duskbloom).screen).toMatchObject({
+      kind: 'noWay',
+      page: { id: 'MOONFLOWER' },
+    });
+  });
+
+  it("states a special mutation's rule on its page", () => {
+    expect(after([type('lonelily'), open]).screen).toMatchObject({
+      kind: 'greenhouse',
+      greenhouse: {
+        id: 'LONELILY',
+        answer: { kind: 'special', rule: 'emptyRing' },
+      },
+    });
+  });
 });

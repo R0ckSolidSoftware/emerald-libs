@@ -1,0 +1,196 @@
+{
+  "crops": {
+    "nether_wart": {
+      "name": "Nether Wart",
+      "size": 1,
+      "ground": "soul_sand",
+      "growth_stages": 8,
+      "decay": 3,
+      "minimum_mutations": 12,
+      "positive_buffs": [
+        "improved_harvest_boost"
+      ],
+      "negative_buffs": [
+        "xp_loss"
+      ],
+      "drops": {
+        "nether_wart": 108
+      },
+      "sell_price": 1.5
+    },
+    "dead_plant": {
+      "name": "Dead Plant",
+      "size": 1,
+      "ground": "farmland",
+      "growth_stages": null,
+      "decay": 3,
+      "minimum_mutations": 10,
+      "positive_buffs": [],
+      "negative_buffs": [],
+      "drops": {},
+      "sell_price": 0
+    },
+    "fire": {
+      "name": "Fire",
+      "size": 1,
+      "ground": "netherrack",
+      "growth_stages": null,
+      "decay": 0,
+      "minimum_mutations": null,
+      "positive_buffs": [],
+      "negative_buffs": [],
+      "drops": {},
+      "sell_price": 0
+    }
+  },
+  "mutations": {
+    "ashwreath": {
+      "name": "Ashwreath",
+      "size": 1,
+      "ground": "soul_sand",
+      "requirements": [
+        {
+          "crop": "nether_wart",
+          "count": 2
+        },
+        {
+          "crop": "fire",
+          "count": 2
+        }
+      ],
+      "rarity": "common",
+      "growth_stages": 0,
+      "decay": 3,
+      "minimum_mutations": 10,
+      "positive_buffs": [
+        "improved_harvest_boost"
+      ],
+      "negative_buffs": [
+        "xp_loss"
+      ],
+      "requires_watering": false,
+      "drops": {
+        "nether_wart": 180
+      },
+      "spawn_weight": 30
+    },
+    "witherbloom": {
+      "name": "Witherbloom",
+      "size": 1,
+      "ground": "soul_sand",
+      "requirements": [
+        {
+          "crop": "dead_plant",
+          "count": 4
+        }
+      ],
+      "rarity": "common",
+      "growth_stages": 0,
+      "decay": 3,
+      "minimum_mutations": 10,
+      "positive_buffs": [
+        "effect_spread"
+      ],
+      "negative_buffs": [],
+      "requires_watering": false,
+      "drops": {
+        "wild_rose": 184
+      },
+      "spawn_weight": 30
+    },
+    "lonelily": {
+      "name": "Lonelily",
+      "size": 1,
+      "ground": "farmland",
+      "requirements": [],
+      "special": "requires_zero_adjacent",
+      "rarity": "common",
+      "growth_stages": 0,
+      "decay": 3,
+      "minimum_mutations": 10,
+      "positive_buffs": [
+        "bonus_drops"
+      ],
+      "negative_buffs": [],
+      "requires_watering": false,
+      "drops": {
+        "potato": 525,
+        "carrot": 613,
+        "pumpkin": 298
+      },
+      "spawn_weight": 0.6
+    },
+    "cindershade": {
+      "name": "Cindershade",
+      "size": 1,
+      "ground": "soul_sand",
+      "requirements": [
+        {
+          "crop": "ashwreath",
+          "count": 4
+        },
+        {
+          "crop": "witherbloom",
+          "count": 4
+        }
+      ],
+      "rarity": "uncommon",
+      "growth_stages": 8,
+      "decay": 3,
+      "minimum_mutations": 8,
+      "positive_buffs": [
+        "effect_spread",
+        "improved_harvest_boost"
+      ],
+      "negative_buffs": [
+        "xp_loss"
+      ],
+      "requires_watering": false,
+      "drops": {
+        "nether_wart": 1020,
+        "wild_rose": 680
+      },
+      "spawn_weight": 25
+    },
+    "godseed": {
+      "name": "Godseed",
+      "size": 3,
+      "ground": "farmland",
+      "requirements": [],
+      "special": "all_positive_crop_effects",
+      "rarity": "legendary",
+      "growth_stages": 40,
+      "decay": 10,
+      "minimum_mutations": null,
+      "positive_buffs": [
+        "improved_harvest_boost",
+        "improved_water_retain",
+        "improved_xp_boost",
+        "immunity",
+        "bonus_drops",
+        "effect_spread"
+      ],
+      "negative_buffs": [],
+      "growing_info": "Godseed is very much like a weed and will spread through a plot if there is an adjacent crop that is placed in a spot it could spread all of the positive effects to another open enough area.",
+      "requires_watering": true,
+      "drops": {
+        "brown_mushroom": 117,
+        "cocoa_beans": 492,
+        "moonflower": 492,
+        "carrot": 862,
+        "sunflower": 492,
+        "cactus": 369,
+        "sugar_cane": 492,
+        "pumpkin": 209,
+        "wheat": 246,
+        "melon": 985,
+        "potato": 738,
+        "nether_wart": 738,
+        "red_mushroom": 117,
+        "wild_rose": 492
+      },
+      "spawn_weight": 5
+    }
+  },
+  "effects": {}
+}

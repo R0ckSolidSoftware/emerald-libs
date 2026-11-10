@@ -10,7 +10,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { format } from 'node:util';
-import { itemPlan, itemWays } from '@r0cksolid/emerald-core';
+import { greenhouseLayout, itemPlan, itemWays } from '@r0cksolid/emerald-core';
 import { loadItemCatalog } from '@r0cksolid/emerald-core/loader';
 import { afterAll, describe, expect, it, vi } from 'vitest';
 import { fusionOptionLines } from './format-ways.ts';
@@ -303,12 +303,97 @@ describe('emerald plan', () => {
   });
 });
 
+describe('emerald greenhouse', () => {
+  it('prints the layout query answer exactly with --json', async () => {
+    const catalog = await loadItemCatalog(fixture, null);
+    const run = await emerald(
+      'greenhouse',
+      '--json',
+      '--snapshot',
+      fixture,
+      'CINDERSHADE',
+    );
+
+    expect(run.status).toBe(0);
+    expect(JSON.parse(run.stdout)).toEqual(
+      greenhouseLayout(catalog, 'CINDERSHADE'),
+    );
+  });
+
+  it('draws a 1x1 layout with a legend of plants and surfaces, then its input mutations', async () => {
+    const run = await emerald('greenhouse', '--snapshot', fixture, 'DUSKBLOOM');
+
+    expect(run.status).toBe(0);
+    expect(run.stdout).toBe(
+      [
+        'DUSKBLOOM  Duskbloom',
+        '',
+        'Layout',
+        '  A A B',
+        '  B * C',
+        '  C D D',
+        '',
+        'Plants',
+        '  *  DUSKBLOOM  Duskbloom · on farmland',
+        '  A  MOONFLOWER  Moonflower · on farmland',
+        '  B  SHADEVINE  Shadevine · on farmland',
+        '  C  DOUBLE_PLANT  Sunflower · on farmland',
+        '  D  DUSTGRAIN  Dustgrain · on farmland',
+        '',
+        'Input mutations',
+        '  emerald greenhouse SHADEVINE  Shadevine',
+        '  emerald greenhouse DUSTGRAIN  Dustgrain',
+        '',
+      ].join('\n'),
+    );
+  });
+
+  it('draws a large plant on every slot it covers, and names Fire', async () => {
+    const noctilume = await emerald(
+      'greenhouse',
+      '--snapshot',
+      fixture,
+      'NOCTILUME',
+    );
+
+    expect(noctilume.status).toBe(0);
+    expect(noctilume.stdout).toContain(
+      ['  A A A A', '  A * * A', '  B * * B', '  B B B B'].join('\n'),
+    );
+    expect(
+      (await emerald('greenhouse', '--snapshot', fixture, 'ASHWREATH')).stdout,
+    ).toContain('  B  Fire · on netherrack');
+  });
+
+  it('states the rule of a special mutation', async () => {
+    const run = await emerald('greenhouse', '--snapshot', fixture, 'LONELILY');
+
+    expect(run).toMatchObject({
+      status: 0,
+      stdout:
+        'LONELILY  Lonelily\n\nLonelily spawns in a slot whose 8 surrounding slots are all empty.\n',
+    });
+  });
+
+  it('says an item is not a mutation, and exits with code 1', async () => {
+    const run = await emerald('greenhouse', '--snapshot', fixture, 'WHEAT');
+
+    expect(run).toMatchObject({ status: 1, stdout: '' });
+    expect(run.stderr).toMatch(
+      /^emerald greenhouse: WHEAT is not a Greenhouse mutation/,
+    );
+  });
+});
+
 describe('emerald', () => {
   it('lists its commands and exit codes with --help', async () => {
     const run = await emerald('--help');
 
     expect(run.status).toBe(0);
     expect(run.stdout).toMatch(/ways\s+Print every way to get an item/);
+    expect(run.stdout).toMatch(
+      /greenhouse\s+Print the layout that spawns a Greenhouse mutation/,
+    );
     expect(run.stdout).toMatch(/Exit codes:[\s\S]*0[\s\S]*1[\s\S]*2/);
   });
 

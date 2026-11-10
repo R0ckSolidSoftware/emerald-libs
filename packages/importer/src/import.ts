@@ -29,6 +29,7 @@ import { fontGlyphs } from './minecraft/glyphs.ts';
 import { misfit } from './checked.ts';
 import { collectionsOf, type CollectionsSource } from './collections.ts';
 import { petLevelsOf, readPetNums } from './pets.ts';
+import { readGreenhouse } from './greenhouse.ts';
 import { readShards } from './shards.ts';
 import { statTable } from './stat-table.ts';
 import {
@@ -45,8 +46,8 @@ export type Provenance = {
   importedAt: string;
 };
 
-/** A SkyShards checkout, read for the shard records, and where its data comes from. */
-export type SkyShardsSource = {
+/** A source checkout, such as SkyShards', and the revision and commit date it holds. */
+export type Checkout = {
   directory: string;
   revision: string;
   commitDate: string;
@@ -183,6 +184,10 @@ function serializeSnapshot(snapshot: Snapshot): string {
     `${lines(snapshot.shards)}],`,
     '"collections":[',
     `${lines(snapshot.collections)}],`,
+    '"mutations":[',
+    `${lines(snapshot.mutations)}],`,
+    '"plants":[',
+    `${lines(snapshot.plants)}],`,
     `"glyphs":${JSON.stringify(snapshot.glyphs)},`,
     `"stats":${JSON.stringify(snapshot.stats)}}`,
     '',
@@ -195,6 +200,7 @@ function serializeSnapshot(snapshot: Snapshot): string {
  * @param snapshot - The snapshot to count.
  * @param provenance - Where and when its data comes from.
  * @param skyshards - Where its shard records come from.
+ * @param greenhouse - Where its Greenhouse records come from.
  * @param release - The Minecraft release its icons come from.
  * @param skipped - Everything the import left out.
  * @param hypixel - The pack its icons and pack glyphs come from.
@@ -205,7 +211,8 @@ function serializeSnapshot(snapshot: Snapshot): string {
 function describeSnapshot(
   snapshot: Snapshot,
   provenance: Provenance,
-  skyshards: SkyShardsSource,
+  skyshards: Checkout,
+  greenhouse: Checkout,
   release: MinecraftRelease,
   skipped: readonly CoverageEntry[],
   hypixel: HypixelRelease,
@@ -222,6 +229,8 @@ function describeSnapshot(
     neuCommitDate: provenance.commitDate,
     skyshardsRevision: skyshards.revision,
     skyshardsCommitDate: skyshards.commitDate,
+    greenhouseRevision: greenhouse.revision,
+    greenhouseCommitDate: greenhouse.commitDate,
     importedAt: provenance.importedAt,
     minecraft: release,
     unifont,
@@ -232,6 +241,7 @@ function describeSnapshot(
       dropSources: snapshot.dropSources.length,
       shards: snapshot.shards.length,
       collections: snapshot.collections.length,
+      mutations: snapshot.mutations.length,
       // Spelled out so a new recipe kind fails to compile here.
       recipes: {
         craft: countOf('craft'),
@@ -350,6 +360,8 @@ export type ImportWarning = { file: string; reason: string };
  * @param minecraft - The pinned release and its jar, which picture the items.
  * @param skyshards - The SkyShards checkout; its shard records are checked against NEU's
  * shard constants and items, see {@link readShards}.
+ * @param greenhouse - The SkyShards-Greenhouse checkout; its plants are checked against
+ * NEU's items, see {@link readGreenhouse}.
  * @param collections - Where the records of the items gathered by hand come from; see
  * {@link collectionsOf}.
  * @returns The validated snapshot and meta, with their file content.
@@ -357,14 +369,15 @@ export type ImportWarning = { file: string; reason: string };
  * {@link MAX_FAILED_FILE_RATIO} of them fail, when two files name the same item, when a
  * levelled book's lore breaks the layout its name is read from or holds a source line with
  * no place, when a pet's placeholder has no value in petnums or a petnums entry is used by
- * no pet, when the SkyShards data does not match NEU, or when the collections resource is
+ * no pet, when the SkyShards or SkyShards-Greenhouse data does not match NEU, or when the collections resource is
  * unusable.
  */
 export async function importDirectory(
   directory: string,
   provenance: Provenance,
   minecraft: MinecraftSource,
-  skyshards: SkyShardsSource,
+  skyshards: Checkout,
+  greenhouse: Checkout,
   collections: CollectionsSource,
 ): Promise<ImportResult> {
   const itemsDirectory = join(directory, 'items');
@@ -432,6 +445,10 @@ export async function importDirectory(
   }
 
   const shards = await readShards(skyshards.directory, directory, itemIds);
+  const { mutations, plants } = await readGreenhouse(
+    greenhouse.directory,
+    new Map(parsed.map(({ item }) => [item.id, item.lore])),
+  );
   const petLevels = petLevelsOf(
     parsed.map(({ item }) => item),
     await readPetNums(directory),
@@ -524,6 +541,8 @@ export async function importDirectory(
       .filter((source) => hasItemFile(source.item)),
     shards,
     collections: gathered.collections,
+    mutations,
+    plants,
     glyphs,
     stats,
   };
@@ -545,6 +564,7 @@ export async function importDirectory(
     snapshot,
     provenance,
     skyshards,
+    greenhouse,
     minecraft.release,
     skipped,
     minecraft.official.pin,

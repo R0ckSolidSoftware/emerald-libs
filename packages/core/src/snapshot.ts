@@ -1,6 +1,7 @@
 import { Type, type Static } from 'typebox';
 import { CollectionSchema } from './collections.ts';
 import { GlyphTableSchema } from './glyphs.ts';
+import { MutationRecordSchema, PlantRecordSchema } from './greenhouse.ts';
 import {
   DropSourceSchema,
   ImmutableArray,
@@ -12,7 +13,7 @@ import { ShardRecordSchema } from './shard.ts';
 import { StatTableSchema } from './stats.ts';
 
 /** Snapshot format this build reads and writes. Bump it on any incompatible model change. */
-export const SCHEMA_VERSION = 9;
+export const SCHEMA_VERSION = 10;
 
 export const SnapshotSchema = Type.Object(
   {
@@ -24,6 +25,10 @@ export const SnapshotSchema = Type.Object(
     shards: ImmutableArray(ShardRecordSchema),
     /** One record per collection item, by skill in `SKILLS` order, then by item id. */
     collections: ImmutableArray(CollectionSchema),
+    /** One record per Greenhouse mutation, in the source's order. */
+    mutations: ImmutableArray(MutationRecordSchema),
+    /** One record per Greenhouse plant that is not a mutation, in the source's order. */
+    plants: ImmutableArray(PlantRecordSchema),
     glyphs: GlyphTableSchema,
     stats: StatTableSchema,
   },
@@ -87,6 +92,9 @@ export const MetaSchema = Type.Object(
     /** The SkyShards commit the shard records were read from. */
     skyshardsRevision: Type.String({ minLength: 1 }),
     skyshardsCommitDate: Type.String(),
+    /** The SkyShards-Greenhouse commit the Greenhouse records were read from. */
+    greenhouseRevision: Type.String({ minLength: 1 }),
+    greenhouseCommitDate: Type.String(),
     importedAt: Type.String(),
     /** Official resource pack pinned alongside the Minecraft release. */
     hypixel: HypixelReleaseSchema,
@@ -136,6 +144,7 @@ export const MetaSchema = Type.Object(
         dropSources: Type.Integer({ minimum: 0 }),
         shards: Type.Integer({ minimum: 0 }),
         collections: Type.Integer({ minimum: 0 }),
+        mutations: Type.Integer({ minimum: 0 }),
         recipes: Type.Record(
           Type.Enum(RECIPE_KINDS),
           Type.Integer({ minimum: 0 }),

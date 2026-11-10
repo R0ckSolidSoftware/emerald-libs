@@ -1,0 +1,8 @@
+{
+  "itemid": "minecraft:dead_bush",
+  "displayname": "§fDead Plant",
+  "lore": ["§7Grows when a crop decays.", "", "§f§lCOMMON"],
+  "internalname": "DEAD_PLANT",
+  "crafttext": "",
+  "info": []
+}

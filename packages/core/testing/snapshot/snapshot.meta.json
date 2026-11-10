@@ -1,9 +1,11 @@
 {
-  "schemaVersion": 9,
+  "schemaVersion": 10,
   "neuRevision": "f1x7ure0000000000000000000000000000000001",
   "neuCommitDate": "2026-01-02T03:04:05Z",
   "skyshardsRevision": "5ky5hard50000000000000000000000000000001",
   "skyshardsCommitDate": "2026-01-01T12:00:00Z",
+  "greenhouseRevision": "9reen0000000000000000000000000000000000001",
+  "greenhouseCommitDate": "2026-01-01T13:00:00Z",
   "importedAt": "2026-01-03T00:00:00Z",
   "minecraft": {
     "version": "26.3",
@@ -16,10 +18,11 @@
     "sha1": "ffffffffffffffffffffffffffffffffffffffff"
   },
   "counts": {
-    "items": 82,
+    "items": 97,
     "dropSources": 2,
     "shards": 10,
     "collections": 1,
+    "mutations": 8,
     "recipes": {
       "craft": 3,
       "forge": 2,
@@ -31,7 +34,7 @@
     "icons": {
       "generated": 20,
       "head": 13,
-      "none": 49
+      "none": 64
     }
   },
   "skipped": [
