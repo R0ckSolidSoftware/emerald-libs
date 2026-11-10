@@ -396,9 +396,9 @@ export function pageView(kit: Kit) {
       first += table.rows.length;
     }
 
-    // Facts give way to at most 8 lines of tables, so short tables leave room for long
-    // facts, such as a Greenhouse grid, in a short window.
-    const room = Math.max(2, height - 7 - Math.min(8, body.length));
+    // Facts cannot scroll and tables can, so facts, such as a Greenhouse grid, keep all
+    // but the 3 lines a table needs to show its rule, titles and selected row.
+    const room = Math.max(2, height - 7 - Math.min(3, body.length));
     out.push(
       ...(facts.length > room
         ? [

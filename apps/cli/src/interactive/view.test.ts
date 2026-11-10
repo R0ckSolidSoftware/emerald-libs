@@ -1,33 +1,9 @@
 import { expect, it } from 'vitest';
 import { catalog, catalogIn } from './fixture.test-helper.ts';
+import { plain } from './paint.test-helper.ts';
 import { initialState, reduce, type Action, type State } from './state.ts';
 import type { Paint } from './theme.ts';
 import { drawFrame, MIN_SIZE } from './view.ts';
-
-/** A Paint without colour, one column per character, so a line's width is its length. */
-const width = (text: string) => [...text].length;
-const cut = (text: string, columns: number) =>
-  [...text].slice(0, Math.max(0, columns)).join('');
-const plain: Paint = {
-  style: (text) => text,
-  background: () => '',
-  line: (text, columns) => {
-    const fitted = cut(text, columns);
-    return fitted + ' '.repeat(columns - width(fitted));
-  },
-  width,
-  truncate: cut,
-  wrap: (text, columns) => {
-    const characters = [...text];
-    const step = Math.max(1, columns);
-    return Array.from(
-      { length: Math.max(1, Math.ceil(characters.length / step)) },
-      (_, index) => characters.slice(index * step, (index + 1) * step).join(''),
-    );
-  },
-  overlay: (base, box, column, boxWidth) =>
-    cut(base, column) + box + [...base].slice(column + boxWidth).join(''),
-};
 
 const after = (actions: Action[]) =>
   actions.reduce<State>(
@@ -63,7 +39,7 @@ it('draws every screen and overlay to exactly the window, from the smallest up',
         );
         expect(lines, `${name} at ${columns}×${rows}`).toHaveLength(rows);
         expect(
-          lines.filter((line) => width(line) !== columns),
+          lines.filter((line) => plain.width(line) !== columns),
           `${name} at ${columns}×${rows}`,
         ).toEqual([]);
       }
