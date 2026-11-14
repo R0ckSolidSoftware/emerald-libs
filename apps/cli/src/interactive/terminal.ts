@@ -1,4 +1,4 @@
-// The interactive mode's adapter to the terminal, and the only module that imports the
+// The interactive mode's terminal adapter, and the only module that imports the
 // TUI library (see ADR 0002): it turns keys into the reducer's actions, implements the
 // view's Paint, and draws the view's frames.
 import type { ItemCatalog } from '@r0cksolid/emerald-core';

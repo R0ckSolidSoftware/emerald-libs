@@ -1,5 +1,4 @@
-// What a mob's, an NPC's, a no-way item's and a mutation's pages hold, read from the
-// catalog. Pure data: the view lays it out.
+// What each kind of page holds, read from the catalog. Pure data: the view lays it out.
 import {
   greenhouseLayout,
   huntsOfDrop,

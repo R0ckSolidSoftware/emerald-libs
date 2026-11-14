@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// The `emerald` executable. The command itself lives in run.ts, so tests can run it in-process.
+// The CLI's entry, the `emerald` executable. It only hands its arguments to the command table
+// in run.ts, so tests can run the command in-process.
 import { run } from './run.ts';
 
 process.exitCode = await run(process.argv.slice(2));

@@ -1,6 +1,6 @@
-// The interactive mode's behaviour, with no terminal: a pure reducer over the catalog.
-// The adapter draws a State and turns keys into Actions; nothing here draws or reads keys,
-// so the behaviour is tested directly and survives a change of terminal library.
+// The interactive mode's pure reducer: all of its behaviour, over the catalog and with no
+// terminal. The adapter draws a State and turns keys into Actions; nothing here draws or reads
+// keys, so the behaviour is tested directly and survives a change of terminal library.
 import {
   itemWays,
   listWays,
