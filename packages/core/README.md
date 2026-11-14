@@ -62,7 +62,7 @@ Load the catalog once and keep it: it indexes the records when it is built and n
 
 Outside Node, read `snapshot.json` and `snapshot.meta.json` yourself and pass their contents to `createItemCatalog(snapshot, meta, options?)` from the main entry. It trusts its input, so check the records against `SnapshotSchema` and `MetaSchema` first, for example with TypeBox's `Value.Check`.
 
-`itemPlan` throws an error naming an unknown id, and a `RangeError` for a count that is not a whole number of at least 1. Recipes carry a `completeness`, and a plan expands only complete ones. `greenhouseLayout` throws an error naming an id that is not a mutation.
+Recipes carry a `completeness`, and a plan expands only complete ones. `itemPlan` and `greenhouseLayout` throw on input they can't answer; their doc comments list when.
 
 ## Requirements
 
