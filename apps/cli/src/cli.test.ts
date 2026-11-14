@@ -134,6 +134,7 @@ describe('emerald ways', () => {
     expect(obtain.activities).toContainEqual(
       expect.objectContaining({
         method: 'dungeons',
+        evidence: 'listed',
         record: { kind: 'listed', name: 'Catacombs' },
       }),
     );

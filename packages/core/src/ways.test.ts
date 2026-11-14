@@ -9,6 +9,7 @@ import type {
   ForgeRecipe,
   Item,
   NpcRecipe,
+  Recipe,
   TradeRecipe,
 } from './model.ts';
 import {
@@ -115,6 +116,7 @@ describe('itemWays', () => {
             branch: 'obtain',
             group: 'activities',
             method: 'mobDrops',
+            evidence: 'drop',
             record: drop,
             tags: [],
           },
@@ -122,6 +124,7 @@ describe('itemWays', () => {
             branch: 'obtain',
             group: 'activities',
             method: 'mobDrops',
+            evidence: 'drop',
             record: rareDrop,
             tags: [],
           },
@@ -129,6 +132,7 @@ describe('itemWays', () => {
             branch: 'obtain',
             group: 'activities',
             method: 'hunting',
+            evidence: 'hunt',
             record: { hunt: { kind: 'charm', mobs: 'Skeletor' } },
             tags: [],
           },
@@ -138,6 +142,7 @@ describe('itemWays', () => {
             branch: 'obtain',
             group: 'buy',
             method: 'npcShopsAndTrades',
+            evidence: 'recipe',
             record: trade,
             tags: [],
           },
@@ -145,6 +150,7 @@ describe('itemWays', () => {
             branch: 'obtain',
             group: 'buy',
             method: 'npcShopsAndTrades',
+            evidence: 'recipe',
             record: npc,
             tags: [],
           },
@@ -156,6 +162,7 @@ describe('itemWays', () => {
           {
             branch: 'make',
             method: 'crafting',
+            evidence: 'recipe',
             plannable: true,
             record: craft,
             tags: [],
@@ -165,6 +172,7 @@ describe('itemWays', () => {
           {
             branch: 'make',
             method: 'forging',
+            evidence: 'recipe',
             plannable: true,
             record: forge,
             tags: [],
@@ -176,6 +184,7 @@ describe('itemWays', () => {
           {
             branch: 'make',
             method: 'shardFusion',
+            evidence: 'fusion',
             plannable: true,
             record: {
               fusingLines: ['Fusing Lapis Skeleton Shard with Rare or higher.'],
@@ -193,19 +202,28 @@ describe('itemWays', () => {
     expect(Value.Check(ItemWaysSchema, ways)).toBe(true);
   });
 
-  it("narrows a way to its record's type by its method", () => {
+  it("narrows a way to its record's type by its evidence", () => {
     const narrowed = (way: Way) => {
-      if (way.method === 'forging') {
-        expectTypeOf(way.record).toEqualTypeOf<DeepReadonly<ForgeRecipe>>();
-        return way.record.durationSeconds;
+      if (way.evidence === 'drop') {
+        expectTypeOf(way.record).toEqualTypeOf<DeepReadonly<DropSource>>();
+        return way.record.mob.itemId;
       }
-      if (way.method === 'npcShopsAndTrades' && !isListedWay(way))
-        expectTypeOf(way.record).toEqualTypeOf<
-          DeepReadonly<NpcRecipe | TradeRecipe>
-        >();
+      if (way.evidence === 'recipe') {
+        expectTypeOf(way.record).toEqualTypeOf<DeepReadonly<Recipe>>();
+        return way.record.kind;
+      }
       return undefined;
     };
-    expect(ways.make.forging.map(narrowed)).toEqual([3600]);
+    expect(listWays(ways).map(narrowed)).toEqual([
+      'SKELETOR_MONSTER',
+      'SKELETOR_MONSTER',
+      undefined,
+      'trade',
+      'npc',
+      'craft',
+      'forge',
+      undefined,
+    ]);
   });
 
   it('lists the same taxonomy in its constants and its answer', () => {
@@ -607,11 +625,32 @@ describe('itemWays on listed sources', () => {
         branch: 'obtain',
         group: 'activities',
         method: 'dungeons',
+        evidence: 'listed',
         record: { kind: 'listed', name: 'Catacombs' },
         tags: [],
       },
     ]);
   });
+
+  it('holds a drop and a listed source under one method, each stating its evidence', () => {
+    const item = book('TEST;7', 'Sources:', ' - Catacombs (VII)');
+    const chestLoot = {
+      ...drop,
+      item: item.id,
+      notes: ['Chest Price: 1 coins'],
+    };
+    const { activities } = itemWays(
+      testCatalog({ items: [item], dropSources: [chestLoot] }),
+      item.id,
+    ).obtain;
+    expect(
+      activities.map(({ method, evidence }) => [method, evidence]),
+    ).toEqual([
+      ['dungeons', 'drop'],
+      ['dungeons', 'listed'],
+    ]);
+  });
+
   it("keeps only lines whose level range covers the book's level", () => {
     const names = (id: string, ...block: readonly string[]) =>
       listedOf(book(id, 'Sources:', ...block)).map((way) => way.record.name);
@@ -801,6 +840,7 @@ describe('itemWays on listed sources', () => {
       {
         branch: 'make',
         method: 'enchantmentTable',
+        evidence: 'listed',
         plannable: true,
         record: { kind: 'listed', name: 'Enchantment Table' },
         tags: [],
