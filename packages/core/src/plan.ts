@@ -10,13 +10,7 @@ import {
   type ShardCost,
   type ShardRoute,
 } from './fusion-routes.ts';
-import {
-  isListedWay,
-  itemWays,
-  listWays,
-  WaySchema,
-  type Way,
-} from './ways.ts';
+import { itemWays, listWays, WaySchema, type Way } from './ways.ts';
 
 /**
  * Whether an item is a currency, such as Bits, Copper, Motes or Anita's medals: NEU marks
@@ -172,9 +166,9 @@ export type ItemPlan = DeepReadonly<Static<typeof ItemPlanSchema>>;
  * Shard fusion way holds many pairs instead, a drop's yield is chance, and a listed source
  * states no costs.
  */
-type RecipeWay = Extract<Way, { record: { costs: unknown } }>;
+type RecipeWay = Extract<Way, { evidence: 'recipe' }>;
 
-const isRecipeWay = (way: Way): way is RecipeWay => 'costs' in way.record;
+const isRecipeWay = (way: Way): way is RecipeWay => way.evidence === 'recipe';
 
 /**
  * Whether the taxonomy lets a way expand: a Make way on a plannable station, or a Buy
@@ -391,7 +385,7 @@ function stepRuns(
  * source, such as a book's Fishing line, is a chance catch, so it doesn't count.
  */
 const isGathered = (ways: readonly Way[]) =>
-  ways.some((way) => way.method === 'gathering' && !isListedWay(way));
+  ways.some((way) => way.evidence === 'collection');
 
 /**
  * What buying a count of a gathered material instead would take: the complete,
@@ -507,8 +501,7 @@ const openObtainWays = (waysOf: WaysOf, id: string) =>
 const isHuntedEveryTime = (waysOf: WaysOf, id: string) =>
   openObtainWays(waysOf, id).some(
     (way) =>
-      way.method === 'hunting' &&
-      !isListedWay(way) &&
+      way.evidence === 'hunt' &&
       (way.record.hunt.kind === 'catch' || way.record.hunt.kind === 'trap'),
   );
 
