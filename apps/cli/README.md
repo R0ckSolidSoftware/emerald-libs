@@ -95,7 +95,7 @@ The commands never prompt, and apart from colour their output does not change wh
 
 The one setting is the level style. Runes, enchanted books and minions write their level as the game does, such as `Acacia Minion XII`, until `emerald config levels number` saves digits instead, such as `Acacia Minion 12`; `emerald config levels roman` goes back, and `emerald config levels` prints the current style. The saved style applies to the interactive mode and to every command's text and `--json` output, unless `--levels` overrides it for one command, which then doesn't read the settings file. Every other name and all lore stay as the game writes them.
 
-`emerald config` saves its settings in `emerald/settings.json` under `$XDG_CONFIG_HOME` when that is an absolute path, otherwise under `%APPDATA%` on Windows, otherwise under `~/.config`. `emerald config --help` prints the path. A missing file means the defaults. A file that can't be read as settings fails every command and the interactive mode with one line naming it, except a command given `--levels` and `emerald config levels <style>`, which replaces the file.
+`emerald config` saves its settings in `emerald/settings.json` under `$XDG_CONFIG_HOME` when that is an absolute path, otherwise under `%APPDATA%` on Windows, otherwise under `~/.config`. `emerald config --help` prints the path. A missing file means the defaults. A file that can't be read as settings fails any command that reads it, and the interactive mode, with one line naming it. A command given `--levels` doesn't read it, nor do `--help` and a usage error, and `emerald config levels <style>` replaces it.
 
 ## Requirements
 
