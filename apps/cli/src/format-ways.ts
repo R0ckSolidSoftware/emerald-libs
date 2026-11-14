@@ -1,5 +1,4 @@
 import {
-  isListedWay,
   listWays,
   type Cost,
   type CraftCost,
@@ -173,18 +172,14 @@ const slot = (amount: number, id: string, name: Namer) =>
 
 /** A way as text lines: what it takes, then its tags on the first line. */
 function wayLines(way: Way, name: Namer): readonly string[] {
-  if (isListedWay(way)) return [way.record.name];
-  switch (way.method) {
-    case 'gathering':
+  switch (way.evidence) {
+    case 'listed':
+      return [way.record.name];
+    case 'collection':
       return [`${SKILL_NAMES[way.record.skill]} collection`];
-    case 'mobDrops':
-    case 'slayers':
-    case 'dungeons':
-    case 'glaciteMineshafts':
-    case 'treeGifts':
-    case 'openingContainers':
+    case 'drop':
       return [dropText(way.record)];
-    case 'hunting': {
+    case 'hunt': {
       // A method a mob's drop table names leads with the mob, as a drop does.
       const { hunt, mob } = way.record;
       const { method, note } = huntParts(hunt);
@@ -194,21 +189,23 @@ function wayLines(way: Way, name: Namer): readonly string[] {
           : [method, note].filter(Boolean).join(' · ');
       return [mob ? `${mob.displayName}: ${text}` : text];
     }
-    case 'npcShopsAndTrades': {
+    case 'recipe': {
       const { record } = way;
-      const from = record.kind === 'npc' ? record.seller.displayName : 'Trade';
+      const from =
+        record.kind === 'npc'
+          ? `${record.seller.displayName}: `
+          : record.kind === 'trade'
+            ? 'Trade: '
+            : '';
+      const duration =
+        record.kind === 'forge' || record.kind === 'kat'
+          ? ` · ${durationText(record.durationSeconds)}`
+          : '';
       return [
-        `${from}: ${costsText(record.costs, name)}${recipeNotes(record)}`,
+        `${from}${costsText(record.costs, name)}${duration}${recipeNotes(record)}`,
       ];
     }
-    case 'crafting':
-      return [`${costsText(way.record.costs, name)}${recipeNotes(way.record)}`];
-    case 'forging':
-    case 'kat':
-      return [
-        `${costsText(way.record.costs, name)} · ${durationText(way.record.durationSeconds)}${recipeNotes(way.record)}`,
-      ];
-    case 'shardFusion': {
+    case 'fusion': {
       const pair = ([origin, partner]: ShardPair) =>
         `${slot(origin.amount, origin.id, name)} + ${slot(partner.amount, partner.id, name)}`;
       return [
@@ -222,12 +219,26 @@ function wayLines(way: Way, name: Namer): readonly string[] {
   }
 }
 
+/** The name a listed source goes by; a way with other evidence has none. */
+function listedNameOf(way: Way): string | null {
+  switch (way.evidence) {
+    case 'listed':
+      return way.record.name;
+    case 'recipe':
+    case 'drop':
+    case 'collection':
+    case 'hunt':
+    case 'fusion':
+      return null;
+  }
+}
+
 /**
  * A way's tags, such as ` [upgrade] [during Bingo]`. A listed source named for the event
  * that gates it already says so, so that event isn't printed again.
  */
 export function tagsText(way: Way): string {
-  const listedName = isListedWay(way) ? way.record.name : undefined;
+  const listedName = listedNameOf(way);
   return way.tags
     .map((tag) => {
       switch (tag.kind) {
