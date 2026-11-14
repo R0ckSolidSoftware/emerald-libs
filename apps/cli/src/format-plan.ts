@@ -1,5 +1,4 @@
 import {
-  isListedWay,
   type FusionOption,
   type Item,
   type ItemPlan,
@@ -19,11 +18,19 @@ import * as style from './style.ts';
 
 /** Where a step's way comes from, such as `Kat`, `Trade` or `Buy from Oringo`. */
 function wayName(way: Way): string {
-  if (way.method !== 'npcShopsAndTrades' || isListedWay(way))
-    return METHOD_NAMES[way.method];
-  return way.record.kind === 'npc'
-    ? `Buy from ${way.record.seller.displayName}`
-    : 'Trade';
+  switch (way.evidence) {
+    case 'recipe':
+      if (way.record.kind === 'npc')
+        return `Buy from ${way.record.seller.displayName}`;
+      if (way.record.kind === 'trade') return 'Trade';
+      return METHOD_NAMES[way.method];
+    case 'drop':
+    case 'collection':
+    case 'hunt':
+    case 'fusion':
+    case 'listed':
+      return METHOD_NAMES[way.method];
+  }
 }
 
 /** What a step takes over all its runs, such as `128 × RAW_CHICKEN, 10,000 coins · 1d`. */

@@ -1,7 +1,6 @@
 // What every surface of the view draws with: line helpers, item names and way tags, bound
 // to a catalog and a Paint.
 import {
-  isListedWay,
   type ItemCatalog,
   type ItemCategory,
   type ListedWay,
@@ -82,30 +81,25 @@ const KIND: Readonly<Record<ItemCategory, string>> = {
  * `hunt · Lasso` or `Catacombs`.
  */
 export function wayTag(way: Way): string {
-  if (isListedWay(way)) return way.record.name;
-  switch (way.method) {
-    case 'npcShopsAndTrades':
-      return way.record.kind === 'npc'
-        ? `buy · ${way.record.seller.displayName}`
-        : 'trade';
-    case 'forging':
-    case 'kat':
-      return `${SHORT[way.method]} ${durationText(way.record.durationSeconds)}`;
-    case 'gathering':
+  switch (way.evidence) {
+    case 'listed':
+      return way.record.name;
+    case 'recipe': {
+      const { record } = way;
+      if (record.kind === 'npc') return `buy · ${record.seller.displayName}`;
+      if (record.kind === 'trade') return 'trade';
+      if (record.kind === 'craft') return SHORT[way.method];
+      return `${SHORT[way.method]} ${durationText(record.durationSeconds)}`;
+    }
+    case 'collection':
       return `gather · ${SKILL_NAMES[way.record.skill]}`;
-    case 'mobDrops':
-    case 'slayers':
-    case 'dungeons':
-    case 'glaciteMineshafts':
-    case 'treeGifts':
-    case 'openingContainers':
+    case 'drop':
       return `${SHORT[way.method]} · ${way.record.mob.displayName}`;
-    case 'hunting':
+    case 'hunt':
       return way.record.hunt.kind === 'other'
         ? SHORT.hunting
         : `${SHORT.hunting} · ${huntParts(way.record.hunt).method}`;
-    case 'crafting':
-    case 'shardFusion':
+    case 'fusion':
       return SHORT[way.method];
   }
 }
