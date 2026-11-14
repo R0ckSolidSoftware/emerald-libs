@@ -36,7 +36,7 @@ const SkyBlockDateSchema = Type.Object(
  * - `skyblockWindow`: from one SkyBlock date to another, both included, every year.
  * - `skyblockYearCycle`: the whole SkyBlock year, when `year % every == phase`.
  * - `realMonthly`: starts on a day of each real month at a time in an IANA time zone.
- *   It stores no length, which can differ by month.
+ *   It stores no length, which can differ from one month's event to the next.
  */
 export const EventPeriodSchema = Type.Union([
   Type.Object(
@@ -108,7 +108,8 @@ export const EVENTS: DeepReadonly<Record<EventName, GameEvent>> = {
       end: { month: 'Late Winter', day: 31 },
     },
   },
-  // A Bingo's length differs by kind, and only Hypixel's API gives it.
+  // A Bingo lasts 7 days, or 14 for an Extreme or Secret Bingo; Hypixel's API gives the
+  // current one's start, end and kind.
   Bingo: {
     clock: 'real',
     period: {
