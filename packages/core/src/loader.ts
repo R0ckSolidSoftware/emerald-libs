@@ -120,11 +120,15 @@ async function glyphSize(directory: string, file: string): Promise<GlyphSize> {
  * @param options - How to write levels; see `CatalogOptions`. Glyph sizes come from the
  * generated images.
  * @returns Lookups backed by maps built during this call.
- * @throws Error when either file is missing, cannot be parsed, or has an unsupported schema
- * version, malformed records, a stat glyph that the glyph table lacks, or a family whose
- * members fall in different categories. A parse failure names the file. With a
- * generated-image directory, also on a missing/redirected PNG or a glyph file that is not
- * a PNG.
+ * @throws The file system's error when either file cannot be read. Error naming the file
+ * when it cannot be parsed, its `schemaVersion` is not {@link SCHEMA_VERSION}, or its
+ * records are malformed. Error, as from {@link createItemCatalog}, naming the first stat
+ * whose glyph the glyph table lacks, a family whose members fall in different categories,
+ * or a Greenhouse mutation with a requirement on a plant that has no plant or mutation
+ * record, or on a plant another of its requirements names. With a generated-image
+ * directory, also Error when the directory or a PNG the snapshot names is missing, not a
+ * directory or regular file, or reached through a symlink or junction, with the reason
+ * as its cause, and Error naming a glyph file that is not a PNG.
  */
 export async function loadItemCatalog(
   directory: string,

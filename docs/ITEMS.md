@@ -30,14 +30,14 @@ Every recipe carries a `completeness`: `{ status: 'complete' }`, or `{ status: '
 
 ## Loading the catalog
 
-`loadItemCatalog(directory, generatedDirectory, options?)` from `@r0cksolid/emerald-core/loader` (`packages/core/src/loader.ts`) reads `snapshot.json` and `snapshot.meta.json` and indexes them once. It is the only part of the core that reads files; reading needs no git, network or database access. It fails when either file is missing, cannot be parsed, or carries an unsupported schema version, and when the records are malformed, a stat glyph is missing from the glyph table, a family's members fall in different categories, or a mutation needs a plant that has no plant or mutation record. A parse or version failure names the file. Records are checked before any image is read.
+`loadItemCatalog(directory, generatedDirectory, options?)` from `@r0cksolid/emerald-core/loader` (`packages/core/src/loader.ts`) reads `snapshot.json` and `snapshot.meta.json` and indexes them once. It is the only part of the core that reads files; reading needs no git, network or database access. Records are checked before any image is read, and its doc comment lists every way loading can fail.
 
 The second argument says whether generated images exist, and is never optional, so a missing setting cannot skip the image checks unnoticed:
 
 - **A directory.** Every unique generated PNG the snapshot names, icons and glyphs alike, must be a regular file in that directory without symlink or junction redirection, or loading fails. Each glyph's width and height are read from its PNG header, so a page can lay text out before the images load.
 - **`null`.** No image is read, generated icon references are returned unchecked, and the catalog's glyph table is empty, so `itemGlyphs` finds no glyphs for any item. A consumer without the texture addon's output loads this way.
 
-`createItemCatalog(snapshot, meta, options?)` from the main entry, `@r0cksolid/emerald-core`, builds the same catalog from records already in memory, without Node. Without `glyphSizes` its glyph table is empty as well. The catalog is a set of synchronous lookups: `item`, `recipesFor`, `usesOf`, `offersBy`, `dropSourcesFor`, `dropsOf`, `summaryOf`, `shards`, `shardOf`, `fusionsInto`, `collectionOf`, `mutationOf`, `plantOf` and `search`. `plantOf` takes a plant rather than an id, so it can answer for Fire, and gives the size and surface of any plant a mutation needs. Unknown ids answer `undefined` or an empty list. Each is cheap except the first `fusionsInto` call, which builds a table of every shard pair ([Attribute shards](SHARDS.md#fusion-rules)). A new data generation means a new catalog; nothing is reloaded or invalidated in place.
+`createItemCatalog(snapshot, meta, options?)` from the main entry, `@r0cksolid/emerald-core`, builds the same catalog from records already in memory, without Node, and its doc comment lists the errors it throws. The catalog is a set of synchronous lookups, and the `ItemCatalog` type in `packages/core/src/catalog.ts` documents each one. A new data generation means a new catalog; nothing is reloaded or invalidated in place.
 
 ## What the core derives
 

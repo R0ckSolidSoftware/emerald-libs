@@ -78,8 +78,9 @@ export type ItemCatalog = {
   /** The Greenhouse mutation with this id; `undefined` for any other item. */
   readonly mutationOf: (id: string) => DeepReadonly<MutationRecord> | undefined;
   /**
-   * Where a Greenhouse plant can stand, from its mutation or plant record. Every plant a
-   * requirement names has an answer; anything else answers `undefined`.
+   * Where a Greenhouse plant can stand, from its mutation or plant record. It takes a
+   * plant rather than an id, so it can answer for Fire. Every plant a requirement names
+   * has an answer; anything else answers `undefined`.
    */
   readonly plantOf: (
     plant: DeepReadonly<Plant>,
@@ -255,8 +256,10 @@ function greenhouseSites({
  * @param meta - Its provenance, likewise checked.
  * @param options - What to build it with; see {@link CatalogOptions}.
  * @returns Lookups backed by maps built during this call.
- * @throws Error naming a stat whose glyph the glyph table lacks, a glyph whose asset has
- * no size, or a family whose members fall in different categories.
+ * @throws Error naming the first stat whose glyph the glyph table lacks, a glyph whose
+ * asset has no size in `glyphSizes`, a family whose members fall in different categories,
+ * or a Greenhouse mutation with a requirement on a plant that has no plant or mutation
+ * record, or on a plant another of its requirements names.
  */
 export function createItemCatalog(
   snapshot: Snapshot,
