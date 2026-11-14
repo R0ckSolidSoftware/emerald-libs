@@ -1,6 +1,6 @@
-// The `emerald` command: `emerald <command> [arguments]`. Each subcommand is one module listed
-// here, and all but `config` are declared with defineCommand. Bare `emerald` in a terminal
-// opens the interactive mode instead.
+// The CLI's command table: `emerald <command> [arguments]`. Each subcommand is one module listed
+// here, and all but `config` are declared with defineCommand. It also starts the interactive
+// mode, which bare `emerald` in a terminal opens instead.
 import {
   committedDataDirectory,
   loadItemCatalog,

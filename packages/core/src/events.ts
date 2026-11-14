@@ -36,7 +36,7 @@ const SkyBlockDateSchema = Type.Object(
  * - `skyblockWindow`: from one SkyBlock date to another, both included, every year.
  * - `skyblockYearCycle`: the whole SkyBlock year, when `year % every == phase`.
  * - `realMonthly`: starts on a day of each real month at a time in an IANA time zone.
- *   It stores no length, which can differ by month.
+ *   It stores no length, which can differ from one month's event to the next.
  */
 export const EventPeriodSchema = Type.Union([
   Type.Object(
@@ -108,6 +108,8 @@ export const EVENTS: DeepReadonly<Record<EventName, GameEvent>> = {
       end: { month: 'Late Winter', day: 31 },
     },
   },
+  // A Bingo lasts 7 days, or 14 for an Extreme or Secret Bingo; Hypixel's API gives the
+  // current one's start, end and kind.
   Bingo: {
     clock: 'real',
     period: {
@@ -121,8 +123,9 @@ export const EVENTS: DeepReadonly<Record<EventName, GameEvent>> = {
     clock: 'skyblock',
     period: { kind: 'skyblockYearCycle', every: 12, phase: 11 },
   },
-  // No primary source settles these periods.
+  // No primary source settles the periods of the events below.
   'Spooky Festival': { clock: 'skyblock' },
+  // Its yearly window runs from mid or late October into early November, set anew each year.
   'The Great Spook': { clock: 'real' },
   'New Year Celebration': { clock: 'skyblock' },
   'Year of the Seal': { clock: 'skyblock' },
@@ -206,7 +209,8 @@ export const HUNT_LINE_TAGS: ReadonlyMap<string, EventTag> = new Map([
  * NPC sellers whose whole shop is gated, by seller id. Gates resting on the wiki alone or
  * contradicted by other sources are left out, such as `FEAST_BAKER_SCOTT_NPC`'s feast,
  * `LIZ_NPC`'s Stock Exchange and Einary's December-only talismans; sellers with an unlock
- * condition rather than a time, such as `GREGORY_NPC`, have no gate.
+ * condition rather than a time, such as `GREGORY_NPC` during a dragon fight, have no
+ * gate.
  */
 export const SELLER_TAGS: ReadonlyMap<string, EventTag> = new Map([
   ['BINGO_NPC', when('Bingo')],

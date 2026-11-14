@@ -21,7 +21,8 @@ import {
 /**
  * Whether an item is a currency, such as Bits, Copper, Motes or Anita's medals: NEU marks
  * its currency placeholders with the lore line `Used for NEU NPC-Shops`. A shop takes a
- * currency as an item cost, but it is a cost, never planned.
+ * currency as an item cost, but it is a cost, never planned, which also keeps the
+ * exchanges between Anita's medals out of every plan.
  */
 export const isCurrency = (catalog: ItemCatalog, id: string): boolean =>
   catalog.item(id)?.lore.includes('Used for NEU NPC-Shops') ?? false;
@@ -61,12 +62,16 @@ export const FusionOptionSchema = Type.Object(
 );
 export type FusionOption = DeepReadonly<Static<typeof FusionOptionSchema>>;
 
-/** How many of a shard's cheapest pairs a plan lists. */
+/**
+ * How many of a shard's cheapest pairs a plan lists. Three keeps plans small, since a
+ * shard can have thousands of pairs.
+ */
 const FUSION_OPTIONS = 3;
 
 /**
  * Up to three of a shard's cheapest pairs, cheapest first; absent when no pair has both
- * inputs routed.
+ * inputs routed. A player who already holds other shards can pick one over the plan's
+ * own route.
  */
 const FusionOptionsSchema = Type.Optional(
   Type.Immutable(
@@ -149,8 +154,8 @@ export const PlanTotalsSchema = Type.Object(
 export type PlanTotals = DeepReadonly<Static<typeof PlanTotalsSchema>>;
 
 /**
- * An item's plan: its steps, inputs first and the item last, its materials, and their
- * totals.
+ * An item's plan: its steps, inputs first and the item last, each item once, its
+ * materials, and their totals.
  */
 export const ItemPlanSchema = Type.Object(
   {
@@ -575,36 +580,49 @@ function fusionOptions(
  *
  * @remarks
  * A way expands only when it is a Make way on a plannable station or a Buy way, its
- * recipe is complete, its costs are fixed, and it neither unpacks nor takes an item the
- * plan is still breaking down. An item gathered by hand, one with a collection's
- * Gathering way, is always a material, priced as a purchase when an NPC sells it. Any
- * other item gets one way, by the first rule that gives one:
- * 1. A coins-only NPC offer: the cheapest for the item's whole demand, then the first.
+ * recipe is complete, and its costs are fixed, which a trade cost with a range is not.
+ * Two rules keep loops out: a way that unpacks is never chosen, and neither is a way that
+ * takes an item the plan is still breaking down, a safety net for loops the first rule
+ * misses.
+ *
+ * An item gathered by hand, one with a collection's Gathering way, is always a material,
+ * even when an NPC sells it or a recipe makes it, since a player gathers it rather than
+ * buy it in bulk. It is priced as a purchase when an NPC sells it. Without market prices
+ * the plan cannot compare a craft with a purchase, so any other item gets one way, by
+ * the first of these rules that gives one, and is otherwise a material:
+ * 1. A coins-only NPC offer, even where a craft's inputs cost less: the cheapest for the
+ *    item's whole demand, then the first in snapshot order, which sorts by seller id.
  * 2. A Make recipe: the first in ways order (station, then snapshot order) whose item
  *    inputs each have an ungated way, else whose inputs all have a known way, else the
- *    first.
+ *    first. Currencies are not item inputs, so they never disqualify a recipe. The
+ *    known-way rule keeps a recipe taking something nothing produces, such as a repair,
+ *    from beating one the plan can follow.
  * 3. An offer with item or currency costs, when it is the item's only one; offers with
- *    identical costs count as one.
+ *    identical costs count as one. When the offers differ, the first could cost far more
+ *    than another, so the item is a material listing them.
  *
- * An attribute shard takes its cheapest route instead: the one consuming the fewest
- * shards hunted by chance, then the fewest paid for, then the fewest in all (see
- * `docs/SHARDS.md`). A fusion route gives a Shard fusion step, taking each input's amount
- * per run, its runs the demand over the output's count, rounded up. A shard hunted every
- * time is a material even when the rules would buy or craft it, and otherwise the rules
- * decide.
+ * An attribute shard takes its cheapest route instead (see {@link shardRoutes}). A fusion
+ * route gives a Shard fusion step, taking each input's amount per run, its runs the
+ * demand over the output's count, rounded up, unless an input is a shard the plan is
+ * still breaking down. Otherwise a shard hunted every time is a material even when the
+ * rules would buy or craft it, and any other shard takes the rules' choice.
  *
  * Every shard in the plan lists up to three of its cheapest pairs as `fusionOptions`,
  * priced the same way, so a fused shard's first is the pair it takes.
  *
  * Gated offers, open only during an event or under a mayor perk, count only when nothing
  * always open replaces them: the item has no ungated Obtain way, no Make way without a
- * recipe, such as Shard fusion, and no Make recipe whose inputs each have an ungated way.
+ * recipe, such as Shard fusion or a listed Enchantment Table, and no Make recipe whose
+ * inputs each have an ungated way. That check looks one level down, so an input with an
+ * ungated way can still lead to a gated step further down.
  *
- * A listed source never expands, but it is a known way, and an ungated one unless it
- * carries a gate.
+ * A listed source has no costs, so it never expands, and a book whose only ways are
+ * listed sources is a material listing them. It is still a known way, and an ungated one
+ * unless it carries a gate, so an ungated one stops a gated offer being taken.
  *
- * An item's demand from every step that needs it is merged before its runs are rounded
- * up. Currencies are totalled, never planned.
+ * An item's demand from every step that needs it, at any depth, is merged before its runs
+ * are rounded up, so an item reached twice is rounded once. Currencies are totalled,
+ * never planned.
  *
  * @param catalog - The item catalog.
  * @param id - The item's id.

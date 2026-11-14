@@ -70,7 +70,7 @@ export type ItemCatalog = {
    * Every pair the Fusion Machine offers a shard for, with the output's kind and count;
    * empty for a shard nothing fuses into and for any other item. Unlike `shardOf`, it
    * lists every pair, Specials included. The first call builds the table by fusing every
-   * pair of shards, a few tens of milliseconds on the committed snapshot, and keeps it.
+   * pair of shards and keeps it; docs/SHARDS.md says what that costs.
    */
   readonly fusionsInto: (id: string) => DeepReadonly<Fusion[]>;
   /** The collection of an item gathered by hand, naming its skill; `undefined` for any other item. */
@@ -78,8 +78,9 @@ export type ItemCatalog = {
   /** The Greenhouse mutation with this id; `undefined` for any other item. */
   readonly mutationOf: (id: string) => DeepReadonly<MutationRecord> | undefined;
   /**
-   * Where a Greenhouse plant can stand, from its mutation or plant record. Every plant a
-   * requirement names has an answer; anything else answers `undefined`.
+   * Where a Greenhouse plant can stand, from its mutation or plant record. It takes a
+   * plant rather than an id, so it can answer for Fire. Every plant a requirement names
+   * has an answer; anything else answers `undefined`.
    */
   readonly plantOf: (
     plant: DeepReadonly<Plant>,
@@ -255,8 +256,10 @@ function greenhouseSites({
  * @param meta - Its provenance, likewise checked.
  * @param options - What to build it with; see {@link CatalogOptions}.
  * @returns Lookups backed by maps built during this call.
- * @throws Error naming a stat whose glyph the glyph table lacks, a glyph whose asset has
- * no size, or a family whose members fall in different categories.
+ * @throws Error naming the first stat whose glyph the glyph table lacks, a glyph whose
+ * asset has no size in `glyphSizes`, a family whose members fall in different categories,
+ * or a Greenhouse mutation with a requirement on a plant that has no plant or mutation
+ * record, or on a plant another of its requirements names.
  */
 export function createItemCatalog(
   snapshot: Snapshot,

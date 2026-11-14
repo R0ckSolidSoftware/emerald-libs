@@ -1,4 +1,4 @@
-# Develop grind-core
+# Develop emerald-libs
 
 How to set up a checkout, verify a change, generate the item icons, and benchmark search. The workspace layout and its rules are in [Architecture](ARCHITECTURE.md); the catalog and its refresh are in [Item catalog](ITEMS.md).
 
@@ -32,17 +32,11 @@ The texture addon's tests use `node:test`, and `pnpm test:textures` runs all of 
 
 ```sh
 pnpm textures
-pnpm textures --check
-pnpm textures --record
 ```
 
-`pnpm textures` needs nothing beyond the setup above. It runs `packages/textures/export-cli.ts` with Node, which exports every icon and glyph from the committed icon manifest and installs the PNGs and notices into `public/generated-icons/` and `public/asset-notices/`. `--out <public-root>` installs them under another parent directory, and `--jar <client.jar>` supplies the Minecraft client jar, checked against its pinned hash, so the export need not download it. The first run downloads the official archives. Later runs reuse the archives and every unchanged icon from the cache under `emerald-icons/` in the system temporary directory.
+`pnpm textures` draws every item icon and glyph from the committed icon manifest and installs the PNGs under `public/`. It needs nothing beyond the setup above. Nothing in `pnpm check` or the benchmark needs these icons, so run it when you need the PNGs, such as after a source refresh. [Asset generation](ICONS.md#asset-generation) describes its flags and what it reads and installs, [Revisions and the golden list](ICONS.md#revisions-and-the-golden-list) says when to re-record the golden list with it, and [the texture addon's README](../packages/textures/README.md) describes the code behind it.
 
-`--check` compares the exported PNGs with the golden list, `packages/textures/golden-pixels.txt`, before installing, and fails naming every file that differs. `--record` rewrites the list, but refuses new pixels under a file name the list already holds. Re-record it in the same commit as a renderer revision bump; [Revisions and the golden list](ICONS.md#revisions-and-the-golden-list) gives the rule.
-
-GitHub runs `pnpm textures --check` in the Icons workflow (`.github/workflows/icons.yml`) on `ubuntu-latest`, `ubuntu-24.04-arm` and `windows-latest`. It runs on pull requests into `dev` or `main` that change an input of the export: the icon manifest or the `LICENSE*` notices under `packages/core/data/`, the core's or the importer's sources, the texture addon, `scripts/install-pnpm.mjs`, the workspace's manifests and lockfile, `.node-version`, or the workflow itself. A successful run is the check, though not a required one. The same changes pushed to `dev` run it again, and then publish the export as an image for Emerald to copy; [The icon image](ICONS.md#the-icon-image) covers it. Every workflow installs pnpm with `scripts/install-pnpm.mjs`, which downloads the official pnpm 12.7.0 release for Linux x64, Linux arm64 or Windows x64 and checks it against the SHA-256 GitHub publishes for it.
-
-Nothing in `pnpm check` or the benchmark needs these icons. Run `pnpm textures` when you need the PNGs, such as after a source refresh. [The texture addon's README](../packages/textures/README.md) covers its interfaces, caching and publication, and [Item icons and glyphs](ICONS.md) describes what it generates.
+GitHub runs the export in the Icons workflow, `.github/workflows/icons.yml`. A passing run means that every platform the workflow lists drew each icon and glyph with exactly the pixels the golden list records. Every workflow installs pnpm with `scripts/install-pnpm.mjs`, which downloads the official pnpm 12.7.0 release for Linux x64, Linux arm64 or Windows x64 and checks it against the SHA-256 GitHub publishes for it.
 
 ## Use the emerald CLI
 
@@ -50,84 +44,7 @@ Nothing in `pnpm check` or the benchmark needs these icons. Run `pnpm textures` 
 pnpm emerald
 ```
 
-Bare `emerald` in a terminal opens the interactive mode, a quest log. A palette asks what you want to make: type a name, add `x2` for more, and press Enter. An item opens as a quest: its [plan](ITEMS.md#plans) as a tree from the item down to its materials, with the coins, steps and station time left, and a Gather panel of the materials on a wide window. A gathered material shows its skill and what buying it instead would cost. The plan makes an item that two branches need once for both, so the tree splits each step's inputs between its branches in whole items, and the tree's counts add up to the plan's exactly; a branch another branch's runs already cover has no inputs of its own. You tick steps off as you go, and the totals drain.
-
-Not everything is made. A mob opens a page of its drops, best odds first, and the shards hunted from it, one row per method; each drop table is a variant, shown as a tab. An NPC opens a page of what it sells, and an item no way is known for opens a page of what it is used in. A Greenhouse mutation opens a page of its layout, drawn as `emerald greenhouse` draws it: the grid and the surface its own slot needs, then one row per plant with its letters, surface and whether it is itself a mutation. Each kind of plant draws its letters in a colour of its own, in the grid and in its row. A mutation with a special rule states the rule instead. Enter on a page's row opens that item, so an input mutation opens its own layout.
-
-| Key               | Palette                             | Quest                              | Page                   |
-| ----------------- | ----------------------------------- | ---------------------------------- | ---------------------- |
-| Typing, Backspace | Edits the query, including `q`      | Shortcuts below; `q` quits         | `q` quits              |
-| ↑ / ↓, PgUp, PgDn | Choose a row                        | Move through the tree              | Move through the rows  |
-| ← / →             | Pick a family's variant             | Fold a branch, or step in and out  | Pick the mob's variant |
-| Enter             | Open the row                        | Show the node's ways in an overlay | Open the row           |
-| Space or `x`      | Types                               | Tick the node and its branch off   |                        |
-| `c` / `e`         | Type                                | Fold or unfold every branch        |                        |
-| Ctrl+K            | Start over                          | Open the palette                   | Open the palette       |
-| `/`               | Types                               | Open the palette                   | Open the palette       |
-| Esc               | Close it, or clear it with no quest | Go back, or open the palette       | Go back                |
-| Ctrl+C            | Quit                                | Quit                               | Quit                   |
-
-The ways overlay lists every way to get the node's item, a shard's fusion options as `emerald plan` prints them but with shown names, and what uses the item. It scrolls with ↑ / ↓, `j` / `k`, PgUp / PgDn, and Home / End or `g` / `G`; Esc, Enter or `q` closes it. Ctrl+W deletes the query's last word and Ctrl+U all of it.
-
-It runs on the alternate screen and restores the terminal when it exits, including after an error. Without a terminal on both stdin and stdout, bare `emerald` prints usage and exits 2, so a script never lands in it.
-
-`pnpm emerald --help` lists the commands, and `pnpm emerald <command> --help` lists a command's argument and options. Every command except `config` loads the committed snapshot from `packages/core/data/` without generated icons, so it needs no `pnpm textures` run. `--snapshot <dir>` loads another snapshot directory instead, such as a fresh `pnpm items:import` output before it is committed; a relative path is taken from the directory you ran the command in.
-
-Runes, enchanted books and minions write their level as the game does, such as `Acacia Minion XII`. `pnpm emerald config levels number` saves digits instead, such as `Acacia Minion 12`, and `pnpm emerald config levels roman` goes back; `pnpm emerald config levels` prints the current style. The saved style applies to the interactive mode and to every command's text and `--json` output. `--levels <roman|number>` overrides it for one command, without reading the file. Every other name and all lore stay as the game writes them, and how the importer writes the snapshot doesn't depend on any of this.
-
-The setting lives in `settings.json` under `emerald/` in `$XDG_CONFIG_HOME` when it is set to an absolute path, otherwise `%APPDATA%` on Windows, otherwise `~/.config`. A missing file means the defaults. One that can't be read fails every command with a line naming it, except `emerald config levels <style>`, which replaces it.
-
-Commands are safe to call from scripts and agents. They never prompt, and their output doesn't change when a terminal is attached. It does follow the saved level style, so pass `--levels` to pin a script's output:
-
-- stdout carries only the result, and stderr carries usage and errors. An error is one line; a usage error adds a line pointing to the command's `--help`.
-- `--json` prints one JSON document, the core query's answer exactly. Errors stay text on stderr even then.
-- Text output is coloured only when stdout is a terminal that supports colour, following Node's `util.styleText`: piped output and `NO_COLOR` give plain text, and `FORCE_COLOR` forces colour on even then. `--json` is never coloured.
-- The exit code is 0 on success, 1 when the request can't be answered (an id the catalog lacks, a snapshot that cannot be loaded), and 2 on a usage error such as a missing argument or an unknown option.
-
-### Find an item
-
-```sh
-pnpm emerald search refined diamond
-pnpm emerald search leg bee --json
-pnpm emerald search diamond --limit 10 --offset 10
-```
-
-`emerald search <query>...` finds items by name or id, ranked by the core's `ItemCatalog.search`, which also matches typos and variant words such as `leg bee`. Several words form one query. An item row prints its id, shown name and category; a family row prints the family's name, then one line per member with its id, shown name and rarity, marking the member the query named with `>`. Every id printed can be passed straight to `emerald ways`. `--json` prints the search page exactly, including `nextOffset` for the next page. `--limit` (default 25) and `--offset` (default 0) page through the rows, and when more rows follow, the text ends with a line naming the `--offset` that shows them; a value that is not a whole number in range is a usage error. A search that matches nothing prints nothing and exits 0.
-
-### Look up an item's ways
-
-```sh
-pnpm emerald ways REFINED_DIAMOND
-pnpm emerald ways REFINED_DIAMOND --json
-pnpm emerald ways REFINED_DIAMOND --snapshot path/to/snapshot
-```
-
-`emerald ways <item-id>` prints every way to get an item, as the core's `itemWays` query answers it: each Obtain group's methods and each Make station that has ways, each way on its own line with its costs, a drop's notes, such as the chest it is found in, and its tags, such as `[upgrade]` or `[during Jerry's Workshop]`. A book's listed source prints as its name, then its tags. Items are named by catalog id, so an input can be passed straight to the next lookup. `--json` prints the query's answer exactly.
-
-### Plan an item
-
-```sh
-pnpm emerald plan 'BEE;4'
-pnpm emerald plan PIGGY_BANK --count 3
-pnpm emerald plan PIGGY_BANK --json
-```
-
-`emerald plan <item-id>` prints every step to get an item, as the core's `itemPlan` query answers it (see [Plans](ITEMS.md#plans)). It lists numbered steps, inputs first and the item last: what each makes, its way and runs, then what it takes over every run (inputs, currencies, coins and station time) and its unlock requirement. Then it lists the materials no step makes, each with its count and its ways as `emerald ways` prints them; a gathered material also says what buying it instead would cost, and from whom. An attribute shard, as a step or a material, ends with its fusion options: up to three of its cheapest pairs, each as its two slots' amounts and shards, what one run gives, and the shards one output costs in each tier it uses, chance, then paid, then guaranteed (see [Choosing a fusion](SHARDS.md#choosing-a-fusion)), such as `5 × ATTRIBUTE_SHARD_FORTUNATE_FARMER;1 + 5 × ATTRIBUTE_SHARD_INFILTRATION;1 → 2 · each costs 5 guaranteed shards · planned`. The pair a fused shard's step takes comes first, marked `planned`. A cost can be fractional, since a Special gives 2, and prints to one decimal. Then it prints the totals of coins, each currency and station time, leaving out any that are zero. The totals are the snapshot's base values, requirements rather than a shopping list. A section with nothing in it is left out, so an item with no way to expand, such as `EMERALD`, prints only itself as a material. `--count` (default 1) plans for that many of the item; a value that is not a whole number in range is a usage error. `--json` prints the query's answer exactly.
-
-### Lay out a Greenhouse mutation
-
-```sh
-pnpm emerald greenhouse DUSKBLOOM
-pnpm emerald greenhouse STOPLIGHT_PETAL --json
-```
-
-`emerald greenhouse <mutation-id>` prints how to spawn a Greenhouse mutation, as the core's `greenhouseLayout` query answers it (see [Layouts](GREENHOUSE.md#layouts)).
-
-- **The grid** is cropped to the occupied area. `*` marks the mutation, a letter marks each plant around it, and `·` marks an empty slot. A 1x1 plant has one letter per kind. Each 2x2 or 3x3 plant gets its own letter, so two large neighbours of one kind stay apart.
-- **The legend** names each plant by id and shown name, with its letters and the surface it stands on.
-- **The input mutations** follow the legend, each with the `emerald greenhouse` command that shows its own layout.
-
-A mutation with a special rule, such as `LONELILY`, prints the rule as a sentence instead. An id that names an item but not a mutation exits 1 with a message saying so. `--json` prints the query's answer exactly.
+`pnpm emerald` runs the `emerald` command from its sources and passes on its arguments, such as `pnpm emerald plan REFINED_DIAMOND --count 2`. It loads the snapshot in `packages/core/data/` without generated icons, so it needs no build and no `pnpm textures` run. [The CLI's README](../apps/cli/README.md) describes the commands and their options, the interactive mode, the output contract for scripts and agents, and the settings.
 
 ## Release
 
@@ -141,7 +58,7 @@ A mutation with a special rule, such as `LONELILY`, prints the rule as a sentenc
    git push origin v0.2.0
    ```
 
-The Release workflow (`.github/workflows/release.yml`) is the only workflow a tag starts. It first checks the tag, and publishes nothing unless the tag is a plain version such as `v0.2.0`, is on `dev`, and matches both packages' versions. A job without publishing rights then runs `pnpm check` and packs both packages with pnpm, and a separate job, which installs nothing and runs no repository code, publishes the tarballs with npm, the core first. Only that job can mint an npm token, so no dependency's install script or test runs where it could publish. Packing with pnpm matters: only pnpm swaps in `publishConfig.exports` and rewrites the CLI's `workspace:*` dependency, so running `npm publish` in a package's directory would ship `exports` that name the `.ts` sources. A version already on npm is skipped, so rerunning the workflow finishes a release that failed partway. npm authenticates the workflow through trusted publishing, with no stored token. The repository is private, so npm attaches no provenance. Once npm has the version, it calls the Icons workflow, which exports and checks the icons on every platform and publishes [the icon image](ICONS.md#the-icon-image) tagged with the version.
+The Release workflow (`.github/workflows/release.yml`) is the only workflow a tag starts. It first checks the tag, and publishes nothing unless the tag is a plain version such as `v0.2.0`, is on `dev`, and matches both packages' versions. A job without publishing rights then runs `pnpm check` and packs both packages with pnpm, and a separate job, which installs nothing and runs no repository code, publishes the tarballs with npm, the core first. Only that job can mint an npm token, so no dependency's install script or test runs where it could publish. Packing with pnpm matters: only pnpm swaps in `publishConfig.exports` and rewrites the CLI's `workspace:*` dependency, so running `npm publish` in a package's directory would ship `exports` that name the `.ts` sources. A version already on npm is skipped, so rerunning the workflow finishes a release that failed partway. npm authenticates the workflow through trusted publishing, with no stored token. The repository is private, so npm attaches no provenance. A release also publishes the icon image, which [The icon image](ICONS.md#the-icon-image) describes.
 
 ### First release and trusted publishing
 
@@ -156,7 +73,7 @@ npm publish ../release/r0cksolid-emerald-core-<version>.tgz --access public
 npm publish ../release/r0cksolid-emerald-cli-<version>.tgz --access public
 ```
 
-Then push the tag as above. The Release workflow finds both versions on npm and skips them, then still publishes the icon image tagged with the version.
+Then push the tag as above. The Release workflow finds both versions on npm and skips them, then still publishes the icon image.
 
 Before the next release, configure a trusted publisher for each package on npmjs.com, under the package's settings: GitHub Actions, the `R0ckSolidSoftware` organisation, the `emerald-libs` repository and the `release.yml` workflow, with no environment and with `npm publish` allowed, since the workflow publishes directly rather than staging. A new configuration expires unless a publish through it succeeds within 2 days, so configure it shortly before you push the release's tag.
 

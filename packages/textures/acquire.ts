@@ -12,6 +12,11 @@ export type ArchiveRequest = (
   url: string,
   init: RequestInit,
 ) => Promise<Response>;
+/**
+ * Limits on each archive download: one attempt's deadline, which covers the streamed body,
+ * the number of attempts, the compressed archive's size in bytes, and the pause before each
+ * retry. Tests pass shorter limits to `acquireSources`, which checks their bounds.
+ */
 export const DOWNLOAD_POLICY = {
   timeoutMs: 120_000,
   attempts: 3,

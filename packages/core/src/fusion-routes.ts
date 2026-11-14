@@ -21,10 +21,7 @@ export type ShardRoute = {
   readonly fusion?: DeepReadonly<Fusion>;
 };
 
-/**
- * Whether `a` costs less than `b`: fewer chance shards always wins, then fewer paid ones,
- * then fewer in all.
- */
+/** Whether `a` costs less than `b`, by the first three rules {@link shardRoutes} ranks routes by. */
 function cheaper(a: ShardCost, b: ShardCost): boolean {
   if (a.chance !== b.chance) return a.chance < b.chance;
   if (a.paid !== b.paid) return a.paid < b.paid;
@@ -54,14 +51,22 @@ const fusionCost = (
  * Finds every shard's cheapest route.
  *
  * @remarks
+ * A route's cost is the shards one output consumes, and routes are ranked by it:
+ * 1. Fewer chance shards always wins, so 20 trapped shards beat one charmed shard.
+ * 2. Then fewer paid shards wins, so a fusion of shards hunted every time beats buying,
+ *    whatever it costs in coins, while buying beats Charm.
+ * 3. Then fewer shards in all wins.
+ * 4. Then the earlier fusion in `fusionsInto`'s order, which is record order, wins.
+ *
+ * A shard takes a fusion only when it costs less than its own way, so a shard hunted
+ * every time is never fused: every fusion costs at least two shards per output.
+ *
  * Shards with a way of their own start at its cost and the rest have no route. Each pass
- * recomputes every shard from all its fusions, taking a fusion only when it costs less
- * than the shard's own way, until a pass changes no cost. Every cost is positive, and
- * while each input's amount is at least the output's count, as in every committed
- * fusion, a fusion costs strictly more per output than either input, compared tier by
- * tier. So no route takes the shard it makes, every route is a tree, and a pass settles
- * one more level of every tree, so the passes end. Among fusions of equal cost the first
- * in `fusionsInto`'s order wins.
+ * recomputes every shard from all its fusions until a pass changes no cost. Every cost is
+ * positive, and while each input's amount is at least the output's count, as in every
+ * committed fusion, a fusion costs strictly more per output than either input, compared
+ * tier by tier. So no route takes the shard it makes, every route is a tree, and a pass
+ * settles one more level of every tree, so the passes end.
  *
  * @param shards - Every shard record.
  * @param fusionsInto - Every fusion that makes a shard, by its id.

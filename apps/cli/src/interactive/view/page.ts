@@ -1,5 +1,5 @@
-// A mob's, an NPC's, a no-way item's or a mutation's page: its title, facts and the tables
-// of its sections, which scroll as one list under one cursor.
+// A page: its title, facts and the tables of its sections, which scroll as one list under one
+// cursor.
 import type {
   DeepReadonly,
   DropSource,

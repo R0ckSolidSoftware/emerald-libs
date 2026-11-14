@@ -4,11 +4,11 @@ A library of Hypixel SkyBlock items, with a snapshot of the game's data built in
 
 ## What it answers
 
-- **Lookups.** An `ItemCatalog` holds every item record, recipe, NPC offer and trade, mob drop, attribute shard, collection item and Greenhouse mutation in the snapshot. `item`, `summaryOf`, `recipesFor`, `usesOf`, `offersBy`, `dropSourcesFor`, `dropsOf`, `shardOf`, `collectionOf` and `mutationOf` look them up by id, and `plantOf` gives the size and surface of any plant a mutation needs, Fire included. An unknown id answers `undefined` or an empty list.
+- **Lookups.** An `ItemCatalog` holds every item record, recipe, NPC offer and trade, mob drop, attribute shard, collection item and Greenhouse mutation in the snapshot. `item`, `summaryOf`, `recipesFor`, `usesOf`, `offersBy`, `dropSourcesFor`, `dropsOf`, `shardOf`, `fusionsInto`, `collectionOf` and `mutationOf` look them up by id, `shards` lists every shard record, and `plantOf` gives the size and surface of any plant a mutation needs, Fire included. An unknown id answers `undefined` or an empty list. The catalog also carries the snapshot's provenance as `meta`, the level style of its names as `levels`, the game font's `glyphs`, and each stat's glyph and colour as `stats`.
 - **Search.** `catalog.search(query, limit, offset, filter?)` ranks items by name or id, tolerates typos, and groups pets, minions and enchanted books into one row per family. A variant word picks a member: `leg bee` targets the Legendary Bee.
 - **Ways to get an item.** `itemWays(catalog, id)` sorts every way to get an item into Obtain (activities, buying, opening containers) and Make (crafting, forging, Kat, shard fusion, the Enchantment Table), tagged with upgrades and the events or mayor perks that gate them. `listWays` flattens the answer.
 - **Plans.** `itemPlan(catalog, id, count)` expands an item into the steps that make it, inputs first, the materials those steps stop at, and the total coins, currencies and station time.
-- **Greenhouse layouts.** `greenhouseLayout(catalog, id)` answers how to spawn a Greenhouse mutation: the plants to place around it on the 10x10 grid, each with its surface, or the special rule of the four mutations that don't spawn from neighbours.
+- **Greenhouse layouts.** `greenhouseLayout(catalog, id)` answers how to spawn a Greenhouse mutation: the plants to place around it on the 10x10 grid, each with its surface, or the special rule of a mutation that doesn't spawn from neighbours.
 - **Item details.** `itemDetails` reads lore into a type, stats, tags and text blocks. `itemGlyphs` picks the game-font glyphs a page needs to draw it, and `petValueAt` fills in a pet's values at a level.
 
 The records and answers have TypeBox JSON Schemas beside their types, such as `ItemPlanSchema`, `ItemWaysSchema` and `SearchPageSchema`, for checking them or describing them in an API contract.
@@ -62,7 +62,7 @@ Load the catalog once and keep it: it indexes the records when it is built and n
 
 Outside Node, read `snapshot.json` and `snapshot.meta.json` yourself and pass their contents to `createItemCatalog(snapshot, meta, options?)` from the main entry. It trusts its input, so check the records against `SnapshotSchema` and `MetaSchema` first, for example with TypeBox's `Value.Check`.
 
-`itemPlan` throws an error naming an unknown id, and a `RangeError` for a count that is not a whole number of at least 1. Recipes carry a `completeness`, and a plan expands only complete ones. `greenhouseLayout` throws an error naming an id that is not a mutation.
+Recipes carry a `completeness`, and a plan expands only complete ones. `itemPlan` and `greenhouseLayout` throw on input they can't answer; their doc comments list when.
 
 ## Requirements
 

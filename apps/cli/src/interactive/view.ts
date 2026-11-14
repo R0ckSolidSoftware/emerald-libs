@@ -1,6 +1,5 @@
-// What the interactive mode shows for a state: the quest log, a mob's, NPC's or no-way
-// item's page, the palette and the ways overlay, as lines exactly the window's size. Pure:
-// the adapter supplies the Paint, and keeps the screen's scroll position the view returns.
+// The interactive mode's pure view: what it shows for a state, as lines exactly the window's
+// size. The adapter supplies the Paint, and keeps the screen's scroll position the view returns.
 // Each surface draws in its own module under `view/`, with the helpers of `view/kit.ts`.
 import type { ItemCatalog } from '@r0cksolid/emerald-core';
 import type { State } from './state.ts';
