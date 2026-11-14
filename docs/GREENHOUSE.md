@@ -13,7 +13,7 @@ The file also holds drops, spawn weights, growth stages, decay, water and crop e
 
 A mutation key is its NEU item id in lower case, so `ashwreath` is `ASHWREATH`. A requirement names either a mutation key or a crop key.
 
-The 17 crop keys go through a hand-written map in `packages/importer/src/greenhouse.ts`, because most NEU ids differ from them. For example, `potato` is `POTATO_ITEM`, `cocoa_beans` is `INK_SACK-3`, `nether_wart` is `NETHER_STALK`, `sunflower` is `DOUBLE_PLANT` and `melon` is `MELON`, the Melon Slice. `fire` is Fire, a block with no item, so its plant is `{ "kind": "fire" }` rather than an id.
+The crop keys go through a hand-written map in `packages/importer/src/greenhouse.ts`, because most NEU ids differ from them. For example, `potato` is `POTATO_ITEM`, `cocoa_beans` is `INK_SACK-3`, `nether_wart` is `NETHER_STALK`, `sunflower` is `DOUBLE_PLANT` and `melon` is `MELON`, the Melon Slice. `fire` is Fire, a block with no item, so its plant is `{ "kind": "fire" }` rather than an id.
 
 The four `special` labels map to the core's special rules: `requires_zero_adjacent` is `emptyRing` (Lonelily), `all_positive_crop_effects` is `everyPositiveEffect` (Godseed), `explode_turtlellini_with_blastberry` is `turtlelliniExplosion` (Shellfruit) and `grow_the_jerryseed` is `jerryseedQuest` (Jerryflower).
 
@@ -42,7 +42,7 @@ SkyShards-Greenhouse is an app's data file, not a published dataset, so the impo
 
 `greenhouseLayout(catalog, id)` in `packages/core/src/greenhouse-layout.ts` answers how to spawn one mutation. `GreenhouseLayoutSchema` describes the answer, a union on `kind`:
 
-- `special`: one of the four mutations with a special rule, answered with the rule, such as `emptyRing` for Lonelily.
+- `special`: a mutation with a special rule, answered with the rule, such as `emptyRing` for Lonelily.
 - `layout`: the target's footprint, and the plants to place around it. Each placed plant carries its plant, an item or Fire, its footprint and surface, and `mutation`, which is true when the plant is itself a mutation. A caller can then ask for that mutation's own layout.
 
 An id that is not a mutation throws an error naming it.

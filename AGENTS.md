@@ -13,4 +13,4 @@
 
 - Give each fact one owner, and link to that owner from every other place instead of restating it. When behaviour changes, edit the owner.
 - Let code own what it can state itself: tables, lists, names, numeric limits and output. Keep a function's contract, meaning its ordered rules and its error modes, in its doc comment. Use docs to explain the model, the contract between packages, and why.
-- For a number derived from the snapshot, point to `snapshot.meta.json` when the meta records it. Otherwise state the NEU revision it was counted at, or leave the number out.
+- For a number derived from the snapshot, point to `snapshot.meta.json` when the meta records it. Otherwise state the revision of each source it was counted from, as the meta records it, or leave the number out.

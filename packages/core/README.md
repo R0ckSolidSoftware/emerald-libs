@@ -8,7 +8,7 @@ A library of Hypixel SkyBlock items, with a snapshot of the game's data built in
 - **Search.** `catalog.search(query, limit, offset, filter?)` ranks items by name or id, tolerates typos, and groups pets, minions and enchanted books into one row per family. A variant word picks a member: `leg bee` targets the Legendary Bee.
 - **Ways to get an item.** `itemWays(catalog, id)` sorts every way to get an item into Obtain (activities, buying, opening containers) and Make (crafting, forging, Kat, shard fusion, the Enchantment Table), tagged with upgrades and the events or mayor perks that gate them. `listWays` flattens the answer.
 - **Plans.** `itemPlan(catalog, id, count)` expands an item into the steps that make it, inputs first, the materials those steps stop at, and the total coins, currencies and station time.
-- **Greenhouse layouts.** `greenhouseLayout(catalog, id)` answers how to spawn a Greenhouse mutation: the plants to place around it on the 10x10 grid, each with its surface, or the special rule of the four mutations that don't spawn from neighbours.
+- **Greenhouse layouts.** `greenhouseLayout(catalog, id)` answers how to spawn a Greenhouse mutation: the plants to place around it on the 10x10 grid, each with its surface, or the special rule of a mutation that doesn't spawn from neighbours.
 - **Item details.** `itemDetails` reads lore into a type, stats, tags and text blocks. `itemGlyphs` picks the game-font glyphs a page needs to draw it, and `petValueAt` fills in a pet's values at a level.
 
 The records and answers have TypeBox JSON Schemas beside their types, such as `ItemPlanSchema`, `ItemWaysSchema` and `SearchPageSchema`, for checking them or describing them in an API contract.
