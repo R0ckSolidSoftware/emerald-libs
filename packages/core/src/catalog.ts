@@ -70,7 +70,7 @@ export type ItemCatalog = {
    * Every pair the Fusion Machine offers a shard for, with the output's kind and count;
    * empty for a shard nothing fuses into and for any other item. Unlike `shardOf`, it
    * lists every pair, Specials included. The first call builds the table by fusing every
-   * pair of shards, a few tens of milliseconds on the committed snapshot, and keeps it.
+   * pair of shards and keeps it; docs/SHARDS.md says what that costs.
    */
   readonly fusionsInto: (id: string) => DeepReadonly<Fusion[]>;
   /** The collection of an item gathered by hand, naming its skill; `undefined` for any other item. */
