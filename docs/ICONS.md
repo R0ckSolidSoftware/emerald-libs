@@ -60,7 +60,7 @@ Unifont's zip carries its licence, which the importer keeps as `LICENSE.unifont`
 
 ## Rendering
 
-`packages/textures` draws every icon with TypeScript that Node runs directly, so the export needs no native code, graphics stack or container. [Its README](../packages/textures/README.md#pixel-code) describes the modules that hold the pixel code.
+The texture addon draws every icon itself, so the export needs no native code, graphics stack or container. [Its README](../packages/textures/README.md#pixel-code) describes the modules that hold the pixel code.
 
 The lighting is Minecraft 26.3's own GUI lighting for side-lit item models. The two inventory light directions, the diffuse and ambient factors, the alpha cutout below which a texel is discarded, and the rule that makes a face translucent all come from the client jar, and the code cites the class or shader each one came from. As in the game, a face is lit by the axis direction nearest its rotated normal. Opaque faces are drawn first. Translucent faces are then blended far to near by the depth of their centres, without writing depth.
 
@@ -68,7 +68,7 @@ The arithmetic uses IEEE-754 doubles and quantises to 8 bits once, at the end. R
 
 ## Asset generation
 
-`pnpm textures` needs only Node 26.12.1 and pnpm 12.7.0 after `pnpm install`; [Develop emerald-libs](DEVELOPMENT.md#generate-icons) has the commands. The Icons workflow (`.github/workflows/icons.yml`) runs it on each platform the workflow lists. Its entry point is `packages/textures/export-cli.ts`, and `runAssets` in `packages/textures/host.ts` does the work: it exports into a staging directory inside the public root, compares the PNGs with the [golden list](#revisions-and-the-golden-list) when asked, and then installs them.
+[Develop emerald-libs](DEVELOPMENT.md#generate-icons) says what `pnpm textures` needs and when to run it. The Icons workflow (`.github/workflows/icons.yml`) runs it on each platform the workflow lists. Its entry point is `packages/textures/export-cli.ts`, and `runAssets` in `packages/textures/host.ts` does the work: it exports into a staging directory inside the public root, compares the PNGs with the [golden list](#revisions-and-the-golden-list) when asked, and then installs them.
 
 `pnpm textures --jar "path with spaces/client.jar"` seeds acquisition from a bounded regular file, which it leaves unchanged, and checks its SHA-1, archive safety and original notice before caching a copy. Without a seed, acquisition uses only the exact recorded Minecraft and Hypixel URLs, with no redirects. It does not refresh pins. `DOWNLOAD_POLICY` in `packages/textures/acquire.ts` bounds each download, and a failed download is retried only when the failure may be transient. Hash, archive, notice, manifest and rendering errors fail the build.
 

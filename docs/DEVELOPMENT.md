@@ -32,17 +32,11 @@ The texture addon's tests use `node:test`, and `pnpm test:textures` runs all of 
 
 ```sh
 pnpm textures
-pnpm textures --check
-pnpm textures --record
 ```
 
-`pnpm textures` needs nothing beyond the setup above. It runs `packages/textures/export-cli.ts` with Node, which exports every icon and glyph from the committed icon manifest and installs the PNGs and notices into `public/generated-icons/` and `public/asset-notices/`. `--out <public-root>` installs them under another parent directory, and `--jar <client.jar>` supplies the Minecraft client jar, checked against its pinned hash, so the export need not download it. The first run downloads the official archives. Later runs reuse the archives and every unchanged icon from the cache under `emerald-icons/` in the system temporary directory.
+`pnpm textures` draws every item icon and glyph from the committed icon manifest and installs the PNGs under `public/`. It needs nothing beyond the setup above. Nothing in `pnpm check` or the benchmark needs these icons, so run it when you need the PNGs, such as after a source refresh. [Asset generation](ICONS.md#asset-generation) describes its flags and what it reads and installs, [Revisions and the golden list](ICONS.md#revisions-and-the-golden-list) says when to re-record the golden list with it, and [the texture addon's README](../packages/textures/README.md) describes the code behind it.
 
-`--check` compares the exported PNGs with the golden list, `packages/textures/golden-pixels.txt`, before installing, and fails naming every file that differs. `--record` rewrites the list, but refuses new pixels under a file name the list already holds. Re-record it in the same commit as a renderer revision bump; [Revisions and the golden list](ICONS.md#revisions-and-the-golden-list) gives the rule.
-
-GitHub runs `pnpm textures --check` in the Icons workflow (`.github/workflows/icons.yml`) on `ubuntu-latest`, `ubuntu-24.04-arm` and `windows-latest`. It runs on pull requests into `dev` or `main` that change an input of the export: the icon manifest or the `LICENSE*` notices under `packages/core/data/`, the core's or the importer's sources, the texture addon, `scripts/install-pnpm.mjs`, the workspace's manifests and lockfile, `.node-version`, or the workflow itself. A successful run is the check, though not a required one. The same changes pushed to `dev` run it again, and then publish the export as an image for Emerald to copy; [The icon image](ICONS.md#the-icon-image) covers it. Every workflow installs pnpm with `scripts/install-pnpm.mjs`, which downloads the official pnpm 12.7.0 release for Linux x64, Linux arm64 or Windows x64 and checks it against the SHA-256 GitHub publishes for it.
-
-Nothing in `pnpm check` or the benchmark needs these icons. Run `pnpm textures` when you need the PNGs, such as after a source refresh. [The texture addon's README](../packages/textures/README.md) covers its interfaces, caching and publication, and [Item icons and glyphs](ICONS.md) describes what it generates.
+GitHub runs the export in the Icons workflow, `.github/workflows/icons.yml`. A passing run means that every platform the workflow lists drew each icon and glyph with exactly the pixels the golden list records. Every workflow installs pnpm with `scripts/install-pnpm.mjs`, which downloads the official pnpm 12.7.0 release for Linux x64, Linux arm64 or Windows x64 and checks it against the SHA-256 GitHub publishes for it.
 
 ## Use the emerald CLI
 
@@ -64,7 +58,7 @@ pnpm emerald
    git push origin v0.2.0
    ```
 
-The Release workflow (`.github/workflows/release.yml`) is the only workflow a tag starts. It first checks the tag, and publishes nothing unless the tag is a plain version such as `v0.2.0`, is on `dev`, and matches both packages' versions. A job without publishing rights then runs `pnpm check` and packs both packages with pnpm, and a separate job, which installs nothing and runs no repository code, publishes the tarballs with npm, the core first. Only that job can mint an npm token, so no dependency's install script or test runs where it could publish. Packing with pnpm matters: only pnpm swaps in `publishConfig.exports` and rewrites the CLI's `workspace:*` dependency, so running `npm publish` in a package's directory would ship `exports` that name the `.ts` sources. A version already on npm is skipped, so rerunning the workflow finishes a release that failed partway. npm authenticates the workflow through trusted publishing, with no stored token. The repository is private, so npm attaches no provenance. Once npm has the version, it calls the Icons workflow, which exports and checks the icons on every platform and publishes [the icon image](ICONS.md#the-icon-image) tagged with the version.
+The Release workflow (`.github/workflows/release.yml`) is the only workflow a tag starts. It first checks the tag, and publishes nothing unless the tag is a plain version such as `v0.2.0`, is on `dev`, and matches both packages' versions. A job without publishing rights then runs `pnpm check` and packs both packages with pnpm, and a separate job, which installs nothing and runs no repository code, publishes the tarballs with npm, the core first. Only that job can mint an npm token, so no dependency's install script or test runs where it could publish. Packing with pnpm matters: only pnpm swaps in `publishConfig.exports` and rewrites the CLI's `workspace:*` dependency, so running `npm publish` in a package's directory would ship `exports` that name the `.ts` sources. A version already on npm is skipped, so rerunning the workflow finishes a release that failed partway. npm authenticates the workflow through trusted publishing, with no stored token. The repository is private, so npm attaches no provenance. A release also publishes the icon image, which [The icon image](ICONS.md#the-icon-image) describes.
 
 ### First release and trusted publishing
 
@@ -79,7 +73,7 @@ npm publish ../release/r0cksolid-emerald-core-<version>.tgz --access public
 npm publish ../release/r0cksolid-emerald-cli-<version>.tgz --access public
 ```
 
-Then push the tag as above. The Release workflow finds both versions on npm and skips them, then still publishes the icon image tagged with the version.
+Then push the tag as above. The Release workflow finds both versions on npm and skips them, then still publishes the icon image.
 
 Before the next release, configure a trusted publisher for each package on npmjs.com, under the package's settings: GitHub Actions, the `R0ckSolidSoftware` organisation, the `emerald-libs` repository and the `release.yml` workflow, with no environment and with `npm publish` allowed, since the workflow publishes directly rather than staging. A new configuration expires unless a publish through it succeeds within 2 days, so configure it shortly before you push the release's tag.
 

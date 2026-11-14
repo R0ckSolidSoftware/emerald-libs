@@ -1,6 +1,6 @@
 # emerald-libs architecture
 
-How the workspace is divided, the rules at its boundaries, and how the item icons are built. The item catalog and its icons have their own guides, [Item catalog](ITEMS.md) and [Item icons and glyphs](ICONS.md), and [Develop emerald-libs](DEVELOPMENT.md) has the workspace's scripts.
+How the workspace is divided, the rules at its boundaries, and where the item icons are built. The item catalog and its icons have their own guides, [Item catalog](ITEMS.md) and [Item icons and glyphs](ICONS.md), and [Develop emerald-libs](DEVELOPMENT.md) has the workspace's scripts.
 
 ## Workspace boundaries
 
@@ -22,15 +22,4 @@ The importer is the only writer of `packages/core/data/`. `.gitattributes` norma
 
 ## Build-time assets
 
-`packages/textures` is `@r0cksolid/emerald-textures`, a private package in the root workspace. It draws every icon with TypeScript that Node runs directly, and its only dependency is `fflate`, so drawing icons needs no native code, and `@r0cksolid/emerald-core` carries no rendering dependency. The addon reads the icon manifest's contract and the renderer descriptor, `RENDERER`, from `packages/importer/src/manifest.ts`. [ADR 0004](adr/0004-draw-icons-with-our-own-renderer.md) records why the repository draws icons with its own renderer, and [Item icons and glyphs](ICONS.md#rendering) describes what it draws and where its lighting comes from.
-
-`pnpm textures` runs `packages/textures/export-cli.ts`, whose `runAssets` in `packages/textures/host.ts` drives the export:
-
-1. `exportAssets` in `export.ts` reads only `icon-manifest.json` and `LICENSE*` from `packages/core/data`, so a change to the snapshot alone never affects the icons. It refuses a manifest made for another renderer descriptor before writing anything.
-2. `buildIcons` in `build.ts` acquires the pinned Minecraft and Hypixel archives, and draws each recipe with `generate.ts` or reuses it from the cache under `emerald-icons/` in the system temporary directory. `generate.ts` draws models with `raster.ts` and sprites with `image-ops.ts`, and `png.ts` decodes the textures and encodes each PNG once.
-3. The export checks each committed notice as its entry in `packages/importer/src/data-sources.ts` requires, copies and rechecks the PNGs, draws the glyphs and writes `asset-notices/index.txt`.
-4. `runAssets` compares the PNGs with the golden list, `packages/textures/golden-pixels.txt`, with `--check`, and re-records it with `--record`. It then installs the PNGs and notices under `public/`.
-
-The installed output holds only the generated PNGs and the notices. Source archives and cached PNGs stay in the system temporary directory.
-
-A generated PNG's name is its asset identity, a hash of what it was made from, so a changed picture or framing ships under a new name, and the golden list refuses new pixels under a name it already holds ([Revisions and the golden list](ICONS.md#revisions-and-the-golden-list)). The names are `<asset identity>-native.png` for a sprite at its native size, `<asset identity>-32.png` and `<asset identity>-48.png` for rendered models, and `<asset identity>-glyph.png` for each game-font glyph. The snapshot records each item's icon as a generated asset identity and variant, a player head's skin hash, or `none` when it has no picture, and its glyph table names each glyph's asset identity. Given the generated-image directory, the loader checks every referenced PNG before indexing and reads each glyph's size from its PNG header. Without one, it reads no images, and the catalog has no glyphs.
+The texture addon draws the item icons and glyphs as PNGs, outside the library. It reads the importer's output in `packages/core/data/` and imports from the importer's sources, among them the manifest's contract and the renderer descriptor, `RENDERER`, in `packages/importer/src/manifest.ts`. Nothing imports the addon in turn, so `@r0cksolid/emerald-core` carries no rendering code or dependency. [Item icons and glyphs](ICONS.md) describes the pipeline, from the icon manifest to the installed PNGs and the icon image, and [the texture addon's README](../packages/textures/README.md) describes the package's interfaces, pixel code and cache.
