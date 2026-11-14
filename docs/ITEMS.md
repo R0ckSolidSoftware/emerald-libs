@@ -115,43 +115,17 @@ New mechanics are classified by these rules:
 
 ### Earlier steps
 
-Two lookups in `packages/core/src/earlier-steps.ts` reach one step back from an item's own recipes, so a page can plan a forge's or a Kat upgrade's earlier steps from one answer:
-
-- `forgedInputsOf(catalog, recipes)` answers the forge recipes of the item inputs of the given forges, one level deep. Each input counts once, in the order the inputs first appear, and the item's other recipe kinds are ignored.
-- `katChainOf(catalog, recipe)` walks a pet's Kat chain down from one of its Kat recipes. Each step's pet input is its item cost in the output's pet family at a lower rarity (`petInputOf`), and the walk continues from that pet's first Kat recipe. It answers the upgrades lowest first, ending with the given recipe, and the NPC offers for the lowest pet. A lower recipe without a pet input ends the chain above it. Without a recipe or a pet input, both lists are empty. `KatChainSchema` describes the answer.
+`forgedInputsOf` and `katChainOf` in `packages/core/src/earlier-steps.ts` reach one step back from an item's own recipes, so a page can plan a forge's or a Kat upgrade's earlier steps from one answer; their doc comments state what each answers.
 
 ### Plans
 
-`itemPlan(catalog, id, count)` in `packages/core/src/plan.ts` answers the whole of "how do I get this item?": the steps to take, the materials they stop at, and the totals. `count` defaults to 1. An unknown id throws an error naming it, and a count that is not a whole number of at least 1 throws a `RangeError`. So does a plan whose counts or station time would leave the safe-integer range, rather than answer with rounded numbers. `ItemPlanSchema` describes the answer:
+`itemPlan(catalog, id, count)` in `packages/core/src/plan.ts` answers the whole of "how do I get this item?": the steps to take, inputs first and the item last, the materials they stop at, and the totals of coins, currencies and station time. `ItemPlanSchema` describes the answer.
 
-- **Steps**, inputs first and the item last, each item once. A step holds the item, its chosen way, how many the plan needs, the runs that takes (the count over the recipe's output count, rounded up), its item inputs and its currency costs for every run together, its coins and station time (the recipe's duration times its runs), the recipe's `unlockText` as its requirement, and the item's other ways, unexpanded. A shard's step also lists its `fusionOptions`, below.
-- **Materials**, the items no step makes, each with its count and every way to get it. An empty list means the data knows no way. A gathered material also carries its `purchase`, and a shard its `fusionOptions`, both below.
-- **Totals** of coins, each currency, and station time.
+A plan expands only a way that turns a fixed list of inputs into its output every time, and the doc comment on `itemPlan` says which ways those are. It stops at materials, the items no step makes, such as those gathered by hand, each listed with every way to get it. A currency, an item NEU marks as a shop currency (`isCurrency`), is a cost the plan totals beside coins, never a step.
 
-A currency is an item whose lore has NEU's placeholder line `Used for NEU NPC-Shops`: Copper, Bits, Gems, Motes, Pelts, North Stars, the powders, Anita's medals and others, 22 in all. Shops take them as item costs, and the plan totals them beside coins. A currency never gets a step and is never a material, except when it is the item planned: planning Motes gives no steps and Motes as the only material, with its ways. This also keeps the exchanges between Anita's medals out of every plan.
+Each item gets one way, picked by a fixed rule rather than by price: without Bazaar or Auction House prices, the plan cannot compare a craft with a purchase. The doc comment on `itemPlan` states the rule in order. An attribute shard takes its cheapest route instead, by hunting, paying for or fusing it, as [Choosing a fusion](SHARDS.md#choosing-a-fusion) explains, and every shard in a plan lists its cheapest pairs as `fusionOptions`.
 
-A way expands only when it is a Make way on a plannable station or a Buy way (an NPC offer or trade), its recipe is complete, and its costs are fixed. A trade cost with a range (`maxCount` above `count`) is not fixed. Two rules keep loops out:
-
-- **Unpacking ways are skipped.** An unpacking way has a single item cost entry, and that item can be made or bought from the way's output. Entries are counted, not ids, so a block's nine-slot recipe packs rather than unpacks. That is why `DIAMOND` plans as a material instead of as "unpack a diamond block".
-- **No way that takes an item the plan is still breaking down is chosen.** This is a safety net for loops the first rule misses.
-
-An item gathered by hand, one with a collection's Gathering way, is always a material, even when an NPC sells it for coins or a recipe makes it: a player mines Obsidian rather than buy 983,040 of it for a Terminator. When an NPC sells it, its material entry carries `purchase`, the price of buying it instead: the complete, always-open coins-only NPC offer costing least for the count, then the first, with its runs and coins. The totals leave that price out.
-
-Any other item gets one way, by the first of these rules that gives one. Without market prices, the plan cannot compare a craft with a purchase, so the order is fixed:
-
-1. **A coins-only NPC offer.** The plan assumes a player buys what an NPC sells for coins rather than crafting it, even where the craft's inputs cost less. Among several, the plan takes the one costing the fewest coins for the item's whole demand, so one `ARROW` comes from the Weaponsmith and 64 from Jax. On a tie, the first in snapshot order wins, which sorts by seller id.
-2. **A Make recipe**: the first in ways order whose item inputs each have an ungated way, then the first whose inputs all have a known way, which a currency always has. When no recipe qualifies, it takes the first eligible one. This keeps `PIGGY_BANK` from planning as the repair of a broken bank that nothing produces.
-3. **An offer with item or currency costs**, only when it is the item's one eligible offer. Offers with identical costs count as one. When the offers differ, the item is a material listing them: `EMERALD` has 30 villager trades, and picking the first would plan millions of logs.
-
-Otherwise the item is a material. An attribute shard instead takes its cheapest route: the fewest shards hunted by chance, then the fewest paid for, then the fewest in all, as [Attribute shards](SHARDS.md#choosing-a-fusion) sets out. A shard hunted every time is a material even when an NPC sells it, and one whose route is a fusion gets a Shard fusion step from that route's pair: its inputs are each shard at its input amount per run, twice for a self-pair, its runs are the shard's demand over the output's count, rounded up, and it costs no coins or time. Any other shard takes the rules' step, or is a material. The pair's inputs must not be shards the plan is still breaking down, like any other step's.
-
-Every shard in a plan, as a step or a material, lists its `fusionOptions`: up to three of its cheapest pairs, cheapest first, by the same cost and tie-break the route uses. A fused shard's first option is the pair its step takes, and any other shard's options are fusions the plan did not take. Each option holds the two input shards in record order with the `inputAmount` each slot takes per run, the `outputCount` one run gives, and the cost of one output as `chance`, `paid` and `guaranteed` shards. A Special gives 2, so a cost can be fractional. A pair with an input that has no route has no cost and is left out, and a shard with no pair left has no `fusionOptions`. Three keeps plans small, since a shard can have thousands of pairs. A player who already holds other shards can pick an option over the plan's own route.
-
-An offer with a `when` or `mayorPerk` tag counts only when nothing always open replaces it: the item has no ungated Obtain way, no Make way without a recipe, such as Shard fusion or a listed Enchantment Table, and no Make recipe whose inputs each have an ungated way. `PACKED_ICE` is crafted rather than bought from Sherry, who sells only during Jerry's Workshop, because its craft's `ICE` is gathered, which is always open. `LARGE_WINTER_SACK` takes its year-round trade rather than her offer, and `LOOTING;4` is a material listing the Bazaar rather than a purchase from Einary during the same event. The check on a recipe's inputs looks one level down, so an input with an ungated way can still lead to a gated step further down.
-
-A listed source has no costs, so it never expands, and a book whose only ways are listed sources is a material listing them. It still answers the rules: it counts as a known way for a recipe's input, and as an ungated way unless its row gates it, so an ungated one stops a gated offer being taken. No recipe in the snapshot takes a levelled book today, so the known-way rule changes no plan's choice.
-
-An item's demand from every step that needs it, at any depth, is merged before its runs are rounded, so an intermediate reached twice is rounded once. Coins and durations are the snapshot's base values. The plan models no pet level, forge slots, parallel steps or NPC purchase limits, and its totals are requirements, not a shopping list.
+The plan models no pet level, forge slots, parallel steps or NPC purchase limits, and its totals are requirements, not a shopping list.
 
 ### Search
 
