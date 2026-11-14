@@ -123,7 +123,7 @@ New mechanics are classified by these rules:
 
 A plan expands only a way that turns a fixed list of inputs into its output every time, and the doc comment on `itemPlan` says which ways those are. It stops at materials, the items no step makes, such as those gathered by hand, each listed with every way to get it. A currency, an item NEU marks as a shop currency (`isCurrency`), is a cost the plan totals beside coins, never a step.
 
-Each item gets one way, picked by a fixed rule rather than by price: without Bazaar or Auction House prices, the plan cannot compare a craft with a purchase. The doc comment on `itemPlan` states the rule in order. An attribute shard takes its cheapest route instead, by hunting, paying for or fusing it, as [Choosing a fusion](SHARDS.md#choosing-a-fusion) explains, and every shard in a plan lists its cheapest pairs as `fusionOptions`.
+Each item gets one way, picked by a fixed rule rather than by price: without Bazaar or Auction House prices, the plan cannot compare a craft with a purchase. The doc comment on `itemPlan` states the rule in order. An attribute shard takes its cheapest route instead, as [Choosing a fusion](SHARDS.md#choosing-a-fusion) explains, and every shard in a plan lists its cheapest pairs as `fusionOptions`.
 
 The plan models no pet level, forge slots, parallel steps or NPC purchase limits, and its totals are requirements, not a shopping list.
 
