@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 import { loadItemCatalog } from './loader.ts';
 import { isCurrency, ItemPlanSchema, itemPlan } from './plan.ts';
 import type { Snapshot } from './snapshot.ts';
-import { isListedWay, ItemWaysSchema, itemWays, type Way } from './ways.ts';
+import { ItemWaysSchema, itemWays, type Way } from './ways.ts';
 
 const committed = fileURLToPath(new URL('../data/', import.meta.url));
 const catalog = await loadItemCatalog(committed, null);
@@ -73,7 +73,7 @@ describe('plans on the committed snapshot', () => {
       (metal) => `SKYBLOCK_${metal}_MEDAL`,
     );
     const offers = materialOf('JACOBS_TICKET')?.ways.flatMap((way) =>
-      way.method === 'npcShopsAndTrades' && !isListedWay(way)
+      way.method === 'npcShopsAndTrades' && way.evidence === 'recipe'
         ? way.record.costs.flatMap((cost) =>
             cost.kind === 'item' ? [cost.id] : [],
           )

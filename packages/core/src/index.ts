@@ -120,7 +120,6 @@ export {
   ShardInputSchema,
   ShardPairSchema,
   WaySchema,
-  isListedWay,
   itemWays,
   listWays,
   type ItemWays,

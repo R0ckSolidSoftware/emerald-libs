@@ -33,3 +33,7 @@
 
 - [x] Write a README for each released package: what it answers, its entry points, and how to load the snapshot.
 - [x] Credit every data source in `@r0cksolid/emerald-core`'s README, Hypixel's collections resource included, since it has no `LICENSE*` notice. State in each README that the package is not affiliated with or endorsed by Hypixel or Mojang, and that it is not an official Minecraft product.
+
+## Next release
+
+- [ ] Release the next version of both packages as 0.2.0, not a patch, because the core's API breaks. Every way that `itemWays` and `listWays` answer gains a required `evidence` field naming what its record is (see `Way` in `packages/core/src/ways.ts`), and `emerald ways --json` and `emerald plan --json` print it on every way. The core's main entry no longer exports `isListedWay`; a caller compares `evidence` with `'listed'` instead. Name both changes in the release notes.

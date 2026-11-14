@@ -284,15 +284,6 @@ export type ListedWay = WayOf<'listed'>;
 export type ListedMethod = ListedWay['method'];
 
 /**
- * Tells a listed source from the records its method otherwise holds. A false answer
- * narrows the way to those records.
- *
- * @param way - Any way.
- */
-export const isListedWay = (way: Way): way is ListedWay =>
-  way.evidence === 'listed';
-
-/**
  * Every way to get one item: Obtain by group and Make by station, each in taxonomy order.
  * Every list is present, so an item without ways has every list empty.
  */

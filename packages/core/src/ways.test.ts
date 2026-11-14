@@ -13,7 +13,6 @@ import type {
   TradeRecipe,
 } from './model.ts';
 import {
-  isListedWay,
   itemWays,
   ItemWaysSchema,
   listWays,
@@ -280,11 +279,11 @@ describe('itemWays on drop sources', () => {
     const { obtain } = itemWays(catalog, 'LOOT');
     return [...obtain.activities, ...obtain.openAndBreakDown].map((way) => [
       way.method,
-      way.method === 'hunting' || isListedWay(way)
-        ? ''
-        : way.method === 'gathering'
-          ? way.record.skill
-          : way.record.mob.itemId,
+      way.evidence === 'collection'
+        ? way.record.skill
+        : way.evidence === 'drop'
+          ? way.record.mob.itemId
+          : '',
     ]);
   };
 
@@ -617,7 +616,7 @@ describe('itemWays on listed sources', () => {
   ) =>
     listWays(
       itemWays(testCatalog({ items: [item], ...records }), item.id),
-    ).filter(isListedWay);
+    ).filter((way) => way.evidence === 'listed');
 
   it('places a line under its method, holding the name the lore writes', () => {
     expect(listedOf(book('TEST;7', 'Sources:', ' - Catacombs (VII)'))).toEqual([
