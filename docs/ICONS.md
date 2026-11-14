@@ -81,7 +81,7 @@ The arithmetic uses IEEE-754 doubles and quantises to 8 bits once, at the end. R
 
 ## Asset generation
 
-`pnpm textures` needs only Node 26.12.1 and pnpm 12.7.0 after `pnpm install`; [Develop grind-core](DEVELOPMENT.md#generate-icons) has the commands. The Icons workflow runs it on Linux x64, Linux arm64 and Windows x64. Its entry point is `packages/textures/export-cli.ts`, and `runAssets` in `packages/textures/host.ts` does the work: it exports into a staging directory inside the public root, compares the PNGs with the [golden list](#revisions-and-the-golden-list) when asked, and then installs them.
+`pnpm textures` needs only Node 26.12.1 and pnpm 12.7.0 after `pnpm install`; [Develop emerald-libs](DEVELOPMENT.md#generate-icons) has the commands. The Icons workflow runs it on Linux x64, Linux arm64 and Windows x64. Its entry point is `packages/textures/export-cli.ts`, and `runAssets` in `packages/textures/host.ts` does the work: it exports into a staging directory inside the public root, compares the PNGs with the [golden list](#revisions-and-the-golden-list) when asked, and then installs them.
 
 `pnpm textures --jar "path with spaces/client.jar"` seeds acquisition from a bounded regular file and checks its SHA-1, archive safety and original notice before caching it. Without a seed, acquisition uses only the exact recorded Minecraft and Hypixel URLs, with no redirects. It does not refresh pins. Each source has at most three attempts of 120 seconds, a 64 MiB archive limit, and retries only transport errors, timeouts, HTTP 408 and 429, and 5xx. Hash, archive, notice, manifest and rendering errors fail the build.
 

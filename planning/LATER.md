@@ -16,9 +16,9 @@ The node limit also states the tree's shape twice. `treeSize` counts a step as `
 
 ## The saved level style changes `emerald search --json`
 
-`docs/DEVELOPMENT.md` promises that `--json` prints the core query's answer exactly. The saved level style is a per-user file, but it still reaches that output: after `emerald config levels number`, `emerald search smite --json` returns `"Smite 1"` where it returned `"Smite I"`. A script that wants stable output has to pass `--levels`, as the guide says. Only `search` changes, because the `ways` and `plan` answers carry ids rather than names. The plan the setting replaced had kept `--json` on the core's values. That was reversed on purpose when the setting shipped, and the reversal is documented.
+`apps/cli/README.md` promises that `--json` prints the core query's answer exactly. The saved level style is a per-user file, but it still reaches that output: after `emerald config levels number`, `emerald search smite --json` returns `"Smite 1"` where it returned `"Smite I"`. A script that wants stable output has to pass `--levels`, as the README says. Only `search` changes, because the `ways` and `plan` answers carry ids rather than names. The plan the setting replaced had kept `--json` on the core's values. That was reversed on purpose when the setting shipped, and the reversal is documented.
 
-**Direction:** revisit only if a script or agent is caught out. The alternative is to have `--json` follow `--levels` alone, defaulting to `roman`, and the saved setting apply to text and the interactive mode. Moving `json` into `SHARED_OPTIONS` in `apps/cli/src/command.ts` lets `defineCommand` resolve the style once. That changes the output contract, so update `docs/DEVELOPMENT.md` with it.
+**Direction:** revisit only if a script or agent is caught out. The alternative is to have `--json` follow `--levels` alone, defaulting to `roman`, and the saved setting apply to text and the interactive mode. Moving `json` into `SHARED_OPTIONS` in `apps/cli/src/command.ts` lets `defineCommand` resolve the style once. That changes the output contract, so update `apps/cli/README.md` with it.
 
 ## A bad settings file doesn't say what is wrong
 

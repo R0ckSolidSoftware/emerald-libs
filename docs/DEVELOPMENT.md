@@ -1,4 +1,4 @@
-# Develop grind-core
+# Develop emerald-libs
 
 How to set up a checkout, verify a change, generate the item icons, and benchmark search. The workspace layout and its rules are in [Architecture](ARCHITECTURE.md); the catalog and its refresh are in [Item catalog](ITEMS.md).
 
@@ -50,84 +50,7 @@ Nothing in `pnpm check` or the benchmark needs these icons. Run `pnpm textures` 
 pnpm emerald
 ```
 
-Bare `emerald` in a terminal opens the interactive mode, a quest log. A palette asks what you want to make: type a name, add `x2` for more, and press Enter. An item opens as a quest: its [plan](ITEMS.md#plans) as a tree from the item down to its materials, with the coins, steps and station time left, and a Gather panel of the materials on a wide window. A gathered material shows its skill and what buying it instead would cost. The plan makes an item that two branches need once for both, so the tree splits each step's inputs between its branches in whole items, and the tree's counts add up to the plan's exactly; a branch another branch's runs already cover has no inputs of its own. You tick steps off as you go, and the totals drain.
-
-Not everything is made. A mob opens a page of its drops, best odds first, and the shards hunted from it, one row per method; each drop table is a variant, shown as a tab. An NPC opens a page of what it sells, and an item no way is known for opens a page of what it is used in. A Greenhouse mutation opens a page of its layout, drawn as `emerald greenhouse` draws it: the grid and the surface its own slot needs, then one row per plant with its letters, surface and whether it is itself a mutation. Each kind of plant draws its letters in a colour of its own, in the grid and in its row. A mutation with a special rule states the rule instead. Enter on a page's row opens that item, so an input mutation opens its own layout.
-
-| Key               | Palette                             | Quest                              | Page                   |
-| ----------------- | ----------------------------------- | ---------------------------------- | ---------------------- |
-| Typing, Backspace | Edits the query, including `q`      | Shortcuts below; `q` quits         | `q` quits              |
-| ↑ / ↓, PgUp, PgDn | Choose a row                        | Move through the tree              | Move through the rows  |
-| ← / →             | Pick a family's variant             | Fold a branch, or step in and out  | Pick the mob's variant |
-| Enter             | Open the row                        | Show the node's ways in an overlay | Open the row           |
-| Space or `x`      | Types                               | Tick the node and its branch off   |                        |
-| `c` / `e`         | Type                                | Fold or unfold every branch        |                        |
-| Ctrl+K            | Start over                          | Open the palette                   | Open the palette       |
-| `/`               | Types                               | Open the palette                   | Open the palette       |
-| Esc               | Close it, or clear it with no quest | Go back, or open the palette       | Go back                |
-| Ctrl+C            | Quit                                | Quit                               | Quit                   |
-
-The ways overlay lists every way to get the node's item, a shard's fusion options as `emerald plan` prints them but with shown names, and what uses the item. It scrolls with ↑ / ↓, `j` / `k`, PgUp / PgDn, and Home / End or `g` / `G`; Esc, Enter or `q` closes it. Ctrl+W deletes the query's last word and Ctrl+U all of it.
-
-It runs on the alternate screen and restores the terminal when it exits, including after an error. Without a terminal on both stdin and stdout, bare `emerald` prints usage and exits 2, so a script never lands in it.
-
-`pnpm emerald --help` lists the commands, and `pnpm emerald <command> --help` lists a command's argument and options. Every command except `config` loads the committed snapshot from `packages/core/data/` without generated icons, so it needs no `pnpm textures` run. `--snapshot <dir>` loads another snapshot directory instead, such as a fresh `pnpm items:import` output before it is committed; a relative path is taken from the directory you ran the command in.
-
-Runes, enchanted books and minions write their level as the game does, such as `Acacia Minion XII`. `pnpm emerald config levels number` saves digits instead, such as `Acacia Minion 12`, and `pnpm emerald config levels roman` goes back; `pnpm emerald config levels` prints the current style. The saved style applies to the interactive mode and to every command's text and `--json` output. `--levels <roman|number>` overrides it for one command, without reading the file. Every other name and all lore stay as the game writes them, and how the importer writes the snapshot doesn't depend on any of this.
-
-The setting lives in `settings.json` under `emerald/` in `$XDG_CONFIG_HOME` when it is set to an absolute path, otherwise `%APPDATA%` on Windows, otherwise `~/.config`. A missing file means the defaults. One that can't be read fails every command with a line naming it, except `emerald config levels <style>`, which replaces it.
-
-Commands are safe to call from scripts and agents. They never prompt, and their output doesn't change when a terminal is attached. It does follow the saved level style, so pass `--levels` to pin a script's output:
-
-- stdout carries only the result, and stderr carries usage and errors. An error is one line; a usage error adds a line pointing to the command's `--help`.
-- `--json` prints one JSON document, the core query's answer exactly. Errors stay text on stderr even then.
-- Text output is coloured only when stdout is a terminal that supports colour, following Node's `util.styleText`: piped output and `NO_COLOR` give plain text, and `FORCE_COLOR` forces colour on even then. `--json` is never coloured.
-- The exit code is 0 on success, 1 when the request can't be answered (an id the catalog lacks, a snapshot that cannot be loaded), and 2 on a usage error such as a missing argument or an unknown option.
-
-### Find an item
-
-```sh
-pnpm emerald search refined diamond
-pnpm emerald search leg bee --json
-pnpm emerald search diamond --limit 10 --offset 10
-```
-
-`emerald search <query>...` finds items by name or id, ranked by the core's `ItemCatalog.search`, which also matches typos and variant words such as `leg bee`. Several words form one query. An item row prints its id, shown name and category; a family row prints the family's name, then one line per member with its id, shown name and rarity, marking the member the query named with `>`. Every id printed can be passed straight to `emerald ways`. `--json` prints the search page exactly, including `nextOffset` for the next page. `--limit` (default 25) and `--offset` (default 0) page through the rows, and when more rows follow, the text ends with a line naming the `--offset` that shows them; a value that is not a whole number in range is a usage error. A search that matches nothing prints nothing and exits 0.
-
-### Look up an item's ways
-
-```sh
-pnpm emerald ways REFINED_DIAMOND
-pnpm emerald ways REFINED_DIAMOND --json
-pnpm emerald ways REFINED_DIAMOND --snapshot path/to/snapshot
-```
-
-`emerald ways <item-id>` prints every way to get an item, as the core's `itemWays` query answers it: each Obtain group's methods and each Make station that has ways, each way on its own line with its costs, a drop's notes, such as the chest it is found in, and its tags, such as `[upgrade]` or `[during Jerry's Workshop]`. A book's listed source prints as its name, then its tags. Items are named by catalog id, so an input can be passed straight to the next lookup. `--json` prints the query's answer exactly.
-
-### Plan an item
-
-```sh
-pnpm emerald plan 'BEE;4'
-pnpm emerald plan PIGGY_BANK --count 3
-pnpm emerald plan PIGGY_BANK --json
-```
-
-`emerald plan <item-id>` prints every step to get an item, as the core's `itemPlan` query answers it (see [Plans](ITEMS.md#plans)). It lists numbered steps, inputs first and the item last: what each makes, its way and runs, then what it takes over every run (inputs, currencies, coins and station time) and its unlock requirement. Then it lists the materials no step makes, each with its count and its ways as `emerald ways` prints them; a gathered material also says what buying it instead would cost, and from whom. An attribute shard, as a step or a material, ends with its fusion options: up to three of its cheapest pairs, each as its two slots' amounts and shards, what one run gives, and the shards one output costs in each tier it uses, chance, then paid, then guaranteed (see [Choosing a fusion](SHARDS.md#choosing-a-fusion)), such as `5 × ATTRIBUTE_SHARD_FORTUNATE_FARMER;1 + 5 × ATTRIBUTE_SHARD_INFILTRATION;1 → 2 · each costs 5 guaranteed shards · planned`. The pair a fused shard's step takes comes first, marked `planned`. A cost can be fractional, since a Special gives 2, and prints to one decimal. Then it prints the totals of coins, each currency and station time, leaving out any that are zero. The totals are the snapshot's base values, requirements rather than a shopping list. A section with nothing in it is left out, so an item with no way to expand, such as `EMERALD`, prints only itself as a material. `--count` (default 1) plans for that many of the item; a value that is not a whole number in range is a usage error. `--json` prints the query's answer exactly.
-
-### Lay out a Greenhouse mutation
-
-```sh
-pnpm emerald greenhouse DUSKBLOOM
-pnpm emerald greenhouse STOPLIGHT_PETAL --json
-```
-
-`emerald greenhouse <mutation-id>` prints how to spawn a Greenhouse mutation, as the core's `greenhouseLayout` query answers it (see [Layouts](GREENHOUSE.md#layouts)).
-
-- **The grid** is cropped to the occupied area. `*` marks the mutation, a letter marks each plant around it, and `·` marks an empty slot. A 1x1 plant has one letter per kind. Each 2x2 or 3x3 plant gets its own letter, so two large neighbours of one kind stay apart.
-- **The legend** names each plant by id and shown name, with its letters and the surface it stands on.
-- **The input mutations** follow the legend, each with the `emerald greenhouse` command that shows its own layout.
-
-A mutation with a special rule, such as `LONELILY`, prints the rule as a sentence instead. An id that names an item but not a mutation exits 1 with a message saying so. `--json` prints the query's answer exactly.
+`pnpm emerald` runs the `emerald` command from its sources and passes on its arguments, such as `pnpm emerald plan REFINED_DIAMOND --count 2`. It loads the snapshot in `packages/core/data/` without generated icons, so it needs no build and no `pnpm textures` run. [The CLI's README](../apps/cli/README.md) describes the commands and their options, the interactive mode, the output contract for scripts and agents, and the settings.
 
 ## Release
 

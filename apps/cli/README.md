@@ -21,13 +21,13 @@ emerald greenhouse DUSKBLOOM
 emerald config levels number
 ```
 
-- `emerald search <query>...` finds items by name or id, typos included, and prints each row's id, shown name and category. A pet, minion or enchanted book family prints one line per member, and a variant word such as `leg` in `emerald search leg bee` marks the member it names with `>`. `--limit <n>` (default 25) and `--offset <n>` (default 0) page through the rows.
+- `emerald search <query>...` finds items by name or id, typos included, taking all its words as one query, and prints each row's id, shown name and category. A pet, minion or enchanted book family prints its name, then one line per member with its id, shown name and rarity, and a variant word such as `leg` in `emerald search leg bee` marks the member it names with `>`. `--limit <n>` (default 25) and `--offset <n>` (default 0) page through the rows; when more rows follow, the last line names the `--offset` that shows them.
 - `emerald ways <item-id>` prints every way to get an item, grouped as Obtain (activities, buying, opening containers) and Make (crafting, forging, Kat, shard fusion, the Enchantment Table), each with its costs, notes and tags, such as `[upgrade]` or the event that gates it.
-- `emerald plan <item-id>` prints the steps that make an item, inputs first, then the materials those steps stop at, each with its ways, then the total coins, currencies and station time. An attribute shard, as a step or a material, also lists up to three fusion options, its cheapest pairs, each with the shards one output costs, by chance, paid and guaranteed; a fused shard's first is marked as the pair the plan takes. `--count <n>` (default 1) plans for that many.
-- `emerald greenhouse <mutation-id>` prints how to spawn a Greenhouse mutation: a grid of the plants to place around it, a legend naming each plant and the surface it stands on, and the input mutations, each with the command that shows its own layout. A mutation with a special rule, such as Lonelily, prints the rule instead.
+- `emerald plan <item-id>` prints the steps that make an item, inputs first, then the materials those steps stop at, each with its ways and, for a gathered one an NPC also sells, what buying it instead would cost and from whom, then the total coins, currencies and station time. The totals are the snapshot's base values: what the steps require, not a shopping list. An attribute shard, as a step or a material, also lists up to three fusion options, its cheapest pairs, each with the shards one output costs, by chance, paid and guaranteed; a fused shard's first is marked as the pair the plan takes. `--count <n>` (default 1) plans for that many.
+- `emerald greenhouse <mutation-id>` prints how to spawn a Greenhouse mutation: a grid of the plants to place around it, a legend naming each plant and the surface it stands on, and the input mutations, each with the command that shows its own layout. A mutation with a special rule, such as Lonelily, prints the rule instead. An item that is not a mutation exits 1.
 - `emerald config levels [roman|number]` prints or saves how runes, enchanted books and minions write their level: `Acacia Minion XII` or `Acacia Minion 12`.
 
-Every id the commands print can be passed straight to `emerald ways` or `emerald plan`. `emerald <command> --help` lists a command's options. Each command except `config` also takes `--snapshot <dir>`, which loads another snapshot directory instead of the packaged one, and `--levels <roman|number>`, which overrides the saved level style for one run.
+Every id the commands print can be passed straight to `emerald ways` or `emerald plan`. `emerald --help` lists the commands, and `emerald <command> --help` a command's argument and options. Each command except `config` also takes `--snapshot <dir>`, which loads another snapshot directory instead of the packaged one, a relative path being taken from the current directory, and `--levels <roman|number>`, which overrides the saved level style for one run.
 
 `emerald plan REFINED_DIAMOND --count 2` prints:
 
@@ -56,21 +56,46 @@ Totals, at base values
   Station time: 16h
 ```
 
-Bare `emerald` in a terminal opens an interactive mode: type an item's name and it opens as a checklist of its plan, which you tick off as you go. A mob opens a page of its drops, an NPC a page of what it sells, and a Greenhouse mutation a page of its layout, whose input mutations open their own. Without a terminal on both stdin and stdout, bare `emerald` prints usage and exits 2.
+## Interactive mode
+
+Bare `emerald` in a terminal opens an interactive mode, a quest log. A palette asks what you want to make: type a name, add `x2` for more, and press Enter. An item opens as a quest: its plan as a tree from the item down to its materials, with the coins, steps and station time left, and on a wide window a Gather panel of the materials. A gathered material shows its skill and, when an NPC sells it, what buying it instead would cost. The plan makes an item that two branches need once for both, so the tree splits each step's inputs between its branches in whole items, and the tree's counts add up to the plan's exactly; a branch another branch's runs already cover has no inputs of its own. You tick steps off as you go, and the totals drain.
+
+Not everything is made. A mob opens a page of its drops, best odds first, and the shards hunted from it, one row per method; each of its drop tables is a variant, shown as a tab. An NPC opens a page of what it sells, and an item with no known way a page of what it is used in. A Greenhouse mutation opens a page of its layout, drawn as `emerald greenhouse` draws it: the grid and the surface its own slot needs, then one row per plant with its letters, its surface and whether it is itself a mutation. Each kind of plant draws its letters in a colour of its own, in the grid and in its row. A mutation with a special rule states the rule instead. Enter on a page's row opens that item, so an input mutation opens its own layout.
+
+| Key               | Palette                             | Quest                              | Page                         |
+| ----------------- | ----------------------------------- | ---------------------------------- | ---------------------------- |
+| Typing, Backspace | Edits the query, including `q`      | Shortcuts below; `q` quits         | `q` quits                    |
+| ↑ / ↓, PgUp, PgDn | Choose a row                        | Move through the tree              | Move through the rows        |
+| ← / →             | Pick a family's variant             | Fold a branch, or step in and out  | Pick the mob's variant       |
+| Enter             | Open the row                        | Show the node's ways in an overlay | Open the row                 |
+| Space or `x`      | Types                               | Tick the node and its branch off   |                              |
+| `c` / `e`         | Type                                | Fold or unfold every branch        |                              |
+| Ctrl+K            | Start over                          | Open the palette                   | Open the palette             |
+| `/`               | Types                               | Open the palette                   | Open the palette             |
+| Esc               | Close it, or clear it with no quest | Go back, or open the palette       | Go back, or open the palette |
+| Ctrl+C            | Quit                                | Quit                               | Quit                         |
+
+Home and End jump to the first or last row. Outside the palette, `j` / `k` and `h` / `l` also do what ↑ / ↓ and ← / → do, and `g` / `G` what Home / End do. In the palette, Ctrl+W deletes the query's last word and Ctrl+U all of it.
+
+The ways overlay lists every way to get the node's item, a shard's fusion options as `emerald plan` prints them but with shown names, and what uses the item. It scrolls with ↑ / ↓, `j` / `k`, PgUp / PgDn, and Home / End or `g` / `G`; Esc, Enter or `q` closes it.
+
+The mode runs on the alternate screen and restores the terminal when it exits, including after an error. Without a terminal on both stdin and stdout, bare `emerald` prints usage and exits 2, so a script never lands in it.
 
 ## Scripts and agents
 
 The commands never prompt, and apart from colour their output does not change when a terminal is attached.
 
-- stdout carries only the result, or the help that `--help` asks for. Usage errors and other errors go to stderr, one line per error.
-- `--json` prints one JSON document, exactly the answer of the `@r0cksolid/emerald-core` query behind the command: `ItemCatalog.search`, `itemWays`, `itemPlan` or `greenhouseLayout`.
+- Only the result goes to stdout, or the help that `--help` asks for. Errors go to stderr, one line each; a usage error adds a line pointing to the command's `--help`, and an unknown command is followed by the usage.
+- `--json` prints one JSON document, exactly the answer of the `@r0cksolid/emerald-core` query behind the command: `ItemCatalog.search`, `itemWays`, `itemPlan` or `greenhouseLayout`. Errors stay text on stderr even then.
 - Text is coloured when stdout is a terminal that supports colour. `NO_COLOR` turns colour off. `FORCE_COLOR` forces it on, even when stdout is piped, and takes precedence over `NO_COLOR`. `--json` is never coloured.
-- The exit code is 0 on success, 1 when the request can't be answered, such as an unknown id or an unreadable snapshot, and 2 on a usage error. A search that matches nothing prints nothing and exits 0.
+- The exit code is 0 on success, 1 when the request can't be answered, such as an unknown id or an unreadable snapshot, and 2 on a usage error, such as a missing argument, an unknown option or an option value out of range. A search that matches nothing prints nothing and exits 0.
 - Output follows the saved level style, so pass `--levels` to pin a script's output.
 
 ## Settings
 
-`emerald config` saves its settings in `emerald/settings.json` under `$XDG_CONFIG_HOME` when that is an absolute path, otherwise under `%APPDATA%` on Windows, otherwise under `~/.config`. `emerald config --help` prints the path. A missing file means the defaults.
+The one setting is the level style. Runes, enchanted books and minions write their level as the game does, such as `Acacia Minion XII`, until `emerald config levels number` saves digits instead, such as `Acacia Minion 12`; `emerald config levels roman` goes back, and `emerald config levels` prints the current style. The saved style applies to the interactive mode and to every command's text and `--json` output, unless `--levels` overrides it for one command, which then doesn't read the settings file. Every other name and all lore stay as the game writes them.
+
+`emerald config` saves its settings in `emerald/settings.json` under `$XDG_CONFIG_HOME` when that is an absolute path, otherwise under `%APPDATA%` on Windows, otherwise under `~/.config`. `emerald config --help` prints the path. A missing file means the defaults. A file that can't be read as settings fails every command and the interactive mode with one line naming it, except a command given `--levels` and `emerald config levels <style>`, which replaces the file.
 
 ## Requirements
 
