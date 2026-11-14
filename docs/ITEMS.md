@@ -65,7 +65,7 @@ Before reading, `itemDetails` redraws each old stat symbol with its stat's pack 
 
 ### Drops
 
-A drop source's `mob` carries its drop table's `id`, the mob's item id and the table's tier as `<item id>__<tier>` (`mobId` in `packages/core/src/drops.ts`), and the mob's item id itself as `itemId`, which may have no item. Its `minCount` is 0 when a kill can drop none, as NEU's "Drop Count: x0-2" says; its percentage is then the roll's, not the odds of getting any. `dropOddsKind` tells how a drop's odds can be read, best first: a plain parsed percentage, a percentage with a qualifier such as "per hit", or odds the data doesn't give (a chance the importer could not read, or a count that can be zero). `dropSourcesFor` answers every drop source of an item, and `dropsOf` the other direction for a mob's own item: every drop source whose `mob.itemId` is the item, across all of the mob's drop tables. Both keep snapshot order. `sortDropSources` orders a list by its odds: plain before qualified before unknown, then by percentage, highest first, with ties going by mob level, lowest first and unlevelled last, then mob name and mob id. It keeps the sources' type, so the catalog's read-only records stay read-only.
+A drop source is one mob dropping one item (`DropSourceSchema` in `packages/core/src/model.ts`). The catalog looks drops up both ways: `dropSourcesFor` from the item dropped, and `dropsOf` from the mob's own item. `packages/core/src/drops.ts` names a mob's drop tables (`mobId`) and reads and orders a drop's odds (`dropOddsKind`, `sortDropSources`); their doc comments state the rules.
 
 ### Item ways
 
@@ -75,71 +75,27 @@ A drop source's `mob` carries its drop table's `id`, the mob's item id and the t
   - **Activities:** Gathering, Mob drops, Slayers, Dungeons, Kuudra, Crystal Nucleus, Glacite Mineshafts, Fossil Excavator, Tree gifts, Hunting, Garden visitors, Experimentation table, Contests and Mining events.
   - **Buy:** Bazaar and Auction House, NPC shops and trades, and Dark Auction.
   - **Open and break down:** Opening containers.
-- **Make** is split by station: Crafting, Forging, Kat, Shard fusion and Enchantment Table. Each station carries a plannable flag (`PLANNABLE`). The flag is true when the same inputs always give the same output, on demand, as they do at all five. The Enchantment Table turns a plain book into a new catalog id, so it is Make, not Change.
+- **Make** is split by station: Crafting, Forging, Kat, Shard fusion and Enchantment Table. Each station carries a plannable flag (`PLANNABLE`), true when the same inputs always give the same output, on demand. The Enchantment Table turns a plain book into a new catalog id, so it is Make, not Change.
 
-The answer lists Obtain by group and Make by station, in that order, and every list is always present. `listWays(answer)` flattens it into one list in the same order, for a caller that iterates every way. An item without ways and an unknown id both answer every list empty, so "has a way" means `listWays(answer).length > 0`, and a caller tells an unknown id apart by looking the item up.
+`OBTAIN_GROUPS` and `MAKE_STATIONS` list the taxonomy in order. The answer's shape is `ItemWaysSchema`, one way's is `WaySchema`, and `listWays` flattens an answer. The model exports one schema per recipe kind (`CraftRecipeSchema` to `TradeRecipeSchema`) for contracts that nest a single kind.
 
-A way carries its place as `branch`, `group` (Obtain only) and `method`, the record it came from, unchanged and typed read-only because the catalog shares it with every caller, and a `tags` list: `MakeTagSchema` for Make ways and `ObtainTagSchema` for Obtain ways, so a gate can only appear on an Obtain way. Narrowing on `method` gives the record's type once `isListedWay` has set listed sources aside, so a way lifted out of the answer still says where it belongs.
+The records land as follows:
 
-Tags are derived from the records, and nothing is stored. A way whose recipe takes an earlier tier of its output is tagged `upgrade`: a lower pet rarity, a lower minion tier or a lower book level, in the output's [family](#families). An upgrade is never Change, because each tier and level is its own catalog id. A Make way and a Buy way can both carry it: an NPC offer that takes an earlier tier, such as the tier XII minions sold for tier XI, is an upgrade too.
+- Craft, forge and Kat recipes are Make, at their stations. NPC offers and trades are Buy, under NPC shops and trades. They stay recipe kinds in the snapshot, so "recipe kind" and "Make station" are not the same list.
+- A drop source goes to the activity its mob belongs to, or to Opening containers. The ordered rules that decide which are in the doc comment on `dropWay` in `packages/core/src/ways.ts`. Some attribute shards' drop tables are hunts rather than drops, and become Hunting ways (`huntsOfDrop` in `packages/core/src/hunting.ts`).
+- A [collection](#collections) item has a Gathering way holding its collection record.
+- An attribute shard has a Hunting way for each method of hunting it (`huntingWays` in `packages/core/src/ways.ts`), and at most one Shard fusion way.
+- A levelled book's lore lists its sources. Each line covering the book's level becomes a listed source, a record holding only the source's name, unless a structured way already states it (`listedWays` in `packages/core/src/ways.ts`). `SOURCE_PLACES` in `packages/core/src/sources.ts` gives every source name the lore writes its method, the catalog ids it names, and the gates it states. Bazaar and Auction House holds only listed sources until a market import adds prices to it.
 
-An Obtain way is tagged with what gates it: `when` names an event it is open during, and `mayorPerk` names a perk that must be active. A gate names a perk, not a mayor, because a mayor holds only some perks per term and the minister adds one. A source that recurs within hours is not gated, so the Dark Auction and Jacob's Farming Contest carry no tag while the Raffle of the Century does. `packages/core/src/events.ts` keeps the tags in one hand-kept map over a drop's requirement lines, the dropping mob's kind, as its name states it, a shard's Attribute Menu lines, and an NPC offer's seller. A listed source's gates are instead in its row of the source table, described under the records below. The map:
+Tags are derived from the records, and nothing is stored. A tag says one of three things:
 
-- **A drop source's requirement lines:** "- Jerry's Workshop" and "- Spooky Festival" are those events, and "the Year of the Pig event." is the Year of the Pig. "- Fishing Festival" is the Fishing Festival perk.
-- **The dropping mob's kind:** every drop of a Mythological Creature, as the mob's name marks it, needs the Mythological Ritual perk, because those creatures spawn only from the burrows it opens. NEU's "- Griffin" requirement line marks only some of them, so the name is the key.
-- **A shard's Attribute Menu line:** a Hunting way that names no mob takes the gate its line states. The Packrat Shard's purchase from Brynmor needs Mining Fiesta, and the Snowfin Shard's traps are in Jerry's Workshop, which is open only during that event.
-- **The hunted shard:** a Mythological Creature's shard is gated by Mythological Ritual on every Hunting way that names no mob, in place of any gate its line states. Its lines, such as `Catch with Pocket Black Hole.`, also appear on ungated shards, so `HUNT_SHARD_TAGS` keys these six by shard id: the Minos Hunter, Cretan Bull, Harpy, Minotaur, Sphinx and King Minos Shards. `ways.committed.test.ts` fails when they stop being exactly the shards named after a `(Mythological Creature)` item, so a refresh that adds a creature's shard can't leave it ungated.
-- **An NPC offer's seller.** Most gates cover a whole shop:
-  - `BINGO_NPC` opens for Bingo, and `FEAR_MONGERER_NPC` for the Spooky Festival.
-  - `TYASHOI_ALCHEMIST_NPC` and `VARGUL_NPC` open for The Great Spook.
-  - `EINARY_NPC`, `SHERRY_NPC`, `TERRY_NPC` and `FROZEN_ALEX_NPC` open for Jerry's Workshop.
-  - `DOUG_NPC` opens under Chivalrous Carnival.
-  - `PIG_SHOP_NPC`, `LUKAS_THE_AQUARIST_NPC` and `AGNES_NPC` open for the Years of the Pig, Seal and Witch.
-  - `BAKER_NPC` opens for the New Year Celebration.
+- `upgrade`: the way's recipe takes an earlier tier of its output, such as a lower pet rarity, minion tier or book level, in the output's [family](#families). An upgrade is never Change, because each tier and level is its own catalog id.
+- `when`: the way is open only during a named event.
+- `mayorPerk`: the way is open only while a mayor perk is active.
 
-  `BRYNMOR_NPC` is gated per offer: `FIESTA_FLASK` and the Packrat Shard need Mining Fiesta, and his other offers are always open.
+The last two are gates, and only an Obtain way carries one. A source that recurs within hours, such as the Dark Auction, is not gated. Neither is a seller with an unlock condition rather than a time, nor a season in a Hunting Trap's condition, such as "Spring or Summer", which stays part of the trap's text. A gate that rests on the wiki alone or that sources contradict is left out.
 
-The map leaves out gates that rest on the wiki alone or that sources contradict: `FEAST_BAKER_SCOTT_NPC`'s feast, `LIZ_NPC`'s Stock Exchange and Einary's December-only talismans. A seller with an unlock condition rather than a time, such as `GREGORY_NPC` during a dragon fight, has no tag. A season in a Hunting Trap's condition, such as "Spring or Summer", stays part of the trap's text and is not a gate. `ways.committed.test.ts` fails when a mapped seller, offer or line no longer occurs in the snapshot, so a renamed NPC can't silently drop its tag.
-
-`EVENTS` holds every event the map or the source table uses, each with its clock and, where a primary source settles it, its period. A period is a rule, never a computed next time:
-
-| Event                                                                                             | Clock    | Period                                                                                                                    |
-| ------------------------------------------------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------- |
-| Jerry's Workshop                                                                                  | SkyBlock | Late Winter 1 to Late Winter 31, the end of the year; a real-December opening is reported but unsettled, and not modelled |
-| Bingo                                                                                             | Real     | The 1st of each month at 00:00 `America/New_York`; the length differs by kind, and only Hypixel's API gives it            |
-| Year of the Pig                                                                                   | SkyBlock | The whole year when `year % 12 == 11`                                                                                     |
-| Spooky Festival, New Year Celebration, Year of the Seal, Year of the Witch, Raffle of the Century | SkyBlock | Not settled                                                                                                               |
-| The Great Spook                                                                                   | Real     | Not settled; a yearly window from mid or late October into early November, set anew each year                             |
-
-The SkyBlock clock runs 20 real minutes per SkyBlock day, 31 days per month, and 12 months per year (`SKYBLOCK_MONTHS`). Computing when an event next opens is out of scope.
-
-The records map as follows:
-
-- Craft, forge and Kat recipes go to their stations.
-- NPC offers and trades go to Buy, as one method, in snapshot order. They stay recipe kinds in the snapshot, so "recipe kind" and "Make station" are not the same list.
-- Each drop source goes to an activity by the first of these rules it matches, in `sortDropSources` order within each:
-  1. **Dungeons:** a note starting `Chest Price:`, mob lore with a `Health (MM)` line, or a mob with any drop table named `(Master)` or `(Master Mode)`. Floor-boss chest odds are per chest roll, not per kill, which is why they leave Mob drops.
-  2. **Slayers:** a mob id ending `_<digit>_BOSS`, or mob lore matching `Miniboss … Quest`.
-  3. **Glacite Mineshafts:** a mob requirement naming them, as the corpses' does.
-  4. **Tree gifts:** a mob requirement starting "Tree Gifts are bundles". A tree gift is earned by cutting a tree down, not by opening an item, and has its own loot table.
-  5. **Opening containers** (under Open and break down): the `GREEN_GIFT`, `RED_GIFT`, `WHITE_GIFT`, `PARTY_GIFT` and `SEAL_TREAT_BAG` tables.
-  6. **Mob drops:** everything else.
-
-  "Mob lore" is the lore of the mob's own item record, joined with spaces. Lore is prose NEU editors write by hand, so `ways.committed.test.ts` checks named mobs and that no drop table splits across activities whenever the snapshot is refreshed. Kuudra and the other activities that listed sources fill hold no drops, because no drop source belongs to them. The rules miss `SNIPER_MONSTER` and the five mineshaft mobs, whose records don't name their place; NEU's `panorama` field would, but importing it is a snapshot schema change. An attribute shard's drop table is a hunt, not a drop, when its notes name a hunting method, as a Zealot's "Catch with Pocket Black Hole" does (`huntsOfDrop`): it becomes Hunting ways, below. A shard dropped outright, by a slayer boss or from a Tree Gift, has no such notes and stays where the rules put it.
-
-- Each line of a levelled book's source block gives a listed source, a record holding only the source's name, when its level range covers the book's level. The block is the first `Source:` or `Sources:` heading down to the next blank line. Its lines are bulleted with the range last, ` - Catacombs (I-V)`, or start with the range, `I-V: SkyMart`, where a trailing comma carries the range onto the next line's name.
-
-  `SOURCE_PLACES` in `packages/core/src/sources.ts` gives every source name, exactly as the lore writes it, its method, and optionally the catalog ids it names and its gates. The import fails on a block line that doesn't parse or names a source the table lacks, in or out of the book's level range, so a new name in the block is classified by hand and never dropped. `ways.committed.test.ts` fails when a row occurs on no book or names an id the catalog lacks, so a renamed source can't leave a dead row behind, and when a book has no source lines, so a changed heading can't silently cost a book its ways. A listed source follows the structured ways of its method. A line makes no way in three cases:
-  - **Upgrade items**, such as Severed Hand, apply to a tool and raise an enchantment there, not on a book.
-  - **A row's ids** already state the way, when the book has a drop from one of those mobs or an offer from that NPC.
-  - **A Make › Crafting row**, when the book has any craft. Most collection lines are such crafts; the collection is the recipe's unlock.
-
-  Bazaar and Auction House holds only listed sources until a market import adds prices to it. A row naming an NPC takes that seller's gate. The CLI doesn't print a gate the source's name already states, such as `Spooky Festival`'s, though plans and `--json` still have it. A book's Fishing line lands under Gathering, but it is a chance catch, so it doesn't make the book gathered by hand in a plan. `isListedWay` tells a listed source from the records its method otherwise holds.
-
-- A [collection](#collections) item has one Gathering way, holding its collection record, which names the skill it is gathered in. It is the item's first activity.
-- An attribute shard has a Hunting way for each method of hunting it. Each holds the method `huntOf` reads from a line: `catch` with a tool (Lasso, Fishing Net, Pocket Black Hole), `trap` in a place with an optional condition such as `Underwater`, `charm` or `salts` naming the mobs, or `other`, holding a line in none of those wordings as written. The set methods its hunted drop tables name come first, best odds first, each once per mob, holding that mob and tagged as the drop would be. Then, without a mob, come its Attribute Menu lines and the tables' other notes, such as "Obtained from Pandas on Galatea", that no earlier way states: such a note tells how else to get the shard, not how to hunt that mob. A note wording a fusion ("Fusing …") is left out, since the shard's Shard fusion way states it. Both sources word methods alike, and `hunting.committed.test.ts` checks every committed menu line. A shard also has at most one Shard fusion way, holding its fusing lines and its ID and Chameleon origin pairs as separate lists. Each pair gives both shards' ids with the amount the Fusion Machine takes.
-
-`OBTAIN_GROUPS` and `MAKE_STATIONS` list the taxonomy in order, so a caller can derive a flat list of ways from them. `ItemWaysSchema` and `WaySchema` describe the answer, and the model exports one schema per recipe kind (`CraftRecipeSchema` to `TradeRecipeSchema`) for contracts that nest a single kind.
+The gates come from hand-kept maps in `packages/core/src/events.ts`, each keyed on something a record states: `REQUIREMENT_TAGS` on a drop's requirement lines, `MOB_KIND_TAGS` on the dropping mob's kind as its name states it, `HUNT_LINE_TAGS` on a shard's Attribute Menu lines, `HUNT_SHARD_TAGS` on the shards whose lines don't state their gate, and `SELLER_TAGS` and `OFFER_TAGS` on an NPC's whole shop or single offers. A listed source takes its gates from its row of `SOURCE_PLACES`. The comment above each map gives the reason for its entries. `EVENTS` gives each event its clock and, where a primary source settles it, its period, as a rule. Computing when an event next opens is out of scope.
 
 The taxonomy holds only methods the snapshot has data for. A method that never occurs would still be a union member that every switch must handle. The game's other ways wait here until an import fills them:
 

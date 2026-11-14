@@ -240,6 +240,7 @@ export const SOURCE_PLACES: ReadonlyMap<string, SourcePlace> = new Map([
   // His Darker Auctions perk adds these books, so a gate names it rather than him.
   ['Scorpius', at('darkAuction', [], [perk('Darker Auctions')])],
   ['Crafting Recipe', at('crafting')],
+  // A collection line names the unlock of the book's craft, so it is that craft.
   ['Chili Pepper Collection', at('crafting')],
   ['Gemstone Collection', at('crafting')],
   ['Sea Lumies Collection', at('crafting')],

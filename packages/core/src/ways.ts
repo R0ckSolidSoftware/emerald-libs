@@ -391,19 +391,24 @@ type DropWay = Exclude<
  * Places one drop source in the taxonomy by the first rule it matches.
  *
  * @remarks
- * The rules read the drop, its mob's lore and the mob's other drop tables:
- * 1. Dungeons: a `Chest Price:` note, which marks floor-boss chest loot whose odds are
- *    per chest roll, mob lore with a `Health (MM)` line, or a Master Mode table.
+ * The rules read the drop, its mob's lore (the lore of the mob's own item record) and the
+ * mob's other drop tables:
+ * 1. Dungeons: a `Chest Price:` note, mob lore with a `Health (MM)` line, or a mob with
+ *    any Master Mode table. A `Chest Price:` note marks floor-boss chest loot, whose odds
+ *    are per chest roll, not per kill, so it leaves Mob drops.
  * 2. Slayers: a slayer boss's mob id, or a slayer-quest miniboss's lore.
  * 3. Glacite Mineshafts: a requirement naming them, as the corpses' does.
- * 4. Tree gifts: a tree gift, earned by cutting a tree down.
+ * 4. Tree gifts: a requirement starting "Tree Gifts are bundles". A tree gift is earned by
+ *    cutting a tree down, not by opening an item, and has its own loot table.
  * 5. Opening containers: a gift or treat bag.
  * 6. Mob drops: everything else.
  *
  * Lore is prose NEU editors write by hand, so a new dungeon mob without a Master Mode
  * line falls back to Mob drops; the committed-snapshot test names mobs to catch that.
- * The drop's mob kind and requirement lines tag it with the events and perks that gate
- * it.
+ * The rules miss mobs whose records don't name their place, such as `SNIPER_MONSTER` and
+ * the five mineshaft mobs; NEU's `panorama` field would, but importing it is a snapshot
+ * schema change. The drop's mob kind and requirement lines tag it with the events and
+ * perks that gate it.
  */
 function dropWay(
   catalog: ItemCatalog,
@@ -526,8 +531,14 @@ function listedWay(
 }
 
 /**
- * The ways a book's lore names, in lore order: its source lines covering its level, less
- * any an upgrade item fills or a structured way already states. Any other item has none.
+ * The ways a book's lore names, in lore order: one per source line covering its level,
+ * gated by its row's own gates and those of any seller it names. A line makes no way when:
+ *
+ * - its source is an upgrade item;
+ * - the book has a drop from a mob its row names, or an offer by an NPC it names;
+ * - its row is Make › Crafting and the book has any craft.
+ *
+ * Any other item has none.
  */
 function listedWays(catalog: ItemCatalog, id: string): readonly ListedWay[] {
   const item = catalog.item(id);
@@ -565,11 +576,12 @@ const byMethod =
  * @remarks
  * Craft, forge and Kat recipes go to their stations, and NPC offers and trades to Buy, in
  * snapshot order. Each drop source goes to the activity its mob belongs to, or to Opening
- * containers, best odds first by {@link sortDropSources} within each, except a shard's drop
- * table that is a hunt (see {@link huntsOfDrop}). A collection item gets one Gathering way
- * holding its collection, first among its activities. A shard gets its Hunting ways (see
- * {@link huntingWays}), and one Shard fusion way when it has fusing lines or any origin pair.
- * A book's listed sources follow the structured ways of their method.
+ * containers, by the rules of {@link dropWay}, best odds first by {@link sortDropSources}
+ * within each, except a shard's drop table that is a hunt (see {@link huntsOfDrop}). A
+ * collection item gets one Gathering way holding its collection, first among its
+ * activities. A shard gets its Hunting ways (see {@link huntingWays}), and one Shard fusion
+ * way when it has fusing lines or any origin pair. A book's listed sources (see
+ * {@link listedWays}) follow the structured ways of their method.
  *
  * @param catalog - The item catalog.
  * @param id - The item's id.
