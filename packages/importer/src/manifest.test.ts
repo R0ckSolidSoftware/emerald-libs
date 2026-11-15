@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { digitTable } from './display-icons.ts';
 import {
   assetIdentity,
   canonicalJson,
@@ -233,7 +232,7 @@ it('keeps identity independent of object key and item order, but invalidates eve
         new Map([['A', generated]]),
         sources,
         FIXTURE_UNIFONT,
-        changed,
+        { renderer: changed },
       ).recipes[0]?.id,
     ).not.toBe(original);
   const changedRecipe = {
@@ -375,7 +374,7 @@ describe('glyphs', () => {
     { source: 'unifont', char: '☘', bits: '3'.repeat(32) },
   ];
   const glyphIds = (pins: IconSources, unifont: UnifontRelease) =>
-    createManifest([], new Map(), pins, unifont, undefined, glyphs).glyphs.map(
+    createManifest([], new Map(), pins, unifont, { glyphs }).glyphs.map(
       ({ id }) => id,
     );
 
@@ -385,8 +384,7 @@ describe('glyphs', () => {
       new Map(),
       sources,
       FIXTURE_UNIFONT,
-      undefined,
-      glyphs,
+      { glyphs },
     ).glyphs;
     expect(pack?.id).toBe(
       assetIdentity({
@@ -430,14 +428,9 @@ describe('glyphs', () => {
   });
 
   it('refuses a tampered glyph id, a cell outside its grid and a duplicate character', () => {
-    const manifest = createManifest(
-      [],
-      new Map(),
-      sources,
-      FIXTURE_UNIFONT,
-      undefined,
+    const manifest = createManifest([], new Map(), sources, FIXTURE_UNIFONT, {
       glyphs,
-    );
+    });
     const pack = manifest.glyphs[0];
     if (pack?.source !== 'pack') throw new Error('Fixture glyph is missing.');
     const outside = { ...pack.recipe, column: 2 };
@@ -465,35 +458,9 @@ describe('glyphs', () => {
       bits: '3'.repeat(32),
     };
     expect(() =>
-      createManifest([], new Map(), sources, FIXTURE_UNIFONT, undefined, [
-        seven,
-      ]),
+      createManifest([], new Map(), sources, FIXTURE_UNIFONT, {
+        glyphs: [seven],
+      }),
     ).toThrow(/glyph/);
-  });
-
-  it('refuses to project a digit table from a manifest that lacks a digit', () => {
-    const digits = [...'012345678'].map((char, column): FontGlyph => ({
-      source: 'minecraft',
-      char,
-      cell: {
-        texture: 'minecraft:font/ascii',
-        columns: 16,
-        rows: 16,
-        column,
-        row: 3,
-      },
-      ascent: 7,
-      height: 8,
-    }));
-    const manifest = createManifest(
-      [],
-      new Map(),
-      sources,
-      FIXTURE_UNIFONT,
-      undefined,
-      [],
-      digits,
-    );
-    expect(() => digitTable(manifest)).toThrow(/every digit/);
   });
 });

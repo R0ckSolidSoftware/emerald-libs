@@ -568,8 +568,7 @@ test('repeated generation reproduces bytes and changed pins select new identitie
     await assert.rejects(
       generateIcons(
         createManifest(['FALLBACK'], resolutions, sources, FIXTURE_UNIFONT, {
-          ...RENDERER,
-          revision: RENDERER.revision + 1,
+          renderer: { ...RENDERER, revision: RENDERER.revision + 1 },
         }),
         resources,
         join(out, 'revision'),

@@ -50,8 +50,6 @@ export const DIGITS = [
   '8',
   '9',
 ] as const;
-/** One of {@link DIGITS}. */
-export type Digit = (typeof DIGITS)[number];
 
 /**
  * The game font's digits: each of {@link DIGITS} mapped to the asset id of its finished

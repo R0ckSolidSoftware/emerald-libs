@@ -587,6 +587,16 @@ export function validateManifest(
   return value;
 }
 
+/** What {@link createManifest} builds a manifest with beside its items and pins. */
+type ManifestOptions = {
+  /** The renderer that draws generated icons; {@link RENDERER} by default. */
+  readonly renderer?: Renderer;
+  /** The game font's glyphs, in provider order; the generator draws one PNG each. */
+  readonly glyphs?: readonly FontGlyph[];
+  /** The game font's digits, apart from `glyphs`; the generator draws one PNG each too. */
+  readonly digits?: readonly FontGlyph[];
+};
+
 /**
  * Creates a deterministic build-only manifest with one mapping per imported item.
  *
@@ -594,10 +604,7 @@ export function validateManifest(
  * @param resolutions - Each item's resolved picture.
  * @param sources - The pins the pictures come from.
  * @param unifont - The Unifont pin the `unifont` glyphs come from.
- * @param renderer - The renderer that draws generated icons.
- * @param glyphs - The game font's glyphs, in provider order; the generator draws one PNG each.
- * @param digits - The game font's digits, apart from `glyphs`; the generator draws one PNG
- * each too.
+ * @param options - The renderer, glyphs and digits; see {@link ManifestOptions}.
  * @returns The validated manifest.
  */
 export function createManifest(
@@ -605,9 +612,7 @@ export function createManifest(
   resolutions: ReadonlyMap<string, IconResolution>,
   sources: IconSources,
   unifont: UnifontRelease,
-  renderer: Renderer = RENDERER,
-  glyphs: readonly FontGlyph[] = [],
-  digits: readonly FontGlyph[] = [],
+  { renderer = RENDERER, glyphs = [], digits = [] }: ManifestOptions = {},
 ): IconManifest {
   if (new Set(itemIds).size !== itemIds.length)
     throw new Error('Conflicting manifest item mapping.');

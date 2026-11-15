@@ -466,7 +466,7 @@ test('managed directory redirects and invalid manifest paths fail before outside
           new Map([['HEAD', { icon: { kind: 'head', skin: 'd'.repeat(64) } }]]),
           sources,
           FIXTURE_UNIFONT,
-          { ...RENDERER, revision: RENDERER.revision + 1 },
+          { renderer: { ...RENDERER, revision: RENDERER.revision + 1 } },
         ),
         {
           cacheRoot: join(root, 'untouched'),

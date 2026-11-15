@@ -515,13 +515,18 @@ export async function importDirectory(
       hypixel: minecraft.official.pin,
     },
     minecraft.unifont.pin,
-    RENDERER,
-    fontGlyphs(
-      minecraft.official.resources,
-      minecraft.unifont.bitmaps,
-      parsed.flatMap(({ item }) => [item.displayName, ...item.lore]),
-    ),
-    fontDigits(minecraft.official.resources, minecraft.unifont.bitmaps),
+    {
+      renderer: RENDERER,
+      glyphs: fontGlyphs(
+        minecraft.official.resources,
+        minecraft.unifont.bitmaps,
+        parsed.flatMap(({ item }) => [item.displayName, ...item.lore]),
+      ),
+      digits: fontDigits(
+        minecraft.official.resources,
+        minecraft.unifont.bitmaps,
+      ),
+    },
   );
   const icons = displayIcons(iconManifest);
   const glyphs = glyphTable(iconManifest);

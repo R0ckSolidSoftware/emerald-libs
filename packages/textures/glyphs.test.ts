@@ -31,9 +31,7 @@ function glyphManifest(glyphs: FontGlyph[], digits: FontGlyph[] = []) {
       },
     },
     FIXTURE_UNIFONT,
-    undefined,
-    glyphs,
-    digits,
+    { glyphs, digits },
   );
 }
 

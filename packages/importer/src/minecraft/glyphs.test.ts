@@ -8,9 +8,10 @@ import { resourceArchive } from './resources.ts';
  * a staff ⚚ and a heart ❤, then the digits.
  *
  * @param providers - The pack font's providers.
+ * @param digits - The digits Minecraft's `ascii` sheet draws; all ten by default.
  * @returns The resources.
  */
-function resourcesWith(providers: unknown[]) {
+function resourcesWith(providers: unknown[], digits = '0123456789') {
   return resourceArchive([
     syntheticArchive({
       'assets/minecraft/font/default.json': JSON.stringify({ providers }),
@@ -27,7 +28,7 @@ function resourcesWith(providers: unknown[]) {
             type: 'bitmap',
             file: 'minecraft:font/ascii.png',
             ascent: 7,
-            chars: ['0123456789'],
+            chars: [digits],
           },
         ],
       }),
@@ -81,6 +82,13 @@ describe('fontDigits', () => {
       '',
     ]);
     expect(fontDigits(resources, unifont)[7]?.source).toBe('pack');
+  });
+
+  it('falls back to Unifont for a digit no Minecraft sheet draws', () => {
+    const nine = new Map([[0x39, '3'.repeat(32)]]);
+    expect(fontDigits(resourcesWith([], '012345678'), nine)[9]?.source).toBe(
+      'unifont',
+    );
   });
 
   it('refuses a digit the pack claims without drawing it as a glyph', () => {

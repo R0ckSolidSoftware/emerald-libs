@@ -83,7 +83,7 @@ export async function exportFixture(
     ]),
     sources,
     FIXTURE_UNIFONT,
-    renderer,
+    { renderer },
   );
   await writeFile(
     join(dataDirectory, ICON_MANIFEST_FILE),
