@@ -1,7 +1,7 @@
 {
   "name": "@r0cksolid/emerald-cli",
-  "description": "The emerald command: search Hypixel SkyBlock items, list every way to get one and plan its steps, in the terminal.",
-  "version": "0.1.1",
+  "description": "The emerald command: search Hypixel SkyBlock items, list every way to get one, plan its steps and lay out Greenhouse mutations, in the terminal.",
+  "version": "0.2.0",
   "license": "MIT",
   "repository": {
     "type": "git",
