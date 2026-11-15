@@ -28,7 +28,7 @@ export type Frame = {
 };
 
 /** The smallest window the screens and overlays are laid out for. */
-export const MIN_SIZE = { width: 40, height: 12 } as const;
+export const MIN_SIZE = { width: 40, height: 15 } as const;
 
 /**
  * Draws one frame of a state. At every size from {@link MIN_SIZE} up, the frame drops
