@@ -40,10 +40,17 @@ export function paletteView(kit: Kit) {
     return `${t.rarity(label, picked?.rarity ?? 'UNKNOWN')}  ${t.subtle(range)}${pick}`;
   }
 
-  /** The palette's lines, on the overlay surface. */
-  function palette(state: State, width: number, height: number): string[] {
+  /**
+   * The palette's lines, on the overlay surface; `selectedLine` is the selected entry's
+   * index in `lines`, none when no entry matches.
+   */
+  function palette(
+    state: State,
+    width: number,
+    height: number,
+  ): { lines: string[]; selectedLine: number | undefined } {
     const open = state.palette;
-    if (!open) return [];
+    if (!open) return { lines: [], selectedLine: undefined };
     const boxWidth = Math.min(76, width - 4);
     const inner = boxWidth - 2;
     const on = colours.overlay;
@@ -96,6 +103,7 @@ export function paletteView(kit: Kit) {
         rarity: rarityOf(id),
       };
     });
+    let selectedLine: number | undefined;
     const firstShown = Math.max(
       0,
       Math.min(selected - room + 1, entries.length - room),
@@ -130,6 +138,7 @@ export function paletteView(kit: Kit) {
           : '') +
         (noWay ? t.subtle('no way · ') : '') +
         t.muted(look?.kind ?? '');
+      if (isSelected) selectedLine = lines.length;
       const text = spread(
         ` ${isSelected ? t.accent('▸') : ' '} ${name}`,
         `${isSelected && count > 1 ? t.accent(`×${count}  `) : ''}${kind} `,
@@ -177,7 +186,7 @@ export function paletteView(kit: Kit) {
       ),
       line('╰', '╯'),
     );
-    return lines;
+    return { lines, selectedLine };
   }
 
   return { palette };

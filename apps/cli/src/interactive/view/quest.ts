@@ -150,6 +150,10 @@ export function questView(kit: Kit) {
     return `${named(node.item)} ${t.subtle(`raw material · ${ways} way${ways === 1 ? '' : 's'} to get it`)}${buyText(node, node.count)}${t.subtle(' · ⏎ to see them')}`;
   }
 
+  /**
+   * The quest screen, scrolled to keep the cursor's row in view; `selectedLine` is that
+   * row's index in `lines`, when it is drawn.
+   */
   function quest(
     screen: Extract<Screen, { kind: 'quest' }>,
     flash: Flash | undefined,
@@ -157,7 +161,7 @@ export function questView(kit: Kit) {
     width: number,
     height: number,
     scroll: number,
-  ): { lines: string[]; scroll: number } {
+  ): { lines: string[]; scroll: number; selectedLine: number | undefined } {
     const { quest, done, folded, cursor } = screen;
     const left = remaining(quest, done);
     const total = quest.nodes.length;
@@ -199,6 +203,11 @@ export function questView(kit: Kit) {
     const rows = visibleRows(quest, folded);
     // A row stays in view above and below the cursor, so the tree reads on.
     const top = windowTop(scroll, cursor, view, rows.length, 1, 1);
+    // The tree's rows start below its rule.
+    const selectedLine =
+      rows[cursor] && cursor >= top && cursor < top + view
+        ? out.length + 1 + cursor - top
+        : undefined;
     const tree = [
       fill(
         rule(
@@ -320,7 +329,7 @@ export function questView(kit: Kit) {
         width,
       ),
     );
-    return { lines: out, scroll: top };
+    return { lines: out, scroll: top, selectedLine };
   }
 
   return { splash, quest };

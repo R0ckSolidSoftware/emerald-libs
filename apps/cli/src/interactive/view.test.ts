@@ -3,7 +3,8 @@ import { catalog, catalogIn } from './fixture.test-helper.ts';
 import { plain } from './paint.test-helper.ts';
 import { initialState, reduce, type Action, type State } from './state.ts';
 import type { Paint } from './theme.ts';
-import { drawFrame, MIN_SIZE } from './view.ts';
+import { drawFrame, MIN_SIZE, type Frame } from './view.ts';
+import { kitOf } from './view/kit.ts';
 
 const after = (actions: Action[]) =>
   actions.reduce<State>(
@@ -12,37 +13,180 @@ const after = (actions: Action[]) =>
   );
 const type = (text: string): Action => ({ type: 'type', text });
 const open: Action = { type: 'open' };
+const move = (by: number): Action => ({ type: 'move', by });
+const search: Action = { type: 'search' };
+const last: Action = { type: 'jump', to: 'last' };
+const right: Action = { type: 'side', by: 1 };
+/** Tiger's last variant, whose quest is the fixture's longest tree. */
+const longQuest = [type('tiger'), right, right, right, right, open];
+/** Nine items opened, one more than the palette keeps as recent quests. */
+const nineOpened = [
+  'tiger',
+  'zealot',
+  'mine merchant',
+  'enchanted raw chicken',
+  'duskbloom',
+  'lonelily',
+  'grove shard',
+  'refined diamond',
+  'acacia',
+].flatMap((query) => [search, type(query), open]);
 
-const screens: Record<string, State> = {
+/** States whose surface in front has a selected row. */
+const selecting: Record<string, State> = {
   home: initialState(catalog),
   quest: after([type('tiger'), open]),
-  palette: after([type('tiger'), open, { type: 'search' }, type('zea')]),
-  ways: after([type('tiger'), open, open]),
+  palette: after([type('tiger'), open, search, type('zea')]),
   mob: after([type('zealot'), open]),
   npc: after([type('mine merchant'), open]),
   noWay: after([type('enchanted raw chicken'), open]),
   greenhouse: after([type('duskbloom'), open]),
-  special: after([type('lonelily'), open]),
-  fusion: after([type('grove shard'), open, open]),
+  questLastRow: after([...longQuest, last]),
+  pageLastRow: after([type('zealot'), open, last]),
+  paletteMany: after([type('tiger'), open, search, type('a')]),
+  paletteLastRow: after([type('tiger'), open, search, type('a'), last]),
+  paletteRecent: after([...nineOpened, search]),
 };
+/** States with none: a page with no table, the ways overlay, a search that finds nothing. */
+const unselected: Record<string, State> = {
+  special: after([type('lonelily'), open]),
+  ways: after([type('tiger'), open, open]),
+  fusion: after([type('grove shard'), open, open]),
+  waysEnd: after([type('refined diamond'), open, open, last]),
+  paletteNothing: after([type('tiger'), open, search, type('qqqzzz')]),
+};
+const screens = { ...selecting, ...unselected };
 
-it('draws every screen and overlay to exactly the window, from the smallest up', () => {
-  for (const [name, state] of Object.entries(screens))
-    for (const columns of [MIN_SIZE.width, 41, 80, 109, 110, 200])
-      for (const rows of [MIN_SIZE.height, 13, 24, 60]) {
-        const { lines } = drawFrame(
-          catalog,
-          state,
-          { width: columns, height: rows },
-          0,
-          plain,
-        );
-        expect(lines, `${name} at ${columns}×${rows}`).toHaveLength(rows);
-        expect(
-          lines.filter((line) => plain.width(line) !== columns),
-          `${name} at ${columns}×${rows}`,
-        ).toEqual([]);
-      }
+/** What breaks drawFrame's rule in a frame of a window `size`; empty when it holds. */
+function broken(
+  frame: Frame,
+  size: { readonly width: number; readonly height: number },
+  selects: boolean,
+): string[] {
+  const { selectedLine } = frame;
+  const inWindow =
+    selectedLine !== undefined &&
+    selectedLine >= 0 &&
+    selectedLine < size.height;
+  return [
+    frame.lines.length === size.height ? '' : `${frame.lines.length} lines`,
+    frame.lines.every((line) => plain.width(line) === size.width)
+      ? ''
+      : 'a line of another width',
+    frame.dropped === 0 ? '' : `${frame.dropped} rows dropped`,
+    selects
+      ? inWindow
+        ? ''
+        : `selected line ${selectedLine} not in the window`
+      : selectedLine === undefined
+        ? ''
+        : `selected line ${selectedLine} on a state with none`,
+  ].filter((problem) => problem !== '');
+}
+
+it('draws every screen and overlay whole, at every height from the smallest up', () => {
+  const states = [
+    ...Object.entries(selecting).map(([name, state]) => ({
+      name,
+      state,
+      selects: true,
+    })),
+    ...Object.entries(unselected).map(([name, state]) => ({
+      name,
+      state,
+      selects: false,
+    })),
+  ];
+  const heights = Array.from(
+    { length: 41 - MIN_SIZE.height },
+    (_, index) => MIN_SIZE.height + index,
+  );
+  const problems = states.flatMap(({ name, state, selects }) =>
+    [MIN_SIZE.width, 41, 80, 109, 110, 200].flatMap((width) =>
+      heights.flatMap((height) =>
+        broken(
+          drawFrame(catalog, state, { width, height }, 0, plain),
+          { width, height },
+          selects,
+        ).map((problem) => `${name} at ${width}×${height}: ${problem}`),
+      ),
+    ),
+  );
+  expect(problems).toEqual([]);
+});
+
+it('counts the rows of an overlay box that reach past the last line', () => {
+  const kit = kitOf(catalog, plain);
+  const { lines, dropped } = kit.over(
+    ['aaaa', 'bbbb', 'cccc'],
+    ['11', '22', '33', '44'],
+    1,
+    4,
+  );
+  expect(lines).toEqual(['aaaa', 'b11b', 'c22c']);
+  expect(dropped).toBe(2);
+});
+
+it.each([
+  ['the quest tree', after([type('tiger'), open, move(1)]), 'Raw Chicken'],
+  ["a page's table", after([type('zealot'), open, move(2)]), 'Diamonite'],
+  [
+    'the open palette',
+    after([
+      type('tiger'),
+      open,
+      { type: 'search' },
+      type('enchanted'),
+      move(2),
+    ]),
+    'Enchanted Raw Chicken',
+  ],
+])("reports the line that shows %s's selected row", (_, state, text) => {
+  const { lines, dropped, selectedLine } = drawFrame(
+    catalog,
+    state,
+    { width: 80, height: 24 },
+    0,
+    plain,
+  );
+  expect(dropped).toBe(0);
+  // The first line that shows the row's text, so not the strip under the tree or table.
+  expect(selectedLine).toBe(lines.findIndex((line) => line.includes(text)));
+});
+
+it('reports no selected line where the surface in front has none in view', () => {
+  const quest = after([type('tiger'), open]);
+  const cases: [string, State, { width: number; height: number }][] = [
+    [
+      'the ways overlay',
+      after([type('tiger'), open, open]),
+      { width: 80, height: 24 },
+    ],
+    [
+      'a palette with no result',
+      reduce(
+        catalog,
+        reduce(catalog, quest, { type: 'search' }),
+        type('qqqzzz'),
+      ),
+      { width: 80, height: 24 },
+    ],
+    [
+      'the splash',
+      { ...initialState(catalog), palette: undefined },
+      { width: 80, height: 24 },
+    ],
+    [
+      'a window under the smallest',
+      quest,
+      { width: MIN_SIZE.width - 1, height: 24 },
+    ],
+  ];
+  for (const [name, state, size] of cases)
+    expect(
+      drawFrame(catalog, state, size, 0, plain).selectedLine,
+      name,
+    ).toBeUndefined();
 });
 
 it('asks for a larger window below the smallest, keeping where the overlay was scrolled', () => {
@@ -51,7 +195,7 @@ it('asks for a larger window below the smallest, keeping where the overlay was s
   const scrolled = { ...ways, ways: { ...ways.ways, scroll: 3 } };
   for (const [columns, rows] of [
     [6, 24],
-    [80, 4],
+    [80, 14],
     [MIN_SIZE.width - 1, MIN_SIZE.height],
   ] as const) {
     const frame = drawFrame(
@@ -64,6 +208,9 @@ it('asks for a larger window below the smallest, keeping where the overlay was s
     expect(frame.lines).toHaveLength(rows);
     expect(frame).toMatchObject({ scroll: 5, waysScroll: 3 });
   }
+  expect(
+    drawFrame(catalog, scrolled, { width: 80, height: 14 }, 5, plain).lines[0],
+  ).toContain('Make the window at least 40 × 15.');
 });
 
 it('marks an incomplete NPC offer rather than pricing it as complete', () => {

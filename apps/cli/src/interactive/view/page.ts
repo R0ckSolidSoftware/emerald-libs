@@ -348,12 +348,16 @@ export function pageView(kit: Kit) {
     ];
   }
 
+  /**
+   * A page, its tables scrolled to keep the cursor's row in view; `selectedLine` is that
+   * row's index in `lines`, when it is drawn.
+   */
   function page(
     screen: PageScreen,
     width: number,
     height: number,
     scroll: number,
-  ): { lines: string[]; scroll: number } {
+  ): { lines: string[]; scroll: number; selectedLine: number | undefined } {
     const layout = layoutOf(screen);
     const tables = sectionsOf(screen).map((section) =>
       tableOf(section, layout.id),
@@ -418,9 +422,13 @@ export function pageView(kit: Kit) {
     const view = Math.max(1, height - out.length - footer);
     // Two lines above the cursor stay in view, so a table's first row shows its titles.
     const top = windowTop(scroll, cursorLine, view, body.length, 2, 0);
+    const row = tables.flatMap((table) => table.rows)[screen.cursor];
+    const selectedLine =
+      row && cursorLine >= top && cursorLine < top + view
+        ? out.length + cursorLine - top
+        : undefined;
     out.push(...body.slice(top, top + view));
     while (out.length < height - footer) out.push('');
-    const row = tables.flatMap((table) => table.rows)[screen.cursor];
     out.push(
       t.border('─'.repeat(width)),
       row ? `  ${named(row.item)} ${row.detail}` : '',
@@ -436,7 +444,7 @@ export function pageView(kit: Kit) {
         width,
       ),
     );
-    return { lines: out, scroll: top };
+    return { lines: out, scroll: top, selectedLine };
   }
 
   return { page };
