@@ -5,8 +5,9 @@ import { assetObjectUrl } from './minecraft/unifont.ts';
  * One upstream source of the snapshot or its pictures, and how its notice travels.
  *
  * @remarks
- * How the importer obtains each notice is acquisition, which differs per source, so it is
- * not recorded here: the CLI supplies one notice per source ID.
+ * The CLI reads a checkout source's notice from its checkout. How it obtains any other
+ * source's notice is acquisition, which differs per source, so it is not recorded here:
+ * the CLI supplies one notice per such source ID.
  */
 type DataSource = {
   /** The key the importer's notices and the export's checks use. */
@@ -31,7 +32,8 @@ type DataSource = {
 /**
  * The sources whose notice travels with the data, in the order the asset `index.txt` lists
  * both their credit lines and their notices. Adding one makes the CLI and the export handle
- * it, and the CLI fails to compile until it supplies the notice.
+ * it. The CLI reads a checkout source's notice from its checkout; for any other source it
+ * fails to compile until it supplies the notice.
  *
  * @remarks
  * The collections resource has a pin and no notice, so it has no entry.
