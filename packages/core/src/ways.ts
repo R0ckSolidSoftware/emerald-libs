@@ -105,13 +105,19 @@ export const ObtainTagSchema = Type.Union([EventTagSchema, UpgradeTagSchema]);
 export type ObtainTag = Static<typeof ObtainTagSchema>;
 
 /** What a way's record is (see {@link WaySchema}). */
-type Evidence = 'recipe' | 'drop' | 'collection' | 'hunt' | 'fusion' | 'listed';
+export type WayEvidence =
+  | 'recipe'
+  | 'drop'
+  | 'collection'
+  | 'hunt'
+  | 'fusion'
+  | 'listed';
 
 /** A way under Obtain, holding one record of its method, of the kind its evidence names. */
 const obtainWay = <
   Group extends ObtainGroup,
   Method extends MethodOf<Group>,
-  Kind extends Evidence,
+  Kind extends WayEvidence,
   RecordSchema extends TSchema,
 >(
   group: Group,
@@ -134,7 +140,7 @@ const obtainWay = <
 /** A way under Make, holding one record of its station, of the kind its evidence names. */
 const makeWay = <
   Station extends MakeStation,
-  Kind extends Evidence,
+  Kind extends WayEvidence,
   RecordSchema extends TSchema,
 >(
   station: Station,
@@ -276,7 +282,7 @@ export const WaySchema = Type.Union([
   EnchantmentTableWaySchema,
 ]);
 export type Way = DeepReadonly<Static<typeof WaySchema>>;
-type WayOf<Kind extends Evidence> = Extract<Way, { evidence: Kind }>;
+type WayOf<Kind extends WayEvidence> = Extract<Way, { evidence: Kind }>;
 
 /** A way holding a listed source. */
 export type ListedWay = WayOf<'listed'>;
@@ -315,7 +321,7 @@ export type ItemWays = DeepReadonly<Static<typeof ItemWaysSchema>>;
 const obtain = <
   Group extends ObtainGroup,
   Method extends MethodOf<Group>,
-  Kind extends Evidence,
+  Kind extends WayEvidence,
   Data,
 >(
   group: Group,
@@ -325,7 +331,7 @@ const obtain = <
   tags: readonly ObtainTag[] = [],
 ) => ({ branch: 'obtain' as const, group, method, evidence, record, tags });
 
-const make = <Station extends MakeStation, Kind extends Evidence, Data>(
+const make = <Station extends MakeStation, Kind extends WayEvidence, Data>(
   method: Station,
   evidence: Kind,
   record: Data,

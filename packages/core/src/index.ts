@@ -1,6 +1,6 @@
-// The public API: re-exports only. A module re-exported with `export *` has only public
-// exports. A module listed by name keeps the rest of its exports internal to the package:
-// helpers that exist only for sibling modules stay off this list.
+// The public API: re-exports only, listing every public name by module. A module's other
+// exports are internal to the package: helpers that exist only for sibling modules stay
+// off this list.
 export {
   createItemCatalog,
   type CatalogOptions,
@@ -17,10 +17,37 @@ export {
   type ItemCategory,
   type MobKind,
 } from './category.ts';
-export * from './collections.ts';
-export * from './details.ts';
-export * from './drops.ts';
-export * from './earlier-steps.ts';
+export {
+  CollectionSchema,
+  SKILLS,
+  type Collection,
+  type Skill,
+} from './collections.ts';
+export {
+  DetailBlockSchema,
+  DetailTagSchema,
+  ItemDetailsSchema,
+  MarkerSchema,
+  itemDetails,
+  type DetailBlock,
+  type DetailTag,
+  type ItemDetails,
+  type Marker,
+} from './details.ts';
+export {
+  dropOddsKind,
+  mobId,
+  sortDropSources,
+  type DropOddsKind,
+} from './drops.ts';
+export {
+  KatChainSchema,
+  KatChainStepSchema,
+  forgedInputsOf,
+  katChainOf,
+  type KatChain,
+  type KatChainStep,
+} from './earlier-steps.ts';
 export {
   EVENT_NAMES,
   EVENTS,
@@ -44,9 +71,40 @@ export {
   type FamilyEvidence,
   type FamilyTag,
 } from './family.ts';
-export type { Fusion, FusionPair, ShardOrigins } from './fusion.ts';
-export * from './glyphs.ts';
-export * from './greenhouse.ts';
+export type { Fusion, FusionKind, FusionPair, ShardOrigins } from './fusion.ts';
+export {
+  DIGITS,
+  DigitGlyphsSchema,
+  DigitTableSchema,
+  GlyphSchema,
+  GlyphTableSchema,
+  ItemGlyphSchema,
+  ItemGlyphsSchema,
+  itemGlyphs,
+  type DigitGlyphs,
+  type DigitTable,
+  type Glyph,
+  type GlyphTable,
+  type ItemGlyphs,
+} from './glyphs.ts';
+export {
+  MutationRecordSchema,
+  PlantRecordSchema,
+  PlantSchema,
+  PlantSiteSchema,
+  RequirementSchema,
+  SPECIAL_RULES,
+  SURFACES,
+  SpecialRuleSchema,
+  SurfaceSchema,
+  type MutationRecord,
+  type Plant,
+  type PlantRecord,
+  type PlantSite,
+  type Requirement,
+  type SpecialRule,
+  type Surface,
+} from './greenhouse.ts';
 // `ringSlots` stays internal: a layout's plants already stand in its target's ring.
 export {
   FootprintSchema,
@@ -58,7 +116,13 @@ export {
   type PlacedPlant,
 } from './greenhouse-layout.ts';
 export { HuntSchema, huntsOfDrop, type Hunt } from './hunting.ts';
-export * from './icon-path.ts';
+export {
+  GENERATED_ICON_PATH_PREFIX,
+  generatedGlyphFile,
+  generatedIconFile,
+  generatedIconPath,
+  isGeneratedIconFile,
+} from './icon-path.ts';
 // `styledName` stays internal: a catalog's answers already carry styled names.
 export {
   DEFAULT_LEVEL_STYLE,
@@ -67,8 +131,47 @@ export {
   isLevelStyle,
   type LevelStyle,
 } from './level-style.ts';
-export * from './model.ts';
-export * from './pet.ts';
+export {
+  CRAFT_SLOTS,
+  CompletenessSchema,
+  CostSchema,
+  CraftCostSchema,
+  CraftRecipeSchema,
+  DropSourceSchema,
+  ForgeRecipeSchema,
+  IconSchema,
+  IdSchema,
+  ImmutableArray,
+  ItemSchema,
+  KatRecipeSchema,
+  NpcRecipeSchema,
+  RARITIES,
+  RECIPE_KINDS,
+  RaritySchema,
+  RecipeIssueSchema,
+  RecipeSchema,
+  TradeCostSchema,
+  TradeRecipeSchema,
+  completenessOf,
+  type Completeness,
+  type Cost,
+  type CraftCost,
+  type CraftRecipe,
+  type CraftSlot,
+  type DropSource,
+  type ForgeRecipe,
+  type Icon,
+  type Item,
+  type KatRecipe,
+  type NpcRecipe,
+  type Rarity,
+  type Recipe,
+  type RecipeIssue,
+  type RecipeKind,
+  type TradeCost,
+  type TradeRecipe,
+} from './model.ts';
+export { PetLevelsSchema, petValueAt, type PetLevels } from './pet.ts';
 export {
   FusionOptionSchema,
   ItemPlanSchema,
@@ -91,8 +194,36 @@ export {
   type SearchPage,
   type SearchRow,
 } from './search.ts';
-export * from './shard.ts';
-export * from './snapshot.ts';
+export {
+  SHARD_CATEGORIES,
+  SHARD_RARITIES,
+  SKILL_TABS,
+  ShardCategorySchema,
+  ShardRaritySchema,
+  ShardRecipeSchema,
+  ShardRecordSchema,
+  ShardRequirementSchema,
+  ShardTokenSchema,
+  SkillTabSchema,
+  type ShardCategory,
+  type ShardRarity,
+  type ShardRecipe,
+  type ShardRecord,
+  type ShardRequirement,
+  type ShardToken,
+  type SkillTab,
+} from './shard.ts';
+export {
+  CoverageEntrySchema,
+  HypixelReleaseSchema,
+  MetaSchema,
+  SCHEMA_VERSION,
+  SnapshotSchema,
+  type CoverageEntry,
+  type HypixelRelease,
+  type Meta,
+  type Snapshot,
+} from './snapshot.ts';
 export {
   ListedSourceSchema,
   unplacedSourceLines,
@@ -109,7 +240,15 @@ export {
   type StatLook,
   type StatTable,
 } from './stats.ts';
-export * from './summary.ts';
+export {
+  FamilyMemberSchema,
+  ItemSummarySchema,
+  RelatedItemSchema,
+  toSummary,
+  type FamilyMember,
+  type ItemSummary,
+  type RelatedItem,
+} from './summary.ts';
 // `PLANNABLE` stays internal: a way's own `plannable` flag answers it.
 export {
   ItemWaysSchema,
@@ -133,4 +272,5 @@ export {
   type ShardInput,
   type ShardPair,
   type Way,
+  type WayEvidence,
 } from './ways.ts';
