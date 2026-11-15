@@ -6,6 +6,7 @@ import {
   type HypixelRelease,
   type Meta,
 } from '@r0cksolid/emerald-core';
+import type { CheckoutSourceId } from './data-sources.ts';
 import type { MinecraftRelease } from './minecraft/jar.ts';
 import type { UnifontRelease } from './minecraft/unifont.ts';
 
@@ -44,19 +45,17 @@ export type OfficialPins = {
  * @param meta - The committed `snapshot.meta.json`, parsed.
  * @param resolveUnifont - Finds a release's Unifont, for a meta that records none.
  * @returns The recorded Minecraft release and Hypixel pack, the recorded Unifont or, when
- * there is none, the recorded release's, the NEU, SkyShards and SkyShards-Greenhouse
- * revisions, and the recorded collections resource when there is one.
- * @throws Error when the meta records no usable Minecraft and Hypixel pins, or no NEU,
- * SkyShards or SkyShards-Greenhouse revision.
+ * there is none, the recorded release's, the revision of each checkout source, and the
+ * recorded collections resource when there is one.
+ * @throws Error when the meta records no usable Minecraft and Hypixel pins, or does not
+ * record a full commit ID for each checkout source.
  */
 export async function recordedPins(
   meta: unknown,
   resolveUnifont: (version: string) => Promise<UnifontRelease>,
 ): Promise<
   OfficialPins & {
-    neuRevision: string;
-    skyshardsRevision: string;
-    greenhouseRevision: string;
+    revisions: Readonly<Record<CheckoutSourceId, string>>;
     collections?: Meta['collections'];
   }
 > {
@@ -66,9 +65,11 @@ export async function recordedPins(
     release: meta.minecraft,
     hypixel: meta.hypixel,
     unifont: meta.unifont ?? (await resolveUnifont(meta.minecraft.version)),
-    neuRevision: meta.neuRevision,
-    skyshardsRevision: meta.skyshardsRevision,
-    greenhouseRevision: meta.greenhouseRevision,
+    revisions: {
+      neu: meta.neuRevision,
+      skyshards: meta.skyshardsRevision,
+      'skyshards-greenhouse': meta.greenhouseRevision,
+    },
     ...(meta.collections && { collections: meta.collections }),
   };
 }

@@ -201,20 +201,20 @@ async function run(repository: string, recorded: boolean): Promise<void> {
 
     const cloneStarted = performance.now();
     const clone = await temporary('emerald-neu-');
-    checkout('NEU', repository, clone, recordedInputs?.neuRevision);
+    checkout('NEU', repository, clone, recordedInputs?.revisions.neu);
     const skyshards = await temporary('emerald-skyshards-');
     checkout(
       'SkyShards',
       SKYSHARDS_REPOSITORY,
       skyshards,
-      recordedInputs?.skyshardsRevision,
+      recordedInputs?.revisions.skyshards,
     );
     const greenhouse = await temporary('emerald-skyshards-greenhouse-');
     checkout(
       'SkyShards-Greenhouse',
       GREENHOUSE_REPOSITORY,
       greenhouse,
-      recordedInputs?.greenhouseRevision,
+      recordedInputs?.revisions['skyshards-greenhouse'],
     );
     const cloneSeconds = (performance.now() - cloneStarted) / 1000;
 

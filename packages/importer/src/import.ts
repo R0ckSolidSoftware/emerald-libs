@@ -31,6 +31,7 @@ import { collectionsOf, type CollectionsSource } from './collections.ts';
 import { petLevelsOf, readPetNums } from './pets.ts';
 import { readGreenhouse } from './greenhouse.ts';
 import { readShards } from './shards.ts';
+import type { CheckoutSourceId } from './data-sources.ts';
 import { statTable } from './stat-table.ts';
 import {
   parseFile,
@@ -56,23 +57,21 @@ export type MinecraftSource = {
   unifont: { pin: UnifontRelease; bitmaps: UnifontBitmaps };
 };
 
-/** Everything an import reads, by source. */
+/**
+ * Everything an import reads, by source: one {@link Checkout} per checkout source of the
+ * registry, so a new checkout source fails to compile wherever the checkouts are built by
+ * hand.
+ *
+ * @remarks
+ * From the NEU checkout it reads item files from `items/`, pet values from
+ * `constants/petnums.json`, and shard item ids from `constants/attribute_shards.json`. The
+ * SkyShards checkout's shard records are checked against NEU's shard constants and items,
+ * see {@link readShards}; the SkyShards-Greenhouse checkout's plants against NEU's items,
+ * see {@link readGreenhouse}.
+ */
 export type ImportSources = {
-  /**
-   * The NEU checkout: item files from its `items/` directory, pet values from its
-   * `constants/petnums.json`, and shard item ids from its `constants/attribute_shards.json`.
-   */
-  readonly neu: Checkout;
-  /**
-   * The SkyShards checkout; its shard records are checked against NEU's shard constants
-   * and items, see {@link readShards}.
-   */
-  readonly skyshards: Checkout;
-  /**
-   * The SkyShards-Greenhouse checkout; its plants are checked against NEU's items, see
-   * {@link readGreenhouse}.
-   */
-  readonly 'skyshards-greenhouse': Checkout;
+  readonly [id in CheckoutSourceId]: Checkout;
+} & {
   /** What pictures the items and draws their text; see {@link MinecraftSource}. */
   readonly minecraft: MinecraftSource;
   /**

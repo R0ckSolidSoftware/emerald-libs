@@ -24,12 +24,17 @@ type DataSource = {
    * notice in the acquired archive, `present` only that it is not blank.
    */
   readonly check: 'archive' | 'present';
+  /** A git checkout source: where the command clones it from. */
+  readonly repository?: string;
 };
 
 /**
- * Every data source, in the order the asset `index.txt` lists both their credit lines and
- * their notices. Adding one makes the CLI and the export handle it, and the CLI fails to
- * compile until it supplies the notice.
+ * The sources whose notice travels with the data, in the order the asset `index.txt` lists
+ * both their credit lines and their notices. Adding one makes the CLI and the export handle
+ * it, and the CLI fails to compile until it supplies the notice.
+ *
+ * @remarks
+ * The collections resource has a pin and no notice, so it has no entry.
  */
 export const DATA_SOURCES = [
   {
@@ -42,6 +47,7 @@ export const DATA_SOURCES = [
     ],
     // The importer reads it from its clone; the export acquires nothing to compare with.
     check: 'present',
+    repository: 'https://github.com/NotEnoughUpdates/NotEnoughUpdates-REPO.git',
   },
   {
     id: 'skyshards',
@@ -52,6 +58,7 @@ export const DATA_SOURCES = [
     // SkyShards supplies the shard records, not pictures, so only its notice travels.
     credits: () => [],
     check: 'present',
+    repository: 'https://github.com/Campionnn/SkyShards.git',
   },
   {
     id: 'skyshards-greenhouse',
@@ -62,6 +69,7 @@ export const DATA_SOURCES = [
     // Like SkyShards, it supplies records, not pictures.
     credits: () => [],
     check: 'present',
+    repository: 'https://github.com/Campionnn/SkyShards-Greenhouse.git',
   },
   {
     id: 'minecraft',
@@ -113,6 +121,9 @@ export type SourceName = Entry['name'];
  * export's acquisition must return a notice for each.
  */
 export type ArchiveSourceId = Extract<Entry, { check: 'archive' }>['id'];
+
+/** The sources the command clones from a git repository and records the revision of. */
+export type CheckoutSourceId = Extract<Entry, { repository: string }>['id'];
 
 /** One original notice per data source, as text or the bytes read from its source. */
 export type SourceNotices = Readonly<Record<SourceId, string | Uint8Array>>;
