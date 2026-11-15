@@ -20,7 +20,7 @@ The source reader must already contain verified official archives matching the m
 
 The low-level generator writes to the caller's output directory. Use `buildIcons`, below, to acquire, cache and publish a complete set.
 
-`writeGlyphs(manifest, resources, outputDirectory)` draws each glyph the manifest lists, from a pack or Minecraft font sheet in `resources` or from the Unifont bitmap the manifest holds, writes each one's PNG, and returns the written filenames. [Glyphs](../../docs/ICONS.md#glyphs) gives the scaling and framing rules and when the glyph revision is bumped.
+`writeGlyphs(manifest, resources, outputDirectory)` draws each glyph and digit the manifest lists, from a pack or Minecraft font sheet in `resources` or from the Unifont bitmap the manifest holds, writes each one's PNG, and returns the written filenames. [Glyphs](../../docs/ICONS.md#glyphs) gives the scaling and framing rules and when the glyph revision is bumped.
 
 ## Cached builds and publication
 

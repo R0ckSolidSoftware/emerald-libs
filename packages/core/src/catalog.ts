@@ -1,6 +1,6 @@
 import type { Collection } from './collections.ts';
 import { createFusion, type Fusion, type ShardOrigins } from './fusion.ts';
-import type { Glyph } from './glyphs.ts';
+import { DIGITS, type DigitGlyphs, type Glyph } from './glyphs.ts';
 import type { MutationRecord, Plant, PlantSite } from './greenhouse.ts';
 import { DEFAULT_LEVEL_STYLE, type LevelStyle } from './level-style.ts';
 import type { DropSource, Item, NpcRecipe, Recipe } from './model.ts';
@@ -40,6 +40,12 @@ export type ItemCatalog = {
    * and `GlyphTableSchema`. Empty when the catalog was built without generated images.
    */
   readonly glyphs: DeepReadonly<Record<string, Glyph>>;
+  /**
+   * The game font's digits, each with its PNG's size, for drawing a stack count as the game
+   * does; see {@link DigitGlyphs}. All ten, or `undefined` when the catalog was built
+   * without generated images.
+   */
+  readonly digits: DeepReadonly<DigitGlyphs> | undefined;
   /** Each stat's glyph and colour, by name; see `StatTableSchema`. */
   readonly stats: DeepReadonly<StatTable>;
   /** The item with this id. */
@@ -117,8 +123,8 @@ export type ItemCatalog = {
 /** The choices a catalog is built with. */
 export type CatalogOptions = {
   /**
-   * Each glyph PNG's size, by asset id. Without it, as when there are no generated images,
-   * the catalog's glyph table is empty.
+   * Each glyph PNG's size, by asset id, digits included. Without it, as when there are no
+   * generated images, the catalog's glyph table is empty and it has no digits.
    */
   readonly glyphSizes?: ReadonlyMap<string, GlyphSize>;
   /**
@@ -173,6 +179,28 @@ export function checkStatGlyphs({
 }
 
 /**
+ * Gives one glyph its PNG's size.
+ *
+ * @param char - The glyph's character.
+ * @param assetId - Its asset id.
+ * @param sizes - Each glyph PNG's size, by asset id.
+ * @returns The glyph, with its size.
+ * @throws Error naming the glyph's code point and asset when the asset has no size.
+ */
+function sizedGlyph(
+  char: string,
+  assetId: string,
+  sizes: ReadonlyMap<string, GlyphSize>,
+): Glyph {
+  const size = sizes.get(assetId);
+  if (!size)
+    throw new Error(
+      `The glyph ${codePointLabel(char)} has asset ${assetId}, which has no size.`,
+    );
+  return { assetId, ...size };
+}
+
+/**
  * Gives each glyph of the snapshot's table its PNG's size.
  *
  * @param table - The snapshot's glyph table: each character's asset id.
@@ -185,15 +213,29 @@ function sizedGlyphs(
   sizes: ReadonlyMap<string, GlyphSize>,
 ): Record<string, Glyph> {
   return Object.fromEntries(
-    Object.entries(table).map(([char, assetId]) => {
-      const size = sizes.get(assetId);
-      if (!size)
-        throw new Error(
-          `The glyph ${codePointLabel(char)} has asset ${assetId}, which has no size.`,
-        );
-      return [char, { assetId, ...size }];
-    }),
+    Object.entries(table).map(([char, assetId]) => [
+      char,
+      sizedGlyph(char, assetId, sizes),
+    ]),
   );
+}
+
+/**
+ * Gives each digit of the snapshot's digit table its PNG's size.
+ *
+ * @param table - The snapshot's digit table: each digit's asset id.
+ * @param sizes - Each glyph PNG's size, by asset id.
+ * @returns Every digit, with its size.
+ * @throws Error naming the first digit whose asset has no size, and its code point.
+ */
+function sizedDigits(
+  table: Snapshot['digits'],
+  sizes: ReadonlyMap<string, GlyphSize>,
+): DigitGlyphs {
+  // `Object.fromEntries` loses the key types; the map covers every digit.
+  return Object.fromEntries(
+    DIGITS.map((digit) => [digit, sizedGlyph(digit, table[digit], sizes)]),
+  ) as DigitGlyphs;
 }
 
 /**
@@ -268,6 +310,9 @@ export function createItemCatalog(
 ): ItemCatalog {
   checkStatGlyphs(snapshot);
   const glyphs = glyphSizes ? sizedGlyphs(snapshot.glyphs, glyphSizes) : {};
+  const digits = glyphSizes
+    ? sizedDigits(snapshot.digits, glyphSizes)
+    : undefined;
   const items = new Map(snapshot.items.map((item) => [item.id, item]));
   const recipes = groupBy(snapshot.recipes, (recipe) => [recipe.output]);
   // A set, so a recipe holding one item in several grid slots is a single use.
@@ -298,6 +343,7 @@ export function createItemCatalog(
     meta,
     levels,
     glyphs,
+    digits,
     stats: snapshot.stats,
     item: (id) => items.get(id),
     recipesFor: (id) => recipes.get(id) ?? [],

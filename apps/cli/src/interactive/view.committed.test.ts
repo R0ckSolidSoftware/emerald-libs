@@ -8,7 +8,7 @@ import {
 import { expect, it } from 'vitest';
 import { plain } from './paint.test-helper.ts';
 import { initialState, reduce, type Action } from './state.ts';
-import { drawFrame } from './view.ts';
+import { drawFrame, MIN_SIZE } from './view.ts';
 
 const catalog = await loadItemCatalog(committedDataDirectory(), null);
 const snapshot: Snapshot = JSON.parse(
@@ -55,4 +55,28 @@ it('keeps the selected row in view on a mob page with variant tabs and long fact
     'NECRON_BOSS',
   ].filter((id) => !pageAt80x18(id).some((line) => line.startsWith('▌')));
   expect(hidden).toEqual([]);
+});
+
+it('draws the frame the mode starts on whole at every height, its selected row in view', () => {
+  // Only the committed catalog has enough suggestions to fill the start-up palette.
+  const start = initialState(catalog);
+  const wrong = Array.from(
+    { length: 41 - MIN_SIZE.height },
+    (_, index) => MIN_SIZE.height + index,
+  ).filter((height) => {
+    const { dropped, selectedLine } = drawFrame(
+      catalog,
+      start,
+      { width: 80, height },
+      0,
+      plain,
+    );
+    return (
+      dropped > 0 ||
+      selectedLine === undefined ||
+      selectedLine < 0 ||
+      selectedLine >= height
+    );
+  });
+  expect(wrong).toEqual([]);
 });

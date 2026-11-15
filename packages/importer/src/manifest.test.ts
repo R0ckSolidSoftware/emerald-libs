@@ -232,7 +232,7 @@ it('keeps identity independent of object key and item order, but invalidates eve
         new Map([['A', generated]]),
         sources,
         FIXTURE_UNIFONT,
-        changed,
+        { renderer: changed },
       ).recipes[0]?.id,
     ).not.toBe(original);
   const changedRecipe = {
@@ -374,7 +374,7 @@ describe('glyphs', () => {
     { source: 'unifont', char: '☘', bits: '3'.repeat(32) },
   ];
   const glyphIds = (pins: IconSources, unifont: UnifontRelease) =>
-    createManifest([], new Map(), pins, unifont, undefined, glyphs).glyphs.map(
+    createManifest([], new Map(), pins, unifont, { glyphs }).glyphs.map(
       ({ id }) => id,
     );
 
@@ -384,8 +384,7 @@ describe('glyphs', () => {
       new Map(),
       sources,
       FIXTURE_UNIFONT,
-      undefined,
-      glyphs,
+      { glyphs },
     ).glyphs;
     expect(pack?.id).toBe(
       assetIdentity({
@@ -429,14 +428,9 @@ describe('glyphs', () => {
   });
 
   it('refuses a tampered glyph id, a cell outside its grid and a duplicate character', () => {
-    const manifest = createManifest(
-      [],
-      new Map(),
-      sources,
-      FIXTURE_UNIFONT,
-      undefined,
+    const manifest = createManifest([], new Map(), sources, FIXTURE_UNIFONT, {
       glyphs,
-    );
+    });
     const pack = manifest.glyphs[0];
     if (pack?.source !== 'pack') throw new Error('Fixture glyph is missing.');
     const outside = { ...pack.recipe, column: 2 };
@@ -455,5 +449,18 @@ describe('glyphs', () => {
       expect(() =>
         validateManifest({ ...manifest, glyphs: invalid }, []),
       ).toThrow(/glyph/);
+  });
+
+  it('refuses a digit among the glyphs', () => {
+    const seven: FontGlyph = {
+      source: 'unifont',
+      char: '7',
+      bits: '3'.repeat(32),
+    };
+    expect(() =>
+      createManifest([], new Map(), sources, FIXTURE_UNIFONT, {
+        glyphs: [seven],
+      }),
+    ).toThrow(/glyph/);
   });
 });

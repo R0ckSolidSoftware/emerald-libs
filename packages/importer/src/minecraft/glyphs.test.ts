@@ -1,16 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { syntheticArchive } from './archive-fixture.test-helper.ts';
-import { fontGlyphs } from './glyphs.ts';
+import { fontDigits, fontGlyphs } from './glyphs.ts';
 import { resourceArchive } from './resources.ts';
 
 /**
  * Builds resources whose pack font has the given providers over a Minecraft font that draws
- * a staff ⚚ and a heart ❤.
+ * a staff ⚚ and a heart ❤, then the digits.
  *
  * @param providers - The pack font's providers.
+ * @param digits - The digits Minecraft's `ascii` sheet draws; all ten by default.
  * @returns The resources.
  */
-function resourcesWith(providers: unknown[]) {
+function resourcesWith(providers: unknown[], digits = '0123456789') {
   return resourceArchive([
     syntheticArchive({
       'assets/minecraft/font/default.json': JSON.stringify({ providers }),
@@ -23,11 +24,18 @@ function resourcesWith(providers: unknown[]) {
             ascent: 7,
             chars: ['⚚❤'],
           },
+          {
+            type: 'bitmap',
+            file: 'minecraft:font/ascii.png',
+            ascent: 7,
+            chars: [digits],
+          },
         ],
       }),
       'assets/minecraft/textures/font/nonlatin_european.png': new Uint8Array([
         1,
       ]),
+      'assets/minecraft/textures/font/ascii.png': new Uint8Array([1]),
     }),
   ]);
 }
@@ -57,5 +65,47 @@ describe('fontGlyphs', () => {
     expect(() =>
       fontGlyphs(resourcesWith([malformed]), unifont, ['❤']),
     ).toThrow(/minecraft:default.*malformed/);
+  });
+});
+
+describe('fontDigits', () => {
+  const sheet = {
+    type: 'bitmap',
+    file: 'minecraft:staff.png',
+    ascent: 7,
+    chars: ['7'],
+  };
+
+  it('follows a digit on a pack glyph sheet, which stays out of the item glyphs', () => {
+    const resources = resourcesWith([sheet]);
+    expect(fontGlyphs(resources, unifont, []).map(({ char }) => char)).toEqual([
+      '',
+    ]);
+    expect(fontDigits(resources, unifont)[7]?.source).toBe('pack');
+  });
+
+  it('falls back to Unifont for a digit no Minecraft sheet draws', () => {
+    const nine = new Map([[0x39, '3'.repeat(32)]]);
+    expect(fontDigits(resourcesWith([], '012345678'), nine)[9]?.source).toBe(
+      'unifont',
+    );
+  });
+
+  it('refuses a digit the pack claims without drawing it as a glyph', () => {
+    const seven = {
+      type: 'bitmap',
+      file: 'minecraft:staff.png',
+      ascent: 7,
+      chars: ['7'],
+    };
+    expect(
+      fontDigits(resourcesWith([]), unifont).map(({ char }) => char),
+    ).toEqual([...'0123456789']);
+    expect(() => fontDigits(resourcesWith([seven]), unifont)).toThrow(
+      /digit 7/,
+    );
+    expect(() => fontDigits(resourcesWith([seven, sheet]), unifont)).toThrow(
+      /digit 7/,
+    );
   });
 });

@@ -36,8 +36,8 @@ const UNIFONT: Placement = { scale: 1, ascent: 7, descent: 1 };
 const MAX_SCALE = 8;
 
 /**
- * Slices every glyph the manifest lists and writes it as `<asset id>-glyph.png`, scaled by
- * nearest neighbour so its pixels stay hard-edged.
+ * Slices every glyph and digit the manifest lists and writes it as
+ * `<asset id>-glyph.png`, scaled by nearest neighbour so its pixels stay hard-edged.
  *
  * @remarks
  * Every glyph is drawn at two PNG pixels per game unit, so glyphs keep the sizes they have
@@ -55,10 +55,11 @@ const MAX_SCALE = 8;
  * the decoding, cropping or scaling it calls, changes a glyph's pixels, so every glyph is
  * renamed.
  *
- * @param manifest - A validated manifest; its glyphs name their sheet cell or bitmap.
+ * @param manifest - A validated manifest; its glyphs and digits name their sheet cell or
+ * bitmap. Digits are drawn exactly as glyphs are.
  * @param resources - The verified pack layered over the jar, where the sheets are.
  * @param out - The directory to write into.
- * @returns The written filenames, in manifest order.
+ * @returns The written filenames, in manifest order: the glyphs, then the digits.
  * @throws Error when a sheet is missing, is not a valid PNG, does not divide into the
  * recorded grid of whole cells, or its cells do not scale to whole pixels or scale by more
  * than {@link MAX_SCALE}.
@@ -70,7 +71,7 @@ export async function writeGlyphs(
 ): Promise<string[]> {
   await mkdir(out, { recursive: true });
   const files: string[] = [];
-  for (const glyph of manifest.glyphs) {
+  for (const glyph of [...manifest.glyphs, ...manifest.digits]) {
     const file = generatedGlyphFile(glyph.id);
     await writeFile(join(out, file), encodePng(drawGlyph(glyph, resources)));
     files.push(file);

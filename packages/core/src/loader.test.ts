@@ -89,7 +89,7 @@ describe('loadItemCatalog', () => {
     }
   });
 
-  it("reads each glyph's size from its PNG", async () => {
+  it("reads each glyph's and digit's size from its PNG", async () => {
     const data = await loadItemCatalog(
       fixture,
       join(fixture, 'generated-icons'),
@@ -104,6 +104,11 @@ describe('loadItemCatalog', () => {
       assetId: '9'.repeat(64),
       width: 14,
       height: 14,
+    });
+    expect(data.digits?.['0']).toEqual({
+      assetId: 'b'.repeat(64),
+      width: 12,
+      height: 16,
     });
   });
 

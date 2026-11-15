@@ -163,21 +163,25 @@ export function kitOf(catalog: ItemCatalog, paint: Paint) {
     }, ' ');
   }
 
-  /** Draws a box's lines over a frame's, centred, from line `top`. */
+  /**
+   * Draws a box's lines over a frame's, centred, from line `top`. The frame keeps its
+   * length, so box lines past its last are dropped, and `dropped` counts them.
+   */
   function over(
     base: readonly string[],
     box: readonly string[],
     top: number,
     width: number,
-  ): string[] {
+  ): { lines: string[]; dropped: number } {
     const boxWidth = Math.max(0, ...box.map((line) => paint.width(line)));
     const column = Math.max(0, Math.floor((width - boxWidth) / 2));
-    return base.map((line, index) => {
+    const lines = base.map((line, index) => {
       const boxLine = box[index - top];
       return boxLine === undefined
         ? line
         : paint.overlay(line, boxLine, column, boxWidth, width);
     });
+    return { lines, dropped: Math.max(0, top + box.length - base.length) };
   }
 
   function rarityOf(id: string): Rarity {

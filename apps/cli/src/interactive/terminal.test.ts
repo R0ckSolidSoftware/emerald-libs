@@ -90,7 +90,7 @@ it('types pasted text and shifted keys sent as escape sequences', async () => {
 });
 
 it("scrolls a tree node's ways by a page, and closes them on Esc", async () => {
-  const fake = fakeTerminal(14);
+  const fake = fakeTerminal(15);
   const running = runInteractive(catalog, fake.terminal);
 
   await fake.press(...'refined diamond', '\r', '\r');
