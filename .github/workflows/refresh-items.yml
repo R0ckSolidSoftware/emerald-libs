@@ -19,7 +19,7 @@ env:
 # open; one opened by a person runs the required checks as usual.
 jobs:
   refresh:
-    name: Import NEU, SkyShards, SkyShards-Greenhouse and the official pack
+    name: Refresh the item snapshot from its sources
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -39,7 +39,7 @@ jobs:
           export PATH="$RUNNER_TEMP/pnpm:$PATH"
           echo "$RUNNER_TEMP/pnpm" >> "$GITHUB_PATH"
           pnpm install --frozen-lockfile
-      - name: Import NEU, SkyShards and SkyShards-Greenhouse at HEAD, and the latest compatible pack
+      - name: Import the item snapshot from its sources at HEAD, with the latest compatible pack
         run: pnpm items:import
       # A refresh renames icon ids, so the golden list follows it in the same branch, and the
       # Icons workflow checks the new pixels on every platform once the pull request is open.
@@ -53,20 +53,27 @@ jobs:
           # Every import stamps a new importedAt, so that alone is no refresh.
           if [ "$(git status --porcelain)" = " M $meta" ] &&
             [ "$(git show "HEAD:$meta" | jq -S 'del(.importedAt)')" = "$(jq -S 'del(.importedAt)' "$meta")" ]; then
-            echo 'The snapshot already matches NEU, SkyShards, SkyShards-Greenhouse and the official pack.' >> "$GITHUB_STEP_SUMMARY"
+            echo 'The item snapshot already matches its sources and the official pack.' >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
 
           revision="$(jq -r .neuRevision "$meta")"
-          skyshards="$(jq -r .skyshardsRevision "$meta")"
           branch="items/neu-${revision:0:7}-run-$GITHUB_RUN_NUMBER"
+          # Lists every `<source>Revision` the meta records with its `<source>CommitDate`, so a
+          # new checkout source needs no edit here.
+          body="$(jq -r '
+            . as $recorded
+            | [keys_unsorted[] | select(endswith("Revision")) | rtrimstr("Revision")
+                | "\(ascii_downcase) \($recorded[. + "Revision"]) from \($recorded[. + "CommitDate"])"]
+            | "Imports \(join(", ")) with Hypixel pack \($recorded.hypixel.deployId) (format \($recorded.hypixel.packFormat))."
+          ' "$meta")"
           git switch --create "$branch"
           git add --all
           git -c user.name='github-actions[bot]' \
             -c user.email='41898273+github-actions[bot]@users.noreply.github.com' \
             commit --quiet \
-            --message "Refresh the item snapshot from NEU ${revision:0:7} and SkyShards ${skyshards:0:7}" \
-            --message "$(jq -r '"Imports NEU \(.neuRevision) from \(.neuCommitDate), SkyShards \(.skyshardsRevision) from \(.skyshardsCommitDate) and SkyShards-Greenhouse \(.greenhouseRevision) from \(.greenhouseCommitDate) with Hypixel pack \(.hypixel.deployId) (format \(.hypixel.packFormat))."' "$meta")"
+            --message "Refresh the item snapshot from NEU ${revision:0:7}" \
+            --message "$body"
           git push --quiet origin "$branch"
           {
             echo "Pushed \`$branch\`."
