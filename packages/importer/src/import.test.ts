@@ -33,7 +33,7 @@ const importedAt = '2026-01-03T00:00:00.000Z';
 /**
  * A pack font with a sheet of one private-use symbol and a tick, and a sheet of three stat
  * symbols: Strength, Intelligence and Farming Fortune. Minecraft's own sheets draw the tick
- * too, a heart, and a yin-yang on a taller accented sheet.
+ * too, a heart, the digits on an ascii sheet, and a yin-yang on a taller accented sheet.
  */
 const font = {
   'assets/minecraft/font/default.json': strToU8(
@@ -69,6 +69,12 @@ const font = {
         },
         {
           type: 'bitmap',
+          file: 'minecraft:font/ascii.png',
+          ascent: 7,
+          chars: ['0123456789'],
+        },
+        {
+          type: 'bitmap',
           file: 'minecraft:font/accented.png',
           height: 12,
           ascent: 10,
@@ -78,6 +84,7 @@ const font = {
     }),
   ),
   'assets/minecraft/textures/font/nonlatin_european.png': new Uint8Array([1]),
+  'assets/minecraft/textures/font/ascii.png': new Uint8Array([1]),
   'assets/minecraft/textures/font/accented.png': new Uint8Array([1]),
 };
 
@@ -1279,6 +1286,45 @@ describe('importDirectory', () => {
     expect(Value.Check(SnapshotSchema, snapshot)).toBe(true);
     expect(meta.unifont).toEqual(minecraft.unifont.pin);
     expect(iconManifest.unifont).toEqual(minecraft.unifont.pin);
+  });
+
+  it('reads the digits from the ascii sheet into a table of their own, leaving digits in item text as text', async () => {
+    const { iconManifest, snapshot } = await importWith({
+      'STACK.json': JSON.stringify({
+        internalname: 'STACK',
+        displayname: 'Stack of 64',
+        lore: ['Holds 1234567890 \u2764'],
+      }),
+    });
+
+    expect(
+      iconManifest.digits.map(({ char, source, recipe }) => [
+        char,
+        source,
+        recipe,
+      ]),
+    ).toEqual(
+      [...'0123456789'].map((char, column) => [
+        char,
+        'minecraft',
+        {
+          texture: 'minecraft:font/ascii',
+          columns: 10,
+          rows: 1,
+          column,
+          row: 0,
+          ascent: 7,
+          height: 8,
+        },
+      ]),
+    );
+    expect(snapshot.digits).toEqual(
+      Object.fromEntries(iconManifest.digits.map(({ char, id }) => [char, id])),
+    );
+    expect(
+      Object.keys(snapshot.glyphs).filter((char) => /\d/.test(char)),
+    ).toEqual([]);
+    expect(snapshot.glyphs).toHaveProperty('\u2764');
   });
 
   describe('stat table', () => {

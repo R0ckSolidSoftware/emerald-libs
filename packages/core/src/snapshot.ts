@@ -1,6 +1,6 @@
 import { Type, type Static } from 'typebox';
 import { CollectionSchema } from './collections.ts';
-import { GlyphTableSchema } from './glyphs.ts';
+import { DigitTableSchema, GlyphTableSchema } from './glyphs.ts';
 import { MutationRecordSchema, PlantRecordSchema } from './greenhouse.ts';
 import {
   DropSourceSchema,
@@ -13,7 +13,7 @@ import { ShardRecordSchema } from './shard.ts';
 import { StatTableSchema } from './stats.ts';
 
 /** Snapshot format this build reads and writes. Bump it on any incompatible model change. */
-export const SCHEMA_VERSION = 10;
+export const SCHEMA_VERSION = 11;
 
 export const SnapshotSchema = Type.Object(
   {
@@ -30,6 +30,8 @@ export const SnapshotSchema = Type.Object(
     /** One record per Greenhouse plant that is not a mutation, in the source's order. */
     plants: ImmutableArray(PlantRecordSchema),
     glyphs: GlyphTableSchema,
+    /** The digits a stack count is drawn with, apart from the glyphs of item text. */
+    digits: DigitTableSchema,
     stats: StatTableSchema,
   },
   { additionalProperties: false },

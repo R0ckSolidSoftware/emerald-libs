@@ -1,6 +1,6 @@
 import { Value } from 'typebox/value';
 import { describe, expect, it } from 'vitest';
-import { testCatalog, testItem } from '../testing/catalog.ts';
+import { TEST_DIGIT_ASSET, testCatalog, testItem } from '../testing/catalog.ts';
 import { MUTATIONS, PLANTS } from '../testing/greenhouse.ts';
 import { SHARDS } from '../testing/shards.ts';
 import { MutationRecordSchema } from './greenhouse.ts';
@@ -62,7 +62,12 @@ describe('createItemCatalog', () => {
         collections: [{ item: 'DIAMOND', skill: 'MINING' }],
         glyphs: { '❤': heart },
       },
-      { glyphSizes: new Map([[heart, { width: 16, height: 18 }]]) },
+      {
+        glyphSizes: new Map([
+          [heart, { width: 16, height: 18 }],
+          [TEST_DIGIT_ASSET, { width: 12, height: 16 }],
+        ]),
+      },
     );
 
     expect(catalog.item('DIAMOND')).toMatchObject({ displayName: 'Diamond' });
@@ -83,11 +88,18 @@ describe('createItemCatalog', () => {
     expect(catalog.glyphs).toEqual({
       '❤': { assetId: heart, width: 16, height: 18 },
     });
+    expect(catalog.digits?.['7']).toEqual({
+      assetId: TEST_DIGIT_ASSET,
+      width: 12,
+      height: 16,
+    });
     expect(catalog.search('diamond', 5, 0).rows).toHaveLength(2);
   });
 
-  it('leaves the glyph table empty without sizes', () => {
-    expect(testCatalog({ glyphs: { '❤': heart } }).glyphs).toEqual({});
+  it('leaves the glyph table empty and the digits out without sizes', () => {
+    const catalog = testCatalog({ glyphs: { '❤': heart } });
+    expect(catalog.glyphs).toEqual({});
+    expect(catalog.digits).toBeUndefined();
   });
 
   it('rejects a stat glyph the glyph table lacks, and a glyph without a size', () => {

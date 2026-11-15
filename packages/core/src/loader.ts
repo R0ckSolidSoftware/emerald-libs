@@ -108,10 +108,11 @@ async function glyphSize(directory: string, file: string): Promise<GlyphSize> {
  * @remarks
  * Records, including each stat glyph's entry in the glyph table, are always checked
  * before any image is read and before indexing. With a generated-image directory, every
- * unique generated PNG reference, icons and glyphs alike, is checked too, and each glyph's
- * size is read from its PNG's header, so a page can lay it out before the image loads.
- * Without one, no image is read and the catalog's glyph table is empty, so item answers
- * carry no glyphs; generated icon references are returned unchecked.
+ * unique generated PNG reference, icons, glyphs and digits alike, is checked too, and each
+ * glyph's and digit's size is read from its PNG's header, so a page can lay it out before
+ * the image loads. Without one, no image is read, the catalog's glyph table is empty and
+ * it has no digits, so item answers carry no glyphs; generated icon references are
+ * returned unchecked.
  *
  * @param directory - The directory holding both files.
  * @param generatedDirectory - The trusted directory containing their finished PNGs, or
@@ -142,13 +143,18 @@ export async function loadItemCatalog(
   if (generatedDirectory === null)
     return createItemCatalog(snapshot, meta, options);
 
+  // Digits are glyphs too, in a table of their own.
+  const glyphIds = new Set([
+    ...Object.values(snapshot.glyphs),
+    ...Object.values(snapshot.digits),
+  ]);
   const files = new Set([
     ...snapshot.items.flatMap(({ icon }) =>
       icon.kind === 'generated'
         ? [generatedIconFile(icon, 32), generatedIconFile(icon, 48)]
         : [],
     ),
-    ...Object.values(snapshot.glyphs).map(generatedGlyphFile),
+    ...[...glyphIds].map(generatedGlyphFile),
   ]);
   if (files.size) {
     try {
@@ -179,12 +185,10 @@ export async function loadItemCatalog(
 
   const glyphSizes = new Map(
     await Promise.all(
-      [...new Set(Object.values(snapshot.glyphs))].map(
-        async (assetId): Promise<[string, GlyphSize]> => [
-          assetId,
-          await glyphSize(generatedDirectory, generatedGlyphFile(assetId)),
-        ],
-      ),
+      [...glyphIds].map(async (assetId): Promise<[string, GlyphSize]> => [
+        assetId,
+        await glyphSize(generatedDirectory, generatedGlyphFile(assetId)),
+      ]),
     ),
   );
 
