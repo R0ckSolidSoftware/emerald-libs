@@ -74,11 +74,13 @@ function broken(
       ? ''
       : 'a line of another width',
     frame.dropped === 0 ? '' : `${frame.dropped} rows dropped`,
-    selects === inWindow
-      ? ''
-      : selects
-        ? 'no selected line'
-        : `selected line ${selectedLine}`,
+    selects
+      ? inWindow
+        ? ''
+        : `selected line ${selectedLine} not in the window`
+      : selectedLine === undefined
+        ? ''
+        : `selected line ${selectedLine} on a state with none`,
   ].filter((problem) => problem !== '');
 }
 
