@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import { FIXTURE_UNIFONT } from './minecraft/mojang-fixture.test-helper.ts';
 import { recordedPins } from './recorded-pins.ts';
+import type { CheckoutSourceId } from './data-sources.ts';
 
 const minecraft = {
   version: '26.3',
@@ -13,11 +14,17 @@ const hypixel = {
   url: 'https://resourcepacks.hypixel.net/SkyBlock/b3749f35-aa7e-4e8e-8ffa-edd5fba20a5b/97.zip',
   sha1: 'c'.repeat(40),
 };
-/** The source revisions the meta records. */
-const revisions = {
-  neuRevision: 'd'.repeat(40),
-  skyshardsRevision: 'e'.repeat(40),
-  greenhouseRevision: 'f'.repeat(40),
+/** The revision of each checkout source. */
+const revisions: Record<CheckoutSourceId, string> = {
+  neu: 'd'.repeat(40),
+  skyshards: 'e'.repeat(40),
+  'skyshards-greenhouse': 'f'.repeat(40),
+};
+/** The same revisions, in the meta's fields. */
+const recordedRevisions = {
+  neuRevision: revisions.neu,
+  skyshardsRevision: revisions.skyshards,
+  greenhouseRevision: revisions['skyshards-greenhouse'],
 };
 const offline = async (): Promise<never> => {
   throw new Error('Network access is forbidden.');
@@ -26,14 +33,14 @@ const offline = async (): Promise<never> => {
 it('uses the pins and source revisions the committed meta records, without the network', async () => {
   await expect(
     recordedPins(
-      { minecraft, hypixel, unifont: FIXTURE_UNIFONT, ...revisions },
+      { minecraft, hypixel, unifont: FIXTURE_UNIFONT, ...recordedRevisions },
       offline,
     ),
   ).resolves.toEqual({
     release: minecraft,
     hypixel,
     unifont: FIXTURE_UNIFONT,
-    ...revisions,
+    revisions,
   });
 });
 
@@ -46,7 +53,7 @@ it('returns the recorded collections resource, which a meta may lack', async () 
         hypixel,
         unifont: FIXTURE_UNIFONT,
         collections,
-        ...revisions,
+        ...recordedRevisions,
       },
       offline,
     ),
@@ -56,15 +63,18 @@ it('returns the recorded collections resource, which a meta may lack', async () 
 it('resolves Unifont from the recorded release when the meta has none', async () => {
   const versions: string[] = [];
   await expect(
-    recordedPins({ minecraft, hypixel, ...revisions }, async (version) => {
-      versions.push(version);
-      return FIXTURE_UNIFONT;
-    }),
+    recordedPins(
+      { minecraft, hypixel, ...recordedRevisions },
+      async (version) => {
+        versions.push(version);
+        return FIXTURE_UNIFONT;
+      },
+    ),
   ).resolves.toEqual({
     release: minecraft,
     hypixel,
     unifont: FIXTURE_UNIFONT,
-    ...revisions,
+    revisions,
   });
   expect(versions).toEqual(['26.3']);
 });
@@ -75,20 +85,14 @@ it('refuses a meta without usable pins', async () => {
   );
 });
 
-it('refuses a meta whose NEU, SkyShards or SkyShards-Greenhouse revision is missing or not a full commit ID', async () => {
-  for (const meta of [
-    ...Object.keys(revisions).map((key) => ({
-      minecraft,
-      hypixel,
-      ...revisions,
-      [key]: undefined,
-    })),
-    // A branch name would import whatever that branch holds now.
-    { minecraft, hypixel, ...revisions, neuRevision: 'main' },
-    { minecraft, hypixel, ...revisions, skyshardsRevision: 'ef6ee8f' },
-    { minecraft, hypixel, ...revisions, greenhouseRevision: 'c6c8a7d' },
-  ])
-    await expect(recordedPins(meta, offline)).rejects.toThrow(
-      /snapshot\.meta\.json/,
-    );
+it('refuses, for each checkout source, a meta whose revision is missing or not a full commit ID', async () => {
+  for (const field of Object.keys(recordedRevisions))
+    // A short ID or a branch name would import whatever it names now.
+    for (const revision of [undefined, 'ef6ee8f', 'main'])
+      await expect(
+        recordedPins(
+          { minecraft, hypixel, ...recordedRevisions, [field]: revision },
+          offline,
+        ),
+      ).rejects.toThrow(/snapshot\.meta\.json/);
 });
