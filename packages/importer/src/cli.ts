@@ -232,16 +232,21 @@ async function run(repository: string, recorded: boolean): Promise<void> {
       : { kind: 'served', body: await fetchCollections() };
 
     const result = await importDirectory(
-      clone,
-      { ...headOf(clone), importedAt: new Date().toISOString() },
       {
-        release,
-        official: { pin, resources: resourceArchive([jar, pack.archive]) },
-        unifont: { pin: unifontPin, bitmaps: readUnifont(unifontZip) },
+        neu: { directory: clone, ...headOf(clone) },
+        skyshards: { directory: skyshards, ...headOf(skyshards) },
+        'skyshards-greenhouse': {
+          directory: greenhouse,
+          ...headOf(greenhouse),
+        },
+        minecraft: {
+          release,
+          official: { pin, resources: resourceArchive([jar, pack.archive]) },
+          unifont: { pin: unifontPin, bitmaps: readUnifont(unifontZip) },
+        },
+        collections,
       },
-      { directory: skyshards, ...headOf(skyshards) },
-      { directory: greenhouse, ...headOf(greenhouse) },
-      collections,
+      new Date().toISOString(),
     );
     // NEU's, SkyShards' and SkyShards-Greenhouse's MIT notices travel with the data
     // derived from them.
