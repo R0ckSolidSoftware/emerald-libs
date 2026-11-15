@@ -14,8 +14,11 @@ import { strToU8, zipSync } from 'fflate';
 import { Value } from 'typebox/value';
 import { describe, expect, it } from 'vitest';
 import { SnapshotSchema } from '@r0cksolid/emerald-core';
-import type { CollectionsSource } from './collections.ts';
-import { importDirectory, type MinecraftSource } from './import.ts';
+import {
+  importDirectory,
+  type ImportSources,
+  type MinecraftSource,
+} from './import.ts';
 import { readPetNums } from './pets.ts';
 import { resourceArchive } from './minecraft/resources.ts';
 import { readUnifont } from './minecraft/unifont.ts';
@@ -25,25 +28,7 @@ import { acquireHypixel } from './minecraft/sources.ts';
 import { sha1Of } from './minecraft/download.ts';
 
 const fixture = fileURLToPath(new URL('../testing/neu/', import.meta.url));
-const provenance = {
-  revision: 'f1x7ure0000000000000000000000000000000002',
-  commitDate: '2026-01-02T03:04:05+00:00',
-  importedAt: '2026-01-03T00:00:00.000Z',
-};
-/** The SkyShards fixture, whose shards match the NEU fixture's shard constants and items. */
-const skyshards = {
-  directory: fileURLToPath(new URL('../testing/skyshards/', import.meta.url)),
-  revision: '5ky5hard50000000000000000000000000000001',
-  commitDate: '2026-01-01T02:03:04+00:00',
-};
-/** The SkyShards-Greenhouse fixture, whose plants match the NEU fixture's items. */
-const greenhouse = {
-  directory: fileURLToPath(
-    new URL('../testing/skyshards-greenhouse/', import.meta.url),
-  ),
-  revision: '9reen0000000000000000000000000000000000001',
-  commitDate: '2026-01-01T03:04:05+00:00',
-};
+const importedAt = '2026-01-03T00:00:00.000Z';
 
 /**
  * A pack font with a sheet of one private-use symbol and a tick, and a sheet of three stat
@@ -178,9 +163,29 @@ const collectionsBody = new TextEncoder().encode(
     },
   }),
 );
-const collections: CollectionsSource = {
-  kind: 'served',
-  body: collectionsBody,
+/** The fixtures every import reads, unless a test overrides one. */
+const sources: ImportSources = {
+  neu: {
+    directory: fixture,
+    revision: 'f1x7ure0000000000000000000000000000000002',
+    commitDate: '2026-01-02T03:04:05+00:00',
+  },
+  /** The SkyShards fixture, whose shards match the NEU fixture's shard constants and items. */
+  skyshards: {
+    directory: fileURLToPath(new URL('../testing/skyshards/', import.meta.url)),
+    revision: '5ky5hard50000000000000000000000000000001',
+    commitDate: '2026-01-01T02:03:04+00:00',
+  },
+  /** The SkyShards-Greenhouse fixture, whose plants match the NEU fixture's items. */
+  'skyshards-greenhouse': {
+    directory: fileURLToPath(
+      new URL('../testing/skyshards-greenhouse/', import.meta.url),
+    ),
+    revision: '9reen0000000000000000000000000000000000001',
+    commitDate: '2026-01-01T03:04:05+00:00',
+  },
+  minecraft,
+  collections: { kind: 'served', body: collectionsBody },
 };
 
 /**
@@ -227,12 +232,8 @@ async function importWith(files: Record<string, string>, petnums?: unknown) {
         JSON.stringify(petnums),
       );
     return await importDirectory(
-      directory,
-      provenance,
-      minecraft,
-      skyshards,
-      greenhouse,
-      collections,
+      { ...sources, neu: { ...sources.neu, directory } },
+      importedAt,
     );
   } finally {
     await rm(directory, { recursive: true });
@@ -430,13 +431,21 @@ describe('importDirectory', () => {
           ...font,
         }),
       ]);
+      const shardless: ImportSources = {
+        ...sources,
+        neu: { ...sources.neu, directory },
+        skyshards: { ...sources.skyshards, directory: noShards },
+        'skyshards-greenhouse': {
+          ...sources['skyshards-greenhouse'],
+          directory: noShards,
+        },
+      };
       const result = await importDirectory(
-        directory,
-        provenance,
-        { ...minecraft, official: { pin, resources } },
-        { ...skyshards, directory: noShards },
-        { ...greenhouse, directory: noShards },
-        collections,
+        {
+          ...shardless,
+          minecraft: { ...minecraft, official: { pin, resources } },
+        },
+        importedAt,
       );
       expect(result.meta.hypixel).toEqual(pin);
       expect(result.iconManifest?.items).toMatchObject([
@@ -456,31 +465,14 @@ describe('importDirectory', () => {
         variant: 'native',
       });
       expect(Value.Check(SnapshotSchema, result.snapshot)).toBe(true);
-      const ordinary = await importDirectory(
-        directory,
-        provenance,
-        minecraft,
-        {
-          ...skyshards,
-          directory: noShards,
-        },
-        { ...greenhouse, directory: noShards },
-        collections,
-      );
+      const ordinary = await importDirectory(shardless, importedAt);
       expect(result.snapshotJson).not.toBe(ordinary.snapshotJson);
     } finally {
       await rm(directory, { recursive: true, force: true });
     }
   });
   it('stores each item file as an item with plain text and a lore-derived rarity', async () => {
-    const { snapshot, meta } = await importDirectory(
-      fixture,
-      provenance,
-      minecraft,
-      skyshards,
-      greenhouse,
-      collections,
-    );
+    const { snapshot, meta } = await importDirectory(sources, importedAt);
     const item = (id: string) =>
       snapshot.items.find((entry) => entry.id === id);
 
@@ -528,14 +520,7 @@ describe('importDirectory', () => {
   });
 
   it('stores a shard record per shard, and the SkyShards revision in the meta', async () => {
-    const { snapshot, meta } = await importDirectory(
-      fixture,
-      provenance,
-      minecraft,
-      skyshards,
-      greenhouse,
-      collections,
-    );
+    const { snapshot, meta } = await importDirectory(sources, importedAt);
 
     expect(snapshot.shards.map(({ code }) => code)).toEqual([
       'C1',
@@ -549,21 +534,14 @@ describe('importDirectory', () => {
       'L49',
     ]);
     expect(meta).toMatchObject({
-      skyshardsRevision: skyshards.revision,
-      skyshardsCommitDate: skyshards.commitDate,
+      skyshardsRevision: sources.skyshards.revision,
+      skyshardsCommitDate: sources.skyshards.commitDate,
       counts: { shards: 9 },
     });
   });
 
   it('stores the Greenhouse records, and the SkyShards-Greenhouse revision in the meta', async () => {
-    const { snapshot, meta } = await importDirectory(
-      fixture,
-      provenance,
-      minecraft,
-      skyshards,
-      greenhouse,
-      collections,
-    );
+    const { snapshot, meta } = await importDirectory(sources, importedAt);
 
     expect(snapshot.mutations.map(({ id }) => id)).toEqual([
       'ASHWREATH',
@@ -574,21 +552,14 @@ describe('importDirectory', () => {
     ]);
     expect(snapshot.plants).toHaveLength(3);
     expect(meta).toMatchObject({
-      greenhouseRevision: greenhouse.revision,
-      greenhouseCommitDate: greenhouse.commitDate,
+      greenhouseRevision: sources['skyshards-greenhouse'].revision,
+      greenhouseCommitDate: sources['skyshards-greenhouse'].commitDate,
       counts: { mutations: 5 },
     });
   });
 
   it("stores Hypixel's collection items, and the resource's version and SHA-1 in the meta", async () => {
-    const { snapshot, meta } = await importDirectory(
-      fixture,
-      provenance,
-      minecraft,
-      skyshards,
-      greenhouse,
-      collections,
-    );
+    const { snapshot, meta } = await importDirectory(sources, importedAt);
 
     expect(snapshot.collections).toEqual([
       { item: 'DIAMOND', skill: 'MINING' },
@@ -606,14 +577,7 @@ describe('importDirectory', () => {
   });
 
   it('keeps every crafting recipe of a file, numbered in source order', async () => {
-    const { snapshot, meta } = await importDirectory(
-      fixture,
-      provenance,
-      minecraft,
-      skyshards,
-      greenhouse,
-      collections,
-    );
+    const { snapshot, meta } = await importDirectory(sources, importedAt);
     const crafts = (id: string) =>
       snapshot.recipes.filter(
         (recipe) => recipe.output === id && recipe.kind === 'craft',
@@ -679,14 +643,7 @@ describe('importDirectory', () => {
   });
 
   it('parses a forge recipe with its HotM tier and a Kat upgrade with its coins', async () => {
-    const { snapshot } = await importDirectory(
-      fixture,
-      provenance,
-      minecraft,
-      skyshards,
-      greenhouse,
-      collections,
-    );
+    const { snapshot } = await importDirectory(sources, importedAt);
     const recipe = (id: string) =>
       snapshot.recipes.find((entry) => entry.id === id);
 
@@ -720,14 +677,7 @@ describe('importDirectory', () => {
   });
 
   it('numbers the NPC offers for one output by seller and then cost', async () => {
-    const { snapshot, meta } = await importDirectory(
-      fixture,
-      provenance,
-      minecraft,
-      skyshards,
-      greenhouse,
-      collections,
-    );
+    const { snapshot, meta } = await importDirectory(sources, importedAt);
 
     expect(
       snapshot.recipes.filter(
@@ -775,14 +725,7 @@ describe('importDirectory', () => {
   });
 
   it('stores each mob drop with its count range, chance, and requirements', async () => {
-    const { snapshot, meta } = await importDirectory(
-      fixture,
-      provenance,
-      minecraft,
-      skyshards,
-      greenhouse,
-      collections,
-    );
+    const { snapshot, meta } = await importDirectory(sources, importedAt);
     const mob = {
       id: 'DIAMOND_GOBLIN_MONSTER__0',
       itemId: 'DIAMOND_GOBLIN_MONSTER',
@@ -978,14 +921,7 @@ describe('importDirectory', () => {
   });
 
   it('makes each tier of a multi-tier mob its own drop source', async () => {
-    const { snapshot } = await importDirectory(
-      fixture,
-      provenance,
-      minecraft,
-      skyshards,
-      greenhouse,
-      collections,
-    );
+    const { snapshot } = await importDirectory(sources, importedAt);
 
     expect(
       snapshot.dropSources
@@ -1014,14 +950,7 @@ describe('importDirectory', () => {
   });
 
   it('turns a trade into one cost, ranged when the file gives min and max', async () => {
-    const { snapshot } = await importDirectory(
-      fixture,
-      provenance,
-      minecraft,
-      skyshards,
-      greenhouse,
-      collections,
-    );
+    const { snapshot } = await importDirectory(sources, importedAt);
 
     expect(
       snapshot.recipes
@@ -1254,14 +1183,7 @@ describe('importDirectory', () => {
   });
 
   it('reports a recipe of a type it does not know', async () => {
-    const { snapshot, meta } = await importDirectory(
-      fixture,
-      provenance,
-      minecraft,
-      skyshards,
-      greenhouse,
-      collections,
-    );
+    const { snapshot, meta } = await importDirectory(sources, importedAt);
 
     expect(
       snapshot.recipes.filter((recipe) => recipe.output === 'LOG-1'),
@@ -1274,22 +1196,8 @@ describe('importDirectory', () => {
   });
 
   it('writes valid, byte-identical output for the same input', async () => {
-    const first = await importDirectory(
-      fixture,
-      provenance,
-      minecraft,
-      skyshards,
-      greenhouse,
-      collections,
-    );
-    const second = await importDirectory(
-      fixture,
-      provenance,
-      minecraft,
-      skyshards,
-      greenhouse,
-      collections,
-    );
+    const first = await importDirectory(sources, importedAt);
+    const second = await importDirectory(sources, importedAt);
 
     expect(second.snapshotJson).toBe(first.snapshotJson);
     expect(second.metaJson).toBe(first.metaJson);
@@ -1304,9 +1212,9 @@ describe('importDirectory', () => {
       `${JSON.stringify(first.snapshot.items[0])},`,
     );
     expect(first.meta).toMatchObject({
-      neuRevision: provenance.revision,
-      neuCommitDate: provenance.commitDate,
-      importedAt: provenance.importedAt,
+      neuRevision: sources.neu.revision,
+      neuCommitDate: sources.neu.commitDate,
+      importedAt,
       counts: {
         items: 32,
         dropSources: 10,
@@ -1432,14 +1340,7 @@ describe('importDirectory', () => {
     });
 
     it('gives each stat the pack glyph that precedes its name and the colour of its stat lines', async () => {
-      const { snapshot } = await importDirectory(
-        fixture,
-        provenance,
-        minecraft,
-        skyshards,
-        greenhouse,
-        collections,
-      );
+      const { snapshot } = await importDirectory(sources, importedAt);
 
       expect(snapshot.stats['Strength']).toEqual({
         glyph: '\uE00D',
@@ -1586,14 +1487,7 @@ describe('importDirectory', () => {
   });
 
   it("stores each pet's placeholder values at both ends of its level range, 101 to 200 for a curved dragon", async () => {
-    const { snapshot } = await importDirectory(
-      fixture,
-      provenance,
-      minecraft,
-      skyshards,
-      greenhouse,
-      collections,
-    );
+    const { snapshot } = await importDirectory(sources, importedAt);
     const item = (id: string) =>
       snapshot.items.find((entry) => entry.id === id);
 
@@ -1768,12 +1662,8 @@ describe('importDirectory', () => {
         await mkdir(join(directory, 'items'));
         await expect(
           importDirectory(
-            directory,
-            provenance,
-            minecraft,
-            skyshards,
-            greenhouse,
-            collections,
+            { ...sources, neu: { ...sources.neu, directory } },
+            importedAt,
           ),
         ).rejects.toThrow('No item file could be imported');
       } finally {
@@ -1835,15 +1725,14 @@ describe('importDirectory', () => {
       try {
         await expect(
           importDirectory(
-            fixture,
-            provenance,
-            minecraft,
             {
-              ...skyshards,
-              directory: await writeNoShards(directory),
+              ...sources,
+              skyshards: {
+                ...sources.skyshards,
+                directory: await writeNoShards(directory),
+              },
             },
-            greenhouse,
-            collections,
+            importedAt,
           ),
         ).rejects.toThrow(
           'Shard C1 is missing from public/fusion-properties.json, src/desc.json, public/fusion-data.json.',

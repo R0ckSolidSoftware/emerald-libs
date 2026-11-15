@@ -31,6 +31,7 @@ import { collectionsOf, type CollectionsSource } from './collections.ts';
 import { petLevelsOf, readPetNums } from './pets.ts';
 import { readGreenhouse } from './greenhouse.ts';
 import { readShards } from './shards.ts';
+import type { CheckoutSourceId } from './data-sources.ts';
 import { statTable } from './stat-table.ts';
 import {
   parseFile,
@@ -39,14 +40,7 @@ import {
   type UnnumberedRecipe,
 } from './neu.ts';
 
-/** Where and when the imported NEU data comes from; recorded in meta as given. */
-export type Provenance = {
-  revision: string;
-  commitDate: string;
-  importedAt: string;
-};
-
-/** A source checkout, such as SkyShards', and the revision and commit date it holds. */
+/** A source checkout, and the revision and commit date it holds; meta records both. */
 export type Checkout = {
   directory: string;
   revision: string;
@@ -61,6 +55,29 @@ export type MinecraftSource = {
   release: MinecraftRelease;
   official: { pin: HypixelRelease; resources: Resources };
   unifont: { pin: UnifontRelease; bitmaps: UnifontBitmaps };
+};
+
+/**
+ * Everything an import reads, by source: one {@link Checkout} per checkout source of the
+ * registry, so a new checkout source fails to compile wherever the checkouts are built by
+ * hand.
+ *
+ * @remarks
+ * From the NEU checkout it reads item files from `items/`, pet values from
+ * `constants/petnums.json`, and shard item ids from `constants/attribute_shards.json`. The
+ * SkyShards checkout's shard records are checked against NEU's shard constants and items,
+ * see {@link readShards}; the SkyShards-Greenhouse checkout's plants against NEU's items,
+ * see {@link readGreenhouse}.
+ */
+export type ImportSources = {
+  readonly [id in CheckoutSourceId]: Checkout;
+} & {
+  /** What pictures the items and draws their text; see {@link MinecraftSource}. */
+  readonly minecraft: MinecraftSource;
+  /**
+   * Where the records of the items gathered by hand come from; see {@link collectionsOf}.
+   */
+  readonly collections: CollectionsSource;
 };
 
 /**
@@ -199,26 +216,20 @@ function serializeSnapshot(snapshot: Snapshot): string {
  * Builds the meta that is written next to a snapshot.
  *
  * @param snapshot - The snapshot to count.
- * @param provenance - Where and when its data comes from.
- * @param skyshards - Where its shard records come from.
- * @param greenhouse - Where its Greenhouse records come from.
- * @param release - The Minecraft release its icons come from.
+ * @param sources - Where its data comes from; meta records each source's pin.
+ * @param importedAt - When the import ran.
  * @param skipped - Everything the import left out.
- * @param hypixel - The pack its icons and pack glyphs come from.
- * @param unifont - The Unifont its fallback glyphs come from.
- * @param collections - The collections resource its collection records come from.
+ * @param collectionsPin - The pin of the collections resource its collection records come
+ * from. It is passed apart from `sources` because a served resource has no pin until
+ * {@link collectionsOf} reads it.
  * @returns The meta, with its counts taken from the snapshot.
  */
 function describeSnapshot(
   snapshot: Snapshot,
-  provenance: Provenance,
-  skyshards: Checkout,
-  greenhouse: Checkout,
-  release: MinecraftRelease,
+  sources: ImportSources,
+  importedAt: string,
   skipped: readonly CoverageEntry[],
-  hypixel: HypixelRelease,
-  unifont: UnifontRelease,
-  collections: Meta['collections'],
+  collectionsPin: Meta['collections'],
 ): Meta {
   const countOf = (kind: RecipeKind) =>
     snapshot.recipes.filter((recipe) => recipe.kind === kind).length;
@@ -226,17 +237,17 @@ function describeSnapshot(
     snapshot.items.filter((item) => item.icon.kind === kind).length;
   return {
     schemaVersion: SCHEMA_VERSION,
-    neuRevision: provenance.revision,
-    neuCommitDate: provenance.commitDate,
-    skyshardsRevision: skyshards.revision,
-    skyshardsCommitDate: skyshards.commitDate,
-    greenhouseRevision: greenhouse.revision,
-    greenhouseCommitDate: greenhouse.commitDate,
-    importedAt: provenance.importedAt,
-    minecraft: release,
-    unifont,
-    hypixel,
-    collections,
+    neuRevision: sources.neu.revision,
+    neuCommitDate: sources.neu.commitDate,
+    skyshardsRevision: sources.skyshards.revision,
+    skyshardsCommitDate: sources.skyshards.commitDate,
+    greenhouseRevision: sources['skyshards-greenhouse'].revision,
+    greenhouseCommitDate: sources['skyshards-greenhouse'].commitDate,
+    importedAt,
+    minecraft: sources.minecraft.release,
+    unifont: sources.minecraft.unifont.pin,
+    hypixel: sources.minecraft.official.pin,
+    collections: collectionsPin,
     counts: {
       items: snapshot.items.length,
       dropSources: snapshot.dropSources.length,
@@ -354,17 +365,8 @@ export type ImportWarning = { file: string; reason: string };
  * Nothing is written here, so a rejected import leaves an existing snapshot untouched.
  * The same input gives the same text.
  *
- * @param directory - The checkout; item files are read from its `items/` directory, pet
- * values from its `constants/petnums.json`, and shard item ids from its
- * `constants/attribute_shards.json`.
- * @param provenance - The checkout's revision and dates.
- * @param minecraft - The pinned release and its jar, which picture the items.
- * @param skyshards - The SkyShards checkout; its shard records are checked against NEU's
- * shard constants and items, see {@link readShards}.
- * @param greenhouse - The SkyShards-Greenhouse checkout; its plants are checked against
- * NEU's items, see {@link readGreenhouse}.
- * @param collections - Where the records of the items gathered by hand come from; see
- * {@link collectionsOf}.
+ * @param sources - What the import reads; see {@link ImportSources}.
+ * @param importedAt - When the import ran, as meta records it.
  * @returns The validated snapshot and meta, with their file content.
  * @throws Error when no item file can be imported, when more than
  * {@link MAX_FAILED_FILE_RATIO} of them fail, when two files name the same item, when a
@@ -374,14 +376,17 @@ export type ImportWarning = { file: string; reason: string };
  * unusable.
  */
 export async function importDirectory(
-  directory: string,
-  provenance: Provenance,
-  minecraft: MinecraftSource,
-  skyshards: Checkout,
-  greenhouse: Checkout,
-  collections: CollectionsSource,
+  sources: ImportSources,
+  importedAt: string,
 ): Promise<ImportResult> {
-  const itemsDirectory = join(directory, 'items');
+  const {
+    neu,
+    skyshards,
+    'skyshards-greenhouse': greenhouse,
+    minecraft,
+    collections,
+  } = sources;
+  const itemsDirectory = join(neu.directory, 'items');
   const names = (await readdir(itemsDirectory))
     .filter((name) => name.endsWith('.json'))
     .sort();
@@ -445,14 +450,14 @@ export async function importDirectory(
     );
   }
 
-  const shards = await readShards(skyshards.directory, directory, itemIds);
+  const shards = await readShards(skyshards.directory, neu.directory, itemIds);
   const { mutations, plants } = await readGreenhouse(
     greenhouse.directory,
     new Map(parsed.map(({ item }) => [item.id, item.lore])),
   );
   const petLevels = petLevelsOf(
     parsed.map(({ item }) => item),
-    await readPetNums(directory),
+    await readPetNums(neu.directory),
   );
 
   // A recipe or drop is looked up by its item, so one whose item has no item file could
@@ -510,7 +515,7 @@ export async function importDirectory(
     parsed.map(({ item }) => item.id),
     resolvedIcons,
     {
-      neuRevision: provenance.revision,
+      neuRevision: neu.revision,
       minecraft: minecraft.release,
       hypixel: minecraft.official.pin,
     },
@@ -570,13 +575,9 @@ export async function importDirectory(
   ];
   const meta = describeSnapshot(
     snapshot,
-    provenance,
-    skyshards,
-    greenhouse,
-    minecraft.release,
+    sources,
+    importedAt,
     skipped,
-    minecraft.official.pin,
-    minecraft.unifont.pin,
     gathered.pin,
   );
   const metaProblem = misfit(MetaSchema, meta, 'Meta');
