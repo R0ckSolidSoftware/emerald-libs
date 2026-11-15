@@ -4,6 +4,7 @@ import { plain } from './paint.test-helper.ts';
 import { initialState, reduce, type Action, type State } from './state.ts';
 import type { Paint } from './theme.ts';
 import { drawFrame, MIN_SIZE } from './view.ts';
+import { kitOf } from './view/kit.ts';
 
 const after = (actions: Action[]) =>
   actions.reduce<State>(
@@ -12,6 +13,7 @@ const after = (actions: Action[]) =>
   );
 const type = (text: string): Action => ({ type: 'type', text });
 const open: Action = { type: 'open' };
+const move = (by: number): Action => ({ type: 'move', by });
 
 const screens: Record<string, State> = {
   home: initialState(catalog),
@@ -43,6 +45,80 @@ it('draws every screen and overlay to exactly the window, from the smallest up',
           `${name} at ${columns}×${rows}`,
         ).toEqual([]);
       }
+});
+
+it('counts the rows of an overlay box that reach past the last line', () => {
+  const kit = kitOf(catalog, plain);
+  const { lines, dropped } = kit.over(
+    ['aaaa', 'bbbb', 'cccc'],
+    ['11', '22', '33', '44'],
+    1,
+    4,
+  );
+  expect(lines).toEqual(['aaaa', 'b11b', 'c22c']);
+  expect(dropped).toBe(2);
+});
+
+it.each([
+  ['the quest tree', after([type('tiger'), open, move(1)]), 'Raw Chicken'],
+  ["a page's table", after([type('zealot'), open, move(2)]), 'Diamonite'],
+  [
+    'the open palette',
+    after([
+      type('tiger'),
+      open,
+      { type: 'search' },
+      type('enchanted'),
+      move(2),
+    ]),
+    'Enchanted Raw Chicken',
+  ],
+])("reports the line that shows %s's selected row", (_, state, text) => {
+  const { lines, dropped, selectedLine } = drawFrame(
+    catalog,
+    state,
+    { width: 80, height: 24 },
+    0,
+    plain,
+  );
+  expect(dropped).toBe(0);
+  // The first line that shows the row's text, so not the strip under the tree or table.
+  expect(selectedLine).toBe(lines.findIndex((line) => line.includes(text)));
+});
+
+it('reports no selected line where the surface in front has none in view', () => {
+  const quest = after([type('tiger'), open]);
+  const cases: [string, State, { width: number; height: number }][] = [
+    [
+      'the ways overlay',
+      after([type('tiger'), open, open]),
+      { width: 80, height: 24 },
+    ],
+    [
+      'a palette with no result',
+      reduce(
+        catalog,
+        reduce(catalog, quest, { type: 'search' }),
+        type('qqqzzz'),
+      ),
+      { width: 80, height: 24 },
+    ],
+    [
+      'the splash',
+      { ...initialState(catalog), palette: undefined },
+      { width: 80, height: 24 },
+    ],
+    [
+      'a window under the smallest',
+      quest,
+      { width: MIN_SIZE.width - 1, height: 24 },
+    ],
+  ];
+  for (const [name, state, size] of cases)
+    expect(
+      drawFrame(catalog, state, size, 0, plain).selectedLine,
+      name,
+    ).toBeUndefined();
 });
 
 it('asks for a larger window below the smallest, keeping where the overlay was scrolled', () => {
