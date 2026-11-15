@@ -5,6 +5,6 @@
   "dependencies": {
     "@r0cksolid/emerald-core": "workspace:*",
     "fflate": "0.8.3",
-    "typebox": "1.4.3"
+    "typebox": "1.4.6"
   }
 }

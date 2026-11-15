@@ -26,8 +26,8 @@
     "@r0cksolid/emerald-core": "workspace:*"
   },
   "devDependencies": {
-    "@earendil-works/pi-tui": "1.5.0",
-    "typebox": "1.4.3"
+    "@earendil-works/pi-tui": "1.5.2",
+    "typebox": "1.4.6"
   },
   "publishConfig": {
     "access": "public"
