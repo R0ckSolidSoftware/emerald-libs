@@ -2,6 +2,7 @@ import {
   SCHEMA_VERSION,
   createItemCatalog,
   type CatalogOptions,
+  type DigitTable,
   type Item,
   type ItemCatalog,
   type Meta,
@@ -48,6 +49,23 @@ const META: Meta = {
   skipped: [],
 };
 
+/** The made-up asset every digit of a test catalog names. */
+export const TEST_DIGIT_ASSET = 'b'.repeat(64);
+
+/** The digit table of catalogs built in tests. */
+const DIGIT_TABLE: DigitTable = {
+  '0': TEST_DIGIT_ASSET,
+  '1': TEST_DIGIT_ASSET,
+  '2': TEST_DIGIT_ASSET,
+  '3': TEST_DIGIT_ASSET,
+  '4': TEST_DIGIT_ASSET,
+  '5': TEST_DIGIT_ASSET,
+  '6': TEST_DIGIT_ASSET,
+  '7': TEST_DIGIT_ASSET,
+  '8': TEST_DIGIT_ASSET,
+  '9': TEST_DIGIT_ASSET,
+};
+
 /**
  * Builds a catalog in memory from the records a test names; every other list is empty.
  *
@@ -69,6 +87,7 @@ export function testCatalog(
       mutations: [],
       plants: [],
       glyphs: {},
+      digits: DIGIT_TABLE,
       stats: {},
       ...records,
     },

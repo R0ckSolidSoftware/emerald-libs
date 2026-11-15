@@ -1,4 +1,11 @@
-import type { GlyphTable, Icon, Snapshot } from '@r0cksolid/emerald-core';
+import { Value } from 'typebox/value';
+import {
+  DigitTableSchema,
+  type DigitTable,
+  type GlyphTable,
+  type Icon,
+  type Snapshot,
+} from '@r0cksolid/emerald-core';
 import { canonicalJson, type IconManifest } from './manifest.ts';
 import { planOutputs } from './output-plan.ts';
 
@@ -35,7 +42,26 @@ export function glyphTable(manifest: IconManifest): GlyphTable {
   return Object.fromEntries(manifest.glyphs.map(({ char, id }) => [char, id]));
 }
 
-/** Rejects snapshots that disagree with their manifest's exact display outcomes and glyphs. */
+/**
+ * Projects the manifest's digits into the snapshot's digit table.
+ *
+ * @param manifest - A validated manifest.
+ * @returns Each digit's asset id by the digit.
+ * @throws Error unless the manifest lists every digit.
+ */
+export function digitTable(manifest: IconManifest): DigitTable {
+  const table = Object.fromEntries(
+    manifest.digits.map(({ char, id }) => [char, id]),
+  );
+  if (!Value.Check(DigitTableSchema, table))
+    throw new Error('The icon manifest does not list every digit.');
+  return table;
+}
+
+/**
+ * Rejects snapshots that disagree with their manifest's exact display outcomes, glyphs and
+ * digits.
+ */
 export function checkDisplayIcons(
   snapshot: Snapshot,
   manifest: IconManifest,
@@ -48,4 +74,6 @@ export function checkDisplayIcons(
       );
   if (canonicalJson(snapshot.glyphs) !== canonicalJson(glyphTable(manifest)))
     throw new Error('Snapshot glyphs and manifest glyphs disagree.');
+  if (canonicalJson(snapshot.digits) !== canonicalJson(digitTable(manifest)))
+    throw new Error('Snapshot digits and manifest digits disagree.');
 }

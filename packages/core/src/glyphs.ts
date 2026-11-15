@@ -37,6 +37,38 @@ export const GlyphTableSchema = Type.Record(
 );
 export type GlyphTable = Static<typeof GlyphTableSchema>;
 
+/** The digits the game writes a stack count with, in order. */
+export const DIGITS = [
+  '0',
+  '1',
+  '2',
+  '3',
+  '4',
+  '5',
+  '6',
+  '7',
+  '8',
+  '9',
+] as const;
+/** One of {@link DIGITS}. */
+export type Digit = (typeof DIGITS)[number];
+
+/**
+ * The game font's digits: each of {@link DIGITS} mapped to the asset id of its finished
+ * `-glyph.png`, which a page draws a stack count with.
+ *
+ * @remarks
+ * It is a table of its own, apart from {@link GlyphTableSchema}, because item text keeps
+ * its digits as text: a page that replaced every character of the glyph table would
+ * otherwise draw every number in lore in pixels. Every digit is present.
+ */
+export const DigitTableSchema = Type.Record(
+  Type.Enum(DIGITS),
+  GlyphAssetIdSchema,
+  { additionalProperties: false },
+);
+export type DigitTable = Static<typeof DigitTableSchema>;
+
 /**
  * One glyph as a page draws it: its `-glyph.png`'s asset id, and the PNG's width and height
  * in pixels.
@@ -55,6 +87,16 @@ export const GlyphSchema = Type.Object(
   { additionalProperties: false },
 );
 export type Glyph = Static<typeof GlyphSchema>;
+
+/**
+ * The game font's digits as a page draws a stack count with them: each of {@link DIGITS}
+ * with its `-glyph.png`'s asset id and size, as {@link GlyphSchema} gives them. Every digit
+ * is present.
+ */
+export const DigitGlyphsSchema = Type.Record(Type.Enum(DIGITS), GlyphSchema, {
+  additionalProperties: false,
+});
+export type DigitGlyphs = Static<typeof DigitGlyphsSchema>;
 
 /**
  * One glyph as an item's page draws it: the catalogue's {@link GlyphSchema}, and the stat

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { digitTable } from './display-icons.ts';
 import {
   assetIdentity,
   canonicalJson,
@@ -455,5 +456,31 @@ describe('glyphs', () => {
       expect(() =>
         validateManifest({ ...manifest, glyphs: invalid }, []),
       ).toThrow(/glyph/);
+  });
+
+  it('refuses to project a digit table from a manifest that lacks a digit', () => {
+    const digits = [...'012345678'].map((char, column): FontGlyph => ({
+      source: 'minecraft',
+      char,
+      cell: {
+        texture: 'minecraft:font/ascii',
+        columns: 16,
+        rows: 16,
+        column,
+        row: 3,
+      },
+      ascent: 7,
+      height: 8,
+    }));
+    const manifest = createManifest(
+      [],
+      new Map(),
+      sources,
+      FIXTURE_UNIFONT,
+      undefined,
+      [],
+      digits,
+    );
+    expect(() => digitTable(manifest)).toThrow(/every digit/);
   });
 });

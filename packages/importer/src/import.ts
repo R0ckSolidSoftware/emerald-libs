@@ -24,8 +24,8 @@ import type { Resources } from './minecraft/resources.ts';
 import type { UnifontBitmaps, UnifontRelease } from './minecraft/unifont.ts';
 import { resolveIcon, type IconResolution } from './icons.ts';
 import { createManifest, RENDERER, type IconManifest } from './manifest.ts';
-import { displayIcons, glyphTable } from './display-icons.ts';
-import { fontGlyphs } from './minecraft/glyphs.ts';
+import { digitTable, displayIcons, glyphTable } from './display-icons.ts';
+import { fontDigits, fontGlyphs } from './minecraft/glyphs.ts';
 import { misfit } from './checked.ts';
 import { collectionsOf, type CollectionsSource } from './collections.ts';
 import { petLevelsOf, readPetNums } from './pets.ts';
@@ -189,6 +189,7 @@ function serializeSnapshot(snapshot: Snapshot): string {
     '"plants":[',
     `${lines(snapshot.plants)}],`,
     `"glyphs":${JSON.stringify(snapshot.glyphs)},`,
+    `"digits":${JSON.stringify(snapshot.digits)},`,
     `"stats":${JSON.stringify(snapshot.stats)}}`,
     '',
   ].join('\n');
@@ -520,6 +521,7 @@ export async function importDirectory(
       minecraft.unifont.bitmaps,
       parsed.flatMap(({ item }) => [item.displayName, ...item.lore]),
     ),
+    fontDigits(minecraft.official.resources, minecraft.unifont.bitmaps),
   );
   const icons = displayIcons(iconManifest);
   const glyphs = glyphTable(iconManifest);
@@ -544,6 +546,7 @@ export async function importDirectory(
     mutations,
     plants,
     glyphs,
+    digits: digitTable(iconManifest),
     stats,
   };
 

@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { Type, type Static } from 'typebox';
 import { Value } from 'typebox/value';
 import {
+  DIGITS,
   HypixelReleaseSchema,
   MetaSchema,
   type Meta,
@@ -239,7 +240,8 @@ const CoverageSchema = Type.Object(
  *
  * @remarks
  * The texture export reads it alone, never the snapshot. The import checks the two agree
- * before writing either.
+ * before writing either. Its `schemaVersion` stays 1 across changes to its shape: it is
+ * build-only, never packed, and always read by code from the same commit.
  */
 const ManifestSchema = Type.Object(
   {
@@ -252,6 +254,11 @@ const ManifestSchema = Type.Object(
     ),
     items: Type.Array(MappingSchema),
     glyphs: Type.Array(GlyphSchema),
+    /**
+     * The digits a stack count is drawn with, as glyphs of the same font, kept apart from
+     * `glyphs` because item text keeps its digits as text.
+     */
+    digits: Type.Array(GlyphSchema),
     /**
      * The Unifont the `unifont` glyphs come from.
      *
@@ -544,21 +551,30 @@ export function validateManifest(
   }
   if (used.size !== recipes.size)
     throw new Error('Unreferenced manifest recipe.');
-  const chars = new Set<string>();
-  for (const glyph of value.glyphs) {
-    const { char, id } = glyph;
-    if (glyph.source !== 'unifont') checkResource(glyph.recipe.texture);
-    if (
-      [...char].length !== 1 ||
-      chars.has(char) ||
-      (glyph.source !== 'unifont' &&
-        (glyph.recipe.column >= glyph.recipe.columns ||
-          glyph.recipe.row >= glyph.recipe.rows)) ||
-      id !== glyphIdentity(sources, value.unifont, glyph)
-    )
-      throw new Error(`Invalid manifest glyph ${id}.`);
-    chars.add(char);
-  }
+  const checkGlyphs = (
+    glyphs: readonly Glyph[],
+    isChar: (char: string) => boolean,
+  ) => {
+    const chars = new Set<string>();
+    for (const glyph of glyphs) {
+      const { char, id } = glyph;
+      if (glyph.source !== 'unifont') checkResource(glyph.recipe.texture);
+      if (
+        [...char].length !== 1 ||
+        !isChar(char) ||
+        chars.has(char) ||
+        (glyph.source !== 'unifont' &&
+          (glyph.recipe.column >= glyph.recipe.columns ||
+            glyph.recipe.row >= glyph.recipe.rows)) ||
+        id !== glyphIdentity(sources, value.unifont, glyph)
+      )
+        throw new Error(`Invalid manifest glyph ${id}.`);
+      chars.add(char);
+    }
+  };
+  checkGlyphs(value.glyphs, () => true);
+  const digits = new Set<string>(DIGITS);
+  checkGlyphs(value.digits, (char) => digits.has(char));
   if (
     expectedItems &&
     (new Set(expectedItems).size !== expectedItems.length ||
@@ -580,6 +596,8 @@ export function validateManifest(
  * @param unifont - The Unifont pin the `unifont` glyphs come from.
  * @param renderer - The renderer that draws generated icons.
  * @param glyphs - The game font's glyphs, in provider order; the generator draws one PNG each.
+ * @param digits - The game font's digits, apart from `glyphs`; the generator draws one PNG
+ * each too.
  * @returns The validated manifest.
  */
 export function createManifest(
@@ -589,12 +607,21 @@ export function createManifest(
   unifont: UnifontRelease,
   renderer: Renderer = RENDERER,
   glyphs: readonly FontGlyph[] = [],
+  digits: readonly FontGlyph[] = [],
 ): IconManifest {
   if (new Set(itemIds).size !== itemIds.length)
     throw new Error('Conflicting manifest item mapping.');
   if (resolutions.size !== itemIds.length)
     throw new Error('Incomplete icon resolution set.');
   const recipes = new Map<string, IconManifest['recipes'][number]>();
+  const entryOf = (glyph: FontGlyph) => {
+    const drawing = glyphDrawing(glyph);
+    return {
+      ...drawing,
+      char: glyph.char,
+      id: glyphIdentity(sources, unifont, drawing),
+    };
+  };
   const items = [...itemIds].sort().map((id): IconManifest['items'][number] => {
     const result = resolutions.get(id);
     if (!result) throw new Error(`Missing icon resolution for ${id}.`);
@@ -651,14 +678,8 @@ export function createManifest(
     catalogue: CATALOGUE,
     recipes: [...recipes.values()].sort((a, b) => compareText(a.id, b.id)),
     items,
-    glyphs: glyphs.map((glyph) => {
-      const drawing = glyphDrawing(glyph);
-      return {
-        ...drawing,
-        char: glyph.char,
-        id: glyphIdentity(sources, unifont, drawing),
-      };
-    }),
+    glyphs: glyphs.map(entryOf),
+    digits: digits.map(entryOf),
     unifont,
     coverage: coverageOf(items),
   };

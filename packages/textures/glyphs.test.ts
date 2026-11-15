@@ -11,8 +11,8 @@ import { syntheticArchive } from '../importer/src/minecraft/archive-fixture.test
 import { writeGlyphs } from './glyphs.ts';
 import { decodePng, encodePng } from './png.ts';
 
-/** A manifest of only the given glyphs, under fixed source pins. */
-function glyphManifest(glyphs: FontGlyph[]) {
+/** A manifest of only the given glyphs and digits, under fixed source pins. */
+function glyphManifest(glyphs: FontGlyph[], digits: FontGlyph[] = []) {
   return createManifest(
     [],
     new Map(),
@@ -33,6 +33,7 @@ function glyphManifest(glyphs: FontGlyph[]) {
     FIXTURE_UNIFONT,
     undefined,
     glyphs,
+    digits,
   );
 }
 
@@ -172,6 +173,45 @@ test('trims and frames a tall Minecraft cell and a Unifont bitmap at two pixels 
           y >= 2 && x >= 1 && x < 13 ? 255 : 0,
           `${x},${y}`,
         );
+  } finally {
+    await rm(out, { recursive: true, force: true });
+  }
+});
+
+test('draws a digit as it draws a glyph', async () => {
+  // Two 8×8 cells inking the same 5×7 block.
+  const resources = resourceArchive([
+    syntheticArchive({
+      'assets/minecraft/textures/font/ascii.png': sheet(16, 8, (x, y) =>
+        x % 8 < 5 && y < 7 ? [255, 255, 255, 255] : [0, 0, 0, 0],
+      ),
+    }),
+  ]);
+  const cell = (column: number) => ({
+    texture: 'minecraft:font/ascii',
+    columns: 2,
+    rows: 1,
+    column,
+    row: 0,
+  });
+  const manifest = glyphManifest(
+    [{ source: 'minecraft', char: '■', cell: cell(0), ascent: 7, height: 8 }],
+    [{ source: 'minecraft', char: '7', cell: cell(1), ascent: 7, height: 8 }],
+  );
+  const out = await mkdtemp(join(tmpdir(), 'emerald-glyphs-'));
+  try {
+    const files = await writeGlyphs(manifest, resources, out);
+    assert.deepEqual(
+      files,
+      [...manifest.glyphs, ...manifest.digits].map(
+        ({ id }) => `${id}-glyph.png`,
+      ),
+    );
+    const [glyph, digit] = await Promise.all(
+      files.map((file) => readFile(join(out, file))),
+    );
+    assert(glyph && digit);
+    assert.deepEqual(decodePng(digit), decodePng(glyph));
   } finally {
     await rm(out, { recursive: true, force: true });
   }

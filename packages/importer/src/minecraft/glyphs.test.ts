@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { syntheticArchive } from './archive-fixture.test-helper.ts';
-import { fontGlyphs } from './glyphs.ts';
+import { fontDigits, fontGlyphs } from './glyphs.ts';
 import { resourceArchive } from './resources.ts';
 
 /**
  * Builds resources whose pack font has the given providers over a Minecraft font that draws
- * a staff ⚚ and a heart ❤.
+ * a staff ⚚ and a heart ❤, then the digits.
  *
  * @param providers - The pack font's providers.
  * @returns The resources.
@@ -23,11 +23,18 @@ function resourcesWith(providers: unknown[]) {
             ascent: 7,
             chars: ['⚚❤'],
           },
+          {
+            type: 'bitmap',
+            file: 'minecraft:font/ascii.png',
+            ascent: 7,
+            chars: ['0123456789'],
+          },
         ],
       }),
       'assets/minecraft/textures/font/nonlatin_european.png': new Uint8Array([
         1,
       ]),
+      'assets/minecraft/textures/font/ascii.png': new Uint8Array([1]),
     }),
   ]);
 }
@@ -57,5 +64,22 @@ describe('fontGlyphs', () => {
     expect(() =>
       fontGlyphs(resourcesWith([malformed]), unifont, ['❤']),
     ).toThrow(/minecraft:default.*malformed/);
+  });
+});
+
+describe('fontDigits', () => {
+  it('refuses a digit the pack claims without drawing it as a glyph', () => {
+    const seven = {
+      type: 'bitmap',
+      file: 'minecraft:staff.png',
+      ascent: 7,
+      chars: ['7'],
+    };
+    expect(
+      fontDigits(resourcesWith([]), unifont).map(({ char }) => char),
+    ).toEqual([...'0123456789']);
+    expect(() => fontDigits(resourcesWith([seven]), unifont)).toThrow(
+      /digit 7/,
+    );
   });
 });
