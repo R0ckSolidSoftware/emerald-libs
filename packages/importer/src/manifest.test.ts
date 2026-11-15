@@ -458,6 +458,19 @@ describe('glyphs', () => {
       ).toThrow(/glyph/);
   });
 
+  it('refuses a digit among the glyphs', () => {
+    const seven: FontGlyph = {
+      source: 'unifont',
+      char: '7',
+      bits: '3'.repeat(32),
+    };
+    expect(() =>
+      createManifest([], new Map(), sources, FIXTURE_UNIFONT, undefined, [
+        seven,
+      ]),
+    ).toThrow(/glyph/);
+  });
+
   it('refuses to project a digit table from a manifest that lacks a digit', () => {
     const digits = [...'012345678'].map((char, column): FontGlyph => ({
       source: 'minecraft',

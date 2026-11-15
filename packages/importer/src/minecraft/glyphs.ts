@@ -147,45 +147,47 @@ type GlyphSource = (unclaimed: ReadonlySet<string>) => {
  * @remarks
  * Every glyph of the pack's glyph sheets is included, and each other used
  * {@link isGameSymbol | symbol} that Minecraft's sheets or Unifont draw; see
- * {@link defaultFontGlyphs} for which provider gives each. A symbol none draws stays text,
- * and so do digits, which {@link fontDigits} reads apart.
+ * {@link defaultFontGlyphs} for which provider gives each. A symbol none draws stays text.
+ * A digit always stays text, even one a pack glyph sheet draws: {@link fontDigits} reads
+ * the digits apart.
  *
  * @param resources - The verified pack, layered over the jar.
  * @param unifont - Unifont's bitmaps.
  * @param plainText - The imported items' names and lore, which must already be stripped of
  * formatting codes, or the code characters would count as symbols.
- * @returns The pack's glyphs in font order, then Minecraft's in font order, then Unifont's
- * by code point.
- * @throws Error when a font is missing or malformed, a sheet is missing, a sheet's rows
- * differ in length, a pack glyph sheet draws one character twice, or a Minecraft sheet
- * that draws a used symbol has no ascent.
+ * @returns The glyphs {@link defaultFontGlyphs} gives for the used symbols, in its order,
+ * without the digits.
+ * @throws Error for any reason {@link defaultFontGlyphs} throws.
  */
 export function fontGlyphs(
   resources: Resources,
   unifont: UnifontBitmaps,
   plainText: readonly string[],
 ): FontGlyph[] {
+  const digits = new Set<string>(DIGITS);
   return defaultFontGlyphs(
     resources,
     unifont,
     new Set(plainText.flatMap((line) => [...line]).filter(isGameSymbol)),
-  );
+  ).filter(({ char }) => !digits.has(char));
 }
 
 /**
  * Reads the digits `0` to `9` as the game draws a stack count, following the same provider
- * order as {@link fontGlyphs}, so a pack that replaced a digit is followed or refused, never
- * passed over.
+ * order as {@link fontGlyphs}, so a pack bitmap provider that replaced a digit is followed
+ * or refused, never passed over.
  *
  * @remarks
- * With the pinned sources every digit comes from Minecraft's `ascii` sheet. A pack provider
- * that claims a digit on a sheet that is not a glyph sheet leaves it with no glyph, which
- * fails the import rather than drawing a digit the game would not.
+ * The first pack bitmap provider that names a digit decides it: a glyph sheet gives its
+ * glyph, and any other sheet leaves the digit with no glyph, which fails the import rather
+ * than drawing a digit the game would not. Providers other than bitmaps, such as `space`,
+ * are not read, so one that names a digit does not stop a later provider from drawing it.
  *
  * @param resources - The verified pack, layered over the jar.
  * @param unifont - Unifont's bitmaps.
  * @returns One glyph per digit, in the order of `DIGITS`.
- * @throws Error when a digit has no glyph, or for any reason {@link fontGlyphs} throws.
+ * @throws Error when a digit has no glyph, or for any reason {@link defaultFontGlyphs}
+ * throws.
  */
 export function fontDigits(
   resources: Resources,
@@ -208,12 +210,12 @@ export function fontDigits(
  * @remarks
  * The order is one list of sources, folded with one rule: each source sees the wanted
  * characters no earlier source claimed, and claims what it draws. The pack claims every
- * character of its bitmap providers, glyph or not, and gives every cell of each sheet that
- * holds at least one private-use character, the tick and cross beside its symbols
- * included, whether wanted or not; a sheet that replaces an ordinary character is not a
- * glyph sheet, but the character stays the pack's. Minecraft's sheets and Unifont give and
- * claim only the unclaimed wanted characters they draw. Pixels are not read here: the icon
- * generator slices each cell and draws each bitmap.
+ * character of its bitmap providers, glyph or not, and gives its
+ * {@link packGlyphs | glyph sheets}' glyphs, whether wanted or not; a sheet that replaces
+ * an ordinary character is not a glyph sheet, but the character stays the pack's, so
+ * neither a later glyph sheet nor a later source draws it. Minecraft's sheets and Unifont
+ * give and claim only the unclaimed wanted characters they draw. Pixels are not read here:
+ * the icon generator slices each cell and draws each bitmap.
  *
  * @param resources - The verified pack, layered over the jar.
  * @param unifont - Unifont's bitmaps.
@@ -269,8 +271,12 @@ function providerChars(provider: BitmapProvider): string[] {
 }
 
 /**
- * Reads the pack's glyph sheets: every cell of each sheet that holds a private-use
- * character.
+ * Reads the pack's glyph sheets, those that hold a private-use character: every cell, the
+ * tick and cross beside the symbols included.
+ *
+ * @remarks
+ * As in the game, the first provider that names a character draws it, so a cell whose
+ * character an earlier sheet that is not a glyph sheet names is not given.
  *
  * @param providers - The pack font's bitmap providers, in order.
  * @param resources - Where their sheets must be.
@@ -282,19 +288,26 @@ function packGlyphs(
   providers: readonly BitmapProvider[],
   resources: Resources,
 ): FontGlyph[] {
-  const seen = new Set<string>();
-  return providers
-    .filter((provider) => providerChars(provider).some(isPrivateUse))
-    .flatMap((provider) =>
-      sheetCells(provider, resources).map(({ char, cell }): FontGlyph => {
-        if (seen.has(char))
+  const given = new Set<string>();
+  const ordinary = new Set<string>();
+  return providers.flatMap((provider) => {
+    const chars = providerChars(provider);
+    if (!chars.some(isPrivateUse)) {
+      chars.forEach((char) => ordinary.add(char));
+      return [];
+    }
+    return sheetCells(provider, resources).flatMap(
+      ({ char, cell }): FontGlyph[] => {
+        if (given.has(char))
           throw new Error(
             `The font draws U+${(char.codePointAt(0) ?? 0).toString(16).toUpperCase()} twice.`,
           );
-        seen.add(char);
-        return { source: 'pack', char, cell };
-      }),
+        if (ordinary.has(char)) return [];
+        given.add(char);
+        return [{ source: 'pack', char, cell }];
+      },
     );
+  });
 }
 
 /**

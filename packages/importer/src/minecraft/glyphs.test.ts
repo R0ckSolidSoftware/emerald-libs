@@ -68,6 +68,21 @@ describe('fontGlyphs', () => {
 });
 
 describe('fontDigits', () => {
+  const sheet = {
+    type: 'bitmap',
+    file: 'minecraft:staff.png',
+    ascent: 7,
+    chars: ['7'],
+  };
+
+  it('follows a digit on a pack glyph sheet, which stays out of the item glyphs', () => {
+    const resources = resourcesWith([sheet]);
+    expect(fontGlyphs(resources, unifont, []).map(({ char }) => char)).toEqual([
+      '',
+    ]);
+    expect(fontDigits(resources, unifont)[7]?.source).toBe('pack');
+  });
+
   it('refuses a digit the pack claims without drawing it as a glyph', () => {
     const seven = {
       type: 'bitmap',
@@ -79,6 +94,9 @@ describe('fontDigits', () => {
       fontDigits(resourcesWith([]), unifont).map(({ char }) => char),
     ).toEqual([...'0123456789']);
     expect(() => fontDigits(resourcesWith([seven]), unifont)).toThrow(
+      /digit 7/,
+    );
+    expect(() => fontDigits(resourcesWith([seven, sheet]), unifont)).toThrow(
       /digit 7/,
     );
   });

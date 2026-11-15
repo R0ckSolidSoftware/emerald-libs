@@ -572,8 +572,8 @@ export function validateManifest(
       chars.add(char);
     }
   };
-  checkGlyphs(value.glyphs, () => true);
   const digits = new Set<string>(DIGITS);
+  checkGlyphs(value.glyphs, (char) => !digits.has(char));
   checkGlyphs(value.digits, (char) => digits.has(char));
   if (
     expectedItems &&
