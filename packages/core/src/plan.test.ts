@@ -382,7 +382,7 @@ describe('itemPlan', () => {
     });
 
     it('takes an ungated seller over a cheaper gated one, then the first on a tie', () => {
-      // events.ts gates BINGO_NPC's whole shop to Bingo.
+      // gates.ts gates BINGO_NPC's whole shop to Bingo.
       const gated = npc('TOP', [coins(5)], 'BINGO_NPC');
       const first = npc('TOP', [coins(10)], 'FIRST_NPC');
       const second = npc('TOP', [coins(10)], 'SECOND_NPC');

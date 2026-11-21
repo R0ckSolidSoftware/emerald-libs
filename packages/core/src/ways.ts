@@ -6,12 +6,12 @@ import type { DeepReadonly, ItemCatalog } from './catalog.ts';
 import { CollectionSchema } from './collections.ts';
 import { sortDropSources } from './drops.ts';
 import {
-  dropTagsOf,
+  dropGatesOf,
   EventTagSchema,
-  huntTagsOf,
-  offerTagsOf,
-  SELLER_TAGS,
-} from './events.ts';
+  huntGatesOf,
+  listedGatesOf,
+  offerGatesOf,
+} from './gates.ts';
 import { bookName, earlierTierInputOf } from './family.ts';
 import type { FusionPair } from './fusion.ts';
 import { HuntSchema, huntOf, huntsOfDrop, type Hunt } from './hunting.ts';
@@ -372,7 +372,7 @@ function recipeWay(
     case 'npc':
     case 'trade':
       return obtain('buy', 'npcShopsAndTrades', 'recipe', recipe, [
-        ...offerTagsOf(recipe),
+        ...offerGatesOf(recipe),
         ...upgrade,
       ]);
   }
@@ -424,7 +424,7 @@ function dropWay(
 ): DropWay {
   const { mob, notes, mobRequirements } = source;
   const lore = catalog.item(mob.itemId)?.lore.join(' ') ?? '';
-  const tags = dropTagsOf(source, catalog.summaryOf(mob.itemId)?.mobKind);
+  const tags = dropGatesOf(source, catalog.summaryOf(mob.itemId)?.mobKind);
   if (
     notes.some((note) => note.startsWith('Chest Price:')) ||
     lore.includes('Health (MM)') ||
@@ -454,7 +454,7 @@ function dropWay(
  * A shard's Hunting ways: each set method its hunted drop tables name, once per mob, best
  * odds first and tagged as the drop would be; then, naming no mob, each Attribute Menu line
  * and each other note of those tables that no earlier way states, in that order, tagged by
- * {@link huntTagsOf}.
+ * {@link huntGatesOf}.
  */
 function huntingWays(
   catalog: ItemCatalog,
@@ -485,7 +485,7 @@ function huntingWays(
           'hunting',
           'hunt',
           { hunt, mob: source.mob },
-          dropTagsOf(source, catalog.summaryOf(source.mob.itemId)?.mobKind),
+          dropGatesOf(source, catalog.summaryOf(source.mob.itemId)?.mobKind),
         ),
       ),
   );
@@ -493,12 +493,12 @@ function huntingWays(
   const rest = [
     ...lines.map((line) => ({
       hunt: huntOf(line),
-      tags: huntTagsOf(id, line),
+      tags: huntGatesOf(id, line),
     })),
     ...hunted.flatMap(({ hunts }) =>
       hunts
         .filter((hunt) => hunt.kind === 'other')
-        .map((hunt) => ({ hunt, tags: huntTagsOf(id) })),
+        .map((hunt) => ({ hunt, tags: huntGatesOf(id) })),
     ),
   ];
   return [
@@ -549,7 +549,7 @@ function listedWay(
 
 /**
  * The ways a book's lore names, in lore order: one per source line covering its level,
- * gated by its row's own gates and those of any seller it names. A line makes no way when:
+ * gated by {@link listedGatesOf}. A line makes no way when:
  *
  * - its source is an upgrade item;
  * - the book has a drop from a mob its row names, or an offer by an NPC it names;
@@ -567,7 +567,7 @@ function listedWays(catalog: ItemCatalog, id: string): readonly ListedWay[] {
     const place = SOURCE_PLACES.get(name);
     if (place?.kind !== 'way' || book.order < from || book.order > to)
       return [];
-    const { method, ids, tags } = place;
+    const { method, ids } = place;
     const repeated =
       drops.some(({ mob }) => ids.includes(mob.itemId)) ||
       recipes.some((recipe) =>
@@ -576,8 +576,11 @@ function listedWays(catalog: ItemCatalog, id: string): readonly ListedWay[] {
           : recipe.kind === 'npc' && ids.includes(recipe.seller.id),
       );
     if (repeated) return [];
-    const gates = ids.flatMap((named) => SELLER_TAGS.get(named) ?? []);
-    return [listedWay(method, name, [...tags, ...gates])];
+    const gates = listedGatesOf(
+      place,
+      (named) => catalog.summaryOf(named)?.mobKind,
+    );
+    return [listedWay(method, name, gates)];
   });
 }
 

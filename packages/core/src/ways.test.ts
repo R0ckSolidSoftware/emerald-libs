@@ -536,6 +536,27 @@ describe('itemWays on events and mayor perks', () => {
     ]);
   });
 
+  it("gates a mythological shard's Hunting line by both its shard and its line", () => {
+    const king = { ...skeletor, id: 'ATTRIBUTE_SHARD_KING_OF_GREED;1' };
+    const catalog = testCatalog({
+      items: [testItem(king.id, 'King Minos Shard')],
+      shards: [
+        {
+          ...king,
+          huntingLines: [
+            "Place Hunting Traps in Jerry's Workshop. (Underwater).",
+          ],
+        },
+      ],
+    });
+    expect(tagsOf(catalog, king.id)).toEqual([
+      [
+        { kind: 'mayorPerk', perk: 'Mythological Ritual' },
+        { kind: 'when', event: "Jerry's Workshop" },
+      ],
+    ]);
+  });
+
   it('tags a drop by its requirement lines', () => {
     const tags = (...lines: string[]) =>
       tagsOf(testCatalog({ dropSources: [drop(lines)] }), 'LOOT');
@@ -615,7 +636,10 @@ describe('itemWays on listed sources', () => {
     records: Parameters<typeof testCatalog>[0] = {},
   ) =>
     listWays(
-      itemWays(testCatalog({ items: [item], ...records }), item.id),
+      itemWays(
+        testCatalog({ ...records, items: [item, ...(records.items ?? [])] }),
+        item.id,
+      ),
     ).filter((way) => way.evidence === 'listed');
 
   it('places a line under its method, holding the name the lore writes', () => {
@@ -760,9 +784,15 @@ describe('itemWays on listed sources', () => {
     ]);
   });
 
-  it("tags a line with its row's gate, or its named NPC's", () => {
+  it("tags a line with its row's gate, or its named NPC's or mob kind's", () => {
+    const minos = testItem(
+      'MINOS_INQUISITOR_MONSTER',
+      'Minos Inquisitor (Mythological Creature)',
+    );
     const tagsOf = (line: string) =>
-      listedOf(book('TEST;1', 'Sources:', line)).map((way) => way.tags);
+      listedOf(book('TEST;1', 'Sources:', line), { items: [minos] }).map(
+        (way) => way.tags,
+      );
     expect(tagsOf(' - Frozen Alex (I)')).toEqual([
       [{ kind: 'when', event: "Jerry's Workshop" }],
     ]);

@@ -61,7 +61,7 @@ export {
   type GameEvent,
   type MayorPerk,
   type EventTag,
-} from './events.ts';
+} from './gates.ts';
 export {
   FamilyTagSchema,
   bookName,

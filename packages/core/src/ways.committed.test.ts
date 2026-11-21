@@ -10,7 +10,7 @@ import {
   OFFER_TAGS,
   REQUIREMENT_TAGS,
   SELLER_TAGS,
-} from './events.ts';
+} from './gates.ts';
 import { isLevelledBook } from './family.ts';
 import { huntsOfDrop } from './hunting.ts';
 import { loadItemCatalog } from './loader.ts';
