@@ -163,6 +163,37 @@ describe('plans on the committed snapshot', () => {
     expect(stranded).toEqual([]);
   });
 
+  it('plans exactly the fusion each Shard fusion step takes, and nothing elsewhere', () => {
+    const wrong = catalog.shards.flatMap((shard) => {
+      const { steps, materials } = plan(shard.id);
+      return [...steps, ...materials].flatMap((entry) => {
+        const planned = (entry.fusionOptions ?? []).filter(
+          (option) => option.planned,
+        );
+        if (!('way' in entry) || entry.way.method !== 'shardFusion')
+          return planned.length === 0 ? [] : [`${shard.id}: ${entry.item}`];
+        // The planned pair, run `runs` times, takes exactly the step's inputs.
+        const [option] = planned;
+        const perRun = (id: string) =>
+          (option?.inputs ?? [])
+            .filter((input) => input.id === id)
+            .reduce((total, { amount }) => total + amount, 0);
+        const fits =
+          planned.length === 1 &&
+          option !== undefined &&
+          entry.runs === Math.ceil(entry.count / option.outputCount) &&
+          option.inputs.every(({ id }) =>
+            entry.inputs.some((input) => input.id === id),
+          ) &&
+          entry.inputs.every(
+            ({ id, count }) => count === entry.runs * perRun(id),
+          );
+        return fits ? [] : [`${shard.id}: ${entry.item}`];
+      });
+    });
+    expect(wrong).toEqual([]);
+  });
+
   // Route costs rise along every fusion only while each input's amount is at least the
   // output's count; with 1 per slot and 2 out, a route could make a shard from itself.
   it('takes at least as many of each fusion input as the fusion gives', () => {

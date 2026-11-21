@@ -51,10 +51,9 @@ export function waysView(kit: Kit) {
         ? [
             '',
             t.heading('Fusion options'),
-            ...fusionOptionLines(options, {
-              name: (id) => named(id),
-              planned: step?.way.method === 'shardFusion',
-            }).map((line) => `  ${t.text('•')} ${line}`),
+            ...fusionOptionLines(options, (id) => named(id)).map(
+              (line) => `  ${t.text('•')} ${line}`,
+            ),
           ]
         : []),
       ...(uses.length > 0

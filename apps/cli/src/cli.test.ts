@@ -285,14 +285,32 @@ describe('emerald plan', () => {
   it('names each cost tier a fusion option uses, chance first, to one decimal', () => {
     const option = {
       inputs: [
-        { id: 'A', inputAmount: 2 },
-        { id: 'B', inputAmount: 5 },
+        { id: 'A', amount: 2 },
+        { id: 'B', amount: 5 },
       ],
       outputCount: 1,
       cost: { chance: 2.25, paid: 1, guaranteed: 10 / 3 },
+      planned: false,
     } as const;
-    expect(fusionOptionLines([option], {})).toEqual([
+    expect(fusionOptionLines([option])).toEqual([
       '2 × A + 5 × B → 1 · each costs 2.3 chance + 1 paid + 3.3 guaranteed shards',
+    ]);
+  });
+
+  it('marks the planned fusion option wherever it is listed', () => {
+    const option = (id: string, planned: boolean) =>
+      ({
+        inputs: [
+          { id, amount: 2 },
+          { id, amount: 2 },
+        ],
+        outputCount: 1,
+        cost: { chance: 0, paid: 0, guaranteed: 4 },
+        planned,
+      }) as const;
+    expect(fusionOptionLines([option('A', false), option('B', true)])).toEqual([
+      '2 × A + 2 × A → 1 · each costs 4 guaranteed shards',
+      '2 × B + 2 × B → 1 · each costs 4 guaranteed shards · planned',
     ]);
   });
 

@@ -4,9 +4,8 @@
 import { Type, type Static } from 'typebox';
 import type { DeepReadonly, ItemCatalog } from './catalog.ts';
 import type { Fusion } from './fusion.ts';
-import { IdSchema } from './model.ts';
 import type { ShardRecord } from './shard.ts';
-import { isOpen, type Way } from './ways.ts';
+import { isOpen, ShardInputSchema, type Way } from './ways.ts';
 
 /**
  * The shards one output takes, in three tiers: those hunted by a chance method, those paid
@@ -23,21 +22,17 @@ export const ShardCostSchema = Type.Object(
 );
 export type ShardCost = DeepReadonly<Static<typeof ShardCostSchema>>;
 
-/** One slot of a fusion: a shard and the amount the slot takes per run. */
-const FusionInputSchema = Type.Object(
-  { id: IdSchema, inputAmount: Type.Integer({ minimum: 1 }) },
-  { additionalProperties: false },
-);
-
 /**
- * A pair that fuses into a shard: the two input shards in record order, how many of the
- * shard one run gives, and what one output costs.
+ * A pair that fuses into a shard: the two input shards in record order, each with the
+ * amount a run takes, how many of the shard one run gives, what one output costs, and
+ * whether it is the fusion the plan's step takes.
  */
 export const FusionOptionSchema = Type.Object(
   {
-    inputs: Type.Tuple([FusionInputSchema, FusionInputSchema]),
+    inputs: Type.Tuple([ShardInputSchema, ShardInputSchema]),
     outputCount: Type.Integer({ minimum: 1 }),
     cost: ShardCostSchema,
+    planned: Type.Boolean(),
   },
   { additionalProperties: false },
 );
@@ -51,8 +46,8 @@ const FUSION_OPTIONS = 3;
 
 /**
  * Up to three of a shard's cheapest pairs, cheapest first; absent when no pair has both
- * inputs routed. A player who already holds other shards can pick one over the plan's
- * own route.
+ * inputs routed. At most one is planned, and only on a fusion step. A player who already
+ * holds other shards can pick another over the plan's own route.
  */
 export const FusionOptionsSchema = Type.Optional(
   Type.Immutable(
@@ -201,8 +196,7 @@ type PricedFusion = {
 
 /**
  * Prices fusions by their inputs' routes and keeps the cheapest, by the order
- * {@link shardRoutes} chooses by: of a fused shard's fusions, the first kept is its
- * route's.
+ * {@link shardRoutes} chooses by, so a fused shard's route's fusion is always kept.
  *
  * @param fusions - The fusions into one shard, in `fusionsInto`'s order.
  * @param routes - Every shard's route, from {@link shardRoutes}.
@@ -232,21 +226,25 @@ function cheapestFusions(
   return kept;
 }
 
-/** A priced fusion as a plan lists it. */
-const optionOf = ({
-  fusion: {
-    inputs: [x, y],
-    count,
-  },
-  cost,
-}: PricedFusion): FusionOption => ({
-  inputs: [
-    { id: x.id, inputAmount: x.inputAmount },
-    { id: y.id, inputAmount: y.inputAmount },
-  ],
-  outputCount: count,
-  cost,
-});
+/**
+ * A priced fusion as a plan lists it, planned when it is `taken`. Both come from the
+ * catalog's `fusionsInto`, which keeps its answer, so the same fusion is the same object.
+ */
+const optionOf = (
+  { fusion, cost }: PricedFusion,
+  taken: DeepReadonly<Fusion> | undefined,
+): FusionOption => {
+  const [x, y] = fusion.inputs;
+  return {
+    inputs: [
+      { id: x.id, amount: x.inputAmount },
+      { id: y.id, amount: y.inputAmount },
+    ],
+    outputCount: fusion.count,
+    cost,
+    planned: fusion === taken,
+  };
+};
 
 /** An item's ways, as the ways query lists them. */
 type WaysOf = (item: string) => readonly Way[];
@@ -315,11 +313,14 @@ export type ShardRouting = {
    */
   readonly choice: (item: string, path: ReadonlySet<string>) => ShardChoice;
   /**
-   * A shard's cheapest pairs by their routes, cheapest first, so a fused shard's first is
-   * the pair it takes; `undefined` for an item that is not a shard, or a shard with no
-   * pair whose inputs both have a route.
+   * A shard's cheapest pairs by their routes, cheapest first, with the one that is
+   * `taken`, the fusion its step takes, planned; `undefined` for an item that is not a
+   * shard, or a shard with no pair whose inputs both have a route.
    */
-  readonly options: (item: string) => FusionOption[] | undefined;
+  readonly options: (
+    item: string,
+    taken: DeepReadonly<Fusion> | undefined,
+  ) => FusionOption[] | undefined;
 };
 
 /**
@@ -366,13 +367,13 @@ export function shardRouting(
         ? { kind: 'material' }
         : { kind: 'rules' };
     },
-    options: (item) => {
+    options: (item, taken) => {
       if (catalog.shardOf(item) === undefined) return undefined;
       const options = cheapestFusions(
         catalog.fusionsInto(item),
         routes(),
         FUSION_OPTIONS,
-      ).map(optionOf);
+      ).map((priced) => optionOf(priced, taken));
       return options.length > 0 ? options : undefined;
     },
   };

@@ -52,21 +52,15 @@ function takesText({
   ].join(' · ');
 }
 
-/**
- * A shard's fusion options under a heading at `indent`, the first marked when the plan
- * fuses it from that pair; nothing when it has none.
- */
+/** A shard's fusion options under a heading at `indent`; nothing when it has none. */
 function fusionOptionsSection(
   options: readonly FusionOption[] | undefined,
   indent: string,
-  planned: boolean,
 ): string[] {
   if (!options) return [];
   return [
     `${indent}${style.heading('Fusion options')}`,
-    ...fusionOptionLines(options, { planned }).map(
-      (line) => `${indent}  ${line}`,
-    ),
+    ...fusionOptionLines(options).map((line) => `${indent}  ${line}`),
   ];
 }
 
@@ -102,11 +96,7 @@ export function formatPlan(
       `  ${`${index + 1}.`.padStart(width + 1)} ${number(step.count)} × ${step.item} · ${wayName(step.way)}, ${runs}${tagsText(step.way)}`,
       ...(takes ? [`${indent}${takes}`] : []),
       ...(step.requirement ? [`${indent}${style.dim(step.requirement)}`] : []),
-      ...fusionOptionsSection(
-        step.fusionOptions,
-        indent,
-        step.way.method === 'shardFusion',
-      ),
+      ...fusionOptionsSection(step.fusionOptions, indent),
     );
   });
   if (materials.length > 0) lines.push('', style.heading('Materials'));
@@ -123,7 +113,7 @@ export function formatPlan(
         `    ${style.heading(heading)}`,
         ...ways.map((line) => `      ${line}`),
       ]),
-      ...fusionOptionsSection(material.fusionOptions, '    ', false),
+      ...fusionOptionsSection(material.fusionOptions, '    '),
     );
   }
   const totalLines = [

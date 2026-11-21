@@ -34,6 +34,10 @@
 - [x] Write a README for each released package: what it answers, its entry points, and how to load the snapshot.
 - [x] Credit every data source in `@r0cksolid/emerald-core`'s README, Hypixel's collections resource included, since it has no `LICENSE*` notice. State in each README that the package is not affiliated with or endorsed by Hypixel or Mojang, and that it is not an official Minecraft product.
 
-## Next release
+## Releases
 
 - [x] Release both packages as 0.2.0, not a patch, because the core's API breaks: ways gain a required `evidence` field and `isListedWay` is gone, the snapshot format moves to version 11, `ItemCatalog` gains required members, and `createItemCatalog`'s `glyphSizes` must include the digits. The v0.2.0 GitHub Release names each break and what a caller does about it.
+- [ ] Release both packages as 0.3.0, not a patch, because the core's API breaks again. The v0.3.0 GitHub Release names each change below, and for each break what a caller does about it. Each change that lands before the release adds its line here.
+  - Breaking: `FusionOption` gains a required `planned`, true only on the pair a Shard fusion step takes. A caller that marked a step's first option as its fusion reads `planned` instead.
+  - Breaking: a fusion option's inputs are `ShardInputSchema` pairs, the Shard fusion way's `{ id, amount }`, so `inputAmount` is renamed `amount`.
+  - Added: `priceFor(purchase, count)` reprices a plan's `Purchase` for another count at the same offer.
