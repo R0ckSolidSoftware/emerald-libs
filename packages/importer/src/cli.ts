@@ -190,11 +190,10 @@ async function run(
   };
   try {
     const recordedInputs = recorded
-      ? await recordedPins(
+      ? recordedPins(
           JSON.parse(
             await readFile(join(dataDirectory, 'snapshot.meta.json'), 'utf8'),
           ),
-          resolveUnifont,
         )
       : undefined;
     const {
@@ -239,8 +238,7 @@ async function run(
     const pack = await acquireHypixel(pin);
     const jarLicense = minecraftLicense(jar);
     const unifontZip = await downloadUnifont(unifontPin);
-    // A meta written before collections records none, so that import fetches them.
-    const collections: CollectionsSource = recordedInputs?.collections
+    const collections: CollectionsSource = recordedInputs
       ? {
           kind: 'recorded',
           pin: recordedInputs.collections,

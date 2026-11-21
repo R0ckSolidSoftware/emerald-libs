@@ -17,15 +17,13 @@ import type { UnifontRelease } from './minecraft/unifont.ts';
 const CommitSchema = Type.String({ pattern: '^[0-9a-f]{40}$' });
 
 /**
- * The pins and source revisions the committed meta records. Unifont and the collections
- * resource are optional, since a meta written before them has none; the other fields are
- * not read.
+ * The pins and source revisions the committed meta records; the other fields are not read.
  */
 const RecordedSchema = Type.Object({
   minecraft: MetaSchema.properties.minecraft,
   hypixel: HypixelReleaseSchema,
-  unifont: Type.Optional(MetaSchema.properties.unifont),
-  collections: Type.Optional(MetaSchema.properties.collections),
+  unifont: MetaSchema.properties.unifont,
+  collections: MetaSchema.properties.collections,
   neuRevision: CommitSchema,
   skyshardsRevision: CommitSchema,
   greenhouseRevision: CommitSchema,
@@ -43,33 +41,26 @@ export type OfficialPins = {
  * against the same inputs and reviewed as a data diff.
  *
  * @param meta - The committed `snapshot.meta.json`, parsed.
- * @param resolveUnifont - Finds a release's Unifont, for a meta that records none.
- * @returns The recorded Minecraft release and Hypixel pack, the recorded Unifont or, when
- * there is none, the recorded release's, the revision of each checkout source, and the
- * recorded collections resource when there is one.
- * @throws Error when the meta records no usable Minecraft and Hypixel pins, or does not
- * record a full commit ID for each checkout source.
+ * @returns The recorded Minecraft release, Hypixel pack, Unifont and collections resource,
+ * and the revision of each checkout source.
+ * @throws Error when the meta records no usable Minecraft, Hypixel, Unifont or collections
+ * pin, or does not record a full commit ID for each checkout source.
  */
-export async function recordedPins(
-  meta: unknown,
-  resolveUnifont: (version: string) => Promise<UnifontRelease>,
-): Promise<
-  OfficialPins & {
-    revisions: Readonly<Record<CheckoutSourceId, string>>;
-    collections?: Meta['collections'];
-  }
-> {
+export function recordedPins(meta: unknown): OfficialPins & {
+  collections: Meta['collections'];
+  revisions: Readonly<Record<CheckoutSourceId, string>>;
+} {
   if (!Value.Check(RecordedSchema, meta))
     throw new Error('The committed snapshot.meta.json records no usable pins.');
   return {
     release: meta.minecraft,
     hypixel: meta.hypixel,
-    unifont: meta.unifont ?? (await resolveUnifont(meta.minecraft.version)),
+    unifont: meta.unifont,
+    collections: meta.collections,
     revisions: {
       neu: meta.neuRevision,
       skyshards: meta.skyshardsRevision,
       'skyshards-greenhouse': meta.greenhouseRevision,
     },
-    ...(meta.collections && { collections: meta.collections }),
   };
 }
