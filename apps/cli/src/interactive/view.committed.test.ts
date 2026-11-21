@@ -87,6 +87,79 @@ it('keeps the selected row in view on a mob page with variant tabs and long fact
   expect(hidden).toEqual([]);
 });
 
+/** Plays actions from the start state on the committed catalog. */
+const started = (actions: Action[]) =>
+  actions.reduce(
+    (state, action) => reduce(catalog, state, action),
+    initialState(catalog),
+  );
+
+// Each list is longer than its window, and the page and the quest are scrolled to their
+// last row, past their tables' titles, so every line a window shows is one of its list's rows.
+it.each([
+  [
+    'the palette',
+    started([{ type: 'type', text: 'a' }]),
+    'palette',
+    // The entries between the box's first rule and its "1 of N" line.
+    (lines: readonly string[]) =>
+      lines.findIndex((line) => / \d+ of \d+ /.test(line)) -
+      lines.findIndex((line) => /├─+┤/.test(line)) -
+      1,
+  ],
+  [
+    "Elizabeth's page",
+    started([
+      { type: 'type', text: 'elizabeth' },
+      { type: 'open' },
+      { type: 'jump', to: 'last' },
+    ]),
+    'screen',
+    (lines: readonly string[]) =>
+      lines.filter((line) => /^[▌ ] {2}\S/.test(line)).length,
+  ],
+  [
+    "the Kindlebane Dagger's quest",
+    started([
+      { type: 'type', text: 'kindlebane dagger' },
+      { type: 'open' },
+      { type: 'jump', to: 'last' },
+    ]),
+    'screen',
+    (lines: readonly string[]) =>
+      lines.filter((line) => /[☐☒◐]/.test(line)).length,
+  ],
+  [
+    "the Terminator's Enchanted Ender Pearl ways",
+    started([
+      { type: 'type', text: 'terminator' },
+      { type: 'open' },
+      { type: 'move', by: 6 },
+      { type: 'open' },
+    ]),
+    'ways',
+    // The lines between the overlay's title and its rule.
+    (lines: readonly string[]) =>
+      lines.findIndex((line) => /├─+┤/.test(line)) -
+      lines.findIndex((line) => line.includes('Ways to get it')) -
+      1,
+  ],
+] as const)(
+  'reports the page size of %s as the rows it shows, at two heights',
+  (_, state, list, rowsOnScreen) => {
+    for (const height of [MIN_SIZE.height, 30]) {
+      const { lines, pageSizes } = drawFrame(
+        catalog,
+        state,
+        { width: 80, height },
+        0,
+        plain,
+      );
+      expect(pageSizes[list], `at ${height} lines`).toBe(rowsOnScreen(lines));
+    }
+  },
+);
+
 it('draws the frame the mode starts on whole at every height, its selected row in view', () => {
   // Only the committed catalog has enough suggestions to fill the start-up palette.
   const start = initialState(catalog);

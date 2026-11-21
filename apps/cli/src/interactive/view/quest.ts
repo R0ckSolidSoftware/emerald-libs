@@ -8,10 +8,11 @@ import {
   visibleRows,
   type Node,
   type Quest,
+  type Remaining,
 } from '../quest.ts';
 import type { Flash, Screen } from '../state.ts';
 import { colours } from '../theme.ts';
-import { coins, sourceOf, wayTag, windowTop, type Kit } from './kit.ts';
+import { coins, region, sourceOf, wayTag, windowTop, type Kit } from './kit.ts';
 
 /** What ticking a node off says was done with it, by its step's way. */
 const VERB: Readonly<Record<StepWay['method'], string>> = {
@@ -27,31 +28,38 @@ export function questView(kit: Kit) {
   const { t, pad, fill, spread, rule, hints, nameOf, named, header, buyText } =
     kit;
 
-  function splash(width: number, height: number): string[] {
-    const lines = Array.from({ length: height }, () => '');
-    lines[0] = header();
+  /** The home splash, `rows` lines: the title, and the steps of a quest above the key hints. */
+  function splash(width: number, rows: number): string[] {
     const steps = [
       ['①', 'Name it', 'any item, ×N for more'],
       ['②', 'Follow the tree', 'every step to raw materials'],
       ['③', 'Tick it off', 'watch coins and steps drain'],
     ] as const;
     const column = Math.floor((width - 4) / 3);
-    if (height >= 30) {
-      lines[height - 6] =
-        `  ${steps.map(([n, title]) => pad(`${t.accent(n)} ${t.title(title)}`, column)).join('')}`;
-      lines[height - 5] =
-        `  ${steps.map(([, , note]) => pad(`  ${t.muted(note)}`, column)).join('')}`;
-    }
-    lines[height - 1] = hints(
-      [
-        ['type', 'search'],
-        ['↑↓', 'choose'],
-        ['⏎', 'start quest'],
-        ['^C', 'quit'],
-      ],
-      width,
-    );
-    return lines;
+    // The steps sit three blank lines above the hints, on a window tall enough for them.
+    const stepLines =
+      rows >= 30
+        ? [
+            `  ${steps.map(([n, title]) => pad(`${t.accent(n)} ${t.title(title)}`, column)).join('')}`,
+            `  ${steps.map(([, , note]) => pad(`  ${t.muted(note)}`, column)).join('')}`,
+            '',
+            '',
+            '',
+          ]
+        : [];
+    const foot = [
+      ...stepLines,
+      hints(
+        [
+          ['type', 'search'],
+          ['↑↓', 'choose'],
+          ['⏎', 'start quest'],
+          ['^C', 'quit'],
+        ],
+        width,
+      ),
+    ];
+    return region(rows, [header()], foot).join([]);
   }
 
   /** A tree node's tag: its step's way and coins, a material's first way, or `currency`. */
@@ -133,6 +141,51 @@ export function questView(kit: Kit) {
   }
 
   /**
+   * The Gather panel beside the tree on a wide window, `side` columns wide: its heading
+   * over at most `rows` lines of what is left to gather and the coins left to spend.
+   */
+  function gatherPanel(left: Remaining, side: number, rows: number): string[] {
+    const materialsLeft = left.gather.filter((each) => each.left > 0).length;
+    const gather = left.gather.toSorted(
+      (a, b) => Number(a.left === 0) - Number(b.left === 0),
+    );
+    const entries = gather.map(({ node, total: all, left: rest }) =>
+      rest === 0
+        ? [
+            ` ${t.success('✓')} ${t.subtle(`${number(all)}×`)} ${t.struck(nameOf(node.item))}`,
+          ]
+        : [
+            ` ${t.muted('○')} ${t.title(number(rest))} ${named(node.item)}${rest < all ? t.subtle(` of ${number(all)}`) : ''}`,
+            `     ${nodeTag(node)}${buyText(node, rest)}`,
+          ],
+    );
+    const panel: string[] = [];
+    let shown = 0;
+    for (const entry of entries) {
+      const reserve = shown < entries.length - 1 ? 1 : 0;
+      if (panel.length + entry.length > rows - reserve) break;
+      panel.push(...entry);
+      shown++;
+    }
+    if (shown < entries.length)
+      panel.push(t.subtle(`   … ${entries.length - shown} more`));
+    if (left.coins > 0 && panel.length + 3 <= rows)
+      panel.push(
+        '',
+        ` ${t.coins('◎')} ${t.coins(coins(left.coins))} ${t.muted('coins to spend')}`,
+      );
+    return [
+      fill(
+        t.heading(' Gather ') +
+          t.muted(`${materialsLeft} of ${left.gather.length} left`),
+        side,
+        colours.inset,
+      ),
+      ...panel.map((line) => fill(line, side, colours.inset)),
+    ];
+  }
+
+  /**
    * The quest screen, scrolled to keep the cursor's row in view; `selectedLine` is that
    * row's index in `lines`, when it is drawn.
    */
@@ -141,14 +194,19 @@ export function questView(kit: Kit) {
     flash: Flash | undefined,
     canGoBack: boolean,
     width: number,
-    height: number,
+    rows: number,
     scroll: number,
-  ): { lines: string[]; scroll: number; selectedLine: number | undefined } {
+  ): {
+    lines: string[];
+    scroll: number;
+    selectedLine: number | undefined;
+    pageSize: number;
+  } {
     const { quest, done, folded, cursor } = screen;
     const left = remaining(quest, done);
     const total = quest.nodes.length;
     const complete = left.ticked === total;
-    const out = [
+    const head = [
       header(),
       '',
       `  ${t.coins('★')} ${named(quest.item, true)} ${t.title(`×${number(quest.count)}`)}  ${t.subtle(quest.item)}`,
@@ -159,14 +217,14 @@ export function questView(kit: Kit) {
     const bar = complete
       ? t.coins('█'.repeat(barWidth))
       : t.success('█'.repeat(filled)) + t.subtle('░'.repeat(barWidth - filled));
-    out.push(
+    head.push(
       `  ${bar}  ${t.title(`${Math.floor(progress * 100)}%`)}  ${t.muted(`${left.ticked}/${total} objectives`)}`,
     );
     const dot = t.subtle('  ·  ');
     const materialsLeft = left.gather.filter((each) => each.left > 0).length;
     // Coins and station time are the snapshot's base values: pet and upgrade reductions
     // are not modelled, and station times are summed rather than run side by side.
-    out.push(
+    head.push(
       complete
         ? `  ${t.coins('✦')} ${t.title('Quest complete!')} ${t.text('Your')} ${named(quest.item)} ${t.text('is ready.')} ${t.muted('Ctrl+K for the next one.')}`
         : `  ${t.coins('◎')} ${left.coins > 0 ? `${t.coins(coins(left.coins))} ${t.muted('base coins left')}` : t.muted('no coins needed')}` +
@@ -181,14 +239,36 @@ export function questView(kit: Kit) {
     // The tree, with a Gather panel beside it on a wide window.
     const side = width >= 110 ? 38 : 0;
     const treeWidth = width - (side > 0 ? side + 1 : 0);
-    const view = Math.max(1, height - out.length - 4);
-    const rows = visibleRows(quest, folded);
+    const visible = visibleRows(quest, folded);
+    const row = visible[cursor];
+    const strip = flashText(flash, quest) || (row ? rowText(row.node) : '');
+    const foot = [
+      t.border('─'.repeat(width)),
+      `  ${strip}`,
+      hints(
+        [
+          ['↑↓', 'move'],
+          ['space', 'tick'],
+          ['⏎', 'ways'],
+          ['←→', 'fold'],
+          ['^K', 'new quest'],
+          ...(canGoBack ? [['esc', 'back'] as const] : []),
+          ['c', 'collapse'],
+          ['e', 'expand'],
+          ['q', 'quit'],
+        ],
+        width,
+      ),
+    ];
+    const layout = region(rows, head, foot);
+    // The tree's rule takes one of the body's rows.
+    const view = Math.max(1, layout.bodyRows - 1);
     // A row stays in view above and below the cursor, so the tree reads on.
-    const top = windowTop(scroll, cursor, view, rows.length, 1, 1);
+    const top = windowTop(scroll, cursor, view, visible.length, 1, 1);
     // The tree's rows start below its rule.
     const selectedLine =
-      rows[cursor] && cursor >= top && cursor < top + view
-        ? out.length + 1 + cursor - top
+      row && cursor >= top && cursor < top + view
+        ? head.length + 1 + cursor - top
         : undefined;
     const tree = [
       fill(
@@ -196,13 +276,13 @@ export function questView(kit: Kit) {
           t.border('──') +
             t.heading(' Recipe tree ') +
             t.subtle(
-              `${rows.length} rows${rows.length > view ? ` · ${top + 1}–${Math.min(rows.length, top + view)}` : ''} `,
+              `${visible.length} rows${visible.length > view ? ` · ${top + 1}–${Math.min(visible.length, top + view)}` : ''} `,
             ),
           treeWidth,
         ),
         treeWidth,
       ),
-      ...rows.slice(top, top + view).map(({ node, guides }, offset) => {
+      ...visible.slice(top, top + view).map(({ node, guides }, offset) => {
         const isDone = done.has(node.key);
         const partial =
           !isDone && subtree(node).some((each) => done.has(each.key));
@@ -241,77 +321,22 @@ export function questView(kit: Kit) {
       }),
     ];
     while (tree.length < view + 1) tree.push(fill('', treeWidth));
-    if (side > 0) {
-      const gather = left.gather.toSorted(
-        (a, b) => Number(a.left === 0) - Number(b.left === 0),
-      );
-      const entries = gather.map(({ node, total: all, left: rest }) =>
-        rest === 0
-          ? [
-              ` ${t.success('✓')} ${t.subtle(`${number(all)}×`)} ${t.struck(nameOf(node.item))}`,
-            ]
-          : [
-              ` ${t.muted('○')} ${t.title(number(rest))} ${named(node.item)}${rest < all ? t.subtle(` of ${number(all)}`) : ''}`,
-              `     ${nodeTag(node)}${buyText(node, rest)}`,
-            ],
-      );
-      const room = view;
-      const panel: string[] = [];
-      let shown = 0;
-      for (const entry of entries) {
-        const reserve = shown < entries.length - 1 ? 1 : 0;
-        if (panel.length + entry.length > room - reserve) break;
-        panel.push(...entry);
-        shown++;
-      }
-      if (shown < entries.length)
-        panel.push(t.subtle(`   … ${entries.length - shown} more`));
-      if (left.coins > 0 && panel.length + 3 <= room)
-        panel.push(
-          '',
-          ` ${t.coins('◎')} ${t.coins(coins(left.coins))} ${t.muted('coins to spend')}`,
-        );
-      const sideLines = [
-        fill(
-          t.heading(' Gather ') +
-            t.muted(`${materialsLeft} of ${left.gather.length} left`),
-          side,
-          colours.inset,
-        ),
-        ...panel.map((line) => fill(line, side, colours.inset)),
-      ];
-      out.push(
-        ...tree.map(
-          (line, index) =>
-            line +
-            fill(t.border('│'), 1) +
-            (sideLines[index] ?? fill('', side, colours.inset)),
-        ),
-      );
-    } else out.push(...tree);
-
-    const row = rows[cursor];
-    const strip = flashText(flash, quest) || (row ? rowText(row.node) : '');
-    while (out.length < height - 3) out.push('');
-    out.push(
-      t.border('─'.repeat(width)),
-      `  ${strip}`,
-      hints(
-        [
-          ['↑↓', 'move'],
-          ['space', 'tick'],
-          ['⏎', 'ways'],
-          ['←→', 'fold'],
-          ['^K', 'new quest'],
-          ...(canGoBack ? [['esc', 'back'] as const] : []),
-          ['c', 'collapse'],
-          ['e', 'expand'],
-          ['q', 'quit'],
-        ],
-        width,
+    const sideLines = side > 0 ? gatherPanel(left, side, view) : [];
+    return {
+      lines: layout.join(
+        side > 0
+          ? tree.map(
+              (line, index) =>
+                line +
+                fill(t.border('│'), 1) +
+                (sideLines[index] ?? fill('', side, colours.inset)),
+            )
+          : tree,
       ),
-    );
-    return { lines: out, scroll: top, selectedLine };
+      scroll: top,
+      selectedLine,
+      pageSize: view,
+    };
   }
 
   return { splash, quest };

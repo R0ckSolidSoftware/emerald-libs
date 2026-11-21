@@ -21,7 +21,7 @@ import {
 } from '../pages.ts';
 import type { PageScreen } from '../state.ts';
 import { colours } from '../theme.ts';
-import { coins, windowTop, type Kit } from './kit.ts';
+import { coins, region, windowTop, type Kit } from './kit.ts';
 
 /**
  * One row of a page's table: its cells, and a fuller line for the strip after the name of
@@ -355,13 +355,18 @@ export function pageView(kit: Kit) {
   function page(
     screen: PageScreen,
     width: number,
-    height: number,
+    rows: number,
     scroll: number,
-  ): { lines: string[]; scroll: number; selectedLine: number | undefined } {
+  ): {
+    lines: string[];
+    scroll: number;
+    selectedLine: number | undefined;
+    pageSize: number;
+  } {
     const layout = layoutOf(screen);
     const sections = sectionsOf(screen);
     const tables = sections.map((section) => tableOf(section, layout.id));
-    const out = [
+    const head = [
       header(),
       '',
       spread(`  ${layout.title}`, `${t.subtle(layout.id)} `, width),
@@ -373,7 +378,9 @@ export function pageView(kit: Kit) {
           ? band(` ${t.accent(label)} `, colours.selection, colours.canvas)
           : t.muted(` ${label} `),
       );
-      out.push(`  ${t.subtle('‹')}${tabs.join(t.subtle('·'))}${t.subtle('›')}`);
+      head.push(
+        `  ${t.subtle('‹')}${tabs.join(t.subtle('·'))}${t.subtle('›')}`,
+      );
     }
     const labelWidth = Math.max(
       0,
@@ -399,38 +406,10 @@ export function pageView(kit: Kit) {
       first += table.rows.length;
     }
 
-    // The rule, the selected row's detail and the key hints.
-    const footer = 3;
-    // Facts cannot scroll and tables can, so facts, such as a Greenhouse grid, keep all
-    // but the 3 lines a table needs to show its rule, titles and selected row.
-    const tableRoom = Math.min(3, body.length);
-    const blankAfterFacts = 1;
-    const room = Math.max(
-      2,
-      height - out.length - blankAfterFacts - tableRoom - footer,
-    );
-    out.push(
-      ...(facts.length > room
-        ? [
-            ...facts.slice(0, room - 1),
-            `  ${' '.repeat(labelWidth)}  ${t.subtle('…')}`,
-          ]
-        : facts),
-      '',
-    );
-    const view = Math.max(1, height - out.length - footer);
-    // Two lines above the cursor stay in view, so a table's first row shows its titles.
-    const top = windowTop(scroll, cursorLine, view, body.length, 2, 0);
     const row = tables.flatMap((table) => table.rows)[screen.cursor];
     // The item Enter opens, read as the reducer reads it.
     const item = rowItems(sections)[screen.cursor];
-    const selectedLine =
-      row && cursorLine >= top && cursorLine < top + view
-        ? out.length + cursorLine - top
-        : undefined;
-    out.push(...body.slice(top, top + view));
-    while (out.length < height - footer) out.push('');
-    out.push(
+    const foot = [
       t.border('─'.repeat(width)),
       row && item !== undefined ? `  ${named(item)} ${row.detail}` : '',
       hints(
@@ -444,8 +423,36 @@ export function pageView(kit: Kit) {
         ],
         width,
       ),
-    );
-    return { lines: out, scroll: top, selectedLine };
+    ];
+    const screenLayout = region(rows, head, foot);
+    // Facts cannot scroll and tables can, so facts, such as a Greenhouse grid, keep all
+    // but the blank line under them and the 3 lines a table needs to show its rule,
+    // titles and selected row.
+    const tableRoom = Math.min(3, body.length);
+    const room = Math.max(2, screenLayout.bodyRows - 1 - tableRoom);
+    const shownFacts = [
+      ...(facts.length > room
+        ? [
+            ...facts.slice(0, room - 1),
+            `  ${' '.repeat(labelWidth)}  ${t.subtle('…')}`,
+          ]
+        : facts),
+      '',
+    ];
+    const tableLayout = region(screenLayout.bodyRows, shownFacts, []);
+    const view = Math.max(1, tableLayout.bodyRows);
+    // Two lines above the cursor stay in view, so a table's first row shows its titles.
+    const top = windowTop(scroll, cursorLine, view, body.length, 2, 0);
+    const selectedLine =
+      row && cursorLine >= top && cursorLine < top + view
+        ? head.length + shownFacts.length + cursorLine - top
+        : undefined;
+    return {
+      lines: screenLayout.join(tableLayout.join(body.slice(top, top + view))),
+      scroll: top,
+      selectedLine,
+      pageSize: view,
+    };
   }
 
   return { page };

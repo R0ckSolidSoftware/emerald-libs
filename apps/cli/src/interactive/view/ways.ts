@@ -10,13 +10,17 @@ import { wayTag, type Kit } from './kit.ts';
 export function waysView(kit: Kit) {
   const { catalog, paint, t, pad, fill, hints, named, buyText } = kit;
 
-  /** The overlay's lines, on the overlay surface, scrolled down `scroll` lines at most. */
+  /**
+   * The overlay's lines, on the overlay surface, in a box of `rows` lines, scrolled down
+   * `scroll` lines at most; `scroll` comes back clamped to the content, and `pageSize` is
+   * how many content lines it shows at once.
+   */
   function ways(
     node: Node,
     width: number,
-    height: number,
+    rows: number,
     scroll: number,
-  ): { lines: string[]; scroll: number } {
+  ): { lines: string[]; scroll: number; pageSize: number } {
     const sections = waySections(listWays(itemWays(catalog, node.item)), (id) =>
       named(id),
     );
@@ -72,7 +76,24 @@ export function waysView(kit: Kit) {
     const boxWidth = Math.min(100, width - 6);
     const inner = boxWidth - 4;
     const on = colours.overlay;
-    const view = Math.max(1, height - 8);
+    const edge = (text: string) =>
+      fill(t.border('│ ') + pad(text, inner) + t.border(' │'), boxWidth, on);
+    const foot = [
+      fill(t.border(`├${'─'.repeat(boxWidth - 2)}┤`), boxWidth, on),
+      edge(
+        hints(
+          [
+            ['↑↓', 'scroll'],
+            ['esc', 'back to the quest'],
+          ],
+          inner,
+          on,
+        ),
+      ),
+      fill(t.border(`╰${'─'.repeat(boxWidth - 2)}╯`), boxWidth, on),
+    ];
+    // The content scrolls between the title border and the foot.
+    const view = Math.max(1, rows - 1 - foot.length);
     const wrapped = content.flatMap((line) => {
       const indent = line.startsWith('  ') ? '      ' : '';
       return paint
@@ -80,8 +101,6 @@ export function waysView(kit: Kit) {
         .map((part, index) => (index > 0 ? indent + part : part));
     });
     const top = Math.max(0, Math.min(wrapped.length - view, scroll));
-    const edge = (text: string) =>
-      fill(t.border('│ ') + pad(text, inner) + t.border(' │'), boxWidth, on);
     const more =
       wrapped.length > view
         ? ` ${top + 1}–${Math.min(wrapped.length, top + view)} of ${wrapped.length} `
@@ -98,20 +117,10 @@ export function waysView(kit: Kit) {
           on,
         ),
         ...wrapped.slice(top, top + view).map(edge),
-        fill(t.border(`├${'─'.repeat(boxWidth - 2)}┤`), boxWidth, on),
-        edge(
-          hints(
-            [
-              ['↑↓', 'scroll'],
-              ['esc', 'back to the quest'],
-            ],
-            inner,
-            on,
-          ),
-        ),
-        fill(t.border(`╰${'─'.repeat(boxWidth - 2)}╯`), boxWidth, on),
+        ...foot,
       ],
       scroll: top,
+      pageSize: view,
     };
   }
 

@@ -10,7 +10,7 @@ import {
   type State,
 } from '../state.ts';
 import { colours } from '../theme.ts';
-import type { Kit } from './kit.ts';
+import { region, type Kit } from './kit.ts';
 
 /** What Enter on a palette row does, naming the screen it opens. */
 function enterHint(destination: Destination, count: number): string {
@@ -59,16 +59,18 @@ export function paletteView(kit: Kit) {
   }
 
   /**
-   * The palette's lines, on the overlay surface; `selectedLine` is the selected entry's
-   * index in `lines`, none when no entry matches.
+   * The palette's lines, on the overlay surface, in a box of `rows` lines; `selectedLine`
+   * is the selected entry's index in `lines`, none when no entry matches, and `pageSize`
+   * is how many entries it lays out. It shows 3 to 9 entries, as many as its rows leave
+   * after its chrome, so in a box of 13 rows or more it draws no more lines than `rows`.
    */
   function palette(
     state: State,
     width: number,
-    height: number,
-  ): { lines: string[]; selectedLine: number | undefined } {
+    rows: number,
+  ): { lines: string[]; selectedLine: number | undefined; pageSize: number } {
     const open = state.palette;
-    if (!open) return { lines: [], selectedLine: undefined };
+    if (!open) return { lines: [], selectedLine: undefined, pageSize: 0 };
     const boxWidth = Math.min(76, width - 4);
     const inner = boxWidth - 2;
     const on = colours.overlay;
@@ -83,7 +85,7 @@ export function paletteView(kit: Kit) {
       ? t.title(open.text) + band(' ', colours.accent, on)
       : band(' ', colours.accent, on) +
         t.subtle('What do you want to make?   try "terminator x2"');
-    const lines = [
+    const head = [
       fill(
         t.border('╭─') +
           t.coins(' ★ ') +
@@ -97,8 +99,34 @@ export function paletteView(kit: Kit) {
       edge(''),
       line('├', '┤'),
     ];
-    const room = Math.max(3, Math.min(9, height - 12));
     const { entries, selected } = open;
+    const foot = [
+      line('├', '┤'),
+      edge(
+        hints(
+          [
+            ...(choice
+              ? [['⏎', enterHint(choice.destination, count)] as const]
+              : []),
+            ['↑↓', 'choose'],
+            entries[selected]?.kind === 'family'
+              ? ['←→', 'variant']
+              : ['×N', 'more'],
+            ...(state.screen.kind === 'home' ? [] : [['esc', 'back'] as const]),
+          ],
+          inner,
+          on,
+        ),
+      ),
+      line('╰', '╯'),
+    ];
+    // Besides its head and foot, the palette shows up to two lines: the "Popular quests"
+    // caption when nothing is typed, and either "Nothing matches" or the "N of M" count.
+    const room = Math.max(
+      3,
+      Math.min(9, region(rows, head, foot).bodyRows - 2),
+    );
+    const lines = [...head];
     if (!query.trim())
       lines.push(
         edge(
@@ -179,27 +207,8 @@ export function paletteView(kit: Kit) {
       lines.push(
         edge(`   ${t.subtle(`${selected + 1} of ${entries.length}`)}`),
       );
-    lines.push(
-      line('├', '┤'),
-      edge(
-        hints(
-          [
-            ...(choice
-              ? [['⏎', enterHint(choice.destination, count)] as const]
-              : []),
-            ['↑↓', 'choose'],
-            entries[selected]?.kind === 'family'
-              ? ['←→', 'variant']
-              : ['×N', 'more'],
-            ...(state.screen.kind === 'home' ? [] : [['esc', 'back'] as const]),
-          ],
-          inner,
-          on,
-        ),
-      ),
-      line('╰', '╯'),
-    );
-    return { lines, selectedLine };
+    lines.push(...foot);
+    return { lines, selectedLine, pageSize: room };
   }
 
   return { palette };

@@ -1,6 +1,7 @@
 // The interactive mode's pure view: what it shows for a state, as lines exactly the window's
 // size. The adapter supplies the Paint, and keeps the screen's scroll position the view returns.
-// Each surface draws in its own module under `view/`, with the helpers of `view/kit.ts`.
+// The frame owns the layout: it gives each screen its rows and each overlay a box, and each
+// surface draws in that room in its own module under `view/`, with the helpers of `view/kit.ts`.
 import type { ItemCatalog } from '@r0cksolid/emerald-core';
 import type { State } from './state.ts';
 import type { Paint } from './theme.ts';
@@ -18,6 +19,9 @@ import { waysView } from './view/ways.ts';
  * palette's entry when it is open, else the quest tree's or the page table's row. It is
  * absent when that row is not in the window, when the ways overlay is open, and on a
  * surface with no selected row, such as the splash or a palette with no result.
+ * `pageSizes` holds, for each list the frame drew, the rows it laid out for that list: the
+ * quest tree's rows or a page's table lines, the palette's entries, and the ways overlay's
+ * content lines. A list the frame did not draw has none.
  */
 export type Frame = {
   readonly lines: readonly string[];
@@ -25,7 +29,27 @@ export type Frame = {
   readonly waysScroll: number;
   readonly dropped: number;
   readonly selectedLine: number | undefined;
+  readonly pageSizes: PageSizes;
 };
+
+/** The rows laid out for each list a frame drew; see {@link Frame}. */
+export type PageSizes = {
+  readonly screen: number | undefined;
+  readonly palette: number | undefined;
+  readonly ways: number | undefined;
+};
+
+/** Where an overlay sits: from line `top`, `rows` lines tall. */
+type Box = { readonly top: number; readonly rows: number };
+
+/** The palette's box: from 14% of the way down, at least line 2, to the last line. */
+function paletteBox(height: number): Box {
+  const top = Math.max(2, Math.floor(height * 0.14));
+  return { top, rows: height - top };
+}
+
+/** The ways overlay's box: from line 2 to two lines above the last. */
+const waysBox = (height: number): Box => ({ top: 2, rows: height - 4 });
 
 /** The smallest window the screens and overlays are laid out for. */
 export const MIN_SIZE = { width: 40, height: 15 } as const;
@@ -69,6 +93,7 @@ export function drawFrame(
       waysScroll: state.ways?.scroll ?? 0,
       dropped: 0,
       selectedLine: undefined,
+      pageSizes: { screen: undefined, palette: undefined, ways: undefined },
     };
   const { screen } = state;
   const drawn =
@@ -86,6 +111,7 @@ export function drawFrame(
             lines: questView(kit).splash(width, height),
             scroll: 0,
             selectedLine: undefined,
+            pageSize: undefined,
           }
         : pageView(kit).page(screen, width, height, scroll);
   // A line index, if it made it into the window.
@@ -97,28 +123,43 @@ export function drawFrame(
   let dropped = Math.max(0, drawn.lines.length - height);
   let selectedLine = kept(drawn.selectedLine);
   let waysScroll = 0;
+  let pageSizes: PageSizes = {
+    screen: drawn.pageSize,
+    palette: undefined,
+    ways: undefined,
+  };
   if (state.palette) {
-    const box = paletteView(kit).palette(state, width, height);
-    const top = Math.max(2, Math.floor(height * 0.14));
+    const { top, rows } = paletteBox(height);
+    const box = paletteView(kit).palette(state, width, rows);
     const laid = kit.over(lines, box.lines, top, width);
     lines = laid.lines;
     dropped += laid.dropped;
     selectedLine = kept(
       box.selectedLine === undefined ? undefined : top + box.selectedLine,
     );
+    pageSizes = { ...pageSizes, palette: box.pageSize };
   }
   if (state.ways) {
+    const { top, rows } = waysBox(height);
     const box = waysView(kit).ways(
       state.ways.node,
       width,
-      height,
+      rows,
       state.ways.scroll,
     );
     waysScroll = box.scroll;
-    const laid = kit.over(lines, box.lines, 2, width);
+    const laid = kit.over(lines, box.lines, top, width);
     lines = laid.lines;
     dropped += laid.dropped;
     selectedLine = undefined;
+    pageSizes = { ...pageSizes, ways: box.pageSize };
   }
-  return { lines, scroll: drawn.scroll, waysScroll, dropped, selectedLine };
+  return {
+    lines,
+    scroll: drawn.scroll,
+    waysScroll,
+    dropped,
+    selectedLine,
+    pageSizes,
+  };
 }

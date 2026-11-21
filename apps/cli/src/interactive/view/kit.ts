@@ -47,6 +47,30 @@ export const windowTop = (
     ),
   );
 
+/**
+ * Splits `rows` between a head, a foot and the body between them. A screen builds its head
+ * and foot first, sizes its body to `bodyRows`, then `join`s them: the head, the body
+ * padded with blank lines to `bodyRows`, then the foot. A body longer than `bodyRows` is
+ * kept whole, pushing the foot down for the frame to count as dropped. A region nests: a
+ * body can be split again with its own head and foot.
+ */
+export function region(
+  rows: number,
+  head: readonly string[],
+  foot: readonly string[],
+) {
+  const bodyRows = Math.max(0, rows - head.length - foot.length);
+  return {
+    bodyRows,
+    join: (body: readonly string[]): string[] => [
+      ...head,
+      ...body,
+      ...Array.from({ length: bodyRows - body.length }, () => ''),
+      ...foot,
+    ],
+  };
+}
+
 /** A way in a word or two, as a tree row's tag. A listed source's tag is its name. */
 const SHORT: Readonly<Record<Exclude<Way, ListedWay>['method'], string>> = {
   gathering: 'gather',
