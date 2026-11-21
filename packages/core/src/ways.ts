@@ -342,13 +342,12 @@ const EnchantmentTableWaySchema = makeWay(
 
 /**
  * One way to get an item: its place in the taxonomy, what its record is, the record it
- * comes from, unchanged, and its tags. `method` names the place, so a way lifted out of
- * {@link ItemWays} still says where it belongs. `evidence` names what the record is, so
- * narrowing on it gives the record's type; one method can hold several kinds, such as a
- * drop and a listed source under Dungeons. A `recipe` way's record tells a craft, forge,
- * Kat upgrade, NPC offer and trade apart by its own `kind`. A record is the catalog's own,
- * shared with every caller, so the type is read-only. Only a listed source is built from
- * the lore.
+ * comes from, unchanged, and its tags. `method` names the place, so a way in a list still
+ * says where it belongs. `evidence` names what the record is, so narrowing on it gives the
+ * record's type; one method can hold several kinds, such as a drop and a listed source
+ * under Dungeons. A `recipe` way's record tells a craft, forge, Kat upgrade, NPC offer and
+ * trade apart by its own `kind`. A record is the catalog's own, shared with every caller,
+ * so the type is read-only. Only a listed source is built from the lore.
  */
 export const WaySchema = Type.Union([
   ActivityWaySchema,
@@ -378,35 +377,6 @@ export const StepWaySchema = Type.Union([
   ShardFusionWaySchema,
 ]);
 export type StepWay = DeepReadonly<Static<typeof StepWaySchema>>;
-
-/**
- * Every way to get one item: Obtain by group and Make by station, each in taxonomy order.
- * Every list is present, so an item without ways has every list empty.
- */
-export const ItemWaysSchema = Type.Object(
-  {
-    obtain: Type.Object(
-      {
-        activities: ImmutableArray(ActivityWaySchema),
-        buy: ImmutableArray(BuyWaySchema),
-        openAndBreakDown: ImmutableArray(OpenWaySchema),
-      },
-      { additionalProperties: false },
-    ),
-    make: Type.Object(
-      {
-        crafting: ImmutableArray(CraftingWaySchema),
-        forging: ImmutableArray(ForgingWaySchema),
-        kat: ImmutableArray(KatWaySchema),
-        shardFusion: ImmutableArray(ShardFusionWaySchema),
-        enchantmentTable: ImmutableArray(EnchantmentTableWaySchema),
-      },
-      { additionalProperties: false },
-    ),
-  },
-  { additionalProperties: false },
-);
-export type ItemWays = DeepReadonly<Static<typeof ItemWaysSchema>>;
 
 const obtain = <
   Group extends ObtainGroup,
@@ -674,11 +644,11 @@ function listedWays(catalog: ItemCatalog, id: string): readonly ListedWay[] {
   });
 }
 
-/** Orders ways as the taxonomy lists their group's methods. */
-const byMethod =
-  <Method extends Way['method']>(methods: readonly Method[]) =>
-  (a: { method: Method }, b: { method: Method }) =>
-    methods.indexOf(a.method) - methods.indexOf(b.method);
+/** Every method, in taxonomy order: Obtain's by group, then Make's stations. */
+const TAXONOMY_ORDER: readonly Way['method'][] = [
+  ...Object.values(OBTAIN_GROUPS).flat(),
+  ...MAKE_STATIONS,
+];
 
 /**
  * Sorts an item's records into the taxonomy.
@@ -688,102 +658,59 @@ const byMethod =
  * snapshot order. Each drop source goes to the activity its mob belongs to, or to Opening
  * containers, by the rules of {@link dropWay}, best odds first by {@link sortDropSources}
  * within each, except a shard's drop table that is a hunt (see {@link huntsOfDrop}). A
- * collection item gets one Gathering way holding its collection, first among its
- * activities. A shard gets its Hunting ways (see {@link huntingWays}), and one Shard fusion
- * way when it has fusing lines or any origin pair. A book's listed sources (see
- * {@link listedWays}) follow the structured ways of their method.
+ * collection item gets one Gathering way holding its collection. A shard gets its Hunting
+ * ways (see {@link huntingWays}), and one Shard fusion way when it has fusing lines or any
+ * origin pair. A book's listed sources (see {@link listedWays}) follow the structured ways
+ * of their method.
  *
  * @param catalog - The item catalog.
  * @param id - The item's id.
- * @returns Its ways. An unknown id answers every list empty, as an item without ways does,
- * so a caller tells the two apart by looking the item up.
+ * @returns Its ways in taxonomy order: Obtain by group, then Make by station, each by its
+ * methods' order in {@link OBTAIN_GROUPS} and {@link MAKE_STATIONS}. An unknown id answers
+ * an empty list, as an item without ways does, so a caller tells the two apart by looking
+ * the item up.
  */
-export function itemWays(catalog: ItemCatalog, id: string): ItemWays {
-  const recipeWays = catalog
-    .recipesFor(id)
-    .map((recipe) => recipeWay(catalog, recipe));
-  const at = <Method extends RecipeWay['method']>(method: Method) =>
-    recipeWays.filter(
-      (way): way is Extract<RecipeWay, { method: Method }> =>
-        way.method === method,
-    );
+export function itemWays(catalog: ItemCatalog, id: string): readonly Way[] {
   const origins = catalog.shardOf(id);
-  const huntingLines = origins?.shard.huntingLines ?? [];
   const fuses =
     origins !== undefined &&
     (origins.shard.fusingLines.length > 0 ||
       origins.idOrigins.length > 0 ||
       origins.chameleonOrigins.length > 0);
-
   const sources = sortDropSources(catalog.dropSourcesFor(id)).map((source) => ({
     source,
     hunts: huntsOfDrop(catalog, source),
   }));
-  const dropWays = sources
-    .filter(({ hunts }) => hunts.length === 0)
-    .map(({ source }) => dropWay(catalog, source));
   const collection = catalog.collectionOf(id);
-  const listed = listedWays(catalog, id);
 
-  return {
-    obtain: {
-      activities: [
-        ...dropWays.filter((way) => way.group === 'activities'),
-        ...(collection
-          ? [obtain('activities', 'gathering', 'collection', collection)]
-          : []),
-        ...huntingWays(
-          catalog,
-          id,
-          sources.filter(({ hunts }) => hunts.length > 0),
-          huntingLines,
-        ),
-        ...listed.filter(
-          (way) => way.branch === 'obtain' && way.group === 'activities',
-        ),
-      ].toSorted(byMethod(OBTAIN_GROUPS.activities)),
-      buy: [
-        ...at('npcShopsAndTrades'),
-        ...listed.filter(
-          (way) => way.branch === 'obtain' && way.group === 'buy',
-        ),
-      ].toSorted(byMethod(OBTAIN_GROUPS.buy)),
-      openAndBreakDown: dropWays.filter(
-        (way) => way.group === 'openAndBreakDown',
-      ),
-    },
-    make: {
-      crafting: [
-        ...at('crafting'),
-        ...listed.filter((way) => way.method === 'crafting'),
-      ],
-      forging: at('forging'),
-      kat: at('kat'),
-      shardFusion: fuses
-        ? [
-            make('shardFusion', 'fusion', {
-              fusingLines: origins.shard.fusingLines,
-              idOrigins: origins.idOrigins.map(shardPair),
-              chameleonOrigins: origins.chameleonOrigins.map(shardPair),
-            }),
-          ]
-        : [],
-      enchantmentTable: listed.filter(
-        (way) => way.method === 'enchantmentTable',
-      ),
-    },
-  };
-}
-
-/**
- * Flattens an answer into one list, for a caller that iterates every way, such as to
- * pick one or to ask whether an item has any.
- *
- * @param ways - An answer of {@link itemWays}.
- * @returns Every way in the answer's order, which is taxonomy order: Obtain by group,
- * then Make by station. It is empty exactly when the item has no way.
- */
-export function listWays({ obtain, make }: ItemWays): readonly Way[] {
-  // Every list, so a group or station added to the answer is listed without an edit here.
-  return [...Object.values(obtain), ...Object.values(make)].flat();
+  // The sort is stable, so the ways of one method keep the order they are listed in here.
+  const ways: readonly Way[] = [
+    ...sources
+      .filter(({ hunts }) => hunts.length === 0)
+      .map(({ source }) => dropWay(catalog, source)),
+    ...(collection
+      ? [obtain('activities', 'gathering', 'collection', collection)]
+      : []),
+    ...huntingWays(
+      catalog,
+      id,
+      sources.filter(({ hunts }) => hunts.length > 0),
+      origins?.shard.huntingLines ?? [],
+    ),
+    ...catalog.recipesFor(id).map((recipe) => recipeWay(catalog, recipe)),
+    ...listedWays(catalog, id),
+    ...(fuses
+      ? [
+          make('shardFusion', 'fusion', {
+            fusingLines: origins.shard.fusingLines,
+            idOrigins: origins.idOrigins.map(shardPair),
+            chameleonOrigins: origins.chameleonOrigins.map(shardPair),
+          }),
+        ]
+      : []),
+  ];
+  return ways.toSorted(
+    (a, b) =>
+      TAXONOMY_ORDER.indexOf(a.method) - TAXONOMY_ORDER.indexOf(b.method),
+  );
 }

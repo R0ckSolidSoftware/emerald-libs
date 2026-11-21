@@ -1,3 +1,4 @@
+import { Type } from 'typebox';
 import { Value } from 'typebox/value';
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import { testCatalog, testItem } from '../testing/catalog.ts';
@@ -14,13 +15,8 @@ import type {
 } from './model.ts';
 import {
   itemWays,
-  ItemWaysSchema,
   LISTED_METHODS,
-  listWays,
-  MAKE_STATIONS,
-  OBTAIN_GROUPS,
   WaySchema,
-  type ItemWays,
   type MakeStation,
   type ObtainGroup,
   type ObtainMethod,
@@ -85,16 +81,12 @@ const rareDrop: DropSource = {
   chance: { kind: 'parsed', percent: 0.5 },
 };
 
-const empty = {
-  obtain: { activities: [], buy: [], openAndBreakDown: [] },
-  make: {
-    crafting: [],
-    forging: [],
-    kat: [],
-    shardFusion: [],
-    enchantmentTable: [],
-  },
-};
+/** The Obtain ways in `groups`, in the answer's order. */
+const obtainedBy = (ways: readonly Way[], ...groups: readonly ObtainGroup[]) =>
+  ways.filter(
+    (way): way is Extract<Way, { branch: 'obtain' }> =>
+      way.branch === 'obtain' && groups.includes(way.group),
+  );
 
 describe('itemWays', () => {
   const catalog = testCatalog({
@@ -110,97 +102,80 @@ describe('itemWays', () => {
       id: shard.id,
       amount: shard.inputAmount,
     });
-    expect(ways).toEqual({
-      obtain: {
-        activities: [
-          {
-            branch: 'obtain',
-            group: 'activities',
-            method: 'mobDrops',
-            evidence: 'drop',
-            record: drop,
-            tags: [],
-          },
-          {
-            branch: 'obtain',
-            group: 'activities',
-            method: 'mobDrops',
-            evidence: 'drop',
-            record: rareDrop,
-            tags: [],
-          },
-          {
-            branch: 'obtain',
-            group: 'activities',
-            method: 'hunting',
-            evidence: 'hunt',
-            record: { hunt: { kind: 'charm', mobs: 'Skeletor' } },
-            tags: [],
-          },
-        ],
-        buy: [
-          {
-            branch: 'obtain',
-            group: 'buy',
-            method: 'npcShopsAndTrades',
-            evidence: 'recipe',
-            record: trade,
-            tags: [],
-          },
-          {
-            branch: 'obtain',
-            group: 'buy',
-            method: 'npcShopsAndTrades',
-            evidence: 'recipe',
-            record: npc,
-            tags: [],
-          },
-        ],
-        openAndBreakDown: [],
+    expect(ways).toEqual([
+      {
+        branch: 'obtain',
+        group: 'activities',
+        method: 'mobDrops',
+        evidence: 'drop',
+        record: drop,
+        tags: [],
       },
-      make: {
-        crafting: [
-          {
-            branch: 'make',
-            method: 'crafting',
-            evidence: 'recipe',
-            plannable: true,
-            record: craft,
-            tags: [],
-          },
-        ],
-        forging: [
-          {
-            branch: 'make',
-            method: 'forging',
-            evidence: 'recipe',
-            plannable: true,
-            record: forge,
-            tags: [],
-          },
-        ],
-        kat: [],
-        enchantmentTable: [],
-        shardFusion: [
-          {
-            branch: 'make',
-            method: 'shardFusion',
-            evidence: 'fusion',
-            plannable: true,
-            record: {
-              fusingLines: ['Fusing Lapis Skeleton Shard with Rare or higher.'],
-              idOrigins: [[input(folf), input(folf)]],
-              chameleonOrigins: [
-                [input(revenant), input(chameleon)],
-                [input(folf), input(chameleon)],
-              ],
-            },
-            tags: [],
-          },
-        ],
+      {
+        branch: 'obtain',
+        group: 'activities',
+        method: 'mobDrops',
+        evidence: 'drop',
+        record: rareDrop,
+        tags: [],
       },
-    });
-    expect(Value.Check(ItemWaysSchema, ways)).toBe(true);
+      {
+        branch: 'obtain',
+        group: 'activities',
+        method: 'hunting',
+        evidence: 'hunt',
+        record: { hunt: { kind: 'charm', mobs: 'Skeletor' } },
+        tags: [],
+      },
+      {
+        branch: 'obtain',
+        group: 'buy',
+        method: 'npcShopsAndTrades',
+        evidence: 'recipe',
+        record: trade,
+        tags: [],
+      },
+      {
+        branch: 'obtain',
+        group: 'buy',
+        method: 'npcShopsAndTrades',
+        evidence: 'recipe',
+        record: npc,
+        tags: [],
+      },
+      {
+        branch: 'make',
+        method: 'crafting',
+        evidence: 'recipe',
+        plannable: true,
+        record: craft,
+        tags: [],
+      },
+      {
+        branch: 'make',
+        method: 'forging',
+        evidence: 'recipe',
+        plannable: true,
+        record: forge,
+        tags: [],
+      },
+      {
+        branch: 'make',
+        method: 'shardFusion',
+        evidence: 'fusion',
+        plannable: true,
+        record: {
+          fusingLines: ['Fusing Lapis Skeleton Shard with Rare or higher.'],
+          idOrigins: [[input(folf), input(folf)]],
+          chameleonOrigins: [
+            [input(revenant), input(chameleon)],
+            [input(folf), input(chameleon)],
+          ],
+        },
+        tags: [],
+      },
+    ]);
+    expect(Value.Check(Type.Array(WaySchema), ways)).toBe(true);
   });
 
   it("narrows a way to its record's type by its evidence", () => {
@@ -215,7 +190,7 @@ describe('itemWays', () => {
       }
       return undefined;
     };
-    expect(listWays(ways).map(narrowed)).toEqual([
+    expect(ways.map(narrowed)).toEqual([
       'SKELETOR_MONSTER',
       'SKELETOR_MONSTER',
       undefined,
@@ -228,30 +203,13 @@ describe('itemWays', () => {
   });
 
   it('lists the same taxonomy in its constants and its answer', () => {
+    expectTypeOf(ways).toEqualTypeOf<readonly Way[]>();
     expectTypeOf<Way['method']>().toEqualTypeOf<ObtainMethod | MakeStation>();
-    expectTypeOf<keyof ItemWays['obtain']>().toEqualTypeOf<ObtainGroup>();
-    expectTypeOf<keyof ItemWays['make']>().toEqualTypeOf<MakeStation>();
-    expect(Object.keys(ways.obtain)).toEqual(Object.keys(OBTAIN_GROUPS));
-    expect(Object.keys(ways.make)).toEqual(MAKE_STATIONS);
-  });
-
-  it('lists every way in taxonomy order, Obtain groups then Make stations', () => {
-    expect(listWays(ways).map((way) => way.method)).toEqual([
-      'mobDrops',
-      'mobDrops',
-      'hunting',
-      'npcShopsAndTrades',
-      'npcShopsAndTrades',
-      'crafting',
-      'forging',
-      'shardFusion',
-    ]);
   });
 
   it('answers no ways for an item without any, and for an unknown id', () => {
-    expect(itemWays(catalog, 'BONE')).toEqual(empty);
-    expect(itemWays(catalog, 'NO_SUCH_ITEM')).toEqual(empty);
-    expect(listWays(itemWays(catalog, 'NO_SUCH_ITEM'))).toEqual([]);
+    expect(itemWays(catalog, 'BONE')).toEqual([]);
+    expect(itemWays(catalog, 'NO_SUCH_ITEM')).toEqual([]);
   });
 });
 
@@ -278,8 +236,11 @@ describe('itemWays on drop sources', () => {
     lore,
   });
   const placesOf = (catalog: ItemCatalog) => {
-    const { obtain } = itemWays(catalog, 'LOOT');
-    return [...obtain.activities, ...obtain.openAndBreakDown].map((way) => [
+    return obtainedBy(
+      itemWays(catalog, 'LOOT'),
+      'activities',
+      'openAndBreakDown',
+    ).map((way) => [
       way.method,
       way.evidence === 'collection'
         ? way.record.skill
@@ -401,7 +362,7 @@ describe('itemWays on hunting', () => {
     });
 
     expect(
-      itemWays(catalog, id).obtain.activities.map((way) =>
+      obtainedBy(itemWays(catalog, id), 'activities').map((way) =>
         way.method === 'hunting' ? way.record : way.method,
       ),
     ).toEqual([
@@ -414,7 +375,7 @@ describe('itemWays on hunting', () => {
   });
 
   const huntTags = (catalog: ItemCatalog) =>
-    itemWays(catalog, id).obtain.activities.map((way) => way.tags);
+    obtainedBy(itemWays(catalog, id), 'activities').map((way) => way.tags);
 
   it('gates a hunt merged from twins by every twin', () => {
     const catch_ = ' - Catch with Pocket Black Hole.';
@@ -515,8 +476,7 @@ describe('itemWays on upgrades', () => {
       },
     ],
   });
-  const tagsOf = (id: string) =>
-    listWays(itemWays(catalog, id)).map((way) => way.tags);
+  const tagsOf = (id: string) => itemWays(catalog, id).map((way) => way.tags);
 
   it('tags a Make way whose input is an earlier tier of its output as an upgrade', () => {
     expect(tagsOf('BEE;1')).toEqual([[{ kind: 'upgrade' }]]);
@@ -557,8 +517,9 @@ describe('itemWays on events and mayor perks', () => {
     mobRequirements,
   });
   const tagsOf = (catalog: ItemCatalog, id: string) => {
-    const { obtain } = itemWays(catalog, id);
-    return [...obtain.activities, ...obtain.buy].map((way) => way.tags);
+    return obtainedBy(itemWays(catalog, id), 'activities', 'buy').map(
+      (way) => way.tags,
+    );
   };
 
   it("tags a shard's Attribute Menu line that states a gate", () => {
@@ -679,11 +640,9 @@ describe('itemWays on listed sources', () => {
     item: Item,
     records: Parameters<typeof testCatalog>[0] = {},
   ) =>
-    listWays(
-      itemWays(
-        testCatalog({ ...records, items: [item, ...(records.items ?? [])] }),
-        item.id,
-      ),
+    itemWays(
+      testCatalog({ ...records, items: [item, ...(records.items ?? [])] }),
+      item.id,
     ).filter((way) => way.evidence === 'listed');
 
   it('places a line under its method, holding the name the lore writes', () => {
@@ -706,13 +665,11 @@ describe('itemWays on listed sources', () => {
       item: item.id,
       notes: ['Chest Price: 1 coins'],
     };
-    const { activities } = itemWays(
+    const ways = itemWays(
       testCatalog({ items: [item], dropSources: [chestLoot] }),
       item.id,
-    ).obtain;
-    expect(
-      activities.map(({ method, evidence }) => [method, evidence]),
-    ).toEqual([
+    );
+    expect(ways.map(({ method, evidence }) => [method, evidence])).toEqual([
       ['dungeons', 'drop'],
       ['dungeons', 'listed'],
     ]);
@@ -852,11 +809,11 @@ describe('itemWays on listed sources', () => {
   it('lists structured ways before listed ones, and answers none without a block', () => {
     const item = book('TEST;1', 'Sources:', ' - Mollim (I)');
     const offer: NpcRecipe = { ...npc, output: item.id };
-    const { buy } = itemWays(
+    const ways = itemWays(
       testCatalog({ items: [item], recipes: [offer] }),
       item.id,
-    ).obtain;
-    expect(buy.map((way) => way.record)).toEqual([
+    );
+    expect(ways.map((way) => way.record)).toEqual([
       offer,
       { kind: 'listed', name: 'Mollim' },
     ]);
@@ -898,8 +855,8 @@ describe('itemWays on listed sources', () => {
       ' - Mollim (I)',
       ' - Bazaar (I)',
     );
-    const { buy } = itemWays(testCatalog({ items: [item] }), item.id).obtain;
-    expect(buy.map((way) => way.method)).toEqual([
+    const ways = itemWays(testCatalog({ items: [item] }), item.id);
+    expect(ways.map((way) => way.method)).toEqual([
       'bazaarAndAuctionHouse',
       'npcShopsAndTrades',
       'darkAuction',
@@ -908,8 +865,7 @@ describe('itemWays on listed sources', () => {
 
   it('makes a book at the Enchantment Table, a plannable station', () => {
     const item = book('TEST;1', 'Sources:', ' - Enchantment Table (I-V)');
-    const { make } = itemWays(testCatalog({ items: [item] }), item.id);
-    expect(make.enchantmentTable).toEqual([
+    expect(itemWays(testCatalog({ items: [item] }), item.id)).toEqual([
       {
         branch: 'make',
         method: 'enchantmentTable',

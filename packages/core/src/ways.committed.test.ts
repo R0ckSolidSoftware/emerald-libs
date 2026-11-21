@@ -20,7 +20,7 @@ import {
   sourceLinesOf,
   unplacedSourceLines,
 } from './sources.ts';
-import { itemWays, listWays } from './ways.ts';
+import { itemWays } from './ways.ts';
 
 const committed = fileURLToPath(new URL('../data/', import.meta.url));
 const catalog = await loadItemCatalog(committed, null);
@@ -36,8 +36,7 @@ const {
 /** The methods each drop table's drops were placed under, by table id. */
 const methodsByTable = new Map<string, Set<string>>();
 for (const item of new Set(dropSources.map((source) => source.item))) {
-  const { obtain } = itemWays(catalog, item);
-  for (const way of [...obtain.activities, ...obtain.openAndBreakDown]) {
+  for (const way of itemWays(catalog, item)) {
     if (way.evidence !== 'drop') continue;
     const methods = methodsByTable.get(way.record.mob.id) ?? new Set();
     methodsByTable.set(way.record.mob.id, methods.add(way.method));
@@ -116,7 +115,7 @@ describe('event tags on the committed snapshot', () => {
   it.each([...HUNT_SHARD_TAGS.keys()])(
     'gates every Hunting row of %s',
     (id) => {
-      const tags = listWays(itemWays(catalog, id))
+      const tags = itemWays(catalog, id)
         .filter((way) => way.method === 'hunting')
         .map((way) => way.tags);
       expect(tags).not.toEqual([]);
@@ -129,7 +128,7 @@ describe('event tags on the committed snapshot', () => {
 
   it("gates a mythological creature's drops, read from its name", () => {
     const [source] = catalog.dropsOf('CRETAN_BULL_MONSTER');
-    const way = listWays(itemWays(catalog, source?.item ?? '')).find(
+    const way = itemWays(catalog, source?.item ?? '').find(
       (each) => each.record === source,
     );
     expect(way?.tags).toContainEqual({
@@ -142,7 +141,7 @@ describe('event tags on the committed snapshot', () => {
 describe('listed sources on the committed snapshot', () => {
   const books = items.filter(isLevelledBook);
   const listedOf = (id: string) =>
-    listWays(itemWays(catalog, id)).filter((way) => way.evidence === 'listed');
+    itemWays(catalog, id).filter((way) => way.evidence === 'listed');
 
   // Silex and Forest's Favor occur only out of any book's level, so every line counts.
   it('finds every row of the source table on a book', () => {
@@ -186,7 +185,7 @@ describe('listed sources on the committed snapshot', () => {
   });
 
   it('keeps a slayer drop in place of the listed source repeating it', () => {
-    const slayers = listWays(itemWays(catalog, 'BANE_OF_ARTHROPODS;6')).filter(
+    const slayers = itemWays(catalog, 'BANE_OF_ARTHROPODS;6').filter(
       (way) => way.method === 'slayers',
     );
     expect(slayers).toHaveLength(3);
@@ -211,6 +210,6 @@ describe('listed sources on the committed snapshot', () => {
   });
 
   it('answers no way for a book only an upgrade item reaches', () => {
-    expect(listWays(itemWays(catalog, 'TURBO_WHEAT;6'))).toEqual([]);
+    expect(itemWays(catalog, 'TURBO_WHEAT;6')).toEqual([]);
   });
 });

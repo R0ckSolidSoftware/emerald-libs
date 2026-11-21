@@ -74,7 +74,7 @@ A drop source is one mob dropping one item (`DropSourceSchema` in `packages/core
 - **Obtain** is split into groups, such as Activities, Buy, and Open and break down, and each group into methods. [`OBTAIN_GROUPS`](../packages/core/src/ways.ts) lists them in order.
 - **Make** is split by station, such as Crafting, Forging and Kat. [`MAKE_STATIONS`](../packages/core/src/ways.ts) lists them in order. Each station carries a plannable flag (`PLANNABLE`), true when the same inputs always give the same output, on demand. The Enchantment Table turns a plain book into a new catalog id, so it is Make, not Change.
 
-The answer's shape is `ItemWaysSchema`, one way's is `WaySchema`, and `listWays` flattens an answer. The model exports one schema per recipe kind (`CraftRecipeSchema` to `TradeRecipeSchema`) for contracts that nest a single kind.
+The answer is one list of ways in taxonomy order: Obtain by group, then Make by station. Each way names its own branch, method and, under Obtain, group, so a way read alone still says where it belongs; one way's shape is `WaySchema`. The model exports one schema per recipe kind (`CraftRecipeSchema` to `TradeRecipeSchema`) for contracts that nest a single kind.
 
 The records land as follows:
 

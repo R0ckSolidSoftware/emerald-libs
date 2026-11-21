@@ -23,7 +23,7 @@ import {
 } from './plan.ts';
 import type { ShardRecipe, ShardRecord } from './shard.ts';
 import type { Snapshot } from './snapshot.ts';
-import { itemWays, listWays, StepWaySchema, type StepWay } from './ways.ts';
+import { itemWays, StepWaySchema, type StepWay } from './ways.ts';
 
 /** A complete craft of `output` from the given `[id, count]` costs, one slot each. */
 const craft = (
@@ -311,7 +311,7 @@ describe('itemPlan', () => {
     });
 
     it('lists every way of each, empty when there is none', () => {
-      const ways = (id: string) => listWays(itemWays(catalog, id));
+      const ways = (id: string) => itemWays(catalog, id);
       expect(itemPlan(catalog, 'TOTEM').materials).toEqual([
         { item: 'BONE', count: 1, ways: ways('BONE') },
         { item: 'SCRAP', count: 1, ways: ways('SCRAP') },
@@ -330,7 +330,7 @@ describe('itemPlan', () => {
           {
             item: grove.id,
             count: 4,
-            ways: listWays(itemWays(catalog, grove.id)),
+            ways: itemWays(catalog, grove.id),
           },
         ],
         totals: { coins: 0, currencies: [], durationSeconds: 0 },

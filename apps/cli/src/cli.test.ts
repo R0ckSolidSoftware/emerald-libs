@@ -128,10 +128,10 @@ describe('emerald ways', () => {
       'Activities › Mob drops\n  Spooky Festival\n',
     );
     // --json states the kind the text leaves to its heading.
-    const { obtain } = JSON.parse(
+    const ways = JSON.parse(
       (await emerald('ways', '--json', 'SMITE;7')).stdout,
     );
-    expect(obtain.activities).toContainEqual(
+    expect(ways).toContainEqual(
       expect.objectContaining({
         method: 'dungeons',
         evidence: 'listed',

@@ -13,7 +13,6 @@ import {
 import {
   isOpen,
   itemWays,
-  listWays,
   StepWaySchema,
   WaySchema,
   type Way,
@@ -444,9 +443,9 @@ function memoWays(catalog: ItemCatalog): WaysOf {
   return (item) => {
     const known = ways.get(item);
     if (known) return known;
-    const listed = listWays(itemWays(catalog, item));
-    ways.set(item, listed);
-    return listed;
+    const answer = itemWays(catalog, item);
+    ways.set(item, answer);
+    return answer;
   };
 }
 

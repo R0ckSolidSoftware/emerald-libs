@@ -1,12 +1,10 @@
 import {
-  listWays,
   type Cost,
   type CraftCost,
   type DropSource,
   type FusionOption,
   type Hunt,
   type Item,
-  type ItemWays,
   type ObtainGroup,
   type Recipe,
   type ShardPair,
@@ -260,7 +258,7 @@ export function tagsText(way: Way): string {
  * `Buy › NPC shops and trades`. Each way starts on its own line, with its tags; a fusion's
  * lines and pairs continue on the lines below it. Callers lay the sections out.
  *
- * @param ways - The ways, in taxonomy order, as {@link listWays} gives them.
+ * @param ways - The ways, in taxonomy order, as `itemWays` answers them.
  * @param name - How an item is named; by default its id, which `emerald ways` takes.
  */
 export function waySections(
@@ -325,9 +323,9 @@ export const NO_WAY = 'No known way to get it.';
  */
 export function formatWays(
   item: Pick<Item, 'id' | 'displayName'>,
-  ways: ItemWays,
+  ways: readonly Way[],
 ): string {
-  const sections = waySections(listWays(ways));
+  const sections = waySections(ways);
   return [
     style.title(`${item.id}  ${item.displayName}`),
     ...(sections.length === 0 ? ['', NO_WAY] : []),

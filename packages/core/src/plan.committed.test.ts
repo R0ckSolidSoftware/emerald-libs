@@ -4,12 +4,13 @@
 // the data changed or the rule is wrong before changing the assertion.
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
+import { Type } from 'typebox';
 import { Compile } from 'typebox/compile';
 import { describe, expect, it } from 'vitest';
 import { loadItemCatalog } from './loader.ts';
 import { isCurrency, ItemPlanSchema, itemPlan } from './plan.ts';
 import type { Snapshot } from './snapshot.ts';
-import { isOpen, ItemWaysSchema, itemWays, type Way } from './ways.ts';
+import { isOpen, itemWays, WaySchema, type Way } from './ways.ts';
 
 const committed = fileURLToPath(new URL('../data/', import.meta.url));
 const catalog = await loadItemCatalog(committed, null);
@@ -25,7 +26,7 @@ const materialOf = (id: string) =>
 
 describe('plans on the committed snapshot', () => {
   it("matches every item's ways and plan to their schemas", () => {
-    const ways = Compile(ItemWaysSchema);
+    const ways = Compile(Type.Array(WaySchema));
     const plans = Compile(ItemPlanSchema);
     const invalid = items
       .map((item) => item.id)

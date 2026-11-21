@@ -252,7 +252,6 @@ export {
 } from './summary.ts';
 // `PLANNABLE` stays internal: a way's own `plannable` flag answers it.
 export {
-  ItemWaysSchema,
   LISTED_METHODS,
   MAKE_STATIONS,
   MakeTagSchema,
@@ -263,8 +262,6 @@ export {
   StepWaySchema,
   WaySchema,
   itemWays,
-  listWays,
-  type ItemWays,
   type ListedMethod,
   type ListedWay,
   type MakeStation,

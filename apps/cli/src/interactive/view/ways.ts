@@ -1,6 +1,6 @@
 // The ways overlay: every way to get a tree node's item, a shard's fusion options, and what
 // uses it.
-import { itemWays, listWays } from '@r0cksolid/emerald-core';
+import { itemWays } from '@r0cksolid/emerald-core';
 import { fusionOptionLines, number, waySections } from '../../format-ways.ts';
 import type { Node } from '../quest.ts';
 import { colours } from '../theme.ts';
@@ -21,7 +21,7 @@ export function waysView(kit: Kit) {
     rows: number,
     scroll: number,
   ): { lines: string[]; scroll: number; pageSize: number } {
-    const sections = waySections(listWays(itemWays(catalog, node.item)), (id) =>
+    const sections = waySections(itemWays(catalog, node.item), (id) =>
       named(id),
     );
     const uses = [

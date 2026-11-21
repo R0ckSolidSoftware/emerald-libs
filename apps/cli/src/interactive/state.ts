@@ -3,7 +3,6 @@
 // keys, so the behaviour is tested directly and survives a change of terminal library.
 import {
   itemWays,
-  listWays,
   type ItemCatalog,
   type SearchRow,
 } from '@r0cksolid/emerald-core';
@@ -205,7 +204,7 @@ export function destinationOf(catalog: ItemCatalog, id: string): Destination {
   const category = catalog.summaryOf(id)?.category;
   if (category === 'mob' || category === 'npc') return category;
   if (catalog.mutationOf(id)) return 'greenhouse';
-  if (listWays(itemWays(catalog, id)).length === 0) return 'noWay';
+  if (itemWays(catalog, id).length === 0) return 'noWay';
   return 'quest';
 }
 
