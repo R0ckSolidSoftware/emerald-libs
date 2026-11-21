@@ -357,14 +357,14 @@ describe('itemWays on drop sources', () => {
 });
 
 describe('itemWays on hunting', () => {
+  const shard = {
+    ...testItem(id, 'Skeletor Shard'),
+    lore: ['RARE COMBAT SHARD (ID R30)'],
+  };
+
   it("makes a shard's tables naming hunting methods its Hunting ways, then the menu lines and other notes none states", () => {
     const catalog = testCatalog({
-      items: [
-        {
-          ...testItem(id, 'Skeletor Shard'),
-          lore: ['RARE COMBAT SHARD (ID R30)'],
-        },
-      ],
+      items: [shard],
       dropSources: [
         {
           ...drop,
@@ -408,6 +408,48 @@ describe('itemWays on hunting', () => {
       { hunt: { kind: 'charm', mobs: 'Skeletor' }, mob: drop.mob },
       { hunt: { kind: 'trap', place: 'Crypt' } },
       { hunt: { kind: 'other', text: 'Obtained from Pandas on Galatea.' } },
+    ]);
+  });
+
+  const huntTags = (catalog: ItemCatalog) =>
+    itemWays(catalog, id).obtain.activities.map((way) => way.tags);
+
+  it('gates a hunt merged from twins by every twin', () => {
+    const catch_ = ' - Catch with Pocket Black Hole.';
+    const catalog = testCatalog({
+      items: [shard],
+      dropSources: [
+        { ...drop, notes: [catch_] },
+        {
+          ...rareDrop,
+          notes: [catch_],
+          mobRequirements: ["- Jerry's Workshop"],
+        },
+      ],
+      shards: [{ ...skeletor, huntingLines: [] }],
+    });
+    expect(huntTags(catalog)).toEqual([
+      [{ kind: 'when', event: "Jerry's Workshop" }],
+    ]);
+  });
+
+  it("gives a menu line's gates to each mob way stating its hunt", () => {
+    const trap = "Place Hunting Traps in Jerry's Workshop. (Underwater).";
+    const catalog = testCatalog({
+      items: [shard],
+      dropSources: [
+        { ...drop, notes: [` - ${trap}`] },
+        {
+          ...drop,
+          mob: { id: 'FOLF__0', itemId: 'FOLF', displayName: 'Folf' },
+          notes: [` - ${trap}`],
+        },
+      ],
+      shards: [{ ...skeletor, huntingLines: [trap] }],
+    });
+    expect(huntTags(catalog)).toEqual([
+      [{ kind: 'when', event: "Jerry's Workshop" }],
+      [{ kind: 'when', event: "Jerry's Workshop" }],
     ]);
   });
 });

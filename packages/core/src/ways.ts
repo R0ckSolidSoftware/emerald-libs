@@ -2,7 +2,7 @@
 // into it. Records keep their snapshot shapes; only their place is derived here, and a
 // book's listed sources, which come from its lore.
 import { Type, type Static, type TSchema } from 'typebox';
-import type { DeepReadonly, ItemCatalog } from './catalog.ts';
+import { groupBy, type DeepReadonly, type ItemCatalog } from './catalog.ts';
 import { CollectionSchema } from './collections.ts';
 import { sortDropSources } from './drops.ts';
 import {
@@ -10,6 +10,7 @@ import {
   EventTagSchema,
   huntGatesOf,
   listedGatesOf,
+  mergeGates,
   offerGatesOf,
   type EventTag,
 } from './gates.ts';
@@ -473,6 +474,10 @@ function dropWay(
  * odds first and tagged as the drop would be; then, naming no mob, each Attribute Menu line
  * and each other note of those tables that no earlier way states, in that order, tagged by
  * {@link huntGatesOf}.
+ *
+ * Twins, hunts that collapse into one way, keep the first one's place and union their
+ * gates; a menu line or note that a mob way states gives its gates to every such mob way.
+ * A twin lacking a gate comes from a narrower lookup, not from evidence the way is open.
  */
 function huntingWays(
   catalog: ItemCatalog,
@@ -483,48 +488,61 @@ function huntingWays(
   }[],
   lines: readonly string[],
 ): WayOf<'hunt'>[] {
-  const stated = new Set<string>();
-  /** Whether a key is new, remembering it. */
-  const isNew = (key: string) => {
-    if (stated.has(key)) return false;
-    stated.add(key);
-    return true;
-  };
-  const fromMobs = hunted.flatMap(({ source, hunts }) =>
-    hunts
-      .filter(
-        (hunt) =>
-          hunt.kind !== 'other' &&
-          isNew(JSON.stringify([hunt, source.mob.itemId])),
-      )
-      .map((hunt) =>
+  const mobTwins = groupBy(
+    hunted.flatMap(({ source, hunts }) =>
+      hunts
+        .filter((hunt) => hunt.kind !== 'other')
+        .map((hunt) => ({
+          hunt,
+          mob: source.mob,
+          tags: dropGatesOf(
+            source,
+            catalog.summaryOf(source.mob.itemId)?.mobKind,
+          ),
+        })),
+    ),
+    ({ hunt, mob }) => [JSON.stringify([hunt, mob.itemId])],
+  );
+  const otherTwins = groupBy(
+    [
+      ...lines.map((line) => ({
+        hunt: huntOf(line),
+        tags: huntGatesOf(id, line),
+      })),
+      ...hunted.flatMap(({ hunts }) =>
+        hunts
+          .filter((hunt) => hunt.kind === 'other')
+          .map((hunt) => ({ hunt, tags: huntGatesOf(id) })),
+      ),
+    ],
+    ({ hunt }) => [JSON.stringify(hunt)],
+  );
+  const fromMobs = [...mobTwins.values()].map((twins) => {
+    const [{ hunt, mob }] = twins;
+    const dropped = otherTwins.get(JSON.stringify(hunt)) ?? [];
+    return obtain(
+      'activities',
+      'hunting',
+      'hunt',
+      { hunt, mob },
+      mergeGates(...[...twins, ...dropped].map(({ tags }) => tags)),
+    );
+  });
+  const stated = new Set(
+    fromMobs.map((way) => JSON.stringify(way.record.hunt)),
+  );
+  return [
+    ...fromMobs,
+    ...[...otherTwins]
+      .filter(([key]) => !stated.has(key))
+      .map(([, twins]) =>
         obtain(
           'activities',
           'hunting',
           'hunt',
-          { hunt, mob: source.mob },
-          dropGatesOf(source, catalog.summaryOf(source.mob.itemId)?.mobKind),
+          { hunt: twins[0].hunt },
+          mergeGates(...twins.map(({ tags }) => tags)),
         ),
-      ),
-  );
-  for (const way of fromMobs) stated.add(JSON.stringify(way.record.hunt));
-  const rest = [
-    ...lines.map((line) => ({
-      hunt: huntOf(line),
-      tags: huntGatesOf(id, line),
-    })),
-    ...hunted.flatMap(({ hunts }) =>
-      hunts
-        .filter((hunt) => hunt.kind === 'other')
-        .map((hunt) => ({ hunt, tags: huntGatesOf(id) })),
-    ),
-  ];
-  return [
-    ...fromMobs,
-    ...rest
-      .filter(({ hunt }) => isNew(JSON.stringify(hunt)))
-      .map(({ hunt, tags }) =>
-        obtain('activities', 'hunting', 'hunt', { hunt }, tags),
       ),
   ];
 }
