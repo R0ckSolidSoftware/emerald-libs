@@ -162,6 +162,20 @@ describe('a quest', () => {
     expect(after([back], quest).palette?.text).toBe('');
     expect(after([type('q')], quest).quit).toBe(true);
   });
+
+  it('sends each character of one typed action to the surface it reaches', () => {
+    const keyByKey = (text: string, from: State) =>
+      after([...text].map(type), from);
+    const searched = after([type('/quartz')], quest);
+    expect(searched).toEqual(keyByKey('/quartz', quest));
+    expect(searched).toMatchObject({
+      palette: { text: 'quartz' },
+      quit: false,
+    });
+
+    const ways = after([open], quest);
+    expect(after([type('qj')], ways)).toEqual(keyByKey('qj', ways));
+  });
 });
 
 describe('pages', () => {

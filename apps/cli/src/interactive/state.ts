@@ -119,9 +119,10 @@ export type State = {
 /** What the user did, as the adapter reads it from a key. */
 export type Action =
   /**
-   * Typed or pasted text. In the palette it extends the query; elsewhere a key is a
-   * shortcut: space or `x` ticks, `j` `k` `h` `l` move, `g` `G` jump to an end, `c` and
-   * `e` fold and unfold the tree, `/` searches and `q` quits.
+   * Typed or pasted text, each character going to the surface it reaches. In the palette
+   * it extends the query; elsewhere a key is a shortcut: space or `x` ticks, `j` `k` `h`
+   * `l` move, `g` `G` jump to an end, `c` and `e` fold and unfold the tree, `/` searches
+   * and `q` quits.
    */
   | { readonly type: 'type'; readonly text: string }
   /** Deletes the query's last character, its last word, or all of it. */
@@ -391,10 +392,10 @@ function side(screen: Extract<Screen, { kind: 'quest' }>, by: -1 | 1): Screen {
     : screen;
 }
 
-/** A key typed outside the palette, read as a shortcut. */
-function shortcut(catalog: ItemCatalog, state: State, text: string): State {
+/** One key typed on a screen with no overlay open, read as a shortcut. */
+function shortcut(catalog: ItemCatalog, state: State, key: string): State {
   const { screen } = state;
-  switch (text) {
+  switch (key) {
     case 'q':
       return { ...state, quit: true };
     case '/':
@@ -413,7 +414,7 @@ function shortcut(catalog: ItemCatalog, state: State, text: string): State {
       return reduceScreen(state, { type: 'side', by: 1 });
   }
   if (screen.kind !== 'quest') return state;
-  switch (text) {
+  switch (key) {
     case ' ':
     case 'x':
       return tick(state, screen);
@@ -561,11 +562,10 @@ function reduceWays(state: State, action: Action): State {
     ways: { ...ways, scroll: Math.max(0, scroll) },
   });
   switch (action.type) {
-    case 'type':
-      return [...action.text].reduce<State>((next, key) => {
-        const keyed = WAYS_KEYS[key];
-        return keyed ? reduceWays(next, keyed) : next;
-      }, state);
+    case 'type': {
+      const keyed = WAYS_KEYS[action.text];
+      return keyed ? reduceWays(state, keyed) : state;
+    }
     case 'move':
       return scrolled(ways.scroll + action.by);
     case 'jump':
@@ -581,6 +581,8 @@ function reduceWays(state: State, action: Action): State {
 
 /**
  * Applies one action. Moving past either end of a list leaves the selection where it was.
+ * Outside the palette, text of several characters is reduced one character at a time, so
+ * a key that opens or closes a surface sends the rest to the surface it reaches.
  *
  * @param catalog - The item catalog the screens read.
  * @param state - The state before the action.
@@ -601,16 +603,20 @@ export function reduce(
     };
   if (state.palette)
     return reducePalette(catalog, state, state.palette, action);
+  if (action.type === 'type') {
+    const [key, ...rest] = [...action.text];
+    if (key !== undefined && rest.length > 0) {
+      const keyed = reduce(catalog, state, { type: 'type', text: key });
+      return reduce(catalog, keyed, { type: 'type', text: rest.join('') });
+    }
+  }
   if (state.ways) return reduceWays(state, action);
   // Any key clears the flash; an action that has news sets a new one.
   const quiet: State = { ...state, flash: undefined };
   const { screen } = quiet;
   switch (action.type) {
     case 'type':
-      return [...action.text].reduce<State>(
-        (next, text) => shortcut(catalog, next, text),
-        quiet,
-      );
+      return shortcut(catalog, quiet, action.text);
     case 'open': {
       if (screen.kind === 'quest') {
         const node = visibleRows(screen.quest, screen.folded)[screen.cursor]
