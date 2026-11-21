@@ -3,8 +3,9 @@ import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { createManifest, RENDERER } from '../importer/src/manifest.ts';
-import { FIXTURE_UNIFONT } from '../importer/src/minecraft/mojang-fixture.test-helper.ts';
+import { RENDERER } from '../importer/src/manifest.ts';
+import { fixtureManifest } from '../importer/src/manifest-fixture.test-helper.ts';
+import { FIXTURE_SOURCES } from '../importer/src/minecraft/mojang-fixture.test-helper.ts';
 import { generateIcons } from './generate.ts';
 import { decodePng, encodePng } from './png.ts';
 import type {
@@ -15,21 +16,6 @@ import type {
 
 globalThis.fetch = async () => {
   throw new Error('Network forbidden during generator tests.');
-};
-
-const sources = {
-  neuRevision: 'a'.repeat(40),
-  minecraft: {
-    version: '26.3',
-    jarSha1: 'b'.repeat(40),
-    jarUrl: `https://piston-data.mojang.com/v1/objects/${'b'.repeat(40)}/client.jar`,
-  },
-  hypixel: {
-    deployId: 'b3749f35-aa7e-4e8e-8ffa-edd5fba20a5b',
-    packFormat: 97,
-    sha1: 'c'.repeat(40),
-    url: 'https://resourcepacks.hypixel.net/SkyBlock/b3749f35-aa7e-4e8e-8ffa-edd5fba20a5b/97.zip',
-  },
 };
 
 /** Encodes RGBA pixels, `width` pixels to a row, as a PNG. */
@@ -47,21 +33,15 @@ async function decoded(file: string) {
 }
 
 test('heads and no-picture outcomes generate no files and read no resources', async () => {
-  const manifest = createManifest(
-    ['HEAD', 'NONE'],
-    new Map([
-      ['HEAD', { icon: { kind: 'head', skin: 'd'.repeat(64) } }],
-      [
-        'NONE',
-        {
-          icon: { kind: 'none' },
-          fallbackReason: 'Unsupported special entity.',
-        },
-      ],
-    ]),
-    sources,
-    FIXTURE_UNIFONT,
-  );
+  const manifest = fixtureManifest({
+    items: {
+      HEAD: { icon: { kind: 'head', skin: 'd'.repeat(64) } },
+      NONE: {
+        icon: { kind: 'none' },
+        fallbackReason: 'Unsupported special entity.',
+      },
+    },
+  });
   const out = await mkdtemp(join(tmpdir(), 'emerald-generator-test-'));
   const forbidden = () => {
     throw new Error('Unexpected resource read.');
@@ -120,12 +100,9 @@ test('multi-part sprite recipes preserve their ordered overlays', async () => {
       },
     ],
   };
-  const manifest = createManifest(
-    ['COMPOSITE'],
-    new Map([['COMPOSITE', { icon: { kind: 'generated', recipe } }]]),
-    sources,
-    FIXTURE_UNIFONT,
-  );
+  const manifest = fixtureManifest({
+    items: { COMPOSITE: { icon: { kind: 'generated', recipe } } },
+  });
   const out = await mkdtemp(join(tmpdir(), 'emerald-generator-test-'));
   try {
     const outputs = await generateIcons(
@@ -262,17 +239,14 @@ test('geometry outputs preserve visible face orientation, UV markers, stair leve
       },
     ],
   ]);
-  const manifest = createManifest(
-    [...recipes.keys()],
-    new Map(
+  const manifest = fixtureManifest({
+    items: Object.fromEntries(
       [...recipes].map(([id, recipe]) => [
         id,
         { icon: { kind: 'generated', recipe } },
       ]),
     ),
-    sources,
-    FIXTURE_UNIFONT,
-  );
+  });
   const out = await mkdtemp(join(tmpdir(), 'emerald-generator-test-'));
   try {
     const outputs = await generateIcons(
@@ -409,12 +383,9 @@ test('sprite composition selects the first animation entry and retains tint, ove
       },
     ],
   };
-  const manifest = createManifest(
-    ['TINTED'],
-    new Map([['TINTED', { icon: { kind: 'generated', recipe } }]]),
-    sources,
-    FIXTURE_UNIFONT,
-  );
+  const manifest = fixtureManifest({
+    items: { TINTED: { icon: { kind: 'generated', recipe } } },
+  });
   const out = await mkdtemp(join(tmpdir(), 'emerald-generator-test-'));
   try {
     const outputs = await generateIcons(
@@ -459,14 +430,12 @@ test('native single sprites retain every source pixel and share one declared out
       },
     ],
   };
-  const manifest = createManifest(
-    ['A', 'B'],
-    new Map(
-      ['A', 'B'].map((id) => [id, { icon: { kind: 'generated', recipe } }]),
-    ),
-    sources,
-    FIXTURE_UNIFONT,
-  );
+  const manifest = fixtureManifest({
+    items: {
+      A: { icon: { kind: 'generated', recipe } },
+      B: { icon: { kind: 'generated', recipe } },
+    },
+  });
   const out = await mkdtemp(join(tmpdir(), 'emerald-generator-test-'));
   try {
     const outputs = await generateIcons(
@@ -507,31 +476,17 @@ test('repeated generation reproduces bytes and changed pins select new identitie
       },
     ],
   };
-  const resolutions = new Map([
-    [
-      'FALLBACK',
-      {
-        icon: { kind: 'generated' as const, recipe },
-        fallbackReason:
-          'Unsupported special entity; supported sprite fallback.',
-      },
-    ],
-  ]);
-  const manifest = createManifest(
-    ['FALLBACK'],
-    resolutions,
-    sources,
-    FIXTURE_UNIFONT,
-  );
-  const changed = createManifest(
-    ['FALLBACK'],
-    resolutions,
-    {
-      ...sources,
-      neuRevision: 'e'.repeat(40),
+  const items = {
+    FALLBACK: {
+      icon: { kind: 'generated' as const, recipe },
+      fallbackReason: 'Unsupported special entity; supported sprite fallback.',
     },
-    FIXTURE_UNIFONT,
-  );
+  };
+  const manifest = fixtureManifest({ items });
+  const changed = fixtureManifest({
+    items,
+    sources: { ...FIXTURE_SOURCES, neuRevision: 'e'.repeat(40) },
+  });
   const out = await mkdtemp(join(tmpdir(), 'emerald-generator-test-'));
   const resources = { json: () => undefined, texture: () => input };
   try {
@@ -567,7 +522,8 @@ test('repeated generation reproduces bytes and changed pins select new identitie
     // Its ids name another renderer revision, so they would mislabel this revision's pixels.
     await assert.rejects(
       generateIcons(
-        createManifest(['FALLBACK'], resolutions, sources, FIXTURE_UNIFONT, {
+        fixtureManifest({
+          items,
           renderer: { ...RENDERER, revision: RENDERER.revision + 1 },
         }),
         resources,

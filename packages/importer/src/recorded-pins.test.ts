@@ -1,20 +1,13 @@
 import { createHash } from 'node:crypto';
 import { expect, it } from 'vitest';
-import { FIXTURE_UNIFONT } from './minecraft/mojang-fixture.test-helper.ts';
+import {
+  FIXTURE_SOURCES,
+  FIXTURE_UNIFONT,
+} from './minecraft/mojang-fixture.test-helper.ts';
 import { recordedPins } from './recorded-pins.ts';
 import { byCheckout } from './data-sources.ts';
 
-const minecraft = {
-  version: '26.3',
-  jarUrl: `https://piston-data.mojang.com/v1/objects/${'b'.repeat(40)}/client.jar`,
-  jarSha1: 'b'.repeat(40),
-};
-const hypixel = {
-  deployId: 'b3749f35-aa7e-4e8e-8ffa-edd5fba20a5b',
-  packFormat: 97,
-  url: 'https://resourcepacks.hypixel.net/SkyBlock/b3749f35-aa7e-4e8e-8ffa-edd5fba20a5b/97.zip',
-  sha1: 'c'.repeat(40),
-};
+const { minecraft, hypixel } = FIXTURE_SOURCES;
 const collections = { version: '0.27.2.17', sha1: 'a'.repeat(40) };
 /** A distinct full commit ID for each checkout source. */
 const revisions = byCheckout(['id'], ({ id }) =>

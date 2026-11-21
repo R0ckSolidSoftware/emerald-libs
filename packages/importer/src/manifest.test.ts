@@ -10,7 +10,11 @@ import {
 import type { FontGlyph } from './minecraft/glyphs.ts';
 import type { UnifontRelease } from './minecraft/unifont.ts';
 import type { IconResolution } from './icons.ts';
-import { FIXTURE_UNIFONT } from './minecraft/mojang-fixture.test-helper.ts';
+import { fixtureManifest } from './manifest-fixture.test-helper.ts';
+import {
+  FIXTURE_SOURCES,
+  FIXTURE_UNIFONT,
+} from './minecraft/mojang-fixture.test-helper.ts';
 import type {
   GeometryRecipe,
   RenderingRecipe,
@@ -49,15 +53,12 @@ it('normalizes source comments out of geometry without changing render identity'
       },
     ],
   };
-  const manifest = createManifest(
-    ['PLAIN', 'ANNOTATED'],
-    new Map([
-      ['PLAIN', { icon: { kind: 'generated', recipe: geometry } }],
-      ['ANNOTATED', { icon: { kind: 'generated', recipe: annotated } }],
-    ]),
-    sources,
-    FIXTURE_UNIFONT,
-  );
+  const manifest = fixtureManifest({
+    items: {
+      PLAIN: { icon: { kind: 'generated', recipe: geometry } },
+      ANNOTATED: { icon: { kind: 'generated', recipe: annotated } },
+    },
+  });
   expect(manifest.recipes).toHaveLength(1);
   expect(manifest.recipes[0]?.recipe).toEqual(geometry);
   expect(manifest.coverage.models).toBe(2);
@@ -75,23 +76,6 @@ it('rejects non-JSON identity inputs instead of silently collapsing them', () =>
   }
 });
 
-const sources = {
-  neuRevision: 'a'.repeat(40),
-  minecraft: {
-    version: '26.3',
-    jarUrl:
-      'https://piston-data.mojang.com/v1/objects/' +
-      'b'.repeat(40) +
-      '/client.jar',
-    jarSha1: 'b'.repeat(40),
-  },
-  hypixel: {
-    deployId: 'b3749f35-aa7e-4e8e-8ffa-edd5fba20a5b',
-    packFormat: 97,
-    url: 'https://resourcepacks.hypixel.net/SkyBlock/b3749f35-aa7e-4e8e-8ffa-edd5fba20a5b/97.zip',
-    sha1: 'c'.repeat(40),
-  },
-};
 const diamond: SpriteRecipe = {
   kind: 'sprite',
   model: 'minecraft:item/diamond',
@@ -107,31 +91,20 @@ const recipe: RenderingRecipe = { frame: 0, glint: false, parts: [diamond] };
 const generated: IconResolution = { icon: { kind: 'generated', recipe } };
 
 it('emits one complete mapping per item and deduplicates equivalent recipes without generating heads', () => {
-  const resolutions = new Map<string, IconResolution>([
-    ['DIAMOND', generated],
-    ['ENCHANTED_DIAMOND', generated],
-    [
-      'HEAD',
-      {
-        icon: { kind: 'head', skin: 'd'.repeat(64) },
-        fallbackReason: 'Unsupported custom special model.',
-      },
-    ],
-    [
-      'MISSING',
-      {
-        icon: { kind: 'none' },
-        fallbackReason: 'Missing model minecraft:item/missing.',
-      },
-    ],
-  ]);
-  const manifest = createManifest(
-    [...resolutions.keys()],
-    resolutions,
-    sources,
-    FIXTURE_UNIFONT,
-  );
-  expect(validateManifest(manifest, [...resolutions.keys()])).toEqual(manifest);
+  const items: Record<string, IconResolution> = {
+    DIAMOND: generated,
+    ENCHANTED_DIAMOND: generated,
+    HEAD: {
+      icon: { kind: 'head', skin: 'd'.repeat(64) },
+      fallbackReason: 'Unsupported custom special model.',
+    },
+    MISSING: {
+      icon: { kind: 'none' },
+      fallbackReason: 'Missing model minecraft:item/missing.',
+    },
+  };
+  const manifest = fixtureManifest({ items });
+  expect(validateManifest(manifest, Object.keys(items))).toEqual(manifest);
   expect(manifest.recipes).toHaveLength(1);
   expect(manifest.recipes[0]?.recipe).toEqual(recipe);
   const diamond = manifest.items.find(({ id }) => id === 'DIAMOND');
@@ -168,39 +141,31 @@ it('keeps identity independent of object key and item order, but invalidates eve
   expect(assetIdentity({ b: 2, a: 1 })).toBe(
     '43258cff783fe7036d8a43033f830adfc60ec037382473548ac742b888292777',
   );
-  const manifest = createManifest(
-    ['B', 'A'],
-    new Map([
-      ['B', generated],
-      ['A', generated],
-    ]),
-    sources,
-    FIXTURE_UNIFONT,
-  );
+  const manifest = fixtureManifest({ items: { B: generated, A: generated } });
   const original = manifest.recipes[0]?.id;
   expect(original).toBeDefined();
   const { kind, ...rest } = diamond;
   const reordered = { ...recipe, parts: [{ ...rest, kind }] };
   expect(
     canonicalJson(
-      createManifest(
-        ['A', 'B'],
-        new Map([
-          ['A', { icon: { kind: 'generated', recipe: reordered } }],
-          ['B', generated],
-        ]),
-        sources,
-        FIXTURE_UNIFONT,
-      ),
+      fixtureManifest({
+        items: {
+          A: { icon: { kind: 'generated', recipe: reordered } },
+          B: generated,
+        },
+      }),
     ),
   ).toBe(canonicalJson(manifest));
   const changedSources = [
-    { ...sources, neuRevision: 'e'.repeat(40) },
-    { ...sources, hypixel: { ...sources.hypixel, sha1: 'e'.repeat(40) } },
+    { ...FIXTURE_SOURCES, neuRevision: 'e'.repeat(40) },
     {
-      ...sources,
+      ...FIXTURE_SOURCES,
+      hypixel: { ...FIXTURE_SOURCES.hypixel, sha1: 'e'.repeat(40) },
+    },
+    {
+      ...FIXTURE_SOURCES,
       minecraft: {
-        ...sources.minecraft,
+        ...FIXTURE_SOURCES.minecraft,
         jarSha1: 'e'.repeat(40),
         jarUrl:
           'https://piston-data.mojang.com/v1/objects/' +
@@ -211,12 +176,8 @@ it('keeps identity independent of object key and item order, but invalidates eve
   ];
   for (const changed of changedSources)
     expect(
-      createManifest(
-        ['A'],
-        new Map([['A', generated]]),
-        changed,
-        FIXTURE_UNIFONT,
-      ).recipes[0]?.id,
+      fixtureManifest({ items: { A: generated }, sources: changed }).recipes[0]
+        ?.id,
     ).not.toBe(original);
   const changedRenderers = [
     { ...manifest.renderer, revision: 2 },
@@ -227,13 +188,8 @@ it('keeps identity independent of object key and item order, but invalidates eve
   ];
   for (const changed of changedRenderers)
     expect(
-      createManifest(
-        ['A'],
-        new Map([['A', generated]]),
-        sources,
-        FIXTURE_UNIFONT,
-        { renderer: changed },
-      ).recipes[0]?.id,
+      fixtureManifest({ items: { A: generated }, renderer: changed }).recipes[0]
+        ?.id,
     ).not.toBe(original);
   const changedRecipe = {
     ...recipe,
@@ -248,12 +204,9 @@ it('keeps identity independent of object key and item order, but invalidates eve
     ],
   };
   expect(
-    createManifest(
-      ['A'],
-      new Map([['A', { icon: { kind: 'generated', recipe: changedRecipe } }]]),
-      sources,
-      FIXTURE_UNIFONT,
-    ).recipes[0]?.id,
+    fixtureManifest({
+      items: { A: { icon: { kind: 'generated', recipe: changedRecipe } } },
+    }).recipes[0]?.id,
   ).not.toBe(original);
   const input = {
     sources: manifest.sources,
@@ -276,12 +229,7 @@ it('keeps identity independent of object key and item order, but invalidates eve
 });
 
 it('refuses malformed identities, unsafe references, missing recipes, conflicts and misleading coverage', () => {
-  const manifest = createManifest(
-    ['DIAMOND'],
-    new Map([['DIAMOND', generated]]),
-    sources,
-    FIXTURE_UNIFONT,
-  );
+  const manifest = fixtureManifest({ items: { DIAMOND: generated } });
   const entry = manifest.recipes[0];
   if (!entry) throw new Error('Fixture recipe is missing.');
   const unsafe = structuredClone(manifest);
@@ -312,12 +260,12 @@ it('refuses malformed identities, unsafe references, missing recipes, conflicts 
     {
       ...manifest,
       sources: {
-        ...sources,
+        ...FIXTURE_SOURCES,
         hypixel: {
-          ...sources.hypixel,
+          ...FIXTURE_SOURCES.hypixel,
           url:
             'https://resourcepacks.hypixel.net/SkyBlock/' +
-            sources.hypixel.deployId +
+            FIXTURE_SOURCES.hypixel.deployId +
             '/98.zip',
         },
       },
@@ -330,7 +278,7 @@ it('refuses malformed identities, unsafe references, missing recipes, conflicts 
     createManifest(
       ['DIAMOND', 'DIAMOND'],
       new Map([['DIAMOND', generated]]),
-      sources,
+      FIXTURE_SOURCES,
       FIXTURE_UNIFONT,
     ),
   ).toThrow(/mapping/);
@@ -338,7 +286,7 @@ it('refuses malformed identities, unsafe references, missing recipes, conflicts 
     createManifest(
       ['DIAMOND'],
       new Map([['OTHER', generated]]),
-      sources,
+      FIXTURE_SOURCES,
       FIXTURE_UNIFONT,
     ),
   ).toThrow(/resolution/);
@@ -374,29 +322,23 @@ describe('glyphs', () => {
     { source: 'unifont', char: '☘', bits: '3'.repeat(32) },
   ];
   const glyphIds = (pins: IconSources, unifont: UnifontRelease) =>
-    createManifest([], new Map(), pins, unifont, { glyphs }).glyphs.map(
+    fixtureManifest({ sources: pins, unifont, glyphs }).glyphs.map(
       ({ id }) => id,
     );
 
   it('names every glyph by its pins and the glyph revision', () => {
-    const [pack, minecraft, unifont] = createManifest(
-      [],
-      new Map(),
-      sources,
-      FIXTURE_UNIFONT,
-      { glyphs },
-    ).glyphs;
+    const [pack, minecraft, unifont] = fixtureManifest({ glyphs }).glyphs;
     expect(pack?.id).toBe(
       assetIdentity({
-        hypixel: sources.hypixel,
+        hypixel: FIXTURE_SOURCES.hypixel,
         glyphRevision: GLYPH_REVISION,
         glyph: pack?.recipe,
       }),
     );
     expect(minecraft?.id).toBe(
       assetIdentity({
-        minecraft: sources.minecraft,
-        hypixel: sources.hypixel,
+        minecraft: FIXTURE_SOURCES.minecraft,
+        hypixel: FIXTURE_SOURCES.hypixel,
         glyphRevision: GLYPH_REVISION,
         glyph: minecraft?.recipe,
       }),
@@ -411,15 +353,21 @@ describe('glyphs', () => {
   });
 
   it('renames a Minecraft glyph with the Hypixel pin, and a Unifont glyph with its pin', () => {
-    const [pack, minecraft, unifont] = glyphIds(sources, FIXTURE_UNIFONT);
+    const [pack, minecraft, unifont] = glyphIds(
+      FIXTURE_SOURCES,
+      FIXTURE_UNIFONT,
+    );
     const otherPack = glyphIds(
-      { ...sources, hypixel: { ...sources.hypixel, sha1: 'f'.repeat(40) } },
+      {
+        ...FIXTURE_SOURCES,
+        hypixel: { ...FIXTURE_SOURCES.hypixel, sha1: 'f'.repeat(40) },
+      },
       FIXTURE_UNIFONT,
     );
     expect(otherPack[0]).not.toBe(pack);
     expect(otherPack[1]).not.toBe(minecraft);
     expect(otherPack[2]).toBe(unifont);
-    const otherFont = glyphIds(sources, {
+    const otherFont = glyphIds(FIXTURE_SOURCES, {
       ...FIXTURE_UNIFONT,
       sha1: 'f'.repeat(40),
     });
@@ -428,9 +376,7 @@ describe('glyphs', () => {
   });
 
   it('refuses a tampered glyph id, a cell outside its grid and a duplicate character', () => {
-    const manifest = createManifest([], new Map(), sources, FIXTURE_UNIFONT, {
-      glyphs,
-    });
+    const manifest = fixtureManifest({ glyphs });
     const pack = manifest.glyphs[0];
     if (pack?.source !== 'pack') throw new Error('Fixture glyph is missing.');
     const outside = { ...pack.recipe, column: 2 };
@@ -440,7 +386,10 @@ describe('glyphs', () => {
         {
           ...pack,
           recipe: outside,
-          id: assetIdentity({ hypixel: sources.hypixel, glyph: outside }),
+          id: assetIdentity({
+            hypixel: FIXTURE_SOURCES.hypixel,
+            glyph: outside,
+          }),
         },
       ],
       [pack, pack],
@@ -458,7 +407,7 @@ describe('glyphs', () => {
       bits: '3'.repeat(32),
     };
     expect(() =>
-      createManifest([], new Map(), sources, FIXTURE_UNIFONT, {
+      createManifest([], new Map(), FIXTURE_SOURCES, FIXTURE_UNIFONT, {
         glyphs: [seven],
       }),
     ).toThrow(/glyph/);

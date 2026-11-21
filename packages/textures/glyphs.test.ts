@@ -3,36 +3,16 @@ import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { createManifest } from '../importer/src/manifest.ts';
-import { FIXTURE_UNIFONT } from '../importer/src/minecraft/mojang-fixture.test-helper.ts';
+import { fixtureManifest } from '../importer/src/manifest-fixture.test-helper.ts';
 import type { FontGlyph } from '../importer/src/minecraft/glyphs.ts';
 import { resourceArchive } from '../importer/src/minecraft/resources.ts';
 import { syntheticArchive } from '../importer/src/minecraft/archive-fixture.test-helper.ts';
 import { writeGlyphs } from './glyphs.ts';
 import { decodePng, encodePng } from './png.ts';
 
-/** A manifest of only the given glyphs and digits, under fixed source pins. */
+/** A manifest of only the given glyphs and digits, under the fixture pins. */
 function glyphManifest(glyphs: FontGlyph[], digits: FontGlyph[] = []) {
-  return createManifest(
-    [],
-    new Map(),
-    {
-      neuRevision: 'a'.repeat(40),
-      minecraft: {
-        version: '26.3',
-        jarSha1: 'b'.repeat(40),
-        jarUrl: `https://piston-data.mojang.com/v1/objects/${'b'.repeat(40)}/client.jar`,
-      },
-      hypixel: {
-        deployId: 'b3749f35-aa7e-4e8e-8ffa-edd5fba20a5b',
-        packFormat: 97,
-        url: 'https://resourcepacks.hypixel.net/SkyBlock/b3749f35-aa7e-4e8e-8ffa-edd5fba20a5b/97.zip',
-        sha1: 'c'.repeat(40),
-      },
-    },
-    FIXTURE_UNIFONT,
-    { glyphs, digits },
-  );
+  return fixtureManifest({ glyphs, digits });
 }
 
 /** Encodes a sheet whose pixel at (x, y) is `rgba(x, y)`. */
