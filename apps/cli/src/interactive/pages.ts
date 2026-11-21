@@ -49,7 +49,6 @@ export type Npc = {
 /** An item with no known way: the recipes it is used in, one per output. */
 export type NoWay = {
   readonly id: string;
-  readonly count: number;
   readonly uses: DeepReadonly<Recipe[]>;
 };
 
@@ -195,13 +194,8 @@ export const npcOf = (catalog: ItemCatalog, id: string): Npc => ({
 });
 
 /** The page of an item with no known way: what it is used in, each output once. */
-export const noWayOf = (
-  catalog: ItemCatalog,
-  id: string,
-  count: number,
-): NoWay => ({
+export const noWayOf = (catalog: ItemCatalog, id: string): NoWay => ({
   id,
-  count,
   uses: unique(catalog.usesOf(id), (recipe) => recipe.output),
 });
 

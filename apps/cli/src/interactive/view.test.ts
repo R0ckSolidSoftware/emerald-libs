@@ -298,6 +298,38 @@ it('marks an item with no way in the palette, but not a mutation, which has its 
   expect(row('duskbloom', 'Duskbloom')).not.toContain('no way');
 });
 
+/** The palette's frame, drawn wide enough for every hint. */
+const paletteText = (state: State) =>
+  drawFrame(catalog, state, { width: 120, height: 40 }, 0, plain).lines.join(
+    '\n',
+  );
+
+it.each([
+  ['zealot', 'mob', 'open mob'],
+  ['mine merchant', 'npc', 'open NPC'],
+  ['ashwreath', 'greenhouse', 'open mutation'],
+  ['enchanted raw chicken', 'noWay', 'open item'],
+  ['refined diamond', 'quest', 'start quest'],
+] as const)(
+  "names the screen Enter opens in the palette's hint: %s",
+  (query, screen, label) => {
+    const typed = after([type(query)]);
+    expect(paletteText(typed)).toContain(`⏎  ${label}`);
+    expect(reduce(catalog, typed, open).screen.kind).toBe(screen);
+  },
+);
+
+it('keeps a count typed after an item for a quest only', () => {
+  const mutation = after([type('ashwreath x2')]);
+  expect(paletteText(mutation)).not.toContain('×2');
+  expect(reduce(catalog, mutation, open).recent).toEqual([
+    { id: 'ASHWREATH', count: 1 },
+  ]);
+  expect(paletteText(after([type('refined diamond x2')]))).toContain(
+    'start quest ×2',
+  );
+});
+
 it("keeps a mutation's whole layout or rule in a short window, whose tables are short", () => {
   const ashwreath = drawFrame(
     catalog,

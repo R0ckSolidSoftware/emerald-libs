@@ -5,7 +5,6 @@ import {
   itemWays,
   listWays,
   type ItemCatalog,
-  type RelatedItem,
   type SearchRow,
 } from '@r0cksolid/emerald-core';
 import {
@@ -214,50 +213,60 @@ function withCursor(screen: Screen, cursor: number): Screen {
   return { ...screen, cursor: clamp(cursor, rowCount(screen)) };
 }
 
-/**
- * Whether the data knows no way to get an item, so its quest would be empty. A Greenhouse
- * mutation's way is its layout, which its own page shows.
- */
-export const hasNoWay = (catalog: ItemCatalog, id: string) =>
-  catalog.mutationOf(id) === undefined &&
-  listWays(itemWays(catalog, id)).length === 0;
+/** Where Enter on an item leads: its mob, NPC or Greenhouse page, a no-way page, or its quest. */
+export type Destination = 'mob' | 'npc' | 'greenhouse' | 'noWay' | 'quest';
 
-/** The screen an item opens: a mob, NPC or mutation page, a no-way page, or its quest. */
-function screenFor(
-  catalog: ItemCatalog,
-  summary: RelatedItem | undefined,
-  id: string,
-  count: number,
-): Screen {
-  if (summary?.category === 'mob')
-    return { kind: 'mob', mob: mobOf(catalog, id), variant: 0, cursor: 0 };
-  if (summary?.category === 'npc')
-    return { kind: 'npc', npc: npcOf(catalog, id), cursor: 0 };
-  if (catalog.mutationOf(id))
-    return {
-      kind: 'greenhouse',
-      greenhouse: greenhouseOf(catalog, id),
-      cursor: 0,
-    };
-  if (hasNoWay(catalog, id))
-    return { kind: 'noWay', page: noWayOf(catalog, id, count), cursor: 0 };
-  return {
-    kind: 'quest',
-    quest: questOf(catalog, id, count),
-    done: new Set(),
-    folded: new Set(),
-    cursor: 0,
-  };
+/**
+ * Where Enter on an item leads, which the reducer opens and the palette's hint names. Only a
+ * quest takes a count. A Greenhouse mutation's way is its layout, so it is never a no-way
+ * item.
+ */
+export function destinationOf(catalog: ItemCatalog, id: string): Destination {
+  const category = catalog.summaryOf(id)?.category;
+  if (category === 'mob' || category === 'npc') return category;
+  if (catalog.mutationOf(id)) return 'greenhouse';
+  if (listWays(itemWays(catalog, id)).length === 0) return 'noWay';
+  return 'quest';
 }
 
-/** Opens an item over the current screen, which Esc then returns to. */
+/** The screen an item opens, as {@link destinationOf} decides. */
+function screenFor(catalog: ItemCatalog, id: string, count: number): Screen {
+  switch (destinationOf(catalog, id)) {
+    case 'mob':
+      return { kind: 'mob', mob: mobOf(catalog, id), variant: 0, cursor: 0 };
+    case 'npc':
+      return { kind: 'npc', npc: npcOf(catalog, id), cursor: 0 };
+    case 'greenhouse':
+      return {
+        kind: 'greenhouse',
+        greenhouse: greenhouseOf(catalog, id),
+        cursor: 0,
+      };
+    case 'noWay':
+      return { kind: 'noWay', page: noWayOf(catalog, id), cursor: 0 };
+    case 'quest':
+      return {
+        kind: 'quest',
+        quest: questOf(catalog, id, count),
+        done: new Set(),
+        folded: new Set(),
+        cursor: 0,
+      };
+  }
+}
+
+/**
+ * Opens an item over the current screen, which Esc then returns to. Recent keeps the typed
+ * count only for a quest, as {@link destinationOf} says.
+ */
 function open(
   catalog: ItemCatalog,
   state: State,
   id: string,
-  count: number,
+  typed: number,
 ): State {
-  const screen = screenFor(catalog, catalog.summaryOf(id), id, count);
+  const screen = screenFor(catalog, id, typed);
+  const count = screen.kind === 'quest' ? typed : 1;
   return {
     screen,
     history:

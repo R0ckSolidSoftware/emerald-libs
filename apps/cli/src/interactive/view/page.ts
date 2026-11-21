@@ -236,7 +236,7 @@ export function pageView(kit: Kit) {
       case 'noWay': {
         const { page } = screen;
         return {
-          title: `${t.coins('★')} ${named(page.id, true)} ${t.title(`×${number(page.count)}`)}  ${t.muted(kindOf(page.id))}`,
+          title: `${t.coins('★')} ${named(page.id, true)}  ${t.muted(kindOf(page.id))}`,
           id: page.id,
           tabs: undefined,
           facts: [

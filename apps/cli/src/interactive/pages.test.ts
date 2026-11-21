@@ -44,7 +44,7 @@ describe('npcOf and noWayOf', () => {
       npcOf(catalog, 'MINE_MERCHANT_NPC').offers.map((offer) => offer.output),
     ).toEqual(['DIAMONITE', 'ENCHANTED_DIAMOND_BLOCK']);
     expect(
-      noWayOf(catalog, 'ENCHANTED_RAW_CHICKEN', 1).uses.map(
+      noWayOf(catalog, 'ENCHANTED_RAW_CHICKEN').uses.map(
         (recipe) => recipe.output,
       ),
     ).toEqual(['TIGER;4']);
