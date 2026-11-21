@@ -33,7 +33,7 @@ const ItemCountSchema = Type.Object(
  * item costs and `currencies` its currency costs; they, `coins` and `durationSeconds`
  * total every run, at the snapshot's base values. The requirement is the recipe's unlock
  * text. `otherWays` are the item's ways the plan did not choose, unexpanded. A shard's
- * `fusionOptions` are its cheapest pairs; on a fusion step the one it takes is `planned`.
+ * `fusionOptions` are its cheapest pairs.
  */
 export const PlanStepSchema = Type.Object(
   {
@@ -71,8 +71,7 @@ export type Purchase = DeepReadonly<Static<typeof PurchaseSchema>>;
  * An item no step makes: how many of it the plan needs, and every way to get it. An empty
  * list means the data knows no way. A currency is a material only when it is the item
  * planned. A material gathered by hand carries `purchase` when an NPC sells it for coins;
- * the totals leave that price out. A shard's `fusionOptions` are its cheapest pairs, none
- * of them planned.
+ * the totals leave that price out. A shard's `fusionOptions` are its cheapest pairs.
  */
 export const PlanMaterialSchema = Type.Object(
   {
@@ -476,8 +475,7 @@ function memoWays(catalog: ItemCatalog): WaysOf {
  * rules would buy or craft it, and any other shard takes the rules' choice.
  *
  * Every shard in the plan lists up to three of its cheapest pairs as `fusionOptions`,
- * priced the same way. On a Shard fusion step, the pair it takes is `planned`; no other
- * option is.
+ * priced the same way, the one a Shard fusion step takes marked `planned`.
  *
  * Gated offers, open only during an event or under a mayor perk, count only when nothing
  * always open replaces them: the item has no ungated Obtain way, no Make way without a

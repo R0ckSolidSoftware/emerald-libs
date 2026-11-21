@@ -24,8 +24,9 @@ export type ShardCost = DeepReadonly<Static<typeof ShardCostSchema>>;
 
 /**
  * A pair that fuses into a shard: the two input shards in record order, each with the
- * amount a run takes, how many of the shard one run gives, what one output costs, and
- * whether it is the fusion the plan's step takes.
+ * amount a run takes, how many of the shard one run gives, and what one output costs.
+ * `planned` is true only on the pair a Shard fusion step takes, so a material's options,
+ * and those of a step that does not fuse, are all unplanned.
  */
 export const FusionOptionSchema = Type.Object(
   {
@@ -46,8 +47,8 @@ const FUSION_OPTIONS = 3;
 
 /**
  * Up to three of a shard's cheapest pairs, cheapest first; absent when no pair has both
- * inputs routed. At most one is planned, and only on a fusion step. A player who already
- * holds other shards can pick another over the plan's own route.
+ * inputs routed. A player who already holds other shards can pick another over the
+ * plan's own route.
  */
 export const FusionOptionsSchema = Type.Optional(
   Type.Immutable(

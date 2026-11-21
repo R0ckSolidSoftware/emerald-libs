@@ -78,4 +78,4 @@ A shard's own cost is one shard in the best tier its always-open ways reach, or 
 
 `shardRoutes` in `packages/core/src/fusion-routes.ts` ranks a shard's routes by these costs and solves every shard's route at once; its doc comment gives the order and the reason for it.
 
-A plan lists each shard's cheapest pairs as `fusionOptions`, ranked the same way, and sets `planned` only on the pair a Shard fusion step takes. A reader such as the CLI marks the plan's pair from that field, never from its place in the list.
+A plan lists each shard's cheapest pairs as `fusionOptions`, ranked the same way. `FusionOptionSchema` in the same file says which of them is `planned`, the pair the plan fuses.

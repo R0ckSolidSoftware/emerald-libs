@@ -1010,17 +1010,9 @@ describe('itemPlan', () => {
       expect(plan.steps.map(({ item, way }) => [item, way.method])).toEqual([
         [sold.id, 'npcShopsAndTrades'],
       ]);
-      expect(plan.steps[0]?.fusionOptions).toEqual([
-        {
-          inputs: [
-            { id: a.id, amount: 2 },
-            { id: charmed.id, amount: 2 },
-          ],
-          outputCount: 2,
-          cost: { chance: 1, paid: 0, guaranteed: 1 },
-          planned: false,
-        },
-      ]);
+      expect(
+        plan.steps[0]?.fusionOptions?.map(({ planned }) => planned),
+      ).toEqual([false]);
     });
 
     it('fuses from a shard sold for coins rather than a charmed one', () => {

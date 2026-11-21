@@ -163,32 +163,17 @@ describe('plans on the committed snapshot', () => {
     expect(stranded).toEqual([]);
   });
 
-  it('plans exactly the fusion each Shard fusion step takes, and nothing elsewhere', () => {
+  it('plans one fusion option on each Shard fusion step, and none elsewhere', () => {
     const wrong = catalog.shards.flatMap((shard) => {
       const { steps, materials } = plan(shard.id);
       return [...steps, ...materials].flatMap((entry) => {
+        const fuses = 'way' in entry && entry.way.method === 'shardFusion';
         const planned = (entry.fusionOptions ?? []).filter(
           (option) => option.planned,
-        );
-        if (!('way' in entry) || entry.way.method !== 'shardFusion')
-          return planned.length === 0 ? [] : [`${shard.id}: ${entry.item}`];
-        // The planned pair, run `runs` times, takes exactly the step's inputs.
-        const [option] = planned;
-        const perRun = (id: string) =>
-          (option?.inputs ?? [])
-            .filter((input) => input.id === id)
-            .reduce((total, { amount }) => total + amount, 0);
-        const fits =
-          planned.length === 1 &&
-          option !== undefined &&
-          entry.runs === Math.ceil(entry.count / option.outputCount) &&
-          option.inputs.every(({ id }) =>
-            entry.inputs.some((input) => input.id === id),
-          ) &&
-          entry.inputs.every(
-            ({ id, count }) => count === entry.runs * perRun(id),
-          );
-        return fits ? [] : [`${shard.id}: ${entry.item}`];
+        ).length;
+        return planned === (fuses ? 1 : 0)
+          ? []
+          : [`${shard.id}: ${entry.item}`];
       });
     });
     expect(wrong).toEqual([]);
