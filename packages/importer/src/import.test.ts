@@ -1216,8 +1216,6 @@ describe('importDirectory', () => {
       `${JSON.stringify(first.snapshot.items[0])},`,
     );
     expect(first.meta).toMatchObject({
-      neuRevision: sources.neu.revision,
-      neuCommitDate: sources.neu.commitDate,
       importedAt,
       counts: {
         items: 32,

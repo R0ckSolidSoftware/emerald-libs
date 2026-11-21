@@ -21,17 +21,14 @@ import { SnapshotSchema } from '@r0cksolid/emerald-core';
 import { Value } from 'typebox/value';
 import { fetchCollections, type CollectionsSource } from './collections.ts';
 import { at } from './minecraft/download.ts';
-import { DATA_SOURCES, type CheckoutSourceId } from './data-sources.ts';
+import {
+  CHECKOUT_SOURCES,
+  type CheckoutEntry,
+  type CheckoutSourceId,
+} from './data-sources.ts';
 import { importDirectory, type Checkout } from './import.ts';
 import { recordedPins, type OfficialPins } from './recorded-pins.ts';
 import { writeImport } from './write-import.ts';
-
-/** One entry of the source registry. */
-type Source = (typeof DATA_SOURCES)[number];
-/** A registry entry the command clones from its repository. */
-type CheckoutSource = Extract<Source, { repository: string }>;
-const isCheckoutSource = (source: Source): source is CheckoutSource =>
-  'repository' in source;
 
 const dataDirectory = fileURLToPath(
   new URL('../../core/data/', import.meta.url),
@@ -204,11 +201,11 @@ async function run(
 
     const cloneStarted = performance.now();
     const checkouts: {
-      source: CheckoutSource;
+      source: CheckoutEntry;
       head: Checkout;
       notice: Uint8Array;
     }[] = [];
-    for (const source of DATA_SOURCES.filter(isCheckoutSource)) {
+    for (const source of CHECKOUT_SOURCES) {
       const directory = await temporary(`emerald-${source.id}-`);
       checkout(
         source.name,

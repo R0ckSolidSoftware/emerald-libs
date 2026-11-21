@@ -9,9 +9,12 @@ type TextField = {
 
 /**
  * A git checkout source: where the command clones it from, and the meta fields that record
- * the revision it cloned and that revision's commit date.
+ * the revision it cloned and that revision's commit date. Its `meta` keys name the matching
+ * fields of the import's `Checkout`, which `describeSnapshot` reads them from. The fields
+ * are named `<source>Revision` and `<source>CommitDate`, because the Refresh items workflow
+ * (`.github/workflows/refresh-items.yml`) finds the revisions by that suffix.
  */
-type Checkout = {
+type CheckoutSource = {
   readonly repository: string;
   readonly meta: {
     readonly revision: TextField;
@@ -43,7 +46,7 @@ type DataSource = {
    * notice in the acquired archive, `present` only that it is not blank.
    */
   readonly check: 'archive' | 'present';
-} & (Checkout | { readonly repository?: never; readonly meta?: never });
+} & (CheckoutSource | { readonly repository?: never; readonly meta?: never });
 
 /**
  * The sources whose notice travels with the data, in the order the asset `index.txt` lists
@@ -147,13 +150,13 @@ export type SourceName = Entry['name'];
 export type ArchiveSourceId = Extract<Entry, { check: 'archive' }>['id'];
 
 /** A source the command clones from a git repository and records the revision of. */
-type CheckoutEntry = Extract<Entry, { repository: string }>;
+export type CheckoutEntry = Extract<Entry, { repository: string }>;
 
 /** The ID of one source the command clones; see {@link CheckoutEntry}. */
 export type CheckoutSourceId = CheckoutEntry['id'];
 
 /** The checkout sources, in registry order. */
-const CHECKOUT_SOURCES = DATA_SOURCES.filter(
+export const CHECKOUT_SOURCES = DATA_SOURCES.filter(
   (entry): entry is CheckoutEntry => 'repository' in entry,
 );
 
@@ -161,7 +164,7 @@ const CHECKOUT_SOURCES = DATA_SOURCES.filter(
  * What {@link byCheckout} names a checkout source's property by: its ID, or the meta field
  * that records its revision or commit date.
  */
-type CheckoutKey = 'id' | keyof Checkout['meta'];
+type CheckoutKey = 'id' | keyof CheckoutSource['meta'];
 
 /** The name of one checkout source's property for one key. */
 type KeyName<
@@ -180,10 +183,14 @@ export type ByCheckout<Key extends CheckoutKey, Value> = {
 
 /**
  * Builds an object with one property per checkout source and key, so the meta's fields and
- * the records keyed by source follow the registry: a new checkout source adds its entry
- * here and its fields to `MetaSchema`, and nothing else names them.
+ * the records keyed by source follow the registry: a new checkout source adds its entry to
+ * `DATA_SOURCES` and its fields to `MetaSchema` and the fixture metas, and no code names
+ * them.
  *
- * @param keys - What to name each source's properties by, in the order they are added.
+ * @param keys - What to name each source's properties by, in the order they are added. The
+ * meta is written in insertion order, so `['revision', 'commitDate']` keeps each source's
+ * revision beside its commit date in `snapshot.meta.json`; two separate calls would reorder
+ * the committed file.
  * @param value - The value of one source's property for one key.
  * @returns The properties of every checkout source, in registry order.
  */
