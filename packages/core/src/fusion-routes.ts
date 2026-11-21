@@ -227,10 +227,14 @@ function cheapestFusions(
   return kept;
 }
 
-/**
- * A priced fusion as a plan lists it, planned when it is `taken`. Both come from the
- * catalog's `fusionsInto`, which keeps its answer, so the same fusion is the same object.
- */
+/** Whether two fusions are the same pair, by value: their kind, inputs in order and count. */
+const sameFusion = (a: DeepReadonly<Fusion>, b: DeepReadonly<Fusion>) =>
+  a.kind === b.kind &&
+  a.count === b.count &&
+  a.inputs[0].id === b.inputs[0].id &&
+  a.inputs[1].id === b.inputs[1].id;
+
+/** A priced fusion as a plan lists it, planned when it is the `taken` one. */
 const optionOf = (
   { fusion, cost }: PricedFusion,
   taken: DeepReadonly<Fusion> | undefined,
@@ -243,7 +247,7 @@ const optionOf = (
     ],
     outputCount: fusion.count,
     cost,
-    planned: fusion === taken,
+    planned: taken !== undefined && sameFusion(fusion, taken),
   };
 };
 
