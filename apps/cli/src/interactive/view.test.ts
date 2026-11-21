@@ -328,6 +328,10 @@ it('keeps a count typed after an item for a quest only', () => {
   expect(paletteText(after([type('refined diamond x2')]))).toContain(
     'start quest ×2',
   );
+  // A recent quest reopens at the count it was started with.
+  expect(
+    paletteText(after([type('refined diamond x2'), open, search])),
+  ).toContain('start quest ×2');
 });
 
 it("keeps a mutation's whole layout or rule in a short window, whose tables are short", () => {

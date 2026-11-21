@@ -217,9 +217,8 @@ function withCursor(screen: Screen, cursor: number): Screen {
 export type Destination = 'mob' | 'npc' | 'greenhouse' | 'noWay' | 'quest';
 
 /**
- * Where Enter on an item leads, which the reducer opens and the palette's hint names. Only a
- * quest takes a count. A Greenhouse mutation's way is its layout, so it is never a no-way
- * item.
+ * Where Enter on an item leads, which the reducer opens and the palette's hint names. A
+ * Greenhouse mutation's way is its layout, so it is never a no-way item.
  */
 export function destinationOf(catalog: ItemCatalog, id: string): Destination {
   const category = catalog.summaryOf(id)?.category;
@@ -256,17 +255,43 @@ function screenFor(catalog: ItemCatalog, id: string, count: number): Screen {
 }
 
 /**
- * Opens an item over the current screen, which Esc then returns to. Recent keeps the typed
- * count only for a quest, as {@link destinationOf} says.
+ * What Enter on the palette opens, read alike by the reducer and the palette's hint: the
+ * selected row's item, where it leads, and the count to open it at. Only a quest takes a
+ * count: a recent quest's when nothing is typed, otherwise the one typed after the name.
+ * Undefined when no row matches.
  */
+export function paletteChoice(
+  catalog: ItemCatalog,
+  palette: Palette,
+):
+  | {
+      readonly id: string;
+      readonly destination: Destination;
+      readonly count: number;
+    }
+  | undefined {
+  const entry = palette.entries[palette.selected];
+  if (!entry) return undefined;
+  const id = entryId(entry);
+  const destination = destinationOf(catalog, id);
+  if (destination !== 'quest') return { id, destination, count: 1 };
+  const typed = palette.text.trim() !== '';
+  const recent = entry.kind === 'item' && !typed ? entry.recent : undefined;
+  return {
+    id,
+    destination,
+    count: recent ?? parseQuery(palette.text).count,
+  };
+}
+
+/** Opens an item over the current screen, which Esc then returns to. */
 function open(
   catalog: ItemCatalog,
   state: State,
   id: string,
-  typed: number,
+  count: number,
 ): State {
-  const screen = screenFor(catalog, id, typed);
-  const count = screen.kind === 'quest' ? typed : 1;
+  const screen = screenFor(catalog, id, count);
   return {
     screen,
     history:
@@ -503,15 +528,8 @@ function reducePalette(
       return { ...state, palette: { ...palette, entries } };
     }
     case 'open': {
-      if (!entry) return state;
-      const typed = palette.text.trim() !== '';
-      const recent = entry.kind === 'item' && !typed ? entry.recent : undefined;
-      return open(
-        catalog,
-        state,
-        entryId(entry),
-        recent ?? parseQuery(palette.text).count,
-      );
+      const choice = paletteChoice(catalog, palette);
+      return choice ? open(catalog, state, choice.id, choice.count) : state;
     }
     case 'back':
       // Over the splash, the palette is all there is, so Esc only clears it.

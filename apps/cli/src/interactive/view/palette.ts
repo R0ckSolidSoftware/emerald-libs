@@ -3,6 +3,7 @@ import { familyVariants } from '@r0cksolid/emerald-core';
 import {
   destinationOf,
   entryId,
+  paletteChoice,
   parseQuery,
   type Destination,
   type Entry,
@@ -75,11 +76,9 @@ export function paletteView(kit: Kit) {
       fill(t.border('│') + pad(text, inner) + t.border('│'), boxWidth, on);
     const line = (left: string, right: string) =>
       fill(t.border(left + '─'.repeat(inner) + right), boxWidth, on);
-    const { query, count: typedCount } = parseQuery(open.text);
-    const chosen = open.entries[open.selected];
-    const destination = chosen && destinationOf(catalog, entryId(chosen));
-    // The selected row and the hint show the count only where Enter keeps it.
-    const count = destination === 'quest' ? typedCount : 1;
+    const { query } = parseQuery(open.text);
+    const choice = paletteChoice(catalog, open);
+    const count = choice?.count ?? 1;
     const typed = open.text
       ? t.title(open.text) + band(' ', colours.accent, on)
       : band(' ', colours.accent, on) +
@@ -162,7 +161,8 @@ export function paletteView(kit: Kit) {
       if (isSelected) selectedLine = lines.length;
       const text = spread(
         ` ${isSelected ? t.accent('▸') : ' '} ${name}`,
-        `${isSelected && count > 1 ? t.accent(`×${count}  `) : ''}${kind} `,
+        // A recent row, shown when nothing is typed, already shows its count.
+        `${isSelected && query.trim() && count > 1 ? t.accent(`×${count}  `) : ''}${kind} `,
         inner,
       );
       lines.push(
@@ -184,11 +184,13 @@ export function paletteView(kit: Kit) {
       edge(
         hints(
           [
-            ...(destination
-              ? [['⏎', enterHint(destination, count)] as const]
+            ...(choice
+              ? [['⏎', enterHint(choice.destination, count)] as const]
               : []),
             ['↑↓', 'choose'],
-            chosen?.kind === 'family' ? ['←→', 'variant'] : ['×N', 'more'],
+            entries[selected]?.kind === 'family'
+              ? ['←→', 'variant']
+              : ['×N', 'more'],
             ...(state.screen.kind === 'home' ? [] : [['esc', 'back'] as const]),
           ],
           inner,
