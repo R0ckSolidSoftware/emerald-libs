@@ -903,7 +903,7 @@ describe('WaySchema on listed sources', () => {
     tags: [],
   });
 
-  it('takes a listed way under each method LISTED_METHODS places, and under no other', () => {
+  it('takes a listed way under each method LISTED_METHODS places, and rejects a method outside its group', () => {
     const placed = [
       ...Object.entries(LISTED_METHODS.obtain).flatMap(([group, methods]) =>
         methods.map((method) => obtainListed(group, method)),

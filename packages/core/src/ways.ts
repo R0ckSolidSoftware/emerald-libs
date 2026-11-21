@@ -179,7 +179,11 @@ export type WayEvidence =
   | 'fusion'
   | 'listed';
 
-/** A way under Obtain, holding one record of a method its method schema takes. */
+/**
+ * A way under Obtain, holding one record of a method its method schema takes. Nothing ties
+ * the schema to `group`, so arms are built through {@link obtainWay} or {@link listedArm},
+ * which do.
+ */
 const obtainArm = <
   Group extends ObtainGroup,
   MethodSchema extends TSchema,
@@ -215,6 +219,15 @@ const obtainWay = <
   evidence: Kind,
   record: RecordSchema,
 ) => obtainArm(group, Type.Literal(method), evidence, record);
+
+/** A listed source under Obtain, its method any of the group's `methods`. */
+const listedArm = <
+  Group extends ObtainGroup,
+  Methods extends readonly MethodOf<Group>[],
+>(
+  group: Group,
+  methods: Methods,
+) => obtainArm(group, Type.Enum(methods), 'listed', ListedSourceSchema);
 
 /** A way under Make, holding one record of its station, of the kind its evidence names. */
 const makeWay = <
@@ -269,12 +282,7 @@ const ActivityWaySchema = Type.Union([
   obtainWay('activities', 'gathering', 'collection', CollectionSchema),
   obtainWay('activities', 'mobDrops', 'drop', DropSourceSchema),
   // A listed source, at any activity `LISTED_METHODS` names.
-  obtainArm(
-    'activities',
-    Type.Enum(LISTED_METHODS.obtain.activities),
-    'listed',
-    ListedSourceSchema,
-  ),
+  listedArm('activities', LISTED_METHODS.obtain.activities),
   // One method of hunting a shard, and the mob it is hunted from when a drop table names one.
   obtainWay(
     'activities',
@@ -294,12 +302,7 @@ const OfferWaySchema = obtainWay(
 );
 const BuyWaySchema = Type.Union([
   OfferWaySchema,
-  obtainArm(
-    'buy',
-    Type.Enum(LISTED_METHODS.obtain.buy),
-    'listed',
-    ListedSourceSchema,
-  ),
+  listedArm('buy', LISTED_METHODS.obtain.buy),
 ]);
 const OpenWaySchema = obtainWay(
   'openAndBreakDown',
@@ -307,9 +310,9 @@ const OpenWaySchema = obtainWay(
   'drop',
   DropSourceSchema,
 );
-const CraftWaySchema = makeWay('crafting', 'recipe', CraftRecipeSchema);
+const CraftRecipeWaySchema = makeWay('crafting', 'recipe', CraftRecipeSchema);
 const CraftingWaySchema = Type.Union([
-  CraftWaySchema,
+  CraftRecipeWaySchema,
   // Make's listed sources keep one arm per station, among the station's ways.
   makeWay('crafting', 'listed', ListedSourceSchema),
 ]);
@@ -371,7 +374,7 @@ export type ListedWay = WayOf<'listed'>;
  */
 export const StepWaySchema = Type.Union([
   OfferWaySchema,
-  CraftWaySchema,
+  CraftRecipeWaySchema,
   ForgingWaySchema,
   KatWaySchema,
   ShardFusionWaySchema,

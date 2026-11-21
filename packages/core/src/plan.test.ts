@@ -117,6 +117,8 @@ describe('itemPlan', () => {
     expectTypeOf<StepWay['method']>().toEqualTypeOf<
       'npcShopsAndTrades' | 'crafting' | 'forging' | 'kat' | 'shardFusion'
     >();
+    // A station that gains a listed arm must not widen what a step can take.
+    expectTypeOf<StepWay['evidence']>().toEqualTypeOf<'recipe' | 'fusion'>();
   });
 
   it('multiplies counts down a two-level craft, rounding runs up, inputs first', () => {
