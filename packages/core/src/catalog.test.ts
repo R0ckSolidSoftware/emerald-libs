@@ -85,6 +85,14 @@ describe('createItemCatalog', () => {
       category: 'pet',
       family: { key: 'pet:BEE', order: 2 },
     });
+    // A summary has no lore, and no family when the item is in none.
+    expect(catalog.summaryOf('DIAMOND')).toStrictEqual({
+      id: 'DIAMOND',
+      displayName: 'Diamond',
+      rarity: 'RARE',
+      icon: { kind: 'none' },
+      category: 'item',
+    });
     expect(catalog.glyphs).toEqual({
       '❤': { assetId: heart, width: 16, height: 18 },
     });
@@ -94,6 +102,78 @@ describe('createItemCatalog', () => {
       height: 16,
     });
     expect(catalog.search('diamond', 5, 0).rows).toHaveLength(2);
+  });
+
+  /** A craft of `output` with no costs. */
+  const craftOf = (output: string): Recipe => ({
+    kind: 'craft',
+    id: `${output}:craft:0`,
+    output,
+    outputCount: 1,
+    completeness: { status: 'complete' },
+    costs: [],
+  });
+  /** A drop of `item` from the first drop table of the mob item `mob`. */
+  const dropFrom = (
+    mob: string,
+    displayName: string,
+    item: string,
+  ): DropSource => ({
+    item,
+    mob: { id: `${mob}__0`, itemId: mob, displayName },
+    minCount: 1,
+    maxCount: 1,
+    chance: { kind: 'parsed', percent: 5 },
+    notes: [],
+    mobRequirements: [],
+  });
+
+  it('lists every recipe for an output in snapshot order', () => {
+    // Forge before craft, so sorting by kind or id would reorder them.
+    const craft = craftOf('DIAMOND');
+    const forge: Recipe = {
+      ...craft,
+      kind: 'forge',
+      id: 'DIAMOND:forge:0',
+      durationSeconds: 60,
+    };
+    const catalog = testCatalog({
+      recipes: [forge, craftOf('EMERALD'), craft],
+    });
+    expect(catalog.recipesFor('DIAMOND')).toEqual([forge, craft]);
+  });
+
+  it('lists the drop sources of an item in snapshot order', () => {
+    // Zealot before Goblin, so sorting by name or id would reorder them.
+    const zealot = dropFrom('ZEALOT_MONSTER', 'Zealot', 'DIAMOND');
+    const goblin = dropFrom('GOBLIN_MONSTER', 'Goblin', 'DIAMOND');
+    const catalog = testCatalog({ dropSources: [zealot, goblin] });
+    expect(catalog.dropSourcesFor('DIAMOND')).toEqual([zealot, goblin]);
+  });
+
+  it("answers no drops for a drop table's id or for an item that is not a mob", () => {
+    const catalog = testCatalog({
+      dropSources: [dropFrom('GOBLIN_MONSTER', 'Goblin', 'DIAMOND')],
+    });
+    expect(catalog.dropsOf('GOBLIN_MONSTER__0')).toEqual([]);
+    expect(catalog.dropsOf('DIAMOND')).toEqual([]);
+  });
+
+  it('answers unknown ids without throwing', () => {
+    const catalog = testCatalog({
+      items: [testItem('DIAMOND', 'Diamond')],
+      recipes: [craftOf('DIAMOND')],
+      dropSources: [dropFrom('GOBLIN_MONSTER', 'Goblin', 'DIAMOND')],
+    });
+    expect(catalog.item('MISSING')).toBeUndefined();
+    expect(catalog.recipesFor('MISSING')).toEqual([]);
+    expect(catalog.usesOf('MISSING')).toEqual([]);
+    expect(catalog.dropSourcesFor('MISSING')).toEqual([]);
+  });
+
+  it('answers no summary for a missing id', () => {
+    const catalog = testCatalog({ items: [testItem('DIAMOND', 'Diamond')] });
+    expect(catalog.summaryOf('MISSING')).toBeUndefined();
   });
 
   it('leaves the glyph table empty and the digits out without sizes', () => {
