@@ -179,6 +179,7 @@ export {
   PlanMaterialSchema,
   PlanStepSchema,
   PlanTotalsSchema,
+  priceFor,
   PurchaseSchema,
   type FusionOption,
   type ItemPlan,

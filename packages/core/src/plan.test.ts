@@ -14,7 +14,7 @@ import {
   type TradeCost,
   type TradeRecipe,
 } from './model.ts';
-import { itemPlan, type ItemPlan } from './plan.ts';
+import { itemPlan, priceFor, type ItemPlan } from './plan.ts';
 import type { ShardRecipe, ShardRecord } from './shard.ts';
 import type { Snapshot } from './snapshot.ts';
 import { itemWays, listWays } from './ways.ts';
@@ -587,6 +587,23 @@ describe('itemPlan', () => {
       expect(itemPlan(unsold, 'TOP').materials).toEqual([
         { item: 'ORE', count: 1, ways: expect.any(Array) },
       ]);
+    });
+
+    it("reprices a plan's purchase for another count at the plan's offer", () => {
+      const stack = npc('OBSIDIAN', [coins(2000)], 'BULK_NPC', 64);
+      const bulk = catalogOf({
+        recipes: [sold, stack],
+        collections: [{ item: 'OBSIDIAN', skill: 'MINING' }],
+      });
+      const purchase = itemPlan(bulk, 'OBSIDIAN', 64).materials[0]?.purchase;
+      if (!purchase) throw new Error('no purchase');
+      expect(priceFor(purchase, 64)).toEqual(purchase);
+      // 65 at the plan's stack offer, though 65 sold singly would cost less.
+      expect(priceFor(purchase, 65)).toEqual({
+        offer: stack,
+        runs: 2,
+        coins: 4000,
+      });
     });
   });
 

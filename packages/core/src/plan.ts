@@ -267,9 +267,11 @@ const offerKey = (catalog: ItemCatalog, way: RecipeWay) => {
   ]);
 };
 
-/** How many runs of a way make `needed` of its output. */
-const runsFor = (way: RecipeWay, needed: number) =>
-  Math.ceil(needed / way.record.outputCount);
+/** How many runs of a recipe or offer make `needed` of its output. */
+const runsFor = (
+  { outputCount }: { readonly outputCount: number },
+  needed: number,
+) => Math.ceil(needed / outputCount);
 
 /** The coins-only offer costing least for `needed` of its output, then the first. */
 function cheapest(
@@ -278,7 +280,7 @@ function cheapest(
   needed: number,
 ): RecipeWay {
   const price = (offer: RecipeWay) =>
-    runCosts(catalog, offer).coins * runsFor(offer, needed);
+    runCosts(catalog, offer).coins * runsFor(offer.record, needed);
   return offers.reduce((best, offer) =>
     price(offer) < price(best) ? offer : best,
   );
@@ -305,7 +307,7 @@ function recipeRuns(
   way: RecipeWay,
   needed: number,
 ): StepRuns {
-  const runs = runsFor(way, needed);
+  const runs = runsFor(way.record, needed);
   const costs = runCosts(catalog, way);
   const { record } = way;
   return {
@@ -407,16 +409,28 @@ function purchaseOf(
         isOpen(way),
     );
   if (!first) return undefined;
-  const way = cheapest(catalog, [first, ...rest], count);
-  const runs = runsFor(way, count);
+  const { record } = cheapest(catalog, [first, ...rest], count);
   // isCoinsOnly kept NPC offers alone; the check narrows the record's type.
-  return way.record.kind === 'npc'
-    ? {
-        offer: way.record,
-        runs,
-        coins: runCosts(catalog, way).coins * runs,
-      }
-    : undefined;
+  return record.kind === 'npc' ? priceFor({ offer: record }, count) : undefined;
+}
+
+/**
+ * What buying `count` of a material takes at a purchase's offer: the runs that make the
+ * count and their coins. It prices at that offer even where another would cost less for
+ * `count`, so a view can price part of a plan's purchase as the plan does; for a plan's
+ * purchase and its own count, it returns that purchase. The plan prices its own
+ * purchases with it, from the offer alone.
+ */
+export function priceFor(
+  { offer }: Pick<Purchase, 'offer'>,
+  count: number,
+): Purchase {
+  const runs = runsFor(offer, count);
+  const perRun = offer.costs.reduce(
+    (coins, cost) => (cost.kind === 'coins' ? coins + cost.amount : coins),
+    0,
+  );
+  return { offer, runs, coins: perRun * runs };
 }
 
 /** An item's ways, as the ways query lists them. */
