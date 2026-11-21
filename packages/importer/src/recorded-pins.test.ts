@@ -1,7 +1,8 @@
+import { createHash } from 'node:crypto';
 import { expect, it } from 'vitest';
 import { FIXTURE_UNIFONT } from './minecraft/mojang-fixture.test-helper.ts';
 import { recordedPins } from './recorded-pins.ts';
-import type { CheckoutSourceId } from './data-sources.ts';
+import { byCheckout } from './data-sources.ts';
 
 const minecraft = {
   version: '26.3',
@@ -15,18 +16,12 @@ const hypixel = {
   sha1: 'c'.repeat(40),
 };
 const collections = { version: '0.27.2.17', sha1: 'a'.repeat(40) };
-/** The revision of each checkout source. */
-const revisions: Record<CheckoutSourceId, string> = {
-  neu: 'd'.repeat(40),
-  skyshards: 'e'.repeat(40),
-  'skyshards-greenhouse': 'f'.repeat(40),
-};
-/** The same revisions, in the meta's fields. */
-const recordedRevisions = {
-  neuRevision: revisions.neu,
-  skyshardsRevision: revisions.skyshards,
-  greenhouseRevision: revisions['skyshards-greenhouse'],
-};
+/** A distinct full commit ID for each checkout source. */
+const revisions = byCheckout(['id'], ({ id }) =>
+  createHash('sha1').update(id).digest('hex'),
+);
+/** The same revisions, in the meta fields the registry names. */
+const recordedRevisions = byCheckout(['revision'], ({ id }) => revisions[id]);
 /** A meta that records every field the reader needs. */
 const meta = {
   minecraft,

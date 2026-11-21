@@ -6,7 +6,7 @@ import {
   type HypixelRelease,
   type Meta,
 } from '@r0cksolid/emerald-core';
-import type { CheckoutSourceId } from './data-sources.ts';
+import { byCheckout, type CheckoutSourceId } from './data-sources.ts';
 import type { MinecraftRelease } from './minecraft/jar.ts';
 import type { UnifontRelease } from './minecraft/unifont.ts';
 
@@ -24,9 +24,7 @@ const RecordedSchema = Type.Object({
   hypixel: HypixelReleaseSchema,
   unifont: MetaSchema.properties.unifont,
   collections: MetaSchema.properties.collections,
-  neuRevision: CommitSchema,
-  skyshardsRevision: CommitSchema,
-  greenhouseRevision: CommitSchema,
+  ...byCheckout(['revision'], () => CommitSchema),
 });
 
 /** The official sources an import reads, by their pins. */
@@ -57,10 +55,6 @@ export function recordedPins(meta: unknown): OfficialPins & {
     hypixel: meta.hypixel,
     unifont: meta.unifont,
     collections: meta.collections,
-    revisions: {
-      neu: meta.neuRevision,
-      skyshards: meta.skyshardsRevision,
-      'skyshards-greenhouse': meta.greenhouseRevision,
-    },
+    revisions: byCheckout(['id'], (source) => meta[source.meta.revision]),
   };
 }

@@ -471,7 +471,7 @@ describe('importDirectory', () => {
       await rm(directory, { recursive: true, force: true });
     }
   });
-  it('stores each item file as an item with plain text and a lore-derived rarity', async () => {
+  it('stores each item file as an item with plain text and a lore-derived rarity, and the NEU revision in the meta', async () => {
     const { snapshot, meta } = await importDirectory(sources, importedAt);
     const item = (id: string) =>
       snapshot.items.find((entry) => entry.id === id);
@@ -515,6 +515,10 @@ describe('importDirectory', () => {
     // The jar pictures diamonds only, so a 1.8 log has no picture.
     expect(item('LOG-1')).toMatchObject({ icon: { kind: 'none' } });
     expect(meta.minecraft).toEqual(minecraft.release);
+    expect(meta).toMatchObject({
+      neuRevision: sources.neu.revision,
+      neuCommitDate: sources.neu.commitDate,
+    });
     // Three fixture items are diamonds; only the nine shards' skulls carry a skin.
     expect(meta.counts.icons).toEqual({ generated: 3, head: 9, none: 20 });
   });

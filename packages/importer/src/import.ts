@@ -31,7 +31,7 @@ import { collectionsOf, type CollectionsSource } from './collections.ts';
 import { petLevelsOf, readPetNums } from './pets.ts';
 import { readGreenhouse } from './greenhouse.ts';
 import { readShards } from './shards.ts';
-import type { CheckoutSourceId } from './data-sources.ts';
+import { byCheckout, type CheckoutSourceId } from './data-sources.ts';
 import { statTable } from './stat-table.ts';
 import {
   parseFile,
@@ -237,12 +237,10 @@ function describeSnapshot(
     snapshot.items.filter((item) => item.icon.kind === kind).length;
   return {
     schemaVersion: SCHEMA_VERSION,
-    neuRevision: sources.neu.revision,
-    neuCommitDate: sources.neu.commitDate,
-    skyshardsRevision: sources.skyshards.revision,
-    skyshardsCommitDate: sources.skyshards.commitDate,
-    greenhouseRevision: sources['skyshards-greenhouse'].revision,
-    greenhouseCommitDate: sources['skyshards-greenhouse'].commitDate,
+    ...byCheckout(
+      ['revision', 'commitDate'],
+      ({ id }, key) => sources[id][key],
+    ),
     importedAt,
     minecraft: sources.minecraft.release,
     unifont: sources.minecraft.unifont.pin,

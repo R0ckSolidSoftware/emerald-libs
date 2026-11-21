@@ -1,5 +1,23 @@
+import type { Meta } from '@r0cksolid/emerald-core';
 import type { IconManifest } from './manifest.ts';
 import { assetObjectUrl } from './minecraft/unifont.ts';
+
+/** A meta field that holds text, such as a checkout's revision. */
+type TextField = {
+  [Field in keyof Meta]: Meta[Field] extends string ? Field : never;
+}[keyof Meta];
+
+/**
+ * A git checkout source: where the command clones it from, and the meta fields that record
+ * the revision it cloned and that revision's commit date.
+ */
+type Checkout = {
+  readonly repository: string;
+  readonly meta: {
+    readonly revision: TextField;
+    readonly commitDate: TextField;
+  };
+};
 
 /**
  * One upstream source of the snapshot or its pictures, and how its notice travels.
@@ -25,9 +43,7 @@ type DataSource = {
    * notice in the acquired archive, `present` only that it is not blank.
    */
   readonly check: 'archive' | 'present';
-  /** A git checkout source: where the command clones it from. */
-  readonly repository?: string;
-};
+} & (Checkout | { readonly repository?: never; readonly meta?: never });
 
 /**
  * The sources whose notice travels with the data, in the order the asset `index.txt` lists
@@ -50,6 +66,7 @@ export const DATA_SOURCES = [
     // The importer reads it from its clone; the export acquires nothing to compare with.
     check: 'present',
     repository: 'https://github.com/NotEnoughUpdates/NotEnoughUpdates-REPO.git',
+    meta: { revision: 'neuRevision', commitDate: 'neuCommitDate' },
   },
   {
     id: 'skyshards',
@@ -61,6 +78,7 @@ export const DATA_SOURCES = [
     credits: () => [],
     check: 'present',
     repository: 'https://github.com/Campionnn/SkyShards.git',
+    meta: { revision: 'skyshardsRevision', commitDate: 'skyshardsCommitDate' },
   },
   {
     id: 'skyshards-greenhouse',
@@ -72,6 +90,10 @@ export const DATA_SOURCES = [
     credits: () => [],
     check: 'present',
     repository: 'https://github.com/Campionnn/SkyShards-Greenhouse.git',
+    meta: {
+      revision: 'greenhouseRevision',
+      commitDate: 'greenhouseCommitDate',
+    },
   },
   {
     id: 'minecraft',
@@ -124,8 +146,60 @@ export type SourceName = Entry['name'];
  */
 export type ArchiveSourceId = Extract<Entry, { check: 'archive' }>['id'];
 
-/** The sources the command clones from a git repository and records the revision of. */
-export type CheckoutSourceId = Extract<Entry, { repository: string }>['id'];
+/** A source the command clones from a git repository and records the revision of. */
+type CheckoutEntry = Extract<Entry, { repository: string }>;
+
+/** The ID of one source the command clones; see {@link CheckoutEntry}. */
+export type CheckoutSourceId = CheckoutEntry['id'];
+
+/** The checkout sources, in registry order. */
+const CHECKOUT_SOURCES = DATA_SOURCES.filter(
+  (entry): entry is CheckoutEntry => 'repository' in entry,
+);
+
+/**
+ * What {@link byCheckout} names a checkout source's property by: its ID, or the meta field
+ * that records its revision or commit date.
+ */
+type CheckoutKey = 'id' | keyof Checkout['meta'];
+
+/** The name of one checkout source's property for one key. */
+type KeyName<
+  Source extends CheckoutEntry,
+  Key extends CheckoutKey,
+> = Key extends 'id' ? Source['id'] : Source['meta'][Exclude<Key, 'id'>];
+
+/** The name of one checkout source's property for one key, as {@link KeyName} states it. */
+const nameOf = (source: CheckoutEntry, key: CheckoutKey) =>
+  key === 'id' ? source.id : source.meta[key];
+
+/** One property per checkout source and key, named as {@link byCheckout} names it. */
+export type ByCheckout<Key extends CheckoutKey, Value> = {
+  readonly [Source in CheckoutEntry as KeyName<Source, Key>]: Value;
+};
+
+/**
+ * Builds an object with one property per checkout source and key, so the meta's fields and
+ * the records keyed by source follow the registry: a new checkout source adds its entry
+ * here and its fields to `MetaSchema`, and nothing else names them.
+ *
+ * @param keys - What to name each source's properties by, in the order they are added.
+ * @param value - The value of one source's property for one key.
+ * @returns The properties of every checkout source, in registry order.
+ */
+export function byCheckout<Key extends CheckoutKey, Value>(
+  keys: readonly Key[],
+  value: (source: CheckoutEntry, key: Key) => Value,
+): ByCheckout<Key, Value> {
+  // Object.fromEntries types its keys only as strings. Each source names its own property
+  // for each key, as KeyName does, so the keys are exactly ByCheckout's; the import checks
+  // the meta it builds this way against MetaSchema.
+  return Object.fromEntries(
+    CHECKOUT_SOURCES.flatMap((source) =>
+      keys.map((key) => [nameOf(source, key), value(source, key)]),
+    ),
+  ) as ByCheckout<Key, Value>;
+}
 
 /** One original notice per data source, as text or the bytes read from its source. */
 export type SourceNotices = Readonly<Record<SourceId, string | Uint8Array>>;
