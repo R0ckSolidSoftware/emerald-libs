@@ -5,7 +5,6 @@ import { Type, type Static } from 'typebox';
 import type { DeepReadonly } from './catalog.ts';
 import type { MobKind } from './category.ts';
 import type { DropSource, Recipe } from './model.ts';
-import type { SourcePlace } from './sources.ts';
 
 /** The SkyBlock months in calendar order; each has 31 days. */
 export const SKYBLOCK_MONTHS = [
@@ -185,8 +184,8 @@ function gateKey(gate: EventTag): string {
 }
 
 /**
- * Unions gate lists. Every merge of gates goes through here, so two maps that state the
- * same gate gate a way once.
+ * Unions gate lists. Every `*GatesOf` merges its maps through here, so two maps that state
+ * the same gate gate a record once.
  *
  * @param lists - The gate lists, in order.
  * @returns Each gate once, by value, in the order first seen.
@@ -306,10 +305,10 @@ export const GATE_MAPS: readonly ReadonlyMap<string, EventTag>[] = [
 
 /** The gate a map holds for a key, as a list of none or one. */
 function gateIn<Key>(
-  map: ReadonlyMap<Key, EventTag>,
+  map: ReadonlyMap<Key, EventTag> | undefined,
   key: Key | undefined,
 ): EventTag[] {
-  const gate = key === undefined ? undefined : map.get(key);
+  const gate = key === undefined ? undefined : map?.get(key);
   return gate ? [gate] : [];
 }
 
@@ -354,21 +353,25 @@ export function huntGatesOf(shard: string, line?: string): EventTag[] {
 export function offerGatesOf(recipe: DeepReadonly<Recipe>): EventTag[] {
   if (recipe.kind !== 'npc') return [];
   return mergeGates(
-    gateIn(OFFER_TAGS.get(recipe.seller.id) ?? new Map(), recipe.output),
+    gateIn(OFFER_TAGS.get(recipe.seller.id), recipe.output),
     gateIn(SELLER_TAGS, recipe.seller.id),
   );
 }
 
 /**
- * The gates on a listed source: its row's own, then each named id's seller and mob kind
- * gates, because a drop from a named mob or an offer by a named NPC would carry them.
+ * The gates on a listed source: its row's own, then the seller gates of the ids it names,
+ * then the gates of their mob kinds, because a drop from a named mob or an offer by a
+ * named NPC would carry them.
  *
- * @param place - The source's row, a way.
+ * @param place - The source's row in the source table: the ids it names and its own gates.
  * @param mobKindOf - The kind of mob an id names, from its summary, if any.
- * @returns Each gate once, the row's first.
+ * @returns Each gate once, in that order.
  */
 export function listedGatesOf(
-  { ids, tags }: Extract<SourcePlace, { kind: 'way' }>,
+  {
+    ids,
+    tags,
+  }: { readonly ids: readonly string[]; readonly tags: readonly EventTag[] },
   mobKindOf: (id: string) => MobKind | undefined,
 ): EventTag[] {
   return mergeGates(

@@ -215,6 +215,16 @@ describe('listed sources on the committed snapshot', () => {
     ]);
   });
 
+  // The row takes its gate from its mob's kind, which only the mob's name states.
+  it('gates a Mythological Event book by Mythological Ritual', () => {
+    const event = listedOf('ULTIMATE_CHIMERA;2').find(
+      (way) => way.record.name === 'Mythological Event',
+    );
+    expect(event?.tags).toEqual([
+      { kind: 'mayorPerk', perk: 'Mythological Ritual' },
+    ]);
+  });
+
   it('answers no way for a book only an upgrade item reaches', () => {
     expect(listWays(itemWays(catalog, 'TURBO_WHEAT;6'))).toEqual([]);
   });

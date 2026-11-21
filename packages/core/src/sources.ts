@@ -80,7 +80,7 @@ export function sourceLinesOf(lore: readonly string[]): readonly SourceLine[] {
  *
  * - `way`: its method, and the gates it states itself. `ids` are the catalog ids it
  *   names, an NPC or mobs: a drop from one or an offer by one already states this way, and
- *   a named NPC's or mob kind's gate applies too.
+ *   their gates apply too, as `listedGatesOf` in `gates.ts` merges them.
  * - `upgrade`: an item applied to a tool, which raises an enchantment there, not on a
  *   book. It answers "how do I reach this level", so it makes no way.
  */
