@@ -1,6 +1,7 @@
 // What every surface of the view draws with: line helpers, item names and way tags, bound
 // to a catalog and a Paint.
 import {
+  priceFor,
   type ItemCatalog,
   type ItemCategory,
   type ListedWay,
@@ -224,8 +225,7 @@ export function kitOf(catalog: ItemCatalog, paint: Paint) {
    */
   function buyText(node: Node, count: number): string {
     if (node.kind !== 'material' || !node.purchase || count === 0) return '';
-    const { offer, runs, coins: total } = node.purchase;
-    const price = (total / runs) * Math.ceil(count / offer.outputCount);
+    const { coins: price } = priceFor(node.purchase, count);
     return t.subtle(' · or buy ') + t.coins(coins(price));
   }
 

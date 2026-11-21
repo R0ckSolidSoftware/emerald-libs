@@ -77,7 +77,7 @@ Not everything is made. A mob opens a page of its drops, best odds first, and th
 
 Home and End jump to the first or last row. Outside the palette, `j` / `k` and `h` / `l` also do what ↑ / ↓ and ← / → do, and `g` / `G` what Home / End do. In the palette, Ctrl+W deletes the query's last word and Ctrl+U all of it.
 
-The ways overlay lists every way to get the node's item, a shard's fusion options as `emerald plan` prints them but with shown names, and what uses the item. It scrolls with ↑ / ↓, `j` / `k`, PgUp / PgDn, and Home / End or `g` / `G`; Esc, Enter or `q` closes it.
+The ways overlay opens with how many of the item the node needs and how the plan gets it. A step two branches share shows this branch's count out of the step's (`need 8 of 9`) and the plan's runs marked as shared, since you make them once. It then lists every way to get the item, a shard's fusion options as `emerald plan` prints them but with shown names, and what uses the item. It scrolls with ↑ / ↓, `j` / `k`, PgUp / PgDn, and Home / End or `g` / `G`; Esc, Enter or `q` closes it.
 
 The mode runs on the alternate screen and restores the terminal when it exits, including after an error. Without a terminal on both stdin and stdout, bare `emerald` prints usage and exits 2, so a script never lands in it.
 

@@ -13,24 +13,30 @@ const { recipes }: Snapshot = JSON.parse(
   await readFile(join(committedDataDirectory(), 'snapshot.json'), 'utf8'),
 );
 
-/** Each material's and currency's count, by id, as the plan totals them and as the quest's tree does. */
+/** The output of every committed recipe, each once. */
+const outputs = [...new Set(recipes.map((recipe) => recipe.output))];
+
+/**
+ * Each material's and currency's count, by id, then the coins and seconds, as the plan
+ * totals them and as the quest's tree does.
+ */
 function totals(id: string) {
   const plan = itemPlan(catalog, id, 1);
+  const left = remaining(questOf(catalog, id, 1), new Set());
   const sorted = (entries: [string, number][]) =>
     JSON.stringify(entries.toSorted(([a], [b]) => a.localeCompare(b)));
   return {
-    plan: sorted(
-      [...plan.materials, ...plan.totals.currencies].map((each) => [
-        'item' in each ? each.item : each.id,
-        each.count,
-      ]),
-    ),
-    quest: sorted(
-      remaining(questOf(catalog, id, 1), new Set()).gather.map((each) => [
-        each.node.item,
-        each.total,
-      ]),
-    ),
+    plan:
+      sorted(
+        [...plan.materials, ...plan.totals.currencies].map((each) => [
+          'item' in each ? each.item : each.id,
+          each.count,
+        ]),
+      ) +
+      ` ${Math.round(plan.totals.coins)} coins ${plan.totals.durationSeconds}s`,
+    quest:
+      sorted(left.gather.map((each) => [each.node.item, each.total])) +
+      ` ${left.coins} coins ${left.seconds}s`,
   };
 }
 
@@ -38,12 +44,24 @@ function totals(id: string) {
 // branches, not rounded up in each: one log makes the planks both of a Fence Gate's need.
 it("asks for every committed item's plan totals exactly", () => {
   expect(totals('FENCE_GATE').quest).toEqual(totals('FENCE_GATE').plan);
-  const wrong = [...new Set(recipes.map((recipe) => recipe.output))].filter(
-    (id) => {
-      const { plan, quest } = totals(id);
-      return quest !== plan;
-    },
-  );
+  const wrong = outputs.filter((id) => {
+    const { plan, quest } = totals(id);
+    return quest !== plan;
+  });
+  expect(wrong).toEqual([]);
+});
+
+// The player makes a shared step's runs once, so every branch shows the plan's runs.
+it("gives every step node of a committed item's quest its plan step's runs", () => {
+  const wrong = outputs.flatMap((id) => {
+    const runs = new Map(
+      itemPlan(catalog, id, 1).steps.map((step) => [step.item, step.runs]),
+    );
+    return questOf(catalog, id, 1)
+      .nodes.filter((node) => node.kind === 'step')
+      .filter((node) => node.runs !== runs.get(node.item))
+      .map((node) => `${id}: ${node.key}`);
+  });
   expect(wrong).toEqual([]);
 });
 

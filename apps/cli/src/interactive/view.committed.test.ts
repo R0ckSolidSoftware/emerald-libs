@@ -7,7 +7,8 @@ import {
 } from '@r0cksolid/emerald-core/loader';
 import { expect, it } from 'vitest';
 import { plain } from './paint.test-helper.ts';
-import { initialState, reduce, type Action } from './state.ts';
+import { visibleRows } from './quest.ts';
+import { initialState, reduce, type Action, type State } from './state.ts';
 import { drawFrame, MIN_SIZE } from './view.ts';
 
 const catalog = await loadItemCatalog(committedDataDirectory(), null);
@@ -37,6 +38,35 @@ function pageAt80x18(id: string): readonly string[] {
   expect(lines.some((line) => line.includes(id))).toBe(true);
   return lines;
 }
+
+// Both of the Kindlebane Dagger's branches need Molten Powder, so they share the plan's
+// 5 runs of Amalgamated Crimsonite.
+it("shows a shared step's runs at the plan's count, marked shared, on each branch", () => {
+  const play = (from: State, actions: Action[]) =>
+    actions.reduce((state, action) => reduce(catalog, state, action), from);
+  const quest = play(initialState(catalog), [
+    { type: 'type', text: 'kindlebane dagger' },
+    { type: 'open' },
+  ]);
+  const { screen } = quest;
+  if (screen.kind !== 'quest') throw new Error(`opened a ${screen.kind}`);
+  expect(screen.quest.item).toBe('BURSTFIRE_DAGGER');
+  const lines = visibleRows(screen.quest, screen.folded).flatMap((row, at) => {
+    if (row.node.item !== 'AMALGAMATED_CRIMSONITE_NEW') return [];
+    const ways = play(quest, [{ type: 'move', by: at }, { type: 'open' }]);
+    return drawFrame(
+      catalog,
+      ways,
+      { width: 120, height: 40 },
+      0,
+      plain,
+    ).lines.flatMap((line) => line.match(/need [^│]*/)?.[0].trim() ?? []);
+  });
+  expect(lines).toEqual([
+    'need 8 of 9 · plan: craft · 5 runs (shared)',
+    'need 1 of 9 · plan: craft · 5 runs (shared)',
+  ]);
+});
 
 it("shows every committed mutation's whole layout or rule in an 80×18 window", () => {
   const clipped = snapshot.mutations

@@ -25,8 +25,14 @@ export type Node = {
   | {
       readonly kind: 'step';
       readonly step: PlanStep;
-      /** This branch's part of the step, which may serve several branches. */
-      readonly share: number;
+      /** The plan's runs of the step, made once for every branch it serves. */
+      readonly runs: number;
+      /** Whether other branches share the step, so this branch needs less than its count. */
+      readonly shared: boolean;
+      /** This branch's part of the step's coins, unrounded, so its branches add up to them. */
+      readonly coins: number;
+      /** This branch's part of the step's seconds, unrounded like its coins. */
+      readonly seconds: number;
     }
   | {
       readonly kind: 'material';
@@ -203,6 +209,7 @@ export function questOf(
         fusionOptions: material?.fusionOptions,
       };
     }
+    const share = base.count / step.count;
     return {
       ...base,
       children: node.children
@@ -210,7 +217,10 @@ export function questOf(
         .map(grow),
       kind: 'step',
       step,
-      share: base.count / step.count,
+      runs: step.runs,
+      shared: base.count < step.count,
+      coins: step.coins * share,
+      seconds: step.durationSeconds * share,
     };
   };
   const root = grow(shape);
@@ -271,8 +281,8 @@ export function remaining(quest: Quest, done: ReadonlySet<string>): Remaining {
     if (node.kind === 'step') {
       if (isDone) continue;
       steps++;
-      coins += node.step.coins * node.share;
-      seconds += node.step.durationSeconds * node.share;
+      coins += node.coins;
+      seconds += node.seconds;
       continue;
     }
     const entry = gather.get(node.item) ?? { node, total: 0, left: 0 };

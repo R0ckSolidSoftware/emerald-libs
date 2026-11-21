@@ -26,15 +26,17 @@ export function waysView(kit: Kit) {
     const step = node.kind === 'step' ? node.step : undefined;
     const options =
       node.kind === 'material' ? node.fusionOptions : step?.fusionOptions;
-    const runs =
-      node.kind === 'step' ? Math.ceil(node.step.runs * node.share) : 0;
+    const need =
+      node.kind === 'step' && node.shared
+        ? `need ${number(node.count)} of ${number(node.step.count)}`
+        : `need ${number(node.count)}`;
     const content = [
       `${named(node.item, true)}  ${t.subtle(node.item)}`,
-      t.muted(`need ${number(node.count)}`) +
+      t.muted(need) +
         t.subtle(' · ') +
-        (step
+        (node.kind === 'step'
           ? t.muted(
-              `plan: ${wayTag(step.way)} · ${number(runs)} run${runs === 1 ? '' : 's'}`,
+              `plan: ${wayTag(node.step.way)} · ${number(node.runs)} run${node.runs === 1 ? '' : 's'}${node.shared ? ' (shared)' : ''}`,
             )
           : t.muted('raw material') + buyText(node, node.count)),
       ...(step?.requirement ? [t.requirement(`⚑ ${step.requirement}`)] : []),

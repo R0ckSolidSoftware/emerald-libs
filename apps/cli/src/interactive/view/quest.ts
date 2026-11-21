@@ -76,7 +76,7 @@ export function questView(kit: Kit) {
   function nodeTag(node: Node): string {
     switch (node.kind) {
       case 'step': {
-        const spend = Math.round(node.step.coins * node.share);
+        const spend = Math.round(node.coins);
         return (
           t.muted(wayTag(node.step.way)) +
           (spend > 0 ? t.subtle(' · ') + t.coins(coins(spend)) : '') +
