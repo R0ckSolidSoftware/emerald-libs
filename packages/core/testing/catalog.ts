@@ -8,22 +8,27 @@ import {
   type DigitTable,
   type Item,
   type ItemCatalog,
+  type Meta,
   type Snapshot,
 } from '../src/index.ts';
 
 /**
  * Provenance for catalogs built in tests: the snapshot fixture's meta, so a schema change
- * edits that one file. Nothing checks it against the records a test names.
+ * edits that one file. It is checked strictly, as the loader checks a meta, so a stale
+ * fixture fails rather than being converted. Nothing checks it against the records a test
+ * names.
  */
-const FIXTURE_META = Value.Parse(
-  MetaSchema,
-  JSON.parse(
+function readFixtureMeta(): Meta {
+  const meta: unknown = JSON.parse(
     readFileSync(
       new URL('snapshot/snapshot.meta.json', import.meta.url),
       'utf8',
     ),
-  ),
-);
+  );
+  Value.Assert(MetaSchema, meta);
+  return meta;
+}
+const FIXTURE_META = readFixtureMeta();
 
 /** The made-up asset every digit of a test catalog names. */
 export const TEST_DIGIT_ASSET = 'b'.repeat(64);
