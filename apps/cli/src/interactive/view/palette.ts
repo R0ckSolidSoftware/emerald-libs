@@ -61,8 +61,9 @@ export function paletteView(kit: Kit) {
   /**
    * The palette's lines, on the overlay surface, in a box of `rows` lines; `selectedLine`
    * is the selected entry's index in `lines`, none when no entry matches, and `pageSize`
-   * is how many entries it lays out. It shows 3 to 9 entries, as many as its rows leave
-   * after its chrome, so in a box of 13 rows or more it draws no more lines than `rows`.
+   * is how many entries fit in its window, however many match. The window holds 3 to 9
+   * entries, as many as its rows leave after its chrome, so once its rows leave room for
+   * 3 it draws no more lines than `rows`.
    */
   function palette(
     state: State,

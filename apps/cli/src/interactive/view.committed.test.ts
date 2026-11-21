@@ -16,17 +16,20 @@ const snapshot: Snapshot = JSON.parse(
   await readFile(join(committedDataDirectory(), 'snapshot.json'), 'utf8'),
 );
 
-/** Searches for an item by its name, opens it, and draws its page at 80×18. */
-function pageAt80x18(id: string): readonly string[] {
-  const name = catalog.item(id)?.displayName ?? id;
-  const actions: Action[] = [
-    { type: 'type', text: name.toLowerCase() },
-    { type: 'open' },
-  ];
-  const page = actions.reduce(
+/** Plays actions from the start state on the committed catalog. */
+const started = (actions: Action[]) =>
+  actions.reduce(
     (state, action) => reduce(catalog, state, action),
     initialState(catalog),
   );
+
+/** Searches for an item by its name, opens it, and draws its page at 80×18. */
+function pageAt80x18(id: string): readonly string[] {
+  const name = catalog.item(id)?.displayName ?? id;
+  const page = started([
+    { type: 'type', text: name.toLowerCase() },
+    { type: 'open' },
+  ]);
   const lines = drawFrame(
     catalog,
     page,
@@ -86,13 +89,6 @@ it('keeps the selected row in view on a mob page with variant tabs and long fact
   ].filter((id) => !pageAt80x18(id).some((line) => line.startsWith('▌')));
   expect(hidden).toEqual([]);
 });
-
-/** Plays actions from the start state on the committed catalog. */
-const started = (actions: Action[]) =>
-  actions.reduce(
-    (state, action) => reduce(catalog, state, action),
-    initialState(catalog),
-  );
 
 // Each list is longer than its window, and the page and the quest are scrolled to their
 // last row, past their tables' titles, so every line a window shows is one of its list's rows.

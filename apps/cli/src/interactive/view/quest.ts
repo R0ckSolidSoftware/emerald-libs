@@ -260,9 +260,9 @@ export function questView(kit: Kit) {
         width,
       ),
     ];
-    const layout = region(rows, head, foot);
+    const screenRegion = region(rows, head, foot);
     // The tree's rule takes one of the body's rows.
-    const view = Math.max(1, layout.bodyRows - 1);
+    const view = Math.max(1, screenRegion.bodyRows - 1);
     // A row stays in view above and below the cursor, so the tree reads on.
     const top = windowTop(scroll, cursor, view, visible.length, 1, 1);
     // The tree's rows start below its rule.
@@ -323,7 +323,7 @@ export function questView(kit: Kit) {
     while (tree.length < view + 1) tree.push(fill('', treeWidth));
     const sideLines = side > 0 ? gatherPanel(left, side, view) : [];
     return {
-      lines: layout.join(
+      lines: screenRegion.join(
         side > 0
           ? tree.map(
               (line, index) =>

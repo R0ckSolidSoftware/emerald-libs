@@ -19,9 +19,10 @@ import { waysView } from './view/ways.ts';
  * palette's entry when it is open, else the quest tree's or the page table's row. It is
  * absent when that row is not in the window, when the ways overlay is open, and on a
  * surface with no selected row, such as the splash or a palette with no result.
- * `pageSizes` holds, for each list the frame drew, the rows it laid out for that list: the
- * quest tree's rows or a page's table lines, the palette's entries, and the ways overlay's
- * content lines. A list the frame did not draw has none.
+ * `pageSizes` holds, for each list the frame drew, how many of its lines fit in its window:
+ * the quest tree's rows, the lines of a page's scrolling tables (their rows, and each
+ * table's rule and column titles), the palette's entries, and the ways overlay's content
+ * lines. A list the frame did not draw has none.
  */
 export type Frame = {
   readonly lines: readonly string[];
@@ -32,7 +33,7 @@ export type Frame = {
   readonly pageSizes: PageSizes;
 };
 
-/** The rows laid out for each list a frame drew; see {@link Frame}. */
+/** How many lines of each list a frame drew fit in its window; see {@link Frame}. */
 export type PageSizes = {
   readonly screen: number | undefined;
   readonly palette: number | undefined;
@@ -42,13 +43,13 @@ export type PageSizes = {
 /** Where an overlay sits: from line `top`, `rows` lines tall. */
 type Box = { readonly top: number; readonly rows: number };
 
-/** The palette's box: from 14% of the way down, at least line 2, to the last line. */
+/** The palette's box: from below the screen's title, near the top, to the last line. */
 function paletteBox(height: number): Box {
   const top = Math.max(2, Math.floor(height * 0.14));
   return { top, rows: height - top };
 }
 
-/** The ways overlay's box: from line 2 to two lines above the last. */
+/** The ways overlay's box: below the screen's title, leaving a margin above the bottom. */
 const waysBox = (height: number): Box => ({ top: 2, rows: height - 4 });
 
 /** The smallest window the screens and overlays are laid out for. */

@@ -424,12 +424,12 @@ export function pageView(kit: Kit) {
         width,
       ),
     ];
-    const screenLayout = region(rows, head, foot);
+    const screenRegion = region(rows, head, foot);
     // Facts cannot scroll and tables can, so facts, such as a Greenhouse grid, keep all
     // but the blank line under them and the 3 lines a table needs to show its rule,
     // titles and selected row.
     const tableRoom = Math.min(3, body.length);
-    const room = Math.max(2, screenLayout.bodyRows - 1 - tableRoom);
+    const room = Math.max(2, screenRegion.bodyRows - 1 - tableRoom);
     const shownFacts = [
       ...(facts.length > room
         ? [
@@ -439,8 +439,8 @@ export function pageView(kit: Kit) {
         : facts),
       '',
     ];
-    const tableLayout = region(screenLayout.bodyRows, shownFacts, []);
-    const view = Math.max(1, tableLayout.bodyRows);
+    const tableRegion = region(screenRegion.bodyRows, shownFacts, []);
+    const view = Math.max(1, tableRegion.bodyRows);
     // Two lines above the cursor stay in view, so a table's first row shows its titles.
     const top = windowTop(scroll, cursorLine, view, body.length, 2, 0);
     const selectedLine =
@@ -448,7 +448,7 @@ export function pageView(kit: Kit) {
         ? head.length + shownFacts.length + cursorLine - top
         : undefined;
     return {
-      lines: screenLayout.join(tableLayout.join(body.slice(top, top + view))),
+      lines: screenRegion.join(tableRegion.join(body.slice(top, top + view))),
       scroll: top,
       selectedLine,
       pageSize: view,
