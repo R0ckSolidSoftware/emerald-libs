@@ -4,16 +4,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fixtureManifest } from '../importer/src/manifest-fixture.test-helper.ts';
-import type { FontGlyph } from '../importer/src/minecraft/glyphs.ts';
 import { resourceArchive } from '../importer/src/minecraft/resources.ts';
 import { syntheticArchive } from '../importer/src/minecraft/archive-fixture.test-helper.ts';
 import { writeGlyphs } from './glyphs.ts';
 import { decodePng, encodePng } from './png.ts';
-
-/** A manifest of only the given glyphs and digits, under the fixture pins. */
-function glyphManifest(glyphs: FontGlyph[], digits: FontGlyph[] = []) {
-  return fixtureManifest({ glyphs, digits });
-}
 
 /** Encodes a sheet whose pixel at (x, y) is `rgba(x, y)`. */
 function sheet(
@@ -59,19 +53,21 @@ test('slices a pack glyph as its whole cell, crisp at twice its size', async () 
       ),
     }),
   ]);
-  const manifest = glyphManifest([
-    {
-      source: 'pack',
-      char: '✦',
-      cell: {
-        texture: 'minecraft:font/pack',
-        columns: 2,
-        rows: 1,
-        column: 1,
-        row: 0,
+  const manifest = fixtureManifest({
+    glyphs: [
+      {
+        source: 'pack',
+        char: '✦',
+        cell: {
+          texture: 'minecraft:font/pack',
+          columns: 2,
+          rows: 1,
+          column: 1,
+          row: 0,
+        },
       },
-    },
-  ]);
+    ],
+  });
   const out = await mkdtemp(join(tmpdir(), 'emerald-glyphs-'));
   try {
     const files = await writeGlyphs(manifest, resources, out);
@@ -106,23 +102,25 @@ test('trims and frames a tall Minecraft cell and a Unifont bitmap at two pixels 
       ),
     }),
   ]);
-  const manifest = glyphManifest([
-    {
-      source: 'minecraft',
-      char: '☯',
-      cell: {
-        texture: 'minecraft:font/accented',
-        columns: 2,
-        rows: 1,
-        column: 1,
-        row: 0,
+  const manifest = fixtureManifest({
+    glyphs: [
+      {
+        source: 'minecraft',
+        char: '☯',
+        cell: {
+          texture: 'minecraft:font/accented',
+          columns: 2,
+          rows: 1,
+          column: 1,
+          row: 0,
+        },
+        ascent: 10,
+        height: 12,
       },
-      ascent: 10,
-      height: 12,
-    },
-    // 16 pixels wide, inking columns 2 to 13 of every row.
-    { source: 'unifont', char: '☘', bits: '3FFC'.repeat(16) },
-  ]);
+      // 16 pixels wide, inking columns 2 to 13 of every row.
+      { source: 'unifont', char: '☘', bits: '3FFC'.repeat(16) },
+    ],
+  });
   const out = await mkdtemp(join(tmpdir(), 'emerald-glyphs-'));
   try {
     const [accented, unifont] = await writeGlyphs(manifest, resources, out);
@@ -172,10 +170,14 @@ test('draws a digit as it draws a glyph', async () => {
     column,
     row: 0,
   });
-  const manifest = glyphManifest(
-    [{ source: 'minecraft', char: '■', cell: cell(0), ascent: 7, height: 8 }],
-    [{ source: 'minecraft', char: '7', cell: cell(1), ascent: 7, height: 8 }],
-  );
+  const manifest = fixtureManifest({
+    glyphs: [
+      { source: 'minecraft', char: '■', cell: cell(0), ascent: 7, height: 8 },
+    ],
+    digits: [
+      { source: 'minecraft', char: '7', cell: cell(1), ascent: 7, height: 8 },
+    ],
+  });
   const out = await mkdtemp(join(tmpdir(), 'emerald-glyphs-'));
   try {
     const files = await writeGlyphs(manifest, resources, out);
@@ -203,22 +205,24 @@ test('refuses a sheet cell that would scale beyond the cap', async () => {
       ]),
     }),
   ]);
-  const manifest = glyphManifest([
-    {
-      source: 'minecraft',
-      char: '■',
-      cell: {
-        texture: 'minecraft:font/ascii',
-        columns: 1,
-        rows: 1,
-        column: 0,
-        row: 0,
+  const manifest = fixtureManifest({
+    glyphs: [
+      {
+        source: 'minecraft',
+        char: '■',
+        cell: {
+          texture: 'minecraft:font/ascii',
+          columns: 1,
+          rows: 1,
+          column: 0,
+          row: 0,
+        },
+        // An 8-pixel cell drawn 40 units tall would be scaled tenfold.
+        ascent: 36,
+        height: 40,
       },
-      // An 8-pixel cell drawn 40 units tall would be scaled tenfold.
-      ascent: 36,
-      height: 40,
-    },
-  ]);
+    ],
+  });
   const out = await mkdtemp(join(tmpdir(), 'emerald-glyphs-'));
   try {
     await assert.rejects(writeGlyphs(manifest, resources, out), /scale/);

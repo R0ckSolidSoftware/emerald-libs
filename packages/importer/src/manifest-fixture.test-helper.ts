@@ -7,7 +7,9 @@ import {
 import type { UnifontRelease } from './minecraft/unifont.ts';
 
 /** What {@link fixtureManifest} builds a manifest from; the renderer, glyphs and digits pass through. */
-type FixtureManifest = NonNullable<Parameters<typeof createManifest>[4]> & {
+type FixtureManifestInput = NonNullable<
+  Parameters<typeof createManifest>[4]
+> & {
   /** Each item's resolved picture, keyed by item id; none by default. */
   readonly items?: Readonly<Record<string, IconResolution>>;
   /** The source pins; {@link FIXTURE_SOURCES} by default. */
@@ -21,7 +23,7 @@ type FixtureManifest = NonNullable<Parameters<typeof createManifest>[4]> & {
  * Tests of {@link createManifest}'s own error modes call it directly, since a record cannot
  * hold a duplicate or missing item.
  *
- * @param manifest - The items, any other pins and the options; see {@link FixtureManifest}.
+ * @param input - The items, any other pins and the options; see {@link FixtureManifestInput}.
  * @returns The validated manifest.
  */
 export function fixtureManifest({
@@ -29,7 +31,7 @@ export function fixtureManifest({
   sources = FIXTURE_SOURCES,
   unifont = FIXTURE_UNIFONT,
   ...options
-}: FixtureManifest) {
+}: FixtureManifestInput) {
   return createManifest(
     Object.keys(items),
     new Map(Object.entries(items)),
