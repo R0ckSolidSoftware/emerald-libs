@@ -1,23 +1,85 @@
 // The cheapest way to get each shard, its own way or a fusion, by the shards a route
-// consumes. The planner is its only caller.
-import type { DeepReadonly } from './catalog.ts';
+// consumes, and the step and pairs a plan gives a shard from it. The planner is its only
+// caller.
+import { Type, type Static } from 'typebox';
+import type { DeepReadonly, ItemCatalog } from './catalog.ts';
 import type { Fusion } from './fusion.ts';
+import { IdSchema } from './model.ts';
 import type { ShardRecord } from './shard.ts';
+import { isOpen, type Way } from './ways.ts';
 
 /**
  * The shards one output takes, in three tiers: those hunted by a chance method, those paid
  * for (bought, traded or crafted), and those hunted every time. A Special gives 2 per
  * fusion, so any of them can be fractional.
  */
-export type ShardCost = {
-  readonly chance: number;
-  readonly paid: number;
-  readonly guaranteed: number;
+export const ShardCostSchema = Type.Object(
+  {
+    chance: Type.Number({ minimum: 0 }),
+    paid: Type.Number({ minimum: 0 }),
+    guaranteed: Type.Number({ minimum: 0 }),
+  },
+  { additionalProperties: false },
+);
+export type ShardCost = DeepReadonly<Static<typeof ShardCostSchema>>;
+
+/** One slot of a fusion: a shard and the amount the slot takes per run. */
+const FusionInputSchema = Type.Object(
+  { id: IdSchema, inputAmount: Type.Integer({ minimum: 1 }) },
+  { additionalProperties: false },
+);
+
+/**
+ * A pair that fuses into a shard: the two input shards in record order, how many of the
+ * shard one run gives, and what one output costs.
+ */
+export const FusionOptionSchema = Type.Object(
+  {
+    inputs: Type.Tuple([FusionInputSchema, FusionInputSchema]),
+    outputCount: Type.Integer({ minimum: 1 }),
+    cost: ShardCostSchema,
+  },
+  { additionalProperties: false },
+);
+export type FusionOption = DeepReadonly<Static<typeof FusionOptionSchema>>;
+
+/**
+ * How many of a shard's cheapest pairs a plan lists. Three keeps plans small, since a
+ * shard can have thousands of pairs.
+ */
+const FUSION_OPTIONS = 3;
+
+/**
+ * Up to three of a shard's cheapest pairs, cheapest first; absent when no pair has both
+ * inputs routed. A player who already holds other shards can pick one over the plan's
+ * own route.
+ */
+export const FusionOptionsSchema = Type.Optional(
+  Type.Immutable(
+    Type.Array(FusionOptionSchema, { minItems: 1, maxItems: FUSION_OPTIONS }),
+  ),
+);
+
+/**
+ * A shard's best way without fusing, by the tier one of it costs: hunted every time, paid
+ * for, or hunted by chance.
+ */
+type OwnWay = 'guaranteed' | 'paid' | 'chance';
+
+/** What one shard got by each own way costs. */
+const OWN_COST: Readonly<Record<OwnWay, ShardCost>> = {
+  guaranteed: { chance: 0, paid: 0, guaranteed: 1 },
+  paid: { chance: 0, paid: 1, guaranteed: 0 },
+  chance: { chance: 1, paid: 0, guaranteed: 0 },
 };
 
-/** A shard's cheapest route: its cost, and the fusion it takes, absent when its own way wins. */
-export type ShardRoute = {
+/**
+ * A shard's cheapest route: its cost, its best own way, absent when it can only be fused,
+ * and the fusion it takes, absent when its own way wins.
+ */
+type ShardRoute = {
   readonly cost: ShardCost;
+  readonly own?: OwnWay;
   readonly fusion?: DeepReadonly<Fusion>;
 };
 
@@ -70,16 +132,17 @@ const fusionCost = (
  *
  * @param shards - Every shard record.
  * @param fusionsInto - Every fusion that makes a shard, by its id.
- * @param ownCost - What getting one of a shard without fusing costs, or `undefined` when
- * it can only be fused.
+ * @param ownWay - A shard's best way without fusing, or `undefined` when it can only be
+ * fused.
  * @returns Each shard's route by id; a shard with no route is absent.
  */
-export function shardRoutes(
+function shardRoutes(
   shards: DeepReadonly<ShardRecord[]>,
   fusionsInto: (id: string) => DeepReadonly<Fusion[]>,
-  ownCost: (shard: DeepReadonly<ShardRecord>) => ShardCost | undefined,
+  ownWay: (shard: DeepReadonly<ShardRecord>) => OwnWay | undefined,
 ): ReadonlyMap<string, ShardRoute> {
-  const own = shards.map((shard) => ownCost(shard) ?? UNREACHABLE);
+  const ownWays = shards.map(ownWay);
+  const own = ownWays.map((way) => (way ? OWN_COST[way] : UNREACHABLE));
   // Each shard's cost by its index in `shards`, and each fusion's inputs by theirs, looked
   // up once: a solve prices every fusion each pass, a few hundred thousand times in all.
   const costs = [...own];
@@ -117,15 +180,21 @@ export function shardRoutes(
   return new Map(
     shards.flatMap(({ id }, index) => {
       const cost = costs[index] ?? UNREACHABLE;
+      const way = ownWays[index];
       const fusion = chosen[index];
       if (cost === UNREACHABLE) return [];
-      return [[id, fusion ? { cost, fusion } : { cost }] as const];
+      const route: ShardRoute = {
+        cost,
+        ...(way && { own: way }),
+        ...(fusion && { fusion }),
+      };
+      return [[id, route] as const];
     }),
   );
 }
 
 /** A fusion and what one output of it costs. */
-export type PricedFusion = {
+type PricedFusion = {
   readonly fusion: DeepReadonly<Fusion>;
   readonly cost: ShardCost;
 };
@@ -141,7 +210,7 @@ export type PricedFusion = {
  * @returns At most `limit` fusions, cheapest first; one taking a shard with no route is
  * left out, so every cost is finite.
  */
-export function cheapestFusions(
+function cheapestFusions(
   fusions: DeepReadonly<Fusion[]>,
   routes: ReadonlyMap<string, ShardRoute>,
   limit: number,
@@ -161,4 +230,150 @@ export function cheapestFusions(
     if (kept.length > limit) kept.pop();
   }
   return kept;
+}
+
+/** A priced fusion as a plan lists it. */
+const optionOf = ({
+  fusion: {
+    inputs: [x, y],
+    count,
+  },
+  cost,
+}: PricedFusion): FusionOption => ({
+  inputs: [
+    { id: x.id, inputAmount: x.inputAmount },
+    { id: y.id, inputAmount: y.inputAmount },
+  ],
+  outputCount: count,
+  cost,
+});
+
+/** An item's ways, as the ways query lists them. */
+type WaysOf = (item: string) => readonly Way[];
+
+/** A shard's Shard fusion way. */
+export type ShardFusionWay = Extract<Way, { method: 'shardFusion' }>;
+
+/** A shard's always-open Obtain ways. */
+const openObtainWays = (waysOf: WaysOf, id: string) =>
+  waysOf(id).filter((way) => way.branch === 'obtain' && isOpen(way));
+
+/** Whether a shard is hunted every time: an always-open catch with a tool, or a trap. */
+const isHuntedEveryTime = (waysOf: WaysOf, id: string) =>
+  openObtainWays(waysOf, id).some(
+    (way) =>
+      way.evidence === 'hunt' &&
+      (way.record.hunt.kind === 'catch' || way.record.hunt.kind === 'trap'),
+  );
+
+/**
+ * A shard's best way without fusing: guaranteed when it is hunted every time. Otherwise a
+ * shard the planner's rules give a step, bought, traded or crafted, is paid for; the
+ * planner gives it that step, though on its walk a step closing a loop is refused,
+ * leaving the shard a material. Here the shard is judged on its own, with nothing on the
+ * path. Otherwise Charm, Salts and every other always-open Obtain way are chance.
+ * `undefined` when it has none of these.
+ */
+function ownWayOf(
+  waysOf: WaysOf,
+  rulesGiveStep: (id: string) => boolean,
+  id: string,
+): OwnWay | undefined {
+  if (isHuntedEveryTime(waysOf, id)) return 'guaranteed';
+  if (rulesGiveStep(id)) return 'paid';
+  return openObtainWays(waysOf, id).length > 0 ? 'chance' : undefined;
+}
+
+// A catalog never changes, so its shards' routes are solved once, on its first plan that
+// needs a shard, and every later plan, quest or `emerald plan` reuses them; each solve
+// walks every pair. The cache is keyed by the catalog object, so a copy solves again.
+const routesByCatalog = new WeakMap<
+  ItemCatalog,
+  ReadonlyMap<string, ShardRoute>
+>();
+
+/**
+ * What a shard's route makes of its step: the fusion it takes, a material when it is
+ * hunted every time, or else the planner's rules' choice, as for every item that is not
+ * a shard.
+ */
+export type ShardChoice =
+  | {
+      readonly kind: 'fusion';
+      readonly way: ShardFusionWay;
+      readonly fusion: DeepReadonly<Fusion>;
+    }
+  | { readonly kind: 'material' }
+  | { readonly kind: 'rules' };
+
+/** What one plan asks of shard routing; see {@link shardRouting}. */
+export type ShardRouting = {
+  /**
+   * An item's step as its route decides it. A fusion taking a shard on `path`, the items
+   * still being broken down, would close a loop, so it is never taken; the shard then
+   * falls back as though its own way had won.
+   */
+  readonly choice: (item: string, path: ReadonlySet<string>) => ShardChoice;
+  /**
+   * A shard's cheapest pairs by their routes, cheapest first, so a fused shard's first is
+   * the pair it takes; `undefined` for an item that is not a shard, or a shard with no
+   * pair whose inputs both have a route.
+   */
+  readonly options: (item: string) => FusionOption[] | undefined;
+};
+
+/**
+ * Routes a plan's shards by their cheapest routes (see {@link shardRoutes}). The planner
+ * creates one per plan, passing its rule judgement in, and asks it for each shard's
+ * choice and options.
+ *
+ * @param catalog - The item catalog. Its routes are solved on the first question about a
+ * shard and kept for every later plan on the same catalog.
+ * @param waysOf - An item's ways, as the ways query lists them.
+ * @param rulesGiveStep - Whether the planner's rules give a shard a step, judged on its
+ * own with nothing on the path. Like `waysOf`, it must answer from the catalog alone,
+ * since only the first plan's answers are kept.
+ * @returns The plan's questions about shards.
+ */
+export function shardRouting(
+  catalog: ItemCatalog,
+  waysOf: WaysOf,
+  rulesGiveStep: (id: string) => boolean,
+): ShardRouting {
+  const routes = (): ReadonlyMap<string, ShardRoute> => {
+    const known = routesByCatalog.get(catalog);
+    if (known) return known;
+    const solved = shardRoutes(catalog.shards, catalog.fusionsInto, (shard) =>
+      ownWayOf(waysOf, rulesGiveStep, shard.id),
+    );
+    routesByCatalog.set(catalog, solved);
+    return solved;
+  };
+  return {
+    choice: (item, path) => {
+      // Only a shard asks for routes, so a plan without one never solves them.
+      if (catalog.shardOf(item) === undefined) return { kind: 'rules' };
+      const route = routes().get(item);
+      const way = waysOf(item).find(
+        (each): each is ShardFusionWay => each.method === 'shardFusion',
+      );
+      const fusion = route?.fusion;
+      if (fusion && way && !fusion.inputs.some(({ id }) => path.has(id)))
+        return { kind: 'fusion', way, fusion };
+      // Hunting every time beats paying, so the rules' step is not taken. Any other own
+      // way takes the rules' choice, whatever tier it was priced at.
+      return route?.own === 'guaranteed'
+        ? { kind: 'material' }
+        : { kind: 'rules' };
+    },
+    options: (item) => {
+      if (catalog.shardOf(item) === undefined) return undefined;
+      const options = cheapestFusions(
+        catalog.fusionsInto(item),
+        routes(),
+        FUSION_OPTIONS,
+      ).map(optionOf);
+      return options.length > 0 ? options : undefined;
+    },
+  };
 }

@@ -72,6 +72,8 @@ export {
   type FamilyTag,
 } from './family.ts';
 export type { Fusion, FusionKind, FusionPair, ShardOrigins } from './fusion.ts';
+// `ShardCostSchema` and shard routing stay internal: a cost is read from a plan's options.
+export { FusionOptionSchema, type FusionOption } from './fusion-routes.ts';
 export {
   DIGITS,
   DigitGlyphsSchema,
@@ -173,7 +175,6 @@ export {
 } from './model.ts';
 export { PetLevelsSchema, petValueAt, type PetLevels } from './pet.ts';
 export {
-  FusionOptionSchema,
   ItemPlanSchema,
   itemPlan,
   PlanMaterialSchema,
@@ -181,7 +182,6 @@ export {
   PlanTotalsSchema,
   priceFor,
   PurchaseSchema,
-  type FusionOption,
   type ItemPlan,
   type PlanMaterial,
   type PlanStep,

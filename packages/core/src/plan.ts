@@ -5,10 +5,10 @@ import type { DeepReadonly, ItemCatalog } from './catalog.ts';
 import { IdSchema, ImmutableArray, NpcRecipeSchema } from './model.ts';
 import type { Fusion } from './fusion.ts';
 import {
-  cheapestFusions,
-  shardRoutes,
-  type ShardCost,
-  type ShardRoute,
+  FusionOptionsSchema,
+  shardRouting,
+  type ShardChoice,
+  type ShardFusionWay,
 } from './fusion-routes.ts';
 import { isOpen, itemWays, listWays, WaySchema, type Way } from './ways.ts';
 
@@ -25,52 +25,6 @@ export const isCurrency = (catalog: ItemCatalog, id: string): boolean =>
 const ItemCountSchema = Type.Object(
   { id: IdSchema, count: Type.Integer({ minimum: 1 }) },
   { additionalProperties: false },
-);
-
-/** One slot of a fusion: a shard and the amount the slot takes per run. */
-const FusionInputSchema = Type.Object(
-  { id: IdSchema, inputAmount: Type.Integer({ minimum: 1 }) },
-  { additionalProperties: false },
-);
-
-/**
- * A pair that fuses into a shard: the two input shards in record order, how many of the
- * shard one run gives, and what one output costs, as shards hunted by a chance method,
- * shards paid for, and shards hunted every time. A Special gives 2, so a cost can be
- * fractional.
- */
-export const FusionOptionSchema = Type.Object(
-  {
-    inputs: Type.Tuple([FusionInputSchema, FusionInputSchema]),
-    outputCount: Type.Integer({ minimum: 1 }),
-    cost: Type.Object(
-      {
-        chance: Type.Number({ minimum: 0 }),
-        paid: Type.Number({ minimum: 0 }),
-        guaranteed: Type.Number({ minimum: 0 }),
-      },
-      { additionalProperties: false },
-    ),
-  },
-  { additionalProperties: false },
-);
-export type FusionOption = DeepReadonly<Static<typeof FusionOptionSchema>>;
-
-/**
- * How many of a shard's cheapest pairs a plan lists. Three keeps plans small, since a
- * shard can have thousands of pairs.
- */
-const FUSION_OPTIONS = 3;
-
-/**
- * Up to three of a shard's cheapest pairs, cheapest first; absent when no pair has both
- * inputs routed. A player who already holds other shards can pick one over the plan's
- * own route.
- */
-const FusionOptionsSchema = Type.Optional(
-  Type.Immutable(
-    Type.Array(FusionOptionSchema, { minItems: 1, maxItems: FUSION_OPTIONS }),
-  ),
 );
 
 /**
@@ -282,9 +236,6 @@ function cheapest(
   );
 }
 
-/** A shard's Shard fusion way. */
-type ShardFusionWay = Extract<Way, { method: 'shardFusion' }>;
-
 /** A step's way and what its runs for the item's demand take. */
 type StepRuns = Pick<
   PlanStep,
@@ -351,11 +302,7 @@ type Choice =
       readonly kind: 'coinOffers';
       readonly offers: readonly [RecipeWay, ...RecipeWay[]];
     }
-  | {
-      readonly kind: 'fusion';
-      readonly way: ShardFusionWay;
-      readonly fusion: DeepReadonly<Fusion>;
-    }
+  | Extract<ShardChoice, { kind: 'fusion' }>
   | { readonly kind: 'material' };
 
 /** The runs a choice that gives a step takes for `needed` of its item. */
@@ -496,88 +443,6 @@ function memoWays(catalog: ItemCatalog): WaysOf {
   };
 }
 
-/** One shard hunted every time. */
-const GUARANTEED: ShardCost = { chance: 0, paid: 0, guaranteed: 1 };
-/** One shard paid for. */
-const PAID: ShardCost = { chance: 0, paid: 1, guaranteed: 0 };
-/** One shard hunted by chance. */
-const CHANCE: ShardCost = { chance: 1, paid: 0, guaranteed: 0 };
-
-/** A shard's always-open Obtain ways. */
-const openObtainWays = (waysOf: WaysOf, id: string) =>
-  waysOf(id).filter((way) => way.branch === 'obtain' && isOpen(way));
-
-/** Whether a shard is hunted every time: an always-open catch with a tool, or a trap. */
-const isHuntedEveryTime = (waysOf: WaysOf, id: string) =>
-  openObtainWays(waysOf, id).some(
-    (way) =>
-      way.evidence === 'hunt' &&
-      (way.record.hunt.kind === 'catch' || way.record.hunt.kind === 'trap'),
-  );
-
-/**
- * What one of a shard costs without fusing it, by its best way: guaranteed when it is
- * hunted every time. Otherwise a shard the rules give a step, bought, traded or crafted,
- * is paid for; `choose` gives it that step, though on its walk a step closing a loop is
- * refused, leaving the shard a material. Here the shard is priced on its own, with
- * nothing on the path. Otherwise Charm, Salts and every other always-open Obtain way are
- * chance. `undefined` when it has none of these.
- */
-function ownCost(
-  catalog: ItemCatalog,
-  waysOf: WaysOf,
-  id: string,
-): ShardCost | undefined {
-  if (isHuntedEveryTime(waysOf, id)) return GUARANTEED;
-  if (ruleChoice(catalog, waysOf, id, new Set()).kind !== 'material')
-    return PAID;
-  return openObtainWays(waysOf, id).length > 0 ? CHANCE : undefined;
-}
-
-// A catalog never changes, so its shards' routes are solved once, on its first plan that
-// needs a shard, and every later plan, quest or `emerald plan` reuses them; each solve
-// walks every pair. The cache is keyed by the catalog object, so a copy solves again.
-const routesByCatalog = new WeakMap<
-  ItemCatalog,
-  ReadonlyMap<string, ShardRoute>
->();
-
-/** Every shard's cheapest route in the catalog. */
-function routesOf(catalog: ItemCatalog): ReadonlyMap<string, ShardRoute> {
-  const known = routesByCatalog.get(catalog);
-  if (known) return known;
-  const waysOf = memoWays(catalog);
-  const routes = shardRoutes(catalog.shards, catalog.fusionsInto, (shard) =>
-    ownCost(catalog, waysOf, shard.id),
-  );
-  routesByCatalog.set(catalog, routes);
-  return routes;
-}
-
-/**
- * A shard's cheapest pairs by their routes, cheapest first; `undefined` for an item that
- * is not a shard, or a shard with no pair whose inputs both have a route.
- */
-function fusionOptions(
-  catalog: ItemCatalog,
-  item: string,
-): FusionOption[] | undefined {
-  if (catalog.shardOf(item) === undefined) return undefined;
-  const options = cheapestFusions(
-    catalog.fusionsInto(item),
-    routesOf(catalog),
-    FUSION_OPTIONS,
-  ).map(({ fusion, cost }): FusionOption => ({
-    inputs: [
-      { id: fusion.inputs[0].id, inputAmount: fusion.inputs[0].inputAmount },
-      { id: fusion.inputs[1].id, inputAmount: fusion.inputs[1].inputAmount },
-    ],
-    outputCount: fusion.count,
-    cost,
-  }));
-  return options.length > 0 ? options : undefined;
-}
-
 /**
  * Plans how to get a count of an item, down to the materials no step makes.
  *
@@ -604,7 +469,7 @@ function fusionOptions(
  *    identical costs count as one. When the offers differ, the first could cost far more
  *    than another, so the item is a material listing them.
  *
- * An attribute shard takes its cheapest route instead (see {@link shardRoutes}). A fusion
+ * An attribute shard takes its cheapest route instead (see {@link shardRouting}). A fusion
  * route gives a Shard fusion step, taking each input's amount per run, its runs the
  * demand over the output's count, rounded up, unless an input is a shard the plan is
  * still breaking down. Otherwise a shard hunted every time is a material even when the
@@ -648,25 +513,23 @@ export function itemPlan(
       `The count must be a whole number of at least 1, not ${count}.`,
     );
   const waysOf = memoWays(catalog);
+  const shards = shardRouting(
+    catalog,
+    waysOf,
+    (shard) =>
+      ruleChoice(catalog, waysOf, shard, new Set()).kind !== 'material',
+  );
 
   // The choice pass: a depth-first walk that fixes each item's way the first time it is
   // reached. A way taking an item still on the walk's path would close a loop, so it is
-  // never eligible. Finishing order puts every item after its inputs. A shard takes its
-  // cheapest route: a fusion when that is cheapest, else a material when it is hunted
-  // every time, else the rules' choice.
+  // never eligible. Finishing order puts every item after its inputs. A shard's route
+  // decides its step, or leaves it to the rules.
   const path = new Set<string>();
   const choose = (item: string): Choice => {
-    const choice = ruleChoice(catalog, waysOf, item, path);
-    // Only a shard asks for routes, so a plan without one never solves them.
-    if (catalog.shardOf(item) === undefined) return choice;
-    const fusion = routesOf(catalog).get(item)?.fusion;
-    const way = waysOf(item).find(
-      (each): each is ShardFusionWay => each.method === 'shardFusion',
-    );
-    if (fusion && way && !fusion.inputs.some(({ id }) => path.has(id)))
-      return { kind: 'fusion', way, fusion };
-    // Hunting every time beats paying, so the rules' step is not taken.
-    return isHuntedEveryTime(waysOf, item) ? { kind: 'material' } : choice;
+    const shard = shards.choice(item, path);
+    return shard.kind === 'rules'
+      ? ruleChoice(catalog, waysOf, item, path)
+      : shard;
   };
   const visited = new Set<string>();
   const order: { item: string; choice: Choice }[] = [];
@@ -692,7 +555,7 @@ export function itemPlan(
   const materials: PlanMaterial[] = [];
   for (const { item, choice } of order.toReversed()) {
     const needed = exact(demand.get(item) ?? 0, item);
-    const options = fusionOptions(catalog, item);
+    const options = shards.options(item);
     if (choice.kind === 'material') {
       const ways = waysOf(item);
       const purchase = isGathered(ways)
