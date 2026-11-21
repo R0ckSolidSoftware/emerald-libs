@@ -319,6 +319,55 @@ it.each([
   },
 );
 
+it("names, on every page row's strip, the item Enter opens from it", () => {
+  const { named } = kitOf(catalog, plain);
+  const itemOf = ({ screen }: State) => {
+    switch (screen.kind) {
+      case 'home':
+        return undefined;
+      case 'quest':
+        return screen.quest.item;
+      case 'mob':
+        return screen.mob.id;
+      case 'npc':
+        return screen.npc.id;
+      case 'noWay':
+        return screen.page.id;
+      case 'greenhouse':
+        return screen.greenhouse.id;
+    }
+  };
+  const pages = [
+    after([type('zealot'), open]),
+    after([type('zealot'), open, right]),
+    after([type('mine merchant'), open]),
+    after([type('enchanted raw chicken'), open]),
+    after([type('duskbloom'), open]),
+  ];
+  const mismatches = pages.flatMap((page) => {
+    const rows = reduce(catalog, page, last).screen;
+    const count = rows.kind === 'home' ? 0 : rows.cursor + 1;
+    return Array.from({ length: count }, (_, row) => {
+      const at = reduce(catalog, page, move(row));
+      const { lines } = drawFrame(
+        catalog,
+        at,
+        { width: 120, height: 40 },
+        0,
+        plain,
+      );
+      const strip = lines.at(-2) ?? '';
+      const entered = itemOf(reduce(catalog, at, open)) ?? '';
+      return strip.startsWith(`  ${named(entered)} `)
+        ? []
+        : [
+            `${itemOf(page)} row ${row}: strip "${strip.trim()}", Enter opens ${entered}`,
+          ];
+    }).flat();
+  });
+  expect(mismatches).toEqual([]);
+});
+
 it('keeps a count typed after an item for a quest only', () => {
   const mutation = after([type('ashwreath x2')]);
   expect(paletteText(mutation)).not.toContain('×2');

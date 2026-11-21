@@ -7,18 +7,7 @@ import {
   type ItemCatalog,
   type SearchRow,
 } from '@r0cksolid/emerald-core';
-import {
-  greenhouseOf,
-  mobOf,
-  noWayOf,
-  npcOf,
-  rowItems,
-  sectionsOf,
-  type Greenhouse,
-  type Mob,
-  type NoWay,
-  type Npc,
-} from './pages.ts';
+import { pageOf, rowItems, sectionsOf, type Page } from './pages.ts';
 import {
   parentKey,
   questOf,
@@ -62,6 +51,9 @@ export type Palette = {
   readonly selected: number;
 };
 
+/** A page on screen, with its selected row of the page's tables in order. */
+export type PageScreen = Page & { readonly cursor: number };
+
 /** What fills the window under the palette and the ways overlay. */
 export type Screen =
   /** Nothing opened yet: the palette sits over a splash. */
@@ -74,19 +66,7 @@ export type Screen =
       /** The selected row of the visible tree. */
       readonly cursor: number;
     }
-  | {
-      readonly kind: 'mob';
-      readonly mob: Mob;
-      readonly variant: number;
-      readonly cursor: number;
-    }
-  | { readonly kind: 'npc'; readonly npc: Npc; readonly cursor: number }
-  | { readonly kind: 'noWay'; readonly page: NoWay; readonly cursor: number }
-  | {
-      readonly kind: 'greenhouse';
-      readonly greenhouse: Greenhouse;
-      readonly cursor: number;
-    };
+  | PageScreen;
 
 /** What the last action did, shown until the next one. */
 export type Flash =
@@ -215,7 +195,7 @@ function withCursor(screen: Screen, cursor: number): Screen {
 }
 
 /** Where Enter on an item leads: its mob, NPC or Greenhouse page, a no-way page, or its quest. */
-export type Destination = 'mob' | 'npc' | 'greenhouse' | 'noWay' | 'quest';
+export type Destination = Page['kind'] | 'quest';
 
 /**
  * Where Enter on an item leads, which the reducer opens and the palette's hint names. A
@@ -231,28 +211,16 @@ export function destinationOf(catalog: ItemCatalog, id: string): Destination {
 
 /** The screen an item opens, as {@link destinationOf} decides. */
 function screenFor(catalog: ItemCatalog, id: string, count: number): Screen {
-  switch (destinationOf(catalog, id)) {
-    case 'mob':
-      return { kind: 'mob', mob: mobOf(catalog, id), variant: 0, cursor: 0 };
-    case 'npc':
-      return { kind: 'npc', npc: npcOf(catalog, id), cursor: 0 };
-    case 'greenhouse':
-      return {
-        kind: 'greenhouse',
-        greenhouse: greenhouseOf(catalog, id),
-        cursor: 0,
-      };
-    case 'noWay':
-      return { kind: 'noWay', page: noWayOf(catalog, id), cursor: 0 };
-    case 'quest':
-      return {
-        kind: 'quest',
-        quest: questOf(catalog, id, count),
-        done: new Set(),
-        folded: new Set(),
-        cursor: 0,
-      };
-  }
+  const destination = destinationOf(catalog, id);
+  if (destination !== 'quest')
+    return { ...pageOf(catalog, destination, id), cursor: 0 };
+  return {
+    kind: 'quest',
+    quest: questOf(catalog, id, count),
+    done: new Set(),
+    folded: new Set(),
+    cursor: 0,
+  };
 }
 
 /**

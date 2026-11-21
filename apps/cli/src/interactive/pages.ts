@@ -215,7 +215,37 @@ export type Page =
   | { readonly kind: 'noWay'; readonly page: NoWay }
   | { readonly kind: 'greenhouse'; readonly greenhouse: Greenhouse };
 
-/** One of a page's tables, its rows in order. */
+/** An item's page of the given kind, a mob's on its first variant. */
+export function pageOf(
+  catalog: ItemCatalog,
+  kind: Page['kind'],
+  id: string,
+): Page {
+  switch (kind) {
+    case 'mob':
+      return { kind, mob: mobOf(catalog, id), variant: 0 };
+    case 'npc':
+      return { kind, npc: npcOf(catalog, id) };
+    case 'noWay':
+      return { kind, page: noWayOf(catalog, id) };
+    case 'greenhouse':
+      return { kind, greenhouse: greenhouseOf(catalog, id) };
+  }
+}
+
+/** An NPC's offer as a page row, which opens what it sells. */
+export type OfferRow = {
+  readonly item: string;
+  readonly offer: DeepReadonly<NpcRecipe>;
+};
+
+/** A recipe an item is used in as a page row, which opens the recipe's output. */
+export type UseRow = {
+  readonly item: string;
+  readonly recipe: DeepReadonly<Recipe>;
+};
+
+/** One of a page's tables, its rows in order, each naming the item it opens. */
 export type Section =
   | {
       readonly kind: 'drops';
@@ -223,8 +253,8 @@ export type Section =
     }
   | { readonly kind: 'hunts'; readonly rows: readonly MobHunt[] }
   | { readonly kind: 'plants'; readonly rows: readonly PlantRow[] }
-  | { readonly kind: 'offers'; readonly rows: DeepReadonly<NpcRecipe[]> }
-  | { readonly kind: 'uses'; readonly rows: DeepReadonly<Recipe[]> };
+  | { readonly kind: 'offers'; readonly rows: readonly OfferRow[] }
+  | { readonly kind: 'uses'; readonly rows: readonly UseRow[] };
 
 /**
  * A page's tables in the order it shows them, which is the order its cursor moves through
@@ -245,9 +275,22 @@ export function sectionsOf(page: Page): readonly Section[] {
       ];
     }
     case 'npc':
-      return [{ kind: 'offers', rows: page.npc.offers }];
+      return [
+        {
+          kind: 'offers',
+          rows: page.npc.offers.map((offer) => ({ item: offer.output, offer })),
+        },
+      ];
     case 'noWay':
-      return [{ kind: 'uses', rows: page.page.uses }];
+      return [
+        {
+          kind: 'uses',
+          rows: page.page.uses.map((recipe) => ({
+            item: recipe.output,
+            recipe,
+          })),
+        },
+      ];
     case 'greenhouse': {
       const { answer } = page.greenhouse;
       if (answer.kind === 'special') return [];
@@ -261,16 +304,9 @@ export function sectionsOf(page: Page): readonly Section[] {
   }
 }
 
-/** The item each row of the sections opens, in the cursor's order. */
+/**
+ * The item each row of the sections opens, in the cursor's order: the reducer opens the
+ * selected one, and the page's strip names it.
+ */
 export const rowItems = (sections: readonly Section[]): readonly string[] =>
-  sections.flatMap((section) => {
-    switch (section.kind) {
-      case 'drops':
-      case 'hunts':
-      case 'plants':
-        return section.rows.map((row) => row.item);
-      case 'offers':
-      case 'uses':
-        return section.rows.map((row) => row.output);
-    }
-  });
+  sections.flatMap((section) => section.rows.map((row) => row.item));

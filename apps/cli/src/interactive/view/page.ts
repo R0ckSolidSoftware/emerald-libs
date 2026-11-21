@@ -12,17 +12,22 @@ import {
   surfaceText,
 } from '../../format-greenhouse.ts';
 import { huntParts, number } from '../../format-ways.ts';
-import { noteText, sectionsOf, type Section } from '../pages.ts';
-import type { Screen } from '../state.ts';
+import {
+  noteText,
+  rowItems,
+  sectionsOf,
+  type Page,
+  type Section,
+} from '../pages.ts';
+import type { PageScreen } from '../state.ts';
 import { colours } from '../theme.ts';
 import { coins, windowTop, type Kit } from './kit.ts';
 
-/** A screen that is a page. */
-type PageScreen = Exclude<Screen, { kind: 'home' | 'quest' }>;
-
-/** One row of a page's table: the item Enter opens, its cells, and a fuller line for the strip. */
+/**
+ * One row of a page's table: its cells, and a fuller line for the strip after the name of
+ * the item the row opens.
+ */
 type Row = {
-  readonly item: string;
   readonly cells: readonly string[];
   readonly detail: string;
 };
@@ -90,7 +95,6 @@ export function pageView(kit: Kit) {
                 ? `×${number(drop.maxCount)}`
                 : `×${number(drop.minCount)}–${number(drop.maxCount)}`;
             return {
-              item: drop.item,
               cells: [
                 named(drop.item),
                 odds(drop.chance),
@@ -109,7 +113,6 @@ export function pageView(kit: Kit) {
           rows: section.rows.map(({ item, hunt }) => {
             const { method, note } = huntParts(hunt);
             return {
-              item,
               cells: [t.text(method), named(item), t.muted(note)],
               detail: `${t.subtle('by')} ${t.text(method)}${note ? `  ${t.muted(note)}` : ''}`,
             };
@@ -124,7 +127,6 @@ export function pageView(kit: Kit) {
             const surface = t.text(surfaceText(placed.surface));
             const kind = placed.mutation ? 'mutation' : 'base crop';
             return {
-              item,
               cells: [
                 t.plant(symbols.join(' '), legendIndex),
                 named(item),
@@ -137,14 +139,13 @@ export function pageView(kit: Kit) {
           empty: '',
         };
       case 'offers': {
-        const unlocks = section.rows.some((offer) => offer.unlockText);
+        const unlocks = section.rows.some(({ offer }) => offer.unlockText);
         return {
           heading: 'Sells',
           columns: ['Item', 'Cost', ...(unlocks ? ['Unlock'] : [])],
-          rows: section.rows.map((offer) => ({
-            item: offer.output,
+          rows: section.rows.map(({ item, offer }) => ({
             cells: [
-              `${t.text(`${number(offer.outputCount)} ×`)} ${named(offer.output)}`,
+              `${t.text(`${number(offer.outputCount)} ×`)} ${named(item)}`,
               cost(offer),
               ...(unlocks
                 ? [offer.unlockText ? t.requirement(offer.unlockText) : '']
@@ -169,10 +170,9 @@ export function pageView(kit: Kit) {
         return {
           heading: 'Used in',
           columns: ['Item', 'How', 'Takes'],
-          rows: section.rows.map((recipe) => ({
-            item: recipe.output,
+          rows: section.rows.map(({ item, recipe }) => ({
             cells: [
-              named(recipe.output),
+              named(item),
               t.muted(how(recipe)),
               t.text(`${number(takes(recipe))}×`),
             ],
@@ -184,8 +184,8 @@ export function pageView(kit: Kit) {
     }
   }
 
-  /** A page's title, tabs and facts, from its screen. */
-  function layoutOf(screen: PageScreen): PageLayout {
+  /** A page's title, tabs and facts. */
+  function layoutOf(screen: Page): PageLayout {
     switch (screen.kind) {
       case 'mob': {
         const { mob } = screen;
@@ -359,9 +359,8 @@ export function pageView(kit: Kit) {
     scroll: number,
   ): { lines: string[]; scroll: number; selectedLine: number | undefined } {
     const layout = layoutOf(screen);
-    const tables = sectionsOf(screen).map((section) =>
-      tableOf(section, layout.id),
-    );
+    const sections = sectionsOf(screen);
+    const tables = sections.map((section) => tableOf(section, layout.id));
     const out = [
       header(),
       '',
@@ -423,6 +422,8 @@ export function pageView(kit: Kit) {
     // Two lines above the cursor stay in view, so a table's first row shows its titles.
     const top = windowTop(scroll, cursorLine, view, body.length, 2, 0);
     const row = tables.flatMap((table) => table.rows)[screen.cursor];
+    // The item Enter opens, read as the reducer reads it.
+    const item = rowItems(sections)[screen.cursor];
     const selectedLine =
       row && cursorLine >= top && cursorLine < top + view
         ? out.length + cursorLine - top
@@ -431,7 +432,7 @@ export function pageView(kit: Kit) {
     while (out.length < height - footer) out.push('');
     out.push(
       t.border('─'.repeat(width)),
-      row ? `  ${named(row.item)} ${row.detail}` : '',
+      row && item !== undefined ? `  ${named(item)} ${row.detail}` : '',
       hints(
         [
           ['↑↓', 'move'],
