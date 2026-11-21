@@ -253,12 +253,14 @@ export {
 // `PLANNABLE` stays internal: a way's own `plannable` flag answers it.
 export {
   ItemWaysSchema,
+  LISTED_METHODS,
   MAKE_STATIONS,
   MakeTagSchema,
   OBTAIN_GROUPS,
   ObtainTagSchema,
   ShardInputSchema,
   ShardPairSchema,
+  StepWaySchema,
   WaySchema,
   itemWays,
   listWays,
@@ -272,6 +274,7 @@ export {
   type ObtainTag,
   type ShardInput,
   type ShardPair,
+  type StepWay,
   type Way,
   type WayEvidence,
 } from './ways.ts';

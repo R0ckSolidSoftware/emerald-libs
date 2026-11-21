@@ -10,7 +10,14 @@ import {
   type ShardChoice,
   type ShardFusionWay,
 } from './fusion-routes.ts';
-import { isOpen, itemWays, listWays, WaySchema, type Way } from './ways.ts';
+import {
+  isOpen,
+  itemWays,
+  listWays,
+  StepWaySchema,
+  WaySchema,
+  type Way,
+} from './ways.ts';
 
 /**
  * Whether an item is a currency, such as Bits, Copper, Motes or Anita's medals: NEU marks
@@ -28,8 +35,9 @@ const ItemCountSchema = Type.Object(
 );
 
 /**
- * One step of a plan: the way chosen for an item, how many of the item the plan needs,
- * and the runs that takes, each run yielding the recipe's output count. `inputs` are its
+ * One step of a plan: the way chosen for an item, a recipe or Shard fusion way (see
+ * {@link StepWaySchema}), how many of the item the plan needs, and the runs that takes,
+ * each run yielding the recipe's output count. `inputs` are its
  * item costs and `currencies` its currency costs; they, `coins` and `durationSeconds`
  * total every run, at the snapshot's base values. The requirement is the recipe's unlock
  * text. `otherWays` are the item's ways the plan did not choose, unexpanded. A shard's
@@ -38,7 +46,7 @@ const ItemCountSchema = Type.Object(
 export const PlanStepSchema = Type.Object(
   {
     item: IdSchema,
-    way: WaySchema,
+    way: StepWaySchema,
     count: Type.Integer({ minimum: 1 }),
     runs: Type.Integer({ minimum: 1 }),
     inputs: ImmutableArray(ItemCountSchema),

@@ -75,6 +75,53 @@ export const MAKE_STATIONS = [
 export type MakeStation = (typeof MAKE_STATIONS)[number];
 
 /**
+ * The methods a book's listed source can land under: Obtain's by group, then Make's
+ * stations. Each Obtain group's methods share one way schema, so adding a method to a
+ * group that has some needs no new schema or constructor case.
+ *
+ * @remarks
+ * The `satisfies` check fails to compile when a method sits in a group it does not belong
+ * to. `SOURCE_PLACES` in `sources.ts` gives each source name one of these methods.
+ */
+export const LISTED_METHODS = {
+  obtain: {
+    activities: [
+      'gathering',
+      'mobDrops',
+      'slayers',
+      'dungeons',
+      'kuudra',
+      'crystalNucleus',
+      'glaciteMineshafts',
+      'fossilExcavator',
+      'treeGifts',
+      'gardenVisitors',
+      'experimentationTable',
+      'contests',
+      'miningEvents',
+    ],
+    buy: ['bazaarAndAuctionHouse', 'npcShopsAndTrades', 'darkAuction'],
+  },
+  make: ['crafting', 'enchantmentTable'],
+} as const satisfies {
+  readonly obtain: {
+    readonly [Group in ObtainGroup]?: readonly MethodOf<Group>[];
+  };
+  readonly make: readonly MakeStation[];
+};
+type ListedGroup = keyof typeof LISTED_METHODS.obtain;
+/** The methods a listed source can land under. */
+export type ListedMethod =
+  | (typeof LISTED_METHODS.obtain)[ListedGroup][number]
+  | (typeof LISTED_METHODS.make)[number];
+
+/** Whether a listed method is one of `methods`, such as one Obtain group's. */
+const isListedIn = <Method extends ListedMethod>(
+  methods: readonly Method[],
+  method: ListedMethod,
+): method is Method => (methods as readonly ListedMethod[]).includes(method);
+
+/**
  * Whether each station is plannable: the same inputs always give the same output, on
  * demand. A station that can fail, such as rune fusion, is not.
  */
@@ -132,6 +179,30 @@ export type WayEvidence =
   | 'fusion'
   | 'listed';
 
+/** A way under Obtain, holding one record of a method its method schema takes. */
+const obtainArm = <
+  Group extends ObtainGroup,
+  MethodSchema extends TSchema,
+  Kind extends WayEvidence,
+  RecordSchema extends TSchema,
+>(
+  group: Group,
+  method: MethodSchema,
+  evidence: Kind,
+  record: RecordSchema,
+) =>
+  Type.Object(
+    {
+      branch: Type.Literal('obtain'),
+      group: Type.Literal(group),
+      method,
+      evidence: Type.Literal(evidence),
+      record,
+      tags: ImmutableArray(ObtainTagSchema),
+    },
+    { additionalProperties: false },
+  );
+
 /** A way under Obtain, holding one record of its method, of the kind its evidence names. */
 const obtainWay = <
   Group extends ObtainGroup,
@@ -143,18 +214,7 @@ const obtainWay = <
   method: Method,
   evidence: Kind,
   record: RecordSchema,
-) =>
-  Type.Object(
-    {
-      branch: Type.Literal('obtain'),
-      group: Type.Literal(group),
-      method: Type.Literal(method),
-      evidence: Type.Literal(evidence),
-      record,
-      tags: ImmutableArray(ObtainTagSchema),
-    },
-    { additionalProperties: false },
-  );
+) => obtainArm(group, Type.Literal(method), evidence, record);
 
 /** A way under Make, holding one record of its station, of the kind its evidence names. */
 const makeWay = <
@@ -208,19 +268,13 @@ const ActivityWaySchema = Type.Union([
   // A collection item, gathered by hand in its skill.
   obtainWay('activities', 'gathering', 'collection', CollectionSchema),
   obtainWay('activities', 'mobDrops', 'drop', DropSourceSchema),
-  obtainWay('activities', 'mobDrops', 'listed', ListedSourceSchema),
-  obtainWay('activities', 'slayers', 'listed', ListedSourceSchema),
-  obtainWay('activities', 'dungeons', 'listed', ListedSourceSchema),
-  obtainWay('activities', 'glaciteMineshafts', 'listed', ListedSourceSchema),
-  obtainWay('activities', 'gathering', 'listed', ListedSourceSchema),
-  obtainWay('activities', 'treeGifts', 'listed', ListedSourceSchema),
-  obtainWay('activities', 'kuudra', 'listed', ListedSourceSchema),
-  obtainWay('activities', 'crystalNucleus', 'listed', ListedSourceSchema),
-  obtainWay('activities', 'fossilExcavator', 'listed', ListedSourceSchema),
-  obtainWay('activities', 'gardenVisitors', 'listed', ListedSourceSchema),
-  obtainWay('activities', 'experimentationTable', 'listed', ListedSourceSchema),
-  obtainWay('activities', 'contests', 'listed', ListedSourceSchema),
-  obtainWay('activities', 'miningEvents', 'listed', ListedSourceSchema),
+  // A listed source, at any activity `LISTED_METHODS` names.
+  obtainArm(
+    'activities',
+    Type.Enum(LISTED_METHODS.obtain.activities),
+    'listed',
+    ListedSourceSchema,
+  ),
   // One method of hunting a shard, and the mob it is hunted from when a drop table names one.
   obtainWay(
     'activities',
@@ -232,16 +286,20 @@ const ActivityWaySchema = Type.Union([
     ),
   ),
 ]);
+const OfferWaySchema = obtainWay(
+  'buy',
+  'npcShopsAndTrades',
+  'recipe',
+  Type.Union([NpcRecipeSchema, TradeRecipeSchema]),
+);
 const BuyWaySchema = Type.Union([
-  obtainWay(
+  OfferWaySchema,
+  obtainArm(
     'buy',
-    'npcShopsAndTrades',
-    'recipe',
-    Type.Union([NpcRecipeSchema, TradeRecipeSchema]),
+    Type.Enum(LISTED_METHODS.obtain.buy),
+    'listed',
+    ListedSourceSchema,
   ),
-  obtainWay('buy', 'bazaarAndAuctionHouse', 'listed', ListedSourceSchema),
-  obtainWay('buy', 'npcShopsAndTrades', 'listed', ListedSourceSchema),
-  obtainWay('buy', 'darkAuction', 'listed', ListedSourceSchema),
 ]);
 const OpenWaySchema = obtainWay(
   'openAndBreakDown',
@@ -249,8 +307,10 @@ const OpenWaySchema = obtainWay(
   'drop',
   DropSourceSchema,
 );
+const CraftWaySchema = makeWay('crafting', 'recipe', CraftRecipeSchema);
 const CraftingWaySchema = Type.Union([
-  makeWay('crafting', 'recipe', CraftRecipeSchema),
+  CraftWaySchema,
+  // Make's listed sources keep one arm per station, among the station's ways.
   makeWay('crafting', 'listed', ListedSourceSchema),
 ]);
 const ForgingWaySchema = makeWay('forging', 'recipe', ForgeRecipeSchema);
@@ -305,8 +365,19 @@ type WayOf<Kind extends WayEvidence> = Extract<Way, { evidence: Kind }>;
 
 /** A way holding a listed source. */
 export type ListedWay = WayOf<'listed'>;
-/** The methods a listed source can land under. */
-export type ListedMethod = ListedWay['method'];
+
+/**
+ * The ways a plan step takes: a recipe way, whose record is a craft, forge, Kat upgrade,
+ * NPC offer or trade, or a shard's Shard fusion way. The planner builds no other.
+ */
+export const StepWaySchema = Type.Union([
+  OfferWaySchema,
+  CraftWaySchema,
+  ForgingWaySchema,
+  KatWaySchema,
+  ShardFusionWaySchema,
+]);
+export type StepWay = DeepReadonly<Static<typeof StepWaySchema>>;
 
 /**
  * Every way to get one item: Obtain by group and Make by station, each in taxonomy order.
@@ -548,9 +619,10 @@ function huntingWays(
 }
 
 /**
- * Places one listed source in the taxonomy. Every method has a case, so a new one fails
- * to compile here until it has a place. Only an Obtain way can be gated, so a Make way
- * takes no tags.
+ * Places one listed source in the taxonomy, under the group `LISTED_METHODS` gives its
+ * method. Each group has one branch, and what no Obtain group takes is a Make station, so
+ * a new group fails to compile here until it has a branch. Only an Obtain way can be
+ * gated, so a Make way takes no tags.
  */
 function listedWay(
   method: ListedMethod,
@@ -558,29 +630,11 @@ function listedWay(
   tags: readonly ObtainTag[],
 ): ListedWay {
   const record = { kind: 'listed', name } as const;
-  switch (method) {
-    case 'mobDrops':
-    case 'slayers':
-    case 'dungeons':
-    case 'glaciteMineshafts':
-    case 'gathering':
-    case 'treeGifts':
-    case 'kuudra':
-    case 'crystalNucleus':
-    case 'fossilExcavator':
-    case 'gardenVisitors':
-    case 'experimentationTable':
-    case 'contests':
-    case 'miningEvents':
-      return obtain('activities', method, 'listed', record, tags);
-    case 'bazaarAndAuctionHouse':
-    case 'npcShopsAndTrades':
-    case 'darkAuction':
-      return obtain('buy', method, 'listed', record, tags);
-    case 'crafting':
-    case 'enchantmentTable':
-      return make(method, 'listed', record);
-  }
+  if (isListedIn(LISTED_METHODS.obtain.activities, method))
+    return obtain('activities', method, 'listed', record, tags);
+  if (isListedIn(LISTED_METHODS.obtain.buy, method))
+    return obtain('buy', method, 'listed', record, tags);
+  return make(method, 'listed', record);
 }
 
 /**

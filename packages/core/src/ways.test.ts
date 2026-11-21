@@ -15,9 +15,11 @@ import type {
 import {
   itemWays,
   ItemWaysSchema,
+  LISTED_METHODS,
   listWays,
   MAKE_STATIONS,
   OBTAIN_GROUPS,
+  WaySchema,
   type ItemWays,
   type MakeStation,
   type ObtainGroup,
@@ -923,5 +925,42 @@ describe('itemWays on listed sources', () => {
     const [way] = listedOf(book('TEST;7', 'Sources:', ' - Scorpius (VII)'));
     expect(way?.method).toBe('darkAuction');
     expect(way?.tags).toEqual([{ kind: 'mayorPerk', perk: 'Darker Auctions' }]);
+  });
+});
+
+describe('WaySchema on listed sources', () => {
+  const record = { kind: 'listed', name: 'A source' } as const;
+  const obtainListed = (group: string, method: string) => ({
+    branch: 'obtain',
+    group,
+    method,
+    evidence: 'listed',
+    record,
+    tags: [],
+  });
+  const makeListed = (method: string) => ({
+    branch: 'make',
+    method,
+    evidence: 'listed',
+    plannable: true,
+    record,
+    tags: [],
+  });
+
+  it('takes a listed way under each method LISTED_METHODS places, and under no other', () => {
+    const placed = [
+      ...Object.entries(LISTED_METHODS.obtain).flatMap(([group, methods]) =>
+        methods.map((method) => obtainListed(group, method)),
+      ),
+      ...LISTED_METHODS.make.map(makeListed),
+    ];
+    expect(placed.filter((way) => !Value.Check(WaySchema, way))).toEqual([]);
+    expect(Value.Check(WaySchema, obtainListed('activities', 'hunting'))).toBe(
+      false,
+    );
+    expect(
+      Value.Check(WaySchema, obtainListed('activities', 'darkAuction')),
+    ).toBe(false);
+    expect(Value.Check(WaySchema, makeListed('forging'))).toBe(false);
   });
 });

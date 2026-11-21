@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, expectTypeOf, it } from 'vitest';
 import { testCatalog, testItem } from '../testing/catalog.ts';
 import { SHARDS } from '../testing/shards.ts';
 import {
@@ -14,10 +14,16 @@ import {
   type TradeCost,
   type TradeRecipe,
 } from './model.ts';
-import { itemPlan, priceFor, type ItemPlan } from './plan.ts';
+import {
+  itemPlan,
+  PlanStepSchema,
+  priceFor,
+  type ItemPlan,
+  type PlanStep,
+} from './plan.ts';
 import type { ShardRecipe, ShardRecord } from './shard.ts';
 import type { Snapshot } from './snapshot.ts';
-import { itemWays, listWays } from './ways.ts';
+import { itemWays, listWays, StepWaySchema, type StepWay } from './ways.ts';
 
 /** A complete craft of `output` from the given `[id, count]` costs, one slot each. */
 const craft = (
@@ -105,6 +111,14 @@ const catalogOf = (
 };
 
 describe('itemPlan', () => {
+  it("types a step's way as a StepWay: a recipe way or the Shard fusion way", () => {
+    expect(PlanStepSchema.properties.way).toBe(StepWaySchema);
+    expectTypeOf<PlanStep['way']>().toEqualTypeOf<StepWay>();
+    expectTypeOf<StepWay['method']>().toEqualTypeOf<
+      'npcShopsAndTrades' | 'crafting' | 'forging' | 'kat' | 'shardFusion'
+    >();
+  });
+
   it('multiplies counts down a two-level craft, rounding runs up, inputs first', () => {
     const catalog = catalogOf({
       recipes: [

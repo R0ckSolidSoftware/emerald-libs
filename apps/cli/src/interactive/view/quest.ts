@@ -1,6 +1,6 @@
 // The quest log's home splash and its quest screen: the recipe tree, the Gather panel and
 // the strip under them.
-import type { Way } from '@r0cksolid/emerald-core';
+import type { StepWay } from '@r0cksolid/emerald-core';
 import { durationText, number } from '../../format-ways.ts';
 import {
   remaining,
@@ -14,30 +14,12 @@ import { colours } from '../theme.ts';
 import { coins, sourceOf, wayTag, windowTop, type Kit } from './kit.ts';
 
 /** What ticking a node off says was done with it, by its step's way. */
-const VERB: Readonly<Record<Way['method'], string>> = {
-  gathering: 'gathered',
-  mobDrops: 'farmed',
-  slayers: 'farmed',
-  dungeons: 'looted',
-  kuudra: 'looted',
-  crystalNucleus: 'looted',
-  glaciteMineshafts: 'looted',
-  fossilExcavator: 'excavated',
-  treeGifts: 'gathered',
-  hunting: 'hunted',
-  gardenVisitors: 'traded',
-  experimentationTable: 'won',
-  contests: 'won',
-  miningEvents: 'looted',
-  bazaarAndAuctionHouse: 'bought',
+const VERB: Readonly<Record<StepWay['method'], string>> = {
   npcShopsAndTrades: 'bought',
-  darkAuction: 'bought',
-  openingContainers: 'opened',
   crafting: 'crafted',
   forging: 'forged',
   kat: 'upgraded',
   shardFusion: 'fused',
-  enchantmentTable: 'enchanted',
 };
 
 /** The home splash and the quest screen, drawn with a kit. */

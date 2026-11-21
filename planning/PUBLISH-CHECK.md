@@ -41,3 +41,6 @@
   - Breaking: `FusionOption` gains a required `planned`, true only on the pair a Shard fusion step takes. A caller that marked a step's first option as its fusion reads `planned` instead.
   - Breaking: a fusion option's inputs are `ShardInputSchema` pairs, the Shard fusion way's `{ id, amount }`, so `inputAmount` is renamed `amount`.
   - Added: `priceFor(purchase, count)` reprices a plan's `Purchase` for another count at the same offer.
+  - Breaking: `WaySchema` has one listed-source arm per Obtain group, its `method` an enum of the group's listed methods, in place of one arm per method, so the static `Way` union has fewer members. A caller that used `Extract<Way, { method: … }>` to reach a listed way narrows on `evidence: 'listed'` and then `method` instead.
+  - Breaking: a plan step's `way` is a `StepWay` (`StepWaySchema`): a recipe way or the Shard fusion way, the only ways the planner builds. A caller that handled every `Way` method on a step can drop the others; `otherWays` and a material's `ways` stay `Way`.
+  - Added: `LISTED_METHODS`, the methods a book's listed source can land under, by group, beside `OBTAIN_GROUPS` and `MAKE_STATIONS`; and `StepWaySchema` with its `StepWay` type.

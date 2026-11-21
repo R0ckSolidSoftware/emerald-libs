@@ -71,13 +71,10 @@ A drop source is one mob dropping one item (`DropSourceSchema` in `packages/core
 
 `itemWays(catalog, id)` in `packages/core/src/ways.ts` answers how to get an item. It sorts the item's records into a fixed taxonomy without changing them, and adds a book's listed sources, which it reads from the lore. Every way belongs to one of two branches:
 
-- **Obtain** is split into groups, and each group into methods.
-  - **Activities:** Gathering, Mob drops, Slayers, Dungeons, Kuudra, Crystal Nucleus, Glacite Mineshafts, Fossil Excavator, Tree gifts, Hunting, Garden visitors, Experimentation table, Contests and Mining events.
-  - **Buy:** Bazaar and Auction House, NPC shops and trades, and Dark Auction.
-  - **Open and break down:** Opening containers.
-- **Make** is split by station: Crafting, Forging, Kat, Shard fusion and Enchantment Table. Each station carries a plannable flag (`PLANNABLE`), true when the same inputs always give the same output, on demand. The Enchantment Table turns a plain book into a new catalog id, so it is Make, not Change.
+- **Obtain** is split into groups, such as Activities, Buy, and Open and break down, and each group into methods. [`OBTAIN_GROUPS`](../packages/core/src/ways.ts) lists them in order.
+- **Make** is split by station, such as Crafting, Forging and Kat. [`MAKE_STATIONS`](../packages/core/src/ways.ts) lists them in order. Each station carries a plannable flag (`PLANNABLE`), true when the same inputs always give the same output, on demand. The Enchantment Table turns a plain book into a new catalog id, so it is Make, not Change.
 
-`OBTAIN_GROUPS` and `MAKE_STATIONS` list the taxonomy in order. The answer's shape is `ItemWaysSchema`, one way's is `WaySchema`, and `listWays` flattens an answer. The model exports one schema per recipe kind (`CraftRecipeSchema` to `TradeRecipeSchema`) for contracts that nest a single kind.
+The answer's shape is `ItemWaysSchema`, one way's is `WaySchema`, and `listWays` flattens an answer. The model exports one schema per recipe kind (`CraftRecipeSchema` to `TradeRecipeSchema`) for contracts that nest a single kind.
 
 The records land as follows:
 
@@ -85,7 +82,7 @@ The records land as follows:
 - A drop source goes to the activity its mob belongs to, or to Opening containers. The ordered rules that decide which are in the doc comment on `dropWay` in `packages/core/src/ways.ts`. Some attribute shards' drop tables are hunts rather than drops, and become Hunting ways (`huntsOfDrop` in `packages/core/src/hunting.ts`).
 - A [collection](#collections) item has a Gathering way holding its collection record.
 - An attribute shard has a Hunting way for each method of hunting it (`huntingWays` in `packages/core/src/ways.ts`), and at most one Shard fusion way.
-- A levelled book's lore lists its sources. Each line covering the book's level becomes a listed source, a record holding only the source's name, unless a structured way already states it (`listedWays` in `packages/core/src/ways.ts`). `SOURCE_PLACES` in `packages/core/src/sources.ts` gives every source name the lore writes its method, the catalog ids it names, and the gates it states. Bazaar and Auction House holds only listed sources until a market import adds prices to it.
+- A levelled book's lore lists its sources. Each line covering the book's level becomes a listed source, a record holding only the source's name, unless a structured way already states it (`listedWays` in `packages/core/src/ways.ts`). `SOURCE_PLACES` in `packages/core/src/sources.ts` gives every source name the lore writes its method, the catalog ids it names, and the gates it states. The methods a listed source can land under, by group, are [`LISTED_METHODS`](../packages/core/src/ways.ts). Bazaar and Auction House holds only listed sources until a market import adds prices to it.
 
 Tags are derived from the records, and nothing is stored. A tag says one of three things:
 
@@ -119,7 +116,7 @@ New mechanics are classified by these rules:
 
 ### Plans
 
-`itemPlan(catalog, id, count)` in `packages/core/src/plan.ts` answers the whole of "how do I get this item?": the steps to take, inputs first and the item last, the materials they stop at, and the totals of coins, currencies and station time. `ItemPlanSchema` describes the answer.
+`itemPlan(catalog, id, count)` in `packages/core/src/plan.ts` answers the whole of "how do I get this item?": the steps to take, inputs first and the item last, the materials they stop at, and the totals of coins, currencies and station time. `ItemPlanSchema` describes the answer, and `StepWaySchema` the ways a step can take: a recipe or a Shard fusion.
 
 A plan expands only a way that turns a fixed list of inputs into its output every time, and the doc comment on `itemPlan` says which ways those are. It stops at materials, the items no step makes, such as those gathered by hand, each listed with every way to get it. A currency, an item NEU marks as a shop currency (`isCurrency`), is a cost the plan totals beside coins, never a step.
 
