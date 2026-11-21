@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 import { loadItemCatalog } from './loader.ts';
 import { isCurrency, ItemPlanSchema, itemPlan } from './plan.ts';
 import type { Snapshot } from './snapshot.ts';
-import { ItemWaysSchema, itemWays, type Way } from './ways.ts';
+import { isOpen, ItemWaysSchema, itemWays, type Way } from './ways.ts';
 
 const committed = fileURLToPath(new URL('../data/', import.meta.url));
 const catalog = await loadItemCatalog(committed, null);
@@ -151,9 +151,7 @@ describe('plans on the committed snapshot', () => {
 
   // Every shard the planner can't get otherwise fuses down to shards it can hunt.
   it('leaves every shard plan ending in shards with an always-open Obtain way', () => {
-    const open = (way: Way) =>
-      way.branch === 'obtain' &&
-      !way.tags.some((tag) => tag.kind === 'when' || tag.kind === 'mayorPerk');
+    const open = (way: Way) => way.branch === 'obtain' && isOpen(way);
     const stranded = catalog.shards.flatMap((shard) =>
       plan(shard.id)
         .materials.filter(

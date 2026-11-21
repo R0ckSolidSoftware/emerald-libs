@@ -11,6 +11,7 @@ import {
   huntGatesOf,
   listedGatesOf,
   offerGatesOf,
+  type EventTag,
 } from './gates.ts';
 import { bookName, earlierTierInputOf } from './family.ts';
 import type { FusionPair } from './fusion.ts';
@@ -103,6 +104,23 @@ export type MakeTag = Static<typeof MakeTagSchema>;
 /** The facts an Obtain way can carry: its gates (see {@link EventTagSchema}) and `upgrade`. */
 export const ObtainTagSchema = Type.Union([EventTagSchema, UpgradeTagSchema]);
 export type ObtainTag = Static<typeof ObtainTagSchema>;
+
+/**
+ * Whether a tag gates its way. Every kind has a case and there is no default, so a new tag
+ * kind fails to compile until it is judged here.
+ */
+export function isGate(tag: ObtainTag): tag is EventTag {
+  switch (tag.kind) {
+    case 'when':
+    case 'mayorPerk':
+      return true;
+    case 'upgrade':
+      return false;
+  }
+}
+
+/** Whether a way is always open: no tag gates it. The planner and its tests judge ways by it. */
+export const isOpen = (way: Way): boolean => !way.tags.some(isGate);
 
 /** What a way's record is (see {@link WaySchema}). */
 export type WayEvidence =

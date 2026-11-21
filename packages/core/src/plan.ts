@@ -10,7 +10,7 @@ import {
   type ShardCost,
   type ShardRoute,
 } from './fusion-routes.ts';
-import { itemWays, listWays, WaySchema, type Way } from './ways.ts';
+import { isOpen, itemWays, listWays, WaySchema, type Way } from './ways.ts';
 
 /**
  * Whether an item is a currency, such as Bits, Copper, Motes or Anita's medals: NEU marks
@@ -186,10 +186,6 @@ const isCoinsOnly = (way: RecipeWay) =>
 const isFixed = ({ record }: RecipeWay) =>
   record.kind !== 'trade' ||
   record.costs.every((cost) => (cost.maxCount ?? cost.count) <= cost.count);
-
-/** Whether a way is always open: no event or mayor perk gates it. */
-const isOpen = (way: Way) =>
-  !way.tags.some((tag) => tag.kind === 'when' || tag.kind === 'mayorPerk');
 
 /**
  * Whether a way unpacks its output's packed form: it has a single item cost entry, and
