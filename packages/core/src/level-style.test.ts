@@ -17,14 +17,17 @@ describe('styledName', () => {
 
 describe('a catalog level style', () => {
   const NUMERALS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
-  const book = (level: number): Item => ({
-    ...testItem(`SMITE;${level}`, 'Enchanted Book'),
-    lore: ['Combinable in Anvil', '', `Smite ${NUMERALS[level - 1]}`],
+  const book = (id: string, line: string): Item => ({
+    ...testItem(id, 'Enchanted Book'),
+    lore: ['Combinable in Anvil', '', line],
   });
   const minion = (tier: number, numeral: string) =>
     testItem(`ACACIA_GENERATOR_${tier}`, `Acacia Minion ${numeral}`);
   const items = [
-    ...NUMERALS.map((_, index) => book(index + 1)),
+    ...NUMERALS.map((numeral, index) =>
+      book(`SMITE;${index + 1}`, `Smite ${numeral}`),
+    ),
+    book('SILK_TOUCH;1', 'Silk Touch I'),
     minion(1, 'I'),
     minion(2, 'II'),
     minion(12, 'XII'),
@@ -102,9 +105,14 @@ describe('a catalog level style', () => {
     'finds either spelling in the %s style',
     (levels) => {
       const catalog = catalogIn(levels);
+      const firstRow = (query: string) => catalog.search(query, 5, 0).rows[0];
       const targetOf = (query: string) => {
-        const [row] = catalog.search(query, 5, 0).rows;
+        const row = firstRow(query);
         return row?.kind === 'family' ? row.target : undefined;
+      };
+      const itemOf = (query: string) => {
+        const row = firstRow(query);
+        return row?.kind === 'item' ? row.item.id : undefined;
       };
 
       expect(targetOf('smite 7')).toBe('SMITE;7');
@@ -114,6 +122,9 @@ describe('a catalog level style', () => {
       expect(targetOf('smite i')).toBe('SMITE;1');
       expect(targetOf('acacia minion 12')).toBe('ACACIA_GENERATOR_12');
       expect(targetOf('acacia minion xii')).toBe('ACACIA_GENERATOR_12');
+      expect(itemOf('antlers rune 3')).toBe('ANTLERS_RUNE;3');
+      expect(itemOf('antlers rune iii')).toBe('ANTLERS_RUNE;3');
+      expect(itemOf('silk touch 1')).toBe('SILK_TOUCH;1');
     },
   );
 });
