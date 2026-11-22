@@ -5,6 +5,7 @@ import {
   DIGITS,
   HypixelReleaseSchema,
   MetaSchema,
+  MODEL_SIZES,
   type Meta,
 } from '@r0cksolid/emerald-core';
 import {
@@ -95,17 +96,20 @@ const SourcesSchema = Type.Object(
   },
   strict,
 );
-/** Which revision of the icon renderer draws generated icons, and at which model sizes. */
+/**
+ * Which revision of the icon renderer draws generated icons, and at which model sizes: exactly
+ * core's {@link MODEL_SIZES}, in order, because core names and loads a file at each of them.
+ */
 const RendererSchema = Type.Object(
   {
     revision: Type.Integer({ minimum: 1 }),
     settings: Type.Object(
       {
-        modelSizes: Type.Array(Type.Integer({ minimum: 1, maximum: 512 }), {
-          minItems: 1,
-          maxItems: 8,
-          uniqueItems: true,
-        }),
+        // A tuple type, so `RENDERER` stops compiling if `MODEL_SIZES` outgrows it.
+        modelSizes: Type.Tuple([
+          Type.Literal(MODEL_SIZES[0]),
+          Type.Literal(MODEL_SIZES[1]),
+        ]),
       },
       strict,
     ),
@@ -293,7 +297,7 @@ export const ICON_MANIFEST_FILE = 'icon-manifest.json';
  */
 export const RENDERER: Renderer = {
   revision: 1,
-  settings: { modelSizes: [32, 48] },
+  settings: { modelSizes: [...MODEL_SIZES] },
 };
 const CATALOGUE: Static<typeof CatalogueSchema> = {
   revision: 1,

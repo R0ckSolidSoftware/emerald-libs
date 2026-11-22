@@ -124,6 +124,8 @@ export {
   generatedIconFile,
   generatedIconPath,
   isGeneratedIconFile,
+  MODEL_SIZES,
+  type ModelSize,
 } from './icon-path.ts';
 // `styledName` stays internal: a catalog's answers already carry styled names.
 export {

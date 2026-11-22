@@ -179,18 +179,12 @@ it('keeps identity independent of object key and item order, but invalidates eve
       fixtureManifest({ items: { A: generated }, sources: changed }).recipes[0]
         ?.id,
     ).not.toBe(original);
-  const changedRenderers = [
-    { ...manifest.renderer, revision: 2 },
-    {
-      ...manifest.renderer,
-      settings: { ...manifest.renderer.settings, modelSizes: [32, 64] },
-    },
-  ];
-  for (const changed of changedRenderers)
-    expect(
-      fixtureManifest({ items: { A: generated }, renderer: changed }).recipes[0]
-        ?.id,
-    ).not.toBe(original);
+  expect(
+    fixtureManifest({
+      items: { A: generated },
+      renderer: { ...manifest.renderer, revision: 2 },
+    }).recipes[0]?.id,
+  ).not.toBe(original);
   const changedRecipe = {
     ...recipe,
     parts: [
@@ -291,6 +285,21 @@ it('refuses malformed identities, unsafe references, missing recipes, conflicts 
     ),
   ).toThrow(/resolution/);
   expect(() => validateManifest(manifest, ['OTHER'])).toThrow(/mapping/);
+});
+
+it('refuses a renderer with model sizes other than core draws', () => {
+  const manifest = fixtureManifest({ items: { DIAMOND: generated } });
+  for (const modelSizes of [
+    [32, 64],
+    [48, 32],
+    [32, 48, 64],
+  ])
+    expect(() =>
+      validateManifest({
+        ...manifest,
+        renderer: { ...manifest.renderer, settings: { modelSizes } },
+      }),
+    ).toThrow('Invalid icon manifest.');
 });
 
 describe('glyphs', () => {

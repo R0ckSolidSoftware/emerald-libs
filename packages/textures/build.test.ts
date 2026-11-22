@@ -14,6 +14,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { createHash } from 'node:crypto';
 import { syntheticArchive } from '../importer/src/minecraft/archive-fixture.test-helper.ts';
+import { MODEL_SIZES } from '../core/src/icon-path.ts';
 import { RENDERER } from '../importer/src/manifest.ts';
 import {
   FIXTURE_SOURCES,
@@ -678,9 +679,9 @@ test('successful retries and missing model sizes repair', async () => {
     assert.deepEqual([...attempts.values()], [2, 2]);
     assert.deepEqual(
       cold.outputs.map((output) => output.width),
-      [32, 48],
+      MODEL_SIZES,
     );
-    const missing = cold.outputs.find((output) => output.width === 48);
+    const missing = cold.outputs.at(-1);
     assert(missing);
     await rm(
       join(locations.cacheRoot, 'assets', missing.assetId, missing.file),

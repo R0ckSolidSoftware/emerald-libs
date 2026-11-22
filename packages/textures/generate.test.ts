@@ -3,6 +3,7 @@ import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { MODEL_SIZES } from '../core/src/icon-path.ts';
 import { RENDERER } from '../importer/src/manifest.ts';
 import {
   FIXTURE_SOURCES,
@@ -293,7 +294,7 @@ test('geometry outputs preserve visible face orientation, UV markers, stair leve
         occupied: pixels.filter((pixel) => (pixel[3] ?? 0) > 0).length,
       };
     };
-    for (const size of [32, 48]) {
+    for (const size of MODEL_SIZES) {
       const full = await image('CUBE', size);
       const stair = await image('STAIR', size);
       const fence = await image('FENCE', size);

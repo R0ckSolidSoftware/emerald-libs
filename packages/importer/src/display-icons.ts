@@ -18,15 +18,10 @@ export function displayIcons(manifest: IconManifest): Map<string, Icon> {
       if (icon.kind === 'head') return [id, { kind: 'head', skin: icon.skin }];
       const entry = recipes.get(icon.assetId);
       if (!entry) throw new Error(`Unknown generated asset for ${id}.`);
-      const plans = planOutputs(entry, manifest.renderer);
-      const variant = plans[0]?.kind === 'native' ? 'native' : 'sized';
-      if (
-        variant === 'sized' &&
-        ![32, 48].every((size) =>
-          plans.some((plan) => plan.kind === 'rendered' && plan.size === size),
-        )
-      )
-        throw new Error(`Missing display output sizes for ${id}.`);
+      const variant =
+        planOutputs(entry, manifest.renderer)[0]?.kind === 'native'
+          ? 'native'
+          : 'sized';
       return [id, { kind: 'generated', assetId: icon.assetId, variant }];
     }),
   );
