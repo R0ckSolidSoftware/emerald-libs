@@ -1105,6 +1105,24 @@ describe('itemPlan', () => {
       });
     });
 
+    it('prices no pair through a shard sold only during Bingo', () => {
+      const gated = shard(2);
+      const charmed = shard(3, { huntingLines: charm });
+      const target = shard(9, fusedFrom([gated, charmed], [a]));
+      const plan = itemPlan(
+        shardCatalog(
+          [a, gated, charmed, target],
+          [npc(gated.id, [coins(5)], 'BINGO_NPC')],
+        ),
+        target.id,
+      );
+      expect(
+        plan.steps[0]?.fusionOptions?.map(({ inputs }) =>
+          inputs.map(({ id }) => id),
+        ),
+      ).toEqual([[a.id, charmed.id]]);
+    });
+
     it('hunts a lassoed shard rather than buy it', () => {
       const sold = shard(4, { huntingLines: lasso });
       const plan = itemPlan(

@@ -424,6 +424,13 @@ const sourced = (
 ) => inputIds(catalog, way).every((input) => waysOf(input).some(test));
 
 /**
+ * Whether a way is always open, looking one level down: no gate on the way itself, and
+ * each item it takes has an always-open way. An input with no known way fails it.
+ */
+const openThrough = (catalog: ItemCatalog, waysOf: WaysOf, way: RecipeWay) =>
+  isOpen(way) && sourced(catalog, waysOf, way, isOpen);
+
+/**
  * Picks an item's way by the rules every item follows (see {@link itemPlan}). A way taking
  * an item on `path`, the items still being broken down, would close a loop, so it is
  * never eligible. Shard fusion is not among these rules.
@@ -447,9 +454,7 @@ function ruleChoice(
         !inputIds(catalog, way).some((input) => path.has(input)),
     );
   const recipes = eligible.filter((way) => way.branch === 'make');
-  const openRecipe = recipes.find((way) =>
-    sourced(catalog, waysOf, way, isOpen),
-  );
+  const openRecipe = recipes.find((way) => openThrough(catalog, waysOf, way));
   // A gated offer is taken only when nothing always open replaces it. A recipe carries
   // no gate of its own, so it answers by its inputs, as openRecipe. A Make way with no
   // recipe, Shard fusion or a listed source, has no one list of inputs, so it answers as
@@ -479,9 +484,10 @@ function ruleChoice(
 
 /**
  * Whether the rules pay for a shard, judged on its own with nothing on the path: they give
- * it a step, its way is always open, and each item it takes has an always-open way, the
- * test a Make recipe passes to count as always open. An input with no known way fails, so
- * a coupon nobody can get pays for nothing.
+ * it a step and its way passes {@link openThrough}, the test an always-open recipe passes,
+ * so a coupon nobody can get pays for nothing. `itemPlan` hands it to `shardRouting`,
+ * which prices the shard as paid by it. Exported, not public, for the committed-snapshot
+ * test, since a plan does not show a shard's own cost.
  */
 export function rulesPayFor(
   catalog: ItemCatalog,
@@ -489,6 +495,7 @@ export function rulesPayFor(
   shard: string,
 ): boolean {
   const choice = ruleChoice(catalog, waysOf, shard, new Set());
+  // Coin offers are all open or all gated: one open offer keeps the gated ones out.
   const ways =
     choice.kind === 'way'
       ? [choice.way]
@@ -496,8 +503,7 @@ export function rulesPayFor(
         ? choice.offers
         : [];
   return (
-    ways.length > 0 &&
-    ways.every((way) => isOpen(way) && sourced(catalog, waysOf, way, isOpen))
+    ways.length > 0 && ways.every((way) => openThrough(catalog, waysOf, way))
   );
 }
 

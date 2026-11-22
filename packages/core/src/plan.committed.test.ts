@@ -203,8 +203,9 @@ describe('plans on the committed snapshot', () => {
 
   // Agatha's and Miria's coupons and Groovy Radar's craft inputs have no way in the
   // snapshot, so the rules' steps pay for nothing a player can get, and each of these is
-  // priced by its chance ways. Rabbit Youth then stops fusing from Groovy Radar.
-  it('prices shards whose steps take inputs nothing gives as chance', () => {
+  // priced by its chance ways, which a plan does not show. Rabbit Youth then stops fusing
+  // from Groovy Radar.
+  it('pays for no shard whose step takes inputs nothing gives', () => {
     const shards = [
       'FIG_SHARPENING',
       'MANGROVE_SHARPENING',
