@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest';
 import { loadItemCatalog } from './loader.ts';
 import { isCurrency, ItemPlanSchema, itemPlan } from './plan.ts';
 import type { Snapshot } from './snapshot.ts';
-import { isOpen, itemWays, WaySchema, type Way } from './ways.ts';
+import { itemWays, WaySchema, type Way } from './ways.ts';
 
 const committed = fileURLToPath(new URL('../data/', import.meta.url));
 const catalog = await loadItemCatalog(committed, null);
@@ -152,7 +152,11 @@ describe('plans on the committed snapshot', () => {
 
   // Every shard the planner can't get otherwise fuses down to shards it can hunt.
   it('leaves every shard plan ending in shards with an always-open Obtain way', () => {
-    const open = (way: Way) => way.branch === 'obtain' && isOpen(way);
+    // Judged apart from the planner's own isOpen, so a gate it misreads as open fails here:
+    // only an upgrade tag leaves a way open.
+    const open = (way: Way) =>
+      way.branch === 'obtain' &&
+      way.tags.every((tag) => tag.kind === 'upgrade');
     const stranded = catalog.shards.flatMap((shard) =>
       plan(shard.id)
         .materials.filter(
