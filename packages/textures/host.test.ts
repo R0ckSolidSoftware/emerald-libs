@@ -41,6 +41,9 @@ test('the asset command reads the committed data and replaces only owned public 
     await mkdir(join(publicRoot, 'generated-icons'), { recursive: true });
     await writeFile(join(publicRoot, 'generated-icons/stale.png'), 'stale');
     await writeFile(join(publicRoot, 'favicon.svg'), 'original');
+    // A textures directory belongs to the caller, so the install must leave it alone.
+    await mkdir(join(publicRoot, 'textures'));
+    await writeFile(join(publicRoot, 'textures/keep.png'), 'theirs');
     const calls: ExportLocations[] = [];
     const exporter = fakeExport();
     await runAssets(['--out', publicRoot], root, async (locations) => {
@@ -52,6 +55,10 @@ test('the asset command reads the committed data and replaces only owned public 
     assert.equal(
       await readFile(join(publicRoot, 'favicon.svg'), 'utf8'),
       'original',
+    );
+    assert.equal(
+      await readFile(join(publicRoot, 'textures/keep.png'), 'utf8'),
+      'theirs',
     );
     assert.deepEqual(await readdir(join(publicRoot, 'generated-icons')), [
       'current.png',
@@ -65,6 +72,7 @@ test('the asset command reads the committed data and replaces only owned public 
       'asset-notices',
       'favicon.svg',
       'generated-icons',
+      'textures',
     ]);
   } finally {
     await rm(root, { recursive: true, force: true });
