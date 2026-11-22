@@ -8,7 +8,7 @@ import { Type } from 'typebox';
 import { Compile } from 'typebox/compile';
 import { describe, expect, it } from 'vitest';
 import { loadItemCatalog } from './loader.ts';
-import { isCurrency, ItemPlanSchema, itemPlan } from './plan.ts';
+import { isCurrency, ItemPlanSchema, itemPlan, rulesPayFor } from './plan.ts';
 import type { Snapshot } from './snapshot.ts';
 import { itemWays, WaySchema, type Way } from './ways.ts';
 
@@ -199,6 +199,31 @@ describe('plans on the committed snapshot', () => {
         ),
     );
     expect(cheap).toEqual([]);
+  });
+
+  // Agatha's and Miria's coupons and Groovy Radar's craft inputs have no way in the
+  // snapshot, so the rules' steps pay for nothing a player can get, and each of these is
+  // priced by its chance ways. Rabbit Youth then stops fusing from Groovy Radar.
+  it('prices shards whose steps take inputs nothing gives as chance', () => {
+    const shards = [
+      'FIG_SHARPENING',
+      'MANGROVE_SHARPENING',
+      'FOREST_FELLING',
+      'HELIX_SHARPENING',
+      'GROOVY_RADAR',
+    ].map((name) => `ATTRIBUTE_SHARD_${name};1`);
+    const waysOf = (id: string) => itemWays(catalog, id);
+    expect(shards.filter((id) => rulesPayFor(catalog, waysOf, id))).toEqual([]);
+    const rabbit = stepOf('ATTRIBUTE_SHARD_RABBIT_YOUTH;1');
+    expect(rabbit?.inputs.map(({ id }) => id)).toEqual([
+      'ATTRIBUTE_SHARD_HONEY_SPEED;1',
+      'ATTRIBUTE_SHARD_REPTILOID;1',
+    ]);
+    expect(rabbit?.fusionOptions?.[0]?.cost).toEqual({
+      chance: 1,
+      paid: 0,
+      guaranteed: 5,
+    });
   });
 
   it('buys the Arthropod Fortune Shard from Sanger rather than fuse it', () => {

@@ -271,19 +271,17 @@ const isHuntedEveryTime = (waysOf: WaysOf, id: string) =>
 
 /**
  * A shard's best way without fusing: guaranteed when it is hunted every time. Otherwise a
- * shard the planner's rules give a step, bought, traded or crafted, is paid for; the
- * planner gives it that step, though on its walk a step closing a loop is refused,
- * leaving the shard a material. Here the shard is judged on its own, with nothing on the
- * path. Otherwise Charm, Salts and every other always-open Obtain way are chance.
- * `undefined` when it has none of these.
+ * shard the planner's rules pay for, bought, traded or crafted through ways that are
+ * always open, is paid for. Otherwise Charm, Salts and every other always-open Obtain way
+ * are chance. `undefined` when it has none of these.
  */
 function ownWayOf(
   waysOf: WaysOf,
-  rulesGiveStep: (id: string) => boolean,
+  rulesPay: (id: string) => boolean,
   id: string,
 ): OwnWay | undefined {
   if (isHuntedEveryTime(waysOf, id)) return 'guaranteed';
-  if (rulesGiveStep(id)) return 'paid';
+  if (rulesPay(id)) return 'paid';
   return openObtainWays(waysOf, id).length > 0 ? 'chance' : undefined;
 }
 
@@ -336,21 +334,21 @@ export type ShardRouting = {
  * @param catalog - The item catalog. Its routes are solved on the first question about a
  * shard and kept for every later plan on the same catalog.
  * @param waysOf - An item's ways, as the ways query lists them.
- * @param rulesGiveStep - Whether the planner's rules give a shard a step, judged on its
- * own with nothing on the path. Like `waysOf`, it must answer from the catalog alone,
- * since only the first plan's answers are kept.
+ * @param rulesPay - Whether the planner's rules pay for a shard through ways that are
+ * always open, judged on its own with nothing on the path. Like `waysOf`, it must answer
+ * from the catalog alone, since only the first plan's answers are kept.
  * @returns The plan's questions about shards.
  */
 export function shardRouting(
   catalog: ItemCatalog,
   waysOf: WaysOf,
-  rulesGiveStep: (id: string) => boolean,
+  rulesPay: (id: string) => boolean,
 ): ShardRouting {
   const routes = (): ReadonlyMap<string, ShardRoute> => {
     const known = routesByCatalog.get(catalog);
     if (known) return known;
     const solved = shardRoutes(catalog.shards, catalog.fusionsInto, (shard) =>
-      ownWayOf(waysOf, rulesGiveStep, shard.id),
+      ownWayOf(waysOf, rulesPay, shard.id),
     );
     routesByCatalog.set(catalog, solved);
     return solved;

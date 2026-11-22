@@ -1072,6 +1072,39 @@ describe('itemPlan', () => {
       });
     });
 
+    describe('crafted from a coupon only sold during Bingo', () => {
+      const coupon = npc('COUPON', [coins(5)], 'BINGO_NPC');
+      const charmed = shard(3, { huntingLines: charm });
+      const crafted = shard(4, {
+        ...fusedFrom([charmed], [charmed]),
+        huntingLines: charm,
+      });
+      const recipes = [craft(crafted.id, [['COUPON', 1]]), coupon];
+
+      it('prices the shard as chance, not paid', () => {
+        const target = shard(9, fusedFrom([crafted], [crafted]));
+        const step = itemPlan(
+          shardCatalog([charmed, crafted, target], recipes),
+          target.id,
+        ).steps.find(({ item }) => item === target.id);
+        expect(step?.fusionOptions?.map(({ cost }) => cost)).toEqual([
+          { chance: 2, paid: 0, guaranteed: 0 },
+        ]);
+      });
+
+      // Its Charm, one chance shard, beats fusing two charmed ones, so the rules plan it.
+      it('crafts the shard and buys its coupon, as the rules give it', () => {
+        const plan = itemPlan(
+          shardCatalog([charmed, crafted], recipes),
+          crafted.id,
+        );
+        expect(plan.steps).toMatchObject([
+          { item: 'COUPON', way: { record: coupon } },
+          { item: crafted.id, way: { method: 'crafting' } },
+        ]);
+      });
+    });
+
     it('hunts a lassoed shard rather than buy it', () => {
       const sold = shard(4, { huntingLines: lasso });
       const plan = itemPlan(

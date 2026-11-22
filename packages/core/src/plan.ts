@@ -415,6 +415,14 @@ export function priceFor(
 /** An item's ways, as the ways query lists them. */
 type WaysOf = (item: string) => readonly Way[];
 
+/** Whether each item a way takes has a way passing `test`. */
+const sourced = (
+  catalog: ItemCatalog,
+  waysOf: WaysOf,
+  way: RecipeWay,
+  test: (input: Way) => boolean,
+) => inputIds(catalog, way).every((input) => waysOf(input).some(test));
+
 /**
  * Picks an item's way by the rules every item follows (see {@link itemPlan}). A way taking
  * an item on `path`, the items still being broken down, would close a loop, so it is
@@ -439,9 +447,9 @@ function ruleChoice(
         !inputIds(catalog, way).some((input) => path.has(input)),
     );
   const recipes = eligible.filter((way) => way.branch === 'make');
-  const sourced = (way: RecipeWay, test: (input: Way) => boolean) =>
-    inputIds(catalog, way).every((input) => waysOf(input).some(test));
-  const openRecipe = recipes.find((way) => sourced(way, isOpen));
+  const openRecipe = recipes.find((way) =>
+    sourced(catalog, waysOf, way, isOpen),
+  );
   // A gated offer is taken only when nothing always open replaces it. A recipe carries
   // no gate of its own, so it answers by its inputs, as openRecipe. A Make way with no
   // recipe, Shard fusion or a listed source, has no one list of inputs, so it answers as
@@ -458,13 +466,39 @@ function ruleChoice(
   if (coinOffer)
     return { kind: 'coinOffers', offers: [coinOffer, ...otherOffers] };
   const recipe =
-    openRecipe ?? recipes.find((way) => sourced(way, () => true)) ?? recipes[0];
+    openRecipe ??
+    recipes.find((way) => sourced(catalog, waysOf, way, () => true)) ??
+    recipes[0];
   if (recipe) return { kind: 'way', way: recipe };
   const [offer] = offers;
   return offer &&
     new Set(offers.map((each) => offerKey(catalog, each))).size === 1
     ? { kind: 'way', way: offer }
     : { kind: 'material' };
+}
+
+/**
+ * Whether the rules pay for a shard, judged on its own with nothing on the path: they give
+ * it a step, its way is always open, and each item it takes has an always-open way, the
+ * test a Make recipe passes to count as always open. An input with no known way fails, so
+ * a coupon nobody can get pays for nothing.
+ */
+export function rulesPayFor(
+  catalog: ItemCatalog,
+  waysOf: WaysOf,
+  shard: string,
+): boolean {
+  const choice = ruleChoice(catalog, waysOf, shard, new Set());
+  const ways =
+    choice.kind === 'way'
+      ? [choice.way]
+      : choice.kind === 'coinOffers'
+        ? choice.offers
+        : [];
+  return (
+    ways.length > 0 &&
+    ways.every((way) => isOpen(way) && sourced(catalog, waysOf, way, isOpen))
+  );
 }
 
 /** Lists an item's ways once each, however often it is asked. */
@@ -546,11 +580,8 @@ export function itemPlan(
     throw new Error(`No item has the id ${id}.`);
   checkCount(count);
   const waysOf = memoWays(catalog);
-  const shards = shardRouting(
-    catalog,
-    waysOf,
-    (shard) =>
-      ruleChoice(catalog, waysOf, shard, new Set()).kind !== 'material',
+  const shards = shardRouting(catalog, waysOf, (shard) =>
+    rulesPayFor(catalog, waysOf, shard),
   );
 
   // The choice pass: a depth-first walk that fixes each item's way the first time it is
