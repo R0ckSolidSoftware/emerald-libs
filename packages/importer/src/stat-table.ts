@@ -70,7 +70,8 @@ export type StatTableResult = {
  * Derives the stat table from NEU's lore: each stat's name, glyph and colour.
  *
  * @remarks
- * The names are every stat label {@link itemDetails} reads from any item.
+ * The names are every stat label {@link itemDetails} reads from any item, without a
+ * symbol the label writes before the name; see {@link statLines}.
  *
  * A stat's colour is the code most of its stat lines give their value, in lines written
  * `§7<Name>: §<code><value>`. Each line that gives another code is reported, and the
@@ -142,6 +143,9 @@ type Preceding = ReadonlyMap<string, ReadonlyMap<string, number>>;
  * @remarks
  * It reads each item's stats through {@link itemDetails} with an empty stat table: it
  * wants the stats unstyled, as the lore writes them, since the table is what it derives.
+ * With no table, a label keeps any symbol the lore writes before the name, as a mob's
+ * `❤ Health: 55,000` does, so the symbol and its space are dropped from the stat's name;
+ * the raw line is still found by the label as written.
  *
  * @param sources - Every imported item file, in file order.
  * @returns The file each stat is first read from, which also lists every name; and each
@@ -155,15 +159,16 @@ function statLines(sources: readonly StatSource[]): {
   const colourLines = new Map<string, ColourLine[]>();
   for (const { file, item, rawLore } of sources) {
     for (const { label, value } of itemDetails(item, {}).stats) {
-      if (!firstFile.has(label)) firstFile.set(label, file);
+      const name = label.replace(LEADING_SYMBOL, '');
+      if (!firstFile.has(name)) firstFile.set(name, file);
       const line = rawLore.find(
         (raw) => stripColors(raw).trim() === `${label}: ${value}`,
       );
       const code = line === undefined ? undefined : lineColour(line, label);
       if (code === undefined) continue;
-      const lines = colourLines.get(label) ?? [];
+      const lines = colourLines.get(name) ?? [];
       lines.push({ file, code });
-      colourLines.set(label, lines);
+      colourLines.set(name, lines);
     }
   }
   return { firstFile, colourLines };
@@ -258,6 +263,8 @@ const FORTUNE_MEMBER = /^(.+) Fortune$/;
 const FAMILY_STATS: ReadonlySet<string> = new Set(
   Object.values(FORTUNE_FAMILIES),
 );
+/** A symbol and a space before a stat's name in its label, as in `❤ Health`. */
+const LEADING_SYMBOL = /^[^\p{L}\p{N}\s] /u;
 /** A Minecraft colour code at the start of a value. */
 const COLOUR_CODE = /^[0-9a-f]$/;
 

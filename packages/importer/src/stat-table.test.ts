@@ -18,6 +18,7 @@ const FONT_SYMBOLS = {
   '☯': 'c'.repeat(64),
   '❁': 'd'.repeat(64),
   '❣': 'e'.repeat(64),
+  '❤': '1'.repeat(64),
   '🦴': 'f'.repeat(64),
 };
 
@@ -100,6 +101,14 @@ describe('statTable', () => {
     expect(statTable(sources, FONT_SYMBOLS).stats).toEqual({
       'Breaking Power': {},
       Damage: { colour: 'c' },
+    });
+  });
+
+  it('records a stat its label writes after a symbol by name alone, counting the symbol toward it', () => {
+    const sources = [source('MOB', ['§c❤ Health: §a55,000'])];
+
+    expect(statTable(sources, FONT_SYMBOLS).stats).toEqual({
+      Health: { glyph: '❤' },
     });
   });
 
