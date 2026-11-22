@@ -434,6 +434,22 @@ describe('importDirectory', () => {
         },
         error: /^Snapshot does not fit the model: \/items\/0\/wikiLinks\/0 /,
       },
+      {
+        snapshot: {
+          ...snapshot,
+          stats: { ...snapshot.stats, '❤ Health': {} },
+        },
+        error: 'The stat ❤ Health keeps its lore symbol in its name.',
+      },
+      {
+        snapshot: {
+          ...snapshot,
+          items: snapshot.items.map((item, index) =>
+            index === 0 ? { ...item, lore: ['Warmth: +5'] } : item,
+          ),
+        },
+        error: 'The lore reads a stat Warmth, which the stat table lacks.',
+      },
     ];
     try {
       for (const file of ['snapshot.json', 'snapshot.meta.json'])

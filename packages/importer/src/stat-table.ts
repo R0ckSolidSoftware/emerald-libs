@@ -269,7 +269,7 @@ const FAMILY_STATS: ReadonlySet<string> = new Set(
  * A symbol and a space before a stat's name in its label, as in `❤ Health`: a non-ASCII
  * symbol or other punctuation, as core's stat symbols are.
  */
-const LEADING_SYMBOL = /^(?![\0-\x7F])[\p{S}\p{Po}] /u;
+export const LEADING_SYMBOL = /^(?![\0-\x7F])[\p{S}\p{Po}] /u;
 /** A Minecraft colour code at the start of a value. */
 const COLOUR_CODE = /^[0-9a-f]$/;
 
