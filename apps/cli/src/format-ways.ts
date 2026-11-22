@@ -114,19 +114,24 @@ export function durationText(seconds: number): string {
 }
 
 /**
+ * A drop's chance: `2.83%`, the source's own text when the importer couldn't read it, or
+ * `odds unknown` when it has none or {@link dropOddsKind} says the percentage isn't the odds.
+ */
+function chanceText(drop: DropSource): string {
+  const { chance } = drop;
+  if (chance.kind === 'raw') return chance.text.trim() || 'odds unknown';
+  if (dropOddsKind(drop) === 'unknown') return 'odds unknown';
+  return `${chance.percent}%`;
+}
+
+/**
  * One drop: the mob, its odds, how many it drops and its notes, such as
  * `Bonzo: 2.83%, ×1 · Found in: Obsidian Chest · Chest Price: 1,250,000 coins`. The notes
- * matter: a chest's odds are per chest roll, not per kill. Odds {@link dropOddsKind} calls
- * unknown read `odds unknown`, unless the source words a chance the importer couldn't read.
+ * matter: a chest's odds are per chest roll, not per kill.
  */
 function dropText(drop: DropSource, styles: WayStyles): string {
-  const { mob, chance, qualifier, minCount, maxCount, notes } = drop;
-  const percent =
-    chance.kind === 'raw'
-      ? chance.text.trim() || 'odds unknown'
-      : dropOddsKind(drop) === 'unknown'
-        ? 'odds unknown'
-        : `${chance.percent}%`;
+  const { mob, qualifier, minCount, maxCount, notes } = drop;
+  const percent = chanceText(drop);
   const odds = qualifier ? `${percent} ${qualifier}` : percent;
   const count =
     minCount === maxCount ? `×${maxCount}` : `×${minCount}–${maxCount}`;

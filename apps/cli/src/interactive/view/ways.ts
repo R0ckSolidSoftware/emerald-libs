@@ -15,6 +15,20 @@ import { wayTag, type Kit } from './kit.ts';
 export function waysView(kit: Kit) {
   const { catalog, paint, t, pad, fill, hints, named, buyText } = kit;
 
+  /** What a node is: its step's plan, a raw material and its price, or a currency. */
+  function kindText(node: Node): string {
+    switch (node.kind) {
+      case 'step':
+        return t.muted(
+          `plan: ${wayTag(node.step.way)} · ${number(node.runs)} run${node.runs === 1 ? '' : 's'}${node.shared ? ' (shared)' : ''}`,
+        );
+      case 'material':
+        return t.muted('raw material') + buyText(node, node.count);
+      case 'currency':
+        return t.muted('currency');
+    }
+  }
+
   /**
    * The overlay's lines, on the overlay surface, in a box of `rows` lines, scrolled down
    * `scroll` lines at most; `scroll` comes back clamped to the content, and `pageSize` is
@@ -41,18 +55,6 @@ export function waysView(kit: Kit) {
       node.kind === 'step' && node.shared
         ? `need ${number(node.count)} of ${number(node.step.count)}`
         : `need ${number(node.count)}`;
-    const what = (() => {
-      switch (node.kind) {
-        case 'step':
-          return t.muted(
-            `plan: ${wayTag(node.step.way)} · ${number(node.runs)} run${node.runs === 1 ? '' : 's'}${node.shared ? ' (shared)' : ''}`,
-          );
-        case 'material':
-          return t.muted('raw material') + buyText(node, node.count);
-        case 'currency':
-          return t.muted('currency');
-      }
-    })();
     // Only a material can lack a way: a currency is earned, and a step is planned by one.
     const wayLines =
       sections.length === 0 && node.kind === 'material'
@@ -64,7 +66,7 @@ export function waysView(kit: Kit) {
           ]);
     const content = [
       `${named(node.item, true)}  ${t.subtle(node.item)}`,
-      t.muted(need) + t.subtle(' · ') + what,
+      t.muted(need) + t.subtle(' · ') + kindText(node),
       ...(step?.requirement ? [t.requirement(`⚑ ${step.requirement}`)] : []),
       ...(wayLines.length > 0 ? ['', ...wayLines] : []),
       ...(options
