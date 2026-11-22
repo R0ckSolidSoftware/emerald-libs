@@ -622,6 +622,12 @@ describe('itemPlan', () => {
       });
       for (const count of [0, -1, 1.5])
         expect(() => priceFor(purchase, count)).toThrow(RangeError);
+      expect(() =>
+        priceFor({ offer: npc('OBSIDIAN', [coins(1e308)], 'RICH_NPC') }, 2),
+      ).toThrow(RangeError);
+      expect(() =>
+        priceFor({ offer: npc('OBSIDIAN', [item('SKYBLOCK_BIT', 100)]) }, 1),
+      ).toThrow(/takes more than coins/);
     });
   });
 

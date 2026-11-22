@@ -376,21 +376,29 @@ function purchaseOf(
  * count and their coins. It prices at that offer even where another would cost less for
  * `count`, so a view can price part of a plan's purchase as the plan does; for a plan's
  * purchase and its own count, it returns that purchase. The plan prices its own
- * purchases with it, from the offer alone.
+ * purchases with it, from the offer alone, and only offers paid in coins alone.
  *
- * @throws RangeError for a count that is not a whole number of at least 1.
+ * @throws Error for an offer that takes anything besides coins, and RangeError for a
+ * count that is not a whole number of at least 1, or for coins too many to hold.
  */
 export function priceFor(
   { offer }: Pick<Purchase, 'offer'>,
   count: number,
 ): Purchase {
   checkCount(count);
+  if (offer.costs.some((cost) => cost.kind !== 'coins'))
+    throw new Error(`The offer ${offer.id} takes more than coins.`);
   const runs = runsFor(offer, count);
   const perRun = offer.costs.reduce(
     (coins, cost) => (cost.kind === 'coins' ? coins + cost.amount : coins),
     0,
   );
-  return { offer, runs, coins: perRun * runs };
+  const coins = perRun * runs;
+  if (!Number.isFinite(coins))
+    throw new RangeError(
+      `Buying ${count} at ${offer.id} costs too many coins.`,
+    );
+  return { offer, runs, coins };
 }
 
 /** An item's ways, as the ways query lists them. */
