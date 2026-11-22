@@ -76,9 +76,10 @@ export type Screen =
   | PageScreen;
 
 /**
- * How many cursor rows of each list the last frame showed in its window: the quest tree's
- * or the page tables' rows, the palette's entries, and the ways overlay's lines. A list
- * the frame did not draw has none.
+ * How far a page of each list moves, as the last frame drew it: the rows the quest tree's
+ * window holds, the table rows in a page's window (not their rules, titles or blank
+ * lines), the entries the palette's window holds, and the ways overlay's content lines.
+ * A list the frame did not draw has none.
  */
 export type PageSizes = {
   readonly screen: number | undefined;
@@ -88,7 +89,10 @@ export type PageSizes = {
 
 /**
  * What a drawn frame reports back: how far the screen's list and the ways overlay ended
- * up scrolled, each kept within its content, and the page size of each list it drew.
+ * up scrolled, each kept within its content, and the page size of each list it drew. The
+ * screen's scroll is in the view's own unit for that list, a page's body lines or a
+ * quest's tree rows, so the reducer only stores it and hands it back; the ways overlay's
+ * scroll is in its content lines, as its page size is, so the reducer moves it.
  */
 export type Viewed = {
   readonly scroll: number;
@@ -163,7 +167,7 @@ export type Action =
   | { readonly type: 'viewed'; readonly frame: Viewed };
 
 /** The actions each surface handles: `reduce` turns a page into a move, and stores `viewed` itself. */
-type KeyAction = Exclude<Action, { readonly type: 'page' | 'viewed' }>;
+type SurfaceAction = Exclude<Action, { readonly type: 'page' | 'viewed' }>;
 
 /** `terminator x2` or `terminator ×2`: the query and how many to plan for. */
 export function parseQuery(text: string): {
@@ -447,7 +451,7 @@ function shortcut(catalog: ItemCatalog, state: State, key: string): State {
 }
 
 /** The actions that act on the screen, with no overlay open. */
-function reduceScreen(state: State, action: KeyAction): State {
+function reduceScreen(state: State, action: SurfaceAction): State {
   const { screen } = state;
   switch (action.type) {
     case 'move':
@@ -504,7 +508,7 @@ function reducePalette(
   catalog: ItemCatalog,
   state: State,
   palette: Palette,
-  action: KeyAction,
+  action: SurfaceAction,
 ): State {
   const query = (text: string) => ({
     ...state,
@@ -565,7 +569,7 @@ function reducePalette(
 }
 
 /** The keys the ways overlay reads, as the actions they stand for. */
-const WAYS_KEYS: Readonly<Record<string, KeyAction>> = {
+const WAYS_KEYS: Readonly<Record<string, SurfaceAction>> = {
   j: { type: 'move', by: 1 },
   k: { type: 'move', by: -1 },
   g: { type: 'jump', to: 'first' },
@@ -574,7 +578,7 @@ const WAYS_KEYS: Readonly<Record<string, KeyAction>> = {
 };
 
 /** Applies an action while the ways overlay is open: it scrolls, and closes. */
-function reduceWays(state: State, action: KeyAction): State {
+function reduceWays(state: State, action: SurfaceAction): State {
   const { ways } = state;
   if (!ways) return state;
   const scrolled = (scroll: number): State => ({
@@ -633,7 +637,7 @@ function typeKeys(
 }
 
 /**
- * Applies one action. Moving past either end of a list leaves the selection where it was.
+ * Applies one action. A move past either end of a list stops at that end.
  * Outside the palette, text of several characters is reduced one character at a time, so
  * a key that opens or closes a surface sends the rest to the surface it reaches. A page
  * moves the surface in front by the page size the last frame reported for it, or by one

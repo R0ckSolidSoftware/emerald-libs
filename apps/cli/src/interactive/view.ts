@@ -14,7 +14,7 @@ import { waysView } from './view/ways.ts';
 /**
  * A drawn frame: exactly `height` lines, and what the reducer keeps of it (see
  * {@link Viewed}): how far the screen's list and the ways overlay ended up scrolled, and
- * how many cursor rows of each list fit in its window. `dropped` counts the rows that did
+ * the page size of each list. `dropped` counts the rows that did
  * not fit: screen lines past the window's height and overlay lines past its last line.
  * `selectedLine` is the line holding the selected row of the surface in front: the
  * palette's entry when it is open, else the quest tree's or the page table's row. It is

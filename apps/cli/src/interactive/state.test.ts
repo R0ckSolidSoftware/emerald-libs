@@ -261,6 +261,23 @@ describe('pages', () => {
     expect(after([back], shard).screen).toEqual(mob.screen);
   });
 
+  it('keeps a drawn window where it was as the cursor moves inside it, and on Esc', () => {
+    const size = { width: 80, height: 16 };
+    const line = (state: State) =>
+      drawFrame(catalog, state, size, plain).selectedLine ?? -1;
+    // Each action, then the frame it draws reported back, as the adapter runs them.
+    const drawn = (actions: Action[], from = initialState(catalog)) =>
+      actions.reduce((state, action) => {
+        const next = reduce(catalog, state, action);
+        const frame = drawFrame(catalog, next, size, plain);
+        return reduce(catalog, next, { type: 'viewed', frame });
+      }, from);
+    const end = drawn([type('zealot'), open, type('G')]);
+    const up = drawn([type('k')], end);
+    expect(line(up)).toBe(line(end) - 1);
+    expect(line(drawn([open, back], up))).toBe(line(up));
+  });
+
   it('pages by the rows the last frame showed', () => {
     const mob = after([type('zealot'), open, viewed(0, { screen: 2 })]);
     expect(after([pageDown], mob).screen).toMatchObject({ cursor: 2 });
