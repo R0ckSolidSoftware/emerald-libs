@@ -131,6 +131,32 @@ it("draws every committed mutation's whole layout or rule and its selected row, 
   });
 });
 
+// Elizabeth sells the Lighter Blue™ Abicase for Bits alone.
+it("names a step's currency on its strip, and words the currency as one in its ways", () => {
+  const name = catalog.item('ABICASE_BLUE_AQUA')?.displayName ?? '';
+  // Moving away and back clears the flash that names the accepted quest.
+  const opened: Action[] = [
+    { type: 'type', text: name.toLowerCase() },
+    { type: 'open' },
+    { type: 'move', by: 1 },
+    { type: 'move', by: -1 },
+  ];
+  const quest = started(opened);
+  if (quest.screen.kind !== 'quest')
+    throw new Error(`opened a ${quest.screen.kind}`);
+  expect(quest.screen.quest.item).toBe('ABICASE_BLUE_AQUA');
+  const draw = (state: State) =>
+    drawFrame(catalog, state, { width: 120, height: 40 }, plain).lines;
+  const strip = draw(quest).find((line) => line.includes(' takes '));
+  expect(strip).toContain('17,000 Bit');
+  const ways = draw(
+    started([...opened, { type: 'move', by: 1 }, { type: 'open' }]),
+  ).join('\n');
+  expect(ways).toContain('need 17,000 · currency');
+  expect(ways).not.toContain('raw material');
+  expect(ways).not.toContain('No known way');
+});
+
 it('keeps the selected row in view on a mob page with variant tabs and long facts', () => {
   // These mobs' facts fill the window, and their variant tabs take one more line.
   const hidden = [

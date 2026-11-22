@@ -1,7 +1,12 @@
 // The ways overlay: every way to get a tree node's item, a shard's fusion options, and what
 // uses it.
 import { itemWays } from '@r0cksolid/emerald-core';
-import { fusionOptionLines, number, waySections } from '../../format-ways.ts';
+import {
+  fusionOptionLines,
+  NO_WAY,
+  number,
+  waySections,
+} from '../../format-ways.ts';
 import type { Node } from '../quest.ts';
 import { colours } from '../theme.ts';
 import { wayTag, type Kit } from './kit.ts';
@@ -36,23 +41,32 @@ export function waysView(kit: Kit) {
       node.kind === 'step' && node.shared
         ? `need ${number(node.count)} of ${number(node.step.count)}`
         : `need ${number(node.count)}`;
+    const what = (() => {
+      switch (node.kind) {
+        case 'step':
+          return t.muted(
+            `plan: ${wayTag(node.step.way)} · ${number(node.runs)} run${node.runs === 1 ? '' : 's'}${node.shared ? ' (shared)' : ''}`,
+          );
+        case 'material':
+          return t.muted('raw material') + buyText(node, node.count);
+        case 'currency':
+          return t.muted('currency');
+      }
+    })();
+    // Only a material can lack a way: a currency is earned, and a step is planned by one.
+    const wayLines =
+      sections.length === 0 && node.kind === 'material'
+        ? [t.danger(NO_WAY)]
+        : sections.flatMap(({ heading, lines }, index) => [
+            ...(index > 0 ? [''] : []),
+            t.heading(heading),
+            ...lines.map((line) => `  ${t.text('•')} ${line}`),
+          ]);
     const content = [
       `${named(node.item, true)}  ${t.subtle(node.item)}`,
-      t.muted(need) +
-        t.subtle(' · ') +
-        (node.kind === 'step'
-          ? t.muted(
-              `plan: ${wayTag(node.step.way)} · ${number(node.runs)} run${node.runs === 1 ? '' : 's'}${node.shared ? ' (shared)' : ''}`,
-            )
-          : t.muted('raw material') + buyText(node, node.count)),
+      t.muted(need) + t.subtle(' · ') + what,
       ...(step?.requirement ? [t.requirement(`⚑ ${step.requirement}`)] : []),
-      '',
-      ...(sections.length === 0 ? [t.danger('No known way to get it.')] : []),
-      ...sections.flatMap(({ heading, lines }, index) => [
-        ...(index > 0 ? [''] : []),
-        t.heading(heading),
-        ...lines.map((line) => `  ${t.text('•')} ${line}`),
-      ]),
+      ...(wayLines.length > 0 ? ['', ...wayLines] : []),
       ...(options
         ? [
             '',

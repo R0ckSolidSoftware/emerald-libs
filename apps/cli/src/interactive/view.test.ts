@@ -241,7 +241,7 @@ it('marks an incomplete NPC offer rather than pricing it as complete', () => {
 
 it("says a drop's odds are unknown when its count can be zero, on its page and in its ways", () => {
   const drawn = (state: State) =>
-    drawFrame(catalog, state, { width: 120, height: 40 }, 0, plain).lines;
+    drawFrame(catalog, state, { width: 120, height: 40 }, plain).lines;
   // Zealot's Diamonite drop rolls 100% for a count from 0 to 2.
   const row = drawn(screens.mob ?? initialState(catalog)).find((line) =>
     line.includes('Diamonite'),
@@ -287,6 +287,20 @@ it('styles way text only through its paint, even where the terminal takes colour
     ).lines.join('\n');
   expect(drawn(screens.waysEnd)).toContain(t.muted('Requires: HotM 2'));
   expect(drawn(after([...longQuest, open]))).toContain(t.tag('[upgrade]'));
+});
+
+it("names a step's coins on its strip", () => {
+  // The Mine Merchant sells an Enchanted Diamond Block for coins alone.
+  const { lines } = drawFrame(
+    catalog,
+    after([type('enchanted diamond block'), open, move(1), move(-1)]),
+    { width: 120, height: 40 },
+    0,
+    plain,
+  );
+  const strip = lines.find((line) => line.includes(' takes '));
+  expect(strip).toContain('204,800 coins');
+  expect(strip).not.toContain('takes nothing');
 });
 
 it("draws a mutation's grid, its plants with their surfaces, or its special rule", () => {

@@ -122,11 +122,15 @@ export function questView(kit: Kit) {
   /** What the selected row takes or is, for the strip under the tree. */
   function rowText(node: Node): string {
     if (node.kind === 'step') {
-      // The node's input children carry this branch's counts, as the tree shows them.
-      const takes = node.children
-        .filter((child) => child.kind !== 'currency')
-        .map((child) => `${t.text(number(child.count))} ${named(child.item)}`)
-        .join(t.subtle(', '));
+      // The node's children carry this branch's counts, as the tree shows them: its inputs,
+      // then its currencies; its coins come last, as the plan lists a step's costs.
+      const spend = Math.round(node.coins);
+      const takes = [
+        ...node.children.map(
+          (child) => `${t.text(number(child.count))} ${named(child.item)}`,
+        ),
+        ...(spend > 0 ? [t.coins(`${number(spend)} coins`)] : []),
+      ].join(t.subtle(', '));
       // A step with inputs but none in this branch is made by another branch's runs.
       const covered =
         node.step.inputs.length > 0
