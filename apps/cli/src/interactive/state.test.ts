@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { catalog, SHARD } from './fixture.test-helper.ts';
+import { plain } from './paint.test-helper.ts';
 import { visibleRows } from './quest.ts';
 import {
   entryId,
@@ -7,8 +8,10 @@ import {
   parseQuery,
   reduce,
   type Action,
+  type PageSizes,
   type State,
 } from './state.ts';
+import { drawFrame } from './view.ts';
 
 /** The state after a run of actions from `from`, by default the start. */
 const after = (actions: Action[], from: State = initialState(catalog)) =>
@@ -19,6 +22,24 @@ const after = (actions: Action[], from: State = initialState(catalog)) =>
 const type = (text: string): Action => ({ type: 'type', text });
 const open: Action = { type: 'open' };
 const back: Action = { type: 'back' };
+const pageDown: Action = { type: 'page', by: 1 };
+/** What a frame scrolled `scroll` lines down, with lists of these page sizes, reports. */
+const viewed = (
+  scroll: number,
+  pageSizes: Partial<PageSizes> = {},
+): Action => ({
+  type: 'viewed',
+  frame: {
+    scroll,
+    waysScroll: 0,
+    pageSizes: {
+      screen: undefined,
+      palette: undefined,
+      ways: undefined,
+      ...pageSizes,
+    },
+  },
+});
 
 /** The id of the selected tree row of a quest screen. */
 const selectedItem = (state: State) =>
@@ -94,6 +115,12 @@ describe('the palette', () => {
     expect(after([type('q')]).quit).toBe(false);
   });
 
+  it('pages by the number of entries the last frame showed', () => {
+    const paged = after([type('a'), viewed(0, { palette: 4 }), pageDown]);
+    expect(paged.palette?.selected).toBe(4);
+    expect(after([{ type: 'page', by: -1 }], paged).palette?.selected).toBe(0);
+  });
+
   it('clears on Esc over the splash, and closes over a screen', () => {
     expect(after([type('tiger'), back]).palette?.text).toBe('');
     const quest = after([type('tiger'), open]);
@@ -149,6 +176,22 @@ describe('a quest', () => {
     expect(selectedItem(after([type('e')], folded))).toBe(
       'ENCHANTED_RAW_CHICKEN',
     );
+  });
+
+  it('pages by the rows the last frame showed, which keeps the flash', () => {
+    const shown = after([viewed(0, { screen: 3 })], quest);
+    expect(shown.flash).toEqual(quest.flash);
+    expect(after([pageDown], shown).screen).toMatchObject({ cursor: 3 });
+  });
+
+  it('pages the ways overlay by its page size, and stores the end the frame clamped', () => {
+    const ways = after([open, viewed(0, { ways: 5 }), pageDown], quest);
+    expect(ways.ways?.scroll).toBe(5);
+    const end = after([type('G')], ways);
+    const frame = drawFrame(catalog, end, { width: 80, height: 15 }, plain);
+    const stored = after([{ type: 'viewed', frame }], end).ways?.scroll;
+    expect(stored).toBe(frame.waysScroll);
+    expect(Number.isFinite(stored)).toBe(true);
   });
 
   it("shows the selected node's ways in an overlay that scrolls, and Enter or Esc closes", () => {
@@ -207,15 +250,20 @@ describe('pages', () => {
   });
 
   it("opens a row's quest, and Esc returns to the page as it was left", () => {
-    const mob = after([type('zealot'), open, type('G')]);
-    // Three drops, then the shard's two hunting methods.
-    expect(mob.screen).toMatchObject({ cursor: 4 });
+    const mob = after([type('zealot'), open, type('G'), viewed(3)]);
+    // Three drops, then the shard's two hunting methods, scrolled as the frame left them.
+    expect(mob.screen).toMatchObject({ cursor: 4, scroll: 3 });
     const shard = after([open], mob);
     expect(shard.screen).toMatchObject({
       kind: 'quest',
       quest: { item: SHARD },
     });
     expect(after([back], shard).screen).toEqual(mob.screen);
+  });
+
+  it('pages by the rows the last frame showed', () => {
+    const mob = after([type('zealot'), open, viewed(0, { screen: 2 })]);
+    expect(after([pageDown], mob).screen).toMatchObject({ cursor: 2 });
   });
 
   it("opens an NPC's page, and a page for an item no way is known for", () => {

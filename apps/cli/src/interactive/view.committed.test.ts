@@ -34,7 +34,6 @@ function pageAt80x18(id: string): readonly string[] {
     catalog,
     page,
     { width: 80, height: 18 },
-    0,
     plain,
   ).lines;
   // The id on the title line shows the search opened this item's own page.
@@ -61,7 +60,6 @@ it("shows a shared step's runs at the plan's count, marked shared, on each branc
       catalog,
       ways,
       { width: 120, height: 40 },
-      0,
       plain,
     ).lines.flatMap((line) => line.match(/need [^│]*/)?.[0].trim() ?? []);
   });
@@ -148,7 +146,6 @@ it.each([
         catalog,
         state,
         { width: 80, height },
-        0,
         plain,
       );
       expect(pageSizes[list], `at ${height} lines`).toBe(rowsOnScreen(lines));
@@ -183,7 +180,6 @@ it('draws the frame the mode starts on whole at every height, its selected row i
       catalog,
       start,
       { width: 80, height },
-      0,
       plain,
     );
     return (

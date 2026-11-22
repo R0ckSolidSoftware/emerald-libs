@@ -186,8 +186,8 @@ export function questView(kit: Kit) {
   }
 
   /**
-   * The quest screen, scrolled to keep the cursor's row in view; `selectedLine` is that
-   * row's index in `lines`, when it is drawn.
+   * The quest screen, scrolled from the screen's scroll to keep the cursor's row in view;
+   * `selectedLine` is that row's index in `lines`, when it is drawn.
    */
   function quest(
     screen: Extract<Screen, { kind: 'quest' }>,
@@ -195,14 +195,13 @@ export function questView(kit: Kit) {
     canGoBack: boolean,
     width: number,
     rows: number,
-    scroll: number,
   ): {
     lines: string[];
     scroll: number;
     selectedLine: number | undefined;
     pageSize: number;
   } {
-    const { quest, done, folded, cursor } = screen;
+    const { quest, done, folded, cursor, scroll } = screen;
     const left = remaining(quest, done);
     const total = quest.nodes.length;
     const complete = left.ticked === total;

@@ -50,8 +50,14 @@ export type Palette = {
   readonly selected: number;
 };
 
-/** A page on screen, with its selected row of the page's tables in order. */
-export type PageScreen = Page & { readonly cursor: number };
+/**
+ * A page on screen, with its selected row of the page's tables in order, and how many
+ * lines down its tables are scrolled, as the last frame drew them.
+ */
+export type PageScreen = Page & {
+  readonly cursor: number;
+  readonly scroll: number;
+};
 
 /** What fills the window under the palette and the ways overlay. */
 export type Screen =
@@ -64,8 +70,31 @@ export type Screen =
       readonly folded: ReadonlySet<string>;
       /** The selected row of the visible tree. */
       readonly cursor: number;
+      /** How many rows down the tree is scrolled, as the last frame drew it. */
+      readonly scroll: number;
     }
   | PageScreen;
+
+/**
+ * How many cursor rows of each list the last frame showed in its window: the quest tree's
+ * or the page tables' rows, the palette's entries, and the ways overlay's lines. A list
+ * the frame did not draw has none.
+ */
+export type PageSizes = {
+  readonly screen: number | undefined;
+  readonly palette: number | undefined;
+  readonly ways: number | undefined;
+};
+
+/**
+ * What a drawn frame reports back: how far the screen's list and the ways overlay ended
+ * up scrolled, each kept within its content, and the page size of each list it drew.
+ */
+export type Viewed = {
+  readonly scroll: number;
+  readonly waysScroll: number;
+  readonly pageSizes: PageSizes;
+};
 
 /** What the last action did, shown until the next one. */
 export type Flash =
@@ -87,15 +116,18 @@ export type State = {
   readonly palette?: Palette | undefined;
   /**
    * The ways overlay: the tree node whose ways it shows, and how many lines down it is
-   * scrolled. The view clamps the scroll to the overlay's length, which is layout.
+   * scrolled. The view clamps the scroll to the overlay's length, which is layout, and the
+   * clamped scroll comes back in the `viewed` action.
    */
   readonly ways?: { readonly node: Node; readonly scroll: number } | undefined;
   readonly flash?: Flash | undefined;
+  /** The page sizes the last frame reported, which PgUp and PgDn move by. */
+  readonly pageSizes?: PageSizes | undefined;
   readonly recent: readonly { readonly id: string; readonly count: number }[];
   readonly quit: boolean;
 };
 
-/** What the user did, as the adapter reads it from a key. */
+/** What the user did, as the adapter reads it from a key, or what a drawn frame reported. */
 export type Action =
   /**
    * Typed or pasted text, each character going to the surface it reaches. In the palette
@@ -121,7 +153,17 @@ export type Action =
   | { readonly type: 'back' }
   /** Opens the palette, empty. */
   | { readonly type: 'search' }
-  | { readonly type: 'quit' };
+  | { readonly type: 'quit' }
+  /** PgUp or PgDn: moves the surface in front by the page size the last frame reported. */
+  | { readonly type: 'page'; readonly by: -1 | 1 }
+  /**
+   * Not the user's: the adapter sends it after drawing each frame, so the state keeps
+   * where the frame scrolled its lists and how many rows a page of each holds.
+   */
+  | { readonly type: 'viewed'; readonly frame: Viewed };
+
+/** The actions each surface handles: `reduce` turns a page into a move, and stores `viewed` itself. */
+type KeyAction = Exclude<Action, { readonly type: 'page' | 'viewed' }>;
 
 /** `terminator x2` or `terminator ×2`: the query and how many to plan for. */
 export function parseQuery(text: string): {
@@ -212,13 +254,14 @@ export function destinationOf(catalog: ItemCatalog, id: string): Destination {
 function screenFor(catalog: ItemCatalog, id: string, count: number): Screen {
   const destination = destinationOf(catalog, id);
   if (destination !== 'quest')
-    return { ...pageOf(catalog, destination, id), cursor: 0 };
+    return { ...pageOf(catalog, destination, id), cursor: 0, scroll: 0 };
   return {
     kind: 'quest',
     quest: questOf(catalog, id, count),
     done: new Set(),
     folded: new Set(),
     cursor: 0,
+    scroll: 0,
   };
 }
 
@@ -404,7 +447,7 @@ function shortcut(catalog: ItemCatalog, state: State, key: string): State {
 }
 
 /** The actions that act on the screen, with no overlay open. */
-function reduceScreen(state: State, action: Action): State {
+function reduceScreen(state: State, action: KeyAction): State {
   const { screen } = state;
   switch (action.type) {
     case 'move':
@@ -461,7 +504,7 @@ function reducePalette(
   catalog: ItemCatalog,
   state: State,
   palette: Palette,
-  action: Action,
+  action: KeyAction,
 ): State {
   const query = (text: string) => ({
     ...state,
@@ -522,7 +565,7 @@ function reducePalette(
 }
 
 /** The keys the ways overlay reads, as the actions they stand for. */
-const WAYS_KEYS: Readonly<Record<string, Action>> = {
+const WAYS_KEYS: Readonly<Record<string, KeyAction>> = {
   j: { type: 'move', by: 1 },
   k: { type: 'move', by: -1 },
   g: { type: 'jump', to: 'first' },
@@ -531,7 +574,7 @@ const WAYS_KEYS: Readonly<Record<string, Action>> = {
 };
 
 /** Applies an action while the ways overlay is open: it scrolls, and closes. */
-function reduceWays(state: State, action: Action): State {
+function reduceWays(state: State, action: KeyAction): State {
   const { ways } = state;
   if (!ways) return state;
   const scrolled = (scroll: number): State => ({
@@ -554,6 +597,18 @@ function reduceWays(state: State, action: Action): State {
     default:
       return state;
   }
+}
+
+/** Stores what a frame reported: its lists' scrolls, and their page sizes. */
+function viewed(state: State, frame: Viewed): State {
+  const { screen, ways } = state;
+  return {
+    ...state,
+    screen:
+      screen.kind === 'home' ? screen : { ...screen, scroll: frame.scroll },
+    ways: ways && { ...ways, scroll: frame.waysScroll },
+    pageSizes: frame.pageSizes,
+  };
 }
 
 /**
@@ -580,11 +635,14 @@ function typeKeys(
 /**
  * Applies one action. Moving past either end of a list leaves the selection where it was.
  * Outside the palette, text of several characters is reduced one character at a time, so
- * a key that opens or closes a surface sends the rest to the surface it reaches.
+ * a key that opens or closes a surface sends the rest to the surface it reaches. A page
+ * moves the surface in front by the page size the last frame reported for it, or by one
+ * row before a frame has reported one; a `viewed` action changes nothing else, so it
+ * keeps the flash.
  *
  * @param catalog - The item catalog the screens read.
  * @param state - The state before the action.
- * @param action - What the user did.
+ * @param action - What the user did, or what a frame reported.
  * @returns The state after it.
  */
 export function reduce(
@@ -592,6 +650,12 @@ export function reduce(
   state: State,
   action: Action,
 ): State {
+  if (action.type === 'viewed') return viewed(state, action.frame);
+  if (action.type === 'page') {
+    const list = state.palette ? 'palette' : state.ways ? 'ways' : 'screen';
+    const size = Math.max(1, state.pageSizes?.[list] ?? 1);
+    return reduce(catalog, state, { type: 'move', by: action.by * size });
+  }
   if (action.type === 'quit') return { ...state, quit: true };
   if (action.type === 'search')
     return {

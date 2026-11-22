@@ -105,7 +105,7 @@ it('draws every screen and overlay whole, at every height from the smallest up',
     [MIN_SIZE.width, 41, 80, 109, 110, 200].flatMap((width) =>
       heights.flatMap((height) =>
         broken(
-          drawFrame(catalog, state, { width, height }, 0, plain),
+          drawFrame(catalog, state, { width, height }, plain),
           { width, height },
           selects,
         ).map((problem) => `${name} at ${width}×${height}: ${problem}`),
@@ -146,12 +146,22 @@ it.each([
     catalog,
     state,
     { width: 80, height: 24 },
-    0,
     plain,
   );
   expect(dropped).toBe(0);
   // The first line that shows the row's text, so not the strip under the tree or table.
   expect(selectedLine).toBe(lines.findIndex((line) => line.includes(text)));
+});
+
+it("reports a page's size as its table rows, not their rules, titles or blank lines", () => {
+  // Three drops and two hunting methods, in two tables that both fit.
+  const { pageSizes } = drawFrame(
+    catalog,
+    after([type('zealot'), open]),
+    { width: 80, height: 40 },
+    plain,
+  );
+  expect(pageSizes.screen).toBe(5);
 });
 
 it('reports no selected line where the surface in front has none in view', () => {
@@ -184,15 +194,20 @@ it('reports no selected line where the surface in front has none in view', () =>
   ];
   for (const [name, state, size] of cases)
     expect(
-      drawFrame(catalog, state, size, 0, plain).selectedLine,
+      drawFrame(catalog, state, size, plain).selectedLine,
       name,
     ).toBeUndefined();
 });
 
 it('asks for a larger window below the smallest, keeping where the overlay was scrolled', () => {
   const ways = screens.ways;
-  if (!ways?.ways) throw new Error('The ways overlay did not open.');
-  const scrolled = { ...ways, ways: { ...ways.ways, scroll: 3 } };
+  if (ways?.ways?.node === undefined || ways.screen.kind !== 'quest')
+    throw new Error('The ways overlay did not open over a quest.');
+  const scrolled: State = {
+    ...ways,
+    screen: { ...ways.screen, scroll: 5 },
+    ways: { ...ways.ways, scroll: 3 },
+  };
   for (const [columns, rows] of [
     [6, 24],
     [80, 14],
@@ -202,14 +217,13 @@ it('asks for a larger window below the smallest, keeping where the overlay was s
       catalog,
       scrolled,
       { width: columns, height: rows },
-      5,
       plain,
     );
     expect(frame.lines).toHaveLength(rows);
     expect(frame).toMatchObject({ scroll: 5, waysScroll: 3 });
   }
   expect(
-    drawFrame(catalog, scrolled, { width: 80, height: 14 }, 5, plain).lines[0],
+    drawFrame(catalog, scrolled, { width: 80, height: 14 }, plain).lines[0],
   ).toContain('Make the window at least 40 × 15.');
 });
 
@@ -218,7 +232,6 @@ it('marks an incomplete NPC offer rather than pricing it as complete', () => {
     catalog,
     screens.npc ?? initialState(catalog),
     { width: 120, height: 40 },
-    0,
     plain,
   );
   // The fixture's Diamonite offer names an item the snapshot lacks.
@@ -232,7 +245,6 @@ it("draws a mutation's grid, its plants with their surfaces, or its special rule
       catalog,
       state ?? initialState(catalog),
       { width: 120, height: 40 },
-      0,
       plain,
     ).lines;
   const lines = draw(screens.greenhouse);
@@ -264,7 +276,6 @@ it("colours each plant kind's letters, alike in the grid and the table", () => {
     catalog,
     screens.greenhouse ?? initialState(catalog),
     { width: 120, height: 40 },
-    0,
     tagged,
   );
   const colourOf = (line: string | undefined, letter: string) =>
@@ -289,7 +300,6 @@ it('marks an item with no way in the palette, but not a mutation, which has its 
       catalog,
       after([type(query)]),
       { width: 120, height: 40 },
-      0,
       plain,
     ).lines.find((line) => line.includes(name));
   expect(row('enchanted raw chicken', 'Enchanted Raw Chicken')).toContain(
@@ -300,9 +310,7 @@ it('marks an item with no way in the palette, but not a mutation, which has its 
 
 /** The palette's frame, drawn wide enough for every hint. */
 const paletteText = (state: State) =>
-  drawFrame(catalog, state, { width: 120, height: 40 }, 0, plain).lines.join(
-    '\n',
-  );
+  drawFrame(catalog, state, { width: 120, height: 40 }, plain).lines.join('\n');
 
 it.each([
   ['zealot', 'mob', 'open mob'],
@@ -353,7 +361,6 @@ it("names, on every page row's strip, the item Enter opens from it", () => {
         catalog,
         at,
         { width: 120, height: 40 },
-        0,
         plain,
       );
       const strip = lines.at(-2) ?? '';
@@ -388,7 +395,6 @@ it("keeps a mutation's whole layout or rule in a short window, whose tables are 
     catalog,
     after([type('ashwreath'), open]),
     { width: 80, height: 18 },
-    0,
     plain,
   ).lines;
   expect(ashwreath.some((line) => line.includes('* on soul sand'))).toBe(true);
@@ -397,7 +403,6 @@ it("keeps a mutation's whole layout or rule in a short window, whose tables are 
     catalog,
     screens.special ?? initialState(catalog),
     MIN_SIZE,
-    0,
     plain,
   ).lines;
   expect(lonelily.some((line) => line.trim() === '…')).toBe(false);
@@ -411,7 +416,6 @@ it("lists a shard's fusion options in its ways overlay, marking the pair it fuse
       catalog,
       state ?? initialState(catalog),
       { width: 160, height: 60 },
-      0,
       plain,
     ).lines.join('\n');
   expect(drawn(screens.fusion)).toContain(
@@ -433,7 +437,6 @@ it('labels the quest totals as base values', () => {
     catalog,
     screens.quest ?? initialState(catalog),
     { width: 160, height: 40 },
-    0,
     plain,
   );
   expect(lines.join('\n')).toMatch(/base (coins left|station time)/);
@@ -450,7 +453,6 @@ it.each([
       styled,
       reduce(styled, initialState(styled), type('acacia')),
       { width: 120, height: 40 },
-      0,
       plain,
     );
     // The fixture's Acacia Minions are tiers I, II, III and V.

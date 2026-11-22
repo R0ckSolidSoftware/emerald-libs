@@ -349,14 +349,14 @@ export function pageView(kit: Kit) {
   }
 
   /**
-   * A page, its tables scrolled to keep the cursor's row in view; `selectedLine` is that
-   * row's index in `lines`, when it is drawn.
+   * A page, its tables scrolled from the screen's scroll to keep the cursor's row in view;
+   * `selectedLine` is that row's index in `lines`, when it is drawn, and `pageSize` counts
+   * the table rows in the window, not their rules, titles or blank lines.
    */
   function page(
     screen: PageScreen,
     width: number,
     rows: number,
-    scroll: number,
   ): {
     lines: string[];
     scroll: number;
@@ -396,15 +396,16 @@ export function pageView(kit: Kit) {
     );
     // The tables scroll as one list; a table's rows start below its rule and column titles.
     const body: string[] = [];
-    let cursorLine = 0;
+    // The body line of each table row, in cursor order.
+    const rowLines: number[] = [];
     let first = 0;
     for (const [index, table] of tables.entries()) {
       if (index > 0) body.push('');
-      if (screen.cursor >= first && screen.cursor < first + table.rows.length)
-        cursorLine = body.length + 2 + screen.cursor - first;
+      rowLines.push(...table.rows.map((_, at) => body.length + 2 + at));
       body.push(...tableLines(table, width, first, screen.cursor));
       first += table.rows.length;
     }
+    const cursorLine = rowLines[screen.cursor] ?? 0;
 
     const row = tables.flatMap((table) => table.rows)[screen.cursor];
     // The item Enter opens, read as the reducer reads it.
@@ -442,9 +443,10 @@ export function pageView(kit: Kit) {
     const tableRegion = region(screenRegion.bodyRows, shownFacts, []);
     const view = Math.max(1, tableRegion.bodyRows);
     // Two lines above the cursor stay in view, so a table's first row shows its titles.
-    const top = windowTop(scroll, cursorLine, view, body.length, 2, 0);
+    const top = windowTop(screen.scroll, cursorLine, view, body.length, 2, 0);
+    const inView = (line: number) => line >= top && line < top + view;
     const selectedLine =
-      row && cursorLine >= top && cursorLine < top + view
+      row && inView(cursorLine)
         ? head.length + shownFacts.length + cursorLine - top
         : undefined;
     return {
@@ -452,7 +454,7 @@ export function pageView(kit: Kit) {
       scroll: top,
       selectedLine,
       // A page with no table, such as a special rule's, has no list to page.
-      pageSize: tables.length > 0 ? view : undefined,
+      pageSize: tables.length > 0 ? rowLines.filter(inView).length : undefined,
     };
   }
 

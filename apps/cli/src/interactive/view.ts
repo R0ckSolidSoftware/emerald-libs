@@ -1,9 +1,9 @@
 // The interactive mode's pure view: what it shows for a state, as lines exactly the window's
-// size. The adapter supplies the Paint, and keeps the screen's scroll position the view returns.
+// size. The adapter supplies the Paint, and hands what the frame reports back to the reducer.
 // The frame owns the layout: it gives each screen its rows and each overlay a box, and each
 // surface draws in that room in its own module under `view/`, with the helpers of `view/kit.ts`.
 import type { ItemCatalog } from '@r0cksolid/emerald-core';
-import type { State } from './state.ts';
+import type { PageSizes, State, Viewed } from './state.ts';
 import type { Paint } from './theme.ts';
 import { kitOf } from './view/kit.ts';
 import { pageView } from './view/page.ts';
@@ -12,32 +12,19 @@ import { questView } from './view/quest.ts';
 import { waysView } from './view/ways.ts';
 
 /**
- * A drawn frame: exactly `height` lines, how far the screen's list is scrolled, and the
- * ways overlay's scroll clamped to its length. `dropped` counts the rows that did not fit:
- * screen lines past the window's height and overlay lines past its last line.
+ * A drawn frame: exactly `height` lines, and what the reducer keeps of it (see
+ * {@link Viewed}): how far the screen's list and the ways overlay ended up scrolled, and
+ * how many cursor rows of each list fit in its window. `dropped` counts the rows that did
+ * not fit: screen lines past the window's height and overlay lines past its last line.
  * `selectedLine` is the line holding the selected row of the surface in front: the
  * palette's entry when it is open, else the quest tree's or the page table's row. It is
  * absent when that row is not in the window, when the ways overlay is open, and on a
  * surface with no selected row, such as the splash or a palette with no result.
- * `pageSizes` holds, for each list the frame drew, how many of its lines fit in its window:
- * the quest tree's rows, the lines of a page's scrolling tables (their rows, and each
- * table's rule and column titles), the palette's entries, and the ways overlay's content
- * lines. A list the frame did not draw has none.
  */
-export type Frame = {
+export type Frame = Viewed & {
   readonly lines: readonly string[];
-  readonly scroll: number;
-  readonly waysScroll: number;
   readonly dropped: number;
   readonly selectedLine: number | undefined;
-  readonly pageSizes: PageSizes;
-};
-
-/** How many lines of each list a frame drew fit in its window; see {@link Frame}. */
-export type PageSizes = {
-  readonly screen: number | undefined;
-  readonly palette: number | undefined;
-  readonly ways: number | undefined;
 };
 
 /** Where an overlay sits: from line `top`, `rows` lines tall. */
@@ -60,24 +47,24 @@ export const MIN_SIZE = { width: 40, height: 15 } as const;
  * nothing it was given, and when the surface in front has a selected row, it draws that
  * row: `dropped` is 0 and `selectedLine` is set. A window smaller than {@link MIN_SIZE}
  * shows only a line asking for a larger one, drops nothing and selects no line, and keeps
- * every scroll position, so nothing is lost while the window is small.
+ * every scroll position, so nothing is lost while the window is small. The screen's list
+ * starts at its screen's `scroll`, moved as little as it can be to keep the selection in
+ * view, and the frame returns where it ended up.
  *
  * @param catalog - The item catalog, for names, ways and plans.
  * @param state - The state to draw.
  * @param size - The window's size in columns and lines.
- * @param scroll - How far the screen's list was scrolled; the frame moves it as little
- * as it can to keep the selection in view, and returns where it ended up.
  * @param paint - Draws styles and measures text; the adapter's, or a test's.
  */
 export function drawFrame(
   catalog: ItemCatalog,
   state: State,
   size: { readonly width: number; readonly height: number },
-  scroll: number,
   paint: Paint,
 ): Frame {
   const { width, height } = size;
   const kit = kitOf(catalog, paint);
+  const { screen } = state;
   if (width < MIN_SIZE.width || height < MIN_SIZE.height)
     return {
       lines: Array.from({ length: height }, (_, index) =>
@@ -90,13 +77,12 @@ export function drawFrame(
           width,
         ),
       ),
-      scroll,
+      scroll: screen.kind === 'home' ? 0 : screen.scroll,
       waysScroll: state.ways?.scroll ?? 0,
       dropped: 0,
       selectedLine: undefined,
       pageSizes: { screen: undefined, palette: undefined, ways: undefined },
     };
-  const { screen } = state;
   const drawn =
     screen.kind === 'quest'
       ? questView(kit).quest(
@@ -105,7 +91,6 @@ export function drawFrame(
           state.history.length > 0,
           width,
           height,
-          scroll,
         )
       : screen.kind === 'home'
         ? {
@@ -114,7 +99,7 @@ export function drawFrame(
             selectedLine: undefined,
             pageSize: undefined,
           }
-        : pageView(kit).page(screen, width, height, scroll);
+        : pageView(kit).page(screen, width, height);
   // A line index, if it made it into the window.
   const kept = (line: number | undefined) =>
     line !== undefined && line < height ? line : undefined;
