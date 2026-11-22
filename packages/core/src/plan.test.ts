@@ -620,6 +620,8 @@ describe('itemPlan', () => {
         runs: 2,
         coins: 4000,
       });
+      for (const count of [0, -1, 1.5])
+        expect(() => priceFor(purchase, count)).toThrow(RangeError);
     });
   });
 

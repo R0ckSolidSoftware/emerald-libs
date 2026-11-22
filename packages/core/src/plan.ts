@@ -169,6 +169,14 @@ function unpacks(catalog: ItemCatalog, way: RecipeWay): boolean {
   );
 }
 
+/** Throws a RangeError unless a caller's count is a whole number of at least 1. */
+function checkCount(count: number): void {
+  if (!Number.isSafeInteger(count) || count < 1)
+    throw new RangeError(
+      `The count must be a whole number of at least 1, not ${count}.`,
+    );
+}
+
 /**
  * Returns a count, or throws a RangeError naming what it counts once it leaves the
  * safe-integer range, where a number can no longer hold every digit.
@@ -369,11 +377,14 @@ function purchaseOf(
  * `count`, so a view can price part of a plan's purchase as the plan does; for a plan's
  * purchase and its own count, it returns that purchase. The plan prices its own
  * purchases with it, from the offer alone.
+ *
+ * @throws RangeError for a count that is not a whole number of at least 1.
  */
 export function priceFor(
   { offer }: Pick<Purchase, 'offer'>,
   count: number,
 ): Purchase {
+  checkCount(count);
   const runs = runsFor(offer, count);
   const perRun = offer.costs.reduce(
     (coins, cost) => (cost.kind === 'coins' ? coins + cost.amount : coins),
@@ -514,10 +525,7 @@ export function itemPlan(
 ): ItemPlan {
   if (catalog.item(id) === undefined)
     throw new Error(`No item has the id ${id}.`);
-  if (!Number.isSafeInteger(count) || count < 1)
-    throw new RangeError(
-      `The count must be a whole number of at least 1, not ${count}.`,
-    );
+  checkCount(count);
   const waysOf = memoWays(catalog);
   const shards = shardRouting(
     catalog,
