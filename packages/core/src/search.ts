@@ -493,7 +493,8 @@ export type SearchIndex = {
  *
  * @param items - Every item of the snapshot.
  * @param style - How summaries write a level. The other style's names are matched as
- * well, so both spellings stay searchable in either style.
+ * well, so both spellings stay searchable in either style where the game writes the
+ * level in Roman numerals; a name it writes with digits keeps them in both.
  * @returns The index, which holds the items themselves, not copies.
  * @throws Error naming the family when its members fall in different categories.
  */
