@@ -3,7 +3,7 @@ import { expect, it } from 'vitest';
 import {
   FIXTURE_SOURCES,
   FIXTURE_UNIFONT,
-} from './minecraft/mojang-fixture.test-helper.ts';
+} from './manifest-fixture.test-helper.ts';
 import { recordedPins } from './recorded-pins.ts';
 import { byCheckout } from './data-sources.ts';
 

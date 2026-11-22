@@ -588,7 +588,7 @@ export function validateManifest(
 }
 
 /** What {@link createManifest} builds a manifest with beside its items and pins. */
-type ManifestOptions = {
+export type ManifestOptions = {
   /** The renderer that draws generated icons; {@link RENDERER} by default. */
   readonly renderer?: Renderer;
   /** The game font's glyphs, in provider order; the generator draws one PNG each. */

@@ -10,11 +10,11 @@ import {
 import type { FontGlyph } from './minecraft/glyphs.ts';
 import type { UnifontRelease } from './minecraft/unifont.ts';
 import type { IconResolution } from './icons.ts';
-import { fixtureManifest } from './manifest-fixture.test-helper.ts';
 import {
   FIXTURE_SOURCES,
   FIXTURE_UNIFONT,
-} from './minecraft/mojang-fixture.test-helper.ts';
+  fixtureManifest,
+} from './manifest-fixture.test-helper.ts';
 import type {
   GeometryRecipe,
   RenderingRecipe,

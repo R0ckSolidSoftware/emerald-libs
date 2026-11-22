@@ -4,8 +4,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { RENDERER } from '../importer/src/manifest.ts';
-import { fixtureManifest } from '../importer/src/manifest-fixture.test-helper.ts';
-import { FIXTURE_SOURCES } from '../importer/src/minecraft/mojang-fixture.test-helper.ts';
+import {
+  FIXTURE_SOURCES,
+  fixtureManifest,
+} from '../importer/src/manifest-fixture.test-helper.ts';
 import { generateIcons } from './generate.ts';
 import { decodePng, encodePng } from './png.ts';
 import type {

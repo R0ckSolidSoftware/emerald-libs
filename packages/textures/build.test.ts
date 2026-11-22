@@ -15,8 +15,10 @@ import { test } from 'node:test';
 import { createHash } from 'node:crypto';
 import { syntheticArchive } from '../importer/src/minecraft/archive-fixture.test-helper.ts';
 import { RENDERER } from '../importer/src/manifest.ts';
-import { fixtureManifest } from '../importer/src/manifest-fixture.test-helper.ts';
-import { FIXTURE_SOURCES } from '../importer/src/minecraft/mojang-fixture.test-helper.ts';
+import {
+  FIXTURE_SOURCES,
+  fixtureManifest,
+} from '../importer/src/manifest-fixture.test-helper.ts';
 import { buildIcons } from './build.ts';
 import { decodePng } from './png.ts';
 import type { RenderingRecipe } from '../importer/src/minecraft/recipes.ts';
