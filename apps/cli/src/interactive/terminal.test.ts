@@ -26,7 +26,9 @@ function fakeTerminal(rows = 20) {
       everything += data;
     },
     columns: 100,
-    rows,
+    get rows() {
+      return rows;
+    },
     kittyProtocolActive: false,
     moveBy: () => {},
     hideCursor: () => {},
@@ -45,6 +47,10 @@ function fakeTerminal(rows = 20) {
     press: async (...keys: string[]) => {
       for (const key of keys) press(key);
       await settle();
+    },
+    /** Changes the terminal's height, as a resize does, without drawing. */
+    resize: (height: number) => {
+      rows = height;
     },
     /** Every byte written, escape sequences included. */
     raw: () => everything,
@@ -104,6 +110,22 @@ it("scrolls a tree node's ways by a page, and closes them on Esc", async () => {
   expect(fake.drawn()).not.toContain('Ways to get it');
   await fake.press('q');
   await running;
+});
+
+it('pages one entry when a key arrives after a resize but before its redraw', async () => {
+  // Both palettes are drawn at 40 lines, then shrunk; only the key after the resize differs.
+  const opened = async (key: string) => {
+    const fake = fakeTerminal(40);
+    const running = runInteractive(catalog, fake.terminal);
+    await fake.press(...'a');
+    fake.resize(15);
+    await fake.press(key, '\r');
+    const text = fake.drawn();
+    await fake.press('\u0003');
+    await running;
+    return text;
+  };
+  expect(await opened('\u001b[6~')).toBe(await opened('\u001b[B'));
 });
 
 it('hands the terminal back with its cursor shown when drawing fails', async () => {

@@ -174,10 +174,21 @@ export type Action =
    * Not the user's: the adapter sends it after drawing each frame, so the state keeps
    * where the frame scrolled its lists and how many rows a page of each holds.
    */
-  | { readonly type: 'viewed'; readonly frame: Viewed };
+  | { readonly type: 'viewed'; readonly frame: Viewed }
+  /**
+   * What the terminal reports when its size changed since the last frame: that frame's
+   * page sizes no longer hold, though the next frame has not reported new ones.
+   */
+  | { readonly type: 'resized' };
 
-/** The actions each surface handles: `reduce` turns a page into a move, and stores `viewed` itself. */
-type SurfaceAction = Exclude<Action, { readonly type: 'page' | 'viewed' }>;
+/**
+ * The actions each surface handles: `reduce` turns a page into a move, and handles `viewed`
+ * and `resized` itself.
+ */
+type SurfaceAction = Exclude<
+  Action,
+  { readonly type: 'page' | 'viewed' | 'resized' }
+>;
 
 /** `terminator x2` or `terminator ×2`: the query and how many to plan for. */
 export function parseQuery(text: string): {
@@ -651,7 +662,8 @@ function typeKeys(
  * Outside the palette, text of several characters is reduced one character at a time, so
  * a key that opens or closes a surface sends the rest to the surface it reaches. A page
  * moves the surface in front by the page size the frame drawn since the last action
- * reported for it, or by one row when none has, as when keys arrive faster than frames;
+ * reported for it, or by one row when none has, as when keys arrive faster than frames
+ * or the terminal was resized since;
  * a `viewed` action changes nothing else, so it keeps the flash.
  *
  * @param catalog - The item catalog the screens read.
@@ -665,6 +677,7 @@ export function reduce(
   action: Action,
 ): State {
   if (action.type === 'viewed') return viewed(state, action.frame);
+  if (action.type === 'resized') return { ...state, pageSizes: undefined };
   const next = act(catalog, state, action);
   return next.pageSizes ? { ...next, pageSizes: undefined } : next;
 }
@@ -673,7 +686,7 @@ export function reduce(
 function act(
   catalog: ItemCatalog,
   state: State,
-  action: Exclude<Action, { readonly type: 'viewed' }>,
+  action: Exclude<Action, { readonly type: 'viewed' | 'resized' }>,
 ): State {
   if (action.type === 'page') {
     const list = state.palette ? 'palette' : state.ways ? 'ways' : 'screen';

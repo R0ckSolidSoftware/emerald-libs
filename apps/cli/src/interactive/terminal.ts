@@ -149,6 +149,9 @@ export function runInteractive(
     const tui = new TuiAltScreen(terminal);
     // Changed only by the reducer: by each key's action, and by what each frame reports.
     let state = initialState(catalog);
+    // The terminal's size when the last frame was drawn, so a key read after a resize but
+    // before its redraw can tell the reducer that frame's page sizes no longer hold.
+    let drawnAt = { columns: terminal.columns, rows: terminal.rows };
     let done = false;
     const finish = (error?: unknown) => {
       if (done) return;
@@ -162,6 +165,7 @@ export function runInteractive(
     tui.addChild({
       render(width) {
         try {
+          drawnAt = { columns: terminal.columns, rows: terminal.rows };
           const frame = drawFrame(
             catalog,
             state,
@@ -180,6 +184,11 @@ export function runInteractive(
       },
       handleInput(data) {
         try {
+          if (
+            terminal.columns !== drawnAt.columns ||
+            terminal.rows !== drawnAt.rows
+          )
+            state = reduce(catalog, state, { type: 'resized' });
           const action = keyAction(data);
           if (action) state = reduce(catalog, state, action);
           if (state.quit) finish();
