@@ -361,7 +361,7 @@ export function pageView(kit: Kit) {
     lines: string[];
     scroll: number;
     selectedLine: number | undefined;
-    pageSize: number;
+    pageSize: number | undefined;
   } {
     const layout = layoutOf(screen);
     const sections = sectionsOf(screen);
@@ -451,7 +451,8 @@ export function pageView(kit: Kit) {
       lines: screenRegion.join(tableRegion.join(body.slice(top, top + view))),
       scroll: top,
       selectedLine,
-      pageSize: view,
+      // A page with no table, such as a special rule's, has no list to page.
+      pageSize: tables.length > 0 ? view : undefined,
     };
   }
 

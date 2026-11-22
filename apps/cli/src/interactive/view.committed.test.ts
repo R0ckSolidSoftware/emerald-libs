@@ -156,6 +156,22 @@ it.each([
   },
 );
 
+it("reports no page size for a page without a table, such as a special rule's", () => {
+  const lonelily = started([
+    { type: 'type', text: 'lonelily' },
+    { type: 'open' },
+  ]);
+  expect(lonelily.screen.kind).toBe('greenhouse');
+  const { pageSizes } = drawFrame(
+    catalog,
+    lonelily,
+    { width: 80, height: 24 },
+    0,
+    plain,
+  );
+  expect(pageSizes.screen).toBeUndefined();
+});
+
 it('draws the frame the mode starts on whole at every height, its selected row in view', () => {
   // Only the committed catalog has enough suggestions to fill the start-up palette.
   const start = initialState(catalog);
