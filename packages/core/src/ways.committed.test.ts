@@ -199,7 +199,7 @@ describe('listed sources on the committed snapshot', () => {
     ]);
   });
 
-  // The row takes its gate from its mob's kind, which only the mob's name states.
+  // The row carries its event's gate; its mob's kind, which the mob's name states, gives it too.
   it('gates a Mythological Event book by Mythological Ritual', () => {
     const event = listedOf('ULTIMATE_CHIMERA;2').find(
       (way) => way.record.name === 'Mythological Event',
