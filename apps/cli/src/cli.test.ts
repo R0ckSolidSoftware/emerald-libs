@@ -7,7 +7,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { format } from 'node:util';
 import { greenhouseLayout, itemPlan, itemWays } from '@r0cksolid/emerald-core';
@@ -441,6 +441,21 @@ describe('emerald', () => {
     expect(run.status).toBe(2);
     expect(run.stderr).toMatch(/^emerald ways: .*--frob/);
     expect(run.stderr).toContain('emerald ways --help');
+  });
+
+  // A package manager sets INIT_CWD for the scripts it runs, so an emerald inside a
+  // script inherits the directory the outer command was typed in.
+  it('resolves a relative --snapshot from the current directory, not INIT_CWD', async () => {
+    vi.stubEnv('INIT_CWD', temporary);
+    const run = await emerald(
+      'ways',
+      '--snapshot',
+      relative(process.cwd(), fixture),
+      'TIGER;4',
+    );
+
+    expect(run.status).toBe(0);
+    expect(run.stdout).toContain('TIGER;4');
   });
 });
 

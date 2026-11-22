@@ -215,11 +215,7 @@ export function defineCommand<
         }
       }
 
-      // `pnpm emerald` runs from the repository root; INIT_CWD is where it was typed.
-      const directory = resolve(
-        process.env['INIT_CWD'] ?? process.cwd(),
-        shared.snapshot ?? committedDataDirectory(),
-      );
+      const directory = resolve(shared.snapshot ?? committedDataDirectory());
       // Passing --levels skips the file, so a script that pins its style can't be stopped
       // by a bad one.
       const levels = shared.levels ?? (await readSettings()).levels;
