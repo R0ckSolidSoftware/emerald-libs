@@ -21,8 +21,10 @@ export function waysView(kit: Kit) {
     rows: number,
     scroll: number,
   ): { lines: string[]; scroll: number; pageSize: number } {
-    const sections = waySections(itemWays(catalog, node.item), (id) =>
-      named(id),
+    const sections = waySections(
+      itemWays(catalog, node.item),
+      { dim: t.muted, tag: t.tag },
+      (id) => named(id),
     );
     const uses = [
       ...new Set(catalog.usesOf(node.item).map((recipe) => recipe.output)),

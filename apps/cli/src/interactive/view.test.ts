@@ -1,8 +1,8 @@
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { catalog, catalogIn } from './fixture.test-helper.ts';
 import { plain } from './paint.test-helper.ts';
 import { initialState, reduce, type Action, type State } from './state.ts';
-import type { Paint } from './theme.ts';
+import { themed, type Paint } from './theme.ts';
 import { drawFrame, MIN_SIZE, type Frame } from './view.ts';
 import { kitOf } from './view/kit.ts';
 
@@ -251,6 +251,42 @@ it("says a drop's odds are unknown when its count can be zero, on its page and i
   const ways = drawn(after([type('diamonite'), open, open])).join('\n');
   expect(ways).toContain('Zealot: odds unknown, ×0–2');
   expect(ways).not.toContain('100%');
+});
+
+it('styles way text only through its paint, even where the terminal takes colour', () => {
+  // Node's styleText honours FORCE_COLOR, so text styled around the paint would carry escapes.
+  vi.stubEnv('FORCE_COLOR', '1');
+  try {
+    const escape = String.fromCharCode(27);
+    for (const state of [screens.ways, screens.fusion, screens.waysEnd]) {
+      const { lines } = drawFrame(
+        catalog,
+        state ?? initialState(catalog),
+        { width: 120, height: 40 },
+        0,
+        plain,
+      );
+      expect(lines.filter((line) => line.includes(escape))).toEqual([]);
+    }
+  } finally {
+    vi.unstubAllEnvs();
+  }
+  // Notes and tags take the theme's colours instead.
+  const tagged: Paint = {
+    ...plain,
+    style: (text, style) => (style.fg ? `<${style.fg}>${text}` : text),
+  };
+  const t = themed(tagged);
+  const drawn = (state: State | undefined) =>
+    drawFrame(
+      catalog,
+      state ?? initialState(catalog),
+      { width: 200, height: 60 },
+      0,
+      tagged,
+    ).lines.join('\n');
+  expect(drawn(screens.waysEnd)).toContain(t.muted('Requires: HotM 2'));
+  expect(drawn(after([...longQuest, open]))).toContain(t.tag('[upgrade]'));
 });
 
 it("draws a mutation's grid, its plants with their surfaces, or its special rule", () => {

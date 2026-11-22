@@ -62,6 +62,15 @@ export const number = (value: number) => value.toLocaleString('en');
 /** How an item is named in way lines: its id by default, as the headless commands print. */
 type Namer = (id: string) => string;
 
+/**
+ * How way text styles its secondary notes and its tags. The commands pass the terminal's
+ * (`style.ts`); the interactive view passes its theme's, so its text is drawn by its Paint.
+ */
+export type WayStyles = {
+  readonly dim: (text: string) => string;
+  readonly tag: (text: string) => string;
+};
+
 /** Item costs by id, summed across grid slots, then coins, such as `2 × DIAMOND, 500 coins`. */
 function costsText(
   costs: readonly (Cost | CraftCost | TradeCost)[],
@@ -110,7 +119,7 @@ export function durationText(seconds: number): string {
  * matter: a chest's odds are per chest roll, not per kill. Odds {@link dropOddsKind} calls
  * unknown read `odds unknown`, unless the source words a chance the importer couldn't read.
  */
-function dropText(drop: DropSource): string {
+function dropText(drop: DropSource, styles: WayStyles): string {
   const { mob, chance, qualifier, minCount, maxCount, notes } = drop;
   const percent =
     chance.kind === 'raw'
@@ -123,7 +132,7 @@ function dropText(drop: DropSource): string {
     minCount === maxCount ? `×${maxCount}` : `×${minCount}–${maxCount}`;
   return [
     `${mob.displayName}: ${odds}, ${count}`,
-    ...notes.map(style.dim),
+    ...notes.map(styles.dim),
   ].join(' · ');
 }
 
@@ -152,13 +161,14 @@ export function huntParts(hunt: Hunt): { method: string; note: string } {
 /** A recipe's notes after its costs: what it makes beyond one, and what it needs. */
 function recipeNotes(
   recipe: Pick<Recipe, 'outputCount' | 'unlockText' | 'completeness'>,
+  styles: WayStyles,
 ): string {
   return [
     ...(recipe.outputCount > 1 ? [`makes ${recipe.outputCount}`] : []),
     ...(recipe.unlockText ? [recipe.unlockText] : []),
     ...(recipe.completeness.status === 'incomplete' ? ['incomplete'] : []),
   ]
-    .map((note) => ` · ${style.dim(note)}`)
+    .map((note) => ` · ${styles.dim(note)}`)
     .join('');
 }
 
@@ -167,14 +177,14 @@ const slot = (amount: number, id: string, name: Namer) =>
   `${number(amount)} × ${name(id)}`;
 
 /** A way as text lines: what it takes, then its tags on the first line. */
-function wayLines(way: Way, name: Namer): readonly string[] {
+function wayLines(way: Way, styles: WayStyles, name: Namer): readonly string[] {
   switch (way.evidence) {
     case 'listed':
       return [way.record.name];
     case 'collection':
       return [`${SKILL_NAMES[way.record.skill]} collection`];
     case 'drop':
-      return [dropText(way.record)];
+      return [dropText(way.record, styles)];
     case 'hunt': {
       // A method a mob's drop table names leads with the mob, as a drop does.
       const { hunt, mob } = way.record;
@@ -198,7 +208,7 @@ function wayLines(way: Way, name: Namer): readonly string[] {
           ? ` · ${durationText(record.durationSeconds)}`
           : '';
       return [
-        `${from}${costsText(record.costs, name)}${duration}${recipeNotes(record)}`,
+        `${from}${costsText(record.costs, name)}${duration}${recipeNotes(record, styles)}`,
       ];
     }
     case 'fusion': {
@@ -233,19 +243,19 @@ function listedNameOf(way: Way): string | null {
  * A way's tags, such as ` [upgrade] [during Bingo]`. A listed source named for the event
  * that gates it already says so, so that event isn't printed again.
  */
-export function tagsText(way: Way): string {
+export function tagsText(way: Way, styles: WayStyles): string {
   const listedName = listedNameOf(way);
   return way.tags
     .map((tag) => {
       switch (tag.kind) {
         case 'upgrade':
-          return ` ${style.tag('[upgrade]')}`;
+          return ` ${styles.tag('[upgrade]')}`;
         case 'when':
           return tag.event === listedName
             ? ''
-            : ` ${style.tag(`[during ${tag.event}]`)}`;
+            : ` ${styles.tag(`[during ${tag.event}]`)}`;
         case 'mayorPerk':
-          return ` ${style.tag(`[needs ${tag.perk}]`)}`;
+          return ` ${styles.tag(`[needs ${tag.perk}]`)}`;
       }
     })
     .join('');
@@ -257,10 +267,12 @@ export function tagsText(way: Way): string {
  * lines and pairs continue on the lines below it. Callers lay the sections out.
  *
  * @param ways - The ways, in taxonomy order, as `itemWays` answers them.
+ * @param styles - How notes and tags are styled.
  * @param name - How an item is named; by default its id, which `emerald ways` takes.
  */
 export function waySections(
   ways: readonly Way[],
+  styles: WayStyles,
   name: Namer = (id) => id,
 ): readonly { heading: string; lines: string[] }[] {
   const sections: { heading: string; lines: string[] }[] = [];
@@ -272,8 +284,8 @@ export function waySections(
       section = { heading, lines: [] };
       sections.push(section);
     }
-    const [first = '', ...rest] = wayLines(way, name);
-    section.lines.push(`${first}${tagsText(way)}`, ...rest);
+    const [first = '', ...rest] = wayLines(way, styles, name);
+    section.lines.push(`${first}${tagsText(way, styles)}`, ...rest);
   }
   return sections;
 }
@@ -323,7 +335,7 @@ export function formatWays(
   item: Pick<Item, 'id' | 'displayName'>,
   ways: readonly Way[],
 ): string {
-  const sections = waySections(ways);
+  const sections = waySections(ways, style);
   return [
     style.title(`${item.id}  ${item.displayName}`),
     ...(sections.length === 0 ? ['', NO_WAY] : []),

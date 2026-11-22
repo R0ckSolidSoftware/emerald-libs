@@ -93,7 +93,7 @@ export function formatPlan(
     const indent = ' '.repeat(width + 4);
     const takes = takesText(step);
     lines.push(
-      `  ${`${index + 1}.`.padStart(width + 1)} ${number(step.count)} × ${step.item} · ${wayName(step.way)}, ${runs}${tagsText(step.way)}`,
+      `  ${`${index + 1}.`.padStart(width + 1)} ${number(step.count)} × ${step.item} · ${wayName(step.way)}, ${runs}${tagsText(step.way, style)}`,
       ...(takes ? [`${indent}${takes}`] : []),
       ...(step.requirement ? [`${indent}${style.dim(step.requirement)}`] : []),
       ...fusionOptionsSection(step.fusionOptions, indent),
@@ -101,7 +101,7 @@ export function formatPlan(
   });
   if (materials.length > 0) lines.push('', style.heading('Materials'));
   for (const material of materials) {
-    const sections = waySections(material.ways);
+    const sections = waySections(material.ways, style);
     const bought = material.purchase;
     const buy = bought
       ? ` · ${style.dim(`or buy for ${number(bought.coins)} coins from ${bought.offer.seller.displayName}`)}`
