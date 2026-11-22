@@ -160,31 +160,29 @@ export async function loadItemCatalog(
     ),
     ...[...glyphIds].map(generatedGlyphFile),
   ]);
-  if (files.size) {
-    try {
-      const root = await lstat(generatedDirectory);
-      if (!root.isDirectory() || root.isSymbolicLink())
-        throw new Error(
-          'Generated image directory is redirected or not a directory.',
-        );
-      const physicalRoot = await realpath(generatedDirectory);
-      if (physicalRoot !== resolve(generatedDirectory))
-        throw new Error('Generated image directory has a redirected ancestor.');
-      for (const file of files) {
-        const path = join(generatedDirectory, file);
-        const stat = await lstat(path);
-        if (
-          !stat.isFile() ||
-          stat.isSymbolicLink() ||
-          (await realpath(path)) !== join(physicalRoot, file)
-        )
-          throw new Error(`Invalid generated image ${file}.`);
-      }
-    } catch (cause) {
-      throw new Error('A required generated image is missing or redirected.', {
-        cause,
-      });
+  try {
+    const root = await lstat(generatedDirectory);
+    if (!root.isDirectory() || root.isSymbolicLink())
+      throw new Error(
+        'Generated image directory is redirected or not a directory.',
+      );
+    const physicalRoot = await realpath(generatedDirectory);
+    if (physicalRoot !== resolve(generatedDirectory))
+      throw new Error('Generated image directory has a redirected ancestor.');
+    for (const file of files) {
+      const path = join(generatedDirectory, file);
+      const stat = await lstat(path);
+      if (
+        !stat.isFile() ||
+        stat.isSymbolicLink() ||
+        (await realpath(path)) !== join(physicalRoot, file)
+      )
+        throw new Error(`Invalid generated image ${file}.`);
     }
+  } catch (cause) {
+    throw new Error('A required generated image is missing or redirected.', {
+      cause,
+    });
   }
 
   const glyphSizes = new Map(

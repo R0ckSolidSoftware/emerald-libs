@@ -137,8 +137,17 @@ const isRecipeWay = (way: Way): way is RecipeWay => way.evidence === 'recipe';
 const expands = (way: RecipeWay) =>
   way.branch === 'make' ? way.plannable : way.group === 'buy';
 
-/** An NPC offer whose only costs are coins. */
-const isCoinsOnly = (way: RecipeWay) =>
+/** A way whose record is an NPC offer. */
+type NpcOfferWay = RecipeWay & {
+  readonly record: Extract<RecipeWay['record'], { kind: 'npc' }>;
+};
+
+/**
+ * An NPC offer whose only costs are coins. Use it as a filter step only: in an `if`,
+ * TypeScript's false branch would wrongly rule out NPC records, yet an NPC offer that
+ * costs items lands there.
+ */
+const isCoinsOnly = (way: RecipeWay): way is NpcOfferWay =>
   way.record.kind === 'npc' &&
   way.record.costs.every((cost) => cost.kind === 'coins');
 
@@ -238,12 +247,12 @@ const runsFor = (
 ) => Math.ceil(needed / outputCount);
 
 /** The coins-only offer costing least for `needed` of its output, then the first. */
-function cheapest(
+function cheapest<Offer extends RecipeWay>(
   catalog: ItemCatalog,
-  offers: readonly [RecipeWay, ...RecipeWay[]],
+  offers: readonly [Offer, ...Offer[]],
   needed: number,
-): RecipeWay {
-  const price = (offer: RecipeWay) =>
+): Offer {
+  const price = (offer: Offer) =>
     runCosts(catalog, offer).coins * runsFor(offer.record, needed);
   return offers.reduce((best, offer) =>
     price(offer) < price(best) ? offer : best,
@@ -362,13 +371,12 @@ function purchaseOf(
       (way) =>
         expands(way) &&
         way.record.completeness.status === 'complete' &&
-        isCoinsOnly(way) &&
         isOpen(way),
-    );
+    )
+    .filter(isCoinsOnly);
   if (!first) return undefined;
   const { record } = cheapest(catalog, [first, ...rest], count);
-  // isCoinsOnly kept NPC offers alone; the check narrows the record's type.
-  return record.kind === 'npc' ? priceFor({ offer: record }, count) : undefined;
+  return priceFor({ offer: record }, count);
 }
 
 /**
