@@ -263,7 +263,6 @@ it('styles way text only through its paint, even where the terminal takes colour
         catalog,
         state ?? initialState(catalog),
         { width: 120, height: 40 },
-        0,
         plain,
       );
       expect(lines.filter((line) => line.includes(escape))).toEqual([]);
@@ -282,7 +281,6 @@ it('styles way text only through its paint, even where the terminal takes colour
       catalog,
       state ?? initialState(catalog),
       { width: 200, height: 60 },
-      0,
       tagged,
     ).lines.join('\n');
   expect(drawn(screens.waysEnd)).toContain(t.muted('Requires: HotM 2'));
@@ -295,7 +293,6 @@ it("names a step's coins on its strip", () => {
     catalog,
     after([type('enchanted diamond block'), open, move(1), move(-1)]),
     { width: 120, height: 40 },
-    0,
     plain,
   );
   const strip = lines.find((line) => line.includes(' takes '));
