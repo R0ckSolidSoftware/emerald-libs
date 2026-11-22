@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest';
-import { catalog, catalogIn } from './fixture.test-helper.ts';
+import { catalog, catalogIn, catalogOfCrafts } from './fixture.test-helper.ts';
 import { plain } from './paint.test-helper.ts';
 import { initialState, reduce, type Action, type State } from './state.ts';
 import { themed, type Paint } from './theme.ts';
@@ -298,6 +298,36 @@ it("names a step's coins on its strip", () => {
   const strip = lines.find((line) => line.includes(' takes '));
   expect(strip).toContain('204,800 coins');
   expect(strip).not.toContain('takes nothing');
+});
+
+it("names a shared step's whole coins on its strip, marked shared", () => {
+  // Both branches need a block, so one step buys two and serves both.
+  const crafts = catalogOfCrafts(
+    new Map([
+      ['TOP', ['LEFT', 'RIGHT']],
+      ['LEFT', ['ENCHANTED_DIAMOND_BLOCK']],
+      ['RIGHT', ['ENCHANTED_DIAMOND_BLOCK']],
+    ]),
+  );
+  const quest = [type('TOP'), open].reduce(
+    (state, action) => reduce(crafts, state, action),
+    initialState(crafts),
+  );
+  const strips = [0, 1, 2, 3, 4].map((row) => {
+    const state = reduce(crafts, quest, move(row));
+    const { lines } = drawFrame(
+      crafts,
+      state,
+      { width: 120, height: 40 },
+      plain,
+    );
+    return lines.find((line) => line.includes(' takes ')) ?? '';
+  });
+  const blocks = strips.filter((strip) =>
+    strip.includes('ENCHANTED_DIAMOND_BLOCK takes'),
+  );
+  expect(blocks).toHaveLength(2);
+  for (const strip of blocks) expect(strip).toContain('409,600 coins (shared)');
 });
 
 it("draws a mutation's grid, its plants with their surfaces, or its special rule", () => {

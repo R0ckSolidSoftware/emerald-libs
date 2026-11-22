@@ -123,13 +123,20 @@ export function questView(kit: Kit) {
   function rowText(node: Node): string {
     if (node.kind === 'step') {
       // The node's children carry this branch's counts, as the tree shows them: its inputs,
-      // then its currencies; its coins come last, as the plan lists a step's costs.
-      const spend = Math.round(node.coins);
+      // then its currencies. Its coins come last, as the plan lists a step's costs: a
+      // shared step's whole coins, marked shared as the ways overlay marks its runs, since
+      // one purchase can serve several branches and their rounded shares would overstate it.
+      const spend = Math.round(node.shared ? node.step.coins : node.coins);
       const takes = [
         ...node.children.map(
           (child) => `${t.text(number(child.count))} ${named(child.item)}`,
         ),
-        ...(spend > 0 ? [t.coins(`${number(spend)} coins`)] : []),
+        ...(spend > 0
+          ? [
+              t.coins(`${number(spend)} coin${spend === 1 ? '' : 's'}`) +
+                (node.shared ? t.subtle(' (shared)') : ''),
+            ]
+          : []),
       ].join(t.subtle(', '));
       // A step with inputs but none in this branch is made by another branch's runs.
       const covered =
