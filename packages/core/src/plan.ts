@@ -378,14 +378,17 @@ function purchaseOf(
  * purchase and its own count, it returns that purchase. The plan prices its own
  * purchases with it, from the offer alone, and only offers paid in coins alone.
  *
- * @throws Error for an offer that takes anything besides coins, and RangeError for a
- * count that is not a whole number of at least 1, or for coins too many to hold.
+ * @throws Error for an offer that takes anything besides coins or that the importer could
+ * not read whole, and RangeError for a count that is not a whole number of at least 1, or
+ * for coins too many to hold.
  */
 export function priceFor(
   { offer }: Pick<Purchase, 'offer'>,
   count: number,
 ): Purchase {
   checkCount(count);
+  if (offer.completeness.status !== 'complete')
+    throw new Error(`The offer ${offer.id} lists only some of its costs.`);
   if (offer.costs.some((cost) => cost.kind !== 'coins'))
     throw new Error(`The offer ${offer.id} takes more than coins.`);
   const runs = runsFor(offer, count);
@@ -523,8 +526,8 @@ function memoWays(catalog: ItemCatalog): WaysOf {
  * @returns The plan. An item with nothing to expand, a currency included, plans as no
  * steps, with itself as the only material.
  * @throws Error naming an id with no item, and RangeError for a count that is not a
- * whole number of at least 1, or for a plan whose counts or station time leave the
- * safe-integer range.
+ * whole number of at least 1, for a plan whose counts or station time leave the
+ * safe-integer range, or for a material's purchase that costs too many coins to hold.
  */
 export function itemPlan(
   catalog: ItemCatalog,

@@ -628,6 +628,20 @@ describe('itemPlan', () => {
       expect(() =>
         priceFor({ offer: npc('OBSIDIAN', [item('SKYBLOCK_BIT', 100)]) }, 1),
       ).toThrow(/takes more than coins/);
+      expect(() =>
+        priceFor(
+          {
+            offer: {
+              ...npc('OBSIDIAN', [coins(10)]),
+              completeness: {
+                status: 'incomplete',
+                issues: [{ kind: 'missing-cost' }],
+              },
+            },
+          },
+          1,
+        ),
+      ).toThrow(/lists only some of its costs/);
     });
   });
 
