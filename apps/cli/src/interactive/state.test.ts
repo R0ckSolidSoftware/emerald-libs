@@ -121,9 +121,23 @@ describe('the palette', () => {
   });
 
   it('pages by the number of entries the last frame showed', () => {
-    const paged = after([type('a'), viewed(0, { palette: 4 }), pageDown]);
+    const shown = viewed(0, { palette: 4 });
+    const paged = after([type('a'), shown, pageDown]);
     expect(paged.palette?.selected).toBe(4);
-    expect(after([{ type: 'page', by: -1 }], paged).palette?.selected).toBe(0);
+    expect(
+      after([shown, { type: 'page', by: -1 }], paged).palette?.selected,
+    ).toBe(0);
+  });
+
+  it('pages one row when no frame has reported since the last action', () => {
+    // Keys that arrive together reach the reducer before the frame between them.
+    const paged = after([
+      type('a'),
+      viewed(0, { palette: 4 }),
+      pageDown,
+      pageDown,
+    ]);
+    expect(paged.palette?.selected).toBe(5);
   });
 
   it('pages down and up each by the size the frame reported for that direction', () => {
@@ -139,9 +153,11 @@ describe('the palette', () => {
         },
       },
     };
-    const down = after([type('a'), sized, pageDown, pageDown, pageDown]);
-    expect(down.palette?.selected).toBe(3);
-    expect(after([{ type: 'page', by: -1 }], down).palette?.selected).toBe(0);
+    const down = after([type('a'), sized, pageDown, sized, pageDown]);
+    expect(down.palette?.selected).toBe(2);
+    expect(
+      after([sized, { type: 'page', by: -1 }], down).palette?.selected,
+    ).toBe(0);
   });
 
   it('clears on Esc over the splash, and closes over a screen', () => {

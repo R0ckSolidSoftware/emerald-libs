@@ -132,7 +132,10 @@ export type State = {
    */
   readonly ways?: { readonly node: Node; readonly scroll: number } | undefined;
   readonly flash?: Flash | undefined;
-  /** The page sizes the last frame reported, which PgUp and PgDn move by. */
+  /**
+   * The page sizes the last frame reported, which PgUp and PgDn move by. Any other action
+   * clears them, since they describe the frame before it; the next frame reports new ones.
+   */
   readonly pageSizes?: PageSizes | undefined;
   readonly recent: readonly { readonly id: string; readonly count: number }[];
   readonly quit: boolean;
@@ -647,9 +650,9 @@ function typeKeys(
  * Applies one action. A move past either end of a list stops at that end.
  * Outside the palette, text of several characters is reduced one character at a time, so
  * a key that opens or closes a surface sends the rest to the surface it reaches. A page
- * moves the surface in front by the page size the last frame reported for it, or by one
- * row before a frame has reported one; a `viewed` action changes nothing else, so it
- * keeps the flash.
+ * moves the surface in front by the page size the frame drawn since the last action
+ * reported for it, or by one row when none has, as when keys arrive faster than frames;
+ * a `viewed` action changes nothing else, so it keeps the flash.
  *
  * @param catalog - The item catalog the screens read.
  * @param state - The state before the action.
@@ -662,6 +665,16 @@ export function reduce(
   action: Action,
 ): State {
   if (action.type === 'viewed') return viewed(state, action.frame);
+  const next = act(catalog, state, action);
+  return next.pageSizes ? { ...next, pageSizes: undefined } : next;
+}
+
+/** Applies a user's action, as {@link reduce} describes. */
+function act(
+  catalog: ItemCatalog,
+  state: State,
+  action: Exclude<Action, { readonly type: 'viewed' }>,
+): State {
   if (action.type === 'page') {
     const list = state.palette ? 'palette' : state.ways ? 'ways' : 'screen';
     const size = state.pageSizes?.[list]?.[action.by > 0 ? 'down' : 'up'];
