@@ -98,14 +98,15 @@ const SourcesSchema = Type.Object(
 );
 /**
  * Which revision of the icon renderer draws generated icons, and at which model sizes: exactly
- * core's {@link MODEL_SIZES}, in order, because core names and loads a file at each of them.
+ * core's {@link MODEL_SIZES}, in order.
  */
 const RendererSchema = Type.Object(
   {
     revision: Type.Integer({ minimum: 1 }),
     settings: Type.Object(
       {
-        // A tuple type, so `RENDERER` stops compiling if `MODEL_SIZES` outgrows it.
+        // One literal per size, so this schema or `RENDERER` stops compiling when `MODEL_SIZES`
+        // changes length.
         modelSizes: Type.Tuple([
           Type.Literal(MODEL_SIZES[0]),
           Type.Literal(MODEL_SIZES[1]),

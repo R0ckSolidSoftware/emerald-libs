@@ -21,7 +21,10 @@ export type OutputPlan =
       parts: Extract<Parts, { kind: 'model' }[]>;
     };
 
-/** Plans a recipe's output files, named as core names them, for generation, cache validation and completeness checks. */
+/**
+ * Plans a recipe's output files, named as core names them, for generation, cache validation
+ * and completeness checks.
+ */
 export function planOutputs(
   entry: RecipeEntry,
   renderer: Renderer,

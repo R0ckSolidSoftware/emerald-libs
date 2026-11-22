@@ -287,7 +287,7 @@ it('refuses malformed identities, unsafe references, missing recipes, conflicts 
   expect(() => validateManifest(manifest, ['OTHER'])).toThrow(/mapping/);
 });
 
-it('refuses a renderer with model sizes other than core draws', () => {
+it("refuses a renderer whose model sizes are not core's MODEL_SIZES", () => {
   const manifest = fixtureManifest({ items: { DIAMOND: generated } });
   for (const modelSizes of [
     [32, 64],
