@@ -44,6 +44,11 @@ type PageLayout = {
     | { readonly labels: readonly string[]; readonly index: number }
     | undefined;
   readonly facts: readonly (readonly [label: string, text: string])[];
+  /**
+   * Whether the facts are a fixed head, such as a Greenhouse layout, which the table
+   * below gives way to, rather than prose cut to make room for the table.
+   */
+  readonly fixed?: true;
 };
 
 /** The page screens, drawn with a kit. */
@@ -276,6 +281,7 @@ export function pageView(kit: Kit) {
           title,
           id,
           tabs: undefined,
+          fixed: true,
           facts: [
             ...grid.map(
               (row, index) =>
@@ -350,8 +356,9 @@ export function pageView(kit: Kit) {
 
   /**
    * A page, its tables scrolled from the screen's scroll to keep the cursor's row in view;
-   * `selectedLine` is that row's index in `lines`, when it is drawn, and `pageSize` counts
-   * the table rows in the window, not their rules, titles or blank lines.
+   * `selectedLine` is that row's index in `lines`, when it is drawn, `pageSize` counts
+   * the table rows in the window, not their rules, titles or blank lines, and `dropped`
+   * counts the lines of a fixed head, such as a Greenhouse layout, that did not fit.
    */
   function page(
     screen: PageScreen,
@@ -362,6 +369,7 @@ export function pageView(kit: Kit) {
     scroll: number;
     selectedLine: number | undefined;
     pageSize: number | undefined;
+    dropped: number;
   } {
     const layout = layoutOf(screen);
     const sections = sectionsOf(screen);
@@ -426,24 +434,41 @@ export function pageView(kit: Kit) {
       ),
     ];
     const screenRegion = region(rows, head, foot);
-    // Facts cannot scroll and tables can, so facts, such as a Greenhouse grid, keep all
-    // but the blank line under them and the 3 lines a table needs to show its rule,
-    // titles and selected row.
-    const tableRoom = Math.min(3, body.length);
-    const room = Math.max(2, screenRegion.bodyRows - 1 - tableRoom);
-    const shownFacts = [
-      ...(facts.length > room
-        ? [
-            ...facts.slice(0, room - 1),
-            `  ${' '.repeat(labelWidth)}  ${t.subtle('…')}`,
-          ]
-        : facts),
-      '',
-    ];
-    const tableRegion = region(screenRegion.bodyRows, shownFacts, []);
+    const { bodyRows } = screenRegion;
+    // The first `room` lines of the facts, ending in an ellipsis when some are cut.
+    const cut = (room: number) =>
+      facts.length <= room
+        ? { kept: facts, lost: 0 }
+        : {
+            kept: [
+              ...facts.slice(0, room - 1),
+              `  ${' '.repeat(labelWidth)}  ${t.subtle('…')}`,
+            ],
+            lost: facts.length - (room - 1),
+          };
+    // Facts cannot scroll and tables can. Prose facts keep all but the blank line under
+    // them and the 3 lines a table needs to show its rule, titles and selected row. A fixed
+    // head keeps all but the selected row's line: the table gives up its blank line, rule
+    // and titles first, and only then is the head cut, and the frame told what it lost.
+    const { kept, lost } = layout.fixed
+      ? cut(Math.max(1, bodyRows - 1))
+      : cut(Math.max(2, bodyRows - 1 - Math.min(3, body.length)));
+    // The blank line goes once it leaves no room for the table's rule, titles and a row;
+    // the window then drops the rule, then the titles, as it narrows the lines above.
+    const shownFacts =
+      layout.fixed && bodyRows - kept.length < 4 ? kept : [...kept, ''];
+    const tableRegion = region(bodyRows, shownFacts, []);
     const view = Math.max(1, tableRegion.bodyRows);
-    // Two lines above the cursor stay in view, so a table's first row shows its titles.
-    const top = windowTop(screen.scroll, cursorLine, view, body.length, 2, 0);
+    // Up to two lines above the cursor stay in view, so a table's first row shows its
+    // rule and titles when the window has room for them.
+    const top = windowTop(
+      screen.scroll,
+      cursorLine,
+      view,
+      body.length,
+      Math.min(2, view - 1),
+      0,
+    );
     const inView = (line: number) => line >= top && line < top + view;
     const selectedLine =
       row && inView(cursorLine)
@@ -455,6 +480,7 @@ export function pageView(kit: Kit) {
       selectedLine,
       // A page with no table, such as a special rule's, has no list to page.
       pageSize: tables.length > 0 ? rowLines.filter(inView).length : undefined,
+      dropped: layout.fixed ? lost : 0,
     };
   }
 

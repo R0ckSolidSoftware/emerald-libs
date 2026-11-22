@@ -14,8 +14,9 @@ import { waysView } from './view/ways.ts';
 /**
  * A drawn frame: exactly `height` lines, and what the reducer keeps of it (see
  * {@link Viewed}): how far the screen's list and the ways overlay ended up scrolled, and
- * the page size of each list. `dropped` counts the rows that did
- * not fit: screen lines past the window's height and overlay lines past its last line.
+ * the page size of each list. `dropped` counts the rows that did not fit: screen lines
+ * past the window's height, the lines of a page's fixed head (a Greenhouse layout) the
+ * page could not fit above its selected row, and overlay lines past its last line.
  * `selectedLine` is the line holding the selected row of the surface in front: the
  * palette's entry when it is open, else the quest tree's or the page table's row. It is
  * absent when that row is not in the window, when the ways overlay is open, and on a
@@ -45,7 +46,9 @@ export const MIN_SIZE = { width: 40, height: 15 } as const;
 /**
  * Draws one frame of a state. At every size from {@link MIN_SIZE} up, the frame drops
  * nothing it was given, and when the surface in front has a selected row, it draws that
- * row: `dropped` is 0 and `selectedLine` is set. A window smaller than {@link MIN_SIZE}
+ * row: `dropped` is 0 and `selectedLine` is set. Only a Greenhouse layout taller than any
+ * committed one can break this, and the frame then counts its lost lines in `dropped`.
+ * A window smaller than {@link MIN_SIZE}
  * shows only a line asking for a larger one, drops nothing and selects no line, and keeps
  * every scroll position, so nothing is lost while the window is small. The screen's list
  * starts at its screen's `scroll`, moved as little as it can be to keep the selection in
@@ -85,19 +88,23 @@ export function drawFrame(
     };
   const drawn =
     screen.kind === 'quest'
-      ? questView(kit).quest(
-          screen,
-          state.flash,
-          state.history.length > 0,
-          width,
-          height,
-        )
+      ? {
+          ...questView(kit).quest(
+            screen,
+            state.flash,
+            state.history.length > 0,
+            width,
+            height,
+          ),
+          dropped: 0,
+        }
       : screen.kind === 'home'
         ? {
             lines: questView(kit).splash(width, height),
             scroll: 0,
             selectedLine: undefined,
             pageSize: undefined,
+            dropped: 0,
           }
         : pageView(kit).page(screen, width, height);
   // A line index, if it made it into the window.
@@ -106,7 +113,7 @@ export function drawFrame(
   // Every line is filled to the full width on the canvas before an overlay covers part
   // of it, so the line's background carries on past the overlay's right edge.
   let lines = drawn.lines.slice(0, height).map((line) => kit.fill(line, width));
-  let dropped = Math.max(0, drawn.lines.length - height);
+  let dropped = drawn.dropped + Math.max(0, drawn.lines.length - height);
   let selectedLine = kept(drawn.selectedLine);
   let waysScroll = 0;
   let pageSizes: PageSizes = {

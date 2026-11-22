@@ -409,6 +409,44 @@ it("keeps a mutation's whole layout or rule in a short window, whose tables are 
   expect(lonelily.some((line) => line.includes('empty.'))).toBe(true);
 });
 
+it('reports the lines of a Greenhouse layout too tall for the window, still drawing the selected row', () => {
+  const { screen } = selecting.greenhouse ?? initialState(catalog);
+  if (
+    screen.kind !== 'greenhouse' ||
+    screen.greenhouse.answer.kind !== 'layout'
+  )
+    throw new Error('Duskbloom did not open its layout.');
+  const { answer } = screen.greenhouse;
+  const [plant] = answer.plants;
+  if (!plant) throw new Error('Duskbloom places no plant.');
+  // One more plant nine rows below the target makes the grid 11 rows tall.
+  const tall: State = {
+    ...initialState(catalog),
+    palette: undefined,
+    screen: {
+      ...screen,
+      greenhouse: {
+        ...screen.greenhouse,
+        answer: {
+          ...answer,
+          plants: [...answer.plants, { ...plant, z: answer.target.z + 9 }],
+        },
+      },
+    },
+  };
+  const { lines, dropped, selectedLine } = drawFrame(
+    catalog,
+    tall,
+    MIN_SIZE,
+    plain,
+  );
+  // 9 rows between the title and the foot: the selected row, 7 grid rows and an
+  // ellipsis, so the last 4 of the 11 grid rows and the Target line are lost.
+  expect(dropped).toBe(5);
+  expect(selectedLine).toBeDefined();
+  expect(lines).toHaveLength(MIN_SIZE.height);
+});
+
 it("lists a shard's fusion options in its ways overlay, marking the pair it fuses", () => {
   // The Grove Shard fuses from the Fly Shard below it, which is hunted.
   const drawn = (state: State | undefined) =>

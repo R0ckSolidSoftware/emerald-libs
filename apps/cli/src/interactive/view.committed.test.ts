@@ -6,6 +6,7 @@ import {
   loadItemCatalog,
 } from '@r0cksolid/emerald-core/loader';
 import { expect, it } from 'vitest';
+import { pageOf, rowItems, sectionsOf } from './pages.ts';
 import { plain } from './paint.test-helper.ts';
 import { visibleRows } from './quest.ts';
 import { initialState, reduce, type Action, type State } from './state.ts';
@@ -69,11 +70,65 @@ it("shows a shared step's runs at the plan's count, marked shared, on each branc
   ]);
 });
 
-it("shows every committed mutation's whole layout or rule in an 80×18 window", () => {
-  const clipped = snapshot.mutations
-    .map(({ id }) => id)
-    .filter((id) => pageAt80x18(id).some((line) => line.trim() === '…'));
-  expect(clipped).toEqual([]);
+it("draws every committed mutation's whole layout or rule and its selected row, at every height", () => {
+  const heights = Array.from(
+    { length: 41 - MIN_SIZE.height },
+    (_, index) => MIN_SIZE.height + index,
+  );
+  // The smallest height at which a layout's table keeps its blank line, rule and titles too.
+  const chromeWholeFrom = new Map<string, number>();
+  const layouts: string[] = [];
+  const problems = snapshot.mutations.flatMap(({ id }) => {
+    const page = { ...pageOf(catalog, 'greenhouse', id), cursor: 0, scroll: 0 };
+    const state: State = {
+      ...initialState(catalog),
+      palette: undefined,
+      screen: page,
+    };
+    // A special rule's page has no layout, and may have no table rows to select.
+    const layout =
+      page.kind === 'greenhouse' && page.greenhouse.answer.kind === 'layout';
+    if (layout) layouts.push(id);
+    const selects = rowItems(sectionsOf(page)).length > 0;
+    return [MIN_SIZE.width, 80].flatMap((width) =>
+      heights.flatMap((height) => {
+        const { lines, dropped, selectedLine } = drawFrame(
+          catalog,
+          state,
+          { width, height },
+          plain,
+        );
+        const rule = lines.findIndex((line) => line.startsWith('── '));
+        if (
+          layout &&
+          width === 80 &&
+          !chromeWholeFrom.has(id) &&
+          lines[rule - 1]?.trim() === '' &&
+          lines[rule + 1]?.trim().startsWith('Key')
+        )
+          chromeWholeFrom.set(id, height);
+        return [
+          dropped === 0 ? '' : `${dropped} dropped`,
+          lines.some((line) => line.trim() === '…') ? 'cut' : '',
+          !selects || selectedLine !== undefined ? '' : 'no selected row',
+        ]
+          .filter(Boolean)
+          .map((problem) => `${id} at ${width}×${height}: ${problem}`);
+      }),
+    );
+  });
+  expect(problems).toEqual([]);
+  // The layouts whose table gives up its blank line, rule or titles at the smallest
+  // height, by the height it is whole from; every other layout's table is always whole.
+  const taller: Record<string, string[]> = {};
+  for (const id of layouts) {
+    const height = chromeWholeFrom.get(id) ?? 'never';
+    if (height !== MIN_SIZE.height) (taller[height] ??= []).push(id);
+  }
+  expect(taller).toEqual({
+    16: ['SNOOZLING', 'PUFFERCLOUD'],
+    17: ['PLANTBOY_ADVANCE', 'STOPLIGHT_PETAL'],
+  });
 });
 
 it('keeps the selected row in view on a mob page with variant tabs and long facts', () => {
