@@ -112,6 +112,15 @@ describe('statTable', () => {
     });
   });
 
+  it('records a stat written after a game font glyph by its name alone', () => {
+    // U+E010 stands for a resource pack's own glyph, a private-use character.
+    const sources = [source('MOB', ['§c Health: §a55,000'])];
+
+    expect(Object.keys(statTable(sources, FONT_SYMBOLS).stats)).toEqual([
+      'Health',
+    ]);
+  });
+
   it('takes no colour from a `❤ Health: …` line', () => {
     const sources = [
       source('RING', ['§7Health: §c+5']),
