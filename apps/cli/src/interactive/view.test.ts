@@ -239,6 +239,20 @@ it('marks an incomplete NPC offer rather than pricing it as complete', () => {
   expect(row).toContain('incomplete');
 });
 
+it("says a drop's odds are unknown when its count can be zero, on its page and in its ways", () => {
+  const drawn = (state: State) =>
+    drawFrame(catalog, state, { width: 120, height: 40 }, 0, plain).lines;
+  // Zealot's Diamonite drop rolls 100% for a count from 0 to 2.
+  const row = drawn(screens.mob ?? initialState(catalog)).find((line) =>
+    line.includes('Diamonite'),
+  );
+  expect(row).toContain('odds unknown');
+  expect(row).not.toContain('100%');
+  const ways = drawn(after([type('diamonite'), open, open])).join('\n');
+  expect(ways).toContain('Zealot: odds unknown, ×0–2');
+  expect(ways).not.toContain('100%');
+});
+
 it("draws a mutation's grid, its plants with their surfaces, or its special rule", () => {
   const draw = (state: State | undefined) =>
     drawFrame(

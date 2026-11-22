@@ -140,6 +140,14 @@ describe('emerald ways', () => {
     );
   });
 
+  it("says a drop's odds are unknown when its count can be zero", async () => {
+    const run = await emerald('ways', 'ENCHANTED_SPIDER_EYE');
+
+    expect(run.status).toBe(0);
+    expect(run.stdout).toContain('  Arachne: odds unknown, ×0–2\n');
+    expect(run.stdout).not.toContain('100%');
+  });
+
   it('colours text only where colour can show', async () => {
     const escape = String.fromCharCode(27);
     const piped = await emerald('ways', '--snapshot', fixture, 'TIGER;4');

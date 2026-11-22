@@ -1,10 +1,11 @@
 // A page: its title, facts and the tables of its sections, which scroll as one list under one
 // cursor.
-import type {
-  DeepReadonly,
-  DropSource,
-  NpcRecipe,
-  Recipe,
+import {
+  dropOddsKind,
+  type DeepReadonly,
+  type DropSource,
+  type NpcRecipe,
+  type Recipe,
 } from '@r0cksolid/emerald-core';
 import {
   greenhouseKey,
@@ -56,9 +57,14 @@ export function pageView(kit: Kit) {
   const { catalog, paint, t, pad, fill, spread, rule, band, hints } = kit;
   const { rarityOf, nameOf, named, kindOf, header } = kit;
 
-  /** A drop's odds: `35%`, `1/2,000` below 1%, or the source's text when it could not be read. */
-  function odds(chance: DeepReadonly<DropSource>['chance']): string {
+  /**
+   * A drop's odds: `35%`, `1/2,000` below 1%, the source's text when it could not be read,
+   * or `odds unknown` when {@link dropOddsKind} says the percentage isn't the odds.
+   */
+  function odds(drop: DeepReadonly<DropSource>): string {
+    const { chance } = drop;
     if (chance.kind === 'raw') return t.subtle(chance.text || '?');
+    if (dropOddsKind(drop) === 'unknown') return t.subtle('odds unknown');
     return chance.percent < 1
       ? t.text(`1/${number(Math.round(100 / chance.percent))}`)
       : t.text(`${Number(chance.percent.toPrecision(3))}%`);
@@ -102,11 +108,11 @@ export function pageView(kit: Kit) {
             return {
               cells: [
                 named(drop.item),
-                odds(drop.chance),
+                odds(drop),
                 t.text(count),
                 t.muted(notes),
               ],
-              detail: `${odds(drop.chance)} ${t.text(count)}${notes ? `  ${t.muted(notes)}` : ''}`,
+              detail: `${odds(drop)} ${t.text(count)}${notes ? `  ${t.muted(notes)}` : ''}`,
             };
           }),
           empty: 'No drops in the data.',
