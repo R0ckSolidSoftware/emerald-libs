@@ -46,40 +46,12 @@ test('a head/no-picture-only build publishes an empty complete set without reque
       },
     );
     assert.deepEqual(result.outputs, []);
-    assert.deepEqual(
-      JSON.parse(await readFile(join(root, 'published/current.json'), 'utf8')),
-      { generation: result.generation },
-    );
-    assert.deepEqual(
-      JSON.parse(await readFile(join(result.directory, 'outputs.json'), 'utf8'))
-        .outputs,
-      [],
-    );
+    assert.deepEqual(await readdir(result.directory), []);
     const second = await buildIcons(manifest, {
       cacheRoot: join(root, 'cache'),
       publicationRoot: join(root, 'published'),
     });
     assert.notEqual(result.generation, second.generation);
-    const selected = await readFile(join(root, 'published/current.json'));
-    await assert.rejects(
-      buildIcons(
-        manifest,
-        {
-          cacheRoot: join(root, 'cache'),
-          publicationRoot: join(root, 'published'),
-        },
-        {
-          replacePointer: async () => {
-            throw new Error('Injected pointer rename failure.');
-          },
-        },
-      ),
-      /rename failure/,
-    );
-    assert.deepEqual(
-      await readFile(join(root, 'published/current.json')),
-      selected,
-    );
   } finally {
     await rm(root, { recursive: true, force: true });
   }
@@ -216,9 +188,7 @@ test('timeouts cancel stalled streamed bodies and retry only a finite number of 
     );
     assert.equal(calls, 6);
     assert.equal(cancelled, 6);
-    await assert.rejects(readFile(join(root, 'published/current.json')), {
-      code: 'ENOENT',
-    });
+    await assert.rejects(readdir(join(root, 'published')), { code: 'ENOENT' });
   } finally {
     await rm(root, { recursive: true, force: true });
   }
@@ -291,9 +261,6 @@ test('corrupt sources and PNGs repair once, changed pins miss, and cache repair 
         .generated,
       1,
     );
-    const selected = await readFile(
-      join(locations.publicationRoot, 'current.json'),
-    );
     // A directory link, because Windows lets only administrators link files.
     const outside = join(root, 'outside');
     const recipeCache = join(root, 'cache/assets', output.assetId);
@@ -308,8 +275,8 @@ test('corrupt sources and PNGs repair once, changed pins miss, and cache repair 
       /Redirected managed path/,
     );
     assert.deepEqual(
-      await readFile(join(locations.publicationRoot, 'current.json')),
-      selected,
+      await readFile(join(first.directory, output.file)),
+      published,
     );
     assert.deepEqual(await readFile(join(outside, output.file)), published);
   } finally {
@@ -317,7 +284,7 @@ test('corrupt sources and PNGs repair once, changed pins miss, and cache repair 
   }
 });
 
-test('a failure after one generated recipe and failed pointer replacement preserve the previous selected set', async () => {
+test('a failure after one generated recipe leaves only the previous set in the publication root', async () => {
   const data = await fixture();
   const root = await mkdtemp(join(tmpdir(), 'emerald-build-test-'));
   const locations = {
@@ -328,7 +295,6 @@ test('a failure after one generated recipe and failed pointer replacement preser
     const original = await buildIcons(data.manifest, locations, {
       request: data.request,
     });
-    const pointer = await readFile(join(root, 'published/current.json'));
     const pins = { ...data.pins, neuRevision: 'f'.repeat(40) };
     const good = fixtureManifest({
       items: { GOOD: { icon: { kind: 'generated', recipe: data.recipe } } },
@@ -361,10 +327,9 @@ test('a failure after one generated recipe and failed pointer replacement preser
       buildIcons(broken, locations, { request: data.request }),
       /Missing texture/,
     );
-    assert.deepEqual(
-      await readFile(join(root, 'published/current.json')),
-      pointer,
-    );
+    assert.deepEqual(await readdir(locations.publicationRoot), [
+      original.generation,
+    ]);
     assert.deepEqual(
       await pixelsOf(
         join(original.directory, original.outputs[0]?.file ?? 'missing'),
@@ -375,25 +340,6 @@ test('a failure after one generated recipe and failed pointer replacement preser
       (await readdir(join(root, 'cache/assets', good.id))).length,
       2,
       'first recipe completed and was cached before the second failed',
-    );
-    await assert.rejects(
-      buildIcons(data.manifest, locations, {
-        request: data.request,
-        replacePointer: async () => {
-          throw new Error('Injected filesystem rename failure.');
-        },
-      }),
-      /rename failure/,
-    );
-    assert.deepEqual(
-      await readFile(join(root, 'published/current.json')),
-      pointer,
-    );
-    assert(
-      !(await readdir(locations.publicationRoot)).some(
-        (name) =>
-          name.startsWith('.staging-') || name.startsWith('.temporary-'),
-      ),
     );
   } finally {
     await rm(root, { recursive: true, force: true });
@@ -506,9 +452,7 @@ test('streamed size limits, redirects, permanent HTTP failures and fresh hash mi
       );
       assert.equal(requests, 2, scenario.name);
       assert.deepEqual(await readdir(join(cacheRoot, 'sources')), []);
-      await assert.rejects(readFile(join(publicationRoot, 'current.json')), {
-        code: 'ENOENT',
-      });
+      await assert.rejects(readdir(publicationRoot), { code: 'ENOENT' });
     }
   } finally {
     await rm(root, { recursive: true, force: true });
@@ -615,10 +559,9 @@ test('matched hashes cannot qualify malformed archives, traversal entries or mis
         ),
         { code: 'ENOENT' },
       );
-      await assert.rejects(
-        readFile(join(locations.publicationRoot, 'current.json')),
-        { code: 'ENOENT' },
-      );
+      await assert.rejects(readdir(locations.publicationRoot), {
+        code: 'ENOENT',
+      });
       await assert.rejects(readFile(join(root, 'outside.png')), {
         code: 'ENOENT',
       });

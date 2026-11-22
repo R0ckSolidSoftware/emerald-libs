@@ -12,17 +12,15 @@ import {
   type DownloadPolicy,
 } from './acquire.ts';
 import { generateRecipe, validateForRenderer } from './generate.ts';
-import type { rename } from 'node:fs/promises';
 
 export type BuildLocations = { cacheRoot: string; publicationRoot: string };
-/** External request/filesystem boundaries and shorter finite timings for qualification. */
+/** The external request boundary and shorter finite timings for qualification. */
 export type BuildDependencies = {
   request?: ArchiveRequest;
   downloadPolicy?: Partial<DownloadPolicy>;
-  replacePointer?: typeof rename;
 };
 
-/** Builds a complete selected set; remote-head-only inputs need no archives. */
+/** Builds the manifest's complete set; remote-head-only inputs need no archives. */
 export async function buildIcons(
   input: unknown,
   locations: BuildLocations,
@@ -62,7 +60,6 @@ export async function buildIcons(
       }
       return outputs;
     },
-    dependencies.replacePointer,
   );
   return { ...result, reused, generated, notices: source?.notices, source };
 }

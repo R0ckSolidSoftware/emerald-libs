@@ -88,12 +88,11 @@ export async function regularBytes(
   return bytes;
 }
 
-/** Replaces one cache/pointer file only after its sibling temporary file is complete. */
+/** Replaces one cache file only after its sibling temporary file is complete. */
 export async function atomicFile(
   root: string,
   name: string,
   bytes: Uint8Array | string,
-  replace: typeof rename = rename,
 ): Promise<void> {
   const destination = await managedPath(root, name);
   const existing = await lstat(destination).catch((error) => {
@@ -105,7 +104,7 @@ export async function atomicFile(
   const temporary = await managedPath(root, `.temporary-${randomUUID()}`);
   try {
     await writeFile(temporary, bytes, { flag: 'wx' });
-    await replace(temporary, destination);
+    await rename(temporary, destination);
   } finally {
     await rm(temporary, { force: true });
   }
@@ -196,12 +195,15 @@ export async function saveOutputs(
   await atomicFile(directory, 'outputs.json', JSON.stringify(outputs));
 }
 
-/** Publishes one complete set by changing only the final regular-file pointer. */
+/**
+ * Fills a staging directory under `root`, checks that it holds exactly the manifest's
+ * outputs, unchanged since `fill` checked them, and renames it to a new uniquely named
+ * directory, `generation`. A failed build therefore leaves earlier sets in `root` intact.
+ */
 export async function publishSet(
   root: string,
   manifest: IconManifest,
   fill: (staging: string) => Promise<CheckedOutput[]>,
-  replace?: typeof rename,
 ) {
   const directoryRoot = await managedRoot(root);
   const generation = randomUUID();
@@ -225,22 +227,7 @@ export async function publishSet(
       throw new Error(
         'Staged outputs changed after generation or cache validation.',
       );
-    await writeFile(
-      join(staging, 'outputs.json'),
-      JSON.stringify({
-        manifestSha256: createHash('sha256')
-          .update(canonicalJson(manifest))
-          .digest('hex'),
-        outputs,
-      }),
-    );
     await rename(staging, directory);
-    await atomicFile(
-      directoryRoot,
-      'current.json',
-      JSON.stringify({ generation }),
-      replace,
-    );
     return { generation, directory, outputs };
   } finally {
     await managedPath(directoryRoot, staging);
