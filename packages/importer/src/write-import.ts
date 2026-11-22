@@ -22,7 +22,8 @@ import { DATA_SOURCES, type SourceNotices } from './data-sources.ts';
  * Checks a snapshot, its meta and its icon manifest against their schemas and against
  * each other: what an import must pass before it writes them, and what the committed
  * files must still pass. In order: the snapshot's and the meta's schemas; the rules
- * {@link createItemCatalog} enforces, such as every stat glyph being in the glyph table;
+ * {@link createItemCatalog} enforces without glyph sizes, such as every stat glyph being
+ * in the glyph table;
  * the meta's counts against {@link snapshotCounts}; then the manifest, the snapshot's
  * display icons against it, and its pins against the meta. Glyph sizes and generated
  * images are the loader's to check, since they need the files.

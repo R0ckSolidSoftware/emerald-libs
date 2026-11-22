@@ -104,12 +104,25 @@ describe('statTable', () => {
     });
   });
 
-  it('records a stat its label writes after a symbol by name alone, counting the symbol toward it', () => {
+  it('records `❤ Health: …` as Health, with ❤ counting toward its glyph', () => {
     const sources = [source('MOB', ['§c❤ Health: §a55,000'])];
 
     expect(statTable(sources, FONT_SYMBOLS).stats).toEqual({
       Health: { glyph: '❤' },
     });
+  });
+
+  it('takes no colour from a `❤ Health: …` line', () => {
+    const sources = [
+      source('RING', ['§7Health: §c+5']),
+      source('MOB', ['§7❤ Health: §a55,000']),
+      source('BOSS', ['§7❤ Health: §a900,000']),
+    ];
+
+    const { stats, skipped } = statTable(sources, FONT_SYMBOLS);
+
+    expect(stats['Health']).toEqual({ glyph: '❤', colour: 'c' });
+    expect(skipped).toEqual([]);
   });
 
   it('counts a symbol for the longest stat name that follows it', () => {

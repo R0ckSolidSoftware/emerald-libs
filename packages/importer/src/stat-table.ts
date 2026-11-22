@@ -145,7 +145,9 @@ type Preceding = ReadonlyMap<string, ReadonlyMap<string, number>>;
  * wants the stats unstyled, as the lore writes them, since the table is what it derives.
  * With no table, a label keeps any symbol the lore writes before the name, as a mob's
  * `❤ Health: 55,000` does, so the symbol and its space are dropped from the stat's name;
- * the raw line is still found by the label as written.
+ * the raw line is still found by the label as written, and gives no colour, since it does
+ * not read `§7<Name>: §<code>`. Core's `styledStat` reads such a label back as the stat
+ * it names, so what is dropped here must stay a symbol it also takes off.
  *
  * @param sources - Every imported item file, in file order.
  * @returns The file each stat is first read from, which also lists every name; and each
@@ -164,7 +166,7 @@ function statLines(sources: readonly StatSource[]): {
       const line = rawLore.find(
         (raw) => stripColors(raw).trim() === `${label}: ${value}`,
       );
-      const code = line === undefined ? undefined : lineColour(line, label);
+      const code = line === undefined ? undefined : lineColour(line, name);
       if (code === undefined) continue;
       const lines = colourLines.get(name) ?? [];
       lines.push({ file, code });
@@ -263,8 +265,11 @@ const FORTUNE_MEMBER = /^(.+) Fortune$/;
 const FAMILY_STATS: ReadonlySet<string> = new Set(
   Object.values(FORTUNE_FAMILIES),
 );
-/** A symbol and a space before a stat's name in its label, as in `❤ Health`. */
-const LEADING_SYMBOL = /^[^\p{L}\p{N}\s] /u;
+/**
+ * A symbol and a space before a stat's name in its label, as in `❤ Health`: a non-ASCII
+ * symbol or other punctuation, as core's stat symbols are.
+ */
+const LEADING_SYMBOL = /^(?![\0-\x7F])[\p{S}\p{Po}] /u;
 /** A Minecraft colour code at the start of a value. */
 const COLOUR_CODE = /^[0-9a-f]$/;
 
@@ -272,12 +277,13 @@ const COLOUR_CODE = /^[0-9a-f]$/;
  * Reads the colour a stat line gives its value.
  *
  * @param line - A raw lore line whose plain text is the stat's line.
- * @param label - The stat's name.
- * @returns The code, lowercased, when the line reads `§7<label>: §<code>`, ignoring case;
- * otherwise `undefined`, so a line of another form counts for nothing.
+ * @param name - The stat's name, without any symbol its label writes before it.
+ * @returns The code, lowercased, when the line reads `§7<name>: §<code>`, ignoring case;
+ * otherwise `undefined`, so a line of another form, such as `§7❤ Health: §a55,000`,
+ * counts for nothing.
  */
-function lineColour(line: string, label: string): StatColour | undefined {
-  const prefix = `§7${label}: §`;
+function lineColour(line: string, name: string): StatColour | undefined {
+  const prefix = `§7${name}: §`;
   if (line.slice(0, prefix.length).toLowerCase() !== prefix.toLowerCase())
     return undefined;
   const code = line.charAt(prefix.length).toLowerCase();

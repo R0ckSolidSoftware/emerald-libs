@@ -291,7 +291,9 @@ function greenhouseSites({
 
 /**
  * Indexes a snapshot once into the catalog's lookups. Reads no files: the loader calls it
- * after reading and checking them, and tests and tools call it on records in memory.
+ * after reading and checking them, and tests and tools call it on records in memory. It is
+ * the one home of the records' cross-reference rules, since the importer's write gate
+ * also runs it in memory before writing a snapshot.
  *
  * @param snapshot - A snapshot that has passed its schema check. Its records are trusted
  * as they are; only the cross-references below are checked.
