@@ -27,7 +27,7 @@
   },
   "devDependencies": {
     "@earendil-works/pi-tui": "1.5.2",
-    "typebox": "1.4.6"
+    "typebox": "1.4.7"
   },
   "publishConfig": {
     "access": "public"
