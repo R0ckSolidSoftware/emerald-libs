@@ -126,6 +126,24 @@ describe('the palette', () => {
     expect(after([{ type: 'page', by: -1 }], paged).palette?.selected).toBe(0);
   });
 
+  it('pages down and up each by the size the frame reported for that direction', () => {
+    const sized: Action = {
+      type: 'viewed',
+      frame: {
+        scroll: 0,
+        waysScroll: 0,
+        pageSizes: {
+          screen: undefined,
+          palette: { up: 3, down: 1 },
+          ways: undefined,
+        },
+      },
+    };
+    const down = after([type('a'), sized, pageDown, pageDown, pageDown]);
+    expect(down.palette?.selected).toBe(3);
+    expect(after([{ type: 'page', by: -1 }], down).palette?.selected).toBe(0);
+  });
+
   it('clears on Esc over the splash, and closes over a screen', () => {
     expect(after([type('tiger'), back]).palette?.text).toBe('');
     const quest = after([type('tiger'), open]);
