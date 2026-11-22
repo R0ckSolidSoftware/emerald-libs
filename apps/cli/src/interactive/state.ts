@@ -316,24 +316,34 @@ function tick(state: State, screen: Extract<Screen, { kind: 'quest' }>): State {
   };
 }
 
-/** Folds every branch below the root, keeping the selection on its top-level branch. */
-function foldAll(screen: Extract<Screen, { kind: 'quest' }>): Screen {
-  const folded = new Set(
-    screen.quest.nodes
-      .filter((node) => node.depth >= 1 && node.children.length > 0)
-      .map((node) => node.key),
-  );
-  // The selected node's branch below the root: itself, or its ancestor at depth 1.
-  const selected = visibleRows(screen.quest, screen.folded)[screen.cursor]
-    ?.node;
-  let key = selected?.key;
-  for (let depth = selected?.depth ?? 0; key && depth > 1; depth--)
-    key = parentKey(key);
-  const cursor = visibleRows(screen.quest, folded).findIndex(
-    (row) => row.node.key === key,
-  );
-  return { ...screen, folded, cursor: Math.max(0, cursor) };
+/**
+ * The screen with `folded` as its folded set, its cursor kept on the node it was on, or on
+ * that node's nearest ancestor when the new folds hide it.
+ */
+function refold(
+  screen: Extract<Screen, { kind: 'quest' }>,
+  folded: ReadonlySet<string>,
+): Screen {
+  const rows = visibleRows(screen.quest, folded);
+  const at = (key: string | undefined): number => {
+    if (key === undefined) return 0;
+    const index = rows.findIndex((row) => row.node.key === key);
+    return index < 0 ? at(parentKey(key)) : index;
+  };
+  const selected = visibleRows(screen.quest, screen.folded)[screen.cursor];
+  return { ...screen, folded, cursor: at(selected?.node.key) };
 }
+
+/** Folds every branch below the root, keeping the selection on its top-level branch. */
+const foldAll = (screen: Extract<Screen, { kind: 'quest' }>): Screen =>
+  refold(
+    screen,
+    new Set(
+      screen.quest.nodes
+        .filter((node) => node.depth >= 1 && node.children.length > 0)
+        .map((node) => node.key),
+    ),
+  );
 
 /** Left folds a branch or steps to its parent; right unfolds it or steps into it. */
 function side(screen: Extract<Screen, { kind: 'quest' }>, by: -1 | 1): Screen {
@@ -388,7 +398,7 @@ function shortcut(catalog: ItemCatalog, state: State, key: string): State {
     case 'c':
       return { ...state, screen: foldAll(screen) };
     case 'e':
-      return { ...state, screen: { ...screen, folded: new Set() } };
+      return { ...state, screen: refold(screen, new Set()) };
   }
   return state;
 }

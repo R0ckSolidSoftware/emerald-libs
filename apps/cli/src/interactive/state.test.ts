@@ -143,6 +143,14 @@ describe('a quest', () => {
     );
   });
 
+  it('keeps the selected node when e unfolds every branch', () => {
+    const folded = after([type('c'), type('G')], quest);
+    expect(selectedItem(folded)).toBe('ENCHANTED_RAW_CHICKEN');
+    expect(selectedItem(after([type('e')], folded))).toBe(
+      'ENCHANTED_RAW_CHICKEN',
+    );
+  });
+
   it("shows the selected node's ways in an overlay that scrolls, and Enter or Esc closes", () => {
     const ways = after([open], quest);
     expect(ways.ways).toMatchObject({ node: { item: 'TIGER;4' }, scroll: 0 });
