@@ -1,8 +1,13 @@
 import { mkdir, mkdtemp, rename, rm, writeFile } from 'node:fs/promises';
 import { join, resolve, sep } from 'node:path';
 import { Value } from 'typebox/value';
-import { MetaSchema, SnapshotSchema } from '@r0cksolid/emerald-core';
-import type { ImportResult } from './import.ts';
+import {
+  MetaSchema,
+  SnapshotSchema,
+  createItemCatalog,
+} from '@r0cksolid/emerald-core';
+import { snapshotCounts, type ImportResult } from './import.ts';
+import { misfit } from './checked.ts';
 import {
   ICON_MANIFEST_FILE,
   canonicalJson,
@@ -16,10 +21,15 @@ import { DATA_SOURCES, type SourceNotices } from './data-sources.ts';
 /**
  * Checks a snapshot, its meta and its icon manifest against their schemas and against
  * each other: what an import must pass before it writes them, and what the committed
- * files must still pass.
+ * files must still pass. In order: the snapshot's and the meta's schemas; the rules
+ * {@link createItemCatalog} enforces, such as every stat glyph being in the glyph table;
+ * the meta's counts against {@link snapshotCounts}; then the manifest, the snapshot's
+ * display icons against it, and its pins against the meta. Glyph sizes and generated
+ * images are the loader's to check, since they need the files.
  *
  * @returns The validated manifest.
- * @throws Error naming the first check that fails.
+ * @throws Error naming the first check that fails; a schema misfit names its path, and a
+ * catalog rule fails with the catalog's own message.
  */
 export function checkImportRecords({
   snapshot,
@@ -30,8 +40,18 @@ export function checkImportRecords({
   meta: unknown;
   iconManifest: unknown;
 }): IconManifest {
-  if (!Value.Check(SnapshotSchema, snapshot) || !Value.Check(MetaSchema, meta))
-    throw new Error('Invalid item import.');
+  if (!Value.Check(SnapshotSchema, snapshot))
+    throw new Error(misfit(SnapshotSchema, snapshot, 'Snapshot'));
+  if (!Value.Check(MetaSchema, meta))
+    throw new Error(misfit(MetaSchema, meta, 'Meta'));
+  createItemCatalog(snapshot, meta);
+  const [recorded, counted] = [meta.counts, snapshotCounts(snapshot)].map(
+    canonicalJson,
+  );
+  if (recorded !== counted)
+    throw new Error(
+      `The meta's counts ${recorded} disagree with the snapshot's ${counted}.`,
+    );
   const manifest = validateManifest(
     iconManifest,
     snapshot.items.map(({ id }) => id),

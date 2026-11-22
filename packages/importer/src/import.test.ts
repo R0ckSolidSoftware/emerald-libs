@@ -13,7 +13,11 @@ import { fileURLToPath } from 'node:url';
 import { strToU8, zipSync } from 'fflate';
 import { Value } from 'typebox/value';
 import { describe, expect, it } from 'vitest';
-import { SnapshotSchema } from '@r0cksolid/emerald-core';
+import {
+  SnapshotSchema,
+  type Meta,
+  type Snapshot,
+} from '@r0cksolid/emerald-core';
 import {
   importDirectory,
   type ImportSources,
@@ -240,6 +244,16 @@ async function importWith(files: Record<string, string>, petnums?: unknown) {
   }
 }
 
+/** A notice for every data source, for the tests that write an import. */
+const notices = {
+  neu: Buffer.from('Synthetic NEU notice.'),
+  skyshards: Buffer.from('Synthetic SkyShards notice.'),
+  'skyshards-greenhouse': Buffer.from('Synthetic SkyShards-Greenhouse notice.'),
+  minecraft: 'Synthetic jar notice.',
+  hypixel: 'Synthetic pack notice.',
+  unifont: 'Synthetic Unifont notice.',
+};
+
 describe('importDirectory', () => {
   it('publishes a validated manifest last and preserves prior outputs when validation or source acquisition fails', async () => {
     const directory = await mkdtemp(
@@ -248,16 +262,6 @@ describe('importDirectory', () => {
     const imported = await importWith({});
     const iconManifest = imported.iconManifest;
     const result = imported;
-    const notices = {
-      neu: Buffer.from('Synthetic NEU notice.'),
-      skyshards: Buffer.from('Synthetic SkyShards notice.'),
-      'skyshards-greenhouse': Buffer.from(
-        'Synthetic SkyShards-Greenhouse notice.',
-      ),
-      minecraft: 'Synthetic jar notice.',
-      hypixel: 'Synthetic pack notice.',
-      unifont: 'Synthetic Unifont notice.',
-    };
     try {
       for (const file of [
         'snapshot.json',
@@ -375,6 +379,84 @@ describe('importDirectory', () => {
           name.startsWith('.items-import-'),
         ),
       ).toEqual([]);
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
+
+  it('refuses to write records the catalog rejects, wrong counts, or a schema misfit, naming the fault', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'emerald-import-gate-'));
+    const result = await importWith({});
+    const { snapshot, meta } = result;
+    const faults: {
+      snapshot?: Snapshot;
+      meta?: Meta;
+      error: string | RegExp;
+    }[] = [
+      {
+        snapshot: {
+          ...snapshot,
+          stats: { ...snapshot.stats, Warmth: { glyph: '☃' } },
+        },
+        error: 'The stat Warmth has glyph U+2603, which the glyph table lacks.',
+      },
+      {
+        snapshot: {
+          ...snapshot,
+          mutations: [
+            ...snapshot.mutations,
+            {
+              id: 'GHOSTBLOOM',
+              size: 1,
+              surface: 'farmland',
+              requirements: [
+                { plant: { kind: 'item', id: 'NOWHERE' }, count: 1 },
+              ],
+            },
+          ],
+        },
+        error:
+          'The mutation GHOSTBLOOM requires NOWHERE, which has no plant or mutation record.',
+      },
+      {
+        meta: {
+          ...meta,
+          counts: { ...meta.counts, items: meta.counts.items + 1 },
+        },
+        error: /The meta's counts .* disagree with the snapshot's/,
+      },
+      {
+        snapshot: {
+          ...snapshot,
+          items: snapshot.items.map((item, index) =>
+            index === 0 ? { ...item, wikiLinks: ['ftp://wiki'] } : item,
+          ),
+        },
+        error: /^Snapshot does not fit the model: \/items\/0\/wikiLinks\/0 /,
+      },
+    ];
+    try {
+      for (const file of ['snapshot.json', 'snapshot.meta.json'])
+        await writeFile(join(directory, file), 'old generation');
+      for (const { error, ...records } of faults) {
+        const faulty = { snapshot, meta, ...records };
+        await expect(
+          writeImport(
+            directory,
+            {
+              ...result,
+              ...faulty,
+              snapshotJson: JSON.stringify(faulty.snapshot),
+              metaJson: JSON.stringify(faulty.meta),
+            },
+            notices,
+          ),
+        ).rejects.toThrow(error);
+        for (const file of ['snapshot.json', 'snapshot.meta.json'])
+          expect(await readFile(join(directory, file), 'utf8')).toBe(
+            'old generation',
+          );
+      }
     } finally {
       await rm(directory, { recursive: true, force: true });
     }
