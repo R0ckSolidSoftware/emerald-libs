@@ -20,7 +20,7 @@ import {
   type Page,
   type Section,
 } from '../pages.ts';
-import type { PageScreen } from '../state.ts';
+import type { PageScreen, PageSize } from '../state.ts';
 import { colours } from '../theme.ts';
 import { coins, region, windowTop, type Kit } from './kit.ts';
 
@@ -363,7 +363,7 @@ export function pageView(kit: Kit) {
   /**
    * A page, its tables scrolled from the screen's scroll to keep the cursor's row in view;
    * `selectedLine` is that row's index in `lines`, when it is drawn, `pageSize` counts
-   * the table rows in the window, not their rules, titles or blank lines, and `dropped`
+   * table rows, not their rules, titles or blank lines (see {@link PageSize}), and `dropped`
    * counts the lines of a fixed head, such as a Greenhouse layout, that did not fit.
    */
   function page(
@@ -374,7 +374,7 @@ export function pageView(kit: Kit) {
     lines: string[];
     scroll: number;
     selectedLine: number | undefined;
-    pageSize: number | undefined;
+    pageSize: PageSize | undefined;
     dropped: number;
   } {
     const layout = layoutOf(screen);
@@ -467,12 +467,13 @@ export function pageView(kit: Kit) {
     const view = Math.max(1, tableRegion.bodyRows);
     // Up to two lines above the cursor stay in view, so a table's first row shows its
     // rule and titles when the window has room for them.
+    const above = Math.min(2, view - 1);
     const top = windowTop(
       screen.scroll,
       cursorLine,
       view,
       body.length,
-      Math.min(2, view - 1),
+      above,
       0,
     );
     const inView = (line: number) => line >= top && line < top + view;
@@ -480,12 +481,36 @@ export function pageView(kit: Kit) {
       row && inView(cursorLine)
         ? head.length + shownFacts.length + cursorLine - top
         : undefined;
+    // A page moves by the rows in view, but no further than the window it lands in can
+    // reach back: down, to the last row a window starting at the next row below shows;
+    // up, to the first row whose window, with its `above` lines over the cursor, still
+    // shows the next row above. Table chrome between them would otherwise leave a row
+    // drawn in neither window.
+    const shown = rowLines.flatMap((line, at) => (inView(line) ? [at] : []));
+    const lineBelow = rowLines[(shown.at(-1) ?? screen.cursor) + 1];
+    const lineAbove = rowLines[(shown[0] ?? screen.cursor) - 1];
+    const down =
+      lineBelow === undefined
+        ? shown.length
+        : rowLines.findLastIndex((line) => line < lineBelow + view) -
+          screen.cursor;
+    const up =
+      lineAbove === undefined
+        ? shown.length
+        : screen.cursor -
+          rowLines.findIndex((line) => line - above + view > lineAbove);
     return {
       lines: screenRegion.join(tableRegion.join(body.slice(top, top + view))),
       scroll: top,
       selectedLine,
       // A page with no table, such as a special rule's, has no list to page.
-      pageSize: tables.length > 0 ? rowLines.filter(inView).length : undefined,
+      pageSize:
+        tables.length > 0
+          ? {
+              up: Math.min(shown.length, up),
+              down: Math.min(shown.length, down),
+            }
+          : undefined,
       dropped: layout.fixed ? lost : 0,
     };
   }

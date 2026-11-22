@@ -161,7 +161,7 @@ it("reports a page's size as its table rows, not their rules, titles or blank li
     { width: 80, height: 40 },
     plain,
   );
-  expect(pageSizes.screen).toBe(5);
+  expect(pageSizes.screen).toEqual({ up: 5, down: 5 });
 });
 
 it('reports no selected line where the surface in front has none in view', () => {

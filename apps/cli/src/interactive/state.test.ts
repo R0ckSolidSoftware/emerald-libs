@@ -23,23 +23,28 @@ const type = (text: string): Action => ({ type: 'type', text });
 const open: Action = { type: 'open' };
 const back: Action = { type: 'back' };
 const pageDown: Action = { type: 'page', by: 1 };
-/** What a frame scrolled `scroll` lines down, with lists of these page sizes, reports. */
+/** What a frame scrolled `scroll` lines down, with lists that page by these rows each way, reports. */
 const viewed = (
   scroll: number,
-  pageSizes: Partial<PageSizes> = {},
-): Action => ({
-  type: 'viewed',
-  frame: {
-    scroll,
-    waysScroll: 0,
-    pageSizes: {
-      screen: undefined,
-      palette: undefined,
-      ways: undefined,
-      ...pageSizes,
+  rows: Partial<Record<keyof PageSizes, number>> = {},
+): Action => {
+  const each = (list: keyof PageSizes) => {
+    const size = rows[list];
+    return size === undefined ? undefined : { up: size, down: size };
+  };
+  return {
+    type: 'viewed',
+    frame: {
+      scroll,
+      waysScroll: 0,
+      pageSizes: {
+        screen: each('screen'),
+        palette: each('palette'),
+        ways: each('ways'),
+      },
     },
-  },
-});
+  };
+};
 
 /** The id of the selected tree row of a quest screen. */
 const selectedItem = (state: State) =>

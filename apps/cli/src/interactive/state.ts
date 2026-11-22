@@ -76,15 +76,22 @@ export type Screen =
   | PageScreen;
 
 /**
- * How far a page of each list moves, as the last frame drew it: the rows the quest tree's
- * window holds, the table rows in a page's window (not their rules, titles or blank
- * lines), the entries the palette's window holds, and the ways overlay's content lines.
- * A list the frame did not draw has none.
+ * How many cursor rows one page moves up and down. Both are the rows the window holds,
+ * unless that would land on a window that leaves a row between it and this one undrawn.
+ */
+export type PageSize = { readonly up: number; readonly down: number };
+
+/**
+ * How far a page of each list moves, as the last frame drew it: by the rows the quest
+ * tree's window holds, the table rows in a page's window (not their rules, titles or
+ * blank lines, and never past a row the next window would not reach), the entries the
+ * palette's window holds, and the ways overlay's content lines. A list the frame did
+ * not draw has none.
  */
 export type PageSizes = {
-  readonly screen: number | undefined;
-  readonly palette: number | undefined;
-  readonly ways: number | undefined;
+  readonly screen: PageSize | undefined;
+  readonly palette: PageSize | undefined;
+  readonly ways: PageSize | undefined;
 };
 
 /**
@@ -657,8 +664,11 @@ export function reduce(
   if (action.type === 'viewed') return viewed(state, action.frame);
   if (action.type === 'page') {
     const list = state.palette ? 'palette' : state.ways ? 'ways' : 'screen';
-    const size = Math.max(1, state.pageSizes?.[list] ?? 1);
-    return reduce(catalog, state, { type: 'move', by: action.by * size });
+    const size = state.pageSizes?.[list]?.[action.by > 0 ? 'down' : 'up'];
+    return reduce(catalog, state, {
+      type: 'move',
+      by: action.by * Math.max(1, size ?? 1),
+    });
   }
   if (action.type === 'quit') return { ...state, quit: true };
   if (action.type === 'search')

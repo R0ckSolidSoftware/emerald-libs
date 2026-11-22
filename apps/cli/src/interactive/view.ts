@@ -3,7 +3,7 @@
 // The frame owns the layout: it gives each screen its rows and each overlay a box, and each
 // surface draws in that room in its own module under `view/`, with the helpers of `view/kit.ts`.
 import type { ItemCatalog } from '@r0cksolid/emerald-core';
-import type { PageSizes, State, Viewed } from './state.ts';
+import type { PageSize, PageSizes, State, Viewed } from './state.ts';
 import type { Paint } from './theme.ts';
 import { kitOf } from './view/kit.ts';
 import { pageView } from './view/page.ts';
@@ -27,6 +27,9 @@ export type Frame = Viewed & {
   readonly dropped: number;
   readonly selectedLine: number | undefined;
 };
+
+/** A page of `rows` each way, for a list whose window no table chrome breaks up. */
+const evenly = (rows: number): PageSize => ({ up: rows, down: rows });
 
 /** Where an overlay sits: from line `top`, `rows` lines tall. */
 type Box = { readonly top: number; readonly rows: number };
@@ -86,27 +89,32 @@ export function drawFrame(
       selectedLine: undefined,
       pageSizes: { screen: undefined, palette: undefined, ways: undefined },
     };
-  const drawn =
-    screen.kind === 'quest'
-      ? {
-          ...questView(kit).quest(
-            screen,
-            state.flash,
-            state.history.length > 0,
-            width,
-            height,
-          ),
+  // The screen under the overlays, as its kind draws it.
+  const drawScreen = () => {
+    switch (screen.kind) {
+      case 'home':
+        return {
+          lines: questView(kit).splash(width, height),
+          scroll: 0,
+          selectedLine: undefined,
+          pageSize: undefined,
           dropped: 0,
-        }
-      : screen.kind === 'home'
-        ? {
-            lines: questView(kit).splash(width, height),
-            scroll: 0,
-            selectedLine: undefined,
-            pageSize: undefined,
-            dropped: 0,
-          }
-        : pageView(kit).page(screen, width, height);
+        };
+      case 'quest': {
+        const quest = questView(kit).quest(
+          screen,
+          state.flash,
+          state.history.length > 0,
+          width,
+          height,
+        );
+        return { ...quest, pageSize: evenly(quest.pageSize), dropped: 0 };
+      }
+      default:
+        return pageView(kit).page(screen, width, height);
+    }
+  };
+  const drawn = drawScreen();
   // A line index, if it made it into the window.
   const kept = (line: number | undefined) =>
     line !== undefined && line < height ? line : undefined;
@@ -130,7 +138,7 @@ export function drawFrame(
     selectedLine = kept(
       box.selectedLine === undefined ? undefined : top + box.selectedLine,
     );
-    pageSizes = { ...pageSizes, palette: box.pageSize };
+    pageSizes = { ...pageSizes, palette: evenly(box.pageSize) };
   }
   if (state.ways) {
     const { top, rows } = waysBox(height);
@@ -145,7 +153,7 @@ export function drawFrame(
     lines = laid.lines;
     dropped += laid.dropped;
     selectedLine = undefined;
-    pageSizes = { ...pageSizes, ways: box.pageSize };
+    pageSizes = { ...pageSizes, ways: evenly(box.pageSize) };
   }
   return {
     lines,

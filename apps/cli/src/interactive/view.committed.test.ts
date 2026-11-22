@@ -229,7 +229,11 @@ it.each([
         { width: 80, height },
         plain,
       );
-      expect(pageSizes[list], `at ${height} lines`).toBe(rowsOnScreen(lines));
+      const rows = rowsOnScreen(lines);
+      expect(pageSizes[list], `at ${height} lines`).toEqual({
+        up: rows,
+        down: rows,
+      });
     }
   },
 );
@@ -244,10 +248,34 @@ it("reports no page size for a page without a table, such as a special rule's", 
     catalog,
     lonelily,
     { width: 80, height: 24 },
-    0,
     plain,
   );
   expect(pageSizes.screen).toBeUndefined();
+});
+
+it("pages down Zealot's two tables in a short window without skipping the row between", () => {
+  const size = { width: 80, height: 15 };
+  // Each action, then the frame it draws reported back, as the adapter runs them.
+  const step = (state: State, action: Action) => {
+    const next = reduce(catalog, state, action);
+    const frame = drawFrame(catalog, next, size, plain);
+    return reduce(catalog, next, { type: 'viewed', frame });
+  };
+  const actions: Action[] = [
+    { type: 'type', text: 'zealot' },
+    { type: 'open' },
+    { type: 'move', by: 1 },
+  ];
+  const onRow1 = actions.reduce(step, initialState(catalog));
+  // The window shows rows 0 and 1; the Hunt table's blank line, rule and titles would
+  // fill the window that lands on row 3, so row 2 would be drawn in neither.
+  expect(drawFrame(catalog, onRow1, size, plain).pageSizes.screen).toEqual({
+    up: 2,
+    down: 1,
+  });
+  expect(step(onRow1, { type: 'page', by: 1 }).screen).toMatchObject({
+    cursor: 2,
+  });
 });
 
 it('draws the frame the mode starts on whole at every height, its selected row in view', () => {
