@@ -804,6 +804,12 @@ describe('itemWays on listed sources', () => {
       [{ kind: 'mayorPerk', perk: 'Mythological Ritual' }],
     ]);
     expect(tagsOf(' - Mollim (I)')).toEqual([[]]);
+    // The event's own gate holds where the catalog lacks the mob it names.
+    expect(
+      listedOf(book('TEST;1', 'Sources:', ' - Mythological Event (I)')).map(
+        (way) => way.tags,
+      ),
+    ).toEqual([[{ kind: 'mayorPerk', perk: 'Mythological Ritual' }]]);
   });
 
   it('lists structured ways before listed ones, and answers none without a block', () => {

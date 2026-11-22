@@ -141,7 +141,11 @@ export const SOURCE_PLACES: ReadonlyMap<string, SourcePlace> = new Map([
   ['Beetle Pest', at('mobDrops', ['PEST_BEETLE_MONSTER'])],
   ['Lunar Moth Pest', at('mobDrops', ['PEST_LUNAR_MOTH_MONSTER'])],
   ['Locust Pests', at('mobDrops', ['PEST_LOCUST_MONSTER'])],
-  ['Mythological Event', at('mobDrops', ['MINOS_INQUISITOR_MONSTER'])],
+  // The event carries its own gate, so the row stays gated in a catalog without the mob.
+  [
+    'Mythological Event',
+    at('mobDrops', ['MINOS_INQUISITOR_MONSTER'], [perk('Mythological Ritual')]),
+  ],
   // Names the seller of its other books, whose gate is this event.
   ['Spooky Festival', at('mobDrops', ['FEAR_MONGERER_NPC'])],
   ['Shiny Pigs', at('mobDrops', ['SHINY_ORB'])],
