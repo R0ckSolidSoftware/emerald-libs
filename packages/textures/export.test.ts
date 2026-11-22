@@ -107,20 +107,28 @@ test('failed acquisition and missing required outputs cannot export an incomplet
   try {
     const original = await exportFixture(join(root, 'original'));
     await exportAssets(original.locations, { request: original.request });
-    const pointerPath = join(
-      original.locations.publicationRoot,
-      'current.json',
-    );
-    const pointer = await readFile(pointerPath);
+    const publicationRoot = original.locations.publicationRoot;
+    const [generation] = await readdir(publicationRoot);
+    assert(generation);
+    const file = `${original.manifest.recipes[0]?.id}-native.png`;
+    const earlier = await readFile(join(publicationRoot, generation, file));
+    /** Asserts that the publication root holds only the earlier set, byte for byte. */
+    const earlierSetIntact = async () => {
+      assert.deepEqual(await readdir(publicationRoot), [generation]);
+      assert.deepEqual(await readdir(join(publicationRoot, generation)), [
+        file,
+      ]);
+      assert.deepEqual(
+        await readFile(join(publicationRoot, generation, file)),
+        earlier,
+      );
+    };
     for (const scenario of ['transient', 'mismatch', 'missing'] as const) {
       const fixture = await exportFixture(
         join(root, scenario),
         scenario === 'missing',
       );
-      const locations = {
-        ...fixture.locations,
-        publicationRoot: original.locations.publicationRoot,
-      };
+      const locations = { ...fixture.locations, publicationRoot };
       let request = fixture.request;
       let expected = /missing|texture/i;
       if (scenario === 'transient') {
@@ -138,27 +146,19 @@ test('failed acquisition and missing required outputs cannot export an incomplet
         expected,
       );
       assert.deepEqual(await readdir(locations.outputRoot), []);
-      assert.deepEqual(await readFile(pointerPath), pointer);
+      await earlierSetIntact();
       assert.deepEqual(
         await pixelsOf(
-          join(
-            original.locations.outputRoot,
-            'generated-icons',
-            `${original.manifest.recipes[0]?.id}-native.png`,
-          ),
+          join(original.locations.outputRoot, 'generated-icons', file),
         ),
         decodePng(original.png).pixels,
       );
     }
     await assert.rejects(
-      publishSet(
-        original.locations.publicationRoot,
-        original.manifest,
-        async () => [],
-      ),
+      publishSet(publicationRoot, original.manifest, async () => []),
       /Incomplete or unexpected generated set/,
     );
-    assert.deepEqual(await readFile(pointerPath), pointer);
+    await earlierSetIntact();
   } finally {
     await rm(root, { recursive: true, force: true });
   }

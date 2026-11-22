@@ -118,10 +118,11 @@ type Searchable = {
   /** The source display name. */
   readonly name: Prepared;
   /**
-   * The summary's display names that differ from the source one: a book's lore name, or
-   * an NPC or mob name without its suffix, whose exact match then outranks a prefix match
-   * on the source name. In the `number` style the game's spelling is kept as well, since a
-   * book's source name holds neither, and a lone "I" is never read as a level.
+   * The summary's display names in both level styles that differ from the source one: a
+   * book's lore name, or an NPC or mob name without its suffix, whose exact match then
+   * outranks a prefix match on the source name. Both styles are kept whatever the index's
+   * style, since a source name holds at most the game's spelling (a book's holds neither),
+   * and a variant word finds only a family member, and a lone "I" is never one.
    */
   readonly shown: readonly Prepared[];
   readonly id: Prepared;
@@ -130,8 +131,8 @@ type Searchable = {
 /** Summarizes an item and prepares its names and id for matching. */
 function searchable(item: Item, style: LevelStyle): Searchable {
   const summary = summarize(item, style);
-  const game = style === 'roman' ? summary : summarize(item, 'roman');
-  const shown = new Set([summary.displayName, game.displayName]);
+  const other = summarize(item, style === 'roman' ? 'number' : 'roman');
+  const shown = new Set([summary.displayName, other.displayName]);
   shown.delete(item.displayName);
   return {
     item,
@@ -491,8 +492,9 @@ export type SearchIndex = {
  * share its category; a family that mixes them is refused.
  *
  * @param items - Every item of the snapshot.
- * @param style - How summaries write a level. Source names are matched as well, so both
- * spellings stay searchable in either style.
+ * @param style - How summaries write a level. The other style's names are matched as
+ * well, so both spellings stay searchable in either style where the game writes the
+ * level in Roman numerals; a name it writes with digits keeps them in both.
  * @returns The index, which holds the items themselves, not copies.
  * @throws Error naming the family when its members fall in different categories.
  */

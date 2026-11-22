@@ -1,12 +1,11 @@
 import { createHash } from 'node:crypto';
-import { strToU8, zipSync } from 'fflate';
+import { zipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
-import { checkJar, jarJson, resolveRelease } from './jar.ts';
+import { checkJar, resolveRelease } from './jar.ts';
 import { mojangFetch } from './mojang-fixture.test-helper.ts';
 
 /** A tiny jar, built here so no Mojang file is ever part of the repository. */
 const jar = zipSync({
-  'assets/minecraft/items/diamond.json': strToU8('{"model":{"type":"model"}}'),
   'assets/minecraft/textures/item/diamond.png': new Uint8Array([
     137, 80, 78, 71,
   ]),
@@ -57,13 +56,5 @@ describe('checkJar', () => {
   it('accepts only the jar the pin names', () => {
     expect(() => checkJar(jar, sha1(jar))).not.toThrow();
     expect(() => checkJar(jar, '0'.repeat(40))).toThrow(/SHA-1/);
-  });
-});
-
-describe('jarJson', () => {
-  it('reads JSON under assets/minecraft/', () => {
-    const read = jarJson(jar);
-    expect(read('items/diamond.json')).toEqual({ model: { type: 'model' } });
-    expect(read('items/emerald.json')).toBeUndefined();
   });
 });

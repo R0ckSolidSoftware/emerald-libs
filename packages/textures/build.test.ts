@@ -14,40 +14,23 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { createHash } from 'node:crypto';
 import { syntheticArchive } from '../importer/src/minecraft/archive-fixture.test-helper.ts';
-import { createManifest, RENDERER } from '../importer/src/manifest.ts';
-import { FIXTURE_UNIFONT } from '../importer/src/minecraft/mojang-fixture.test-helper.ts';
+import { MODEL_SIZES } from '../core/src/icon-path.ts';
+import { RENDERER } from '../importer/src/manifest.ts';
+import {
+  FIXTURE_SOURCES,
+  fixtureManifest,
+} from '../importer/src/manifest-fixture.test-helper.ts';
 import { buildIcons } from './build.ts';
 import { decodePng } from './png.ts';
 import type { RenderingRecipe } from '../importer/src/minecraft/recipes.ts';
 
-const sources = {
-  neuRevision: 'a'.repeat(40),
-  minecraft: {
-    version: '26.3',
-    jarSha1: 'b'.repeat(40),
-    jarUrl: `https://piston-data.mojang.com/v1/objects/${'b'.repeat(40)}/client.jar`,
-  },
-  hypixel: {
-    deployId: 'b3749f35-aa7e-4e8e-8ffa-edd5fba20a5b',
-    packFormat: 97,
-    sha1: 'c'.repeat(40),
-    url: 'https://resourcepacks.hypixel.net/SkyBlock/b3749f35-aa7e-4e8e-8ffa-edd5fba20a5b/97.zip',
-  },
-};
-
 test('a head/no-picture-only build publishes an empty complete set without requests', async () => {
-  const manifest = createManifest(
-    ['HEAD', 'NONE'],
-    new Map([
-      ['HEAD', { icon: { kind: 'head', skin: 'd'.repeat(64) } }],
-      [
-        'NONE',
-        { icon: { kind: 'none' }, fallbackReason: 'Unsupported entity.' },
-      ],
-    ]),
-    sources,
-    FIXTURE_UNIFONT,
-  );
+  const manifest = fixtureManifest({
+    items: {
+      HEAD: { icon: { kind: 'head', skin: 'd'.repeat(64) } },
+      NONE: { icon: { kind: 'none' }, fallbackReason: 'Unsupported entity.' },
+    },
+  });
   const root = await mkdtemp(join(tmpdir(), 'emerald-build-test-'));
   try {
     const result = await buildIcons(
@@ -63,40 +46,12 @@ test('a head/no-picture-only build publishes an empty complete set without reque
       },
     );
     assert.deepEqual(result.outputs, []);
-    assert.deepEqual(
-      JSON.parse(await readFile(join(root, 'published/current.json'), 'utf8')),
-      { generation: result.generation },
-    );
-    assert.deepEqual(
-      JSON.parse(await readFile(join(result.directory, 'outputs.json'), 'utf8'))
-        .outputs,
-      [],
-    );
+    assert.deepEqual(await readdir(result.directory), []);
     const second = await buildIcons(manifest, {
       cacheRoot: join(root, 'cache'),
       publicationRoot: join(root, 'published'),
     });
     assert.notEqual(result.generation, second.generation);
-    const selected = await readFile(join(root, 'published/current.json'));
-    await assert.rejects(
-      buildIcons(
-        manifest,
-        {
-          cacheRoot: join(root, 'cache'),
-          publicationRoot: join(root, 'published'),
-        },
-        {
-          replacePointer: async () => {
-            throw new Error('Injected pointer rename failure.');
-          },
-        },
-      ),
-      /rename failure/,
-    );
-    assert.deepEqual(
-      await readFile(join(root, 'published/current.json')),
-      selected,
-    );
   } finally {
     await rm(root, { recursive: true, force: true });
   }
@@ -125,13 +80,13 @@ async function fixture() {
   const jarSha1 = createHash('sha1').update(jar).digest('hex');
   const packSha1 = createHash('sha1').update(pack).digest('hex');
   const pins = {
-    ...sources,
+    ...FIXTURE_SOURCES,
     minecraft: {
-      ...sources.minecraft,
+      ...FIXTURE_SOURCES.minecraft,
       jarSha1,
       jarUrl: `https://piston-data.mojang.com/v1/objects/${jarSha1}/client.jar`,
     },
-    hypixel: { ...sources.hypixel, sha1: packSha1 },
+    hypixel: { ...FIXTURE_SOURCES.hypixel, sha1: packSha1 },
   };
   const recipe: RenderingRecipe = {
     frame: 0,
@@ -144,17 +99,13 @@ async function fixture() {
       },
     ],
   };
-  const manifest = createManifest(
-    ['RED', 'SAME'],
-    new Map(
-      ['RED', 'SAME'].map((id) => [
-        id,
-        { icon: { kind: 'generated' as const, recipe } },
-      ]),
-    ),
-    pins,
-    FIXTURE_UNIFONT,
-  );
+  const manifest = fixtureManifest({
+    items: {
+      RED: { icon: { kind: 'generated', recipe } },
+      SAME: { icon: { kind: 'generated', recipe } },
+    },
+    sources: pins,
+  });
   const request = async (url: string, init: RequestInit) => {
     assert.equal(init.redirect, 'error');
     assert(init.signal);
@@ -237,9 +188,7 @@ test('timeouts cancel stalled streamed bodies and retry only a finite number of 
     );
     assert.equal(calls, 6);
     assert.equal(cancelled, 6);
-    await assert.rejects(readFile(join(root, 'published/current.json')), {
-      code: 'ENOENT',
-    });
+    await assert.rejects(readdir(join(root, 'published')), { code: 'ENOENT' });
   } finally {
     await rm(root, { recursive: true, force: true });
   }
@@ -292,12 +241,10 @@ test('corrupt sources and PNGs repair once, changed pins miss, and cache repair 
     });
     assert.equal(requests, 1);
     assert.equal(sourceRepair.reused, 1);
-    const changed = createManifest(
-      ['RED'],
-      new Map([['RED', { icon: { kind: 'generated', recipe: data.recipe } }]]),
-      { ...data.pins, neuRevision: 'e'.repeat(40) },
-      FIXTURE_UNIFONT,
-    );
+    const changed = fixtureManifest({
+      items: { RED: { icon: { kind: 'generated', recipe: data.recipe } } },
+      sources: { ...data.pins, neuRevision: 'e'.repeat(40) },
+    });
     const refresh = await buildIcons(changed, locations, {
       request: async () => {
         throw new Error('Archive pins did not change.');
@@ -314,9 +261,6 @@ test('corrupt sources and PNGs repair once, changed pins miss, and cache repair 
         .generated,
       1,
     );
-    const selected = await readFile(
-      join(locations.publicationRoot, 'current.json'),
-    );
     // A directory link, because Windows lets only administrators link files.
     const outside = join(root, 'outside');
     const recipeCache = join(root, 'cache/assets', output.assetId);
@@ -331,8 +275,8 @@ test('corrupt sources and PNGs repair once, changed pins miss, and cache repair 
       /Redirected managed path/,
     );
     assert.deepEqual(
-      await readFile(join(locations.publicationRoot, 'current.json')),
-      selected,
+      await readFile(join(first.directory, output.file)),
+      published,
     );
     assert.deepEqual(await readFile(join(outside, output.file)), published);
   } finally {
@@ -340,7 +284,7 @@ test('corrupt sources and PNGs repair once, changed pins miss, and cache repair 
   }
 });
 
-test('a failure after one generated recipe and failed pointer replacement preserve the previous selected set', async () => {
+test('a failure after one generated recipe leaves only the previous set in the publication root', async () => {
   const data = await fixture();
   const root = await mkdtemp(join(tmpdir(), 'emerald-build-test-'));
   const locations = {
@@ -351,14 +295,11 @@ test('a failure after one generated recipe and failed pointer replacement preser
     const original = await buildIcons(data.manifest, locations, {
       request: data.request,
     });
-    const pointer = await readFile(join(root, 'published/current.json'));
     const pins = { ...data.pins, neuRevision: 'f'.repeat(40) };
-    const good = createManifest(
-      ['GOOD'],
-      new Map([['GOOD', { icon: { kind: 'generated', recipe: data.recipe } }]]),
-      pins,
-      FIXTURE_UNIFONT,
-    ).recipes[0];
+    const good = fixtureManifest({
+      items: { GOOD: { icon: { kind: 'generated', recipe: data.recipe } } },
+      sources: pins,
+    }).recipes[0];
     assert(good);
     let broken = data.manifest;
     for (let i = 0; i < 100; i++) {
@@ -368,15 +309,13 @@ test('a failure after one generated recipe and failed pointer replacement preser
       assert(part.kind === 'sprite');
       part.model = `probe:item/missing${i}`;
       part.layers[0] = { texture: 'probe:missing', atlas: 'minecraft:items' };
-      broken = createManifest(
-        ['GOOD', 'BAD'],
-        new Map([
-          ['GOOD', { icon: { kind: 'generated', recipe: data.recipe } }],
-          ['BAD', { icon: { kind: 'generated', recipe: bad } }],
-        ]),
-        pins,
-        FIXTURE_UNIFONT,
-      );
+      broken = fixtureManifest({
+        items: {
+          GOOD: { icon: { kind: 'generated', recipe: data.recipe } },
+          BAD: { icon: { kind: 'generated', recipe: bad } },
+        },
+        sources: pins,
+      });
       if (broken.recipes[0]?.id === good.id) break;
     }
     assert.equal(
@@ -388,10 +327,9 @@ test('a failure after one generated recipe and failed pointer replacement preser
       buildIcons(broken, locations, { request: data.request }),
       /Missing texture/,
     );
-    assert.deepEqual(
-      await readFile(join(root, 'published/current.json')),
-      pointer,
-    );
+    assert.deepEqual(await readdir(locations.publicationRoot), [
+      original.generation,
+    ]);
     assert.deepEqual(
       await pixelsOf(
         join(original.directory, original.outputs[0]?.file ?? 'missing'),
@@ -403,25 +341,6 @@ test('a failure after one generated recipe and failed pointer replacement preser
       2,
       'first recipe completed and was cached before the second failed',
     );
-    await assert.rejects(
-      buildIcons(data.manifest, locations, {
-        request: data.request,
-        replacePointer: async () => {
-          throw new Error('Injected filesystem rename failure.');
-        },
-      }),
-      /rename failure/,
-    );
-    assert.deepEqual(
-      await readFile(join(root, 'published/current.json')),
-      pointer,
-    );
-    assert(
-      !(await readdir(locations.publicationRoot)).some(
-        (name) =>
-          name.startsWith('.staging-') || name.startsWith('.temporary-'),
-      ),
-    );
   } finally {
     await rm(root, { recursive: true, force: true });
   }
@@ -429,12 +348,10 @@ test('a failure after one generated recipe and failed pointer replacement preser
 
 test('managed directory redirects and invalid manifest paths fail before outside writes', async () => {
   const root = await mkdtemp(join(tmpdir(), 'emerald-build-test-'));
-  const manifest = createManifest(
-    ['HEAD'],
-    new Map([['HEAD', { icon: { kind: 'head', skin: 'd'.repeat(64) } }]]),
-    sources,
-    FIXTURE_UNIFONT,
-  );
+  const head = {
+    HEAD: { icon: { kind: 'head' as const, skin: 'd'.repeat(64) } },
+  };
+  const manifest = fixtureManifest({ items: head });
   try {
     await mkdir(join(root, 'outside'));
     await symlink(
@@ -461,13 +378,10 @@ test('managed directory redirects and invalid manifest paths fail before outside
     );
     await assert.rejects(
       buildIcons(
-        createManifest(
-          ['HEAD'],
-          new Map([['HEAD', { icon: { kind: 'head', skin: 'd'.repeat(64) } }]]),
-          sources,
-          FIXTURE_UNIFONT,
-          { renderer: { ...RENDERER, revision: RENDERER.revision + 1 } },
-        ),
+        fixtureManifest({
+          items: head,
+          renderer: { ...RENDERER, revision: RENDERER.revision + 1 },
+        }),
         {
           cacheRoot: join(root, 'untouched'),
           publicationRoot: join(root, 'never'),
@@ -538,9 +452,7 @@ test('streamed size limits, redirects, permanent HTTP failures and fresh hash mi
       );
       assert.equal(requests, 2, scenario.name);
       assert.deepEqual(await readdir(join(cacheRoot, 'sources')), []);
-      await assert.rejects(readFile(join(publicationRoot, 'current.json')), {
-        code: 'ENOENT',
-      });
+      await assert.rejects(readdir(publicationRoot), { code: 'ENOENT' });
     }
   } finally {
     await rm(root, { recursive: true, force: true });
@@ -618,14 +530,10 @@ test('matched hashes cannot qualify malformed archives, traversal entries or mis
           jarUrl: `https://piston-data.mojang.com/v1/objects/${jarSha1}/client.jar`,
         },
       };
-      const manifest = createManifest(
-        ['RED'],
-        new Map([
-          ['RED', { icon: { kind: 'generated', recipe: data.recipe } }],
-        ]),
-        pins,
-        FIXTURE_UNIFONT,
-      );
+      const manifest = fixtureManifest({
+        items: { RED: { icon: { kind: 'generated', recipe: data.recipe } } },
+        sources: pins,
+      });
       let calls = 0;
       const locations = {
         cacheRoot: join(root, scenario.name, 'cache'),
@@ -651,10 +559,9 @@ test('matched hashes cannot qualify malformed archives, traversal entries or mis
         ),
         { code: 'ENOENT' },
       );
-      await assert.rejects(
-        readFile(join(locations.publicationRoot, 'current.json')),
-        { code: 'ENOENT' },
-      );
+      await assert.rejects(readdir(locations.publicationRoot), {
+        code: 'ENOENT',
+      });
       await assert.rejects(readFile(join(root, 'outside.png')), {
         code: 'ENOENT',
       });
@@ -692,12 +599,10 @@ test('successful retries and missing model sizes repair', async () => {
       },
     ],
   };
-  const manifest = createManifest(
-    ['MODEL'],
-    new Map([['MODEL', { icon: { kind: 'generated', recipe } }]]),
-    data.pins,
-    FIXTURE_UNIFONT,
-  );
+  const manifest = fixtureManifest({
+    items: { MODEL: { icon: { kind: 'generated', recipe } } },
+    sources: data.pins,
+  });
   const locations = {
     cacheRoot: join(root, 'cache'),
     publicationRoot: join(root, 'published'),
@@ -717,9 +622,9 @@ test('successful retries and missing model sizes repair', async () => {
     assert.deepEqual([...attempts.values()], [2, 2]);
     assert.deepEqual(
       cold.outputs.map((output) => output.width),
-      [32, 48],
+      MODEL_SIZES,
     );
-    const missing = cold.outputs.find((output) => output.width === 48);
+    const missing = cold.outputs.at(-1);
     assert(missing);
     await rm(
       join(locations.cacheRoot, 'assets', missing.assetId, missing.file),

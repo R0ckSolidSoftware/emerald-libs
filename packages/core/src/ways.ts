@@ -2,16 +2,18 @@
 // into it. Records keep their snapshot shapes; only their place is derived here, and a
 // book's listed sources, which come from its lore.
 import { Type, type Static, type TSchema } from 'typebox';
-import type { DeepReadonly, ItemCatalog } from './catalog.ts';
+import { groupBy, type DeepReadonly, type ItemCatalog } from './catalog.ts';
 import { CollectionSchema } from './collections.ts';
 import { sortDropSources } from './drops.ts';
 import {
-  dropTagsOf,
+  dropGatesOf,
   EventTagSchema,
-  huntTagsOf,
-  offerTagsOf,
-  SELLER_TAGS,
-} from './events.ts';
+  huntGatesOf,
+  listedGatesOf,
+  mergeGates,
+  offerGatesOf,
+  type EventTag,
+} from './gates.ts';
 import { bookName, earlierTierInputOf } from './family.ts';
 import type { FusionPair } from './fusion.ts';
 import { HuntSchema, huntOf, huntsOfDrop, type Hunt } from './hunting.ts';
@@ -73,6 +75,53 @@ export const MAKE_STATIONS = [
 export type MakeStation = (typeof MAKE_STATIONS)[number];
 
 /**
+ * The methods a book's listed source can land under: Obtain's by group, then Make's
+ * stations. Each Obtain group's methods share one way schema, so adding a method to a
+ * group that has some needs no new schema or constructor case.
+ *
+ * @remarks
+ * The `satisfies` check fails to compile when a method sits in a group it does not belong
+ * to. `SOURCE_PLACES` in `sources.ts` gives each source name one of these methods.
+ */
+export const LISTED_METHODS = {
+  obtain: {
+    activities: [
+      'gathering',
+      'mobDrops',
+      'slayers',
+      'dungeons',
+      'kuudra',
+      'crystalNucleus',
+      'glaciteMineshafts',
+      'fossilExcavator',
+      'treeGifts',
+      'gardenVisitors',
+      'experimentationTable',
+      'contests',
+      'miningEvents',
+    ],
+    buy: ['bazaarAndAuctionHouse', 'npcShopsAndTrades', 'darkAuction'],
+  },
+  make: ['crafting', 'enchantmentTable'],
+} as const satisfies {
+  readonly obtain: {
+    readonly [Group in ObtainGroup]?: readonly MethodOf<Group>[];
+  };
+  readonly make: readonly MakeStation[];
+};
+type ListedGroup = keyof typeof LISTED_METHODS.obtain;
+/** The methods a listed source can land under. */
+export type ListedMethod =
+  | (typeof LISTED_METHODS.obtain)[ListedGroup][number]
+  | (typeof LISTED_METHODS.make)[number];
+
+/** Whether a listed method is one of `methods`, such as one Obtain group's. */
+const isListedIn = <Method extends ListedMethod>(
+  methods: readonly Method[],
+  method: ListedMethod,
+): method is Method => (methods as readonly ListedMethod[]).includes(method);
+
+/**
  * Whether each station is plannable: the same inputs always give the same output, on
  * demand. A station that can fail, such as rune fusion, is not.
  */
@@ -104,6 +153,23 @@ export type MakeTag = Static<typeof MakeTagSchema>;
 export const ObtainTagSchema = Type.Union([EventTagSchema, UpgradeTagSchema]);
 export type ObtainTag = Static<typeof ObtainTagSchema>;
 
+/**
+ * Whether a tag gates its way. Every kind has a case and there is no default, so a new tag
+ * kind fails to compile until it is judged here.
+ */
+export function isGate(tag: ObtainTag): tag is EventTag {
+  switch (tag.kind) {
+    case 'when':
+    case 'mayorPerk':
+      return true;
+    case 'upgrade':
+      return false;
+  }
+}
+
+/** Whether a way is always open: no tag gates it. The planner and its tests judge ways by it. */
+export const isOpen = (way: Way): boolean => !way.tags.some(isGate);
+
 /** What a way's record is (see {@link WaySchema}). */
 export type WayEvidence =
   | 'recipe'
@@ -112,6 +178,34 @@ export type WayEvidence =
   | 'hunt'
   | 'fusion'
   | 'listed';
+
+/**
+ * A way under Obtain, holding one record of a method its method schema takes. Nothing ties
+ * the schema to `group`, so arms are built through {@link obtainWay} or {@link listedArm},
+ * which do.
+ */
+const obtainArm = <
+  Group extends ObtainGroup,
+  MethodSchema extends TSchema,
+  Kind extends WayEvidence,
+  RecordSchema extends TSchema,
+>(
+  group: Group,
+  method: MethodSchema,
+  evidence: Kind,
+  record: RecordSchema,
+) =>
+  Type.Object(
+    {
+      branch: Type.Literal('obtain'),
+      group: Type.Literal(group),
+      method,
+      evidence: Type.Literal(evidence),
+      record,
+      tags: ImmutableArray(ObtainTagSchema),
+    },
+    { additionalProperties: false },
+  );
 
 /** A way under Obtain, holding one record of its method, of the kind its evidence names. */
 const obtainWay = <
@@ -124,18 +218,16 @@ const obtainWay = <
   method: Method,
   evidence: Kind,
   record: RecordSchema,
-) =>
-  Type.Object(
-    {
-      branch: Type.Literal('obtain'),
-      group: Type.Literal(group),
-      method: Type.Literal(method),
-      evidence: Type.Literal(evidence),
-      record,
-      tags: ImmutableArray(ObtainTagSchema),
-    },
-    { additionalProperties: false },
-  );
+) => obtainArm(group, Type.Literal(method), evidence, record);
+
+/** A listed source under Obtain, its method any of the group's `methods`. */
+const listedArm = <
+  Group extends ObtainGroup,
+  Methods extends readonly MethodOf<Group>[],
+>(
+  group: Group,
+  methods: Methods,
+) => obtainArm(group, Type.Enum(methods), 'listed', ListedSourceSchema);
 
 /** A way under Make, holding one record of its station, of the kind its evidence names. */
 const makeWay = <
@@ -189,19 +281,8 @@ const ActivityWaySchema = Type.Union([
   // A collection item, gathered by hand in its skill.
   obtainWay('activities', 'gathering', 'collection', CollectionSchema),
   obtainWay('activities', 'mobDrops', 'drop', DropSourceSchema),
-  obtainWay('activities', 'mobDrops', 'listed', ListedSourceSchema),
-  obtainWay('activities', 'slayers', 'listed', ListedSourceSchema),
-  obtainWay('activities', 'dungeons', 'listed', ListedSourceSchema),
-  obtainWay('activities', 'glaciteMineshafts', 'listed', ListedSourceSchema),
-  obtainWay('activities', 'gathering', 'listed', ListedSourceSchema),
-  obtainWay('activities', 'treeGifts', 'listed', ListedSourceSchema),
-  obtainWay('activities', 'kuudra', 'listed', ListedSourceSchema),
-  obtainWay('activities', 'crystalNucleus', 'listed', ListedSourceSchema),
-  obtainWay('activities', 'fossilExcavator', 'listed', ListedSourceSchema),
-  obtainWay('activities', 'gardenVisitors', 'listed', ListedSourceSchema),
-  obtainWay('activities', 'experimentationTable', 'listed', ListedSourceSchema),
-  obtainWay('activities', 'contests', 'listed', ListedSourceSchema),
-  obtainWay('activities', 'miningEvents', 'listed', ListedSourceSchema),
+  // A listed source, at any activity `LISTED_METHODS` names.
+  listedArm('activities', LISTED_METHODS.obtain.activities),
   // One method of hunting a shard, and the mob it is hunted from when a drop table names one.
   obtainWay(
     'activities',
@@ -213,16 +294,15 @@ const ActivityWaySchema = Type.Union([
     ),
   ),
 ]);
+const OfferWaySchema = obtainWay(
+  'buy',
+  'npcShopsAndTrades',
+  'recipe',
+  Type.Union([NpcRecipeSchema, TradeRecipeSchema]),
+);
 const BuyWaySchema = Type.Union([
-  obtainWay(
-    'buy',
-    'npcShopsAndTrades',
-    'recipe',
-    Type.Union([NpcRecipeSchema, TradeRecipeSchema]),
-  ),
-  obtainWay('buy', 'bazaarAndAuctionHouse', 'listed', ListedSourceSchema),
-  obtainWay('buy', 'npcShopsAndTrades', 'listed', ListedSourceSchema),
-  obtainWay('buy', 'darkAuction', 'listed', ListedSourceSchema),
+  OfferWaySchema,
+  listedArm('buy', LISTED_METHODS.obtain.buy),
 ]);
 const OpenWaySchema = obtainWay(
   'openAndBreakDown',
@@ -230,8 +310,10 @@ const OpenWaySchema = obtainWay(
   'drop',
   DropSourceSchema,
 );
+const CraftRecipeWaySchema = makeWay('crafting', 'recipe', CraftRecipeSchema);
 const CraftingWaySchema = Type.Union([
-  makeWay('crafting', 'recipe', CraftRecipeSchema),
+  CraftRecipeWaySchema,
+  // Make's listed sources keep one arm per station, among the station's ways.
   makeWay('crafting', 'listed', ListedSourceSchema),
 ]);
 const ForgingWaySchema = makeWay('forging', 'recipe', ForgeRecipeSchema);
@@ -263,13 +345,12 @@ const EnchantmentTableWaySchema = makeWay(
 
 /**
  * One way to get an item: its place in the taxonomy, what its record is, the record it
- * comes from, unchanged, and its tags. `method` names the place, so a way lifted out of
- * {@link ItemWays} still says where it belongs. `evidence` names what the record is, so
- * narrowing on it gives the record's type; one method can hold several kinds, such as a
- * drop and a listed source under Dungeons. A `recipe` way's record tells a craft, forge,
- * Kat upgrade, NPC offer and trade apart by its own `kind`. A record is the catalog's own,
- * shared with every caller, so the type is read-only. Only a listed source is built from
- * the lore.
+ * comes from, unchanged, and its tags. `method` names the place, so a way in a list still
+ * says where it belongs. `evidence` names what the record is, so narrowing on it gives the
+ * record's type; one method can hold several kinds, such as a drop and a listed source
+ * under Dungeons. A `recipe` way's record tells a craft, forge, Kat upgrade, NPC offer and
+ * trade apart by its own `kind`. A record is the catalog's own, shared with every caller,
+ * so the type is read-only. Only a listed source is built from the lore.
  */
 export const WaySchema = Type.Union([
   ActivityWaySchema,
@@ -286,37 +367,19 @@ type WayOf<Kind extends WayEvidence> = Extract<Way, { evidence: Kind }>;
 
 /** A way holding a listed source. */
 export type ListedWay = WayOf<'listed'>;
-/** The methods a listed source can land under. */
-export type ListedMethod = ListedWay['method'];
 
 /**
- * Every way to get one item: Obtain by group and Make by station, each in taxonomy order.
- * Every list is present, so an item without ways has every list empty.
+ * The ways a plan step takes: a recipe way, whose record is a craft, forge, Kat upgrade,
+ * NPC offer or trade, or a shard's Shard fusion way. The planner builds no other.
  */
-export const ItemWaysSchema = Type.Object(
-  {
-    obtain: Type.Object(
-      {
-        activities: ImmutableArray(ActivityWaySchema),
-        buy: ImmutableArray(BuyWaySchema),
-        openAndBreakDown: ImmutableArray(OpenWaySchema),
-      },
-      { additionalProperties: false },
-    ),
-    make: Type.Object(
-      {
-        crafting: ImmutableArray(CraftingWaySchema),
-        forging: ImmutableArray(ForgingWaySchema),
-        kat: ImmutableArray(KatWaySchema),
-        shardFusion: ImmutableArray(ShardFusionWaySchema),
-        enchantmentTable: ImmutableArray(EnchantmentTableWaySchema),
-      },
-      { additionalProperties: false },
-    ),
-  },
-  { additionalProperties: false },
-);
-export type ItemWays = DeepReadonly<Static<typeof ItemWaysSchema>>;
+export const StepWaySchema = Type.Union([
+  OfferWaySchema,
+  CraftRecipeWaySchema,
+  ForgingWaySchema,
+  KatWaySchema,
+  ShardFusionWaySchema,
+]);
+export type StepWay = DeepReadonly<Static<typeof StepWaySchema>>;
 
 const obtain = <
   Group extends ObtainGroup,
@@ -372,7 +435,7 @@ function recipeWay(
     case 'npc':
     case 'trade':
       return obtain('buy', 'npcShopsAndTrades', 'recipe', recipe, [
-        ...offerTagsOf(recipe),
+        ...offerGatesOf(recipe),
         ...upgrade,
       ]);
   }
@@ -424,7 +487,7 @@ function dropWay(
 ): DropWay {
   const { mob, notes, mobRequirements } = source;
   const lore = catalog.item(mob.itemId)?.lore.join(' ') ?? '';
-  const tags = dropTagsOf(source, catalog.summaryOf(mob.itemId)?.mobKind);
+  const tags = dropGatesOf(source, catalog.summaryOf(mob.itemId)?.mobKind);
   if (
     notes.some((note) => note.startsWith('Chest Price:')) ||
     lore.includes('Health (MM)') ||
@@ -454,7 +517,11 @@ function dropWay(
  * A shard's Hunting ways: each set method its hunted drop tables name, once per mob, best
  * odds first and tagged as the drop would be; then, naming no mob, each Attribute Menu line
  * and each other note of those tables that no earlier way states, in that order, tagged by
- * {@link huntTagsOf}.
+ * {@link huntGatesOf}.
+ *
+ * Twins, hunts that collapse into one way, keep the first one's place and union their
+ * gates; a menu line or note that a mob way states gives its gates to every such mob way.
+ * A twin lacking a gate comes from a narrower lookup, not from evidence the way is open.
  */
 function huntingWays(
   catalog: ItemCatalog,
@@ -465,56 +532,70 @@ function huntingWays(
   }[],
   lines: readonly string[],
 ): WayOf<'hunt'>[] {
-  const stated = new Set<string>();
-  /** Whether a key is new, remembering it. */
-  const isNew = (key: string) => {
-    if (stated.has(key)) return false;
-    stated.add(key);
-    return true;
-  };
-  const fromMobs = hunted.flatMap(({ source, hunts }) =>
-    hunts
-      .filter(
-        (hunt) =>
-          hunt.kind !== 'other' &&
-          isNew(JSON.stringify([hunt, source.mob.itemId])),
-      )
-      .map((hunt) =>
+  const mobTwins = groupBy(
+    hunted.flatMap(({ source, hunts }) =>
+      hunts
+        .filter((hunt) => hunt.kind !== 'other')
+        .map((hunt) => ({
+          hunt,
+          mob: source.mob,
+          tags: dropGatesOf(
+            source,
+            catalog.summaryOf(source.mob.itemId)?.mobKind,
+          ),
+        })),
+    ),
+    ({ hunt, mob }) => [JSON.stringify([hunt, mob.itemId])],
+  );
+  const otherTwins = groupBy(
+    [
+      ...lines.map((line) => ({
+        hunt: huntOf(line),
+        tags: huntGatesOf(id, line),
+      })),
+      ...hunted.flatMap(({ hunts }) =>
+        hunts
+          .filter((hunt) => hunt.kind === 'other')
+          .map((hunt) => ({ hunt, tags: huntGatesOf(id) })),
+      ),
+    ],
+    ({ hunt }) => [JSON.stringify(hunt)],
+  );
+  const fromMobs = [...mobTwins.values()].map((twins) => {
+    const [{ hunt, mob }] = twins;
+    const dropped = otherTwins.get(JSON.stringify(hunt)) ?? [];
+    return obtain(
+      'activities',
+      'hunting',
+      'hunt',
+      { hunt, mob },
+      mergeGates(...[...twins, ...dropped].map(({ tags }) => tags)),
+    );
+  });
+  const stated = new Set(
+    fromMobs.map((way) => JSON.stringify(way.record.hunt)),
+  );
+  return [
+    ...fromMobs,
+    ...[...otherTwins]
+      .filter(([key]) => !stated.has(key))
+      .map(([, twins]) =>
         obtain(
           'activities',
           'hunting',
           'hunt',
-          { hunt, mob: source.mob },
-          dropTagsOf(source, catalog.summaryOf(source.mob.itemId)?.mobKind),
+          { hunt: twins[0].hunt },
+          mergeGates(...twins.map(({ tags }) => tags)),
         ),
-      ),
-  );
-  for (const way of fromMobs) stated.add(JSON.stringify(way.record.hunt));
-  const rest = [
-    ...lines.map((line) => ({
-      hunt: huntOf(line),
-      tags: huntTagsOf(id, line),
-    })),
-    ...hunted.flatMap(({ hunts }) =>
-      hunts
-        .filter((hunt) => hunt.kind === 'other')
-        .map((hunt) => ({ hunt, tags: huntTagsOf(id) })),
-    ),
-  ];
-  return [
-    ...fromMobs,
-    ...rest
-      .filter(({ hunt }) => isNew(JSON.stringify(hunt)))
-      .map(({ hunt, tags }) =>
-        obtain('activities', 'hunting', 'hunt', { hunt }, tags),
       ),
   ];
 }
 
 /**
- * Places one listed source in the taxonomy. Every method has a case, so a new one fails
- * to compile here until it has a place. Only an Obtain way can be gated, so a Make way
- * takes no tags.
+ * Places one listed source in the taxonomy, under the group `LISTED_METHODS` gives its
+ * method. Each group has one branch, and what no Obtain group takes is a Make station, so
+ * a new group fails to compile here until it has a branch. Only an Obtain way can be
+ * gated, so a Make way takes no tags.
  */
 function listedWay(
   method: ListedMethod,
@@ -522,34 +603,16 @@ function listedWay(
   tags: readonly ObtainTag[],
 ): ListedWay {
   const record = { kind: 'listed', name } as const;
-  switch (method) {
-    case 'mobDrops':
-    case 'slayers':
-    case 'dungeons':
-    case 'glaciteMineshafts':
-    case 'gathering':
-    case 'treeGifts':
-    case 'kuudra':
-    case 'crystalNucleus':
-    case 'fossilExcavator':
-    case 'gardenVisitors':
-    case 'experimentationTable':
-    case 'contests':
-    case 'miningEvents':
-      return obtain('activities', method, 'listed', record, tags);
-    case 'bazaarAndAuctionHouse':
-    case 'npcShopsAndTrades':
-    case 'darkAuction':
-      return obtain('buy', method, 'listed', record, tags);
-    case 'crafting':
-    case 'enchantmentTable':
-      return make(method, 'listed', record);
-  }
+  if (isListedIn(LISTED_METHODS.obtain.activities, method))
+    return obtain('activities', method, 'listed', record, tags);
+  if (isListedIn(LISTED_METHODS.obtain.buy, method))
+    return obtain('buy', method, 'listed', record, tags);
+  return make(method, 'listed', record);
 }
 
 /**
  * The ways a book's lore names, in lore order: one per source line covering its level,
- * gated by its row's own gates and those of any seller it names. A line makes no way when:
+ * gated by {@link listedGatesOf}. A line makes no way when:
  *
  * - its source is an upgrade item;
  * - the book has a drop from a mob its row names, or an offer by an NPC it names;
@@ -567,7 +630,7 @@ function listedWays(catalog: ItemCatalog, id: string): readonly ListedWay[] {
     const place = SOURCE_PLACES.get(name);
     if (place?.kind !== 'way' || book.order < from || book.order > to)
       return [];
-    const { method, ids, tags } = place;
+    const { method, ids } = place;
     const repeated =
       drops.some(({ mob }) => ids.includes(mob.itemId)) ||
       recipes.some((recipe) =>
@@ -576,16 +639,19 @@ function listedWays(catalog: ItemCatalog, id: string): readonly ListedWay[] {
           : recipe.kind === 'npc' && ids.includes(recipe.seller.id),
       );
     if (repeated) return [];
-    const gates = ids.flatMap((named) => SELLER_TAGS.get(named) ?? []);
-    return [listedWay(method, name, [...tags, ...gates])];
+    const gates = listedGatesOf(
+      place,
+      (named) => catalog.summaryOf(named)?.mobKind,
+    );
+    return [listedWay(method, name, gates)];
   });
 }
 
-/** Orders ways as the taxonomy lists their group's methods. */
-const byMethod =
-  <Method extends Way['method']>(methods: readonly Method[]) =>
-  (a: { method: Method }, b: { method: Method }) =>
-    methods.indexOf(a.method) - methods.indexOf(b.method);
+/** Every method, in taxonomy order: Obtain's by group, then Make's stations. */
+const TAXONOMY_ORDER: readonly Way['method'][] = [
+  ...Object.values(OBTAIN_GROUPS).flat(),
+  ...MAKE_STATIONS,
+];
 
 /**
  * Sorts an item's records into the taxonomy.
@@ -595,102 +661,59 @@ const byMethod =
  * snapshot order. Each drop source goes to the activity its mob belongs to, or to Opening
  * containers, by the rules of {@link dropWay}, best odds first by {@link sortDropSources}
  * within each, except a shard's drop table that is a hunt (see {@link huntsOfDrop}). A
- * collection item gets one Gathering way holding its collection, first among its
- * activities. A shard gets its Hunting ways (see {@link huntingWays}), and one Shard fusion
- * way when it has fusing lines or any origin pair. A book's listed sources (see
- * {@link listedWays}) follow the structured ways of their method.
+ * collection item gets one Gathering way holding its collection. A shard gets its Hunting
+ * ways (see {@link huntingWays}), and one Shard fusion way when it has fusing lines or any
+ * origin pair. A book's listed sources (see {@link listedWays}) follow the structured ways
+ * of their method.
  *
  * @param catalog - The item catalog.
  * @param id - The item's id.
- * @returns Its ways. An unknown id answers every list empty, as an item without ways does,
- * so a caller tells the two apart by looking the item up.
+ * @returns Its ways in taxonomy order: Obtain by group, then Make by station, each by its
+ * methods' order in {@link OBTAIN_GROUPS} and {@link MAKE_STATIONS}. An unknown id answers
+ * an empty list, as an item without ways does, so a caller tells the two apart by looking
+ * the item up.
  */
-export function itemWays(catalog: ItemCatalog, id: string): ItemWays {
-  const recipeWays = catalog
-    .recipesFor(id)
-    .map((recipe) => recipeWay(catalog, recipe));
-  const at = <Method extends RecipeWay['method']>(method: Method) =>
-    recipeWays.filter(
-      (way): way is Extract<RecipeWay, { method: Method }> =>
-        way.method === method,
-    );
+export function itemWays(catalog: ItemCatalog, id: string): readonly Way[] {
   const origins = catalog.shardOf(id);
-  const huntingLines = origins?.shard.huntingLines ?? [];
   const fuses =
     origins !== undefined &&
     (origins.shard.fusingLines.length > 0 ||
       origins.idOrigins.length > 0 ||
       origins.chameleonOrigins.length > 0);
-
   const sources = sortDropSources(catalog.dropSourcesFor(id)).map((source) => ({
     source,
     hunts: huntsOfDrop(catalog, source),
   }));
-  const dropWays = sources
-    .filter(({ hunts }) => hunts.length === 0)
-    .map(({ source }) => dropWay(catalog, source));
   const collection = catalog.collectionOf(id);
-  const listed = listedWays(catalog, id);
 
-  return {
-    obtain: {
-      activities: [
-        ...dropWays.filter((way) => way.group === 'activities'),
-        ...(collection
-          ? [obtain('activities', 'gathering', 'collection', collection)]
-          : []),
-        ...huntingWays(
-          catalog,
-          id,
-          sources.filter(({ hunts }) => hunts.length > 0),
-          huntingLines,
-        ),
-        ...listed.filter(
-          (way) => way.branch === 'obtain' && way.group === 'activities',
-        ),
-      ].toSorted(byMethod(OBTAIN_GROUPS.activities)),
-      buy: [
-        ...at('npcShopsAndTrades'),
-        ...listed.filter(
-          (way) => way.branch === 'obtain' && way.group === 'buy',
-        ),
-      ].toSorted(byMethod(OBTAIN_GROUPS.buy)),
-      openAndBreakDown: dropWays.filter(
-        (way) => way.group === 'openAndBreakDown',
-      ),
-    },
-    make: {
-      crafting: [
-        ...at('crafting'),
-        ...listed.filter((way) => way.method === 'crafting'),
-      ],
-      forging: at('forging'),
-      kat: at('kat'),
-      shardFusion: fuses
-        ? [
-            make('shardFusion', 'fusion', {
-              fusingLines: origins.shard.fusingLines,
-              idOrigins: origins.idOrigins.map(shardPair),
-              chameleonOrigins: origins.chameleonOrigins.map(shardPair),
-            }),
-          ]
-        : [],
-      enchantmentTable: listed.filter(
-        (way) => way.method === 'enchantmentTable',
-      ),
-    },
-  };
-}
-
-/**
- * Flattens an answer into one list, for a caller that iterates every way, such as to
- * pick one or to ask whether an item has any.
- *
- * @param ways - An answer of {@link itemWays}.
- * @returns Every way in the answer's order, which is taxonomy order: Obtain by group,
- * then Make by station. It is empty exactly when the item has no way.
- */
-export function listWays({ obtain, make }: ItemWays): readonly Way[] {
-  // Every list, so a group or station added to the answer is listed without an edit here.
-  return [...Object.values(obtain), ...Object.values(make)].flat();
+  // The sort is stable, so the ways of one method keep the order they are listed in here.
+  const ways: readonly Way[] = [
+    ...sources
+      .filter(({ hunts }) => hunts.length === 0)
+      .map(({ source }) => dropWay(catalog, source)),
+    ...(collection
+      ? [obtain('activities', 'gathering', 'collection', collection)]
+      : []),
+    ...huntingWays(
+      catalog,
+      id,
+      sources.filter(({ hunts }) => hunts.length > 0),
+      origins?.shard.huntingLines ?? [],
+    ),
+    ...catalog.recipesFor(id).map((recipe) => recipeWay(catalog, recipe)),
+    ...listedWays(catalog, id),
+    ...(fuses
+      ? [
+          make('shardFusion', 'fusion', {
+            fusingLines: origins.shard.fusingLines,
+            idOrigins: origins.idOrigins.map(shardPair),
+            chameleonOrigins: origins.chameleonOrigins.map(shardPair),
+          }),
+        ]
+      : []),
+  ];
+  return ways.toSorted(
+    (a, b) =>
+      TAXONOMY_ORDER.indexOf(a.method) - TAXONOMY_ORDER.indexOf(b.method),
+  );
 }

@@ -6,10 +6,12 @@ import { DATA_SOURCES, type SourceName } from '../importer/src/data-sources.ts';
 import {
   ICON_MANIFEST_FILE,
   RENDERER,
-  createManifest,
   type Renderer,
 } from '../importer/src/manifest.ts';
-import { FIXTURE_UNIFONT } from '../importer/src/minecraft/mojang-fixture.test-helper.ts';
+import {
+  FIXTURE_SOURCES,
+  fixtureManifest,
+} from '../importer/src/manifest-fixture.test-helper.ts';
 import type { RenderingRecipe } from '../importer/src/minecraft/recipes.ts';
 import type { ArchiveRequest } from './acquire.ts';
 
@@ -44,18 +46,13 @@ export async function exportFixture(
   const sha1 = (bytes: Uint8Array) =>
     createHash('sha1').update(bytes).digest('hex');
   const sources = {
-    neuRevision: 'a'.repeat(40),
+    ...FIXTURE_SOURCES,
     minecraft: {
-      version: '26.3',
+      ...FIXTURE_SOURCES.minecraft,
       jarSha1: sha1(jar),
       jarUrl: `https://piston-data.mojang.com/v1/objects/${sha1(jar)}/client.jar`,
     },
-    hypixel: {
-      deployId: 'b3749f35-aa7e-4e8e-8ffa-edd5fba20a5b',
-      packFormat: 97,
-      sha1: sha1(pack),
-      url: 'https://resourcepacks.hypixel.net/SkyBlock/b3749f35-aa7e-4e8e-8ffa-edd5fba20a5b/97.zip',
-    },
+    hypixel: { ...FIXTURE_SOURCES.hypixel, sha1: sha1(pack) },
   };
   const recipe: RenderingRecipe = {
     frame: 0,
@@ -75,16 +72,14 @@ export async function exportFixture(
       },
     ],
   };
-  const manifest = createManifest(
-    ['DIAMOND', 'HEAD'],
-    new Map([
-      ['DIAMOND', { icon: { kind: 'generated' as const, recipe } }],
-      ['HEAD', { icon: { kind: 'head' as const, skin: 'b'.repeat(64) } }],
-    ]),
+  const manifest = fixtureManifest({
+    items: {
+      DIAMOND: { icon: { kind: 'generated', recipe } },
+      HEAD: { icon: { kind: 'head', skin: 'b'.repeat(64) } },
+    },
     sources,
-    FIXTURE_UNIFONT,
-    { renderer },
-  );
+    renderer,
+  });
   await writeFile(
     join(dataDirectory, ICON_MANIFEST_FILE),
     JSON.stringify(manifest),

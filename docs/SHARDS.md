@@ -71,9 +71,11 @@ The catalog's `shards` lists every shard record in record order. Its `fusionsInt
 A plan gets every attribute shard by its cheapest route (see [Plans](ITEMS.md#plans)): hunting it, paying for it, or fusing it. A route costs the shards it consumes per output, counted in three tiers:
 
 - **Guaranteed** shards are hunted every time: caught with a Lasso, Fishing Net or Pocket Black Hole, or taken from Hunting Traps.
-- **Paid** shards are ones the planner's other rules give a step: bought for coins, traded or crafted.
+- **Paid** shards are bought for coins, traded or crafted, by the step the planner's other rules give them.
 - **Chance** shards come from Charm, from Salts, which only raise Charm's odds, and from every other Obtain way, such as a Kuudra drop, since its text can't show it is guaranteed.
 
-A shard's own cost is one shard in the best tier its always-open ways reach, or none when it has no such way. A fusion's cost per output is each input's amount times that input's cost, summed over both slots and divided by the output's count, for each tier. A self-pair takes its input amount in both slots.
+A shard's own cost is one shard in the best tier its always-open ways reach, or none when it has no such way. A step reaches the paid tier only when its way is always open and every item it takes has an always-open way, the test the planner applies to a recipe (`rulesPayFor` in `packages/core/src/plan.ts`). An input with no known way fails it, so a shard sold only for a coupon nothing gives is priced by its other ways. The tiers only rank routes: a shard whose own way wins is a material when it is hunted every time, and otherwise takes the planner's rules' step, as any other item does. A fusion's cost per output is each input's amount times that input's cost, summed over both slots and divided by the output's count, for each tier. A self-pair takes its input amount in both slots.
 
 `shardRoutes` in `packages/core/src/fusion-routes.ts` ranks a shard's routes by these costs and solves every shard's route at once; its doc comment gives the order and the reason for it.
+
+A plan lists each shard's cheapest pairs as `fusionOptions`, ranked the same way. `FusionOptionSchema` in the same file says which of them is `planned`, the pair the plan fuses.

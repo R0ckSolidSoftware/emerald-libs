@@ -140,13 +140,13 @@ export type CatalogOptions = {
  *
  * @param values - The values to index, in the order each group should keep.
  * @param keysOf - Names the keys one value belongs under. A key yielded twice indexes the value twice.
- * @returns The groups by key, each in input order.
+ * @returns The groups by key, each in input order and never empty.
  */
-function groupBy<Value>(
+export function groupBy<Value>(
   values: readonly Value[],
   keysOf: (value: Value) => Iterable<string>,
-): Map<string, Value[]> {
-  const groups = new Map<string, Value[]>();
+): Map<string, [Value, ...Value[]]> {
+  const groups = new Map<string, [Value, ...Value[]]>();
   for (const value of values) {
     for (const key of keysOf(value)) {
       const group = groups.get(key);
@@ -291,7 +291,9 @@ function greenhouseSites({
 
 /**
  * Indexes a snapshot once into the catalog's lookups. Reads no files: the loader calls it
- * after reading and checking them, and tests and tools call it on records in memory.
+ * after reading and checking them, and tests and tools call it on records in memory. It is
+ * the one home of the records' cross-reference rules, since the importer's write gate
+ * also runs it in memory before writing a snapshot.
  *
  * @param snapshot - A snapshot that has passed its schema check. Its records are trusted
  * as they are; only the cross-references below are checked.

@@ -1,6 +1,6 @@
 // The interactive mode's terminal adapter, and the only module that imports the
 // TUI library (see ADR 0002): it turns keys into the reducer's actions, implements the
-// view's Paint, and draws the view's frames.
+// view's Paint, and draws the view's frames, handing what each reports back to the reducer.
 import type { ItemCatalog } from '@r0cksolid/emerald-core';
 import {
   backgroundAnsi,
@@ -23,12 +23,6 @@ import {
 import { initialState, reduce, type Action } from './state.ts';
 import type { Paint } from './theme.ts';
 import { drawFrame } from './view.ts';
-
-/** What a key does: a reducer action, a page of moving, or nothing. */
-type KeyResult = Action | { readonly type: 'page'; readonly by: 1 | -1 };
-
-/** Lines a page of moving keeps on screen. */
-const PAGE_OVERLAP = 12;
 
 const ESC = '\u001b';
 const RESET = `${ESC}[0m`;
@@ -58,7 +52,8 @@ function typedText(data: string): string | undefined {
   return [...data].every(isPrintable) ? data : undefined;
 }
 
-function keyResult(data: string): KeyResult | undefined {
+/** The action a key stands for, if any. */
+function keyAction(data: string): Action | undefined {
   if (data.startsWith(PASTE_START)) {
     // A paste arrives bracketed; it types its printable characters, newlines dropped.
     const text = [...data.slice(PASTE_START.length).replace(PASTE_END, '')]
@@ -66,7 +61,7 @@ function keyResult(data: string): KeyResult | undefined {
       .join('');
     return text ? { type: 'type', text } : undefined;
   }
-  const keys: readonly (readonly [KeyId, KeyResult])[] = [
+  const keys: readonly (readonly [KeyId, Action])[] = [
     [Key.ctrl('c'), { type: 'quit' }],
     [Key.ctrl('k'), { type: 'search' }],
     [Key.escape, { type: 'back' }],
@@ -152,10 +147,11 @@ export function runInteractive(
   const paint = terminalPaint();
   return new Promise((resolve, reject) => {
     const tui = new TuiAltScreen(terminal);
+    // Changed only by the reducer: by each key's action, and by what each frame reports.
     let state = initialState(catalog);
-    // The screen's scroll position is layout, so it lives here, not in the state, and
-    // starts over whenever the screen changes.
-    let scroll = 0;
+    // The terminal's size when the last frame was drawn, so a key read after a resize but
+    // before its redraw can tell the reducer that frame's page sizes no longer hold.
+    let drawnAt = { columns: terminal.columns, rows: terminal.rows };
     let done = false;
     const finish = (error?: unknown) => {
       if (done) return;
@@ -169,20 +165,16 @@ export function runInteractive(
     tui.addChild({
       render(width) {
         try {
+          drawnAt = { columns: terminal.columns, rows: terminal.rows };
           const frame = drawFrame(
             catalog,
             state,
             { width, height: terminal.rows },
-            scroll,
             paint,
           );
-          scroll = frame.scroll;
-          // The overlay's scroll is the state's, kept within what the view could show.
-          if (state.ways && state.ways.scroll !== frame.waysScroll)
-            state = {
-              ...state,
-              ways: { ...state.ways, scroll: frame.waysScroll },
-            };
+          // Drawing the state again with what the frame reports draws the same frame, so
+          // this needs no render of its own.
+          state = reduce(catalog, state, { type: 'viewed', frame });
           return frame.lines.map((line) => truncateToWidth(line, width));
         } catch (error) {
           // The renderer is still writing this frame; stop once it has finished.
@@ -192,24 +184,13 @@ export function runInteractive(
       },
       handleInput(data) {
         try {
-          const result = keyResult(data);
-          const page = Math.max(1, terminal.rows - PAGE_OVERLAP);
-          if (result) {
-            const before = state;
-            state = reduce(
-              catalog,
-              state,
-              result.type === 'page'
-                ? { type: 'move', by: result.by * page }
-                : result,
-            );
-            // Opening a screen or going back changes the history, or at least the kind.
-            if (
-              state.history !== before.history ||
-              state.screen.kind !== before.screen.kind
-            )
-              scroll = 0;
-          }
+          if (
+            terminal.columns !== drawnAt.columns ||
+            terminal.rows !== drawnAt.rows
+          )
+            state = reduce(catalog, state, { type: 'resized' });
+          const action = keyAction(data);
+          if (action) state = reduce(catalog, state, action);
           if (state.quit) finish();
           else tui.requestRender();
         } catch (error) {

@@ -4,12 +4,13 @@
 // the data changed or the rule is wrong before changing the assertion.
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
+import { Type } from 'typebox';
 import { Compile } from 'typebox/compile';
 import { describe, expect, it } from 'vitest';
 import { loadItemCatalog } from './loader.ts';
-import { isCurrency, ItemPlanSchema, itemPlan } from './plan.ts';
+import { isCurrency, ItemPlanSchema, itemPlan, rulesPayFor } from './plan.ts';
 import type { Snapshot } from './snapshot.ts';
-import { ItemWaysSchema, itemWays, type Way } from './ways.ts';
+import { itemWays, WaySchema, type Way } from './ways.ts';
 
 const committed = fileURLToPath(new URL('../data/', import.meta.url));
 const catalog = await loadItemCatalog(committed, null);
@@ -25,7 +26,7 @@ const materialOf = (id: string) =>
 
 describe('plans on the committed snapshot', () => {
   it("matches every item's ways and plan to their schemas", () => {
-    const ways = Compile(ItemWaysSchema);
+    const ways = Compile(Type.Array(WaySchema));
     const plans = Compile(ItemPlanSchema);
     const invalid = items
       .map((item) => item.id)
@@ -151,9 +152,11 @@ describe('plans on the committed snapshot', () => {
 
   // Every shard the planner can't get otherwise fuses down to shards it can hunt.
   it('leaves every shard plan ending in shards with an always-open Obtain way', () => {
+    // Judged apart from the planner's own isOpen, so a gate it misreads as open fails here:
+    // only an upgrade tag leaves a way open.
     const open = (way: Way) =>
       way.branch === 'obtain' &&
-      !way.tags.some((tag) => tag.kind === 'when' || tag.kind === 'mayorPerk');
+      way.tags.every((tag) => tag.kind === 'upgrade');
     const stranded = catalog.shards.flatMap((shard) =>
       plan(shard.id)
         .materials.filter(
@@ -163,6 +166,22 @@ describe('plans on the committed snapshot', () => {
         .map(({ item }) => `${shard.id} needs ${item}`),
     );
     expect(stranded).toEqual([]);
+  });
+
+  it('plans one fusion option on each Shard fusion step, and none elsewhere', () => {
+    const wrong = catalog.shards.flatMap((shard) => {
+      const { steps, materials } = plan(shard.id);
+      return [...steps, ...materials].flatMap((entry) => {
+        const fuses = 'way' in entry && entry.way.method === 'shardFusion';
+        const planned = (entry.fusionOptions ?? []).filter(
+          (option) => option.planned,
+        ).length;
+        return planned === (fuses ? 1 : 0)
+          ? []
+          : [`${shard.id}: ${entry.item}`];
+      });
+    });
+    expect(wrong).toEqual([]);
   });
 
   // Route costs rise along every fusion only while each input's amount is at least the
@@ -180,6 +199,32 @@ describe('plans on the committed snapshot', () => {
         ),
     );
     expect(cheap).toEqual([]);
+  });
+
+  // Agatha's and Miria's coupons and Groovy Radar's craft inputs have no way in the
+  // snapshot, so the rules' steps pay for nothing a player can get, and each of these is
+  // priced by its chance ways, which a plan does not show. Rabbit Youth then stops fusing
+  // from Groovy Radar.
+  it('pays for no shard whose step takes inputs nothing gives', () => {
+    const shards = [
+      'FIG_SHARPENING',
+      'MANGROVE_SHARPENING',
+      'FOREST_FELLING',
+      'HELIX_SHARPENING',
+      'GROOVY_RADAR',
+    ].map((name) => `ATTRIBUTE_SHARD_${name};1`);
+    const waysOf = (id: string) => itemWays(catalog, id);
+    expect(shards.filter((id) => rulesPayFor(catalog, waysOf, id))).toEqual([]);
+    const rabbit = stepOf('ATTRIBUTE_SHARD_RABBIT_YOUTH;1');
+    expect(rabbit?.inputs.map(({ id }) => id)).toEqual([
+      'ATTRIBUTE_SHARD_HONEY_SPEED;1',
+      'ATTRIBUTE_SHARD_REPTILOID;1',
+    ]);
+    expect(rabbit?.fusionOptions?.[0]?.cost).toEqual({
+      chance: 1,
+      paid: 0,
+      guaranteed: 5,
+    });
   });
 
   it('buys the Arthropod Fortune Shard from Sanger rather than fuse it', () => {

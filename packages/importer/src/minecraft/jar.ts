@@ -1,6 +1,4 @@
-import { unzipSync } from 'fflate';
 import type { Meta } from '@r0cksolid/emerald-core';
-import type { JarJson } from './definitions.ts';
 import {
   at,
   cachedDownload,
@@ -77,30 +75,4 @@ export async function downloadJar(
     cache,
     fetchBytes,
   );
-}
-
-/** Where the jar keeps the files Minecraft reads. */
-const ASSETS = 'assets/minecraft/';
-
-/**
- * Reads the item and model definitions of a client jar.
- *
- * @param jar - The jar's bytes.
- * @returns A reader for JSON under `assets/minecraft/`; each file is parsed on first use.
- */
-export function jarJson(jar: Uint8Array): JarJson {
-  const files = unzipSync(jar, {
-    filter: (file) =>
-      file.name.startsWith(`${ASSETS}items/`) ||
-      file.name.startsWith(`${ASSETS}models/`),
-  });
-  const decoder = new TextDecoder();
-  const parsed = new Map<string, unknown>();
-  return (path) => {
-    if (!parsed.has(path)) {
-      const bytes = files[`${ASSETS}${path}`];
-      parsed.set(path, bytes && JSON.parse(decoder.decode(bytes)));
-    }
-    return parsed.get(path);
-  };
 }

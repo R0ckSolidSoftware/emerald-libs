@@ -2,7 +2,7 @@
 // that gives each source name its place in the taxonomy.
 import { Type, type Static } from 'typebox';
 import { fromRoman } from './level-style.ts';
-import { perk, when, type EventTag } from './events.ts';
+import { perk, when, type EventTag } from './gates.ts';
 import type { ListedMethod } from './ways.ts';
 
 /**
@@ -80,7 +80,7 @@ export function sourceLinesOf(lore: readonly string[]): readonly SourceLine[] {
  *
  * - `way`: its method, and the gates it states itself. `ids` are the catalog ids it
  *   names, an NPC or mobs: a drop from one or an offer by one already states this way, and
- *   a named NPC's gate applies too.
+ *   their gates apply too, as `listedGatesOf` in `gates.ts` merges them.
  * - `upgrade`: an item applied to a tool, which raises an enchantment there, not on a
  *   book. It answers "how do I reach this level", so it makes no way.
  */
@@ -141,6 +141,7 @@ export const SOURCE_PLACES: ReadonlyMap<string, SourcePlace> = new Map([
   ['Beetle Pest', at('mobDrops', ['PEST_BEETLE_MONSTER'])],
   ['Lunar Moth Pest', at('mobDrops', ['PEST_LUNAR_MOTH_MONSTER'])],
   ['Locust Pests', at('mobDrops', ['PEST_LOCUST_MONSTER'])],
+  // The event carries its own gate, so the row stays gated in a catalog without the mob.
   [
     'Mythological Event',
     at('mobDrops', ['MINOS_INQUISITOR_MONSTER'], [perk('Mythological Ritual')]),

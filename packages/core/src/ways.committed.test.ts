@@ -10,7 +10,7 @@ import {
   OFFER_TAGS,
   REQUIREMENT_TAGS,
   SELLER_TAGS,
-} from './events.ts';
+} from './gates.ts';
 import { isLevelledBook } from './family.ts';
 import { huntsOfDrop } from './hunting.ts';
 import { loadItemCatalog } from './loader.ts';
@@ -20,7 +20,7 @@ import {
   sourceLinesOf,
   unplacedSourceLines,
 } from './sources.ts';
-import { itemWays, listWays } from './ways.ts';
+import { itemWays } from './ways.ts';
 
 const committed = fileURLToPath(new URL('../data/', import.meta.url));
 const catalog = await loadItemCatalog(committed, null);
@@ -36,8 +36,7 @@ const {
 /** The methods each drop table's drops were placed under, by table id. */
 const methodsByTable = new Map<string, Set<string>>();
 for (const item of new Set(dropSources.map((source) => source.item))) {
-  const { obtain } = itemWays(catalog, item);
-  for (const way of [...obtain.activities, ...obtain.openAndBreakDown]) {
+  for (const way of itemWays(catalog, item)) {
     if (way.evidence !== 'drop') continue;
     const methods = methodsByTable.get(way.record.mob.id) ?? new Set();
     methodsByTable.set(way.record.mob.id, methods.add(way.method));
@@ -100,21 +99,6 @@ describe('event tags on the committed snapshot', () => {
     expect(named.filter((offer) => !offers.includes(offer))).toEqual([]);
   });
 
-  // Hunts that collapse into one way keep the first one's tags, so a refresh that adds an
-  // untagged twin of a mapped line would lose the gate while the line still occurs.
-  it("gates the Packrat and Snowfin Shards' Hunting rows", () => {
-    const huntTags = (id: string) =>
-      listWays(itemWays(catalog, id))
-        .filter((way) => way.method === 'hunting')
-        .map((way) => way.tags);
-    expect(huntTags('ATTRIBUTE_SHARD_FIESTA_FORTUNE;1')).toEqual([
-      [{ kind: 'mayorPerk', perk: 'Mining Fiesta' }],
-    ]);
-    expect(huntTags('ATTRIBUTE_SHARD_WINTER_SERENDIPITY;1')).toEqual([
-      [{ kind: 'when', event: "Jerry's Workshop" }],
-    ]);
-  });
-
   // A refresh that adds a creature would otherwise leave its shard ungated.
   it('gates exactly the shards named after a mythological creature', () => {
     const creatures = items.flatMap(({ displayName }) => {
@@ -131,7 +115,7 @@ describe('event tags on the committed snapshot', () => {
   it.each([...HUNT_SHARD_TAGS.keys()])(
     'gates every Hunting row of %s',
     (id) => {
-      const tags = listWays(itemWays(catalog, id))
+      const tags = itemWays(catalog, id)
         .filter((way) => way.method === 'hunting')
         .map((way) => way.tags);
       expect(tags).not.toEqual([]);
@@ -144,7 +128,7 @@ describe('event tags on the committed snapshot', () => {
 
   it("gates a mythological creature's drops, read from its name", () => {
     const [source] = catalog.dropsOf('CRETAN_BULL_MONSTER');
-    const way = listWays(itemWays(catalog, source?.item ?? '')).find(
+    const way = itemWays(catalog, source?.item ?? '').find(
       (each) => each.record === source,
     );
     expect(way?.tags).toContainEqual({
@@ -157,7 +141,7 @@ describe('event tags on the committed snapshot', () => {
 describe('listed sources on the committed snapshot', () => {
   const books = items.filter(isLevelledBook);
   const listedOf = (id: string) =>
-    listWays(itemWays(catalog, id)).filter((way) => way.evidence === 'listed');
+    itemWays(catalog, id).filter((way) => way.evidence === 'listed');
 
   // Silex and Forest's Favor occur only out of any book's level, so every line counts.
   it('finds every row of the source table on a book', () => {
@@ -201,7 +185,7 @@ describe('listed sources on the committed snapshot', () => {
   });
 
   it('keeps a slayer drop in place of the listed source repeating it', () => {
-    const slayers = listWays(itemWays(catalog, 'BANE_OF_ARTHROPODS;6')).filter(
+    const slayers = itemWays(catalog, 'BANE_OF_ARTHROPODS;6').filter(
       (way) => way.method === 'slayers',
     );
     expect(slayers).toHaveLength(3);
@@ -215,7 +199,17 @@ describe('listed sources on the committed snapshot', () => {
     ]);
   });
 
+  // The row carries its event's gate; its mob's kind, which the mob's name states, gives it too.
+  it('gates a Mythological Event book by Mythological Ritual', () => {
+    const event = listedOf('ULTIMATE_CHIMERA;2').find(
+      (way) => way.record.name === 'Mythological Event',
+    );
+    expect(event?.tags).toEqual([
+      { kind: 'mayorPerk', perk: 'Mythological Ritual' },
+    ]);
+  });
+
   it('answers no way for a book only an upgrade item reaches', () => {
-    expect(listWays(itemWays(catalog, 'TURBO_WHEAT;6'))).toEqual([]);
+    expect(itemWays(catalog, 'TURBO_WHEAT;6')).toEqual([]);
   });
 });

@@ -1,4 +1,7 @@
+import { readFileSync } from 'node:fs';
+import { Value } from 'typebox/value';
 import {
+  MetaSchema,
   SCHEMA_VERSION,
   createItemCatalog,
   type CatalogOptions,
@@ -9,45 +12,23 @@ import {
   type Snapshot,
 } from '../src/index.ts';
 
-/** Provenance for catalogs built in tests. Nothing checks it against their records. */
-const META: Meta = {
-  schemaVersion: SCHEMA_VERSION,
-  neuRevision: 'f1x7ure0000000000000000000000000000000001',
-  neuCommitDate: '2026-01-02T03:04:05Z',
-  skyshardsRevision: '5ky5hard50000000000000000000000000000001',
-  skyshardsCommitDate: '2026-01-01T12:00:00Z',
-  greenhouseRevision: '9reen0000000000000000000000000000000000001',
-  greenhouseCommitDate: '2026-01-01T13:00:00Z',
-  importedAt: '2026-01-03T00:00:00Z',
-  hypixel: {
-    deployId: 'b3749f35-aa7e-4e8e-8ffa-edd5fba20a5b',
-    packFormat: 97,
-    url: 'https://resourcepacks.hypixel.net/SkyBlock/b3749f35-aa7e-4e8e-8ffa-edd5fba20a5b/97.zip',
-    sha1: 'f'.repeat(40),
-  },
-  collections: { version: '0.27.2.17', sha1: 'f'.repeat(40) },
-  minecraft: {
-    version: '26.3',
-    jarUrl: `https://piston-data.mojang.com/v1/objects/${'f'.repeat(40)}/client.jar`,
-    jarSha1: 'f'.repeat(40),
-  },
-  unifont: {
-    assetIndexId: '34',
-    assetIndexSha1: 'f'.repeat(40),
-    sha1: 'f'.repeat(40),
-  },
-  counts: {
-    items: 0,
-    dropSources: 0,
-    shards: 0,
-    collections: 0,
-    mutations: 0,
-    recipes: { craft: 0, forge: 0, kat: 0, npc: 0, trade: 0 },
-    incompleteRecipes: 0,
-    icons: { generated: 0, head: 0, none: 0 },
-  },
-  skipped: [],
-};
+/**
+ * Provenance for catalogs built in tests: the snapshot fixture's meta, so a schema change
+ * edits that one file. It is checked strictly, as the loader checks a meta, so a stale
+ * fixture fails rather than being converted. Nothing checks it against the records a test
+ * names.
+ */
+function readFixtureMeta(): Meta {
+  const meta: unknown = JSON.parse(
+    readFileSync(
+      new URL('snapshot/snapshot.meta.json', import.meta.url),
+      'utf8',
+    ),
+  );
+  Value.Assert(MetaSchema, meta);
+  return meta;
+}
+const FIXTURE_META = readFixtureMeta();
 
 /** The made-up asset every digit of a test catalog names. */
 export const TEST_DIGIT_ASSET = 'b'.repeat(64);
@@ -91,7 +72,7 @@ export function testCatalog(
       stats: {},
       ...records,
     },
-    META,
+    FIXTURE_META,
     options,
   );
 }

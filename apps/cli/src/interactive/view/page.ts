@@ -1,10 +1,11 @@
 // A page: its title, facts and the tables of its sections, which scroll as one list under one
 // cursor.
-import type {
-  DeepReadonly,
-  DropSource,
-  NpcRecipe,
-  Recipe,
+import {
+  dropOddsKind,
+  type DeepReadonly,
+  type DropSource,
+  type NpcRecipe,
+  type Recipe,
 } from '@r0cksolid/emerald-core';
 import {
   greenhouseKey,
@@ -12,17 +13,22 @@ import {
   surfaceText,
 } from '../../format-greenhouse.ts';
 import { huntParts, number } from '../../format-ways.ts';
-import { noteText, sectionsOf, type Section } from '../pages.ts';
-import type { Screen } from '../state.ts';
+import {
+  noteText,
+  rowItems,
+  sectionsOf,
+  type Page,
+  type Section,
+} from '../pages.ts';
+import type { PageScreen, PageSize } from '../state.ts';
 import { colours } from '../theme.ts';
-import { coins, windowTop, type Kit } from './kit.ts';
+import { coins, region, windowTop, type Kit } from './kit.ts';
 
-/** A screen that is a page. */
-type PageScreen = Exclude<Screen, { kind: 'home' | 'quest' }>;
-
-/** One row of a page's table: the item Enter opens, its cells, and a fuller line for the strip. */
+/**
+ * One row of a page's table: its cells, and a fuller line for the strip after the name of
+ * the item the row opens.
+ */
 type Row = {
-  readonly item: string;
   readonly cells: readonly string[];
   readonly detail: string;
 };
@@ -39,6 +45,11 @@ type PageLayout = {
     | { readonly labels: readonly string[]; readonly index: number }
     | undefined;
   readonly facts: readonly (readonly [label: string, text: string])[];
+  /**
+   * Whether the facts are a fixed head, such as a Greenhouse layout, which the table
+   * below gives way to, rather than prose cut to make room for the table.
+   */
+  readonly fixed?: true;
 };
 
 /** The page screens, drawn with a kit. */
@@ -46,9 +57,14 @@ export function pageView(kit: Kit) {
   const { catalog, paint, t, pad, fill, spread, rule, band, hints } = kit;
   const { rarityOf, nameOf, named, kindOf, header } = kit;
 
-  /** A drop's odds: `35%`, `1/2,000` below 1%, or the source's text when it could not be read. */
-  function odds(chance: DeepReadonly<DropSource>['chance']): string {
+  /**
+   * A drop's odds: `35%`, `1/2,000` below 1%, the source's text when it could not be read,
+   * or `odds unknown` when {@link dropOddsKind} says the percentage isn't the odds.
+   */
+  function odds(drop: DeepReadonly<DropSource>): string {
+    const { chance } = drop;
     if (chance.kind === 'raw') return t.subtle(chance.text || '?');
+    if (dropOddsKind(drop) === 'unknown') return t.subtle('odds unknown');
     return chance.percent < 1
       ? t.text(`1/${number(Math.round(100 / chance.percent))}`)
       : t.text(`${Number(chance.percent.toPrecision(3))}%`);
@@ -90,14 +106,13 @@ export function pageView(kit: Kit) {
                 ? `×${number(drop.maxCount)}`
                 : `×${number(drop.minCount)}–${number(drop.maxCount)}`;
             return {
-              item: drop.item,
               cells: [
                 named(drop.item),
-                odds(drop.chance),
+                odds(drop),
                 t.text(count),
                 t.muted(notes),
               ],
-              detail: `${odds(drop.chance)} ${t.text(count)}${notes ? `  ${t.muted(notes)}` : ''}`,
+              detail: `${odds(drop)} ${t.text(count)}${notes ? `  ${t.muted(notes)}` : ''}`,
             };
           }),
           empty: 'No drops in the data.',
@@ -109,7 +124,6 @@ export function pageView(kit: Kit) {
           rows: section.rows.map(({ item, hunt }) => {
             const { method, note } = huntParts(hunt);
             return {
-              item,
               cells: [t.text(method), named(item), t.muted(note)],
               detail: `${t.subtle('by')} ${t.text(method)}${note ? `  ${t.muted(note)}` : ''}`,
             };
@@ -124,7 +138,6 @@ export function pageView(kit: Kit) {
             const surface = t.text(surfaceText(placed.surface));
             const kind = placed.mutation ? 'mutation' : 'base crop';
             return {
-              item,
               cells: [
                 t.plant(symbols.join(' '), legendIndex),
                 named(item),
@@ -137,14 +150,13 @@ export function pageView(kit: Kit) {
           empty: '',
         };
       case 'offers': {
-        const unlocks = section.rows.some((offer) => offer.unlockText);
+        const unlocks = section.rows.some(({ offer }) => offer.unlockText);
         return {
           heading: 'Sells',
           columns: ['Item', 'Cost', ...(unlocks ? ['Unlock'] : [])],
-          rows: section.rows.map((offer) => ({
-            item: offer.output,
+          rows: section.rows.map(({ item, offer }) => ({
             cells: [
-              `${t.text(`${number(offer.outputCount)} ×`)} ${named(offer.output)}`,
+              `${t.text(`${number(offer.outputCount)} ×`)} ${named(item)}`,
               cost(offer),
               ...(unlocks
                 ? [offer.unlockText ? t.requirement(offer.unlockText) : '']
@@ -169,10 +181,9 @@ export function pageView(kit: Kit) {
         return {
           heading: 'Used in',
           columns: ['Item', 'How', 'Takes'],
-          rows: section.rows.map((recipe) => ({
-            item: recipe.output,
+          rows: section.rows.map(({ item, recipe }) => ({
             cells: [
-              named(recipe.output),
+              named(item),
               t.muted(how(recipe)),
               t.text(`${number(takes(recipe))}×`),
             ],
@@ -184,8 +195,8 @@ export function pageView(kit: Kit) {
     }
   }
 
-  /** A page's title, tabs and facts, from its screen. */
-  function layoutOf(screen: PageScreen): PageLayout {
+  /** A page's title, tabs and facts. */
+  function layoutOf(screen: Page): PageLayout {
     switch (screen.kind) {
       case 'mob': {
         const { mob } = screen;
@@ -236,7 +247,7 @@ export function pageView(kit: Kit) {
       case 'noWay': {
         const { page } = screen;
         return {
-          title: `${t.coins('★')} ${named(page.id, true)} ${t.title(`×${number(page.count)}`)}  ${t.muted(kindOf(page.id))}`,
+          title: `${t.coins('★')} ${named(page.id, true)}  ${t.muted(kindOf(page.id))}`,
           id: page.id,
           tabs: undefined,
           facts: [
@@ -276,6 +287,7 @@ export function pageView(kit: Kit) {
           title,
           id,
           tabs: undefined,
+          fixed: true,
           facts: [
             ...grid.map(
               (row, index) =>
@@ -349,20 +361,26 @@ export function pageView(kit: Kit) {
   }
 
   /**
-   * A page, its tables scrolled to keep the cursor's row in view; `selectedLine` is that
-   * row's index in `lines`, when it is drawn.
+   * A page, its tables scrolled from the screen's scroll to keep the cursor's row in view;
+   * `selectedLine` is that row's index in `lines`, when it is drawn, `pageSize` counts
+   * table rows, not their rules, titles or blank lines (see {@link PageSize}), and `dropped`
+   * counts the lines of a fixed head, such as a Greenhouse layout, that did not fit.
    */
   function page(
     screen: PageScreen,
     width: number,
-    height: number,
-    scroll: number,
-  ): { lines: string[]; scroll: number; selectedLine: number | undefined } {
+    rows: number,
+  ): {
+    lines: string[];
+    scroll: number;
+    selectedLine: number | undefined;
+    pageSize: PageSize | undefined;
+    dropped: number;
+  } {
     const layout = layoutOf(screen);
-    const tables = sectionsOf(screen).map((section) =>
-      tableOf(section, layout.id),
-    );
-    const out = [
+    const sections = sectionsOf(screen);
+    const tables = sections.map((section) => tableOf(section, layout.id));
+    const head = [
       header(),
       '',
       spread(`  ${layout.title}`, `${t.subtle(layout.id)} `, width),
@@ -374,7 +392,9 @@ export function pageView(kit: Kit) {
           ? band(` ${t.accent(label)} `, colours.selection, colours.canvas)
           : t.muted(` ${label} `),
       );
-      out.push(`  ${t.subtle('‹')}${tabs.join(t.subtle('·'))}${t.subtle('›')}`);
+      head.push(
+        `  ${t.subtle('‹')}${tabs.join(t.subtle('·'))}${t.subtle('›')}`,
+      );
     }
     const labelWidth = Math.max(
       0,
@@ -390,48 +410,23 @@ export function pageView(kit: Kit) {
     );
     // The tables scroll as one list; a table's rows start below its rule and column titles.
     const body: string[] = [];
-    let cursorLine = 0;
+    // The body line of each table row, in cursor order.
+    const rowLines: number[] = [];
     let first = 0;
     for (const [index, table] of tables.entries()) {
       if (index > 0) body.push('');
-      if (screen.cursor >= first && screen.cursor < first + table.rows.length)
-        cursorLine = body.length + 2 + screen.cursor - first;
+      rowLines.push(...table.rows.map((_, at) => body.length + 2 + at));
       body.push(...tableLines(table, width, first, screen.cursor));
       first += table.rows.length;
     }
+    const cursorLine = rowLines[screen.cursor] ?? 0;
 
-    // The rule, the selected row's detail and the key hints.
-    const footer = 3;
-    // Facts cannot scroll and tables can, so facts, such as a Greenhouse grid, keep all
-    // but the 3 lines a table needs to show its rule, titles and selected row.
-    const tableRoom = Math.min(3, body.length);
-    const blankAfterFacts = 1;
-    const room = Math.max(
-      2,
-      height - out.length - blankAfterFacts - tableRoom - footer,
-    );
-    out.push(
-      ...(facts.length > room
-        ? [
-            ...facts.slice(0, room - 1),
-            `  ${' '.repeat(labelWidth)}  ${t.subtle('…')}`,
-          ]
-        : facts),
-      '',
-    );
-    const view = Math.max(1, height - out.length - footer);
-    // Two lines above the cursor stay in view, so a table's first row shows its titles.
-    const top = windowTop(scroll, cursorLine, view, body.length, 2, 0);
     const row = tables.flatMap((table) => table.rows)[screen.cursor];
-    const selectedLine =
-      row && cursorLine >= top && cursorLine < top + view
-        ? out.length + cursorLine - top
-        : undefined;
-    out.push(...body.slice(top, top + view));
-    while (out.length < height - footer) out.push('');
-    out.push(
+    // The item Enter opens, read as the reducer reads it.
+    const item = rowItems(sections)[screen.cursor];
+    const foot = [
       t.border('─'.repeat(width)),
-      row ? `  ${named(row.item)} ${row.detail}` : '',
+      row && item !== undefined ? `  ${named(item)} ${row.detail}` : '',
       hints(
         [
           ['↑↓', 'move'],
@@ -443,8 +438,81 @@ export function pageView(kit: Kit) {
         ],
         width,
       ),
+    ];
+    const screenRegion = region(rows, head, foot);
+    const { bodyRows } = screenRegion;
+    // The first `room` lines of the facts, ending in an ellipsis when some are cut.
+    const cut = (room: number) =>
+      facts.length <= room
+        ? { kept: facts, lost: 0 }
+        : {
+            kept: [
+              ...facts.slice(0, room - 1),
+              `  ${' '.repeat(labelWidth)}  ${t.subtle('…')}`,
+            ],
+            lost: facts.length - (room - 1),
+          };
+    // Facts cannot scroll and tables can. Prose facts keep all but the blank line under
+    // them and the 3 lines a table needs to show its rule, titles and selected row. A fixed
+    // head keeps all but the selected row's line: the table gives up its blank line, rule
+    // and titles first, and only then is the head cut, and the frame told what it lost.
+    const { kept, lost } = layout.fixed
+      ? cut(Math.max(1, bodyRows - 1))
+      : cut(Math.max(2, bodyRows - 1 - Math.min(3, body.length)));
+    // The blank line goes once it leaves no room for the table's rule, titles and a row;
+    // the window then drops the rule, then the titles, as it narrows the lines above.
+    const shownFacts =
+      layout.fixed && bodyRows - kept.length < 4 ? kept : [...kept, ''];
+    const tableRegion = region(bodyRows, shownFacts, []);
+    const view = Math.max(1, tableRegion.bodyRows);
+    // Up to two lines above the cursor stay in view, so a table's first row shows its
+    // rule and titles when the window has room for them.
+    const above = Math.min(2, view - 1);
+    const top = windowTop(
+      screen.scroll,
+      cursorLine,
+      view,
+      body.length,
+      above,
+      0,
     );
-    return { lines: out, scroll: top, selectedLine };
+    const inView = (line: number) => line >= top && line < top + view;
+    const selectedLine =
+      row && inView(cursorLine)
+        ? head.length + shownFacts.length + cursorLine - top
+        : undefined;
+    // A page moves by the rows in view, but no further than the window it lands in can
+    // reach back: down, to the last row a window starting at the next row below shows;
+    // up, to the first row whose window, with its `above` lines over the cursor, still
+    // shows the next row above. Table chrome between them would otherwise leave a row
+    // drawn in neither window.
+    const shown = rowLines.flatMap((line, at) => (inView(line) ? [at] : []));
+    const lineBelow = rowLines[(shown.at(-1) ?? screen.cursor) + 1];
+    const lineAbove = rowLines[(shown[0] ?? screen.cursor) - 1];
+    const down =
+      lineBelow === undefined
+        ? shown.length
+        : rowLines.findLastIndex((line) => line < lineBelow + view) -
+          screen.cursor;
+    const up =
+      lineAbove === undefined
+        ? shown.length
+        : screen.cursor -
+          rowLines.findIndex((line) => line - above + view > lineAbove);
+    return {
+      lines: screenRegion.join(tableRegion.join(body.slice(top, top + view))),
+      scroll: top,
+      selectedLine,
+      // A page with no table, such as a special rule's, has no list to page.
+      pageSize:
+        tables.length > 0
+          ? {
+              up: Math.min(shown.length, up),
+              down: Math.min(shown.length, down),
+            }
+          : undefined,
+      dropped: layout.fixed ? lost : 0,
+    };
   }
 
   return { page };

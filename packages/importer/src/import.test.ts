@@ -13,7 +13,11 @@ import { fileURLToPath } from 'node:url';
 import { strToU8, zipSync } from 'fflate';
 import { Value } from 'typebox/value';
 import { describe, expect, it } from 'vitest';
-import { SnapshotSchema } from '@r0cksolid/emerald-core';
+import {
+  SnapshotSchema,
+  type Meta,
+  type Snapshot,
+} from '@r0cksolid/emerald-core';
 import {
   importDirectory,
   type ImportSources,
@@ -240,6 +244,16 @@ async function importWith(files: Record<string, string>, petnums?: unknown) {
   }
 }
 
+/** A notice for every data source, for the tests that write an import. */
+const notices = {
+  neu: Buffer.from('Synthetic NEU notice.'),
+  skyshards: Buffer.from('Synthetic SkyShards notice.'),
+  'skyshards-greenhouse': Buffer.from('Synthetic SkyShards-Greenhouse notice.'),
+  minecraft: 'Synthetic jar notice.',
+  hypixel: 'Synthetic pack notice.',
+  unifont: 'Synthetic Unifont notice.',
+};
+
 describe('importDirectory', () => {
   it('publishes a validated manifest last and preserves prior outputs when validation or source acquisition fails', async () => {
     const directory = await mkdtemp(
@@ -248,16 +262,6 @@ describe('importDirectory', () => {
     const imported = await importWith({});
     const iconManifest = imported.iconManifest;
     const result = imported;
-    const notices = {
-      neu: Buffer.from('Synthetic NEU notice.'),
-      skyshards: Buffer.from('Synthetic SkyShards notice.'),
-      'skyshards-greenhouse': Buffer.from(
-        'Synthetic SkyShards-Greenhouse notice.',
-      ),
-      minecraft: 'Synthetic jar notice.',
-      hypixel: 'Synthetic pack notice.',
-      unifont: 'Synthetic Unifont notice.',
-    };
     try {
       for (const file of [
         'snapshot.json',
@@ -379,6 +383,100 @@ describe('importDirectory', () => {
       await rm(directory, { recursive: true, force: true });
     }
   });
+
+  it('refuses to write records the catalog rejects, wrong counts, or a schema misfit, naming the fault', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'emerald-import-gate-'));
+    const result = await importWith({});
+    const { snapshot, meta } = result;
+    const faults: {
+      snapshot?: Snapshot;
+      meta?: Meta;
+      error: string | RegExp;
+    }[] = [
+      {
+        snapshot: {
+          ...snapshot,
+          stats: { ...snapshot.stats, Warmth: { glyph: '☃' } },
+        },
+        error: 'The stat Warmth has glyph U+2603, which the glyph table lacks.',
+      },
+      {
+        snapshot: {
+          ...snapshot,
+          mutations: [
+            ...snapshot.mutations,
+            {
+              id: 'GHOSTBLOOM',
+              size: 1,
+              surface: 'farmland',
+              requirements: [
+                { plant: { kind: 'item', id: 'NOWHERE' }, count: 1 },
+              ],
+            },
+          ],
+        },
+        error:
+          'The mutation GHOSTBLOOM requires NOWHERE, which has no plant or mutation record.',
+      },
+      {
+        meta: {
+          ...meta,
+          counts: { ...meta.counts, items: meta.counts.items + 1 },
+        },
+        error: /The meta's counts .* disagree with the snapshot's/,
+      },
+      {
+        snapshot: {
+          ...snapshot,
+          items: snapshot.items.map((item, index) =>
+            index === 0 ? { ...item, wikiLinks: ['ftp://wiki'] } : item,
+          ),
+        },
+        error: /^Snapshot does not fit the model: \/items\/0\/wikiLinks\/0 /,
+      },
+      {
+        snapshot: {
+          ...snapshot,
+          stats: { ...snapshot.stats, '❤ Health': {} },
+        },
+        error: 'The stat ❤ Health keeps its lore symbol in its name.',
+      },
+      {
+        snapshot: {
+          ...snapshot,
+          items: snapshot.items.map((item, index) =>
+            index === 0 ? { ...item, lore: ['Warmth: +5'] } : item,
+          ),
+        },
+        error: 'The lore reads a stat Warmth, which the stat table lacks.',
+      },
+    ];
+    try {
+      for (const file of ['snapshot.json', 'snapshot.meta.json'])
+        await writeFile(join(directory, file), 'old generation');
+      for (const { error, ...records } of faults) {
+        const faulty = { snapshot, meta, ...records };
+        await expect(
+          writeImport(
+            directory,
+            {
+              ...result,
+              ...faulty,
+              snapshotJson: JSON.stringify(faulty.snapshot),
+              metaJson: JSON.stringify(faulty.meta),
+            },
+            notices,
+          ),
+        ).rejects.toThrow(error);
+        for (const file of ['snapshot.json', 'snapshot.meta.json'])
+          expect(await readFile(join(directory, file), 'utf8')).toBe(
+            'old generation',
+          );
+      }
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
   it('publishes a finished display descriptor for a sprite', async () => {
     const directory = await mkdtemp(join(tmpdir(), 'emerald-source-import-'));
     const pin = {
@@ -471,7 +569,7 @@ describe('importDirectory', () => {
       await rm(directory, { recursive: true, force: true });
     }
   });
-  it('stores each item file as an item with plain text and a lore-derived rarity', async () => {
+  it('stores each item file as an item with plain text and a lore-derived rarity, and the NEU revision in the meta', async () => {
     const { snapshot, meta } = await importDirectory(sources, importedAt);
     const item = (id: string) =>
       snapshot.items.find((entry) => entry.id === id);
@@ -515,6 +613,10 @@ describe('importDirectory', () => {
     // The jar pictures diamonds only, so a 1.8 log has no picture.
     expect(item('LOG-1')).toMatchObject({ icon: { kind: 'none' } });
     expect(meta.minecraft).toEqual(minecraft.release);
+    expect(meta).toMatchObject({
+      neuRevision: sources.neu.revision,
+      neuCommitDate: sources.neu.commitDate,
+    });
     // Three fixture items are diamonds; only the nine shards' skulls carry a skin.
     expect(meta.counts.icons).toEqual({ generated: 3, head: 9, none: 20 });
   });
@@ -1212,8 +1314,6 @@ describe('importDirectory', () => {
       `${JSON.stringify(first.snapshot.items[0])},`,
     );
     expect(first.meta).toMatchObject({
-      neuRevision: sources.neu.revision,
-      neuCommitDate: sources.neu.commitDate,
       importedAt,
       counts: {
         items: 32,

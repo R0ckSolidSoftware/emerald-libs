@@ -61,7 +61,7 @@ export {
   type GameEvent,
   type MayorPerk,
   type EventTag,
-} from './events.ts';
+} from './gates.ts';
 export {
   FamilyTagSchema,
   bookName,
@@ -72,6 +72,8 @@ export {
   type FamilyTag,
 } from './family.ts';
 export type { Fusion, FusionKind, FusionPair, ShardOrigins } from './fusion.ts';
+// `ShardCostSchema` and shard routing stay internal: a cost is read from a plan's options.
+export { FusionOptionSchema, type FusionOption } from './fusion-routes.ts';
 export {
   DIGITS,
   DigitGlyphsSchema,
@@ -122,6 +124,8 @@ export {
   generatedIconFile,
   generatedIconPath,
   isGeneratedIconFile,
+  MODEL_SIZES,
+  type ModelSize,
 } from './icon-path.ts';
 // `styledName` stays internal: a catalog's answers already carry styled names.
 export {
@@ -173,14 +177,13 @@ export {
 } from './model.ts';
 export { PetLevelsSchema, petValueAt, type PetLevels } from './pet.ts';
 export {
-  FusionOptionSchema,
   ItemPlanSchema,
   itemPlan,
   PlanMaterialSchema,
   PlanStepSchema,
   PlanTotalsSchema,
+  priceFor,
   PurchaseSchema,
-  type FusionOption,
   type ItemPlan,
   type PlanMaterial,
   type PlanStep,
@@ -251,17 +254,16 @@ export {
 } from './summary.ts';
 // `PLANNABLE` stays internal: a way's own `plannable` flag answers it.
 export {
-  ItemWaysSchema,
+  LISTED_METHODS,
   MAKE_STATIONS,
   MakeTagSchema,
   OBTAIN_GROUPS,
   ObtainTagSchema,
   ShardInputSchema,
   ShardPairSchema,
+  StepWaySchema,
   WaySchema,
   itemWays,
-  listWays,
-  type ItemWays,
   type ListedMethod,
   type ListedWay,
   type MakeStation,
@@ -271,6 +273,7 @@ export {
   type ObtainTag,
   type ShardInput,
   type ShardPair,
+  type StepWay,
   type Way,
   type WayEvidence,
 } from './ways.ts';

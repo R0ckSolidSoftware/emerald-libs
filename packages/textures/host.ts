@@ -11,6 +11,9 @@ const ICON_CACHE = join(tmpdir(), 'emerald-icons');
 /** The committed golden list, relative to the repository root. */
 const GOLDEN_LIST = 'packages/textures/golden-pixels.txt';
 
+/** The directories the export writes and installs into the public root, which owns nothing else. */
+const OWNED_DIRECTORIES = ['generated-icons', 'asset-notices'];
+
 /** Writes a complete export into `outputRoot`; `exportAssets` outside tests. */
 export type Exporter = typeof exportAssets;
 
@@ -27,13 +30,9 @@ async function installPublicAssets(
     installed: boolean;
   }[] = [];
   try {
-    for (const [source, target] of [
-      ['textures', 'textures'],
-      ['generated-icons', 'generated-icons'],
-      ['asset-notices', 'asset-notices'],
-    ] as const) {
-      const destination = await managedPath(publicRoot, target);
-      const backup = join(work, `previous-${source}`);
+    for (const name of OWNED_DIRECTORIES) {
+      const destination = await managedPath(publicRoot, name);
+      const backup = join(work, `previous-${name}`);
       const info = await lstat(destination).catch((error) => {
         if (absent(error)) return undefined;
         throw error;
@@ -48,10 +47,8 @@ async function installPublicAssets(
         await rename(destination, backup);
         change.existed = true;
       }
-      if (source !== 'textures') {
-        await rename(join(exportRoot, source), destination);
-        change.installed = true;
-      }
+      await rename(join(exportRoot, name), destination);
+      change.installed = true;
     }
   } catch (error) {
     for (const change of changes.reverse()) {
@@ -88,13 +85,11 @@ export async function runAssets(
   }).values;
   const publicOut = resolve(parsed.out);
   if (
-    ['textures', 'generated-icons', 'asset-notices', '', '.'].includes(
-      basename(publicOut),
-    ) ||
+    OWNED_DIRECTORIES.includes(basename(publicOut)) ||
     dirname(publicOut) === publicOut
   )
     throw new Error(
-      'Choose the public asset root for --out, such as public, rather than a textures directory.',
+      `Choose the public asset root for --out, such as public, rather than the filesystem root or a directory it owns (${OWNED_DIRECTORIES.join(', ')}).`,
     );
   const publicRoot = await managedRoot(publicOut);
   // Inside the public root, because installing renames the export and a rename can't cross
@@ -132,9 +127,7 @@ export async function runAssets(
         { cause: error },
       );
     }
-    console.log(
-      `Installed checked icons and notices; retired legacy textures in ${publicRoot}.`,
-    );
+    console.log(`Installed checked icons and notices in ${publicRoot}.`);
   } finally {
     if (!preserveWork) await rm(work, { recursive: true, force: true });
   }

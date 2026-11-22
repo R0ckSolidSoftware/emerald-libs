@@ -7,7 +7,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { format } from 'node:util';
 import { greenhouseLayout, itemPlan, itemWays } from '@r0cksolid/emerald-core';
@@ -128,16 +128,24 @@ describe('emerald ways', () => {
       'Activities › Mob drops\n  Spooky Festival\n',
     );
     // --json states the kind the text leaves to its heading.
-    const { obtain } = JSON.parse(
+    const ways = JSON.parse(
       (await emerald('ways', '--json', 'SMITE;7')).stdout,
     );
-    expect(obtain.activities).toContainEqual(
+    expect(ways).toContainEqual(
       expect.objectContaining({
         method: 'dungeons',
         evidence: 'listed',
         record: { kind: 'listed', name: 'Catacombs' },
       }),
     );
+  });
+
+  it("says a drop's odds are unknown when its count can be zero", async () => {
+    const run = await emerald('ways', 'ENCHANTED_SPIDER_EYE');
+
+    expect(run.status).toBe(0);
+    expect(run.stdout).toContain('  Arachne: odds unknown, ×0–2\n');
+    expect(run.stdout).not.toContain('100%');
   });
 
   it('colours text only where colour can show', async () => {
@@ -285,14 +293,32 @@ describe('emerald plan', () => {
   it('names each cost tier a fusion option uses, chance first, to one decimal', () => {
     const option = {
       inputs: [
-        { id: 'A', inputAmount: 2 },
-        { id: 'B', inputAmount: 5 },
+        { id: 'A', amount: 2 },
+        { id: 'B', amount: 5 },
       ],
       outputCount: 1,
       cost: { chance: 2.25, paid: 1, guaranteed: 10 / 3 },
+      planned: false,
     } as const;
-    expect(fusionOptionLines([option], {})).toEqual([
+    expect(fusionOptionLines([option])).toEqual([
       '2 × A + 5 × B → 1 · each costs 2.3 chance + 1 paid + 3.3 guaranteed shards',
+    ]);
+  });
+
+  it('marks the planned fusion option wherever it is listed', () => {
+    const option = (id: string, planned: boolean) =>
+      ({
+        inputs: [
+          { id, amount: 2 },
+          { id, amount: 2 },
+        ],
+        outputCount: 1,
+        cost: { chance: 0, paid: 0, guaranteed: 4 },
+        planned,
+      }) as const;
+    expect(fusionOptionLines([option('A', false), option('B', true)])).toEqual([
+      '2 × A + 2 × A → 1 · each costs 4 guaranteed shards',
+      '2 × B + 2 × B → 1 · each costs 4 guaranteed shards · planned',
     ]);
   });
 
@@ -423,6 +449,21 @@ describe('emerald', () => {
     expect(run.status).toBe(2);
     expect(run.stderr).toMatch(/^emerald ways: .*--frob/);
     expect(run.stderr).toContain('emerald ways --help');
+  });
+
+  // A package manager sets INIT_CWD for the scripts it runs, so an emerald inside a
+  // script inherits the directory the outer command was typed in.
+  it('resolves a relative --snapshot from the current directory, not INIT_CWD', async () => {
+    vi.stubEnv('INIT_CWD', temporary);
+    const run = await emerald(
+      'ways',
+      '--snapshot',
+      relative(process.cwd(), fixture),
+      'TIGER;4',
+    );
+
+    expect(run.status).toBe(0);
+    expect(run.stdout).toContain('TIGER;4');
   });
 });
 

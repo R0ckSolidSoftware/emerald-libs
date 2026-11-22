@@ -1,6 +1,6 @@
-// When an Obtain way is open: the named events and mayor perks that gate it, and the
-// hand-kept map that tags ways with them. A listed source's own gates are in its table in
-// `sources.ts`. Nothing here computes when an event next opens.
+// When an Obtain way is open: the named events and mayor perks that gate it, the hand-kept
+// maps that gate ways with them, and the one rule that merges them. A listed source's own
+// gates are in its table in `sources.ts`. Nothing here computes when an event next opens.
 import { Type, type Static } from 'typebox';
 import type { DeepReadonly } from './catalog.ts';
 import type { MobKind } from './category.ts';
@@ -81,7 +81,7 @@ export const GameEventSchema = Type.Object(
 );
 export type GameEvent = Static<typeof GameEventSchema>;
 
-/** Every event a way can be tagged with. Only events the tag map or the source table uses are listed. */
+/** Every event a way can be tagged with. Only events the gate maps or the source table use are listed. */
 export const EVENT_NAMES = [
   "Jerry's Workshop",
   'Bingo',
@@ -171,6 +171,34 @@ export const perk = (name: MayorPerk): EventTag => ({
 });
 
 /**
+ * A gate's identity: equal gates share a key. Every kind has a case, so a new kind fails
+ * to compile here.
+ */
+function gateKey(gate: EventTag): string {
+  switch (gate.kind) {
+    case 'when':
+      return `when:${gate.event}`;
+    case 'mayorPerk':
+      return `mayorPerk:${gate.perk}`;
+  }
+}
+
+/**
+ * Unions gate lists. Every `*GatesOf` merges its maps through here, so two maps that state
+ * the same gate gate a record once.
+ *
+ * @param lists - The gate lists, in order.
+ * @returns Each gate once, by value, in the order first seen.
+ */
+export function mergeGates(
+  ...lists: readonly (readonly EventTag[])[]
+): EventTag[] {
+  return [
+    ...new Map(lists.flat().map((gate) => [gateKey(gate), gate])).values(),
+  ];
+}
+
+/**
  * A drop source's requirement line, as NEU writes it, and the gate it states. A gate
  * {@link MOB_KIND_TAGS} already keys by mob kind does not belong here too.
  */
@@ -192,7 +220,7 @@ export const MOB_KIND_TAGS: ReadonlyMap<MobKind, EventTag> = new Map([
 
 /**
  * A shard's Attribute Menu line, as the snapshot holds it, and the gate it states. Such a
- * line names no mob, so {@link dropTagsOf} never sees it.
+ * line names no mob, so {@link dropGatesOf} never sees it.
  */
 export const HUNT_LINE_TAGS: ReadonlyMap<string, EventTag> = new Map([
   [
@@ -246,29 +274,6 @@ export const OFFER_TAGS: ReadonlyMap<
 ]);
 
 /**
- * The gates on a drop source: its mob kind's, then those its requirement lines state.
- *
- * @param source - The drop source.
- * @param mobKind - The kind of mob that drops it, from the mob's summary, if any.
- * @returns Each gate once, the mob kind's first, then in line order.
- */
-export function dropTagsOf(
-  source: DeepReadonly<DropSource>,
-  mobKind: MobKind | undefined,
-): EventTag[] {
-  const kindTag = mobKind && MOB_KIND_TAGS.get(mobKind);
-  return [
-    ...new Set([
-      ...(kindTag ? [kindTag] : []),
-      ...source.mobRequirements.flatMap((line) => {
-        const tag = REQUIREMENT_TAGS.get(line);
-        return tag ? [tag] : [];
-      }),
-    ]),
-  ];
-}
-
-/**
  * The gate on every Hunting way of a shard that names no mob, by shard id, for shards whose
  * lines don't state it. These are the shards of Mythological Creatures, which spawn only
  * from the burrows Diana's Mythological Ritual perk opens. Their lines, such as `Catch with
@@ -286,30 +291,92 @@ export const HUNT_SHARD_TAGS: ReadonlyMap<string, EventTag> = new Map(
 );
 
 /**
- * The gate on a shard's Hunting way that names no mob: the shard's own, or else the one
- * its Attribute Menu line states.
- *
- * @param shard - The shard's id.
- * @param line - The line the way comes from, as the snapshot holds it, if any.
- * @returns The way's tag, or none.
+ * Every gate map, for the test that checks they use exactly the listed events. The table
+ * in `sources.ts` is left out, because it builds its rows from this module.
  */
-export function huntTagsOf(shard: string, line?: string): EventTag[] {
-  const tag =
-    HUNT_SHARD_TAGS.get(shard) ??
-    (line === undefined ? undefined : HUNT_LINE_TAGS.get(line));
-  return tag ? [tag] : [];
+export const GATE_MAPS: readonly ReadonlyMap<string, EventTag>[] = [
+  REQUIREMENT_TAGS,
+  MOB_KIND_TAGS,
+  HUNT_LINE_TAGS,
+  HUNT_SHARD_TAGS,
+  SELLER_TAGS,
+  ...OFFER_TAGS.values(),
+];
+
+/** The gate a map holds for a key, as a list of none or one. */
+function gateIn<Key>(
+  map: ReadonlyMap<Key, EventTag> | undefined,
+  key: Key | undefined,
+): EventTag[] {
+  const gate = key === undefined ? undefined : map?.get(key);
+  return gate ? [gate] : [];
 }
 
 /**
- * The gate on an NPC offer: its own, or else its seller's whole shop's.
+ * The gates on a drop source: its mob kind's, then those its requirement lines state.
+ *
+ * @param source - The drop source.
+ * @param mobKind - The kind of mob that drops it, from the mob's summary, if any.
+ * @returns Each gate once, the mob kind's first, then in line order.
+ */
+export function dropGatesOf(
+  source: DeepReadonly<DropSource>,
+  mobKind: MobKind | undefined,
+): EventTag[] {
+  return mergeGates(
+    gateIn(MOB_KIND_TAGS, mobKind),
+    ...source.mobRequirements.map((line) => gateIn(REQUIREMENT_TAGS, line)),
+  );
+}
+
+/**
+ * The gates on a shard's Hunting way that names no mob: the shard's own, then the one its
+ * Attribute Menu line states.
+ *
+ * @param shard - The shard's id.
+ * @param line - The line the way comes from, as the snapshot holds it, if any.
+ * @returns Each gate once, the shard's first.
+ */
+export function huntGatesOf(shard: string, line?: string): EventTag[] {
+  return mergeGates(
+    gateIn(HUNT_SHARD_TAGS, shard),
+    gateIn(HUNT_LINE_TAGS, line),
+  );
+}
+
+/**
+ * The gates on an NPC offer: its own, then its seller's whole shop's.
  *
  * @param recipe - A recipe; only an NPC offer can be gated.
- * @returns The offer's tag, or none.
+ * @returns Each gate once, the offer's first.
  */
-export function offerTagsOf(recipe: DeepReadonly<Recipe>): EventTag[] {
+export function offerGatesOf(recipe: DeepReadonly<Recipe>): EventTag[] {
   if (recipe.kind !== 'npc') return [];
-  const tag =
-    OFFER_TAGS.get(recipe.seller.id)?.get(recipe.output) ??
-    SELLER_TAGS.get(recipe.seller.id);
-  return tag ? [tag] : [];
+  return mergeGates(
+    gateIn(OFFER_TAGS.get(recipe.seller.id), recipe.output),
+    gateIn(SELLER_TAGS, recipe.seller.id),
+  );
+}
+
+/**
+ * The gates on a listed source: its row's own, then the seller gates of the ids it names,
+ * then the gates of their mob kinds, because a drop from a named mob or an offer by a
+ * named NPC would carry them.
+ *
+ * @param place - The source's row in the source table: the ids it names and its own gates.
+ * @param mobKindOf - The kind of mob an id names, from its summary, if any.
+ * @returns Each gate once, in that order.
+ */
+export function listedGatesOf(
+  {
+    ids,
+    tags,
+  }: { readonly ids: readonly string[]; readonly tags: readonly EventTag[] },
+  mobKindOf: (id: string) => MobKind | undefined,
+): EventTag[] {
+  return mergeGates(
+    tags,
+    ...ids.map((id) => gateIn(SELLER_TAGS, id)),
+    ...ids.map((id) => gateIn(MOB_KIND_TAGS, mobKindOf(id))),
+  );
 }

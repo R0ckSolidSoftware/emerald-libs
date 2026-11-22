@@ -8,7 +8,7 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, parse } from 'node:path';
 import { test } from 'node:test';
 import type { ExportLocations } from './export.ts';
 import { runAssets, type Exporter } from './host.ts';
@@ -41,8 +41,9 @@ test('the asset command reads the committed data and replaces only owned public 
     await mkdir(join(publicRoot, 'generated-icons'), { recursive: true });
     await writeFile(join(publicRoot, 'generated-icons/stale.png'), 'stale');
     await writeFile(join(publicRoot, 'favicon.svg'), 'original');
+    // A textures directory belongs to the caller, so the install must leave it alone.
     await mkdir(join(publicRoot, 'textures'));
-    await writeFile(join(publicRoot, 'textures/legacy.png'), 'legacy');
+    await writeFile(join(publicRoot, 'textures/keep.png'), 'theirs');
     const calls: ExportLocations[] = [];
     const exporter = fakeExport();
     await runAssets(['--out', publicRoot], root, async (locations) => {
@@ -55,12 +56,13 @@ test('the asset command reads the committed data and replaces only owned public 
       await readFile(join(publicRoot, 'favicon.svg'), 'utf8'),
       'original',
     );
+    assert.equal(
+      await readFile(join(publicRoot, 'textures/keep.png'), 'utf8'),
+      'theirs',
+    );
     assert.deepEqual(await readdir(join(publicRoot, 'generated-icons')), [
       'current.png',
     ]);
-    await assert.rejects(readdir(join(publicRoot, 'textures')), {
-      code: 'ENOENT',
-    });
     assert.equal(
       await readFile(join(publicRoot, 'asset-notices/index.txt'), 'utf8'),
       'notices',
@@ -70,6 +72,7 @@ test('the asset command reads the committed data and replaces only owned public 
       'asset-notices',
       'favicon.svg',
       'generated-icons',
+      'textures',
     ]);
   } finally {
     await rm(root, { recursive: true, force: true });
@@ -111,23 +114,18 @@ test('--record writes the golden list and --check refuses an export that differs
   }
 });
 
-test('failed partial installation restores the retired textures and existing images, and old output destinations fail before export', async () => {
+test('failed partial installation restores existing images, and owned or root output destinations fail before export', async () => {
   const root = await mkdtemp(join(tmpdir(), 'emerald asset rollback '));
   try {
     const publicRoot = join(root, 'public');
-    for (const name of ['textures', 'generated-icons', 'unrelated'])
+    for (const name of ['generated-icons', 'unrelated'])
       await mkdir(join(publicRoot, name), { recursive: true });
-    await writeFile(join(publicRoot, 'textures/legacy.png'), 'old texture');
     await writeFile(join(publicRoot, 'generated-icons/old.png'), 'old image');
     await writeFile(join(publicRoot, 'unrelated/keep.txt'), 'keep');
     await writeFile(join(publicRoot, 'asset-notices'), 'blocks installation');
     await assert.rejects(
       runAssets(['--out', publicRoot], root, fakeExport('new.png')),
       /installation failed/,
-    );
-    assert.equal(
-      await readFile(join(publicRoot, 'textures/legacy.png'), 'utf8'),
-      'old texture',
     );
     assert.deepEqual(await readdir(join(publicRoot, 'generated-icons')), [
       'old.png',
@@ -136,12 +134,16 @@ test('failed partial installation restores the retired textures and existing ima
       await readFile(join(publicRoot, 'unrelated/keep.txt'), 'utf8'),
       'keep',
     );
-    await assert.rejects(
-      runAssets(['--out', join(publicRoot, 'textures')], root, async () => {
-        throw new Error('The export must not run.');
-      }),
-      /public asset root/,
-    );
+    for (const out of [
+      join(publicRoot, 'generated-icons'),
+      parse(publicRoot).root,
+    ])
+      await assert.rejects(
+        runAssets(['--out', out], root, async () => {
+          throw new Error('The export must not run.');
+        }),
+        /public asset root/,
+      );
   } finally {
     await rm(root, { recursive: true, force: true });
   }

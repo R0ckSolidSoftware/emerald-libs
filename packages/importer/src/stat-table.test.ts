@@ -18,6 +18,7 @@ const FONT_SYMBOLS = {
   '☯': 'c'.repeat(64),
   '❁': 'd'.repeat(64),
   '❣': 'e'.repeat(64),
+  '❤': '1'.repeat(64),
   '🦴': 'f'.repeat(64),
 };
 
@@ -101,6 +102,36 @@ describe('statTable', () => {
       'Breaking Power': {},
       Damage: { colour: 'c' },
     });
+  });
+
+  it('records `❤ Health: …` as Health, with ❤ counting toward its glyph', () => {
+    const sources = [source('MOB', ['§c❤ Health: §a55,000'])];
+
+    expect(statTable(sources, FONT_SYMBOLS).stats).toEqual({
+      Health: { glyph: '❤' },
+    });
+  });
+
+  it('records a stat written after a game font glyph by its name alone', () => {
+    // U+E010 stands for a resource pack's own glyph, a private-use character.
+    const sources = [source('MOB', ['§c Health: §a55,000'])];
+
+    expect(Object.keys(statTable(sources, FONT_SYMBOLS).stats)).toEqual([
+      'Health',
+    ]);
+  });
+
+  it('takes no colour from a `❤ Health: …` line', () => {
+    const sources = [
+      source('RING', ['§7Health: §c+5']),
+      source('MOB', ['§7❤ Health: §a55,000']),
+      source('BOSS', ['§7❤ Health: §a900,000']),
+    ];
+
+    const { stats, skipped } = statTable(sources, FONT_SYMBOLS);
+
+    expect(stats['Health']).toEqual({ glyph: '❤', colour: 'c' });
+    expect(skipped).toEqual([]);
   });
 
   it('counts a symbol for the longest stat name that follows it', () => {

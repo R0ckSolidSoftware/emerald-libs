@@ -31,7 +31,7 @@ import { collectionsOf, type CollectionsSource } from './collections.ts';
 import { petLevelsOf, readPetNums } from './pets.ts';
 import { readGreenhouse } from './greenhouse.ts';
 import { readShards } from './shards.ts';
-import type { CheckoutSourceId } from './data-sources.ts';
+import { byCheckout, type CheckoutSourceId } from './data-sources.ts';
 import { statTable } from './stat-table.ts';
 import {
   parseFile,
@@ -213,6 +213,43 @@ function serializeSnapshot(snapshot: Snapshot): string {
 }
 
 /**
+ * Counts what a snapshot holds, as its meta records it. The meta writer and the write
+ * gate both use it, so a meta whose counts disagree with its snapshot cannot be written.
+ *
+ * @param snapshot - The snapshot to count.
+ * @returns The meta's `counts`.
+ */
+export function snapshotCounts(snapshot: Snapshot): Meta['counts'] {
+  const countOf = (kind: RecipeKind) =>
+    snapshot.recipes.filter((recipe) => recipe.kind === kind).length;
+  const iconsOf = (kind: Item['icon']['kind']) =>
+    snapshot.items.filter((item) => item.icon.kind === kind).length;
+  return {
+    items: snapshot.items.length,
+    dropSources: snapshot.dropSources.length,
+    shards: snapshot.shards.length,
+    collections: snapshot.collections.length,
+    mutations: snapshot.mutations.length,
+    // Spelled out so a new recipe kind fails to compile here.
+    recipes: {
+      craft: countOf('craft'),
+      forge: countOf('forge'),
+      kat: countOf('kat'),
+      npc: countOf('npc'),
+      trade: countOf('trade'),
+    },
+    incompleteRecipes: snapshot.recipes.filter(
+      (recipe) => recipe.completeness.status === 'incomplete',
+    ).length,
+    icons: {
+      generated: iconsOf('generated'),
+      head: iconsOf('head'),
+      none: iconsOf('none'),
+    },
+  };
+}
+
+/**
  * Builds the meta that is written next to a snapshot.
  *
  * @param snapshot - The snapshot to count.
@@ -222,7 +259,7 @@ function serializeSnapshot(snapshot: Snapshot): string {
  * @param collectionsPin - The pin of the collections resource its collection records come
  * from. It is passed apart from `sources` because a served resource has no pin until
  * {@link collectionsOf} reads it.
- * @returns The meta, with its counts taken from the snapshot.
+ * @returns The meta, with its counts from {@link snapshotCounts}.
  */
 function describeSnapshot(
   snapshot: Snapshot,
@@ -231,46 +268,18 @@ function describeSnapshot(
   skipped: readonly CoverageEntry[],
   collectionsPin: Meta['collections'],
 ): Meta {
-  const countOf = (kind: RecipeKind) =>
-    snapshot.recipes.filter((recipe) => recipe.kind === kind).length;
-  const iconsOf = (kind: Item['icon']['kind']) =>
-    snapshot.items.filter((item) => item.icon.kind === kind).length;
   return {
     schemaVersion: SCHEMA_VERSION,
-    neuRevision: sources.neu.revision,
-    neuCommitDate: sources.neu.commitDate,
-    skyshardsRevision: sources.skyshards.revision,
-    skyshardsCommitDate: sources.skyshards.commitDate,
-    greenhouseRevision: sources['skyshards-greenhouse'].revision,
-    greenhouseCommitDate: sources['skyshards-greenhouse'].commitDate,
+    ...byCheckout(
+      ['revision', 'commitDate'],
+      ({ id }, key) => sources[id][key],
+    ),
     importedAt,
     minecraft: sources.minecraft.release,
     unifont: sources.minecraft.unifont.pin,
     hypixel: sources.minecraft.official.pin,
     collections: collectionsPin,
-    counts: {
-      items: snapshot.items.length,
-      dropSources: snapshot.dropSources.length,
-      shards: snapshot.shards.length,
-      collections: snapshot.collections.length,
-      mutations: snapshot.mutations.length,
-      // Spelled out so a new recipe kind fails to compile here.
-      recipes: {
-        craft: countOf('craft'),
-        forge: countOf('forge'),
-        kat: countOf('kat'),
-        npc: countOf('npc'),
-        trade: countOf('trade'),
-      },
-      incompleteRecipes: snapshot.recipes.filter(
-        (recipe) => recipe.completeness.status === 'incomplete',
-      ).length,
-      icons: {
-        generated: iconsOf('generated'),
-        head: iconsOf('head'),
-        none: iconsOf('none'),
-      },
-    },
+    counts: snapshotCounts(snapshot),
     skipped,
   };
 }

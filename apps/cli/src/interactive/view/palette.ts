@@ -1,14 +1,32 @@
 // The palette: a search box over the screen, its results and what Enter on one does.
 import { familyVariants } from '@r0cksolid/emerald-core';
 import {
+  destinationOf,
   entryId,
-  hasNoWay,
+  paletteChoice,
   parseQuery,
+  type Destination,
   type Entry,
   type State,
 } from '../state.ts';
 import { colours } from '../theme.ts';
-import type { Kit } from './kit.ts';
+import { region, type Kit } from './kit.ts';
+
+/** What Enter on a palette row does, naming the screen it opens. */
+function enterHint(destination: Destination, count: number): string {
+  switch (destination) {
+    case 'mob':
+      return 'open mob';
+    case 'npc':
+      return 'open NPC';
+    case 'greenhouse':
+      return 'open mutation';
+    case 'noWay':
+      return 'open item';
+    case 'quest':
+      return count > 1 ? `start quest ×${count}` : 'start quest';
+  }
+}
 
 /** The palette box, drawn with a kit. */
 export function paletteView(kit: Kit) {
@@ -41,16 +59,19 @@ export function paletteView(kit: Kit) {
   }
 
   /**
-   * The palette's lines, on the overlay surface; `selectedLine` is the selected entry's
-   * index in `lines`, none when no entry matches.
+   * The palette's lines, on the overlay surface, in a box of `rows` lines; `selectedLine`
+   * is the selected entry's index in `lines`, none when no entry matches, and `pageSize`
+   * is how many entries fit in its window, however many match. The window holds 3 to 9
+   * entries, as many as its rows leave after its chrome, so once its rows leave room for
+   * 3 it draws no more lines than `rows`.
    */
   function palette(
     state: State,
     width: number,
-    height: number,
-  ): { lines: string[]; selectedLine: number | undefined } {
+    rows: number,
+  ): { lines: string[]; selectedLine: number | undefined; pageSize: number } {
     const open = state.palette;
-    if (!open) return { lines: [], selectedLine: undefined };
+    if (!open) return { lines: [], selectedLine: undefined, pageSize: 0 };
     const boxWidth = Math.min(76, width - 4);
     const inner = boxWidth - 2;
     const on = colours.overlay;
@@ -58,12 +79,14 @@ export function paletteView(kit: Kit) {
       fill(t.border('│') + pad(text, inner) + t.border('│'), boxWidth, on);
     const line = (left: string, right: string) =>
       fill(t.border(left + '─'.repeat(inner) + right), boxWidth, on);
-    const { query, count } = parseQuery(open.text);
+    const { query } = parseQuery(open.text);
+    const choice = paletteChoice(catalog, open);
+    const count = choice?.count ?? 1;
     const typed = open.text
       ? t.title(open.text) + band(' ', colours.accent, on)
       : band(' ', colours.accent, on) +
         t.subtle('What do you want to make?   try "terminator x2"');
-    const lines = [
+    const head = [
       fill(
         t.border('╭─') +
           t.coins(' ★ ') +
@@ -77,8 +100,34 @@ export function paletteView(kit: Kit) {
       edge(''),
       line('├', '┤'),
     ];
-    const room = Math.max(3, Math.min(9, height - 12));
     const { entries, selected } = open;
+    const foot = [
+      line('├', '┤'),
+      edge(
+        hints(
+          [
+            ...(choice
+              ? [['⏎', enterHint(choice.destination, count)] as const]
+              : []),
+            ['↑↓', 'choose'],
+            entries[selected]?.kind === 'family'
+              ? ['←→', 'variant']
+              : ['×N', 'more'],
+            ...(state.screen.kind === 'home' ? [] : [['esc', 'back'] as const]),
+          ],
+          inner,
+          on,
+        ),
+      ),
+      line('╰', '╯'),
+    ];
+    // Besides its head and foot, the palette shows up to two lines: the "Popular quests"
+    // caption when nothing is typed, and either "Nothing matches" or the "N of M" count.
+    const room = Math.max(
+      3,
+      Math.min(9, region(rows, head, foot).bodyRows - 2),
+    );
+    const lines = [...head];
     if (!query.trim())
       lines.push(
         edge(
@@ -131,7 +180,7 @@ export function paletteView(kit: Kit) {
             (isSelected && !twin.includes(id) ? `  ${t.subtle(id)}` : '')
           : familyText(entry, look?.label ?? '', isSelected);
       const noWay =
-        entry.kind === 'item' && look?.kind === 'item' && hasNoWay(catalog, id);
+        entry.kind === 'item' && destinationOf(catalog, id) === 'noWay';
       const kind =
         (entry.kind === 'item' && entry.recent !== undefined && entry.recent > 1
           ? t.subtle(`×${entry.recent} `)
@@ -141,7 +190,8 @@ export function paletteView(kit: Kit) {
       if (isSelected) selectedLine = lines.length;
       const text = spread(
         ` ${isSelected ? t.accent('▸') : ' '} ${name}`,
-        `${isSelected && count > 1 ? t.accent(`×${count}  `) : ''}${kind} `,
+        // A recent row, shown when nothing is typed, already shows its count.
+        `${isSelected && query.trim() && count > 1 ? t.accent(`×${count}  `) : ''}${kind} `,
         inner,
       );
       lines.push(
@@ -158,35 +208,8 @@ export function paletteView(kit: Kit) {
       lines.push(
         edge(`   ${t.subtle(`${selected + 1} of ${entries.length}`)}`),
       );
-    const chosen = entries[selected];
-    const category = chosen
-      ? catalog.summaryOf(entryId(chosen))?.category
-      : undefined;
-    const enter =
-      category === 'mob'
-        ? 'open mob'
-        : category === 'npc'
-          ? 'open NPC'
-          : count > 1
-            ? `start quest ×${count}`
-            : 'start quest';
-    lines.push(
-      line('├', '┤'),
-      edge(
-        hints(
-          [
-            ['⏎', enter],
-            ['↑↓', 'choose'],
-            chosen?.kind === 'family' ? ['←→', 'variant'] : ['×N', 'more'],
-            ...(state.screen.kind === 'home' ? [] : [['esc', 'back'] as const]),
-          ],
-          inner,
-          on,
-        ),
-      ),
-      line('╰', '╯'),
-    );
-    return { lines, selectedLine };
+    lines.push(...foot);
+    return { lines, selectedLine, pageSize: room };
   }
 
   return { palette };

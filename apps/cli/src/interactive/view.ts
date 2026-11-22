@@ -1,8 +1,9 @@
 // The interactive mode's pure view: what it shows for a state, as lines exactly the window's
-// size. The adapter supplies the Paint, and keeps the screen's scroll position the view returns.
-// Each surface draws in its own module under `view/`, with the helpers of `view/kit.ts`.
+// size. The adapter supplies the Paint, and hands what the frame reports back to the reducer.
+// The frame owns the layout: it gives each screen its rows and each overlay a box, and each
+// surface draws in that room in its own module under `view/`, with the helpers of `view/kit.ts`.
 import type { ItemCatalog } from '@r0cksolid/emerald-core';
-import type { State } from './state.ts';
+import type { PageSize, PageSizes, State, Viewed } from './state.ts';
 import type { Paint } from './theme.ts';
 import { kitOf } from './view/kit.ts';
 import { pageView } from './view/page.ts';
@@ -11,21 +12,36 @@ import { questView } from './view/quest.ts';
 import { waysView } from './view/ways.ts';
 
 /**
- * A drawn frame: exactly `height` lines, how far the screen's list is scrolled, and the
- * ways overlay's scroll clamped to its length. `dropped` counts the rows that did not fit:
- * screen lines past the window's height and overlay lines past its last line.
+ * A drawn frame: exactly `height` lines, and what the reducer keeps of it (see
+ * {@link Viewed}): how far the screen's list and the ways overlay ended up scrolled, and
+ * the page size of each list. `dropped` counts the rows that did not fit: screen lines
+ * past the window's height, the lines of a page's fixed head (a Greenhouse layout) the
+ * page could not fit above its selected row, and overlay lines past its last line.
  * `selectedLine` is the line holding the selected row of the surface in front: the
  * palette's entry when it is open, else the quest tree's or the page table's row. It is
  * absent when that row is not in the window, when the ways overlay is open, and on a
  * surface with no selected row, such as the splash or a palette with no result.
  */
-export type Frame = {
+export type Frame = Viewed & {
   readonly lines: readonly string[];
-  readonly scroll: number;
-  readonly waysScroll: number;
   readonly dropped: number;
   readonly selectedLine: number | undefined;
 };
+
+/** A page of `rows` each way, for a list whose window no table chrome breaks up. */
+const evenly = (rows: number): PageSize => ({ up: rows, down: rows });
+
+/** Where an overlay sits: from line `top`, `rows` lines tall. */
+type Box = { readonly top: number; readonly rows: number };
+
+/** The palette's box: from below the screen's title, near the top, to the last line. */
+function paletteBox(height: number): Box {
+  const top = Math.max(2, Math.floor(height * 0.14));
+  return { top, rows: height - top };
+}
+
+/** The ways overlay's box: below the screen's title, leaving a margin above the bottom. */
+const waysBox = (height: number): Box => ({ top: 2, rows: height - 4 });
 
 /** The smallest window the screens and overlays are laid out for. */
 export const MIN_SIZE = { width: 40, height: 15 } as const;
@@ -33,26 +49,28 @@ export const MIN_SIZE = { width: 40, height: 15 } as const;
 /**
  * Draws one frame of a state. At every size from {@link MIN_SIZE} up, the frame drops
  * nothing it was given, and when the surface in front has a selected row, it draws that
- * row: `dropped` is 0 and `selectedLine` is set. A window smaller than {@link MIN_SIZE}
+ * row: `dropped` is 0 and `selectedLine` is set. Only a Greenhouse layout taller than any
+ * committed one can break this, and the frame then counts its lost lines in `dropped`.
+ * A window smaller than {@link MIN_SIZE}
  * shows only a line asking for a larger one, drops nothing and selects no line, and keeps
- * every scroll position, so nothing is lost while the window is small.
+ * every scroll position, so nothing is lost while the window is small. The screen's list
+ * starts at its screen's `scroll`, moved as little as it can be to keep the selection in
+ * view, and the frame returns where it ended up.
  *
  * @param catalog - The item catalog, for names, ways and plans.
  * @param state - The state to draw.
  * @param size - The window's size in columns and lines.
- * @param scroll - How far the screen's list was scrolled; the frame moves it as little
- * as it can to keep the selection in view, and returns where it ended up.
  * @param paint - Draws styles and measures text; the adapter's, or a test's.
  */
 export function drawFrame(
   catalog: ItemCatalog,
   state: State,
   size: { readonly width: number; readonly height: number },
-  scroll: number,
   paint: Paint,
 ): Frame {
   const { width, height } = size;
   const kit = kitOf(catalog, paint);
+  const { screen } = state;
   if (width < MIN_SIZE.width || height < MIN_SIZE.height)
     return {
       lines: Array.from({ length: height }, (_, index) =>
@@ -65,60 +83,84 @@ export function drawFrame(
           width,
         ),
       ),
-      scroll,
+      scroll: screen.kind === 'home' ? 0 : screen.scroll,
       waysScroll: state.ways?.scroll ?? 0,
       dropped: 0,
       selectedLine: undefined,
+      pageSizes: { screen: undefined, palette: undefined, ways: undefined },
     };
-  const { screen } = state;
-  const drawn =
-    screen.kind === 'quest'
-      ? questView(kit).quest(
+  // The screen under the overlays, as its kind draws it.
+  const drawScreen = () => {
+    switch (screen.kind) {
+      case 'home':
+        return {
+          lines: questView(kit).splash(width, height),
+          scroll: 0,
+          selectedLine: undefined,
+          pageSize: undefined,
+          dropped: 0,
+        };
+      case 'quest': {
+        const quest = questView(kit).quest(
           screen,
           state.flash,
           state.history.length > 0,
           width,
           height,
-          scroll,
-        )
-      : screen.kind === 'home'
-        ? {
-            lines: questView(kit).splash(width, height),
-            scroll: 0,
-            selectedLine: undefined,
-          }
-        : pageView(kit).page(screen, width, height, scroll);
+        );
+        return { ...quest, pageSize: evenly(quest.pageSize), dropped: 0 };
+      }
+      default:
+        return pageView(kit).page(screen, width, height);
+    }
+  };
+  const drawn = drawScreen();
   // A line index, if it made it into the window.
   const kept = (line: number | undefined) =>
     line !== undefined && line < height ? line : undefined;
   // Every line is filled to the full width on the canvas before an overlay covers part
   // of it, so the line's background carries on past the overlay's right edge.
   let lines = drawn.lines.slice(0, height).map((line) => kit.fill(line, width));
-  let dropped = Math.max(0, drawn.lines.length - height);
+  let dropped = drawn.dropped + Math.max(0, drawn.lines.length - height);
   let selectedLine = kept(drawn.selectedLine);
   let waysScroll = 0;
+  let pageSizes: PageSizes = {
+    screen: drawn.pageSize,
+    palette: undefined,
+    ways: undefined,
+  };
   if (state.palette) {
-    const box = paletteView(kit).palette(state, width, height);
-    const top = Math.max(2, Math.floor(height * 0.14));
+    const { top, rows } = paletteBox(height);
+    const box = paletteView(kit).palette(state, width, rows);
     const laid = kit.over(lines, box.lines, top, width);
     lines = laid.lines;
     dropped += laid.dropped;
     selectedLine = kept(
       box.selectedLine === undefined ? undefined : top + box.selectedLine,
     );
+    pageSizes = { ...pageSizes, palette: evenly(box.pageSize) };
   }
   if (state.ways) {
+    const { top, rows } = waysBox(height);
     const box = waysView(kit).ways(
       state.ways.node,
       width,
-      height,
+      rows,
       state.ways.scroll,
     );
     waysScroll = box.scroll;
-    const laid = kit.over(lines, box.lines, 2, width);
+    const laid = kit.over(lines, box.lines, top, width);
     lines = laid.lines;
     dropped += laid.dropped;
     selectedLine = undefined;
+    pageSizes = { ...pageSizes, ways: evenly(box.pageSize) };
   }
-  return { lines, scroll: drawn.scroll, waysScroll, dropped, selectedLine };
+  return {
+    lines,
+    scroll: drawn.scroll,
+    waysScroll,
+    dropped,
+    selectedLine,
+    pageSizes,
+  };
 }

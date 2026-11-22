@@ -1,6 +1,7 @@
 // What every surface of the view draws with: line helpers, item names and way tags, bound
 // to a catalog and a Paint.
 import {
+  priceFor,
   type ItemCatalog,
   type ItemCategory,
   type ListedWay,
@@ -45,6 +46,30 @@ export const windowTop = (
       Math.min(at - above, Math.max(scroll, at - view + 1 + below)),
     ),
   );
+
+/**
+ * Splits `rows` between a head, a foot and the body between them. A screen builds its head
+ * and foot first, sizes its body to `bodyRows`, then `join`s them: the head, the body
+ * padded with blank lines to `bodyRows`, then the foot. A body longer than `bodyRows` is
+ * kept whole, pushing the foot down for the frame to count as dropped. A region nests: a
+ * body can be split again with its own head and foot.
+ */
+export function region(
+  rows: number,
+  head: readonly string[],
+  foot: readonly string[],
+) {
+  const bodyRows = Math.max(0, rows - head.length - foot.length);
+  return {
+    bodyRows,
+    join: (body: readonly string[]): string[] => [
+      ...head,
+      ...body,
+      ...Array.from({ length: bodyRows - body.length }, () => ''),
+      ...foot,
+    ],
+  };
+}
 
 /** A way in a word or two, as a tree row's tag. A listed source's tag is its name. */
 const SHORT: Readonly<Record<Exclude<Way, ListedWay>['method'], string>> = {
@@ -224,8 +249,7 @@ export function kitOf(catalog: ItemCatalog, paint: Paint) {
    */
   function buyText(node: Node, count: number): string {
     if (node.kind !== 'material' || !node.purchase || count === 0) return '';
-    const { offer, runs, coins: total } = node.purchase;
-    const price = (total / runs) * Math.ceil(count / offer.outputCount);
+    const { coins: price } = priceFor(node.purchase, count);
     return t.subtle(' · or buy ') + t.coins(coins(price));
   }
 

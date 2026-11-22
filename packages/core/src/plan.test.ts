@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, expectTypeOf, it } from 'vitest';
 import { testCatalog, testItem } from '../testing/catalog.ts';
 import { SHARDS } from '../testing/shards.ts';
 import {
@@ -14,10 +14,16 @@ import {
   type TradeCost,
   type TradeRecipe,
 } from './model.ts';
-import { itemPlan, type ItemPlan } from './plan.ts';
+import {
+  itemPlan,
+  PlanStepSchema,
+  priceFor,
+  type ItemPlan,
+  type PlanStep,
+} from './plan.ts';
 import type { ShardRecipe, ShardRecord } from './shard.ts';
 import type { Snapshot } from './snapshot.ts';
-import { itemWays, listWays } from './ways.ts';
+import { itemWays, StepWaySchema, type StepWay } from './ways.ts';
 
 /** A complete craft of `output` from the given `[id, count]` costs, one slot each. */
 const craft = (
@@ -105,6 +111,16 @@ const catalogOf = (
 };
 
 describe('itemPlan', () => {
+  it("types a step's way as a StepWay: a recipe way or the Shard fusion way", () => {
+    expect(PlanStepSchema.properties.way).toBe(StepWaySchema);
+    expectTypeOf<PlanStep['way']>().toEqualTypeOf<StepWay>();
+    expectTypeOf<StepWay['method']>().toEqualTypeOf<
+      'npcShopsAndTrades' | 'crafting' | 'forging' | 'kat' | 'shardFusion'
+    >();
+    // A station that gains a listed arm must not widen what a step can take.
+    expectTypeOf<StepWay['evidence']>().toEqualTypeOf<'recipe' | 'fusion'>();
+  });
+
   it('multiplies counts down a two-level craft, rounding runs up, inputs first', () => {
     const catalog = catalogOf({
       recipes: [
@@ -297,7 +313,7 @@ describe('itemPlan', () => {
     });
 
     it('lists every way of each, empty when there is none', () => {
-      const ways = (id: string) => listWays(itemWays(catalog, id));
+      const ways = (id: string) => itemWays(catalog, id);
       expect(itemPlan(catalog, 'TOTEM').materials).toEqual([
         { item: 'BONE', count: 1, ways: ways('BONE') },
         { item: 'SCRAP', count: 1, ways: ways('SCRAP') },
@@ -316,7 +332,7 @@ describe('itemPlan', () => {
           {
             item: grove.id,
             count: 4,
-            ways: listWays(itemWays(catalog, grove.id)),
+            ways: itemWays(catalog, grove.id),
           },
         ],
         totals: { coins: 0, currencies: [], durationSeconds: 0 },
@@ -382,7 +398,7 @@ describe('itemPlan', () => {
     });
 
     it('takes an ungated seller over a cheaper gated one, then the first on a tie', () => {
-      // events.ts gates BINGO_NPC's whole shop to Bingo.
+      // gates.ts gates BINGO_NPC's whole shop to Bingo.
       const gated = npc('TOP', [coins(5)], 'BINGO_NPC');
       const first = npc('TOP', [coins(10)], 'FIRST_NPC');
       const second = npc('TOP', [coins(10)], 'SECOND_NPC');
@@ -588,6 +604,45 @@ describe('itemPlan', () => {
         { item: 'ORE', count: 1, ways: expect.any(Array) },
       ]);
     });
+
+    it("reprices a plan's purchase for another count at the plan's offer", () => {
+      const stack = npc('OBSIDIAN', [coins(2000)], 'BULK_NPC', 64);
+      const bulk = catalogOf({
+        recipes: [sold, stack],
+        collections: [{ item: 'OBSIDIAN', skill: 'MINING' }],
+      });
+      const purchase = itemPlan(bulk, 'OBSIDIAN', 64).materials[0]?.purchase;
+      if (!purchase) throw new Error('no purchase');
+      expect(priceFor(purchase, 64)).toEqual(purchase);
+      // 65 at the plan's stack offer, though 65 sold singly would cost less.
+      expect(priceFor(purchase, 65)).toEqual({
+        offer: stack,
+        runs: 2,
+        coins: 4000,
+      });
+      for (const count of [0, -1, 1.5])
+        expect(() => priceFor(purchase, count)).toThrow(RangeError);
+      expect(() =>
+        priceFor({ offer: npc('OBSIDIAN', [coins(1e308)], 'RICH_NPC') }, 2),
+      ).toThrow(RangeError);
+      expect(() =>
+        priceFor({ offer: npc('OBSIDIAN', [item('SKYBLOCK_BIT', 100)]) }, 1),
+      ).toThrow(/takes more than coins/);
+      expect(() =>
+        priceFor(
+          {
+            offer: {
+              ...npc('OBSIDIAN', [coins(10)]),
+              completeness: {
+                status: 'incomplete',
+                issues: [{ kind: 'missing-cost' }],
+              },
+            },
+          },
+          1,
+        ),
+      ).toThrow(/lists only some of its costs/);
+    });
   });
 
   describe('currencies', () => {
@@ -772,18 +827,23 @@ describe('itemPlan', () => {
       });
     const a = shard(1, { huntingLines: lasso });
     const b = shard(2, { huntingLines: lasso });
-    /** A Special's option from two inputs in record order, costing only shards hunted every time. */
+    /**
+     * A Special's option from two inputs in record order, costing only shards hunted every
+     * time; `planned` when it is the fusion the step takes.
+     */
     const option = (
       first: ShardRecord,
       second: ShardRecord,
       guaranteed: number,
+      planned = false,
     ) => ({
       inputs: [first, second].map(({ id, inputAmount }) => ({
         id,
-        inputAmount,
+        amount: inputAmount,
       })),
       outputCount: 2,
       cost: { chance: 0, paid: 0, guaranteed },
+      planned,
     });
 
     it('fuses a shard that can only be fused from its cheapest pair', () => {
@@ -807,7 +867,7 @@ describe('itemPlan', () => {
         },
       ]);
       expect(plan.steps[0]?.fusionOptions).toEqual([
-        option(a, b, 2),
+        option(a, b, 2, true),
         option(costly, b, 3.5),
       ]);
       // A shard nothing fuses into has no options.
@@ -865,7 +925,7 @@ describe('itemPlan', () => {
       expect(plan.materials[0]?.fusionOptions).toEqual([option(a, b, 2)]);
     });
 
-    it('fuses the first of two equally cheap pairs, its first option', () => {
+    it('fuses the first of two equally cheap pairs, the only option it plans', () => {
       const twin = shard(3, { huntingLines: lasso });
       const target = shard(9, fusedFrom([twin, a], [b]));
       const [step] = itemPlan(
@@ -874,7 +934,7 @@ describe('itemPlan', () => {
       ).steps;
       expect(step?.inputs.map(({ id }) => id)).toEqual([a.id, b.id]);
       expect(step?.fusionOptions).toEqual([
-        option(a, b, 2),
+        option(a, b, 2, true),
         option(b, twin, 2),
       ]);
     });
@@ -978,6 +1038,21 @@ describe('itemPlan', () => {
       expect(plan.materials.map(({ item }) => item)).toEqual([target.id]);
     });
 
+    it('plans no option on a shard step that buys rather than fuses', () => {
+      const charmed = shard(3, { huntingLines: charm });
+      const sold = shard(4, fusedFrom([charmed], [a]));
+      const plan = itemPlan(
+        shardCatalog([a, charmed, sold], [npc(sold.id, [coins(100)])]),
+        sold.id,
+      );
+      expect(plan.steps.map(({ item, way }) => [item, way.method])).toEqual([
+        [sold.id, 'npcShopsAndTrades'],
+      ]);
+      expect(
+        plan.steps[0]?.fusionOptions?.map(({ planned }) => planned),
+      ).toEqual([false]);
+    });
+
     it('fuses from a shard sold for coins rather than a charmed one', () => {
       const sold = shard(4);
       const charmed = shard(3, { huntingLines: charm });
@@ -995,6 +1070,57 @@ describe('itemPlan', () => {
         paid: 1,
         guaranteed: 1,
       });
+    });
+
+    describe('crafted from a coupon only sold during Bingo', () => {
+      const coupon = npc('COUPON', [coins(5)], 'BINGO_NPC');
+      const charmed = shard(3, { huntingLines: charm });
+      const crafted = shard(4, {
+        ...fusedFrom([charmed], [charmed]),
+        huntingLines: charm,
+      });
+      const recipes = [craft(crafted.id, [['COUPON', 1]]), coupon];
+
+      it('prices the shard as chance, not paid', () => {
+        const target = shard(9, fusedFrom([crafted], [crafted]));
+        const step = itemPlan(
+          shardCatalog([charmed, crafted, target], recipes),
+          target.id,
+        ).steps.find(({ item }) => item === target.id);
+        expect(step?.fusionOptions?.map(({ cost }) => cost)).toEqual([
+          { chance: 2, paid: 0, guaranteed: 0 },
+        ]);
+      });
+
+      // Its Charm, one chance shard, beats fusing two charmed ones, so the rules plan it.
+      it('crafts the shard and buys its coupon, as the rules give it', () => {
+        const plan = itemPlan(
+          shardCatalog([charmed, crafted], recipes),
+          crafted.id,
+        );
+        expect(plan.steps).toMatchObject([
+          { item: 'COUPON', way: { record: coupon } },
+          { item: crafted.id, way: { method: 'crafting' } },
+        ]);
+      });
+    });
+
+    it('prices no pair through a shard sold only during Bingo', () => {
+      const gated = shard(2);
+      const charmed = shard(3, { huntingLines: charm });
+      const target = shard(9, fusedFrom([gated, charmed], [a]));
+      const plan = itemPlan(
+        shardCatalog(
+          [a, gated, charmed, target],
+          [npc(gated.id, [coins(5)], 'BINGO_NPC')],
+        ),
+        target.id,
+      );
+      expect(
+        plan.steps[0]?.fusionOptions?.map(({ inputs }) =>
+          inputs.map(({ id }) => id),
+        ),
+      ).toEqual([[a.id, charmed.id]]);
     });
 
     it('hunts a lassoed shard rather than buy it', () => {

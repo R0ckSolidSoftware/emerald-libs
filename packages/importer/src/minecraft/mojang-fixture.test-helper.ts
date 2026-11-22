@@ -1,14 +1,6 @@
 import { createHash } from 'node:crypto';
 import { strToU8 } from 'fflate';
 import type { FetchBytes } from './download.ts';
-import type { UnifontRelease } from './unifont.ts';
-
-/** A Unifont pin for manifests whose Unifont is never downloaded. */
-export const FIXTURE_UNIFONT: UnifontRelease = {
-  assetIndexId: '34',
-  assetIndexSha1: 'd'.repeat(40),
-  sha1: 'e'.repeat(40),
-};
 
 /** Where {@link mojangFetch}'s manifest says Minecraft 26.3's version JSON is. */
 export const VERSION_URL =

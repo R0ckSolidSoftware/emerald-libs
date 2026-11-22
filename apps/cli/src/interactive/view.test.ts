@@ -1,8 +1,8 @@
-import { expect, it } from 'vitest';
-import { catalog, catalogIn } from './fixture.test-helper.ts';
+import { expect, it, vi } from 'vitest';
+import { catalog, catalogIn, catalogOfCrafts } from './fixture.test-helper.ts';
 import { plain } from './paint.test-helper.ts';
 import { initialState, reduce, type Action, type State } from './state.ts';
-import type { Paint } from './theme.ts';
+import { themed, type Paint } from './theme.ts';
 import { drawFrame, MIN_SIZE, type Frame } from './view.ts';
 import { kitOf } from './view/kit.ts';
 
@@ -105,7 +105,7 @@ it('draws every screen and overlay whole, at every height from the smallest up',
     [MIN_SIZE.width, 41, 80, 109, 110, 200].flatMap((width) =>
       heights.flatMap((height) =>
         broken(
-          drawFrame(catalog, state, { width, height }, 0, plain),
+          drawFrame(catalog, state, { width, height }, plain),
           { width, height },
           selects,
         ).map((problem) => `${name} at ${width}×${height}: ${problem}`),
@@ -146,12 +146,22 @@ it.each([
     catalog,
     state,
     { width: 80, height: 24 },
-    0,
     plain,
   );
   expect(dropped).toBe(0);
   // The first line that shows the row's text, so not the strip under the tree or table.
   expect(selectedLine).toBe(lines.findIndex((line) => line.includes(text)));
+});
+
+it("reports a page's size as its table rows, not their rules, titles or blank lines", () => {
+  // Three drops and two hunting methods, in two tables that both fit.
+  const { pageSizes } = drawFrame(
+    catalog,
+    after([type('zealot'), open]),
+    { width: 80, height: 40 },
+    plain,
+  );
+  expect(pageSizes.screen).toEqual({ up: 5, down: 5 });
 });
 
 it('reports no selected line where the surface in front has none in view', () => {
@@ -184,15 +194,20 @@ it('reports no selected line where the surface in front has none in view', () =>
   ];
   for (const [name, state, size] of cases)
     expect(
-      drawFrame(catalog, state, size, 0, plain).selectedLine,
+      drawFrame(catalog, state, size, plain).selectedLine,
       name,
     ).toBeUndefined();
 });
 
 it('asks for a larger window below the smallest, keeping where the overlay was scrolled', () => {
   const ways = screens.ways;
-  if (!ways?.ways) throw new Error('The ways overlay did not open.');
-  const scrolled = { ...ways, ways: { ...ways.ways, scroll: 3 } };
+  if (ways?.ways?.node === undefined || ways.screen.kind !== 'quest')
+    throw new Error('The ways overlay did not open over a quest.');
+  const scrolled: State = {
+    ...ways,
+    screen: { ...ways.screen, scroll: 5 },
+    ways: { ...ways.ways, scroll: 3 },
+  };
   for (const [columns, rows] of [
     [6, 24],
     [80, 14],
@@ -202,14 +217,13 @@ it('asks for a larger window below the smallest, keeping where the overlay was s
       catalog,
       scrolled,
       { width: columns, height: rows },
-      5,
       plain,
     );
     expect(frame.lines).toHaveLength(rows);
     expect(frame).toMatchObject({ scroll: 5, waysScroll: 3 });
   }
   expect(
-    drawFrame(catalog, scrolled, { width: 80, height: 14 }, 5, plain).lines[0],
+    drawFrame(catalog, scrolled, { width: 80, height: 14 }, plain).lines[0],
   ).toContain('Make the window at least 40 × 15.');
 });
 
@@ -218,12 +232,102 @@ it('marks an incomplete NPC offer rather than pricing it as complete', () => {
     catalog,
     screens.npc ?? initialState(catalog),
     { width: 120, height: 40 },
-    0,
     plain,
   );
   // The fixture's Diamonite offer names an item the snapshot lacks.
   const row = lines.find((line) => line.includes('Diamonite'));
   expect(row).toContain('incomplete');
+});
+
+it("says a drop's odds are unknown when its count can be zero, on its page and in its ways", () => {
+  const drawn = (state: State) =>
+    drawFrame(catalog, state, { width: 120, height: 40 }, plain).lines;
+  // Zealot's Diamonite drop rolls 100% for a count from 0 to 2.
+  const row = drawn(screens.mob ?? initialState(catalog)).find((line) =>
+    line.includes('Diamonite'),
+  );
+  expect(row).toContain('odds unknown');
+  expect(row).not.toContain('100%');
+  const ways = drawn(after([type('diamonite'), open, open])).join('\n');
+  expect(ways).toContain('Zealot: odds unknown, ×0–2');
+  expect(ways).not.toContain('100%');
+});
+
+it('styles way text only through its paint, even where the terminal takes colour', () => {
+  // Node's styleText honours FORCE_COLOR, so text styled around the paint would carry escapes.
+  vi.stubEnv('FORCE_COLOR', '1');
+  try {
+    const escape = String.fromCharCode(27);
+    for (const state of [screens.ways, screens.fusion, screens.waysEnd]) {
+      const { lines } = drawFrame(
+        catalog,
+        state ?? initialState(catalog),
+        { width: 120, height: 40 },
+        plain,
+      );
+      expect(lines.filter((line) => line.includes(escape))).toEqual([]);
+    }
+  } finally {
+    vi.unstubAllEnvs();
+  }
+  // Notes and tags take the theme's colours instead.
+  const tagged: Paint = {
+    ...plain,
+    style: (text, style) => (style.fg ? `<${style.fg}>${text}` : text),
+  };
+  const t = themed(tagged);
+  const drawn = (state: State | undefined) =>
+    drawFrame(
+      catalog,
+      state ?? initialState(catalog),
+      { width: 200, height: 60 },
+      tagged,
+    ).lines.join('\n');
+  expect(drawn(screens.waysEnd)).toContain(t.muted('Requires: HotM 2'));
+  expect(drawn(after([...longQuest, open]))).toContain(t.tag('[upgrade]'));
+});
+
+it("names a step's coins on its strip", () => {
+  // The Mine Merchant sells an Enchanted Diamond Block for coins alone.
+  const { lines } = drawFrame(
+    catalog,
+    after([type('enchanted diamond block'), open, move(1), move(-1)]),
+    { width: 120, height: 40 },
+    plain,
+  );
+  const strip = lines.find((line) => line.includes(' takes '));
+  expect(strip).toContain('204,800 coins');
+  expect(strip).not.toContain('takes nothing');
+});
+
+it("names a shared step's whole coins on its strip, marked shared", () => {
+  // Both branches need a block, so one step buys two and serves both.
+  const crafts = catalogOfCrafts(
+    new Map([
+      ['TOP', ['LEFT', 'RIGHT']],
+      ['LEFT', ['ENCHANTED_DIAMOND_BLOCK']],
+      ['RIGHT', ['ENCHANTED_DIAMOND_BLOCK']],
+    ]),
+  );
+  const quest = [type('TOP'), open].reduce(
+    (state, action) => reduce(crafts, state, action),
+    initialState(crafts),
+  );
+  const strips = [0, 1, 2, 3, 4].map((row) => {
+    const state = reduce(crafts, quest, move(row));
+    const { lines } = drawFrame(
+      crafts,
+      state,
+      { width: 120, height: 40 },
+      plain,
+    );
+    return lines.find((line) => line.includes(' takes ')) ?? '';
+  });
+  const blocks = strips.filter((strip) =>
+    strip.includes('ENCHANTED_DIAMOND_BLOCK takes'),
+  );
+  expect(blocks).toHaveLength(2);
+  for (const strip of blocks) expect(strip).toContain('409,600 coins (shared)');
 });
 
 it("draws a mutation's grid, its plants with their surfaces, or its special rule", () => {
@@ -232,7 +336,6 @@ it("draws a mutation's grid, its plants with their surfaces, or its special rule
       catalog,
       state ?? initialState(catalog),
       { width: 120, height: 40 },
-      0,
       plain,
     ).lines;
   const lines = draw(screens.greenhouse);
@@ -264,7 +367,6 @@ it("colours each plant kind's letters, alike in the grid and the table", () => {
     catalog,
     screens.greenhouse ?? initialState(catalog),
     { width: 120, height: 40 },
-    0,
     tagged,
   );
   const colourOf = (line: string | undefined, letter: string) =>
@@ -289,7 +391,6 @@ it('marks an item with no way in the palette, but not a mutation, which has its 
       catalog,
       after([type(query)]),
       { width: 120, height: 40 },
-      0,
       plain,
     ).lines.find((line) => line.includes(name));
   expect(row('enchanted raw chicken', 'Enchanted Raw Chicken')).toContain(
@@ -298,12 +399,93 @@ it('marks an item with no way in the palette, but not a mutation, which has its 
   expect(row('duskbloom', 'Duskbloom')).not.toContain('no way');
 });
 
+/** The palette's frame, drawn wide enough for every hint. */
+const paletteText = (state: State) =>
+  drawFrame(catalog, state, { width: 120, height: 40 }, plain).lines.join('\n');
+
+it.each([
+  ['zealot', 'mob', 'open mob'],
+  ['mine merchant', 'npc', 'open NPC'],
+  ['ashwreath', 'greenhouse', 'open mutation'],
+  ['enchanted raw chicken', 'noWay', 'open item'],
+  ['refined diamond', 'quest', 'start quest'],
+] as const)(
+  "names the screen Enter opens in the palette's hint: %s",
+  (query, screen, label) => {
+    const typed = after([type(query)]);
+    expect(paletteText(typed)).toContain(`⏎  ${label}`);
+    expect(reduce(catalog, typed, open).screen.kind).toBe(screen);
+  },
+);
+
+it("names, on every page row's strip, the item Enter opens from it", () => {
+  const { named } = kitOf(catalog, plain);
+  const itemOf = ({ screen }: State) => {
+    switch (screen.kind) {
+      case 'home':
+        return undefined;
+      case 'quest':
+        return screen.quest.item;
+      case 'mob':
+        return screen.mob.id;
+      case 'npc':
+        return screen.npc.id;
+      case 'noWay':
+        return screen.page.id;
+      case 'greenhouse':
+        return screen.greenhouse.id;
+    }
+  };
+  const pages = [
+    after([type('zealot'), open]),
+    after([type('zealot'), open, right]),
+    after([type('mine merchant'), open]),
+    after([type('enchanted raw chicken'), open]),
+    after([type('duskbloom'), open]),
+  ];
+  const mismatches = pages.flatMap((page) => {
+    const rows = reduce(catalog, page, last).screen;
+    const count = rows.kind === 'home' ? 0 : rows.cursor + 1;
+    return Array.from({ length: count }, (_, row) => {
+      const at = reduce(catalog, page, move(row));
+      const { lines } = drawFrame(
+        catalog,
+        at,
+        { width: 120, height: 40 },
+        plain,
+      );
+      const strip = lines.at(-2) ?? '';
+      const entered = itemOf(reduce(catalog, at, open)) ?? '';
+      return strip.startsWith(`  ${named(entered)} `)
+        ? []
+        : [
+            `${itemOf(page)} row ${row}: strip "${strip.trim()}", Enter opens ${entered}`,
+          ];
+    }).flat();
+  });
+  expect(mismatches).toEqual([]);
+});
+
+it('keeps a count typed after an item for a quest only', () => {
+  const mutation = after([type('ashwreath x2')]);
+  expect(paletteText(mutation)).not.toContain('×2');
+  expect(reduce(catalog, mutation, open).recent).toEqual([
+    { id: 'ASHWREATH', count: 1 },
+  ]);
+  expect(paletteText(after([type('refined diamond x2')]))).toContain(
+    'start quest ×2',
+  );
+  // A recent quest reopens at the count it was started with.
+  expect(
+    paletteText(after([type('refined diamond x2'), open, search])),
+  ).toContain('start quest ×2');
+});
+
 it("keeps a mutation's whole layout or rule in a short window, whose tables are short", () => {
   const ashwreath = drawFrame(
     catalog,
     after([type('ashwreath'), open]),
     { width: 80, height: 18 },
-    0,
     plain,
   ).lines;
   expect(ashwreath.some((line) => line.includes('* on soul sand'))).toBe(true);
@@ -312,11 +494,48 @@ it("keeps a mutation's whole layout or rule in a short window, whose tables are 
     catalog,
     screens.special ?? initialState(catalog),
     MIN_SIZE,
-    0,
     plain,
   ).lines;
   expect(lonelily.some((line) => line.trim() === '…')).toBe(false);
   expect(lonelily.some((line) => line.includes('empty.'))).toBe(true);
+});
+
+it('reports the lines of a Greenhouse layout too tall for the window, still drawing the selected row', () => {
+  const { screen } = selecting.greenhouse ?? initialState(catalog);
+  if (
+    screen.kind !== 'greenhouse' ||
+    screen.greenhouse.answer.kind !== 'layout'
+  )
+    throw new Error('Duskbloom did not open its layout.');
+  const { answer } = screen.greenhouse;
+  const [plant] = answer.plants;
+  if (!plant) throw new Error('Duskbloom places no plant.');
+  // One more plant nine rows below the target makes the grid 11 rows tall.
+  const tall: State = {
+    ...initialState(catalog),
+    palette: undefined,
+    screen: {
+      ...screen,
+      greenhouse: {
+        ...screen.greenhouse,
+        answer: {
+          ...answer,
+          plants: [...answer.plants, { ...plant, z: answer.target.z + 9 }],
+        },
+      },
+    },
+  };
+  const { lines, dropped, selectedLine } = drawFrame(
+    catalog,
+    tall,
+    MIN_SIZE,
+    plain,
+  );
+  // 9 rows between the title and the foot: the selected row, 7 grid rows and an
+  // ellipsis, so the last 4 of the 11 grid rows and the Target line are lost.
+  expect(dropped).toBe(5);
+  expect(selectedLine).toBeDefined();
+  expect(lines).toHaveLength(MIN_SIZE.height);
 });
 
 it("lists a shard's fusion options in its ways overlay, marking the pair it fuses", () => {
@@ -326,7 +545,6 @@ it("lists a shard's fusion options in its ways overlay, marking the pair it fuse
       catalog,
       state ?? initialState(catalog),
       { width: 160, height: 60 },
-      0,
       plain,
     ).lines.join('\n');
   expect(drawn(screens.fusion)).toContain(
@@ -348,7 +566,6 @@ it('labels the quest totals as base values', () => {
     catalog,
     screens.quest ?? initialState(catalog),
     { width: 160, height: 40 },
-    0,
     plain,
   );
   expect(lines.join('\n')).toMatch(/base (coins left|station time)/);
@@ -365,7 +582,6 @@ it.each([
       styled,
       reduce(styled, initialState(styled), type('acacia')),
       { width: 120, height: 40 },
-      0,
       plain,
     );
     // The fixture's Acacia Minions are tiers I, II, III and V.

@@ -208,7 +208,7 @@ test("the installed core's declarations keep their real types", () => {
       '// @ts-expect-error A plan lists its steps.',
       'const steps: number = plan.steps;',
       '// @ts-expect-error Ways are read-only.',
-      'ways.obtain = ways.obtain;',
+      'ways[0] = ways[0];',
       '// @ts-expect-error The data directory is a path.',
       'const directory: number = committedDataDirectory();',
       '// @ts-expect-error Loading is asynchronous.',
