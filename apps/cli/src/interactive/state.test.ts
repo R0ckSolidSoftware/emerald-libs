@@ -176,6 +176,14 @@ describe('a quest', () => {
     const ways = after([open], quest);
     expect(after([type('qj')], ways)).toEqual(keyByKey('qj', ways));
   });
+
+  it('takes a long paste without running out of stack', () => {
+    const unbound = 'z'.repeat(20_000);
+    expect(after([type(unbound)], quest).screen).toEqual(quest.screen);
+    expect(after([type(`${unbound}/quartz`)], quest).palette?.text).toBe(
+      'quartz',
+    );
+  });
 });
 
 describe('pages', () => {

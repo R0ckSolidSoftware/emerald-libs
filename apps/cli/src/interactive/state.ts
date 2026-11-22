@@ -547,6 +547,27 @@ function reduceWays(state: State, action: Action): State {
 }
 
 /**
+ * Reduces typed keys one at a time, until a key opens the palette, which takes the rest
+ * as one action. A loop, not recursion, so a long paste cannot run out of stack.
+ */
+function typeKeys(
+  catalog: ItemCatalog,
+  state: State,
+  keys: readonly string[],
+): State {
+  let current = state;
+  for (const [index, key] of keys.entries()) {
+    if (current.palette)
+      return reduce(catalog, current, {
+        type: 'type',
+        text: keys.slice(index).join(''),
+      });
+    current = reduce(catalog, current, { type: 'type', text: key });
+  }
+  return current;
+}
+
+/**
  * Applies one action. Moving past either end of a list leaves the selection where it was.
  * Outside the palette, text of several characters is reduced one character at a time, so
  * a key that opens or closes a surface sends the rest to the surface it reaches.
@@ -571,11 +592,8 @@ export function reduce(
   if (state.palette)
     return reducePalette(catalog, state, state.palette, action);
   if (action.type === 'type') {
-    const [key, ...rest] = [...action.text];
-    if (key !== undefined && rest.length > 0) {
-      const keyed = reduce(catalog, state, { type: 'type', text: key });
-      return reduce(catalog, keyed, { type: 'type', text: rest.join('') });
-    }
+    const keys = [...action.text];
+    if (keys.length > 1) return typeKeys(catalog, state, keys);
   }
   if (state.ways) return reduceWays(state, action);
   // Any key clears the flash; an action that has news sets a new one.
