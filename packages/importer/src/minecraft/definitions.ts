@@ -1,11 +1,3 @@
-/**
- * Reads one JSON file under the client jar's `assets/minecraft/`.
- *
- * @param path - Such as `items/diamond.json` or `models/item/diamond.json`.
- * @returns The parsed file, or `undefined` when the jar has none.
- */
-export type JarJson = (path: string) => unknown;
-
 /** Where a layer's tint comes from: the item's own data, or a colour the jar fixes. */
 export type LayerTint =
   | { kind: 'dye'; default: string }
