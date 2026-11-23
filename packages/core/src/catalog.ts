@@ -79,7 +79,7 @@ export type ItemCatalog = {
    * pair of shards and keeps it; docs/SHARDS.md says what that costs.
    */
   readonly fusionsInto: (id: string) => DeepReadonly<Fusion[]>;
-  /** The collection of an item gathered by hand, naming its skill; `undefined` for any other item. */
+  /** An item's collection, naming its skill; `undefined` for an item no collection counts. */
   readonly collectionOf: (id: string) => DeepReadonly<Collection> | undefined;
   /** The Greenhouse mutation with this id; `undefined` for any other item. */
   readonly mutationOf: (id: string) => DeepReadonly<MutationRecord> | undefined;

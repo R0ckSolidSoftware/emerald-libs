@@ -4,6 +4,7 @@ import { describe, expect, expectTypeOf, it } from 'vitest';
 import { testCatalog, testItem } from '../testing/catalog.ts';
 import { SHARDS } from '../testing/shards.ts';
 import type { DeepReadonly, ItemCatalog } from './catalog.ts';
+import type { Skill } from './collections.ts';
 import type {
   CraftRecipe,
   DropSource,
@@ -295,15 +296,17 @@ describe('itemWays on drop sources', () => {
     ]);
   });
 
-  it("gives a collection item one Gathering way holding its skill, before its mobs' drops", () => {
-    const catalog = testCatalog({
-      collections: [{ item: 'LOOT', skill: 'COMBAT' }],
-      dropSources: [dropOf('ZOMBIE')],
-    });
-    expect(placesOf(catalog)).toEqual([
-      ['gathering', 'COMBAT'],
+  it("gives a collection item one Gathering way holding its skill, before its mobs' drops, unless the skill is Combat", () => {
+    const collected = (skill: Skill) =>
+      testCatalog({
+        collections: [{ item: 'LOOT', skill }],
+        dropSources: [dropOf('ZOMBIE')],
+      });
+    expect(placesOf(collected('MINING'))).toEqual([
+      ['gathering', 'MINING'],
       ['mobDrops', 'ZOMBIE'],
     ]);
+    expect(placesOf(collected('COMBAT'))).toEqual([['mobDrops', 'ZOMBIE']]);
   });
 
   it('gives a drop matching several rules to the first, Dungeons before the rest', () => {

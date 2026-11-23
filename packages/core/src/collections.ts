@@ -1,5 +1,6 @@
-// Collections: the items a player gathers by hand, each counted in one skill's
-// collections. Hypixel's collections resource is the evidence that an item is gathered.
+// Collections: the items a player collects in bulk, each counted in one skill's
+// collections. Combat's come from killing mobs; every other skill's are gathered by hand.
+// Hypixel's collections resource is the evidence that an item is collected.
 import { Type, type Static } from 'typebox';
 import { IdSchema } from './model.ts';
 
@@ -14,7 +15,7 @@ export const SKILLS = [
 ] as const;
 export type Skill = (typeof SKILLS)[number];
 
-/** One collection: an item gathered by hand, and the skill whose collections count it. */
+/** One collection: an item, and the skill whose collections count it. */
 export const CollectionSchema = Type.Object(
   { item: IdSchema, skill: Type.Enum(SKILLS) },
   { additionalProperties: false },

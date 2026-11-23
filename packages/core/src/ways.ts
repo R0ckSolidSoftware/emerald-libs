@@ -278,7 +278,7 @@ const ActivityWaySchema = Type.Union([
   obtainWay('activities', 'dungeons', 'drop', DropSourceSchema),
   obtainWay('activities', 'glaciteMineshafts', 'drop', DropSourceSchema),
   obtainWay('activities', 'treeGifts', 'drop', DropSourceSchema),
-  // A collection item, gathered by hand in its skill.
+  // A collection item gathered by hand in its skill, any skill but Combat.
   obtainWay('activities', 'gathering', 'collection', CollectionSchema),
   obtainWay('activities', 'mobDrops', 'drop', DropSourceSchema),
   // A listed source, at any activity `LISTED_METHODS` names.
@@ -661,7 +661,8 @@ const TAXONOMY_ORDER: readonly Way['method'][] = [
  * snapshot order. Each drop source goes to the activity its mob belongs to, or to Opening
  * containers, by the rules of {@link dropWay}, best odds first by {@link sortDropSources}
  * within each, except a shard's drop table that is a hunt (see {@link huntsOfDrop}). A
- * collection item gets one Gathering way holding its collection. A shard gets its Hunting
+ * collection item gets one Gathering way holding its collection, unless the collection is
+ * Combat's: its items come from killing mobs, so their drops are their ways. A shard gets its Hunting
  * ways (see {@link huntingWays}), and one Shard fusion way when it has fusing lines or any
  * origin pair. A book's listed sources (see {@link listedWays}) follow the structured ways
  * of their method.
@@ -691,7 +692,7 @@ export function itemWays(catalog: ItemCatalog, id: string): readonly Way[] {
     ...sources
       .filter(({ hunts }) => hunts.length === 0)
       .map(({ source }) => dropWay(catalog, source)),
-    ...(collection
+    ...(collection && collection.skill !== 'COMBAT'
       ? [obtain('activities', 'gathering', 'collection', collection)]
       : []),
     ...huntingWays(

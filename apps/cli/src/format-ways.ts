@@ -125,9 +125,18 @@ function chanceText(drop: DropSource): string {
 }
 
 /**
- * One drop: the mob, its odds, how many it drops and its notes, such as
- * `Bonzo: 2.83%, ×1 · Found in: Obsidian Chest · Chest Price: 1,250,000 coins`. The notes
- * matter: a chest's odds are per chest roll, not per kill.
+ * A drop's mob as way lines name it: its name, then its level when the data has one, such as
+ * `Blaze Lv 25`. Two mobs can share a name, and the level tells them apart.
+ */
+const mobText = (mob: DropSource['mob']) =>
+  mob.level === undefined
+    ? mob.displayName
+    : `${mob.displayName} Lv ${mob.level}`;
+
+/**
+ * One drop: the mob as {@link mobText} names it, its odds, how many it drops and its notes,
+ * such as `Bonzo: 2.83%, ×1 · Found in: Obsidian Chest · Chest Price: 1,250,000 coins`. The
+ * notes matter: a chest's odds are per chest roll, not per kill.
  */
 function dropText(drop: DropSource, styles: WayStyles): string {
   const { mob, qualifier, minCount, maxCount, notes } = drop;
@@ -135,10 +144,9 @@ function dropText(drop: DropSource, styles: WayStyles): string {
   const odds = qualifier ? `${percent} ${qualifier}` : percent;
   const count =
     minCount === maxCount ? `×${maxCount}` : `×${minCount}–${maxCount}`;
-  return [
-    `${mob.displayName}: ${odds}, ${count}`,
-    ...notes.map(styles.dim),
-  ].join(' · ');
+  return [`${mobText(mob)}: ${odds}, ${count}`, ...notes.map(styles.dim)].join(
+    ' · ',
+  );
 }
 
 /**
@@ -198,7 +206,7 @@ function wayLines(way: Way, styles: WayStyles, name: Namer): readonly string[] {
         hunt.kind === 'other'
           ? hunt.text
           : [method, note].filter(Boolean).join(' · ');
-      return [mob ? `${mob.displayName}: ${text}` : text];
+      return [mob ? `${mobText(mob)}: ${text}` : text];
     }
     case 'recipe': {
       const { record } = way;

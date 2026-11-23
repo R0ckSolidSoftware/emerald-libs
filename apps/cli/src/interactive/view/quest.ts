@@ -25,8 +25,19 @@ const VERB: Readonly<Record<StepWay['method'], string>> = {
 
 /** The home splash and the quest screen, drawn with a kit. */
 export function questView(kit: Kit) {
-  const { t, pad, fill, spread, rule, hints, nameOf, named, header, buyText } =
-    kit;
+  const {
+    paint,
+    t,
+    pad,
+    fill,
+    spread,
+    rule,
+    hints,
+    nameOf,
+    named,
+    header,
+    buyText,
+  } = kit;
 
   /** The home splash, `rows` lines: the title, and the steps of a quest above the key hints. */
   function splash(width: number, rows: number): string[] {
@@ -152,6 +163,17 @@ export function questView(kit: Kit) {
   }
 
   /**
+   * A Gather entry's second line: the material's tag, cut to leave room for its whole
+   * price, which matters more than the tag's mob name.
+   */
+  function gatherTag(node: Node, count: number, side: number): string {
+    const indent = '     ';
+    const buy = buyText(node, count);
+    const room = side - indent.length - paint.width(buy);
+    return `${indent}${paint.truncate(nodeTag(node), room)}${buy}`;
+  }
+
+  /**
    * The Gather panel beside the tree on a wide window, `side` columns wide: its heading
    * over at most `rows` lines of what is left to gather and the coins left to spend.
    */
@@ -167,7 +189,7 @@ export function questView(kit: Kit) {
           ]
         : [
             ` ${t.muted('○')} ${t.title(number(rest))} ${named(node.item)}${rest < all ? t.subtle(` of ${number(all)}`) : ''}`,
-            `     ${nodeTag(node)}${buyText(node, rest)}`,
+            gatherTag(node, rest, side),
           ],
     );
     const panel: string[] = [];

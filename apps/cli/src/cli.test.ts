@@ -144,8 +144,23 @@ describe('emerald ways', () => {
     const run = await emerald('ways', 'ENCHANTED_SPIDER_EYE');
 
     expect(run.status).toBe(0);
-    expect(run.stdout).toContain('  Arachne: odds unknown, ×0–2\n');
+    expect(run.stdout).toContain('  Arachne Lv 300: odds unknown, ×0–2\n');
     expect(run.stdout).not.toContain('100%');
+  });
+
+  it("tells apart two mobs of one name by the level after a drop's mob", async () => {
+    const run = await emerald('ways', 'BLAZE_ROD');
+
+    expect(run.status).toBe(0);
+    expect(run.stdout).toContain('  Blaze Lv 25: 100%, ×2\n');
+    expect(run.stdout).toContain('  Blaze Lv 70: 100%, ×1–2\n');
+  });
+
+  it("names a drop's mob alone when the data has no level for it", async () => {
+    const run = await emerald('ways', 'BONZO_STAFF');
+
+    expect(run.status).toBe(0);
+    expect(run.stdout).toContain('  Bonzo: 0.943%, ×1 · ');
   });
 
   it('colours text only where colour can show', async () => {
@@ -250,7 +265,7 @@ describe('emerald plan', () => {
     expect(run.stdout).toMatch(/^ +1\. 1 × TIGER;0 .*Oringo/m);
     expect(run.stdout).toMatch(/^ +5\. 1 × TIGER;4 .*Kat/m);
     expect(run.stdout).toContain('1,024 × ENCHANTED_RAW_CHICKEN');
-    // Gathered by hand, so never a step; buying it is shown beside it, not totalled.
+    // A collection item, so never a step; buying it is shown beside it, not totalled.
     expect(run.stdout).toContain(
       '128 × RAW_CHICKEN · or buy for 640 coins from Farm Merchant',
     );

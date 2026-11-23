@@ -42,6 +42,23 @@ function pageAt80x18(id: string): readonly string[] {
   return lines;
 }
 
+// Rotten Flesh's first way is a drop from Zombie Villager, a tag long enough that cutting
+// the panel's line from its end would lose the price.
+it("keeps a Gather entry's whole price when its tag is too long for the panel", () => {
+  const quest = started([
+    { type: 'type', text: 'enchanted rotten flesh' },
+    { type: 'open' },
+  ]);
+  const { lines } = drawFrame(
+    catalog,
+    quest,
+    { width: 120, height: 30 },
+    plain,
+  );
+  const entry = lines.find((line) => line.includes('drop · Zombie'));
+  expect(entry).toMatch(/ · or buy 1\.28k *$/);
+});
+
 // Both of the Kindlebane Dagger's branches need Molten Powder, so they share the plan's
 // 5 runs of Amalgamated Crimsonite.
 it("shows a shared step's runs at the plan's count, marked shared, on each branch", () => {
