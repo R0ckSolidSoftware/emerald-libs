@@ -56,7 +56,7 @@ it("keeps a Gather entry's whole price when its tag is too long for the panel", 
     plain,
   );
   const entry = lines.find((line) => line.includes('drop · Zombie'));
-  expect(entry).toMatch(/ · or buy \d[\d.,]*[kM]? *$/);
+  expect(entry).toMatch(/ · or buy 1\.28k *$/);
 });
 
 // Both of the Kindlebane Dagger's branches need Molten Powder, so they share the plan's
