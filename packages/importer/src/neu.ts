@@ -8,12 +8,13 @@ import {
   type CoverageEntry,
   type CraftCost,
   type CraftSlot,
-  type DropSource,
   type Icon,
   type Item,
+  type MobVariant,
   type Rarity,
   type Recipe,
   type RecipeIssue,
+  type StoredDropSource,
   type TradeCost,
 } from '@r0cksolid/emerald-core';
 import { cleanName, stripColors } from './formatting.ts';
@@ -130,8 +131,10 @@ export type ParsedFile = {
   item: Item;
   /** In source order. */
   recipes: UnnumberedRecipe[];
+  /** One per drops entry, in source order. */
+  mobVariants: MobVariant[];
   /** In source order. */
-  dropSources: DropSource[];
+  dropSources: StoredDropSource[];
   skipped: Skip[];
   /** Source facts that disagree, where the file is kept as it is; for the operator. */
   warnings: string[];
@@ -518,8 +521,8 @@ const PERCENT = /^(\d+(?:\.\d+)?|\.\d+)%\s*(.*)$/;
  */
 function parseChance(
   text: string,
-): Pick<DropSource, 'chance'> &
-  Partial<Pick<DropSource, 'minCount' | 'maxCount' | 'qualifier'>> {
+): Pick<StoredDropSource, 'chance'> &
+  Partial<Pick<StoredDropSource, 'minCount' | 'maxCount' | 'qualifier'>> {
   const range = COUNT_RANGE.exec(text);
   if (range) {
     const minCount = Number(range[1]);
@@ -551,7 +554,7 @@ const COUNT_NOTE = /^(?:Drop Count:\s*)?x(\d+)(?:-(\d+))?$/i;
  */
 function parseCountNote(
   note: string,
-): Pick<DropSource, 'minCount' | 'maxCount'> | undefined {
+): Pick<StoredDropSource, 'minCount' | 'maxCount'> | undefined {
   const match = COUNT_NOTE.exec(note.trim());
   if (!match) return undefined;
   const minCount = Number(match[1]);
@@ -571,7 +574,7 @@ function parseCountNote(
 function takeCountNote(notes: readonly string[]):
   | {
       note: string;
-      counts: Pick<DropSource, 'minCount' | 'maxCount'>;
+      counts: Pick<StoredDropSource, 'minCount' | 'maxCount'>;
       rest: string[];
     }
   | undefined {
@@ -583,7 +586,7 @@ function takeCountNote(notes: readonly string[]):
 }
 
 /**
- * Parses one tier of a mob into a drop source per dropped item.
+ * Parses one tier of a mob into its mob variant and a drop row per dropped item.
  *
  * @param recipe - The NEU drops entry.
  * @param tier - The entry's position among the file's drops entries. It is always part
@@ -591,7 +594,8 @@ function takeCountNote(notes: readonly string[]):
  * @param file - The mob's file.
  * @param report - Receives each drop whose item cannot be represented.
  * @param warn - Receives each drop whose id and count note disagree; the drop is kept.
- * @returns The drop sources in source order, each alternative after its drop.
+ * @returns The variant, and its drop rows in source order, each alternative after its
+ * drop.
  */
 function parseDrops(
   recipe: NeuDropsRecipe,
@@ -599,20 +603,20 @@ function parseDrops(
   file: NeuItemFile,
   report: Report,
   warn: Warn,
-): DropSource[] {
-  const mob = {
+): { variant: MobVariant; drops: StoredDropSource[] } {
+  const variant = {
     id: mobId(file.internalname, tier),
     itemId: file.internalname,
     displayName: cleanName(
       recipe.name ?? file.displayname ?? file.internalname,
     ),
     ...(recipe.level !== undefined && { level: recipe.level }),
+    requirements: (recipe.extra ?? []).map(stripColors),
   };
-  const mobRequirements = (recipe.extra ?? []).map(stripColors);
 
-  return (recipe.drops ?? [])
+  const drops = (recipe.drops ?? [])
     .flatMap((drop) => [drop, ...(drop.alternatives ?? [])])
-    .flatMap((drop): DropSource[] => {
+    .flatMap((drop): StoredDropSource[] => {
       const counted = parseCounted(drop.id);
       if (!counted) {
         report(
@@ -640,14 +644,14 @@ function parseDrops(
       return [
         {
           item: counted.id,
-          mob,
+          mob: variant.id,
           ...(fromNote?.counts ?? fromId),
           ...parseChance(stripColors(drop.chance ?? '').trim()),
           notes: fromNote?.rest ?? notes,
-          mobRequirements,
         },
       ];
     });
+  return { variant, drops };
 }
 
 /**
@@ -737,9 +741,9 @@ export function parseFile(json: NeuItemFile, icon: Icon): ParsedFile {
       : recipe,
   );
 
-  const dropSources = (json.recipes ?? [])
+  const mobs = (json.recipes ?? [])
     .filter((recipe) => recipe.type === 'drops')
-    .flatMap((recipe, tier) => parseDrops(recipe, tier, json, report, warn));
+    .map((recipe, tier) => parseDrops(recipe, tier, json, report, warn));
 
   // A pet's name starts with a level placeholder; rarity is its own field. A pet is
   // recognized only when that placeholder and its NBT agree.
@@ -750,7 +754,8 @@ export function parseFile(json: NeuItemFile, icon: Icon): ParsedFile {
 
   return {
     recipes,
-    dropSources,
+    mobVariants: mobs.map(({ variant }) => variant),
+    dropSources: mobs.flatMap(({ drops }) => drops),
     skipped,
     warnings,
     item: {

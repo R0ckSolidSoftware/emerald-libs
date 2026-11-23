@@ -4,11 +4,12 @@ import {
   bookName,
   completenessOf,
   isLevelledBook,
-  DropSourceSchema,
   ItemSchema,
   MetaSchema,
+  MobVariantSchema,
   RecipeSchema,
   SCHEMA_VERSION,
+  StoredDropSourceSchema,
   unplacedSourceLines,
   type CoverageEntry,
   type Item,
@@ -168,11 +169,14 @@ function findMisfit(parsed: ParsedFile): string | undefined {
         `A ${recipe.kind} recipe for ${recipe.output}`,
       ),
     ),
+    ...parsed.mobVariants.map((variant) =>
+      misfit(MobVariantSchema, variant, `The mob variant ${variant.id}`),
+    ),
     ...parsed.dropSources.map((source) =>
       misfit(
-        DropSourceSchema,
+        StoredDropSourceSchema,
         source,
-        `The drop of ${source.item} by ${source.mob.id}`,
+        `The drop of ${source.item} by ${source.mob}`,
       ),
     ),
   ].find((problem) => problem !== undefined);
@@ -195,6 +199,8 @@ function serializeSnapshot(snapshot: Snapshot): string {
     `${lines(snapshot.items)}],`,
     '"recipes":[',
     `${lines(snapshot.recipes)}],`,
+    '"mobVariants":[',
+    `${lines(snapshot.mobVariants)}],`,
     '"dropSources":[',
     `${lines(snapshot.dropSources)}],`,
     '"shards":[',
@@ -557,6 +563,7 @@ export async function importDirectory(
       ...unnumbered.filter((recipe) => recipe.kind !== 'npc'),
       ...offers,
     ]),
+    mobVariants: parsed.flatMap((file) => file.mobVariants),
     dropSources: parsed
       .flatMap((file) => file.dropSources)
       .filter((source) => hasItemFile(source.item)),

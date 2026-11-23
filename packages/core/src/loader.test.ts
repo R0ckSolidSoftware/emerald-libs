@@ -57,6 +57,24 @@ describe('loadItemCatalog', () => {
     }
   });
 
+  it('rejects a drop naming a mob variant that has no record', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'emerald-missing-variant-'));
+    try {
+      await cp(fixture, directory, { recursive: true });
+      const path = join(directory, 'snapshot.json');
+      const snapshot = JSON.parse(await readFile(path, 'utf8'));
+      snapshot.mobVariants = snapshot.mobVariants.filter(
+        ({ id }: { id: string }) => id !== 'DIAMOND_GOBLIN_MONSTER__0',
+      );
+      await writeFile(path, JSON.stringify(snapshot));
+      await expect(loadItemCatalog(directory, null)).rejects.toThrow(
+        'A drop of REFINED_DIAMOND names the mob variant DIAMOND_GOBLIN_MONSTER__0, which has no record.',
+      );
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
+
   it('rejects a generated image reference whose file is missing', async () => {
     const directory = await mkdtemp(join(tmpdir(), 'emerald-missing-icons-'));
     try {

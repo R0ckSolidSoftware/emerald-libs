@@ -43,6 +43,7 @@ describe('checkDisplayIcons', () => {
       schemaVersion: SCHEMA_VERSION,
       items: [],
       recipes: [],
+      mobVariants: [],
       dropSources: [],
       shards: [],
       collections: [],

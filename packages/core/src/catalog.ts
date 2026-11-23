@@ -290,6 +290,30 @@ function greenhouseSites({
 }
 
 /**
+ * Joins each stored drop row with its mob variant's record, so the catalog answers whole
+ * drop sources.
+ *
+ * @param snapshot - A snapshot that has passed its schema check.
+ * @returns The drop sources, in the order of their rows.
+ * @throws Error naming the first drop row whose mob variant has no record.
+ */
+function joinDropSources({
+  mobVariants,
+  dropSources,
+}: Pick<Snapshot, 'mobVariants' | 'dropSources'>): DropSource[] {
+  const variants = new Map(mobVariants.map((variant) => [variant.id, variant]));
+  return dropSources.map(({ item, mob: id, ...details }) => {
+    const variant = variants.get(id);
+    if (!variant)
+      throw new Error(
+        `A drop of ${item} names the mob variant ${id}, which has no record.`,
+      );
+    const { requirements, ...mob } = variant;
+    return { item, mob, ...details, mobRequirements: requirements };
+  });
+}
+
+/**
  * Indexes a snapshot once into the catalog's lookups. Reads no files: the loader calls it
  * after reading and checking them, and tests and tools call it on records in memory. It is
  * the one home of the records' cross-reference rules, since the importer's write gate
@@ -302,8 +326,9 @@ function greenhouseSites({
  * @returns Lookups backed by maps built during this call.
  * @throws Error naming the first stat whose glyph the glyph table lacks, a glyph whose
  * asset has no size in `glyphSizes`, a family whose members fall in different categories,
- * or a Greenhouse mutation with a requirement on a plant that has no plant or mutation
- * record, or on a plant another of its requirements names.
+ * a drop row whose mob variant has no record, or a Greenhouse mutation with a requirement
+ * on a plant that has no plant or mutation record, or on a plant another of its
+ * requirements names.
  */
 export function createItemCatalog(
   snapshot: Snapshot,
@@ -327,10 +352,9 @@ export function createItemCatalog(
     snapshot.recipes.filter((recipe) => recipe.kind === 'npc'),
     (offer) => [offer.seller.id],
   );
-  const dropSources = groupBy(snapshot.dropSources, (source) => [source.item]);
-  const dropsByMob = groupBy(snapshot.dropSources, (source) => [
-    source.mob.itemId,
-  ]);
+  const drops = joinDropSources(snapshot);
+  const dropSources = groupBy(drops, (source) => [source.item]);
+  const dropsByMob = groupBy(drops, (source) => [source.mob.itemId]);
   const index = searchIndex(snapshot.items, levels);
   const fusion = createFusion(snapshot.shards);
   const collections = new Map(

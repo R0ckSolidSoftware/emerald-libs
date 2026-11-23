@@ -25,17 +25,20 @@ import { itemWays } from './ways.ts';
 const committed = fileURLToPath(new URL('../data/', import.meta.url));
 const catalog = await loadItemCatalog(committed, null);
 const {
+  mobVariants,
   dropSources,
   items,
   recipes,
   shards,
-}: Pick<Snapshot, 'dropSources' | 'items' | 'recipes' | 'shards'> = JSON.parse(
-  await readFile(`${committed}snapshot.json`, 'utf8'),
-);
+}: Pick<
+  Snapshot,
+  'mobVariants' | 'dropSources' | 'items' | 'recipes' | 'shards'
+> = JSON.parse(await readFile(`${committed}snapshot.json`, 'utf8'));
+const droppedItems = new Set(dropSources.map((source) => source.item));
 
 /** The methods each drop table's drops were placed under, by table id. */
 const methodsByTable = new Map<string, Set<string>>();
-for (const item of new Set(dropSources.map((source) => source.item))) {
+for (const item of droppedItems) {
   for (const way of itemWays(catalog, item)) {
     if (way.evidence !== 'drop') continue;
     const methods = methodsByTable.get(way.record.mob.id) ?? new Set();
@@ -62,9 +65,9 @@ describe('drop attribution on the committed snapshot', () => {
 
   it('places every drop source, and never splits a table across methods', () => {
     // A shard's table that is a hunt is a Hunting way instead.
-    const drops = dropSources.filter(
-      (source) => huntsOfDrop(catalog, source).length === 0,
-    );
+    const drops = [...droppedItems]
+      .flatMap((item) => catalog.dropSourcesFor(item))
+      .filter((source) => huntsOfDrop(catalog, source).length === 0);
     expect(methodsByTable.size).toBe(
       new Set(drops.map((source) => source.mob.id)).size,
     );
@@ -77,7 +80,7 @@ describe('event tags on the committed snapshot', () => {
   // A renamed NPC or a reworded line would silently stop tagging, so each key must occur.
   it('finds every requirement line, hunting line, seller and offer the tag map names', () => {
     const lines = new Set(
-      dropSources.flatMap((source) => source.mobRequirements),
+      mobVariants.flatMap((variant) => variant.requirements),
     );
     const huntingLines = new Set(shards.flatMap((shard) => shard.huntingLines));
     const offers = recipes.flatMap((recipe) =>

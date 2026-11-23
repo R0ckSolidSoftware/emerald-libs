@@ -5,11 +5,12 @@ import { fileURLToPath } from 'node:url';
 import {
   CRAFT_SLOTS,
   createItemCatalog,
-  type DropSource,
   type Item,
   type LevelStyle,
   type Meta,
+  type MobVariant,
   type Snapshot,
+  type StoredDropSource,
 } from '@r0cksolid/emerald-core';
 
 const fixture = new URL(
@@ -33,25 +34,26 @@ const item = (id: string, displayName: string, lore: string[]): Item => ({
   lore,
 });
 
+const zealot = (table: number, displayName: string): MobVariant => ({
+  id: `ZEALOT_MONSTER__${table}`,
+  itemId: 'ZEALOT_MONSTER',
+  displayName,
+  level: 55,
+  requirements: ['Requirements:', ' - Combat Level 12'],
+});
+
 const drop = (
   table: number,
-  displayName: string,
   dropped: string,
   percent: number,
   notes: string[] = [],
-): DropSource => ({
+): StoredDropSource => ({
   item: dropped,
-  mob: {
-    id: `ZEALOT_MONSTER__${table}`,
-    itemId: 'ZEALOT_MONSTER',
-    displayName,
-    level: 55,
-  },
+  mob: `ZEALOT_MONSTER__${table}`,
   minCount: 1,
   maxCount: 1,
   chance: { kind: 'parsed', percent },
   notes,
-  mobRequirements: ['Requirements:', ' - Combat Level 12'],
 });
 
 /** The fixture's records, plus a complete craft of each key from one each of its ids. */
@@ -105,22 +107,27 @@ export const catalogIn = (levels?: LevelStyle) =>
         ]),
         item('MINE_MERCHANT_NPC', 'Mine Merchant (NPC)', ['Sells gems.']),
       ],
+      mobVariants: [
+        ...snapshot.mobVariants,
+        zealot(0, 'Zealot'),
+        zealot(1, 'Zealot (Special)'),
+      ],
       dropSources: [
         ...snapshot.dropSources,
-        drop(0, 'Zealot', 'REFINED_DIAMOND', 2),
-        drop(0, 'Zealot', 'EMERALD', 100),
+        drop(0, 'REFINED_DIAMOND', 2),
+        drop(0, 'EMERALD', 100),
         // NEU lists one drop twice.
-        drop(0, 'Zealot', 'EMERALD', 100),
+        drop(0, 'EMERALD', 100),
         // A count that can be zero makes the odds per kill unknown.
-        { ...drop(0, 'Zealot', 'DIAMONITE', 100), minCount: 0, maxCount: 2 },
+        { ...drop(0, 'DIAMONITE', 100), minCount: 0, maxCount: 2 },
         // Beside its methods, a hunted table's notes can word a fusion or another way in.
-        drop(0, 'Zealot', SHARD, 100, [
+        drop(0, SHARD, 100, [
           ' - Catch with Pocket Black Hole.',
           ' - Kill Zealot while using Salts.',
           ' - Fusing Zealot Shard with Ender Category.',
           ' - Obtained from Pandas on Galatea.',
         ]),
-        drop(1, 'Zealot (Special)', 'EMERALD', 100),
+        drop(1, 'EMERALD', 100),
       ],
     },
     meta,

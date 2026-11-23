@@ -9,14 +9,14 @@ import { expect, it } from 'vitest';
 import { mobOf } from './pages.ts';
 
 const catalog = await loadItemCatalog(committedDataDirectory(), null);
-const { dropSources }: Snapshot = JSON.parse(
+const { mobVariants }: Snapshot = JSON.parse(
   await readFile(join(committedDataDirectory(), 'snapshot.json'), 'utf8'),
 );
 
 // NEU's hunting notes are prose its editors write by hand, and wrap over lines, so a
 // refresh can bring a wording or a wrap the reader splits wrongly.
 it('reads every hunting note on the committed mobs as one known method', () => {
-  const mobs = new Set(dropSources.map((source) => source.mob.itemId));
+  const mobs = new Set(mobVariants.map((variant) => variant.itemId));
   const hunts = [...mobs].flatMap((id) =>
     mobOf(catalog, id).variants.flatMap((variant) =>
       variant.hunts.map((row) => row.hunt),

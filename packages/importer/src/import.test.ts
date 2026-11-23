@@ -826,98 +826,95 @@ describe('importDirectory', () => {
     expect(meta.counts.recipes.npc).toBe(4);
   });
 
-  it('stores each mob drop with its count range, chance, and requirements', async () => {
+  it('stores each mob variant once with its requirements, and each of its drops with its count range and chance', async () => {
     const { snapshot, meta } = await importDirectory(sources, importedAt);
-    const mob = {
-      id: 'DIAMOND_GOBLIN_MONSTER__0',
-      itemId: 'DIAMOND_GOBLIN_MONSTER',
-      displayName: 'Diamond Goblin',
-      level: 50,
-    };
-    const mobRequirements = ['Requirements:', '- Spawns in the Dwarven Mines'];
+    const mob = 'DIAMOND_GOBLIN_MONSTER__0';
     const certain = { kind: 'parsed', percent: 100 };
 
     expect(
-      snapshot.dropSources.filter((source) => source.mob.id === mob.id),
+      snapshot.mobVariants.filter((variant) => variant.id === mob),
     ).toEqual([
       {
-        item: 'DIAMOND',
-        mob,
-        minCount: 3,
-        maxCount: 3,
-        chance: certain,
-        notes: [],
-        mobRequirements,
-      },
-      // `x2-4` is a count range of a certain drop.
-      {
-        item: 'ENCHANTED_DIAMOND',
-        mob,
-        minCount: 2,
-        maxCount: 4,
-        chance: certain,
-        notes: [],
-        mobRequirements,
-      },
-      {
-        item: 'REFINED_DIAMOND',
-        mob,
-        minCount: 1,
-        maxCount: 1,
-        chance: { kind: 'parsed', percent: 2.5 },
-        qualifier: 'per Hit',
-        notes: ['Only with a Gemstone Gauntlet.'],
-        mobRequirements,
-      },
-      // `§a20%`: formatting codes do not make a chance unparseable.
-      {
-        item: 'DIAMOND_BLOCK',
-        mob,
-        minCount: 1,
-        maxCount: 1,
-        chance: { kind: 'parsed', percent: 20 },
-        notes: [],
-        mobRequirements,
-      },
-      {
-        item: 'EMERALD',
-        mob,
-        minCount: 1,
-        maxCount: 1,
-        chance: { kind: 'raw', text: 'x1-2%' },
-        notes: [],
-        mobRequirements,
-      },
-      // No chance at all in the file.
-      {
-        item: 'LOG-1',
-        mob,
-        minCount: 1,
-        maxCount: 1,
-        chance: { kind: 'raw', text: '' },
-        notes: [],
-        mobRequirements,
-      },
-      {
-        item: 'SHEEP;0',
-        mob,
-        minCount: 1,
-        maxCount: 1,
-        chance: { kind: 'parsed', percent: 1 },
-        notes: [],
-        mobRequirements,
-      },
-      // Listed under the drop above as one of its `alternatives`.
-      {
-        item: 'SHEEP;1',
-        mob,
-        minCount: 1,
-        maxCount: 1,
-        chance: { kind: 'parsed', percent: 0.5 },
-        notes: [],
-        mobRequirements,
+        id: mob,
+        itemId: 'DIAMOND_GOBLIN_MONSTER',
+        displayName: 'Diamond Goblin',
+        level: 50,
+        requirements: ['Requirements:', '- Spawns in the Dwarven Mines'],
       },
     ]);
+    expect(snapshot.dropSources.filter((source) => source.mob === mob)).toEqual(
+      [
+        {
+          item: 'DIAMOND',
+          mob,
+          minCount: 3,
+          maxCount: 3,
+          chance: certain,
+          notes: [],
+        },
+        // `x2-4` is a count range of a certain drop.
+        {
+          item: 'ENCHANTED_DIAMOND',
+          mob,
+          minCount: 2,
+          maxCount: 4,
+          chance: certain,
+          notes: [],
+        },
+        {
+          item: 'REFINED_DIAMOND',
+          mob,
+          minCount: 1,
+          maxCount: 1,
+          chance: { kind: 'parsed', percent: 2.5 },
+          qualifier: 'per Hit',
+          notes: ['Only with a Gemstone Gauntlet.'],
+        },
+        // `§a20%`: formatting codes do not make a chance unparseable.
+        {
+          item: 'DIAMOND_BLOCK',
+          mob,
+          minCount: 1,
+          maxCount: 1,
+          chance: { kind: 'parsed', percent: 20 },
+          notes: [],
+        },
+        {
+          item: 'EMERALD',
+          mob,
+          minCount: 1,
+          maxCount: 1,
+          chance: { kind: 'raw', text: 'x1-2%' },
+          notes: [],
+        },
+        // No chance at all in the file.
+        {
+          item: 'LOG-1',
+          mob,
+          minCount: 1,
+          maxCount: 1,
+          chance: { kind: 'raw', text: '' },
+          notes: [],
+        },
+        {
+          item: 'SHEEP;0',
+          mob,
+          minCount: 1,
+          maxCount: 1,
+          chance: { kind: 'parsed', percent: 1 },
+          notes: [],
+        },
+        // Listed under the drop above as one of its `alternatives`.
+        {
+          item: 'SHEEP;1',
+          mob,
+          minCount: 1,
+          maxCount: 1,
+          chance: { kind: 'parsed', percent: 0.5 },
+          notes: [],
+        },
+      ],
+    );
     expect(meta.skipped).toContainEqual({
       kind: 'drop',
       file: 'items/DIAMOND_GOBLIN_MONSTER.json',
@@ -943,7 +940,7 @@ describe('importDirectory', () => {
 
     expect(
       snapshot.dropSources
-        .filter((source) => source.mob.id === 'REVENANT_MONSTER__0')
+        .filter((source) => source.mob === 'REVENANT_MONSTER__0')
         .map(({ item, minCount, maxCount, notes }) => ({
           item,
           minCount,
@@ -972,7 +969,7 @@ describe('importDirectory', () => {
     });
 
     expect(
-      snapshot.dropSources.find((source) => source.mob.id === 'CAPTAIN_SC__0'),
+      snapshot.dropSources.find((source) => source.mob === 'CAPTAIN_SC__0'),
     ).toMatchObject({ minCount: 32, maxCount: 32, notes: ['x2-4'] });
     expect(warnings).toEqual([
       {
@@ -1008,9 +1005,9 @@ describe('importDirectory', () => {
 
     expect(nameOf('OUTLAW_MINIBOSS')).toBe('Mage Outlaw');
     expect(
-      snapshot.dropSources.find(
-        (source) => source.mob.id === 'OUTLAW_MINIBOSS__0',
-      )?.mob.displayName,
+      snapshot.mobVariants.find(
+        (variant) => variant.id === 'OUTLAW_MINIBOSS__0',
+      )?.displayName,
     ).toBe('Mage Outlaw');
     expect(
       snapshot.recipes.find(
@@ -1022,30 +1019,28 @@ describe('importDirectory', () => {
     expect(nameOf('FISH')).toBe('Obfuscated-1 BRONZE');
   });
 
-  it('makes each tier of a multi-tier mob its own drop source', async () => {
+  it('makes each tier of a multi-tier mob its own variant', async () => {
     const { snapshot } = await importDirectory(sources, importedAt);
 
     expect(
+      snapshot.mobVariants
+        .filter((variant) => variant.itemId === 'CRYSTAL_SENTRY_MONSTER')
+        .map(({ id, level }) => ({ id, level })),
+    ).toEqual([
+      { id: 'CRYSTAL_SENTRY_MONSTER__0', level: 10 },
+      { id: 'CRYSTAL_SENTRY_MONSTER__1', level: 25 },
+    ]);
+    expect(
       snapshot.dropSources
-        .filter((source) => source.mob.displayName === 'Crystal Sentry')
+        .filter((source) => source.mob.startsWith('CRYSTAL_SENTRY_MONSTER__'))
         .map(({ mob, chance }) => ({ mob, chance })),
     ).toEqual([
       {
-        mob: {
-          id: 'CRYSTAL_SENTRY_MONSTER__0',
-          itemId: 'CRYSTAL_SENTRY_MONSTER',
-          displayName: 'Crystal Sentry',
-          level: 10,
-        },
+        mob: 'CRYSTAL_SENTRY_MONSTER__0',
         chance: { kind: 'parsed', percent: 50 },
       },
       {
-        mob: {
-          id: 'CRYSTAL_SENTRY_MONSTER__1',
-          itemId: 'CRYSTAL_SENTRY_MONSTER',
-          displayName: 'Crystal Sentry',
-          level: 25,
-        },
+        mob: 'CRYSTAL_SENTRY_MONSTER__1',
         chance: { kind: 'parsed', percent: 75 },
       },
     ]);

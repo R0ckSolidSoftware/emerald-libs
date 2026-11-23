@@ -298,45 +298,82 @@ export const RECIPE_KINDS = [
   'trade',
 ] as const satisfies readonly RecipeKind[];
 
-/** One mob dropping one item. A mob is not an item, so its names live here. */
-export const DropSourceSchema = Type.Object(
+/** A mob variant as a drop source names it. A mob is not an item, so its names live here. */
+const MobSchema = Type.Object(
   {
-    item: IdSchema,
-    mob: Type.Object(
+    /** The mob's drop table: see `mobId` in `drops.ts`. */
+    id: IdSchema,
+    /** The item the mob is, which may have no item record. */
+    itemId: IdSchema,
+    displayName: Type.String(),
+    level: Type.Optional(Type.Integer({ minimum: 0 })),
+  },
+  { additionalProperties: false },
+);
+
+/** What one drop row says about its own drop, apart from the item and the mob. */
+const dropProperties = {
+  /** Zero when a kill can drop none, as NEU's "Drop Count: x0-2" says. */
+  minCount: Type.Integer({ minimum: 0 }),
+  maxCount: CountSchema,
+  /** `raw` keeps the source text of a chance the importer could not parse. */
+  chance: Type.Union([
+    Type.Object(
       {
-        /** The mob's drop table: see `mobId` in `drops.ts`. */
-        id: IdSchema,
-        /** The item the mob is, which may have no item record. */
-        itemId: IdSchema,
-        displayName: Type.String(),
-        level: Type.Optional(Type.Integer({ minimum: 0 })),
+        kind: Type.Literal('parsed'),
+        percent: Type.Number({ exclusiveMinimum: 0 }),
       },
       { additionalProperties: false },
     ),
-    /** Zero when a kill can drop none, as NEU's "Drop Count: x0-2" says. */
-    minCount: Type.Integer({ minimum: 0 }),
-    maxCount: CountSchema,
-    /** `raw` keeps the source text of a chance the importer could not parse. */
-    chance: Type.Union([
-      Type.Object(
-        {
-          kind: Type.Literal('parsed'),
-          percent: Type.Number({ exclusiveMinimum: 0 }),
-        },
-        { additionalProperties: false },
-      ),
-      Type.Object(
-        { kind: Type.Literal('raw'), text: Type.String() },
-        { additionalProperties: false },
-      ),
-    ]),
-    /** Condition attached to the chance, such as a required slayer level. */
-    qualifier: Type.Optional(Type.String()),
-    /** Plain lines attached to this drop. */
-    notes: ImmutableArray(Type.String()),
+    Type.Object(
+      { kind: Type.Literal('raw'), text: Type.String() },
+      { additionalProperties: false },
+    ),
+  ]),
+  /** Condition attached to the chance, such as a required slayer level. */
+  qualifier: Type.Optional(Type.String()),
+  /** Plain lines attached to this drop. */
+  notes: ImmutableArray(Type.String()),
+};
+
+/**
+ * One mob dropping one item, as the catalog answers it: a stored drop row joined with its
+ * mob variant's record.
+ */
+export const DropSourceSchema = Type.Object(
+  {
+    item: IdSchema,
+    mob: MobSchema,
+    ...dropProperties,
     /** Plain lines attached to the mob, applying to all of its drops. */
     mobRequirements: ImmutableArray(Type.String()),
   },
   { additionalProperties: false },
 );
 export type DropSource = Static<typeof DropSourceSchema>;
+
+/**
+ * One mob variant, a mob's drop table, which the snapshot stores once for all of its drop
+ * rows.
+ */
+export const MobVariantSchema = Type.Object(
+  {
+    ...MobSchema.properties,
+    /** Plain lines attached to the mob, applying to all of its drops. */
+    requirements: ImmutableArray(Type.String()),
+  },
+  { additionalProperties: false },
+);
+export type MobVariant = Static<typeof MobVariantSchema>;
+
+/** A drop source as the snapshot stores it, naming its mob variant by id. */
+export const StoredDropSourceSchema = Type.Object(
+  {
+    item: IdSchema,
+    /** The `id` of its {@link MobVariantSchema} record. */
+    mob: IdSchema,
+    ...dropProperties,
+  },
+  { additionalProperties: false },
+);
+export type StoredDropSource = Static<typeof StoredDropSourceSchema>;
