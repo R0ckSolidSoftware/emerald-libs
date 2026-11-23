@@ -249,7 +249,7 @@ it("says a drop's odds are unknown when its count can be zero, on its page and i
   expect(row).toContain('odds unknown');
   expect(row).not.toContain('100%');
   const ways = drawn(after([type('diamonite'), open, open])).join('\n');
-  expect(ways).toContain('Zealot: odds unknown, ×0–2');
+  expect(ways).toContain('Zealot Lv 55: odds unknown, ×0–2');
   expect(ways).not.toContain('100%');
 });
 
