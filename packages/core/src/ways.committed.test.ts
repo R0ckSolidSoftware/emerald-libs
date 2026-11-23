@@ -210,10 +210,8 @@ describe('menu lines that are not hunting on the committed snapshot', () => {
       expect(giftsOf(name)).toEqual(['Fig Tree Gift', 'Mangrove Tree Gift']);
   });
 
-  it("keeps Brynmor's shop line, which states its Mining Fiesta condition", () => {
-    expect(otherTexts(shard('FIESTA_FORTUNE'))).toEqual([
-      "Purchased from Brynmor's Shop while Mayor Cole's Mining Fiesta perk is active.",
-    ]);
+  it("drops Brynmor's shop line, whose offer is gated by the Mining Fiesta", () => {
+    expect(otherTexts(shard('FIESTA_FORTUNE'))).toEqual([]);
   });
 });
 

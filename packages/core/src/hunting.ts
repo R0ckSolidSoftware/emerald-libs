@@ -98,8 +98,7 @@ const HELIX = treeGift('Helix Tree Gift', 'SKYBLOCK_HELIX_TREE_GIFTS');
 /**
  * The sources an `other` hunting line names, by its exact wording, whether a menu line or a
  * drop note writes it. A line not here, or naming a `stated` source no way states, stays a
- * Hunting way as written. Brynmor's shop line is not here, so its Mining Fiesta condition
- * stays in its words.
+ * Hunting way as written.
  */
 export const HUNT_LINE_SOURCES: ReadonlyMap<string, readonly HuntLineSource[]> =
   new Map([
@@ -108,6 +107,11 @@ export const HUNT_LINE_SOURCES: ReadonlyMap<string, readonly HuntLineSource[]> =
     ["Purchased from Kiara's Shop.", shop('KIARA_NPC')],
     ["Purchased in Miria's Shop.", shop('MIRIA_NPC')],
     ['Purchased in the Bits Shop.', shop('ELIZABETH_NPC')],
+    // Its Mining Fiesta condition is not lost: `OFFER_TAGS` gates Brynmor's offer by it.
+    [
+      "Purchased from Brynmor's Shop while Mayor Cole's Mining Fiesta perk is active.",
+      shop('BRYNMOR_NPC'),
+    ],
     [
       'Dropped by Tier IV/V Slayer Bosses (except Riftstalker Bloodfiend) at Slayer LVL 5.',
       [
