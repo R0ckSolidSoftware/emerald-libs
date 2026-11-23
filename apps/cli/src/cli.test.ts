@@ -265,7 +265,7 @@ describe('emerald plan', () => {
     expect(run.stdout).toMatch(/^ +1\. 1 × TIGER;0 .*Oringo/m);
     expect(run.stdout).toMatch(/^ +5\. 1 × TIGER;4 .*Kat/m);
     expect(run.stdout).toContain('1,024 × ENCHANTED_RAW_CHICKEN');
-    // Gathered by hand, so never a step; buying it is shown beside it, not totalled.
+    // A collection item, so never a step; buying it is shown beside it, not totalled.
     expect(run.stdout).toContain(
       '128 × RAW_CHICKEN · or buy for 640 coins from Farm Merchant',
     );

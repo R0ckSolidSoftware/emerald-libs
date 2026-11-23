@@ -67,7 +67,7 @@ function fusionOptionsSection(
 /**
  * Prints an item's plan as text: numbered steps, inputs first, each with its way, runs and
  * tags, then what it takes and its unlock requirement; then the materials, each with its
- * ways as `emerald ways` lists them, and a gathered one with what buying it instead would
+ * ways as `emerald ways` lists them, and a collection item with what buying it instead would
  * cost; an attribute shard, as a step or a material, ends with its fusion options; then
  * the totals that are not zero, labelled as base values. A section with nothing in it is
  * left out. Items are named by id, so one can be passed straight to `emerald ways` or

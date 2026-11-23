@@ -1,5 +1,5 @@
-// Hypixel's collections resource: the items a player gathers by hand, by skill. It is the
-// evidence for each item's Gathering way.
+// Hypixel's collections resource: the items a player collects in bulk, by skill. It is the
+// evidence for each item's Gathering way, except Combat's, whose items come from mobs.
 import {
   SKILLS,
   type Collection,

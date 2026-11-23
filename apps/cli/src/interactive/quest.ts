@@ -37,7 +37,7 @@ export type Node = {
   | {
       readonly kind: 'material';
       readonly ways: readonly Way[];
-      /** What buying the whole quest's count of it would take, when it is gathered. */
+      /** What buying the whole quest's count of it would take, when it is a collection item. */
       readonly purchase: Purchase | undefined;
       /** A shard's cheapest pairs, as its plan lists them. */
       readonly fusionOptions: readonly FusionOption[] | undefined;

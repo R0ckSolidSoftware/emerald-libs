@@ -75,7 +75,7 @@ export type ImportSources = {
   /** What pictures the items and draws their text; see {@link MinecraftSource}. */
   readonly minecraft: MinecraftSource;
   /**
-   * Where the records of the items gathered by hand come from; see {@link collectionsOf}.
+   * Where the records of the collection items come from; see {@link collectionsOf}.
    */
   readonly collections: CollectionsSource;
 };

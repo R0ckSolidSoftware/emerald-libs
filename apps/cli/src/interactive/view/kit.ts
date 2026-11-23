@@ -244,7 +244,7 @@ export function kitOf(catalog: ItemCatalog, paint: Paint) {
   }
 
   /**
-   * What buying `count` of a gathered material instead would cost, at the offer the plan
+   * What buying `count` of a collection material instead would cost, at the offer the plan
    * priced: ` · or buy 49.2M`.
    */
   function buyText(node: Node, count: number): string {
