@@ -573,6 +573,31 @@ describe('itemPlan', () => {
       expect(plan.totals.coins).toBe(0);
     });
 
+    it('leaves a Combat collection item a material priced as a purchase, without a Gathering way', () => {
+      const rod = npc('ROD', [coins(50)]);
+      const combat = catalogOf({
+        recipes: [
+          rod,
+          craft('ROD', [['POWDER', 2]]),
+          craft('TOP', [['ROD', 2]]),
+        ],
+        collections: [{ item: 'ROD', skill: 'COMBAT' }],
+      });
+      const { steps, materials } = itemPlan(combat, 'TOP');
+      expect(steps.map((step) => step.item)).toEqual(['TOP']);
+      expect(materials).toMatchObject([
+        {
+          item: 'ROD',
+          count: 2,
+          purchase: { offer: rod, runs: 2, coins: 100 },
+        },
+      ]);
+      expect(materials[0]?.ways.map((way) => way.method)).toEqual([
+        'npcShopsAndTrades',
+        'crafting',
+      ]);
+    });
+
     it('prices buying a gathered material on its entry, by its cheapest always-open coins-only offer', () => {
       const stack = npc('OBSIDIAN', [coins(2000)], 'BULK_NPC', 64);
       const gated = npc('OBSIDIAN', [coins(1)], 'BINGO_NPC');
