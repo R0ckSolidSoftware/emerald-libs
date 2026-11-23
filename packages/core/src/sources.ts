@@ -6,9 +6,9 @@ import { perk, when, type EventTag } from './gates.ts';
 import type { ListedMethod } from './ways.ts';
 
 /**
- * A way the lore names and nothing else states: the source's name as the lore writes it,
- * such as `Miria's Shop (Level 3+)`. It has no odds, costs or inputs, because the lore
- * gives none.
+ * A way a book's lore or a shard's hunting line names and nothing else states: the
+ * source's name, such as `Miria's Shop (Level 3+)` as the lore writes it, or `Kuudra`. It
+ * has no odds, costs or inputs, because the text gives none.
  */
 export const ListedSourceSchema = Type.Object(
   { kind: Type.Literal('listed'), name: Type.String({ minLength: 1 }) },

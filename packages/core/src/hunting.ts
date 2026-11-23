@@ -3,6 +3,7 @@
 import { Type, type Static } from 'typebox';
 import type { DeepReadonly, ItemCatalog } from './catalog.ts';
 import type { DropSource } from './model.ts';
+import type { ListedMethod } from './ways.ts';
 
 /**
  * One way to hunt a shard. A line in none of the set wordings is `other`, kept as written,
@@ -65,6 +66,73 @@ export function huntOf(line: string): Hunt {
   if (salts) return { kind: 'salts', mobs: salts };
   return { kind: 'other', text: line.trim() };
 }
+
+/**
+ * A source an `other` hunting line names. A drop from, or an NPC offer by, one of its `ids`
+ * already states it; otherwise a `listed` source is a listed way under `method`, and a
+ * `stated` one leaves the line a Hunting way as written.
+ */
+export type HuntLineSource =
+  | { kind: 'stated'; ids: readonly string[] }
+  | {
+      kind: 'listed';
+      method: ListedMethod;
+      name: string;
+      ids: readonly string[];
+    };
+
+const shop = (seller: string): readonly HuntLineSource[] => [
+  { kind: 'stated', ids: [seller] },
+];
+/** A tree gift, named as its drop table is. */
+const treeGift = (name: string, mob: string): HuntLineSource => ({
+  kind: 'listed',
+  method: 'treeGifts',
+  name,
+  ids: [mob],
+});
+const FIG = treeGift('Fig Tree Gift', 'SKYBLOCK_FIG_TREE_GIFTS');
+const MANGROVE = treeGift('Mangrove Tree Gift', 'SKYBLOCK_MANGROVE_TREE_GIFTS');
+const HELIX = treeGift('Helix Tree Gift', 'SKYBLOCK_HELIX_TREE_GIFTS');
+
+/**
+ * The sources an `other` hunting line names, by its exact wording, whether a menu line or a
+ * drop note writes it. A line not here, or naming a `stated` source no way states, stays a
+ * Hunting way as written. Brynmor's shop line is not here, so its Mining Fiesta condition
+ * stays in its words.
+ */
+export const HUNT_LINE_SOURCES: ReadonlyMap<string, readonly HuntLineSource[]> =
+  new Map([
+    ["Purchased in Sanger's Shop.", shop('SANGER_NPC')],
+    ["Purchased in Agatha's Shop.", shop('AGATHA_NPC')],
+    ["Purchased from Kiara's Shop.", shop('KIARA_NPC')],
+    ["Purchased in Miria's Shop.", shop('MIRIA_NPC')],
+    ['Purchased in the Bits Shop.', shop('ELIZABETH_NPC')],
+    [
+      'Dropped by Tier IV/V Slayer Bosses (except Riftstalker Bloodfiend) at Slayer LVL 5.',
+      [
+        {
+          kind: 'stated',
+          ids: [
+            'REVENANT_HORROR_4_BOSS',
+            'REVENANT_HORROR_5_BOSS',
+            'TARANTULA_BROODFATHER_4_BOSS',
+            'TARANTULA_BROODFATHER_5_BOSS',
+            'SVEN_PACKMASTER_4_BOSS',
+            'VOIDGLOOM_SERAPH_4_BOSS',
+            'INFERNO_DEMONLORD_4_BOSS',
+          ],
+        },
+      ],
+    ],
+    // NEU has no Kuudra loot, so nothing states it.
+    [
+      'Obtained from Kuudra.',
+      [{ kind: 'listed', method: 'kuudra', name: 'Kuudra', ids: [] }],
+    ],
+    ['Found in Helix Tree Gifts.', [HELIX]],
+    ['Found in Fig and Mangrove Tree Gifts.', [FIG, MANGROVE]],
+  ]);
 
 /**
  * The methods a drop's notes name, in their order. A note starts with ` - `, and NEU

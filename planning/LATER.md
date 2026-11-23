@@ -32,6 +32,24 @@ The interactive mode's reducer can't tell a paste from typing. The terminal adap
 
 **Direction:** leave this alone unless a player pastes outside the palette and is caught out. Fixing it needs a new `Action`, such as `paste`, which the adapter emits for a bracketed paste and which opens the palette with the text as its query, or is ignored, instead of running shortcuts.
 
+## Hunting still lists lines that are not hunting
+
+`huntOf` in `packages/core/src/hunting.ts` reads a SkyShards Attribute Menu line it can't match to a hunting method as `{ kind: 'other', text }`, and `huntingWays` in `ways.ts` makes it a Hunting way. `HUNT_LINE_SOURCES` drops the lines a shard's offer or drops already state and files the Kuudra and tree gift lines under their methods. What is left needs a decision about where it belongs, because no existing method matches it exactly.
+
+At SkyShards `ef6ee8f` and NEU `b19b032`, 110 of the 460 menu lines are still `other`:
+
+- Critter Safari: 38, mostly "Catch a … with a Critter Capsule in the … Biome of the Critter Safari.", plus Hideyho's Hide and Seek and a bare "Critter Safari."
+- Floor drops: 12, such as "Floor Drop in Icy Biome of the Critter Safari." and "Floor Drop in Moonglade Marsh."
+- Fishing: 11, "Caught by Fishing in …".
+- Honeycomb: 11, "Lather Honeycomb on … Trees." and "Found in Honeyhives."
+- Places to hunt: 7, "Hunted in …", which name no method.
+- Collection unlocks: 6, "Unlocked from … Collection …".
+- Catacombs floors: 6, "Obtained from Master Catacombs Floor …", with no chest loot in the snapshot to repeat them.
+- Shops: 5. The Chocolate Shop (4) has no NPC offer, and Brynmor's line is kept because it states the Mining Fiesta condition.
+- One-offs: 14, such as "Obtained from Arachne.", "Dropped by Dragons on The End." and "Crafted using Designer Coffee Beans."
+
+**Direction:** decide each group on its own when a player or a planner needs it. A group that a method already covers moves by adding its wording to `HUNT_LINE_SOURCES`; one that needs a new method, such as the Critter Safari, is a taxonomy change, so it needs a decision of its own first.
+
 ## tsdown's declarations rely on a deprecated TypeScript 7.0 path
 
 `pnpm build:core` warns: "The `tsgo` generator on TypeScript 7.0 is deprecated and will be removed in the next minor. Upgrade to TypeScript 7.1 or later." tsdown is pinned to exactly `0.23.5` and TypeScript to `7.0.2`, so the build keeps working, but a tsdown upgrade on its own would stop emitting declarations.

@@ -419,6 +419,23 @@ describe('itemWays on hunting', () => {
       [{ kind: 'when', event: "Jerry's Workshop" }],
     ]);
   });
+
+  it("drops a shop line that its NPC's offer repeats, and keeps it without one", () => {
+    const line = "Purchased in Sanger's Shop.";
+    const huntsWith = (seller: string) =>
+      itemWays(
+        testCatalog({
+          items: [shard],
+          recipes: [{ ...npc, seller: { id: seller, displayName: seller } }],
+          shards: [{ ...skeletor, huntingLines: [line] }],
+        }),
+        id,
+      ).filter((way) => way.method === 'hunting');
+    expect(huntsWith('SANGER_NPC')).toEqual([]);
+    expect(huntsWith('AGATHA_NPC').map((way) => way.record)).toEqual([
+      { hunt: { kind: 'other', text: line } },
+    ]);
+  });
 });
 
 describe('itemWays on upgrades', () => {

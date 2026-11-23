@@ -12,7 +12,7 @@ import {
   SELLER_TAGS,
 } from './gates.ts';
 import { isLevelledBook } from './family.ts';
-import { huntsOfDrop } from './hunting.ts';
+import { HUNT_LINE_SOURCES, huntsOfDrop } from './hunting.ts';
 import { loadItemCatalog } from './loader.ts';
 import type { Snapshot } from './snapshot.ts';
 import {
@@ -91,7 +91,9 @@ describe('event tags on the committed snapshot', () => {
       [...REQUIREMENT_TAGS.keys()].filter((line) => !lines.has(line)),
     ).toEqual([]);
     expect(
-      [...HUNT_LINE_TAGS.keys()].filter((line) => !huntingLines.has(line)),
+      [...HUNT_LINE_TAGS.keys(), ...HUNT_LINE_SOURCES.keys()].filter(
+        (line) => !huntingLines.has(line),
+      ),
     ).toEqual([]);
     expect(
       [...SELLER_TAGS.keys()].filter((seller) => !sellers.has(seller)),
@@ -138,6 +140,80 @@ describe('event tags on the committed snapshot', () => {
       kind: 'mayorPerk',
       perk: 'Mythological Ritual',
     });
+  });
+});
+
+describe('menu lines that are not hunting on the committed snapshot', () => {
+  const shard = (name: string) => `ATTRIBUTE_SHARD_${name};1`;
+  const huntsOf = (id: string) =>
+    itemWays(catalog, id).flatMap((way) =>
+      way.evidence === 'hunt' ? [way.record.hunt] : [],
+    );
+  const otherTexts = (id: string) =>
+    huntsOf(id).flatMap((hunt) => (hunt.kind === 'other' ? [hunt.text] : []));
+
+  it("drops Sanger's shop line beside Sanger's offer", () => {
+    const line = "Purchased in Sanger's Shop.";
+    const sanger = shards.filter(({ huntingLines }) =>
+      huntingLines.includes(line),
+    );
+    expect(sanger).toHaveLength(5);
+    for (const { id } of sanger) {
+      expect(otherTexts(id)).not.toContain(line);
+      expect(
+        itemWays(catalog, id).some(
+          (way) =>
+            way.evidence === 'recipe' &&
+            way.record.kind === 'npc' &&
+            way.record.seller.id === 'SANGER_NPC',
+        ),
+      ).toBe(true);
+    }
+  });
+
+  it('drops the slayer line beside the Slayers drops it describes', () => {
+    const id = shard('SLAYER_DISCOUNT');
+    expect(
+      itemWays(catalog, id).filter((way) => way.method === 'slayers'),
+    ).toHaveLength(6);
+    expect(huntsOf(id)).toEqual([]);
+  });
+
+  it.each(['MENDING', 'PITY', 'STAR_BAIT', 'WINGS_OF_DESTINY'])(
+    'files the Kuudra line of %s under Kuudra',
+    (name) => {
+      const ways = itemWays(catalog, shard(name));
+      expect(ways.filter((way) => way.method === 'kuudra')).toHaveLength(1);
+      expect(otherTexts(shard(name))).toEqual([]);
+    },
+  );
+
+  it('files tree gift lines under Tree gifts, once per gift', () => {
+    expect(
+      shards.filter(({ id }) =>
+        otherTexts(id).some((text) => text.includes('Tree Gifts')),
+      ),
+    ).toEqual([]);
+    const giftsOf = (name: string) =>
+      itemWays(catalog, shard(name))
+        .filter((way) => way.method === 'treeGifts')
+        .map((way) =>
+          way.evidence === 'listed' ? way.record.name : way.evidence,
+        );
+    expect(giftsOf('TOUGH_CLAWS')).toEqual(['drop']);
+    expect(giftsOf('CHOP')).toEqual(['drop', 'drop', 'drop']);
+    for (const name of [
+      'NOCTURNAL_ANIMAL',
+      'MOONGLADE_MASTERY',
+      'FOREST_ESSENCE',
+    ])
+      expect(giftsOf(name)).toEqual(['Fig Tree Gift', 'Mangrove Tree Gift']);
+  });
+
+  it("keeps Brynmor's shop line, which states its Mining Fiesta condition", () => {
+    expect(otherTexts(shard('FIESTA_FORTUNE'))).toEqual([
+      "Purchased from Brynmor's Shop while Mayor Cole's Mining Fiesta perk is active.",
+    ]);
   });
 });
 
