@@ -3,6 +3,8 @@
   "displayname": "§9Adventurer (NPC)",
   "lore": [],
   "internalname": "ADVENTURER_NPC",
+  "island": "hub",
+  "x": 5,
   "recipes": [
     {
       "type": "npc_shop",

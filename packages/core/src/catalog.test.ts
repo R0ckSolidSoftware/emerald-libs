@@ -159,6 +159,29 @@ describe('createItemCatalog', () => {
     expect(catalog.dropsOf('DIAMOND')).toEqual([]);
   });
 
+  it("answers an NPC's place and a mob's island by the island's name, or by its id when the table has none", () => {
+    const coordinates = { x: -11, y: 200, z: -20 };
+    const goblin = dropFrom('GOBLIN_MONSTER', 'Goblin', 'DIAMOND');
+    const catalog = testCatalog({
+      islands: { mining_3: 'Dwarven Mines' },
+      npcs: [
+        { id: 'MINE_MERCHANT_NPC', island: 'mining_3', coordinates },
+        { id: 'LOST_NPC', island: 'nowhere' },
+      ],
+      dropSources: [{ ...goblin, mob: { ...goblin.mob, island: 'mining_3' } }],
+    });
+
+    expect(catalog.npcOf('MINE_MERCHANT_NPC')).toEqual({
+      island: 'Dwarven Mines',
+      coordinates,
+    });
+    expect(catalog.npcOf('LOST_NPC')).toEqual({ island: 'nowhere' });
+    expect(catalog.npcOf('DIAMOND')).toBeUndefined();
+    expect(catalog.dropSourcesFor('DIAMOND')).toEqual([
+      { ...goblin, mob: { ...goblin.mob, island: 'Dwarven Mines' } },
+    ]);
+  });
+
   it('answers unknown ids without throwing', () => {
     const catalog = testCatalog({
       items: [testItem('DIAMOND', 'Diamond')],

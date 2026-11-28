@@ -3,6 +3,10 @@
   "displayname": "§9Mine Merchant (NPC)",
   "lore": [],
   "internalname": "MINE_MERCHANT_NPC",
+  "island": "mining_3",
+  "x": -11,
+  "y": 200,
+  "z": -20,
   "recipes": [
     {
       "type": "npc_shop",

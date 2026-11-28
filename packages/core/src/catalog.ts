@@ -4,6 +4,7 @@ import { DIGITS, type DigitGlyphs, type Glyph } from './glyphs.ts';
 import type { MutationRecord, Plant, PlantSite } from './greenhouse.ts';
 import { DEFAULT_LEVEL_STYLE, type LevelStyle } from './level-style.ts';
 import type { DropSource, Item, NpcRecipe, Recipe } from './model.ts';
+import type { NpcPlace } from './places.ts';
 import {
   searchIndex,
   searchPage,
@@ -83,6 +84,8 @@ export type ItemCatalog = {
   readonly collectionOf: (id: string) => DeepReadonly<Collection> | undefined;
   /** The Greenhouse mutation with this id; `undefined` for any other item. */
   readonly mutationOf: (id: string) => DeepReadonly<MutationRecord> | undefined;
+  /** Where the NPC with this id stands; `undefined` for an NPC NEU places on no island. */
+  readonly npcOf: (id: string) => DeepReadonly<NpcPlace> | undefined;
   /**
    * Where a Greenhouse plant can stand, from its mutation or plant record. It takes a
    * plant rather than an id, so it can answer for Fire. Every plant a requirement names
@@ -289,18 +292,22 @@ function greenhouseSites({
   return plantOf;
 }
 
+/** An island's shown name, or its id when the snapshot's `islands` has no name for it. */
+type IslandName = (id: string) => string;
+
 /**
  * Joins each stored drop row with its mob variant's record, so the catalog answers whole
- * drop sources.
+ * drop sources, with the variant's island by name.
  *
  * @param snapshot - A snapshot that has passed its schema check.
+ * @param islandName - Names the variant's island.
  * @returns The drop sources, in the order of their rows.
  * @throws Error naming the first drop row whose mob variant has no record.
  */
-function joinDropSources({
-  mobVariants,
-  dropSources,
-}: Pick<Snapshot, 'mobVariants' | 'dropSources'>): DropSource[] {
+function joinDropSources(
+  { mobVariants, dropSources }: Pick<Snapshot, 'mobVariants' | 'dropSources'>,
+  islandName: IslandName,
+): DropSource[] {
   const variants = new Map(mobVariants.map((variant) => [variant.id, variant]));
   return dropSources.map(({ item, mob: id, ...details }) => {
     const variant = variants.get(id);
@@ -308,8 +315,16 @@ function joinDropSources({
       throw new Error(
         `A drop of ${item} names the mob variant ${id}, which has no record.`,
       );
-    const { requirements, ...mob } = variant;
-    return { item, mob, ...details, mobRequirements: requirements };
+    const { requirements, island, ...mob } = variant;
+    return {
+      item,
+      mob: {
+        ...mob,
+        ...(island !== undefined && { island: islandName(island) }),
+      },
+      ...details,
+      mobRequirements: requirements,
+    };
   });
 }
 
@@ -352,7 +367,9 @@ export function createItemCatalog(
     snapshot.recipes.filter((recipe) => recipe.kind === 'npc'),
     (offer) => [offer.seller.id],
   );
-  const drops = joinDropSources(snapshot);
+  const islands = new Map(Object.entries(snapshot.islands));
+  const islandName: IslandName = (id) => islands.get(id) ?? id;
+  const drops = joinDropSources(snapshot, islandName);
   const dropSources = groupBy(drops, (source) => [source.item]);
   const dropsByMob = groupBy(drops, (source) => [source.mob.itemId]);
   const index = searchIndex(snapshot.items, levels);
@@ -364,6 +381,12 @@ export function createItemCatalog(
     snapshot.mutations.map((mutation) => [mutation.id, mutation]),
   );
   const plantOf = greenhouseSites(snapshot);
+  const npcs = new Map(
+    snapshot.npcs.map(({ id, island, coordinates }): [string, NpcPlace] => [
+      id,
+      { island: islandName(island), ...(coordinates && { coordinates }) },
+    ]),
+  );
 
   return {
     meta,
@@ -388,6 +411,7 @@ export function createItemCatalog(
     fusionsInto: fusion.fusionsInto,
     collectionOf: (id) => collections.get(id),
     mutationOf: (id) => mutations.get(id),
+    npcOf: (id) => npcs.get(id),
     plantOf,
     search: (query, limit, offset, filter) =>
       searchPage(index, query, limit, offset, filter),

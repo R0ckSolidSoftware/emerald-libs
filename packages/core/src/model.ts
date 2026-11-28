@@ -49,6 +49,8 @@ export const ImmutableArray = <Items extends TSchema>(items: Items) =>
 /** A NEU internal name. Every `id` on an item, cost, seller, mob, or shard is one. */
 export const IdSchema = Type.String({ minLength: 1 });
 const CountSchema = Type.Integer({ minimum: 1 });
+/** An island as NEU names it, such as `foraging_3`: a key of the snapshot's `islands`. */
+export const IslandIdSchema = Type.String({ minLength: 1 });
 
 /** Finished local PNG, fixed-host remote head, or an explicit rarity glyph. */
 export const IconSchema = Type.Union([
@@ -298,18 +300,15 @@ export const RECIPE_KINDS = [
   'trade',
 ] as const satisfies readonly RecipeKind[];
 
-/** A mob variant as a drop source names it. A mob is not an item, so its names live here. */
-const MobSchema = Type.Object(
-  {
-    /** The mob's drop table: see `mobId` in `drops.ts`. */
-    id: IdSchema,
-    /** The item the mob is, which may have no item record. */
-    itemId: IdSchema,
-    displayName: Type.String(),
-    level: Type.Optional(Type.Integer({ minimum: 0 })),
-  },
-  { additionalProperties: false },
-);
+/** A mob variant's names and level. A mob is not an item, so its names live here. */
+const mobProperties = {
+  /** The mob's drop table: see `mobId` in `drops.ts`. */
+  id: IdSchema,
+  /** The item the mob is, which may have no item record. */
+  itemId: IdSchema,
+  displayName: Type.String(),
+  level: Type.Optional(Type.Integer({ minimum: 0 })),
+};
 
 /** What one drop row says about its own drop, apart from the item and the mob. */
 const dropProperties = {
@@ -343,7 +342,17 @@ const dropProperties = {
 export const DropSourceSchema = Type.Object(
   {
     item: IdSchema,
-    mob: MobSchema,
+    mob: Type.Object(
+      {
+        ...mobProperties,
+        /**
+         * The shown name of the island the mob is found on, or the island's id when the
+         * snapshot's `islands` has no name for it.
+         */
+        island: Type.Optional(Type.String()),
+      },
+      { additionalProperties: false },
+    ),
     ...dropProperties,
     /** Plain lines attached to the mob, applying to all of its drops. */
     mobRequirements: ImmutableArray(Type.String()),
@@ -358,7 +367,9 @@ export type DropSource = Static<typeof DropSourceSchema>;
  */
 export const MobVariantSchema = Type.Object(
   {
-    ...MobSchema.properties,
+    ...mobProperties,
+    /** The island it is found on, from its drops entry's `panorama`. */
+    island: Type.Optional(IslandIdSchema),
     /** Plain lines attached to the mob, applying to all of its drops. */
     requirements: ImmutableArray(Type.String()),
   },

@@ -8,6 +8,7 @@
       "type": "drops",
       "name": "§6Diamond Goblin",
       "level": 50,
+      "panorama": "mining_3",
       "coins": 60,
       "extra": ["§cRequirements:", "§7- §aSpawns in the §bDwarven Mines"],
       "drops": [

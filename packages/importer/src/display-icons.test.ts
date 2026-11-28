@@ -45,6 +45,8 @@ describe('checkDisplayIcons', () => {
       recipes: [],
       mobVariants: [],
       dropSources: [],
+      islands: {},
+      npcs: [],
       shards: [],
       collections: [],
       mutations: [],

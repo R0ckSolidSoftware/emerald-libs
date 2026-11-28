@@ -11,6 +11,7 @@ import {
   type Icon,
   type Item,
   type MobVariant,
+  type NpcRecord,
   type Rarity,
   type Recipe,
   type RecipeIssue,
@@ -76,6 +77,8 @@ type NeuDropsRecipe = {
   type: 'drops';
   name?: string;
   level?: number;
+  /** The island the mob is found on, by id. */
+  panorama?: string;
   /** Requirements of the mob itself, applying to all of its drops. */
   extra?: string[];
   drops?: NeuDrop[];
@@ -114,6 +117,12 @@ export type NeuItemFile = {
   /** The legacy place for a single crafting recipe. */
   recipe?: NeuCraftRecipe;
   recipes?: NeuRecipe[];
+  /** The island an NPC stands on, by id. A few mob files give one too. */
+  island?: string;
+  /** Where on the island an NPC stands. */
+  x?: number;
+  y?: number;
+  z?: number;
 };
 
 type DistributiveOmit<Type, Key extends PropertyKey> = Type extends unknown
@@ -135,6 +144,8 @@ export type ParsedFile = {
   mobVariants: MobVariant[];
   /** In source order. */
   dropSources: StoredDropSource[];
+  /** Where the file's NPC stands, when the file is an NPC's and NEU gives its island. */
+  npc?: NpcRecord;
   skipped: Skip[];
   /** Source facts that disagree, where the file is kept as it is; for the operator. */
   warnings: string[];
@@ -611,6 +622,7 @@ function parseDrops(
       recipe.name ?? file.displayname ?? file.internalname,
     ),
     ...(recipe.level !== undefined && { level: recipe.level }),
+    ...(recipe.panorama !== undefined && { island: recipe.panorama }),
     requirements: (recipe.extra ?? []).map(stripColors),
   };
 
@@ -652,6 +664,22 @@ function parseDrops(
       ];
     });
   return { variant, drops };
+}
+
+/**
+ * Reads where an NPC stands. Only an NPC's file, named `*_NPC`, is read: a mob's island is
+ * its drops entries' `panorama`, so the few mob files that give an island too are not.
+ *
+ * @param file - An item file.
+ * @returns The NPC's island, with its coordinates when the file gives all three, or
+ * `undefined` when the file is no NPC's or gives no island.
+ */
+function npcOf(file: NeuItemFile): NpcRecord | undefined {
+  const { internalname: id, island, x, y, z } = file;
+  if (!id.endsWith('_NPC') || island === undefined) return undefined;
+  const placed =
+    typeof x === 'number' && typeof y === 'number' && typeof z === 'number';
+  return { id, island, ...(placed && { coordinates: { x, y, z } }) };
 }
 
 /**
@@ -751,11 +779,13 @@ export function parseFile(json: NeuItemFile, icon: Icon): ParsedFile {
   const hasPetName = PET_LEVEL_PREFIX.test(plainName);
   const pet = hasPetName ? petInfoOf(json.nbttag ?? '') : undefined;
   const loreRarity = deriveRarity(lore, rawName);
+  const npc = npcOf(json);
 
   return {
     recipes,
     mobVariants: mobs.map(({ variant }) => variant),
     dropSources: mobs.flatMap(({ drops }) => drops),
+    ...(npc && { npc }),
     skipped,
     warnings,
     item: {

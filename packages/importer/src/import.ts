@@ -7,6 +7,7 @@ import {
   ItemSchema,
   MetaSchema,
   MobVariantSchema,
+  NpcRecordSchema,
   RecipeSchema,
   SCHEMA_VERSION,
   StoredDropSourceSchema,
@@ -31,6 +32,7 @@ import { misfit } from './checked.ts';
 import { collectionsOf, type CollectionsSource } from './collections.ts';
 import { petLevelsOf, readPetNums } from './pets.ts';
 import { readGreenhouse } from './greenhouse.ts';
+import { readIslands, unnamedIslands } from './islands.ts';
 import { readShards } from './shards.ts';
 import { byCheckout, type CheckoutSourceId } from './data-sources.ts';
 import { statTable } from './stat-table.ts';
@@ -65,10 +67,10 @@ export type MinecraftSource = {
  *
  * @remarks
  * From the NEU checkout it reads item files from `items/`, pet values from
- * `constants/petnums.json`, and shard item ids from `constants/attribute_shards.json`. The
- * SkyShards checkout's shard records are checked against NEU's shard constants and items,
- * see {@link readShards}; the SkyShards-Greenhouse checkout's plants against NEU's items,
- * see {@link readGreenhouse}.
+ * `constants/petnums.json`, island names from `constants/islands.json`, and shard item ids
+ * from `constants/attribute_shards.json`. The SkyShards checkout's shard records are
+ * checked against NEU's shard constants and items, see {@link readShards}; the
+ * SkyShards-Greenhouse checkout's plants against NEU's items, see {@link readGreenhouse}.
  */
 export type ImportSources = {
   readonly [id in CheckoutSourceId]: Checkout;
@@ -179,6 +181,8 @@ function findMisfit(parsed: ParsedFile): string | undefined {
         `The drop of ${source.item} by ${source.mob}`,
       ),
     ),
+    parsed.npc &&
+      misfit(NpcRecordSchema, parsed.npc, `The place of NPC ${parsed.npc.id}`),
   ].find((problem) => problem !== undefined);
 }
 
@@ -203,6 +207,9 @@ function serializeSnapshot(snapshot: Snapshot): string {
     `${lines(snapshot.mobVariants)}],`,
     '"dropSources":[',
     `${lines(snapshot.dropSources)}],`,
+    `"islands":${JSON.stringify(snapshot.islands)},`,
+    '"npcs":[',
+    `${lines(snapshot.npcs)}],`,
     '"shards":[',
     `${lines(snapshot.shards)}],`,
     '"collections":[',
@@ -470,6 +477,7 @@ export async function importDirectory(
     greenhouse.directory,
     new Map(parsed.map(({ item }) => [item.id, item.lore])),
   );
+  const islands = await readIslands(neu.directory);
   const petLevels = petLevelsOf(
     parsed.map(({ item }) => item),
     await readPetNums(neu.directory),
@@ -567,6 +575,8 @@ export async function importDirectory(
     dropSources: parsed
       .flatMap((file) => file.dropSources)
       .filter((source) => hasItemFile(source.item)),
+    islands,
+    npcs: parsed.flatMap(({ npc }) => npc ?? []),
     shards,
     collections: gathered.collections,
     mutations,
@@ -606,8 +616,14 @@ export async function importDirectory(
     metaJson: `${JSON.stringify(meta, null, 2)}\n`,
     resolvedIcons,
     iconManifest,
-    warnings: parsed.flatMap(({ file, warnings }) =>
-      warnings.map((reason) => ({ file, reason })),
+    warnings: parsed.flatMap(({ file, warnings, npc, mobVariants }) =>
+      [
+        ...warnings,
+        ...unnamedIslands(islands, [
+          npc?.island,
+          ...mobVariants.map(({ island }) => island),
+        ]),
+      ].map((reason) => ({ file, reason })),
     ),
   };
 }

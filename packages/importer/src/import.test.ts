@@ -495,6 +495,11 @@ describe('importDirectory', () => {
         join(directory, 'constants', 'attribute_shards.json'),
         '{"attributes":[]}',
       );
+      // Nor islands.
+      await writeFile(
+        join(directory, 'constants', 'islands.json'),
+        '{"area_names":{}}',
+      );
       const noShards = await writeNoShards(join(directory, 'skyshards'));
       await writeFile(
         join(directory, 'items', 'PHONE.json'),
@@ -839,6 +844,8 @@ describe('importDirectory', () => {
         itemId: 'DIAMOND_GOBLIN_MONSTER',
         displayName: 'Diamond Goblin',
         level: 50,
+        // The drops entry's `panorama`.
+        island: 'mining_3',
         requirements: ['Requirements:', '- Spawns in the Dwarven Mines'],
       },
     ]);
@@ -921,6 +928,46 @@ describe('importDirectory', () => {
       reason:
         'Drop is not an item id with a positive whole count: DIAMOND:none',
     });
+  });
+
+  it("stores each NPC's island, its coordinates when NEU gives all three, and every island's name", async () => {
+    const { snapshot } = await importDirectory(sources, importedAt);
+
+    expect(snapshot.islands).toEqual({ hub: 'Hub', mining_3: 'Dwarven Mines' });
+    expect(snapshot.npcs).toEqual([
+      // The file gives `x` alone.
+      { id: 'ADVENTURER_NPC', island: 'hub' },
+      {
+        id: 'MINE_MERCHANT_NPC',
+        island: 'mining_3',
+        coordinates: { x: -11, y: 200, z: -20 },
+      },
+    ]);
+  });
+
+  it('keeps an island id islands.json does not name, and warns', async () => {
+    const { snapshot, warnings } = await importWith({
+      'LOST_NPC.json': JSON.stringify({
+        internalname: 'LOST_NPC',
+        island: 'nowhere',
+      }),
+      'LOST_MONSTER.json': JSON.stringify({
+        internalname: 'LOST_MONSTER',
+        recipes: [{ type: 'drops', panorama: 'nowhere', drops: [] }],
+      }),
+    });
+
+    expect(snapshot.npcs).toContainEqual({ id: 'LOST_NPC', island: 'nowhere' });
+    expect(
+      snapshot.mobVariants.find((variant) => variant.id === 'LOST_MONSTER__0'),
+    ).toMatchObject({ island: 'nowhere' });
+    expect(warnings).toEqual(
+      ['LOST_MONSTER', 'LOST_NPC'].map((name) => ({
+        file: `items/${name}.json`,
+        reason:
+          'Island nowhere has no name in constants/islands.json, so it is shown as its id.',
+      })),
+    );
   });
 
   it('takes the counts of a drop of one from its count note, and removes the note', async () => {

@@ -181,6 +181,12 @@ export {
 } from './model.ts';
 export { PetLevelsSchema, petValueAt, type PetLevels } from './pet.ts';
 export {
+  NpcRecordSchema,
+  type Coordinates,
+  type NpcPlace,
+  type NpcRecord,
+} from './places.ts';
+export {
   ItemPlanSchema,
   itemPlan,
   PlanMaterialSchema,

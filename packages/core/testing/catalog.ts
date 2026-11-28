@@ -78,7 +78,8 @@ function storedDrops(
 /**
  * Builds a catalog in memory from the records a test names; every other list is empty.
  * Drop sources are named as the catalog answers them, and stored as the snapshot holds
- * them.
+ * them, except that a mob's `island` is stored as its variant's island id, which the
+ * catalog answers by its name in `islands`.
  *
  * @param records - The snapshot records to index.
  * @param options - What to build the catalog with, as `createItemCatalog` takes it.
@@ -100,6 +101,8 @@ export function testCatalog(
       items: [],
       recipes: [],
       ...storedDrops(dropSources),
+      islands: {},
+      npcs: [],
       shards: [],
       collections: [],
       mutations: [],

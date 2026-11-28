@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 12,
+  "schemaVersion": 13,
   "items": [
     {
       "id": "TIMBER_CRATE",
@@ -1642,6 +1642,8 @@
       "notes": []
     }
   ],
+  "islands": {},
+  "npcs": [],
   "shards": [
     {
       "id": "ATTRIBUTE_SHARD_NATURE_ELEMENTAL;1",
