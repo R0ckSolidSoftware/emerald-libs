@@ -537,9 +537,9 @@ const hasWayFrom = (
  * A shard's Hunting ways: each set method its hunted drop tables name, once per mob, best
  * odds first and tagged as the drop would be; then, naming no mob, each Attribute Menu line
  * and each other note of those tables that no earlier way states, in that order, tagged by
- * {@link huntGatesOf}. An `other` line naming a source in {@link HUNT_LINE_SOURCES} makes
- * the ways its sources make there instead, and none when the item's drops or offers state
- * them all.
+ * {@link huntGatesOf}. An `other` line in {@link HUNT_LINE_SOURCES} makes no way when it is
+ * `stated` and the item's drops or offers state it, and stays as written when they don't;
+ * a `listed` line makes instead each of its listed ways they don't state.
  *
  * Twins, hunts that collapse into one way, keep the first one's place and union their
  * gates; a menu line or note that a mob way states gives its gates to every such mob way.
@@ -601,7 +601,7 @@ function huntingWays(
     ...fromMobs,
     ...[...otherTwins]
       .filter(([key]) => !stated.has(key))
-      .flatMap(([, twins]) => {
+      .flatMap(([, twins]): (WayOf<'hunt'> | ListedWay)[] => {
         const [{ hunt }] = twins;
         const tags = mergeGates(...twins.map((twin) => twin.tags));
         const asWritten = obtain(
@@ -614,13 +614,11 @@ function huntingWays(
         const named =
           hunt.kind === 'other' ? HUNT_LINE_SOURCES.get(hunt.text) : undefined;
         if (!named) return [asWritten];
-        return named
-          .filter((source) => !hasWayFrom(catalog, id, source.ids))
-          .map((source) =>
-            source.kind === 'listed'
-              ? listedWay(source.method, source.name, tags)
-              : asWritten,
-          );
+        if (named.kind === 'stated')
+          return hasWayFrom(catalog, id, named.ids) ? [] : [asWritten];
+        return named.ways
+          .filter((way) => !hasWayFrom(catalog, id, way.ids))
+          .map((way) => listedWay(way.method, way.name, tags));
       }),
   ];
 }
