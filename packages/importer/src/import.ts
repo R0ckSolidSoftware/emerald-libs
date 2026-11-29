@@ -620,8 +620,8 @@ export async function importDirectory(
       [
         ...warnings,
         ...unnamedIslands(islands, [
-          npc?.island,
-          ...mobVariants.map(({ island }) => island),
+          npc?.islandId,
+          ...mobVariants.map(({ islandId }) => islandId),
         ]),
       ].map((reason) => ({ file, reason })),
     ),

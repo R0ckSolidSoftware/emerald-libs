@@ -622,7 +622,7 @@ function parseDrops(
       recipe.name ?? file.displayname ?? file.internalname,
     ),
     ...(recipe.level !== undefined && { level: recipe.level }),
-    ...(recipe.panorama !== undefined && { island: recipe.panorama }),
+    ...(recipe.panorama !== undefined && { islandId: recipe.panorama }),
     requirements: (recipe.extra ?? []).map(stripColors),
   };
 
@@ -675,11 +675,11 @@ function parseDrops(
  * `undefined` when the file is no NPC's or gives no island.
  */
 function npcOf(file: NeuItemFile): NpcRecord | undefined {
-  const { internalname: id, island, x, y, z } = file;
-  if (!id.endsWith('_NPC') || island === undefined) return undefined;
+  const { internalname: id, island: islandId, x, y, z } = file;
+  if (!id.endsWith('_NPC') || islandId === undefined) return undefined;
   const placed =
     typeof x === 'number' && typeof y === 'number' && typeof z === 'number';
-  return { id, island, ...(placed && { coordinates: { x, y, z } }) };
+  return { id, islandId, ...(placed && { coordinates: { x, y, z } }) };
 }
 
 /**

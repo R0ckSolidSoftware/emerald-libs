@@ -21,7 +21,7 @@ export const NpcRecordSchema = Type.Object(
   {
     /** The NPC's item id. */
     id: IdSchema,
-    island: IslandIdSchema,
+    islandId: IslandIdSchema,
     /** Only when NEU gives all three. */
     coordinates: Type.Optional(CoordinatesSchema),
   },

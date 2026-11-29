@@ -845,7 +845,7 @@ describe('importDirectory', () => {
         displayName: 'Diamond Goblin',
         level: 50,
         // The drops entry's `panorama`.
-        island: 'mining_3',
+        islandId: 'mining_3',
         requirements: ['Requirements:', '- Spawns in the Dwarven Mines'],
       },
     ]);
@@ -936,10 +936,10 @@ describe('importDirectory', () => {
     expect(snapshot.islands).toEqual({ hub: 'Hub', mining_3: 'Dwarven Mines' });
     expect(snapshot.npcs).toEqual([
       // The file gives `x` alone.
-      { id: 'ADVENTURER_NPC', island: 'hub' },
+      { id: 'ADVENTURER_NPC', islandId: 'hub' },
       {
         id: 'MINE_MERCHANT_NPC',
-        island: 'mining_3',
+        islandId: 'mining_3',
         coordinates: { x: -11, y: 200, z: -20 },
       },
     ]);
@@ -957,10 +957,13 @@ describe('importDirectory', () => {
       }),
     });
 
-    expect(snapshot.npcs).toContainEqual({ id: 'LOST_NPC', island: 'nowhere' });
+    expect(snapshot.npcs).toContainEqual({
+      id: 'LOST_NPC',
+      islandId: 'nowhere',
+    });
     expect(
       snapshot.mobVariants.find((variant) => variant.id === 'LOST_MONSTER__0'),
-    ).toMatchObject({ island: 'nowhere' });
+    ).toMatchObject({ islandId: 'nowhere' });
     expect(warnings).toEqual(
       ['LOST_MONSTER', 'LOST_NPC'].map((name) => ({
         file: `items/${name}.json`,

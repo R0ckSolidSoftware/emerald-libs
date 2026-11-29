@@ -14,10 +14,10 @@ const { islands, npcs, mobVariants }: Snapshot = JSON.parse(
 it('names the island of every committed NPC and mob variant that has one', async () => {
   expect(npcs.length).toBeGreaterThan(400);
   expect(
-    [...npcs, ...mobVariants].flatMap(({ id, island }) =>
-      island === undefined || Object.hasOwn(islands, island)
+    [...npcs, ...mobVariants].flatMap(({ id, islandId }) =>
+      islandId === undefined || Object.hasOwn(islands, islandId)
         ? []
-        : [`${id}: ${island}`],
+        : [`${id}: ${islandId}`],
     ),
   ).toEqual([]);
   const catalog = await loadItemCatalog(committed, null);

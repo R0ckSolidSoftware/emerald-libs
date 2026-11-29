@@ -55,16 +55,33 @@ const DIGIT_TABLE: DigitTable = {
  * stored drop rows.
  *
  * @param drops - The drop sources, any number of them per mob variant.
+ * @param islands - The island table, which gives back the id of each mob's island from
+ * its name. A name the table lacks is its own id, as the catalog shows an unnamed id.
  * @returns One variant per mob id, and a row per drop source.
  * @throws Error when two drop sources give one mob id different variants.
  */
 function storedDrops(
   drops: readonly DropSource[],
+  islands: Snapshot['islands'],
 ): Pick<Snapshot, 'mobVariants' | 'dropSources'> {
+  const islandIds = new Map(
+    Object.entries(islands).map(([id, name]) => [name, id]),
+  );
   const variants = new Map<string, MobVariant>();
   const rows = drops.map(
-    ({ item, mob, mobRequirements, ...details }): StoredDropSource => {
-      const variant = { ...mob, requirements: mobRequirements };
+    ({
+      item,
+      mob: { island, ...mob },
+      mobRequirements,
+      ...details
+    }): StoredDropSource => {
+      const variant = {
+        ...mob,
+        ...(island !== undefined && {
+          islandId: islandIds.get(island) ?? island,
+        }),
+        requirements: mobRequirements,
+      };
       const known = variants.get(mob.id);
       if (known && JSON.stringify(known) !== JSON.stringify(variant))
         throw new Error(`The test gives mob ${mob.id} two different variants.`);
@@ -78,8 +95,7 @@ function storedDrops(
 /**
  * Builds a catalog in memory from the records a test names; every other list is empty.
  * Drop sources are named as the catalog answers them, and stored as the snapshot holds
- * them, except that a mob's `island` is stored as its variant's island id, which the
- * catalog answers by its name in `islands`.
+ * them.
  *
  * @param records - The snapshot records to index.
  * @param options - What to build the catalog with, as `createItemCatalog` takes it.
@@ -87,6 +103,7 @@ function storedDrops(
 export function testCatalog(
   {
     dropSources = [],
+    islands = {},
     ...records
   }: Partial<
     Omit<Snapshot, 'schemaVersion' | 'mobVariants' | 'dropSources'> & {
@@ -100,8 +117,8 @@ export function testCatalog(
       schemaVersion: SCHEMA_VERSION,
       items: [],
       recipes: [],
-      ...storedDrops(dropSources),
-      islands: {},
+      ...storedDrops(dropSources, islands),
+      islands,
       npcs: [],
       shards: [],
       collections: [],

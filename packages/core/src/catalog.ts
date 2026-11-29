@@ -315,12 +315,12 @@ function joinDropSources(
       throw new Error(
         `A drop of ${item} names the mob variant ${id}, which has no record.`,
       );
-    const { requirements, island, ...mob } = variant;
+    const { requirements, islandId, ...mob } = variant;
     return {
       item,
       mob: {
         ...mob,
-        ...(island !== undefined && { island: islandName(island) }),
+        ...(islandId !== undefined && { island: islandName(islandId) }),
       },
       ...details,
       mobRequirements: requirements,
@@ -382,9 +382,9 @@ export function createItemCatalog(
   );
   const plantOf = greenhouseSites(snapshot);
   const npcs = new Map(
-    snapshot.npcs.map(({ id, island, coordinates }): [string, NpcPlace] => [
+    snapshot.npcs.map(({ id, islandId, coordinates }): [string, NpcPlace] => [
       id,
-      { island: islandName(island), ...(coordinates && { coordinates }) },
+      { island: islandName(islandId), ...(coordinates && { coordinates }) },
     ]),
   );
 

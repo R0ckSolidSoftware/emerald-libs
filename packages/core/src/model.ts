@@ -369,7 +369,7 @@ export const MobVariantSchema = Type.Object(
   {
     ...mobProperties,
     /** The island it is found on, from its drops entry's `panorama`. */
-    island: Type.Optional(IslandIdSchema),
+    islandId: Type.Optional(IslandIdSchema),
     /** Plain lines attached to the mob, applying to all of its drops. */
     requirements: ImmutableArray(Type.String()),
   },
