@@ -84,7 +84,10 @@ export type ItemCatalog = {
   readonly collectionOf: (id: string) => DeepReadonly<Collection> | undefined;
   /** The Greenhouse mutation with this id; `undefined` for any other item. */
   readonly mutationOf: (id: string) => DeepReadonly<MutationRecord> | undefined;
-  /** Where the NPC with this id stands; `undefined` for an NPC NEU places on no island. */
+  /**
+   * Where the NPC with this id stands; `undefined` for any other id, or an NPC NEU places on
+   * no island.
+   */
   readonly npcOf: (id: string) => DeepReadonly<NpcPlace> | undefined;
   /**
    * Where a Greenhouse plant can stand, from its mutation or plant record. It takes a

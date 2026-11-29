@@ -77,7 +77,10 @@ type NeuDropsRecipe = {
   type: 'drops';
   name?: string;
   level?: number;
-  /** The island the mob is found on, by id. */
+  /**
+   * The island NEU shows the mob on as its backdrop, by id; for a mob found in many places,
+   * such as a sea creature, it is one of them.
+   */
   panorama?: string;
   /** Requirements of the mob itself, applying to all of its drops. */
   extra?: string[];

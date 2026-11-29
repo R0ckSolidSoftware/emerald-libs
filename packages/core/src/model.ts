@@ -346,8 +346,9 @@ export const DropSourceSchema = Type.Object(
       {
         ...mobProperties,
         /**
-         * The shown name of the island the mob is found on, or the island's id when the
-         * snapshot's `islands` has no name for it.
+         * The shown name of an island NEU shows the mob on, or the island's id when the
+         * snapshot's `islands` has no name for it. For a mob found in many places, such as a
+         * sea creature, it is one of them; `docs/ITEMS.md` explains why.
          */
         island: Type.Optional(Type.String()),
       },
@@ -368,7 +369,10 @@ export type DropSource = Static<typeof DropSourceSchema>;
 export const MobVariantSchema = Type.Object(
   {
     ...mobProperties,
-    /** The island it is found on, from its drops entry's `panorama`. */
+    /**
+     * An island NEU shows the mob on, from its drops entry's `panorama`: for a mob found in
+     * many places, such as a sea creature, one of them.
+     */
     islandId: Type.Optional(IslandIdSchema),
     /** Plain lines attached to the mob, applying to all of its drops. */
     requirements: ImmutableArray(Type.String()),

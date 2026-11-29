@@ -483,9 +483,9 @@ type DropWay = WayOf<'drop'>;
  * Lore is prose NEU editors write by hand, so a new dungeon mob without a Master Mode
  * line falls back to Mob drops; the committed-snapshot test names mobs to catch that.
  * The rules miss mobs whose records don't name their place in text, such as
- * `SNIPER_MONSTER` and the five mineshaft mobs. Their variants hold their island, from
- * NEU's `panorama`, but these rules don't use it yet. The drop's mob kind and requirement
- * lines tag it with the events and perks that gate it.
+ * `SNIPER_MONSTER` and the five mineshaft mobs. Their variants hold an island NEU shows
+ * them on, from its `panorama`, but these rules don't use it yet. The drop's mob kind and
+ * requirement lines tag it with the events and perks that gate it.
  */
 function dropWay(
   catalog: ItemCatalog,
