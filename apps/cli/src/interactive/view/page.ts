@@ -204,7 +204,7 @@ export function pageView(kit: Kit) {
         const summary = catalog.summaryOf(mob.id);
         const level = variant?.level === undefined ? '' : `Lv ${variant.level}`;
         return {
-          title: `${t.danger('✕')} ${t.rarity(nameOf(mob.id), summary?.rarity ?? 'UNKNOWN', true)}  ${t.muted([summary?.mobKind ?? 'mob', level].filter(Boolean).join(' · '))}`,
+          title: `${t.danger('✕')} ${t.rarity(nameOf(mob.id), summary?.rarity ?? 'UNKNOWN', true)}  ${t.muted([summary?.mobKind ?? 'mob', level, variant?.island].filter(Boolean).join(' · '))}`,
           id: mob.id,
           tabs:
             mob.variants.length > 1
@@ -237,11 +237,27 @@ export function pageView(kit: Kit) {
       }
       case 'npc': {
         const { npc } = screen;
+        const { place } = npc;
+        const at = place?.coordinates;
         return {
           title: `${t.accent('☻')} ${t.rarity(nameOf(npc.id).replace(/\s*\((?:Rift )?NPC\)$/, ''), rarityOf(npc.id), true)}  ${t.muted('NPC')}`,
           id: npc.id,
           tabs: undefined,
-          facts: npc.about ? [['About', t.text(npc.about)]] : [],
+          facts: [
+            ...(place
+              ? [
+                  [
+                    'Island',
+                    t.text(
+                      at
+                        ? `${place.island} · ${at.x}, ${at.y}, ${at.z}`
+                        : place.island,
+                    ),
+                  ] as const,
+                ]
+              : []),
+            ...(npc.about ? [['About', t.text(npc.about)] as const] : []),
+          ],
         };
       }
       case 'noWay': {

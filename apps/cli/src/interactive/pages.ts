@@ -8,6 +8,7 @@ import {
   type GreenhouseLayout,
   type Hunt,
   type ItemCatalog,
+  type NpcPlace,
   type NpcRecipe,
   type Recipe,
 } from '@r0cksolid/emerald-core';
@@ -20,6 +21,8 @@ export type MobHunt = { readonly item: string; readonly hunt: Hunt };
 export type MobVariant = {
   readonly label: string;
   readonly level: number | undefined;
+  /** The island NEU shows it on, by name, when the data has one. */
+  readonly island: string | undefined;
   /** Its requirement lines, such as a skill level, without the heading. */
   readonly needs: readonly string[];
   /** What it drops, best odds first as `sortDropSources` orders them, each identical drop once. */
@@ -39,9 +42,11 @@ export type Mob = {
   readonly variants: readonly MobVariant[];
 };
 
-/** An NPC's page: what its lore says, and what it sells. */
+/** An NPC's page: where it stands, what its lore says, and what it sells. */
 export type Npc = {
   readonly id: string;
+  /** Its island and coordinates, when the data places it. */
+  readonly place: DeepReadonly<NpcPlace> | undefined;
   readonly about: string;
   readonly offers: DeepReadonly<NpcRecipe[]>;
 };
@@ -152,6 +157,7 @@ export function mobOf(catalog: ItemCatalog, id: string): Mob {
       return {
         label: labels[index] ?? mob.id,
         level: mob.level,
+        island: mob.island,
         needs: (drops[0]?.mobRequirements ?? [])
           .filter((line) => !/^Requirements:?$/.test(line.trim()))
           .map(noteText),
@@ -183,9 +189,10 @@ export function mobOf(catalog: ItemCatalog, id: string): Mob {
   };
 }
 
-/** An NPC's page: its lore, and what it sells. */
+/** An NPC's page: where it stands, its lore, and what it sells. */
 export const npcOf = (catalog: ItemCatalog, id: string): Npc => ({
   id,
+  place: catalog.npcOf(id),
   about: (catalog.item(id)?.lore ?? [])
     .map((line) => line.trim())
     .filter(Boolean)

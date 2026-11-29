@@ -317,3 +317,59 @@ it('draws the frame the mode starts on whole at every height, its selected row i
   });
   expect(wrong).toEqual([]);
 });
+
+// Minos Hunter's last two variants have no island in NEU.
+it("names each mob variant's island after its level, and nothing for one with none", () => {
+  const open: Action[] = [
+    { type: 'type', text: 'minos hunter (mythological creature)' },
+    { type: 'open' },
+  ];
+  const titles = Array.from({ length: 6 }, (_, index) => {
+    const page = started([
+      ...open,
+      ...Array.from({ length: index }, (): Action => ({ type: 'side', by: 1 })),
+    ]);
+    const { lines } = drawFrame(
+      catalog,
+      page,
+      { width: 80, height: 18 },
+      plain,
+    );
+    return lines
+      .find((line) => line.includes('MINOS_HUNTER_MONSTER'))
+      ?.match(/(Lv .*?)\s+MINOS_HUNTER_MONSTER/)?.[1];
+  });
+  expect(titles).toEqual([
+    'Lv 15 · Hub',
+    'Lv 25 · Hub',
+    'Lv 60 · Hub',
+    'Lv 80 · Hub',
+    'Lv 125',
+    'Lv 200',
+  ]);
+});
+
+// Sanger's NEU file gives an island and no coordinates; the Combat Merchant's
+// (`ADVENTURER_NPC`) gives both.
+it("names an NPC's island before its lore, and its coordinates when the data has them", () => {
+  const island = (id: string) =>
+    pageAt80x18(id)
+      .find((line) => line.includes('Island'))
+      ?.trim();
+  expect(island('SANGER_NPC')).toBe('Island  Torrhus Canyon');
+  expect(island('ADVENTURER_NPC')).toBe('Island  Hub · -50, 69, -67');
+});
+
+it("names a seller's island in the ways overlay as `emerald ways` does", () => {
+  const ways = started([
+    { type: 'type', text: 'badger shard' },
+    { type: 'open' },
+    { type: 'open' },
+  ]);
+  const { lines } = drawFrame(catalog, ways, { width: 120, height: 40 }, plain);
+  expect(
+    lines.some((line) =>
+      line.includes('• Sanger · Torrhus Canyon: 500,000 coins'),
+    ),
+  ).toBe(true);
+});
