@@ -319,12 +319,12 @@ it('draws the frame the mode starts on whole at every height, its selected row i
 });
 
 // Minos Hunter's last two variants have no island in NEU.
-it("names each mob variant's island after its level, and nothing for one with none", () => {
+it("names each mob variant's island on a line of its own, and none for one with none", () => {
   const open: Action[] = [
     { type: 'type', text: 'minos hunter (mythological creature)' },
     { type: 'open' },
   ];
-  const titles = Array.from({ length: 6 }, (_, index) => {
+  const islands = Array.from({ length: 6 }, (_, index) => {
     const page = started([
       ...open,
       ...Array.from({ length: index }, (): Action => ({ type: 'side', by: 1 })),
@@ -335,40 +335,41 @@ it("names each mob variant's island after its level, and nothing for one with no
       { width: 80, height: 18 },
       plain,
     );
-    return lines
-      .find((line) => line.includes('MINOS_HUNTER_MONSTER'))
-      ?.match(/(Lv .*?)\s+MINOS_HUNTER_MONSTER/)?.[1];
+    return lines.find((line) => line.includes('Island'))?.trim();
   });
-  expect(titles).toEqual([
-    'Lv 15 · Hub',
-    'Lv 25 · Hub',
-    'Lv 60 · Hub',
-    'Lv 80 · Hub',
-    'Lv 125',
-    'Lv 200',
+  expect(islands).toEqual([
+    'Island  Hub',
+    'Island  Hub',
+    'Island  Hub',
+    'Island  Hub',
+    undefined,
+    undefined,
   ]);
 });
 
-/** Barbarian Duke X's title line, drawn `width` columns wide. */
-function dukeTitle(width: number): string | undefined {
+/** Barbarian Duke X's page, drawn `width` columns wide at the smallest height. */
+function dukePage(width: number): readonly string[] {
   const page = started([
     { type: 'type', text: 'barbarian duke x' },
     { type: 'open' },
   ]);
-  return drawFrame(catalog, page, { width, height: 18 }, plain).lines.find(
-    (line) => line.includes('Barbarian Duke X'),
-  );
+  return drawFrame(catalog, page, { width, height: 15 }, plain).lines;
 }
 
-it("drops a mob's id before cutting its island from a title too long for both", () => {
-  expect(dukeTitle(80)?.trimEnd()).toBe(
-    '  ✕ Barbarian Duke X  Miniboss · Lv 200 · Crimson Isle',
-  );
+it("keeps a mob's island whole at the narrowest window", () => {
+  expect(
+    dukePage(40)
+      .find((line) => line.includes('Island'))
+      ?.trim(),
+  ).toBe('Island  Crimson Isle');
 });
 
-it("keeps a mob's id on its title when the line has room for both", () => {
-  expect(dukeTitle(120)).toMatch(
-    /^ {2}✕ Barbarian Duke X {2}Miniboss · Lv 200 · Crimson Isle +BARBARIAN_DUKE_X_MINIBOSS $/,
+it("drops a mob's id before cutting its title, and keeps it when there is room", () => {
+  const title = (width: number) =>
+    dukePage(width).find((line) => line.includes('Barbarian Duke X'));
+  expect(title(60)?.trimEnd()).toBe('  ✕ Barbarian Duke X  Miniboss · Lv 200');
+  expect(title(120)).toMatch(
+    /^ {2}✕ Barbarian Duke X {2}Miniboss · Lv 200 +BARBARIAN_DUKE_X_MINIBOSS $/,
   );
 });
 

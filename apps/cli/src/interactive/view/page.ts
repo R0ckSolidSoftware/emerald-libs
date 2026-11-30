@@ -204,7 +204,7 @@ export function pageView(kit: Kit) {
         const summary = catalog.summaryOf(mob.id);
         const level = variant?.level === undefined ? '' : `Lv ${variant.level}`;
         return {
-          title: `${t.danger('✕')} ${t.rarity(nameOf(mob.id), summary?.rarity ?? 'UNKNOWN', true)}  ${t.muted([summary?.mobKind ?? 'mob', level, variant?.island].filter(Boolean).join(' · '))}`,
+          title: `${t.danger('✕')} ${t.rarity(nameOf(mob.id), summary?.rarity ?? 'UNKNOWN', true)}  ${t.muted([summary?.mobKind ?? 'mob', level].filter(Boolean).join(' · '))}`,
           id: mob.id,
           tabs:
             mob.variants.length > 1
@@ -213,7 +213,12 @@ export function pageView(kit: Kit) {
                   index: screen.variant,
                 }
               : undefined,
+          // The island is a fact, not part of the title, so it wraps rather than being
+          // cut on a narrow window, as the NPC page's does.
           facts: [
+            ...(variant?.island
+              ? [['Island', t.text(variant.island)] as const]
+              : []),
             [
               'Where',
               mob.about
