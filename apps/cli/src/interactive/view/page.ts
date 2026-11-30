@@ -399,7 +399,8 @@ export function pageView(kit: Kit) {
     const head = [
       header(),
       '',
-      spread(`  ${layout.title}`, `${t.subtle(layout.id)} `, width),
+      // What a player reads about the item outranks its internal id.
+      spread(`  ${layout.title}`, `${t.subtle(layout.id)} `, width, 'right'),
     ];
     if (layout.tabs) {
       const { labels, index } = layout.tabs;

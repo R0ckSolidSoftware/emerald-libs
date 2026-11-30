@@ -349,6 +349,29 @@ it("names each mob variant's island after its level, and nothing for one with no
   ]);
 });
 
+/** Barbarian Duke X's title line, drawn `width` columns wide. */
+function dukeTitle(width: number): string | undefined {
+  const page = started([
+    { type: 'type', text: 'barbarian duke x' },
+    { type: 'open' },
+  ]);
+  return drawFrame(catalog, page, { width, height: 18 }, plain).lines.find(
+    (line) => line.includes('Barbarian Duke X'),
+  );
+}
+
+it("drops a mob's id before cutting its island from a title too long for both", () => {
+  expect(dukeTitle(80)?.trimEnd()).toBe(
+    '  ✕ Barbarian Duke X  Miniboss · Lv 200 · Crimson Isle',
+  );
+});
+
+it("keeps a mob's id on its title when the line has room for both", () => {
+  expect(dukeTitle(120)).toMatch(
+    /^ {2}✕ Barbarian Duke X {2}Miniboss · Lv 200 · Crimson Isle +BARBARIAN_DUKE_X_MINIBOSS $/,
+  );
+});
+
 // Sanger's NEU file gives an island and no coordinates; the Combat Merchant's
 // (`ADVENTURER_NPC`) gives both.
 it("names an NPC's island before its lore, and its coordinates when the data has them", () => {
