@@ -44,7 +44,12 @@ type PageLayout = {
   readonly tabs:
     | { readonly labels: readonly string[]; readonly index: number }
     | undefined;
-  readonly facts: readonly (readonly [label: string, text: string])[];
+  /** Each fact's label and text; a `prose` fact gives way first when the facts don't fit. */
+  readonly facts: readonly (readonly [
+    label: string,
+    text: string,
+    kind?: 'prose',
+  ])[];
   /**
    * Whether the facts are a fixed head, such as a Greenhouse layout, which the table
    * below gives way to, rather than prose cut to make room for the table.
@@ -203,6 +208,9 @@ export function pageView(kit: Kit) {
         const variant = mob.variants[screen.variant];
         const summary = catalog.summaryOf(mob.id);
         const level = variant?.level === undefined ? '' : `Lv ${variant.level}`;
+        // The island leads Where rather than sitting in the title, so it wraps rather than
+        // being cut on a narrow window, and is the last of Where to give way.
+        const where = [variant?.island, mob.about].filter(Boolean).join(' · ');
         return {
           title: `${t.danger('✕')} ${t.rarity(nameOf(mob.id), summary?.rarity ?? 'UNKNOWN', true)}  ${t.muted([summary?.mobKind ?? 'mob', level].filter(Boolean).join(' · '))}`,
           id: mob.id,
@@ -213,17 +221,11 @@ export function pageView(kit: Kit) {
                   index: screen.variant,
                 }
               : undefined,
-          // The island is a fact, not part of the title, so it wraps rather than being
-          // cut on a narrow window, as the NPC page's does.
           facts: [
-            ...(variant?.island
-              ? [['Island', t.text(variant.island)] as const]
-              : []),
             [
               'Where',
-              mob.about
-                ? t.text(mob.about)
-                : t.subtle('no description in the data'),
+              where ? t.text(where) : t.subtle('no description in the data'),
+              'prose',
             ],
             ...(mob.types ? [['Type', t.muted(mob.types)] as const] : []),
             ...(mob.health.length > 0
@@ -261,7 +263,9 @@ export function pageView(kit: Kit) {
                   ] as const,
                 ]
               : []),
-            ...(npc.about ? [['About', t.text(npc.about)] as const] : []),
+            ...(npc.about
+              ? [['About', t.text(npc.about), 'prose'] as const]
+              : []),
           ],
         };
       }
@@ -422,13 +426,19 @@ export function pageView(kit: Kit) {
       0,
       ...layout.facts.map(([label]) => label.length),
     );
-    const facts = layout.facts.flatMap(([label, text]) =>
-      paint
-        .wrap(text, Math.max(10, width - labelWidth - 6))
-        .map(
-          (part, index) =>
-            `  ${t.muted((index === 0 ? label : '').padEnd(labelWidth))}  ${part}`,
-        ),
+    const textWidth = Math.max(10, width - labelWidth - 6);
+    const wrapped = layout.facts.map(([label, text, kind]) => ({
+      label,
+      kind,
+      parts: paint.wrap(text, textWidth),
+    }));
+    const factLines = (label: string, parts: readonly string[]) =>
+      parts.map(
+        (part, index) =>
+          `  ${t.muted((index === 0 ? label : '').padEnd(labelWidth))}  ${part}`,
+      );
+    const facts = wrapped.flatMap(({ label, parts }) =>
+      factLines(label, parts),
     );
     // The tables scroll as one list; a table's rows start below its rule and column titles.
     const body: string[] = [];
@@ -463,19 +473,43 @@ export function pageView(kit: Kit) {
     ];
     const screenRegion = region(rows, head, foot);
     const { bodyRows } = screenRegion;
-    // The first `room` lines of the facts, ending in an ellipsis when some are cut.
-    const cut = (room: number) =>
-      facts.length <= room
-        ? { kept: facts, lost: 0 }
+    // The facts in at most `room` lines. A prose fact gives way first, down to its first
+    // line, its last kept line ending in an ellipsis; only then are the facts cut from the
+    // bottom, ending in an ellipsis line.
+    const cut = (room: number) => {
+      let excess = facts.length - room;
+      const shortened =
+        excess <= 0
+          ? facts
+          : wrapped.flatMap(({ label, kind, parts }) => {
+              const keep =
+                kind === 'prose'
+                  ? Math.max(1, parts.length - excess)
+                  : parts.length;
+              if (keep === parts.length) return factLines(label, parts);
+              excess -= parts.length - keep;
+              const [last = ''] = paint.wrap(
+                parts[keep - 1] ?? '',
+                textWidth - 1,
+              );
+              return factLines(label, [
+                ...parts.slice(0, keep - 1),
+                `${last}${t.subtle('…')}`,
+              ]);
+            });
+      return shortened.length <= room
+        ? { kept: shortened, lost: 0 }
         : {
             kept: [
-              ...facts.slice(0, room - 1),
+              ...shortened.slice(0, room - 1),
               `  ${' '.repeat(labelWidth)}  ${t.subtle('…')}`,
             ],
-            lost: facts.length - (room - 1),
+            lost: shortened.length - (room - 1),
           };
-    // Facts cannot scroll and tables can. Prose facts keep all but the blank line under
-    // them and the 3 lines a table needs to show its rule, titles and selected row. A fixed
+    };
+    // Facts cannot scroll and tables can. Facts that are not a fixed head keep all but the
+    // blank line under them and the 3 lines a table needs to show its rule, titles and
+    // selected row: their prose gives way first, then they are cut from the bottom. A fixed
     // head keeps all but the selected row's line: the table gives up its blank line, rule
     // and titles first, and only then is the head cut, and the frame told what it lost.
     const { kept, lost } = layout.fixed

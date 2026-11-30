@@ -318,13 +318,19 @@ it('draws the frame the mode starts on whole at every height, its selected row i
   expect(wrong).toEqual([]);
 });
 
+/** The first line of a mob page's Where fact, without its label. */
+const whereOf = (lines: readonly string[]) =>
+  lines
+    .find((line) => line.startsWith('  Where '))
+    ?.replace(/^ {2}Where +/, '');
+
 // Minos Hunter's last two variants have no island in NEU.
-it("names each mob variant's island on a line of its own, and none for one with none", () => {
+it("starts each mob variant's Where with its island, and none for one with none", () => {
   const open: Action[] = [
     { type: 'type', text: 'minos hunter (mythological creature)' },
     { type: 'open' },
   ];
-  const islands = Array.from({ length: 6 }, (_, index) => {
+  const starts = Array.from({ length: 6 }, (_, index) => {
     const page = started([
       ...open,
       ...Array.from({ length: index }, (): Action => ({ type: 'side', by: 1 })),
@@ -335,16 +341,9 @@ it("names each mob variant's island on a line of its own, and none for one with 
       { width: 80, height: 18 },
       plain,
     );
-    return lines.find((line) => line.includes('Island'))?.trim();
+    return whereOf(lines)?.startsWith('Hub · ');
   });
-  expect(islands).toEqual([
-    'Island  Hub',
-    'Island  Hub',
-    'Island  Hub',
-    'Island  Hub',
-    undefined,
-    undefined,
-  ]);
+  expect(starts).toEqual([true, true, true, true, false, false]);
 });
 
 /** Barbarian Duke X's page, drawn `width` columns wide at the smallest height. */
@@ -356,12 +355,27 @@ function dukePage(width: number): readonly string[] {
   return drawFrame(catalog, page, { width, height: 15 }, plain).lines;
 }
 
-it("keeps a mob's island whole at the narrowest window", () => {
-  expect(
-    dukePage(40)
-      .find((line) => line.includes('Island'))
-      ?.trim(),
-  ).toBe('Island  Crimson Isle');
+it("keeps a mob's island whole at the start of Where at the narrowest window", () => {
+  expect(whereOf(dukePage(40))).toMatch(/^Crimson Isle · /);
+});
+
+// Agarimoo has no lore, and its Needs wrap over two lines at 40 columns.
+it("names a mob's island as its Where, and keeps its Needs whole, at the smallest window", () => {
+  const page = started([{ type: 'type', text: 'agarimoo' }, { type: 'open' }]);
+  const lines = drawFrame(
+    catalog,
+    page,
+    { width: 40, height: 15 },
+    plain,
+  ).lines.map((line) => line.trimEnd());
+  const where = lines.indexOf('  Where   Hub');
+  expect(lines.slice(where, lines.indexOf('', where))).toEqual([
+    '  Where   Hub',
+    '  Type    ⚓ Aquatic, ☮ Animal',
+    '  Health  ♡ 55,000',
+    '  Needs   Fishing Skill 15 · Chumcap B',
+    '          ucket · Fished from water',
+  ]);
 });
 
 it("drops a mob's id before cutting its title, and keeps it when there is room", () => {
