@@ -1069,6 +1069,36 @@ describe('importDirectory', () => {
     expect(nameOf('FISH')).toBe('Obfuscated-1 BRONZE');
   });
 
+  it("names a Griffin requirement's rarity from its colour, with the chance on the line after it", async () => {
+    const { snapshot } = await importWith({
+      'MINOS_MONSTER.json': JSON.stringify({
+        internalname: 'MINOS_MONSTER',
+        recipes: [
+          {
+            type: 'drops',
+            extra: [
+              '§cRequirements:',
+              '§7- §fGriffin',
+              '§7Chance: 57.14%',
+              '§7- §aGriffin',
+              '§7Chance: 26.57%',
+            ],
+            drops: [],
+          },
+        ],
+      }),
+    });
+
+    expect(
+      snapshot.mobVariants.find((variant) => variant.id === 'MINOS_MONSTER__0')
+        ?.requirements,
+    ).toEqual([
+      'Requirements:',
+      'Common Griffin: 57.14%',
+      'Uncommon Griffin: 26.57%',
+    ]);
+  });
+
   it('makes each tier of a multi-tier mob its own variant', async () => {
     const { snapshot } = await importDirectory(sources, importedAt);
 

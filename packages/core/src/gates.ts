@@ -212,7 +212,7 @@ export const REQUIREMENT_TAGS: ReadonlyMap<string, EventTag> = new Map([
 /**
  * The gate on every drop of a kind of mob, by the kind its name states. Mythological
  * creatures spawn only from the burrows Diana's Mythological Ritual perk opens. Their
- * name marks all of them, where NEU's "- Griffin" requirement line marks only some.
+ * name marks all of them, where a Griffin requirement line marks only some.
  */
 export const MOB_KIND_TAGS: ReadonlyMap<MobKind, EventTag> = new Map([
   ['Mythological Creature', perk('Mythological Ritual')],

@@ -18,7 +18,7 @@ import {
   type StoredDropSource,
   type TradeCost,
 } from '@r0cksolid/emerald-core';
-import { cleanName, stripColors } from './formatting.ts';
+import { cleanName, rarityName, stripColors } from './formatting.ts';
 
 type NeuCraftRecipe = Partial<Record<(typeof CRAFT_SLOTS)[number], string>> & {
   type?: 'crafting';
@@ -600,6 +600,30 @@ function takeCountNote(notes: readonly string[]):
 }
 
 /**
+ * Reads a drops entry's `extra` into plain requirement lines. A Griffin line, such as
+ * `§7- §fGriffin`, states the pet's rarity only by its colour, so it and the
+ * `Chance: 57.14%` line after it become one line naming the rarity:
+ * `Common Griffin: 57.14%`. Every other line is kept as plain text.
+ *
+ * @param extra - The entry's `extra` lines, with formatting codes.
+ * @returns The plain lines.
+ */
+function requirementsOf(extra: readonly string[]): string[] {
+  const griffinAt = (index: number) => {
+    const color = /^(?:§.)*- §([0-9a-f])Griffin$/i.exec(extra[index] ?? '');
+    const rarity = COLOR_TO_RARITY.get(color?.[1]?.toLowerCase() ?? '');
+    const chance = /^Chance: (.+)$/.exec(stripColors(extra[index + 1] ?? ''));
+    return rarity && chance
+      ? `${rarityName(rarity)} Griffin: ${chance[1]}`
+      : undefined;
+  };
+  return extra.flatMap((line, index) =>
+    // A Griffin line's chance is already in it.
+    griffinAt(index - 1) ? [] : [griffinAt(index) ?? stripColors(line)],
+  );
+}
+
+/**
  * Parses one tier of a mob into its mob variant and a drop row per dropped item.
  *
  * @param recipe - The NEU drops entry.
@@ -626,7 +650,7 @@ function parseDrops(
     ),
     ...(recipe.level !== undefined && { level: recipe.level }),
     ...(recipe.panorama !== undefined && { islandId: recipe.panorama }),
-    requirements: (recipe.extra ?? []).map(stripColors),
+    requirements: requirementsOf(recipe.extra ?? []),
   };
 
   const drops = (recipe.drops ?? [])

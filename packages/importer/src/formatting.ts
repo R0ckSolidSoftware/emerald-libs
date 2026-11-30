@@ -57,3 +57,7 @@ export function cleanName(text: string): string {
     (decorated ? inner : runs).map((run) => run.text).join(''),
   );
 }
+
+/** A rarity as lore and SkyShards write it, such as `Common` for `COMMON`. */
+export const rarityName = (rarity: string) =>
+  rarity[0] + rarity.slice(1).toLowerCase();
