@@ -112,7 +112,7 @@ describe('emerald ways', () => {
       ).stdout.split('\n')[0];
 
     expect(await title('ways')).toBe('Life Steal III  LIFE_STEAL;3');
-    expect(await title('plan')).toContain('LIFE_STEAL;3  Life Steal III');
+    expect(await title('plan')).toBe('Life Steal III  LIFE_STEAL;3');
   });
 
   it('names the items in its costs, and prints a way that reads like another once', async () => {
@@ -361,59 +361,78 @@ describe('emerald plan', () => {
     expect(zero.stderr).toMatch(/^emerald plan: --count/);
   });
 
-  it('prints numbered steps, materials and totals labelled as base values', async () => {
-    const run = await emerald('plan', '--snapshot', fixture, 'TIGER;4');
-
-    expect(run.status).toBe(0);
-    expect(run.stdout).toMatch(/^ +1\. 1 × TIGER;0 .*Oringo/m);
-    expect(run.stdout).toMatch(/^ +5\. 1 × TIGER;4 .*Kat/m);
-    expect(run.stdout).toContain('1,024 × ENCHANTED_RAW_CHICKEN');
-    // A collection item, so never a step; buying it is shown beside it, not totalled.
-    expect(run.stdout).toContain(
-      '128 × RAW_CHICKEN · or buy for 640 coins from Farm Merchant',
+  it('leads with a summary, then Needs, Gather and Steps, leaving out an empty one', async () => {
+    const headings = (stdout: string) =>
+      stdout.split('\n').filter((line) => /^[A-Z][a-z]+$/.test(line));
+    const tiger = await emerald('plan', '--snapshot', fixture, 'TIGER;4');
+    const diamond = await emerald(
+      'plan',
+      '--snapshot',
+      fixture,
+      'REFINED_DIAMOND',
     );
-    expect(run.stdout).toContain('Activities › Gathering');
-    expect(run.stdout).toContain('Farming collection');
-    expect(run.stdout).toMatch(/Totals, at base values/);
-    expect(run.stdout).toMatch(/Coins: .*\d/);
-    expect(run.stdout).toMatch(/Station time: .*\d+[dhms]/);
-    expect(run.stdout).not.toContain('Fusion options');
+
+    expect(tiger.status).toBe(0);
+    expect(tiger.stdout.split('\n').slice(0, 2)).toEqual([
+      'Tiger · Legendary  TIGER;4',
+      '15,000,000 coins · 22d station time · 5 steps · 2 materials  (base values)',
+    ]);
+    // No step of Tiger's has a requirement, and Refined Diamond's steps stop at no material.
+    expect(headings(tiger.stdout)).toEqual(['Gather', 'Steps']);
+    expect(headings(diamond.stdout)).toEqual(['Needs', 'Steps']);
+    expect(diamond.stdout).toContain('Needs\n  HotM 2\n');
+    // A material is named, and a collection item reads as its skill and its seller.
+    expect(tiger.stdout).toContain(
+      '    128  Raw Chicken            Gathering: Farming · or buy for 640 coins from Farm Merchant\n',
+    );
+    expect(tiger.stdout).toContain(
+      '  1,024  Enchanted Raw Chicken  no known way\n',
+    );
+    expect(tiger.stdout).not.toContain('RAW_CHICKEN');
+    expect(tiger.stdout).toMatch(
+      /^ {2}1\. Buy 1 Tiger · Common from Oringo ← 128 Raw Chicken, 10,000 coins$/m,
+    );
   });
 
-  it("names islands on a material's ways, but not on a step's seller", async () => {
-    const run = await emerald('plan', 'TERMINATOR');
-
-    expect(run.status).toBe(0);
-    expect(run.stdout).toContain('      Pearl Dealer · The End: 50 coins\n');
-    expect(run.stdout).toContain(' × FLINT · Buy from Pat, 65,536 runs\n');
-  });
-
-  it('lists fusion options under a fused shard and under a hunted shard material', async () => {
-    const run = await emerald(
+  it('names the pair a fuse step fuses, prints runs only when they differ from the count, and no fusion options', async () => {
+    const one = await emerald(
       'plan',
       '--snapshot',
       fixture,
       'ATTRIBUTE_SHARD_NATURE_ELEMENTAL;1',
     );
+    // A run of this pair gives 2, so 4 take 2 runs.
+    const four = await emerald(
+      'plan',
+      '--count',
+      '4',
+      '--snapshot',
+      fixture,
+      'ATTRIBUTE_SHARD_NATURE_ELEMENTAL;1',
+    );
+
+    expect(one.status).toBe(0);
+    expect(one.stdout).toContain(
+      '  1. Fuse 1 Grove Shard ← 5 Fly Shard + 5 Earthworm Shard\n',
+    );
+    expect(four.stdout).toContain(
+      '  1. Fuse 4 Grove Shard (2 runs) ← 10 Fly Shard + 10 Earthworm Shard\n',
+    );
+    for (const run of [one, four]) {
+      expect(run.stdout).not.toContain('Fusion options');
+      expect(run.stdout).not.toContain('→');
+    }
+  });
+
+  it("summarises a dropped material's first way by its mobs, without their levels or islands", async () => {
+    const run = await emerald('plan', 'terminator');
 
     expect(run.status).toBe(0);
-    // The step's own pair comes first, under what the step takes.
-    expect(run.stdout).toContain(
-      [
-        '     5 × ATTRIBUTE_SHARD_FORTUNATE_FARMER;1, 5 × ATTRIBUTE_SHARD_INFILTRATION;1',
-        '     Fusion options',
-        '       5 × ATTRIBUTE_SHARD_FORTUNATE_FARMER;1 + 5 × ATTRIBUTE_SHARD_INFILTRATION;1 → 2 · each costs 5 guaranteed shards · planned',
-      ].join('\n'),
-    );
-    // A hunted material's options follow its ways, unmarked, a line's chance cost first.
-    expect(run.stdout).toContain(
-      [
-        '    Fusion options',
-        '      2 × ATTRIBUTE_SHARD_NATURE_ELEMENTAL;1 + 2 × ATTRIBUTE_SHARD_NATURE_ELEMENTAL;1 → 1 · each costs 20 guaranteed shards',
-        '      2 × ATTRIBUTE_SHARD_NATURE_ELEMENTAL;1 + 5 × ATTRIBUTE_SHARD_SPIDER_ESSENCE;1 → 1 · each costs 5 chance + 10 guaranteed shards',
-      ].join('\n'),
-    );
-    expect(run.stdout).toContain('→ 2 · each costs 27.5 guaranteed shards');
+    const pearl = run.stdout
+      .split('\n')
+      .find((line) => / Ender Pearl {2}/.test(line));
+    expect(pearl).toMatch(/ {2}Mob drops: Enderman, [^,]+ \+\d+ more$/);
+    expect(pearl).not.toMatch(/Lv |The End/);
   });
 
   it('names each cost tier a fusion option uses, chance first, to one decimal', () => {

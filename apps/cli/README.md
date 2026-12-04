@@ -23,7 +23,7 @@ emerald config levels number
 
 - `emerald search <query>...` finds items by name or id, typos included, taking all its words as one query, and prints each row's shown name, then its id and, unless it is a plain item, its category, such as `Hyperion  HYPERION`. A pet, minion or enchanted book family prints its name, then one line per member with its shown name, id and rarity, and a variant word such as `leg` in `emerald search leg bee` marks the member it names with `>`. `--limit <n>` (default 25) and `--offset <n>` (default 0) page through the rows; when more rows follow, the last line names the `--offset` that shows them.
 - `emerald ways <item>...` prints every way to get an item, grouped as Obtain (activities, buying, opening containers) and Make (crafting, forging, Kat, shard fusion, the Enchantment Table), each with its costs, notes and tags, such as `[upgrade]` or the event that gates it. The title gives the item's shown name and its id, and the ways name items by their shown names, such as `160 × Lapis Lazuli`. A name another item anywhere in the snapshot shares is followed by what tells them apart, so an item reads the same in every way: a pet's rarity, such as `Bat · Legendary`, or else the id, such as `Adaptive Belt  ADAPTIVE_BELT`. A way that reads exactly like another under the same heading, such as one offer from two NPCs of one name, is printed once. A way that leads with an NPC or a mob names its island after it, such as `Sanger · Torrhus Canyon: 500,000 coins`, when the data has one. A mob's island is one the item data shows it on: for a mob found in many places, such as a sea creature, it is one of them.
-- `emerald plan <item>...` prints the steps that make an item, inputs first, then the materials those steps stop at, each with its ways and, for a collection item an NPC also sells, what buying it instead would cost and from whom, then the total coins, currencies and station time. The totals are the snapshot's base values: what the steps require, not a shopping list. An attribute shard, as a step or a material, also lists up to three fusion options, its cheapest pairs, each with the shards one output costs, by chance, paid and guaranteed; the pair the plan fuses is marked as planned. `--count <n>` (default 1) plans for that many.
+- `emerald plan <item>...` leads with the answer. Under the item, one line gives the plan's coins, currencies and station time, at the snapshot's base values (what the steps require, not a shopping list), and how many steps and materials it has. **Needs** lists each step's unlock requirement once, in step order. **Gather** puts each material the steps stop at on one line: its count, its name and its first way, as its method and up to two of that method's sources, such as `Mob drops: Enderman, ⊙ Seer +N more`, and for a collection item an NPC also sells, what buying it instead would cost and from whom; `emerald ways <name>` lists every way. **Steps** numbers the steps, inputs first, each led by its verb (Craft, Forge, Buy … from, Trade for, Upgrade with Kat, Fuse), with its runs when they differ from its count, what it takes, its tags and its requirement. A fuse step names the pair it fuses; `emerald ways <shard>` lists the others. A section with nothing in it is left out. `--count <n>` (default 1) plans for that many.
 - `emerald greenhouse <mutation>...` prints how to spawn a Greenhouse mutation: a grid of the plants to place around it, a legend naming each plant and the surface it stands on, and the input mutations, each with the command that shows its own layout. A mutation with a special rule, such as Lonelily, prints the rule instead. An item that is not a mutation exits 1.
 - `emerald config levels [roman|number]` prints or saves how runes, enchanted books and minions write their level: `Acacia Minion XII` or `Acacia Minion 12`.
 
@@ -35,31 +35,23 @@ emerald config levels number
 
 Anything else exits 1 and lists, by name and id, up to five items the argument could mean: the items that share the name, the family members it fits, or the search's best matches. A misspelling or the start of a name, such as `termin`, is suggested but never picked, since a plan for the wrong item looks just like a plan for the right one. Every id the commands print can be passed straight back. `emerald --help` lists the commands, and `emerald <command> --help` a command's argument and options. Each command except `config` also takes `--snapshot <dir>`, which loads another snapshot directory instead of the packaged one, a relative path being taken from the current directory, and `--levels <roman|number>`, which overrides the saved level style for one run.
 
-`emerald plan REFINED_DIAMOND --count 2` prints:
+`emerald plan refined diamond --count 2` prints:
 
 ```text
-2 × REFINED_DIAMOND  Refined Diamond
+2 × Refined Diamond  REFINED_DIAMOND
+16h station time · 3 steps · 1 material  (base values)
+
+Needs
+  Diamond IV · Diamond VIII · HotM 2
+
+Gather
+  102,400  Diamond  Gathering: Mining
+  Every way to get one: emerald ways <name>
 
 Steps
-  1. 640 × ENCHANTED_DIAMOND · Crafting, 640 runs
-     102,400 × DIAMOND
-     Requires: Diamond IV
-  2. 4 × ENCHANTED_DIAMOND_BLOCK · Crafting, 4 runs
-     640 × ENCHANTED_DIAMOND
-     Requires: Diamond VIII
-  3. 2 × REFINED_DIAMOND · Forging, 2 runs
-     4 × ENCHANTED_DIAMOND_BLOCK · 16h
-     Requires: HotM 2
-
-Materials
-  102,400 × DIAMOND
-    Activities › Gathering
-      Mining collection
-    Make › Crafting
-      1 × DIAMOND_BLOCK · makes 9
-
-Totals, at base values
-  Station time: 16h
+  1. Craft 640 Enchanted Diamond ← 102,400 Diamond  Requires: Diamond IV
+  2. Craft 4 Enchanted Diamond Block ← 640 Enchanted Diamond  Requires: Diamond VIII
+  3. Forge 2 Refined Diamond ← 4 Enchanted Diamond Block · 16h  Requires: HotM 2
 ```
 
 ## Interactive mode
@@ -83,7 +75,7 @@ Not everything is made. A mob opens a page of its drops, best odds first, and th
 
 Home and End jump to the first or last row. Outside the palette, `j` / `k` and `h` / `l` also do what ↑ / ↓ and ← / → do, and `g` / `G` what Home / End do. In the palette, Ctrl+W deletes the query's last word and Ctrl+U all of it.
 
-The ways overlay opens with how many of the item the node needs and how the plan gets it. A step two branches share shows this branch's count out of the step's (`need 8 of 9`) and the plan's runs marked as shared, since you make them once. It then lists every way to get the item, a shard's fusion options as `emerald plan` prints them but with shown names, and what uses the item. It scrolls with ↑ / ↓, `j` / `k`, PgUp / PgDn, and Home / End or `g` / `G`; Esc, Enter or `q` closes it.
+The ways overlay opens with how many of the item the node needs and how the plan gets it. A step two branches share shows this branch's count out of the step's (`need 8 of 9`) and the plan's runs marked as shared, since you make them once. It then lists every way to get the item, a shard's fusion options, its up to three cheapest pairs, each with the shards one output costs by chance, paid and guaranteed, and the pair the plan fuses marked as planned, and what uses the item. It scrolls with ↑ / ↓, `j` / `k`, PgUp / PgDn, and Home / End or `g` / `G`; Esc, Enter or `q` closes it.
 
 The mode runs on the alternate screen and restores the terminal when it exits, including after an error. Without a terminal on both stdin and stdout, bare `emerald` prints usage and exits 2, so a script never lands in it.
 
