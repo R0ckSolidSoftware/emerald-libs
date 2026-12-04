@@ -378,6 +378,25 @@ it("names a mob's island as its Where, and keeps its Needs whole, at the smalles
   ]);
 });
 
+// Bogged's lore and Needs do not both fit at 40×15.
+it("shortens a mob's lore before cutting its Needs at the smallest window", () => {
+  const page = started([{ type: 'type', text: 'bogged' }, { type: 'open' }]);
+  const lines = drawFrame(
+    catalog,
+    page,
+    { width: 40, height: 15 },
+    plain,
+  ).lines.map((line) => line.trimEnd());
+  const where = lines.findIndex((line) => line.startsWith('  Where '));
+  expect(lines.slice(where, lines.indexOf('', where))).toEqual([
+    '  Where   Moonglade Marsh · ❁ Damage:…',
+    '  Type    🦴 Skeletal, ⚓ Aquatic',
+    '  Health  ♡ 3,000',
+    '  Needs   Fishing Skill 5 · Water · Ga',
+    '          latea',
+  ]);
+});
+
 it("drops a mob's id before cutting its title, and keeps it when there is room", () => {
   const title = (width: number) =>
     dukePage(width).find((line) => line.includes('Barbarian Duke X'));
