@@ -18,16 +18,12 @@ export const greenhouse = defineCommand({
     },
   },
   async run({ values, argument, catalog, item }) {
-    const found = item(argument);
-    const answer = greenhouseLayout(catalog, found.id);
+    const { id } = item(argument);
+    const answer = greenhouseLayout(catalog, id);
     console.log(
       values.json
         ? JSON.stringify(answer, null, 2)
-        : formatGreenhouse(
-            found,
-            answer,
-            (id) => catalog.summaryOf(id)?.displayName ?? id,
-          ),
+        : formatGreenhouse(id, answer, catalog),
     );
   },
 });

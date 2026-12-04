@@ -1,3 +1,6 @@
+// Whether a shown name is shared depends on which names the real data repeats, so it is
+// checked against the committed snapshot. When a refresh fails here, find out whether the
+// data renamed one of these items before changing the assertion.
 import { fileURLToPath } from 'node:url';
 import { expect, it } from 'vitest';
 import { loadItemCatalog } from './loader.ts';

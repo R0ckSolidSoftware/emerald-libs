@@ -1,4 +1,8 @@
 import type { PlacedPlant } from '@r0cksolid/emerald-core';
+import {
+  committedDataDirectory,
+  loadItemCatalog,
+} from '@r0cksolid/emerald-core/loader';
 import { describe, expect, it } from 'vitest';
 import { formatGreenhouse } from './format-greenhouse.ts';
 
@@ -11,21 +15,23 @@ const noctilume = (x: number, z: number): PlacedPlant => ({
   mutation: true,
 });
 
+const catalog = await loadItemCatalog(committedDataDirectory(), null);
+
 describe('formatGreenhouse', () => {
   it('gives each large plant its own letter, so neighbours of one kind stay apart', () => {
     const text = formatGreenhouse(
-      { id: 'THUNDERLING', displayName: 'Thunderling' },
+      'THUNDERLING',
       {
         kind: 'layout',
         id: 'THUNDERLING',
         target: { x: 4, z: 4, size: 1, surface: 'farmland' },
         plants: [noctilume(2, 2), noctilume(4, 2)],
       },
-      () => 'Noctilume',
+      catalog,
     );
 
     expect(text).toContain(['  A A B B', '  A A B B', '  · · * ·'].join('\n'));
-    expect(text).toContain('  A B  NOCTILUME  Noctilume · on farmland');
+    expect(text).toContain('  A B  Noctilume  NOCTILUME · on farmland');
   });
 
   it('keeps Fire apart from an item whose id is fire', () => {
@@ -38,18 +44,19 @@ describe('formatGreenhouse', () => {
       mutation: false,
     });
     const text = formatGreenhouse(
-      { id: 'ASHWREATH', displayName: 'Ashwreath' },
+      'ASHWREATH',
       {
         kind: 'layout',
         id: 'ASHWREATH',
         target: { x: 4, z: 4, size: 1, surface: 'soul_sand' },
         plants: [at(3, { kind: 'item', id: 'fire' }), at(4, { kind: 'fire' })],
       },
-      () => 'Not Fire',
+      catalog,
     );
 
     expect(text).toContain('  A B');
-    expect(text).toContain('  A  fire  Not Fire · on netherrack');
+    // The catalog has no item `fire`, so the item is named by its id.
+    expect(text).toContain('  A  fire  fire · on netherrack');
     expect(text).toContain('  B  Fire · on netherrack');
   });
 });

@@ -12,7 +12,13 @@ import {
   type TradeCost,
   type Way,
 } from '@r0cksolid/emerald-core';
-import { textNamer, type NameLookups, type Namer } from './namer.ts';
+import {
+  placed,
+  textNamer,
+  type Name,
+  type NameLookups,
+  type Namer,
+} from './namer.ts';
 import * as style from './style.ts';
 
 /** How each place in the taxonomy is named. A new method fails to compile until it has one. */
@@ -59,14 +65,8 @@ const GROUP_NAMES: Readonly<Record<ObtainGroup, string>> = {
 /** A count or amount with thousands separators, such as `1,024`. */
 export const number = (value: number) => value.toLocaleString('en');
 
-/** How an item is named in a single place, such as a fusion option's slot. */
-type Name = (id: string) => string;
-
-/**
- * How way lines name things: an item by {@link Namer}'s `named`, and an NPC offer's seller
- * with the island `npcOf` places it on.
- */
-export type WayNamer = Pick<Namer, 'named' | 'npcOf'>;
+/** How way lines name things: an item, and an NPC offer's seller where it stands. */
+export type WayNamer = Pick<Namer, 'named' | 'seller'>;
 
 /**
  * How way text styles its secondary notes and its tags. The commands pass the terminal's
@@ -129,13 +129,6 @@ function chanceText(drop: DropSource): string {
   if (dropOddsKind(drop) === 'unknown') return 'odds unknown';
   return `${chance.percent}%`;
 }
-
-/**
- * A way's mob or seller, then its island when the data has one, such as `Sanger · Torrhus
- * Canyon`; with none, the name alone.
- */
-const placed = (name: string, island: string | undefined) =>
-  island === undefined ? name : `${name} · ${island}`;
 
 /**
  * A drop's mob as way lines name it: its name, then its level when the data has one, then
@@ -212,7 +205,7 @@ function wayLines(
   styles: WayStyles,
   names: WayNamer,
 ): readonly string[] {
-  const name: Name = names.named;
+  const name = names.named;
   switch (way.evidence) {
     case 'listed':
       return [way.record.name];
@@ -234,7 +227,7 @@ function wayLines(
       const { record } = way;
       const from =
         record.kind === 'npc'
-          ? `${placed(record.seller.displayName, names.npcOf(record.seller.id)?.island)}: `
+          ? `${names.seller(record.seller)}: `
           : record.kind === 'trade'
             ? 'Trade: '
             : '';
@@ -259,6 +252,56 @@ function wayLines(
     }
   }
 }
+
+/**
+ * What one way is got from, as a player would go to it: the mob of a drop, the skill of a
+ * collection, the seller of an NPC offer, the inputs of any other recipe, the mob of a
+ * hunt, else its method or its whole line, the pairs of a fusion and the name of a listed
+ * source. It is built from the record, never from {@link wayLines}' text, so no level or
+ * island comes with it. Empty when the way names nothing, such as a fusion known only by
+ * its menu lines.
+ *
+ * @param way - The way.
+ * @param name - How an input or a fusion's shard is named.
+ */
+export function waySource(way: Way, name: Name): string {
+  switch (way.evidence) {
+    case 'drop':
+      return way.record.mob.displayName;
+    case 'collection':
+      return SKILL_NAMES[way.record.skill];
+    case 'listed':
+      return way.record.name;
+    case 'hunt': {
+      const { hunt, mob } = way.record;
+      if (mob) return mob.displayName;
+      return hunt.kind === 'other' ? hunt.text : huntParts(hunt).method;
+    }
+    case 'recipe': {
+      const { record } = way;
+      if (record.kind === 'npc') return record.seller.displayName;
+      const inputs = [
+        ...new Set(
+          record.costs.flatMap((cost) => ('id' in cost ? [cost.id] : [])),
+        ),
+      ];
+      return inputs.length > 0 ? `from ${inputs.map(name).join(' + ')}` : '';
+    }
+    case 'fusion': {
+      const { idOrigins, chameleonOrigins } = way.record;
+      return [...idOrigins, ...chameleonOrigins]
+        .map(([origin, partner]) => `${name(origin.id)} + ${name(partner.id)}`)
+        .join(', ');
+    }
+  }
+}
+
+/**
+ * A material's first way to obtain it, else its first way to make it. `itemWays` answers
+ * in taxonomy order, Obtain before Make, so this is its first way.
+ */
+export const firstWay = (ways: readonly Way[]) =>
+  ways.find((way) => way.branch !== 'make') ?? ways[0];
 
 /** The name a listed source goes by; a way with other evidence has none. */
 function listedNameOf(way: Way): string | null {
@@ -346,7 +389,7 @@ const oneDecimal = (value: number) =>
  */
 export function fusionOptionLines(
   options: readonly FusionOption[],
-  name: Name = (id) => id,
+  name: Name,
 ): string[] {
   return options.map(({ inputs, outputCount, cost, planned }) => {
     const pair = inputs

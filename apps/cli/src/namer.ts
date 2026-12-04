@@ -1,7 +1,7 @@
 // How emerald names items, for the commands' text and the interactive mode alike: by shown
 // name, plus what tells it apart when another item anywhere in the catalog shares that name.
 // Whether a name is shared is a fixed fact of the id, so an item reads the same everywhere.
-import type { ItemCatalog, Rarity } from '@r0cksolid/emerald-core';
+import type { ItemCatalog, NpcRecipe, Rarity } from '@r0cksolid/emerald-core';
 import * as style from './style.ts';
 
 /** What a namer looks up: names, rarities and shared names, and where an NPC stands. */
@@ -9,6 +9,9 @@ export type NameLookups = Pick<
   ItemCatalog,
   'summaryOf' | 'sharesName' | 'npcOf'
 >;
+
+/** How a line names an item, such as a namer's `named`. */
+export type Name = (id: string) => string;
 
 /** How a namer styles its parts; the commands pass the terminal's, the view its theme's. */
 export type NameStyles = {
@@ -19,18 +22,26 @@ export type NameStyles = {
 };
 
 /** A rarity as players write it, such as `Legendary` or `Very Special`. */
-const rarityName = (rarity: Rarity) =>
+export const rarityName = (rarity: Rarity) =>
   rarity
     .split('_')
     .map((word) => word.charAt(0) + word.slice(1).toLowerCase())
     .join(' ');
 
 /**
- * Binds the naming helpers to a catalog and styles. `named` is how text names an item;
- * `titled` heads a screen or an answer with the item, its id always after it.
+ * A mob or seller, then its island when the data has one, such as `Sanger · Torrhus
+ * Canyon`; with none, the name alone.
+ */
+export const placed = (name: string, island: string | undefined) =>
+  island === undefined ? name : `${name} · ${island}`;
+
+/**
+ * Binds the naming helpers to a catalog and styles. `named` is how text names an item, and
+ * `bolded` is the same in bold, heading a page; `titled` heads a screen or an answer with
+ * the item, its id always after it. `seller` names an NPC offer's seller where it stands.
  *
  * @param catalog - Where names, rarities and shared names come from, and where an NPC
- * stands, for way lines to place a seller.
+ * stands.
  * @param styles - How the name and what follows it are styled.
  */
 export function namerOf(catalog: NameLookups, styles: NameStyles) {
@@ -50,7 +61,7 @@ export function namerOf(catalog: NameLookups, styles: NameStyles) {
    * An item's shown name, then what tells it apart when another item shares the name: a
    * pet's rarity (`Bat · Legendary`), else its id (`Adaptive Belt  ADAPTIVE_BELT`).
    */
-  function named(id: string, bold = false): string {
+  function shown(id: string, bold: boolean): string {
     const name = styles.name(nameOf(id), rarityOf(id), bold);
     if (!catalog.sharesName(id)) return name;
     return isPet(id) ? name + petRarity(id) : `${name}  ${styles.aside(id)}`;
@@ -62,7 +73,16 @@ export function namerOf(catalog: NameLookups, styles: NameStyles) {
     return `${styles.name(nameOf(id), rarityOf(id), true)}${rarity}  ${styles.aside(id)}`;
   }
 
-  return { nameOf, rarityOf, named, titled, npcOf: catalog.npcOf };
+  return {
+    nameOf,
+    rarityOf,
+    named: (id: string) => shown(id, false),
+    bolded: (id: string) => shown(id, true),
+    titled,
+    /** An NPC offer's seller, then the island it stands on, such as `Pearl Dealer · Hub`. */
+    seller: ({ id, displayName }: NpcRecipe['seller']) =>
+      placed(displayName, catalog.npcOf(id)?.island),
+  };
 }
 
 /** The naming helpers, as {@link namerOf} binds them. */

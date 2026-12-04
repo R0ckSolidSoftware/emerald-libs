@@ -8,77 +8,35 @@ import type {
 } from '@r0cksolid/emerald-core';
 import {
   durationText,
-  huntParts,
+  firstWay,
   METHOD_NAMES,
   number,
-  SKILL_NAMES,
   tagsText,
+  waySource,
 } from './format-ways.ts';
-import { textNamer, type NameLookups } from './namer.ts';
+import { textNamer, type Name, type NameLookups } from './namer.ts';
 import * as style from './style.ts';
-
-/** How a plan names an item, as {@link textNamer}'s `named` does. */
-type Name = (id: string) => string;
 
 /** A count of an item, such as `128 Raw Chicken`. */
 const counted = (count: number, id: string, name: Name) =>
   `${number(count)} ${name(id)}`;
 
-/**
- * What one way is got from, as a player would go to it: the mob of a drop, the skill of a
- * collection, the seller of an NPC offer, the inputs of any other recipe, the mob or
- * method of a hunt, the pairs of a fusion and the name of a listed source. It is built
- * from the record, never from `emerald ways`' line, so no level or island comes with it.
- * Empty when the way names nothing, such as a fusion known only by its menu lines.
- */
-function sourceOf(way: Way, name: Name): string {
-  switch (way.evidence) {
-    case 'drop':
-      return way.record.mob.displayName;
-    case 'collection':
-      return SKILL_NAMES[way.record.skill];
-    case 'listed':
-      return way.record.name;
-    case 'hunt': {
-      const { hunt, mob } = way.record;
-      if (mob) return mob.displayName;
-      return hunt.kind === 'other' ? hunt.text : huntParts(hunt).method;
-    }
-    case 'recipe': {
-      const { record } = way;
-      if (record.kind === 'npc') return record.seller.displayName;
-      const inputs = [
-        ...new Set(
-          record.costs.flatMap((cost) => ('id' in cost ? [cost.id] : [])),
-        ),
-      ];
-      return inputs.length > 0 ? `from ${inputs.map(name).join(' + ')}` : '';
-    }
-    case 'fusion': {
-      const { idOrigins, chameleonOrigins } = way.record;
-      return [...idOrigins, ...chameleonOrigins]
-        .map(([origin, partner]) => `${name(origin.id)} + ${name(partner.id)}`)
-        .join(', ');
-    }
-  }
-}
-
 /** How many of a method's sources a Gather line names before `+N more`. */
 const SOURCES_SHOWN = 2;
 
 /**
- * A material's first way, in taxonomy order, in a few words: its method, then up to two
- * of that method's distinct sources and how many more, such as `Mob drops: Enderman,
- * Zealot +N more`; `no known way` when it has none.
+ * A material's {@link firstWay} in a few words: its method, then up to two of that method's
+ * distinct sources, as {@link waySource} names them, and how many more, such as `Mob drops:
+ * Enderman, Zealot +N more`; `no known way` when it has none.
  */
 function gatherText(ways: readonly Way[], name: Name): string {
-  const [first] = ways;
+  const first = firstWay(ways);
   if (!first) return 'no known way';
   const sources = [
     ...new Set(
       ways
         .filter((way) => way.method === first.method)
-        .map((way) => sourceOf(way, name))
+        .map((way) => waySource(way, name))
         .filter(Boolean),
     ),
   ];
@@ -188,7 +146,7 @@ export function formatPlan(
   catalog: NameLookups,
 ): string {
   const namer = textNamer(catalog);
-  const name: Name = (item) => namer.named(item);
+  const name = namer.named;
   const { steps, materials, totals } = plan;
   const costs = [
     ...(totals.coins > 0 ? [`${number(totals.coins)} coins`] : []),

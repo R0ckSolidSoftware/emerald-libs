@@ -1,11 +1,12 @@
 import type { SearchPage } from '@r0cksolid/emerald-core';
+import { rarityName } from './namer.ts';
 import * as style from './style.ts';
 
 /**
  * Prints a search page as text: an item row as its shown name, then its id, dimmed, then
  * its category unless it is a plain `item`; a family row as a heading with the family's
  * name and category, then one indented line per member with its shown name, id and
- * rarity, the member the query named marked with `>`. When more rows follow, a last line
+ * rarity as players write it, the member the query named marked with `>`. When more rows follow, a last line
  * gives the `--offset` that shows them. Every id printed can be passed straight to
  * `emerald ways`.
  *
@@ -23,7 +24,7 @@ export function formatSearch({ rows, nextOffset }: SearchPage): string {
       `${style.heading(first?.family.base ?? row.key)}  ${style.dim(`${first?.category ?? ''} family`)}`,
       ...row.members.map(
         ({ id, displayName, rarity }) =>
-          `${id === row.target ? '>' : ' '} ${style.title(displayName)}  ${style.dim(id)}  ${style.dim(rarity)}`,
+          `${id === row.target ? '>' : ' '} ${style.title(displayName)}  ${style.dim(id)}  ${style.dim(rarityName(rarity))}`,
       ),
     ];
   });

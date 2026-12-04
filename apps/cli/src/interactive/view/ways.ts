@@ -13,14 +13,15 @@ import { wayTag, type Kit } from './kit.ts';
 
 /** The ways overlay, drawn with a kit. */
 export function waysView(kit: Kit) {
-  const { catalog, paint, t, pad, fill, hints, named, titled, buyText } = kit;
+  const { catalog, paint, t, pad, fill, hints, buyText } = kit;
+  const { nameOf, named, titled } = kit;
 
   /** What a node is: its step's plan, a raw material and its price, or a currency. */
   function kindText(node: Node): string {
     switch (node.kind) {
       case 'step':
         return t.muted(
-          `plan: ${wayTag(node.step.way)} · ${number(node.runs)} run${node.runs === 1 ? '' : 's'}${node.shared ? ' (shared)' : ''}`,
+          `plan: ${wayTag(node.step.way, nameOf)} · ${number(node.runs)} run${node.runs === 1 ? '' : 's'}${node.shared ? ' (shared)' : ''}`,
         );
       case 'material':
         return t.muted('raw material') + buyText(node, node.count);
@@ -73,7 +74,7 @@ export function waysView(kit: Kit) {
         ? [
             '',
             t.heading('Fusion options'),
-            ...fusionOptionLines(options, (id) => named(id)).map(
+            ...fusionOptionLines(options, named).map(
               (line) => `  ${t.text('•')} ${line}`,
             ),
           ]
@@ -84,7 +85,7 @@ export function waysView(kit: Kit) {
             t.heading('Also used in'),
             `  ${uses
               .slice(0, 6)
-              .map((id) => named(id))
+              .map(named)
               .join(
                 t.subtle(', '),
               )}${uses.length > 6 ? t.subtle(` +${uses.length - 6} more`) : ''}`,

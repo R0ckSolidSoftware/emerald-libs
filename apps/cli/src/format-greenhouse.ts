@@ -1,11 +1,11 @@
 import type {
   Footprint,
   GreenhouseLayout,
-  Item,
   PlacedPlant,
   SpecialRule,
   Surface,
 } from '@r0cksolid/emerald-core';
+import { textNamer, type NameLookups } from './namer.ts';
 import * as style from './style.ts';
 
 /** How each special rule brings its mutation about, said after the mutation's name. */
@@ -98,32 +98,32 @@ export function greenhouseKey({
 /**
  * Formats a greenhouse answer for the terminal: the mutation's title, then its special
  * rule as a sentence, or its layout as a grid, a legend naming each plant and its surface,
- * and the input mutations, each with the command that shows its own layout.
+ * and the input mutations, each with the command that shows its own layout. Items are
+ * named as {@link textNamer} names them, a legend's plant like the title, by name then id.
  *
- * @param item - The mutation, as the title shows it.
+ * @param id - The mutation's id.
  * @param answer - The layout query's answer for it.
- * @param nameOf - The shown name of the item with this id.
+ * @param catalog - Where names come from.
  */
 export function formatGreenhouse(
-  item: Pick<Item, 'id' | 'displayName'>,
+  id: string,
   answer: GreenhouseLayout,
-  nameOf: (id: string) => string,
+  catalog: NameLookups,
 ): string {
-  const title = style.title(`${item.id}  ${item.displayName}`);
+  const { nameOf, named, titled } = textNamer(catalog);
+  const title = titled(id);
   if (answer.kind === 'special')
-    return [title, '', ruleSentence(item.displayName, answer.rule)].join('\n');
+    return [title, '', ruleSentence(nameOf(id), answer.rule)].join('\n');
 
   const { grid, kinds } = greenhouseKey(answer);
   const legend = kinds.map(({ placed, symbols }) => {
-    const named =
-      placed.plant.kind === 'fire'
-        ? 'Fire'
-        : `${placed.plant.id}  ${nameOf(placed.plant.id)}`;
-    return `  ${symbols.join(' ')}  ${named} · ${surfaceText(placed.surface)}`;
+    const plant =
+      placed.plant.kind === 'fire' ? 'Fire' : titled(placed.plant.id);
+    return `  ${symbols.join(' ')}  ${plant} · ${surfaceText(placed.surface)}`;
   });
   const inputs = kinds.flatMap(({ placed: { plant, mutation } }) =>
     mutation && plant.kind === 'item'
-      ? [`  emerald greenhouse ${plant.id}  ${nameOf(plant.id)}`]
+      ? [`  ${named(plant.id)}  ${style.dim(`emerald greenhouse ${plant.id}`)}`]
       : [],
   );
   return [
@@ -133,7 +133,7 @@ export function formatGreenhouse(
     ...grid.map((row) => `  ${row.join(' ')}`),
     '',
     style.heading('Plants'),
-    `  *  ${item.id}  ${item.displayName} · ${surfaceText(answer.target.surface)}`,
+    `  *  ${title} · ${surfaceText(answer.target.surface)}`,
     ...legend,
     ...(inputs.length > 0
       ? ['', style.heading('Input mutations'), ...inputs]

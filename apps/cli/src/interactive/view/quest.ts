@@ -1,7 +1,7 @@
 // The quest log's home splash and its quest screen: the recipe tree, the Gather panel and
 // the strip under them.
 import type { StepWay } from '@r0cksolid/emerald-core';
-import { durationText, number } from '../../format-ways.ts';
+import { durationText, firstWay, number } from '../../format-ways.ts';
 import {
   remaining,
   subtree,
@@ -12,7 +12,7 @@ import {
 } from '../quest.ts';
 import type { Flash, Screen } from '../state.ts';
 import { colours } from '../theme.ts';
-import { coins, region, sourceOf, wayTag, windowTop, type Kit } from './kit.ts';
+import { coins, region, wayTag, windowTop, type Kit } from './kit.ts';
 
 /** What ticking a node off says was done with it, by its step's way. */
 const VERB: Readonly<Record<StepWay['method'], string>> = {
@@ -80,16 +80,19 @@ export function questView(kit: Kit) {
       case 'step': {
         const spend = Math.round(node.coins);
         return (
-          t.muted(wayTag(node.step.way)) +
+          t.muted(wayTag(node.step.way, nameOf)) +
           (spend > 0 ? t.subtle(' · ') + t.coins(coins(spend)) : '') +
           (node.step.requirement ? t.requirement(' ⚑') : '')
         );
       }
       case 'material': {
-        const first = sourceOf(node.ways);
+        const first = firstWay(node.ways);
         if (!first) return t.danger('no known way');
         const more = node.ways.length - 1;
-        return t.muted(wayTag(first)) + (more > 0 ? t.subtle(` +${more}`) : '');
+        return (
+          t.muted(wayTag(first, nameOf)) +
+          (more > 0 ? t.subtle(` +${more}`) : '')
+        );
       }
       case 'currency':
         return t.subtle('currency');
@@ -98,10 +101,10 @@ export function questView(kit: Kit) {
 
   /** The same tag without colour, for a done row. */
   function plainTag(node: Node): string {
-    if (node.kind === 'step') return wayTag(node.step.way);
+    if (node.kind === 'step') return wayTag(node.step.way, nameOf);
     if (node.kind === 'currency') return 'currency';
-    const first = sourceOf(node.ways);
-    return first ? wayTag(first) : '';
+    const first = firstWay(node.ways);
+    return first ? wayTag(first, nameOf) : '';
   }
 
   function flashText(flash: Flash | undefined, quest: Quest): string {

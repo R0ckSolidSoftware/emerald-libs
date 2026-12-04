@@ -258,6 +258,12 @@ describe('naming an item', () => {
         ).toContain('SHARPNESS;7');
   });
 
+  it("takes a shown name before another item's id written in other case", async () => {
+    // Carrots, the crop, has the id CARROT; the item shown as "Carrot" is CARROT_ITEM.
+    expect(title(await emerald('ways', 'carrot'))).toBe('Carrot  CARROT_ITEM');
+    expect(title(await emerald('ways', 'CARROT'))).toBe('Carrots  CARROT');
+  });
+
   it('prints the same JSON for a name as for its id', async () => {
     const named = await emerald('ways', '--json', 'aspect of the end');
 
@@ -445,7 +451,7 @@ describe('emerald plan', () => {
       cost: { chance: 2.25, paid: 1, guaranteed: 10 / 3 },
       planned: false,
     } as const;
-    expect(fusionOptionLines([option])).toEqual([
+    expect(fusionOptionLines([option], (id) => id)).toEqual([
       '2 × A + 5 × B → 1 · each costs 2.3 chance + 1 paid + 3.3 guaranteed shards',
     ]);
   });
@@ -461,7 +467,9 @@ describe('emerald plan', () => {
         cost: { chance: 0, paid: 0, guaranteed: 4 },
         planned,
       }) as const;
-    expect(fusionOptionLines([option('A', false), option('B', true)])).toEqual([
+    expect(
+      fusionOptionLines([option('A', false), option('B', true)], (id) => id),
+    ).toEqual([
       '2 × A + 2 × A → 1 · each costs 4 guaranteed shards',
       '2 × B + 2 × B → 1 · each costs 4 guaranteed shards · planned',
     ]);
@@ -498,7 +506,7 @@ describe('emerald greenhouse', () => {
     expect(run.status).toBe(0);
     expect(run.stdout).toBe(
       [
-        'DUSKBLOOM  Duskbloom',
+        'Duskbloom  DUSKBLOOM',
         '',
         'Layout',
         '  A A B',
@@ -506,15 +514,15 @@ describe('emerald greenhouse', () => {
         '  C D D',
         '',
         'Plants',
-        '  *  DUSKBLOOM  Duskbloom · on farmland',
-        '  A  MOONFLOWER  Moonflower · on farmland',
-        '  B  SHADEVINE  Shadevine · on farmland',
-        '  C  DOUBLE_PLANT  Sunflower · on farmland',
-        '  D  DUSTGRAIN  Dustgrain · on farmland',
+        '  *  Duskbloom  DUSKBLOOM · on farmland',
+        '  A  Moonflower  MOONFLOWER · on farmland',
+        '  B  Shadevine  SHADEVINE · on farmland',
+        '  C  Sunflower  DOUBLE_PLANT · on farmland',
+        '  D  Dustgrain  DUSTGRAIN · on farmland',
         '',
         'Input mutations',
-        '  emerald greenhouse SHADEVINE  Shadevine',
-        '  emerald greenhouse DUSTGRAIN  Dustgrain',
+        '  Shadevine  emerald greenhouse SHADEVINE',
+        '  Dustgrain  emerald greenhouse DUSTGRAIN',
         '',
       ].join('\n'),
     );
@@ -543,7 +551,7 @@ describe('emerald greenhouse', () => {
     expect(run).toMatchObject({
       status: 0,
       stdout:
-        'LONELILY  Lonelily\n\nLonelily spawns in a slot whose 8 surrounding slots are all empty.\n',
+        'Lonelily  LONELILY\n\nLonelily spawns in a slot whose 8 surrounding slots are all empty.\n',
     });
   });
 
