@@ -23,6 +23,12 @@ export const EXIT_CODES: readonly string[] = [
   '2  a usage error',
 ];
 
+/** A help text's examples, under their heading, one command line each. */
+export const examplesHelp = (examples: readonly string[]) => [
+  'Examples:',
+  ...examples.map((example) => `  ${example}`),
+];
+
 /**
  * A command's option: its `parseArgs` config, how `--help` describes it, and for a single
  * string option an optional `parse` step.
@@ -119,6 +125,11 @@ export type Command = {
   /** One line for `emerald --help`. */
   readonly summary: string;
   /**
+   * Whole command lines that run as written, its own `--help` printing them all and
+   * `emerald --help` the first. One that takes an item names it by name.
+   */
+  readonly examples: readonly [string, ...string[]];
+  /**
    * Answers the request, or throws: a {@link UsageError} exits 2, and anything else,
    * such as an unknown item or an unreadable snapshot, exits 1.
    */
@@ -131,7 +142,7 @@ export type Command = {
  * `--levels` or the saved setting, and then calls `run`.
  *
  * @param spec - The command's name, summary, its one argument (several words when
- * `variadic`), its own options, and what it does with them.
+ * `variadic`), its examples, its own options, and what it does with them.
  */
 export function defineCommand<
   const Options extends Record<string, OptionSpec>,
@@ -139,6 +150,7 @@ export function defineCommand<
   readonly name: string;
   readonly summary: string;
   readonly argument: { readonly name: string; readonly variadic?: boolean };
+  readonly examples: Command['examples'];
   readonly options: Options;
   readonly run: (context: Context<Options>) => Promise<void>;
 }): Command {
@@ -146,6 +158,8 @@ export function defineCommand<
   const usage = `Usage: emerald ${spec.name} <${spec.argument.name}>${spec.argument.variadic ? '...' : ''} [options]`;
   const help = [
     usage,
+    '',
+    ...examplesHelp(spec.examples),
     '',
     spec.summary,
     '',
@@ -167,6 +181,7 @@ export function defineCommand<
   return {
     name: spec.name,
     summary: spec.summary,
+    examples: spec.examples,
     async run(args) {
       let parsed;
       try {

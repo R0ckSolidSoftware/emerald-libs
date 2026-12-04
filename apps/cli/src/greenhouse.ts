@@ -10,6 +10,7 @@ export const greenhouse = defineCommand({
   name: 'greenhouse',
   summary: 'Print the layout that spawns a Greenhouse mutation.',
   argument: { name: 'mutation', variadic: true },
+  examples: ['emerald greenhouse duskbloom'],
   options: {
     json: {
       type: 'boolean',

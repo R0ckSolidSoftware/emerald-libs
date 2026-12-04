@@ -4,7 +4,12 @@ import {
   LEVEL_STYLES,
   isLevelStyle,
 } from '@r0cksolid/emerald-core';
-import { EXIT_CODES, UsageError, type Command } from './command.ts';
+import {
+  EXIT_CODES,
+  examplesHelp,
+  UsageError,
+  type Command,
+} from './command.ts';
 import {
   readSettings,
   saveSettings,
@@ -14,10 +19,17 @@ import {
 
 const STYLES = LEVEL_STYLES.join('|');
 
+const EXAMPLES: Command['examples'] = [
+  'emerald config levels',
+  'emerald config levels number',
+];
+
 /** `emerald config --help`, built here because no option or argument is shared with the rest. */
 const help = () =>
   [
     `Usage: emerald config levels [${STYLES}]`,
+    '',
+    ...examplesHelp(EXAMPLES),
     '',
     'Show or save how runes, enchanted books and minions write their level. With a style,',
     'saves it; without one, prints the current style.',
@@ -35,6 +47,7 @@ const help = () =>
 export const config: Command = {
   name: 'config',
   summary: 'Show or save a setting.',
+  examples: EXAMPLES,
   async run(args) {
     let parsed;
     try {

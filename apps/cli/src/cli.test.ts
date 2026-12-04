@@ -558,7 +558,16 @@ describe('emerald greenhouse', () => {
 });
 
 describe('emerald', () => {
-  it('lists its commands and exit codes with --help', async () => {
+  /** The command lines under a help text's `Examples:` heading. */
+  const examplesIn = (help: string) =>
+    help
+      .split('\n\n')
+      .filter((block) => block.startsWith('Examples:\n'))
+      .flatMap((block) => block.split('\n').slice(1))
+      .map((line) => line.trim());
+  const COMMAND_NAMES = ['search', 'ways', 'plan', 'greenhouse', 'config'];
+
+  it("lists its commands, then each command's first example, then the exit codes", async () => {
     const run = await emerald('--help');
 
     expect(run.status).toBe(0);
@@ -566,17 +575,47 @@ describe('emerald', () => {
     expect(run.stdout).toMatch(
       /greenhouse\s+Print the layout that spawns a Greenhouse mutation/,
     );
-    expect(run.stdout).toMatch(/Exit codes:[\s\S]*0[\s\S]*1[\s\S]*2/);
+    const examples = examplesIn(run.stdout);
+    expect(examples.map((line) => line.split(' ')[1])).toEqual(COMMAND_NAMES);
+    expect(examples).toContain('emerald plan terminator');
+    expect(examples).toContain('emerald ways sharp 7');
+    expect(run.stdout.indexOf('Commands:')).toBeLessThan(
+      run.stdout.indexOf('Examples:'),
+    );
+    expect(run.stdout).toMatch(/Exit codes:(\n {2}[0-2] .*)+\n$/);
   });
 
-  it("lists a command's options and exit codes with --help", async () => {
-    const run = await emerald('ways', '--help');
+  it("lists a command's examples, options and exit codes with --help", async () => {
+    const run = await emerald('plan', '--help');
 
     expect(run.status).toBe(0);
-    expect(run.stdout).toContain('Usage: emerald ways <item>');
+    expect(run.stdout).toMatch(
+      /^Usage: emerald plan <item>\.\.\. \[options\]\n\nExamples:\n {2}emerald plan terminator\n/,
+    );
     for (const option of ['--json', '--snapshot <dir>', '--help'])
       expect(run.stdout).toContain(option);
     expect(run.stdout).toContain('Exit codes:');
+  });
+
+  it('runs every example its help prints, each exiting 0', async () => {
+    // One at a time, as each run captures the console.
+    const helps: string[] = [];
+    for (const command of [[], ...COMMAND_NAMES.map((name) => [name])])
+      helps.push((await emerald(...command, '--help')).stdout);
+    const examples = [...new Set(helps.flatMap(examplesIn))];
+    // A command's own help adds the examples after its first.
+    expect(examples).toContain('emerald plan refined diamond --count 2');
+    // An example may save a setting, so they run in a directory of their own.
+    const settings = mkdtempSync(join(temporary, 'examples-'));
+    for (const example of examples) {
+      const [, ...args] = example.split(' ');
+      const run = await emeraldIn(settings, args);
+      expect({ example, status: run.status, stderr: run.stderr }).toEqual({
+        example,
+        status: 0,
+        stderr: '',
+      });
+    }
   });
 
   // A real process, as its stdin and stdout decide whether a terminal is there.

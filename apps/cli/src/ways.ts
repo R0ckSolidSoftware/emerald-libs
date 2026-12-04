@@ -10,6 +10,7 @@ export const ways = defineCommand({
   name: 'ways',
   summary: 'Print every way to get an item.',
   argument: { name: 'item', variadic: true },
+  examples: ['emerald ways sharp 7', 'emerald ways aspect of the end --json'],
   options: {
     json: {
       type: 'boolean',
