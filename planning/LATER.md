@@ -55,3 +55,20 @@ At SkyShards `ef6ee8f` and NEU `b19b032`, 109 of the 460 menu lines are still `o
 `pnpm build:core` warns: "The `tsgo` generator on TypeScript 7.0 is deprecated and will be removed in the next minor. Upgrade to TypeScript 7.1 or later." tsdown is pinned to exactly `0.23.5` and TypeScript to `7.0.2`, so the build keeps working, but a tsdown upgrade on its own would stop emitting declarations.
 
 **Direction:** once a stable TypeScript 7.1 is released, upgrade tsdown and TypeScript together, not before. Then rebuild the core and check that its `dist/*.d.mts` still carry real types, not `any`.
+
+## Some ways have no source to import from
+
+Smelting, Brewing and the Anvil are among the methods [the item catalog doc lists as waiting for an import](../docs/ITEMS.md#item-ways), and two filled methods are partial: Dungeons holds only the floor-boss chest loot NEU gives, and Kuudra holds only listed ways, because NEU has no Kuudra loot. Each needs a primary source first, and two questions stand in the way:
+
+- The community wiki covers full Dungeon chest loot, Kuudra chest loot and brewing, but it is licensed CC BY-NC-SA, keys its pages by display name rather than catalog id, and marks its Kuudra page as unconfirmed. Is it acceptable as a source?
+- Which vanilla smelting recipes does the SkyBlock furnace honour? The Minecraft jar's furnace recipes are the obvious source, but only a few of them join to catalog ids.
+
+The Hoppity chocolate shop and the Event Silver shop have no primary source either.
+
+**Direction:** settle a source for each method before its import, and make each import its own change.
+
+## Most events have no period
+
+`EVENTS` in `packages/core/src/gates.ts` gives every event a clock, but only Jerry's Workshop, Bingo and the Year of the Pig a period. No primary source states the others'; the fan wiki and mod code are the only evidence, so those events stay without one. Two of the periods are uncertain too: no source is cited for the Year of the Pig's `every: 12, phase: 11`, and Jerry's Workshop is reported to also open all of real December, which no source states. The Great Spook's real-clock window is set anew by Hypixel each year, so it may never have a fixed period.
+
+**Direction:** add a period only when a source states it, and treat the Year of the Pig's as unconfirmed until one does. Nothing computes when an event next opens yet, so a missing period costs nothing today.
