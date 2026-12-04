@@ -10,7 +10,7 @@ import {
   type ShardToken,
 } from '@r0cksolid/emerald-core';
 import { misfit, readJson } from './checked.ts';
-import { stripColors } from './formatting.ts';
+import { rarityName, stripColors } from './formatting.ts';
 
 // Only the fields the importer reads are checked; SkyShards' fusion results, origins and
 // pair lists follow a rule the game disproved and are never read.
@@ -107,10 +107,6 @@ const plainLine = (segments: readonly { t: string; obfuscated?: boolean }[]) =>
   )
     .trim()
     .replace(/^- /, '');
-
-/** A rarity as SkyShards writes it in a recipe, such as `Common`. */
-const rarityName = (rarity: string) =>
-  rarity[0] + rarity.slice(1).toLowerCase();
 
 /**
  * Reads the shard records from a SkyShards checkout and NEU's shard constants.

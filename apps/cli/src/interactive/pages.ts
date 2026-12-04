@@ -108,14 +108,15 @@ function variantLabels(mobs: readonly DeepReadonly<DropSource['mob']>[]) {
 
 /**
  * The health a lore line states, as `13,000` or `200,000,000 (MM)`: a mob's
- * `❤ Health (MM): …`, or a slayer boss's `Health: 10,000,000❤`.
+ * `❤ Health (MM): …`, a slayer boss's `Health: 10,000,000❤`, or one tier's
+ * `[Griffin] 15,000 ❤` under a bare `❤ Health:` header, which states none.
  */
 function healthOf(line: string): string | undefined {
   const mob = /^❤ Health\s*(\(.*?\))?\s*:\s*(.*)$/.exec(line);
-  const amount = mob
-    ? [mob[2], mob[1]].filter(Boolean).join(' ')
-    : /^Health:\s*(.+?)\s*❤$/.exec(line)?.[1];
-  return amount || undefined;
+  if (mob) return [mob[2], mob[1]].filter(Boolean).join(' ') || undefined;
+  const tier = /^\[(.+?)\]\s*(.+?)\s*❤$/.exec(line);
+  if (tier) return `${tier[2]} (${tier[1]})`;
+  return /^Health:\s*(.+?)\s*❤$/.exec(line)?.[1];
 }
 
 /**
