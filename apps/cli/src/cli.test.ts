@@ -275,6 +275,14 @@ describe('naming an item', () => {
     );
   });
 
+  it('takes a shared name followed by its id, as the commands print it', async () => {
+    expect(title(await emerald('ways', 'Adaptive Belt  ADAPTIVE_BELT'))).toBe(
+      'Adaptive Belt  ADAPTIVE_BELT',
+    );
+    // The id must belong to the name before it.
+    expect((await emerald('ways', 'Hyperion  ADAPTIVE_BELT')).status).toBe(1);
+  });
+
   it('prints the same JSON for a name as for its id', async () => {
     const named = await emerald('ways', '--json', 'aspect of the end');
 
@@ -446,6 +454,14 @@ describe('emerald plan', () => {
       ].join('\n'),
     );
     expect(one.stdout).not.toContain('planned');
+
+    // The core gives this plan's Crow Shard, bought with a coupon, fusion options too.
+    const fig = await emerald('plan', 'ATTRIBUTE_SHARD_FIG_SHARPENING;1');
+    const crow = fig.stdout
+      .split('\n')
+      .findIndex((line) => /\. Buy 1 Crow Shard from Agatha/.test(line));
+    expect(crow).toBeGreaterThan(-1);
+    expect(fig.stdout.split('\n')[crow + 1]).not.toMatch(/^\s+or /);
   });
 
   it("summarises a dropped material's first way by its mobs, without their levels or islands", async () => {

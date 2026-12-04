@@ -100,9 +100,12 @@ function takesText(step: PlanStep, name: Name): string {
  * A fuse step's other pairs, as {@link fusionOptionLines} prints them, each led by `or`
  * and indented by `indent`, cheapest first. The pair the step takes is left out, so a step
  * with no other pairs has no lines. The core bounds how many pairs a step lists
- * (`FUSION_OPTIONS`), so every other one is printed.
+ * (`FUSION_OPTIONS`), so every other one is printed. Only a fuse step lists them: the core
+ * also gives fusion options to some shard steps that buy or craft, and under those an `or`
+ * pair would read as another way to do that step.
  */
 function otherPairLines(step: PlanStep, name: Name, indent: string): string[] {
+  if (step.way.evidence !== 'fusion') return [];
   const others = (step.fusionOptions ?? []).filter(({ planned }) => !planned);
   return fusionOptionLines(others, name).map(
     (line) => `${indent}${style.dim('or')} ${line}`,

@@ -68,10 +68,28 @@ function labelled(
 }
 
 /**
+ * The item a `<name>  <ID>` argument names, as the namer prints an item whose name another
+ * item shares: its last word is an id, written exactly, and the words before it fold to that
+ * item's shown name. Any other argument names none.
+ */
+function withId(
+  catalog: Pick<ItemCatalog, 'summaryOf'>,
+  query: string,
+): RelatedItem | undefined {
+  const words = query.trim().split(/\s+/);
+  const id = words.pop();
+  const item = id === undefined ? undefined : catalog.summaryOf(id);
+  return item && folded(item.displayName) === folded(words.join(' '))
+    ? item
+    : undefined;
+}
+
+/**
  * Finds the item a command's argument names, by the first of these rules that matches
  * anything:
  *
- * 1. an id, written exactly (`CARROT`);
+ * 1. an id, written exactly, alone (`CARROT`) or after its item's shown name, as the namer
+ *    prints an item whose name another item shares (`Adaptive Belt  ADAPTIVE_BELT`);
  * 2. a pet's shown name, then ` · ` and its rarity, as the namer prints a pet whose name
  *    another item shares (`Golem · Epic`), each part ignoring case as rule 3 does. Several
  *    pets of that name and rarity fail;
@@ -96,7 +114,7 @@ export function resolveItem(
   catalog: Pick<ItemCatalog, 'search' | 'summaryOf'>,
   query: string,
 ): RelatedItem {
-  const exact = catalog.summaryOf(query.trim());
+  const exact = catalog.summaryOf(query.trim()) ?? withId(catalog, query);
   if (exact) return exact;
   const label = labelled(catalog, query);
 
