@@ -1,23 +1,25 @@
 // What every `emerald` subcommand shares: parsing its arguments, `--snapshot`, `--levels` and
-// loading the catalog, the unknown-id error, and `--help`. A command declares its argument and
-// options once with defineCommand, and its own code only answers the request.
+// loading the catalog, finding the item an argument names, and `--help`. A command declares
+// its argument and options once with defineCommand, and its own code only answers the request.
 import { resolve } from 'node:path';
 import { parseArgs, type ParseArgsOptionDescriptor } from 'node:util';
 import {
   LEVEL_STYLES,
   isLevelStyle,
   type ItemCatalog,
+  type RelatedItem,
 } from '@r0cksolid/emerald-core';
 import {
   committedDataDirectory,
   loadItemCatalog,
 } from '@r0cksolid/emerald-core/loader';
+import { resolveItem } from './resolve-item.ts';
 import { readSettings } from './settings.ts';
 
 /** The exit codes every command uses, as `--help` lists them. */
 export const EXIT_CODES: readonly string[] = [
   '0  success',
-  "1  the request can't be answered, such as an unknown id or an unreadable snapshot",
+  "1  the request can't be answered, such as an unknown item or an unreadable snapshot",
   '2  a usage error',
 ];
 
@@ -103,13 +105,12 @@ type Context<Options extends Record<string, OptionSpec>> = {
   readonly argument: string;
   readonly catalog: ItemCatalog;
   /**
-   * The item with this id as summaries show it, so an enchanted book is named by its
-   * enchantment and level, not "Enchanted Book". An unknown id throws an error naming
-   * it, which exits 1.
+   * The item an argument names by id or name, as summaries show it, so an enchanted book
+   * is named by its enchantment and level, not "Enchanted Book". {@link resolveItem} states
+   * the rules; an argument that names no one item throws an error listing candidates,
+   * which exits 1.
    */
-  readonly item: (
-    id: string,
-  ) => NonNullable<ReturnType<ItemCatalog['summaryOf']>>;
+  readonly item: (query: string) => RelatedItem;
 };
 
 /** A subcommand, as `run.ts` runs it. */
@@ -119,7 +120,7 @@ export type Command = {
   readonly summary: string;
   /**
    * Answers the request, or throws: a {@link UsageError} exits 2, and anything else,
-   * such as an unknown id or an unreadable snapshot, exits 1.
+   * such as an unknown item or an unreadable snapshot, exits 1.
    */
   readonly run: (args: readonly string[]) => Promise<void>;
 };
@@ -226,11 +227,7 @@ export function defineCommand<
         values: parsedValues as ParsedValues<Options>,
         argument: positionals.join(' '),
         catalog,
-        item: (id) => {
-          const item = catalog.summaryOf(id);
-          if (!item) throw new Error(`no item has the id "${id}".`);
-          return item;
-        },
+        item: (query) => resolveItem(catalog, query),
       });
     },
   };

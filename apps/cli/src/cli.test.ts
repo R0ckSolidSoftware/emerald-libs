@@ -230,6 +230,75 @@ describe('emerald ways', () => {
   });
 });
 
+describe('naming an item', () => {
+  const title = (run: { stdout: string }) => run.stdout.split('\n')[0];
+
+  it('takes an id in any case, a name, or a family and a variant word', async () => {
+    expect(title(await emerald('ways', 'hyperion'))).toContain('HYPERION');
+    expect(
+      title(await emerald('ways', 'aspect', 'of', 'the', 'end')),
+    ).toContain('ASPECT_OF_THE_END');
+    expect(title(await emerald('ways', 'sharp', '7'))).toContain('SHARPNESS;7');
+    for (const levels of ['roman', 'number'])
+      for (const name of ['sharpness vii', 'sharpness 7'])
+        expect(
+          title(await emerald('ways', '--levels', levels, name)),
+        ).toContain('SHARPNESS;7');
+  });
+
+  it('prints the same JSON for a name as for its id', async () => {
+    const named = await emerald('ways', '--json', 'aspect of the end');
+
+    expect(named.status).toBe(0);
+    expect(named.stdout).toBe(
+      (await emerald('ways', '--json', 'ASPECT_OF_THE_END')).stdout,
+    );
+  });
+
+  it('lists the items a shared name or several targets match, and exits 1', async () => {
+    const bat = await emerald('ways', 'bat');
+    const lines = bat.stderr.trimEnd().split('\n');
+
+    expect(bat.status).toBe(1);
+    expect(lines[0]).toBe('emerald ways: "bat" names 7 items:');
+    expect(lines.slice(1, 6)).toEqual(
+      Array.from({ length: 5 }, () => expect.stringMatching(/^ {2}Bat {2}/)),
+    );
+    expect(lines.slice(6)).toEqual(['  +2 more']);
+
+    const fire = await emerald('ways', 'fire', '2');
+    expect(fire.status).toBe(1);
+    expect(fire.stderr).toContain('  Fire Aspect II  FIRE_ASPECT;2\n');
+    expect(fire.stderr).toContain('  Fire Protection II  FIRE_PROTECTION;2\n');
+  });
+
+  it('suggests, but never picks, a near miss or a bare prefix', async () => {
+    const typo = await emerald('ways', 'terminater');
+
+    expect(typo.status).toBe(1);
+    expect(typo.stderr).toMatch(
+      /^emerald ways: no item is named "terminater"\. Did you mean:\n {2}Terminator {2}TERMINATOR\n/,
+    );
+    expect(await emerald('ways', 'termin')).toMatchObject({
+      status: 1,
+      stdout: '',
+    });
+  });
+
+  it('shows the argument by what it names, and takes a mutation by name', async () => {
+    for (const command of ['ways', 'plan'])
+      expect((await emerald(command, '--help')).stdout).toContain(
+        `Usage: emerald ${command} <item>...`,
+      );
+    expect((await emerald('greenhouse', '--help')).stdout).toContain(
+      'Usage: emerald greenhouse <mutation>...',
+    );
+    expect(title(await emerald('greenhouse', 'magic', 'jellybean'))).toContain(
+      'MAGIC_JELLYBEAN',
+    );
+  });
+});
+
 describe('emerald plan', () => {
   it('prints the plan query answer exactly with --json', async () => {
     const catalog = await loadItemCatalog(fixture, null);
@@ -473,7 +542,7 @@ describe('emerald', () => {
     const run = await emerald('ways', '--help');
 
     expect(run.status).toBe(0);
-    expect(run.stdout).toContain('Usage: emerald ways <item-id>');
+    expect(run.stdout).toContain('Usage: emerald ways <item>');
     for (const option of ['--json', '--snapshot <dir>', '--help'])
       expect(run.stdout).toContain(option);
     expect(run.stdout).toContain('Exit codes:');

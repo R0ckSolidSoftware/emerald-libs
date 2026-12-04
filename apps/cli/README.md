@@ -15,19 +15,25 @@ The package installs one command, `emerald`, and depends on `@r0cksolid/emerald-
 
 ```sh
 emerald search refined diamond
-emerald ways REFINED_DIAMOND
-emerald plan REFINED_DIAMOND --count 2
-emerald greenhouse DUSKBLOOM
+emerald ways refined diamond
+emerald plan refined diamond --count 2
+emerald greenhouse duskbloom
 emerald config levels number
 ```
 
 - `emerald search <query>...` finds items by name or id, typos included, taking all its words as one query, and prints each row's id, shown name and category. A pet, minion or enchanted book family prints its name, then one line per member with its id, shown name and rarity, and a variant word such as `leg` in `emerald search leg bee` marks the member it names with `>`. `--limit <n>` (default 25) and `--offset <n>` (default 0) page through the rows; when more rows follow, the last line names the `--offset` that shows them.
-- `emerald ways <item-id>` prints every way to get an item, grouped as Obtain (activities, buying, opening containers) and Make (crafting, forging, Kat, shard fusion, the Enchantment Table), each with its costs, notes and tags, such as `[upgrade]` or the event that gates it. A way that leads with an NPC or a mob names its island after it, such as `Sanger · Torrhus Canyon: 500,000 coins`, when the data has one. A mob's island is one the item data shows it on: for a mob found in many places, such as a sea creature, it is one of them.
-- `emerald plan <item-id>` prints the steps that make an item, inputs first, then the materials those steps stop at, each with its ways and, for a collection item an NPC also sells, what buying it instead would cost and from whom, then the total coins, currencies and station time. The totals are the snapshot's base values: what the steps require, not a shopping list. An attribute shard, as a step or a material, also lists up to three fusion options, its cheapest pairs, each with the shards one output costs, by chance, paid and guaranteed; the pair the plan fuses is marked as planned. `--count <n>` (default 1) plans for that many.
-- `emerald greenhouse <mutation-id>` prints how to spawn a Greenhouse mutation: a grid of the plants to place around it, a legend naming each plant and the surface it stands on, and the input mutations, each with the command that shows its own layout. A mutation with a special rule, such as Lonelily, prints the rule instead. An item that is not a mutation exits 1.
+- `emerald ways <item>...` prints every way to get an item, grouped as Obtain (activities, buying, opening containers) and Make (crafting, forging, Kat, shard fusion, the Enchantment Table), each with its costs, notes and tags, such as `[upgrade]` or the event that gates it. A way that leads with an NPC or a mob names its island after it, such as `Sanger · Torrhus Canyon: 500,000 coins`, when the data has one. A mob's island is one the item data shows it on: for a mob found in many places, such as a sea creature, it is one of them.
+- `emerald plan <item>...` prints the steps that make an item, inputs first, then the materials those steps stop at, each with its ways and, for a collection item an NPC also sells, what buying it instead would cost and from whom, then the total coins, currencies and station time. The totals are the snapshot's base values: what the steps require, not a shopping list. An attribute shard, as a step or a material, also lists up to three fusion options, its cheapest pairs, each with the shards one output costs, by chance, paid and guaranteed; the pair the plan fuses is marked as planned. `--count <n>` (default 1) plans for that many.
+- `emerald greenhouse <mutation>...` prints how to spawn a Greenhouse mutation: a grid of the plants to place around it, a legend naming each plant and the surface it stands on, and the input mutations, each with the command that shows its own layout. A mutation with a special rule, such as Lonelily, prints the rule instead. An item that is not a mutation exits 1.
 - `emerald config levels [roman|number]` prints or saves how runes, enchanted books and minions write their level: `Acacia Minion XII` or `Acacia Minion 12`.
 
-Every id the commands print can be passed straight to `emerald ways` or `emerald plan`. `emerald --help` lists the commands, and `emerald <command> --help` a command's argument and options. Each command except `config` also takes `--snapshot <dir>`, which loads another snapshot directory instead of the packaged one, a relative path being taken from the current directory, and `--levels <roman|number>`, which overrides the saved level style for one run.
+`ways`, `plan` and `greenhouse` take an item by its id or its name, as several words without quotes. The argument names the first of these that matches, with or without capitals:
+
+1. an item's id, such as `hyperion` for `HYPERION`;
+2. a shown name that only one item has, written in the level style the command uses, such as `aspect of the end` or `sharpness vii`;
+3. a pet, minion or enchanted book family and one variant word, as `emerald search` marks with `>`, such as `sharp 7` for Sharpness VII or `bat leg` for the Legendary Bat. A query whose words fit two families, such as `fire 2`, names neither.
+
+Anything else exits 1 and lists, by name and id, up to five items the argument could mean: the items that share the name, the family members it fits, or the search's best matches. A misspelling or the start of a name, such as `termin`, is suggested but never picked, since a plan for the wrong item looks just like a plan for the right one. Every id the commands print can be passed straight back. `emerald --help` lists the commands, and `emerald <command> --help` a command's argument and options. Each command except `config` also takes `--snapshot <dir>`, which loads another snapshot directory instead of the packaged one, a relative path being taken from the current directory, and `--levels <roman|number>`, which overrides the saved level style for one run.
 
 `emerald plan REFINED_DIAMOND --count 2` prints:
 
@@ -85,10 +91,10 @@ The mode runs on the alternate screen and restores the terminal when it exits, i
 
 The commands never prompt, and apart from colour their output does not change when a terminal is attached.
 
-- Only the result goes to stdout, or the help that `--help` asks for. Errors go to stderr, one line each; a usage error adds a line pointing to the command's `--help`, and an unknown command is followed by the usage.
+- Only the result goes to stdout, or the help that `--help` asks for. Errors go to stderr, one line each; a usage error adds a line pointing to the command's `--help`, an unknown command is followed by the usage, and an argument that names no one item is followed by one line per candidate.
 - `--json` prints one JSON document, exactly the answer of the `@r0cksolid/emerald-core` query behind the command: `ItemCatalog.search`, `itemWays`, `itemPlan` or `greenhouseLayout`. `emerald ways --json` prints an array of ways. Errors stay text on stderr even then.
 - Text is coloured when stdout is a terminal that supports colour. `NO_COLOR` turns colour off. `FORCE_COLOR` forces it on, even when stdout is piped, and takes precedence over `NO_COLOR`. `--json` is never coloured.
-- The exit code is 0 on success, 1 when the request can't be answered, such as an unknown id or an unreadable snapshot, and 2 on a usage error, such as a missing argument, an unknown option or an option value out of range. A search that matches nothing prints nothing and exits 0.
+- The exit code is 0 on success, 1 when the request can't be answered, such as an argument that names no item or an unreadable snapshot, and 2 on a usage error, such as a missing argument, an unknown option or an option value out of range. A search that matches nothing prints nothing and exits 0.
 - Output follows the saved level style, so pass `--levels` to pin a script's output.
 
 ## Settings

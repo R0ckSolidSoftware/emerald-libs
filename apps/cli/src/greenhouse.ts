@@ -3,13 +3,13 @@ import { defineCommand } from './command.ts';
 import { formatGreenhouse } from './format-greenhouse.ts';
 
 /**
- * `emerald greenhouse <mutation-id>`: prints how to spawn a Greenhouse mutation, as text
- * or, with `--json`, exactly as the layout query answers it.
+ * `emerald greenhouse <mutation>...`: prints how to spawn a Greenhouse mutation, named by
+ * id or name, as text or, with `--json`, exactly as the layout query answers it.
  */
 export const greenhouse = defineCommand({
   name: 'greenhouse',
   summary: 'Print the layout that spawns a Greenhouse mutation.',
-  argument: { name: 'mutation-id' },
+  argument: { name: 'mutation', variadic: true },
   options: {
     json: {
       type: 'boolean',
@@ -22,7 +22,11 @@ export const greenhouse = defineCommand({
     console.log(
       values.json
         ? JSON.stringify(answer, null, 2)
-        : formatGreenhouse(found, answer, (id) => item(id).displayName),
+        : formatGreenhouse(
+            found,
+            answer,
+            (id) => catalog.summaryOf(id)?.displayName ?? id,
+          ),
     );
   },
 });
