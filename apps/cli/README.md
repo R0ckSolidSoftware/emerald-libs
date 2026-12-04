@@ -30,11 +30,12 @@ emerald config levels number
 `ways`, `plan` and `greenhouse` take an item by its id or its name, as several words without quotes. The argument names the item of the first of these rules that matches any:
 
 1. an item's id, written exactly, such as `CARROT`;
-2. a shown name, written in the level style the command uses, with or without capitals, apostrophes and hyphens, such as `aspect of the end`, `sharpness vii` or `divans drill`. A name several items have, such as `melon`, names none of them;
-3. an item's id with or without capitals, such as `hyperion` for `HYPERION`;
-4. a pet, minion or enchanted book family and one variant word, as `emerald search` marks with `>`, such as `sharp 7` for Sharpness VII or `bat leg` for the Legendary Bat. A query whose words fit two families, such as `fire 2`, names neither.
+2. a pet as the commands print it when another item shares its name: its shown name, a `·` and its rarity, with or without capitals, such as `golem · epic` for the Epic Golem;
+3. a shown name, written in the level style the command uses, with or without capitals, apostrophes and hyphens, such as `aspect of the end`, `sharpness vii` or `divans drill`. A name several items have, such as `melon`, names none of them;
+4. an item's id with or without capitals, such as `hyperion` for `HYPERION`;
+5. a pet, minion or enchanted book family and one variant word, as `emerald search` marks with `>`, such as `sharp 7` for Sharpness VII or `bat leg` for the Legendary Bat. A query whose words fit two families, such as `fire 2`, names neither.
 
-So `carrot` names Carrot (`CARROT_ITEM`), not Carrots, whose id is `CARROT`. A `·` reads as a space, so a pet named as the commands print it, such as `bat · common`, names that pet.
+So `carrot` names Carrot (`CARROT_ITEM`), not Carrots, whose id is `CARROT`. In the rules after the second, a `·` reads as a space, so `bat · leg` still names the Legendary Bat.
 
 Anything else exits 1 and lists, by name and id, up to five items the argument could mean: the items that share the name, the family members it fits, or the search's best matches. A misspelling or the start of a name, such as `termin`, is suggested but never picked, since a plan for the wrong item looks just like a plan for the right one. Every id the commands print can be passed straight back. `emerald --help` lists the commands, then one example of each command, such as `emerald plan terminator`, then the exit codes. `emerald <command> --help` prints the command's examples right after its usage line, then its argument and options. Each command except `config` also takes `--snapshot <dir>`, which loads another snapshot directory instead of the packaged one, a relative path being taken from the current directory, and `--levels <roman|number>`, which overrides the saved level style for one run.
 

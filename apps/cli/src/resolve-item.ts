@@ -2,7 +2,9 @@ import type {
   ItemCatalog,
   ItemSummary,
   RelatedItem,
+  SearchRow,
 } from '@r0cksolid/emerald-core';
+import { rarityName } from './namer.ts';
 
 /** The most items a failed lookup lists. */
 const SHOWN = 5;
@@ -21,11 +23,11 @@ const candidates = (items: readonly ItemSummary[]) =>
     .map((line) => `\n  ${line}`)
     .join('');
 
-/** The ` · ` the namer puts before a pet's rarity, so a name as printed can be typed back. */
+/** The ` · ` the namer puts before a pet's rarity, which rules 3 to 5 read as a space. */
 const PRINTED_SEPARATOR = /\s+·\s+/g;
 
 /**
- * A name in the form rule 2 compares: lower case, without apostrophes, every run of
+ * A name in the form rules 2 and 3 compare: lower case, without apostrophes, every run of
  * whitespace, `_` and `-` made one space. It folds as the core's search normalises names,
  * so `divans drill` names Divan's Drill; the core keeps its normaliser private, and this
  * fold is too small to widen its API for.
@@ -37,27 +39,58 @@ const folded = (text: string) =>
     .replace(/[\s_-]+/g, ' ')
     .trim();
 
+/** The items a search row holds: its item, or a family's members. */
+const itemsIn = (row: SearchRow): readonly ItemSummary[] =>
+  row.kind === 'item' ? [row.item] : row.members;
+
+/**
+ * The pets a `<name> · <rarity>` argument names, as the namer prints a pet whose name
+ * another item shares: those whose shown name folds to `<name>` and whose rarity, as
+ * {@link rarityName} writes it, is `<rarity>`, ignoring case. Only pets, since only a pet
+ * prints its rarity, and a mob of its name, such as the Uncommon `BAT_MONSTER`, may share
+ * it. Any other argument names none.
+ */
+function labelled(
+  catalog: Pick<ItemCatalog, 'search'>,
+  query: string,
+): ItemSummary[] {
+  const [name = '', rarity, ...rest] = query.split('·').map(folded);
+  if (rarity === undefined || rest.length > 0 || name === '') return [];
+  return catalog
+    .search(name, Number.MAX_SAFE_INTEGER, 0)
+    .rows.flatMap(itemsIn)
+    .filter(
+      (item) =>
+        item.category === 'pet' &&
+        folded(item.displayName) === name &&
+        folded(rarityName(item.rarity)) === rarity,
+    );
+}
+
 /**
  * Finds the item a command's argument names, by the first of these rules that matches
  * anything:
  *
  * 1. an id, written exactly (`CARROT`);
- * 2. a shown name, in the catalog's level style, ignoring case, apostrophes, and how words
+ * 2. a pet's shown name, then ` · ` and its rarity, as the namer prints a pet whose name
+ *    another item shares (`Golem · Epic`), each part ignoring case as rule 3 does. Several
+ *    pets of that name and rarity fail;
+ * 3. a shown name, in the catalog's level style, ignoring case, apostrophes, and how words
  *    are separated (`sharpness vii`, `divans drill`). Several items of that name fail;
- * 3. an id, ignoring case (`hyperion`);
- * 4. the one family member the catalog's search targets, which takes the start of a
+ * 4. an id, ignoring case (`hyperion`);
+ * 5. the one family member the catalog's search targets, which takes the start of a
  *    family's name and a variant word (`sharp 7`, `bat leg`). Several targets fail.
  *
- * A ` · ` in the argument reads as a space, so a pet named as text prints it (`Bat ·
- * Common`) names that pet. A misspelling or a bare prefix (`termin`) never resolves, since
- * a plan for the wrong item looks just like one for the right item.
+ * For rules 3 to 5, a ` · ` in the argument reads as a space, so `bat · leg` still names
+ * the Legendary Bat. A misspelling or a bare prefix (`termin`) never resolves, since a plan
+ * for the wrong item looks just like one for the right item.
  *
  * @param catalog - The catalog to search.
  * @param query - The argument, its words joined with spaces.
  * @returns The item's summary.
- * @throws Error listing, each by name and id, up to {@link SHOWN} items a shared name names
- * or the search targets, else up to {@link SHOWN} of the search's best matches as
- * suggestions.
+ * @throws Error listing, each by name and id, up to {@link SHOWN} items a label or a shared
+ * name names or the search targets, else up to {@link SHOWN} of the search's best matches
+ * as suggestions.
  */
 export function resolveItem(
   catalog: Pick<ItemCatalog, 'search' | 'summaryOf'>,
@@ -65,19 +98,19 @@ export function resolveItem(
 ): RelatedItem {
   const exact = catalog.summaryOf(query.trim());
   if (exact) return exact;
+  const label = labelled(catalog, query);
 
   const words = query
     .replace(PRINTED_SEPARATOR, ' ')
     .trim()
     .replace(/\s+/g, ' ');
   const { rows } = catalog.search(words, Number.MAX_SAFE_INTEGER, 0);
-  const matches = rows.flatMap((row): readonly ItemSummary[] =>
-    row.kind === 'item' ? [row.item] : row.members,
-  );
+  const matches = rows.flatMap(itemsIn);
   const name = folded(words);
   const id = words.toLowerCase();
-  // Rules 2 to 4, in order.
+  // Rules 2 to 5, in order.
   const rules = [
+    label,
     matches.filter(({ displayName }) => folded(displayName) === name),
     matches.filter((item) => item.id.toLowerCase() === id),
     rows.flatMap((row) =>
