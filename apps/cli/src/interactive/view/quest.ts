@@ -35,6 +35,7 @@ export function questView(kit: Kit) {
     hints,
     nameOf,
     named,
+    titled,
     header,
     buyText,
   } = kit;
@@ -241,7 +242,7 @@ export function questView(kit: Kit) {
     const head = [
       header(),
       '',
-      `  ${t.coins('★')} ${named(quest.item, true)} ${t.title(`×${number(quest.count)}`)}  ${t.subtle(quest.item)}`,
+      `  ${t.coins('★')} ${titled(quest.item)}  ${t.title(`×${number(quest.count)}`)}`,
     ];
     const barWidth = Math.max(10, Math.min(48, width - 40));
     const progress = left.ticked / total;

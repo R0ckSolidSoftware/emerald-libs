@@ -66,6 +66,13 @@ export type ItemCatalog = {
   readonly dropsOf: (id: string) => DeepReadonly<DropSource[]>;
   /** The item's summary, with its family when it has one. */
   readonly summaryOf: (id: string) => RelatedItem | undefined;
+  /**
+   * Whether another item has the same shown name, its summary's `displayName` in this
+   * catalog's level style, such as each tier of a pet, or `ADAPTIVE_BELT` and
+   * `STARRED_ADAPTIVE_BELT`. Text that names items by their shown names needs something
+   * more for these, such as the id. An unknown id answers false.
+   */
+  readonly sharesName: (id: string) => boolean;
   /** Every shard record, lowest rarity first, then lower number. */
   readonly shards: DeepReadonly<ShardRecord[]>;
   /**
@@ -376,6 +383,9 @@ export function createItemCatalog(
   const dropSources = groupBy(drops, (source) => [source.item]);
   const dropsByMob = groupBy(drops, (source) => [source.mob.itemId]);
   const index = searchIndex(snapshot.items, levels);
+  const nameCounts = new Map<string, number>();
+  for (const { displayName } of index.summaries.values())
+    nameCounts.set(displayName, (nameCounts.get(displayName) ?? 0) + 1);
   const fusion = createFusion(snapshot.shards);
   const collections = new Map(
     snapshot.collections.map((collection) => [collection.item, collection]),
@@ -408,6 +418,12 @@ export function createItemCatalog(
       if (!summary) return undefined;
       const family = index.families.get(id);
       return family ? { ...summary, family } : summary;
+    },
+    sharesName: (id) => {
+      const summary = index.summaries.get(id);
+      return (
+        summary !== undefined && (nameCounts.get(summary.displayName) ?? 0) > 1
+      );
     },
     shards: fusion.shards,
     shardOf: fusion.originsOf,

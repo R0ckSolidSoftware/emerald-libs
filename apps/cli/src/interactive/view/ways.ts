@@ -13,7 +13,7 @@ import { wayTag, type Kit } from './kit.ts';
 
 /** The ways overlay, drawn with a kit. */
 export function waysView(kit: Kit) {
-  const { catalog, paint, t, pad, fill, hints, named, buyText } = kit;
+  const { catalog, paint, t, pad, fill, hints, named, titled, buyText } = kit;
 
   /** What a node is: its step's plan, a raw material and its price, or a currency. */
   function kindText(node: Node): string {
@@ -43,8 +43,7 @@ export function waysView(kit: Kit) {
     const sections = waySections(
       itemWays(catalog, node.item),
       { dim: t.muted, tag: t.tag },
-      catalog,
-      (id) => named(id),
+      kit,
     );
     const uses = [
       ...new Set(catalog.usesOf(node.item).map((recipe) => recipe.output)),
@@ -66,7 +65,7 @@ export function waysView(kit: Kit) {
             ...lines.map((line) => `  ${t.text('•')} ${line}`),
           ]);
     const content = [
-      `${named(node.item, true)}  ${t.subtle(node.item)}`,
+      titled(node.item),
       t.muted(need) + t.subtle(' · ') + kindText(node),
       ...(step?.requirement ? [t.requirement(`⚑ ${step.requirement}`)] : []),
       ...(wayLines.length > 0 ? ['', ...wayLines] : []),

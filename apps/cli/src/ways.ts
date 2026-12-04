@@ -22,7 +22,7 @@ export const ways = defineCommand({
     console.log(
       values.json
         ? JSON.stringify(answer, null, 2)
-        : formatWays(found, answer, catalog),
+        : formatWays(found.id, answer, catalog),
     );
   },
 });

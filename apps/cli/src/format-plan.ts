@@ -13,7 +13,7 @@ import {
   number,
   tagsText,
   waySections,
-  type Places,
+  type WayNamer,
 } from './format-ways.ts';
 import * as style from './style.ts';
 
@@ -83,8 +83,10 @@ export function formatPlan(
   item: Pick<Item, 'id' | 'displayName'>,
   count: number,
   plan: ItemPlan,
-  places: Places,
+  places: Pick<WayNamer, 'npcOf'>,
 ): string {
+  // Materials' ways name items by id, as the rest of the plan does.
+  const names: WayNamer = { named: (id) => id, npcOf: places.npcOf };
   const lines = [
     style.title(`${number(count)} × ${item.id}  ${item.displayName}`),
   ];
@@ -104,7 +106,7 @@ export function formatPlan(
   });
   if (materials.length > 0) lines.push('', style.heading('Materials'));
   for (const material of materials) {
-    const sections = waySections(material.ways, style, places);
+    const sections = waySections(material.ways, style, names);
     const bought = material.purchase;
     const buy = bought
       ? ` · ${style.dim(`or buy for ${number(bought.coins)} coins from ${bought.offer.seller.displayName}`)}`

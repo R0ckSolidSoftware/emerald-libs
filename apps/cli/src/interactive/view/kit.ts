@@ -1,14 +1,14 @@
-// What every surface of the view draws with: line helpers, item names and way tags, bound
-// to a catalog and a Paint.
+// What every surface of the view draws with: line helpers, item names (the shared namer's)
+// and way tags, bound to a catalog and a Paint.
 import {
   priceFor,
   type ItemCatalog,
   type ItemCategory,
   type ListedWay,
-  type Rarity,
   type Way,
 } from '@r0cksolid/emerald-core';
 import { durationText, huntParts, SKILL_NAMES } from '../../format-ways.ts';
+import { namerOf } from '../../namer.ts';
 import type { Node } from '../quest.ts';
 import {
   colours,
@@ -219,23 +219,8 @@ export function kitOf(catalog: ItemCatalog, paint: Paint) {
     return { lines, dropped: Math.max(0, top + box.length - base.length) };
   }
 
-  function rarityOf(id: string): Rarity {
-    return catalog.summaryOf(id)?.rarity ?? 'UNKNOWN';
-  }
-
-  /** An item's shown name; its id when the catalog lacks it. */
-  function nameOf(id: string): string {
-    return catalog.summaryOf(id)?.displayName ?? id;
-  }
-
-  /** An item's shown name in its rarity's colour, a pet's rarity after it, as its tiers share a name. */
-  function named(id: string, bold = false): string {
-    const pet = catalog.summaryOf(id)?.category === 'pet';
-    return (
-      t.rarity(nameOf(id), rarityOf(id), bold) +
-      (pet ? t.subtle(` ${rarityOf(id).toLowerCase()}`) : '')
-    );
-  }
+  // Names in their rarity's colour, with what tells them apart subtle.
+  const namer = namerOf(catalog, { name: t.rarity, aside: t.subtle });
 
   /** What an item is, for a palette row: `item`, `mob`, `mob · sea creature`, `NPC` … */
   function kindOf(id: string): string {
@@ -274,9 +259,7 @@ export function kitOf(catalog: ItemCatalog, paint: Paint) {
     band,
     hints,
     over,
-    rarityOf,
-    nameOf,
-    named,
+    ...namer,
     kindOf,
     header,
     buyText,

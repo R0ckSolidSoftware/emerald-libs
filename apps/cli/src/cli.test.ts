@@ -91,7 +91,7 @@ describe('emerald ways', () => {
     expect(run.status).toBe(0);
     expect(run.stdout).toContain('Buy › NPC shops and trades');
     expect(run.stdout).toContain('Make › Kat');
-    expect(run.stdout).toMatch(/TIGER;3.*\[upgrade\]/);
+    expect(run.stdout).toMatch(/Tiger · Epic.*\[upgrade\]/);
     // Each hunting method is a way of its own.
     expect(
       (
@@ -106,13 +106,25 @@ describe('emerald ways', () => {
   });
 
   it('titles an item by its shown name, such as a book by its enchantment', async () => {
-    for (const command of ['ways', 'plan']) {
-      const run = await emerald(command, '--snapshot', fixture, 'LIFE_STEAL;3');
+    const title = async (command: string) =>
+      (
+        await emerald(command, '--snapshot', fixture, 'LIFE_STEAL;3')
+      ).stdout.split('\n')[0];
 
-      expect(run.status).toBe(0);
-      expect(run.stdout.split('\n')[0]).toContain(
-        'LIFE_STEAL;3  Life Steal III',
-      );
+    expect(await title('ways')).toBe('Life Steal III  LIFE_STEAL;3');
+    expect(await title('plan')).toContain('LIFE_STEAL;3  Life Steal III');
+  });
+
+  it('names the items in its costs, and prints a way that reads like another once', async () => {
+    expect((await emerald('ways', 'ENCHANTED_LAPIS_LAZULI')).stdout).toContain(
+      '  160 × Lapis Lazuli · Requires: Lapis Lazuli IV\n',
+    );
+    // ANGLER_BELT is sold by two Fishing Merchants for the same price.
+    for (const id of ['ANGLER_BELT', 'ENDER_PEARL']) {
+      const lines = (await emerald('ways', id)).stdout
+        .split('\n')
+        .filter(Boolean);
+      expect(lines).toEqual([...new Set(lines)]);
     }
   });
 
@@ -182,7 +194,7 @@ describe('emerald ways', () => {
     const offer = await emerald('ways', 'JUNGLE_KEY');
 
     expect(drop.stdout).toContain('  Mimic: 100%, ×1\n');
-    expect(offer.stdout).toContain('  Odawa: 100 × SLUDGE_JUICE\n');
+    expect(offer.stdout).toContain('  Odawa: 100 × Sludge Juice\n');
   });
 
   it('colours text only where colour can show', async () => {
@@ -619,17 +631,20 @@ describe('emerald search', () => {
     expect(run.status).toBe(0);
     expect(run.stdout).toMatch(/^Tiger\b.*pet/m);
     for (const tier of [0, 1, 2, 3, 4])
-      expect(run.stdout).toMatch(new RegExp(`^ +.*TIGER;${tier}  Tiger`, 'm'));
+      expect(run.stdout).toMatch(new RegExp(`^ +Tiger  TIGER;${tier}`, 'm'));
   });
 
   it('joins several words into one query, marking the member it names', async () => {
     expect(
       (await emerald('search', '--snapshot', fixture, 'refined', 'diamond'))
         .stdout,
-    ).toMatch(/^REFINED_DIAMOND  Refined Diamond/m);
+    ).toMatch(/^Refined Diamond  REFINED_DIAMOND$/m);
     expect(
       (await emerald('search', '--snapshot', fixture, 'leg', 'tiger')).stdout,
-    ).toMatch(/^> TIGER;4/m);
+    ).toMatch(/^> Tiger  TIGER;4/m);
+    expect((await emerald('search', 'hyperion')).stdout).toMatch(
+      /^Hyperion  HYPERION$/m,
+    );
   });
 
   it('says which offset shows the rows after a full page', async () => {
