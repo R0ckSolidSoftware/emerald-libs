@@ -387,6 +387,9 @@ describe('emerald plan', () => {
     expect(headings(tiger.stdout)).toEqual(['Gather', 'Steps']);
     expect(headings(diamond.stdout)).toEqual(['Needs', 'Steps']);
     expect(diamond.stdout).toContain('Needs\n  HotM 2\n');
+    // No fixture plan has both Needs and Gather, so the committed snapshot pins their order.
+    const terminator = await emerald('plan', 'terminator');
+    expect(headings(terminator.stdout)).toEqual(['Needs', 'Gather', 'Steps']);
     // A material is named, and a collection item reads as its skill and its seller.
     expect(tiger.stdout).toContain(
       '    128  Raw Chicken            Gathering: Farming · or buy for 640 coins from Farm Merchant\n',
