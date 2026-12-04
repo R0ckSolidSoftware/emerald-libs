@@ -13,7 +13,6 @@ import { format } from 'node:util';
 import { greenhouseLayout, itemPlan, itemWays } from '@r0cksolid/emerald-core';
 import { loadItemCatalog } from '@r0cksolid/emerald-core/loader';
 import { afterAll, describe, expect, it, vi } from 'vitest';
-import { formatPlan } from './format-plan.ts';
 import { fusionOptionLines } from './format-ways.ts';
 import { run as runEmerald } from './run.ts';
 
@@ -447,29 +446,6 @@ describe('emerald plan', () => {
       ].join('\n'),
     );
     expect(one.stdout).not.toContain('planned');
-
-    // The plan lists at most three pairs, so a third other pair is added to reach the cap.
-    const catalog = await loadItemCatalog(fixture, null);
-    const plan = itemPlan(catalog, 'ATTRIBUTE_SHARD_NATURE_ELEMENTAL;1');
-    const [step] = plan.steps;
-    const [, other] = step?.fusionOptions ?? [];
-    if (!step || !other) throw new Error('Grove Shard lacks another pair');
-    const capped = formatPlan(
-      'ATTRIBUTE_SHARD_NATURE_ELEMENTAL;1',
-      1,
-      {
-        ...plan,
-        steps: [
-          { ...step, fusionOptions: [...(step.fusionOptions ?? []), other] },
-        ],
-      },
-      catalog,
-    );
-    expect(capped.split('\n').slice(-4)).toEqual([
-      '  1. Fuse 1 Grove Shard ← 5 Fly Shard + 5 Earthworm Shard',
-      ...others,
-      '     +1 more',
-    ]);
   });
 
   it("summarises a dropped material's first way by its mobs, without their levels or islands", async () => {

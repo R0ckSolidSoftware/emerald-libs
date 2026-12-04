@@ -97,26 +97,16 @@ function takesText(step: PlanStep, name: Name): string {
 }
 
 /**
- * How many of a fuse step's other pairs its lines list before `+N more`. The core lists at
- * most three pairs, the planned one among them, so two shows every other pair a plan has
- * today; the cap keeps a step to three lines should the core list more.
- */
-const OTHER_PAIRS_SHOWN = 2;
-
-/**
  * A fuse step's other pairs, as {@link fusionOptionLines} prints them, each led by `or`
- * and indented by `indent`, cheapest first: up to {@link OTHER_PAIRS_SHOWN}, then `+N
- * more`. The pair the step takes is left out, so a step with no other pairs has no lines.
+ * and indented by `indent`, cheapest first. The pair the step takes is left out, so a step
+ * with no other pairs has no lines. The core bounds how many pairs a step lists
+ * (`FUSION_OPTIONS`), so every other one is printed.
  */
 function otherPairLines(step: PlanStep, name: Name, indent: string): string[] {
   const others = (step.fusionOptions ?? []).filter(({ planned }) => !planned);
-  const more = others.length - OTHER_PAIRS_SHOWN;
-  return [
-    ...fusionOptionLines(others.slice(0, OTHER_PAIRS_SHOWN), name).map(
-      (line) => `${indent}${style.dim('or')} ${line}`,
-    ),
-    ...(more > 0 ? [`${indent}${style.dim(`+${number(more)} more`)}`] : []),
-  ];
+  return fusionOptionLines(others, name).map(
+    (line) => `${indent}${style.dim('or')} ${line}`,
+  );
 }
 
 /** A count and its noun, plural unless the count is one, such as `19 steps`. */
