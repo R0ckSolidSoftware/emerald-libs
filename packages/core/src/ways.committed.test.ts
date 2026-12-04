@@ -12,7 +12,7 @@ import {
   SELLER_TAGS,
 } from './gates.ts';
 import { isLevelledBook } from './family.ts';
-import { huntsOfDrop } from './hunting.ts';
+import { HUNT_LINE_SOURCES, huntsOfDrop } from './hunting.ts';
 import { loadItemCatalog } from './loader.ts';
 import type { Snapshot } from './snapshot.ts';
 import {
@@ -25,17 +25,20 @@ import { itemWays } from './ways.ts';
 const committed = fileURLToPath(new URL('../data/', import.meta.url));
 const catalog = await loadItemCatalog(committed, null);
 const {
+  mobVariants,
   dropSources,
   items,
   recipes,
   shards,
-}: Pick<Snapshot, 'dropSources' | 'items' | 'recipes' | 'shards'> = JSON.parse(
-  await readFile(`${committed}snapshot.json`, 'utf8'),
-);
+}: Pick<
+  Snapshot,
+  'mobVariants' | 'dropSources' | 'items' | 'recipes' | 'shards'
+> = JSON.parse(await readFile(`${committed}snapshot.json`, 'utf8'));
+const droppedItems = new Set(dropSources.map((source) => source.item));
 
 /** The methods each drop table's drops were placed under, by table id. */
 const methodsByTable = new Map<string, Set<string>>();
-for (const item of new Set(dropSources.map((source) => source.item))) {
+for (const item of droppedItems) {
   for (const way of itemWays(catalog, item)) {
     if (way.evidence !== 'drop') continue;
     const methods = methodsByTable.get(way.record.mob.id) ?? new Set();
@@ -62,9 +65,9 @@ describe('drop attribution on the committed snapshot', () => {
 
   it('places every drop source, and never splits a table across methods', () => {
     // A shard's table that is a hunt is a Hunting way instead.
-    const drops = dropSources.filter(
-      (source) => huntsOfDrop(catalog, source).length === 0,
-    );
+    const drops = [...droppedItems]
+      .flatMap((item) => catalog.dropSourcesFor(item))
+      .filter((source) => huntsOfDrop(catalog, source).length === 0);
     expect(methodsByTable.size).toBe(
       new Set(drops.map((source) => source.mob.id)).size,
     );
@@ -77,7 +80,7 @@ describe('event tags on the committed snapshot', () => {
   // A renamed NPC or a reworded line would silently stop tagging, so each key must occur.
   it('finds every requirement line, hunting line, seller and offer the tag map names', () => {
     const lines = new Set(
-      dropSources.flatMap((source) => source.mobRequirements),
+      mobVariants.flatMap((variant) => variant.requirements),
     );
     const huntingLines = new Set(shards.flatMap((shard) => shard.huntingLines));
     const offers = recipes.flatMap((recipe) =>
@@ -88,7 +91,9 @@ describe('event tags on the committed snapshot', () => {
       [...REQUIREMENT_TAGS.keys()].filter((line) => !lines.has(line)),
     ).toEqual([]);
     expect(
-      [...HUNT_LINE_TAGS.keys()].filter((line) => !huntingLines.has(line)),
+      [...HUNT_LINE_TAGS.keys(), ...HUNT_LINE_SOURCES.keys()].filter(
+        (line) => !huntingLines.has(line),
+      ),
     ).toEqual([]);
     expect(
       [...SELLER_TAGS.keys()].filter((seller) => !sellers.has(seller)),
@@ -135,6 +140,78 @@ describe('event tags on the committed snapshot', () => {
       kind: 'mayorPerk',
       perk: 'Mythological Ritual',
     });
+  });
+});
+
+describe('menu lines that are not hunting on the committed snapshot', () => {
+  const shard = (name: string) => `ATTRIBUTE_SHARD_${name};1`;
+  const huntsOf = (id: string) =>
+    itemWays(catalog, id).flatMap((way) =>
+      way.evidence === 'hunt' ? [way.record.hunt] : [],
+    );
+  const otherTexts = (id: string) =>
+    huntsOf(id).flatMap((hunt) => (hunt.kind === 'other' ? [hunt.text] : []));
+
+  it("drops Sanger's shop line beside Sanger's offer", () => {
+    const line = "Purchased in Sanger's Shop.";
+    const sanger = shards.filter(({ huntingLines }) =>
+      huntingLines.includes(line),
+    );
+    expect(sanger).toHaveLength(5);
+    for (const { id } of sanger) {
+      expect(otherTexts(id)).not.toContain(line);
+      expect(
+        itemWays(catalog, id).some(
+          (way) =>
+            way.evidence === 'recipe' &&
+            way.record.kind === 'npc' &&
+            way.record.seller.id === 'SANGER_NPC',
+        ),
+      ).toBe(true);
+    }
+  });
+
+  it('drops the slayer line beside the Slayers drops it describes', () => {
+    const id = shard('SLAYER_DISCOUNT');
+    expect(
+      itemWays(catalog, id).filter((way) => way.method === 'slayers'),
+    ).toHaveLength(6);
+    expect(huntsOf(id)).toEqual([]);
+  });
+
+  it.each(['MENDING', 'PITY', 'STAR_BAIT', 'WINGS_OF_DESTINY'])(
+    'files the Kuudra line of %s under Kuudra',
+    (name) => {
+      const ways = itemWays(catalog, shard(name));
+      expect(ways.filter((way) => way.method === 'kuudra')).toHaveLength(1);
+      expect(otherTexts(shard(name))).toEqual([]);
+    },
+  );
+
+  it('files tree gift lines under Tree gifts, once per gift', () => {
+    expect(
+      shards.filter(({ id }) =>
+        otherTexts(id).some((text) => text.includes('Tree Gifts')),
+      ),
+    ).toEqual([]);
+    const giftsOf = (name: string) =>
+      itemWays(catalog, shard(name))
+        .filter((way) => way.method === 'treeGifts')
+        .map((way) =>
+          way.evidence === 'listed' ? way.record.name : way.evidence,
+        );
+    expect(giftsOf('TOUGH_CLAWS')).toEqual(['drop']);
+    expect(giftsOf('CHOP')).toEqual(['drop', 'drop', 'drop']);
+    for (const name of [
+      'NOCTURNAL_ANIMAL',
+      'MOONGLADE_MASTERY',
+      'FOREST_ESSENCE',
+    ])
+      expect(giftsOf(name)).toEqual(['Fig Tree Gift', 'Mangrove Tree Gift']);
+  });
+
+  it("drops Brynmor's shop line, whose offer is gated by the Mining Fiesta", () => {
+    expect(otherTexts(shard('FIESTA_FORTUNE'))).toEqual([]);
   });
 });
 

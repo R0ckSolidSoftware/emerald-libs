@@ -152,10 +152,20 @@ export function kitOf(catalog: ItemCatalog, paint: Paint) {
     return paint.line(line, width, surface);
   }
 
-  /** `left` and `right` on one line of `width`, the left cut first when they collide. */
-  function spread(left: string, right: string, width: number): string {
+  /**
+   * `left` and `right` on one line of `width`. When they collide, the side `yields` names
+   * gives way: a yielding left is cut, a yielding right is dropped whole. Either way the
+   * right is dropped when it would leave the left under 12 columns.
+   */
+  function spread(
+    left: string,
+    right: string,
+    width: number,
+    yields: 'left' | 'right' = 'left',
+  ): string {
     const room = width - paint.width(right) - 1;
-    if (room < 12) return pad(left, width);
+    if (room < 12 || (yields === 'right' && paint.width(left) > room))
+      return pad(left, width);
     return `${pad(left, room)} ${right}`;
   }
 

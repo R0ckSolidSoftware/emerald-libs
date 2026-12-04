@@ -43,6 +43,7 @@ export function waysView(kit: Kit) {
     const sections = waySections(
       itemWays(catalog, node.item),
       { dim: t.muted, tag: t.tag },
+      catalog,
       (id) => named(id),
     );
     const uses = [

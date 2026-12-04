@@ -8,12 +8,14 @@ import {
   type CoverageEntry,
   type CraftCost,
   type CraftSlot,
-  type DropSource,
   type Icon,
   type Item,
+  type MobVariant,
+  type NpcRecord,
   type Rarity,
   type Recipe,
   type RecipeIssue,
+  type StoredDropSource,
   type TradeCost,
 } from '@r0cksolid/emerald-core';
 import { cleanName, stripColors } from './formatting.ts';
@@ -75,6 +77,11 @@ type NeuDropsRecipe = {
   type: 'drops';
   name?: string;
   level?: number;
+  /**
+   * The island NEU shows the mob on as its backdrop, by id; for a mob found in many places,
+   * such as a sea creature, it is one of them.
+   */
+  panorama?: string;
   /** Requirements of the mob itself, applying to all of its drops. */
   extra?: string[];
   drops?: NeuDrop[];
@@ -113,6 +120,12 @@ export type NeuItemFile = {
   /** The legacy place for a single crafting recipe. */
   recipe?: NeuCraftRecipe;
   recipes?: NeuRecipe[];
+  /** The island an NPC stands on, by id. A few mob files give one too. */
+  island?: string;
+  /** Where on the island an NPC stands. */
+  x?: number;
+  y?: number;
+  z?: number;
 };
 
 type DistributiveOmit<Type, Key extends PropertyKey> = Type extends unknown
@@ -130,8 +143,12 @@ export type ParsedFile = {
   item: Item;
   /** In source order. */
   recipes: UnnumberedRecipe[];
+  /** One per drops entry, in source order. */
+  mobVariants: MobVariant[];
   /** In source order. */
-  dropSources: DropSource[];
+  dropSources: StoredDropSource[];
+  /** Where the file's NPC stands, when the file is an NPC's and NEU gives its island. */
+  npc?: NpcRecord;
   skipped: Skip[];
   /** Source facts that disagree, where the file is kept as it is; for the operator. */
   warnings: string[];
@@ -518,8 +535,8 @@ const PERCENT = /^(\d+(?:\.\d+)?|\.\d+)%\s*(.*)$/;
  */
 function parseChance(
   text: string,
-): Pick<DropSource, 'chance'> &
-  Partial<Pick<DropSource, 'minCount' | 'maxCount' | 'qualifier'>> {
+): Pick<StoredDropSource, 'chance'> &
+  Partial<Pick<StoredDropSource, 'minCount' | 'maxCount' | 'qualifier'>> {
   const range = COUNT_RANGE.exec(text);
   if (range) {
     const minCount = Number(range[1]);
@@ -551,7 +568,7 @@ const COUNT_NOTE = /^(?:Drop Count:\s*)?x(\d+)(?:-(\d+))?$/i;
  */
 function parseCountNote(
   note: string,
-): Pick<DropSource, 'minCount' | 'maxCount'> | undefined {
+): Pick<StoredDropSource, 'minCount' | 'maxCount'> | undefined {
   const match = COUNT_NOTE.exec(note.trim());
   if (!match) return undefined;
   const minCount = Number(match[1]);
@@ -571,7 +588,7 @@ function parseCountNote(
 function takeCountNote(notes: readonly string[]):
   | {
       note: string;
-      counts: Pick<DropSource, 'minCount' | 'maxCount'>;
+      counts: Pick<StoredDropSource, 'minCount' | 'maxCount'>;
       rest: string[];
     }
   | undefined {
@@ -583,7 +600,7 @@ function takeCountNote(notes: readonly string[]):
 }
 
 /**
- * Parses one tier of a mob into a drop source per dropped item.
+ * Parses one tier of a mob into its mob variant and a drop row per dropped item.
  *
  * @param recipe - The NEU drops entry.
  * @param tier - The entry's position among the file's drops entries. It is always part
@@ -591,7 +608,8 @@ function takeCountNote(notes: readonly string[]):
  * @param file - The mob's file.
  * @param report - Receives each drop whose item cannot be represented.
  * @param warn - Receives each drop whose id and count note disagree; the drop is kept.
- * @returns The drop sources in source order, each alternative after its drop.
+ * @returns The variant, and its drop rows in source order, each alternative after its
+ * drop.
  */
 function parseDrops(
   recipe: NeuDropsRecipe,
@@ -599,20 +617,21 @@ function parseDrops(
   file: NeuItemFile,
   report: Report,
   warn: Warn,
-): DropSource[] {
-  const mob = {
+): { variant: MobVariant; drops: StoredDropSource[] } {
+  const variant = {
     id: mobId(file.internalname, tier),
     itemId: file.internalname,
     displayName: cleanName(
       recipe.name ?? file.displayname ?? file.internalname,
     ),
     ...(recipe.level !== undefined && { level: recipe.level }),
+    ...(recipe.panorama !== undefined && { islandId: recipe.panorama }),
+    requirements: (recipe.extra ?? []).map(stripColors),
   };
-  const mobRequirements = (recipe.extra ?? []).map(stripColors);
 
-  return (recipe.drops ?? [])
+  const drops = (recipe.drops ?? [])
     .flatMap((drop) => [drop, ...(drop.alternatives ?? [])])
-    .flatMap((drop): DropSource[] => {
+    .flatMap((drop): StoredDropSource[] => {
       const counted = parseCounted(drop.id);
       if (!counted) {
         report(
@@ -640,14 +659,30 @@ function parseDrops(
       return [
         {
           item: counted.id,
-          mob,
+          mob: variant.id,
           ...(fromNote?.counts ?? fromId),
           ...parseChance(stripColors(drop.chance ?? '').trim()),
           notes: fromNote?.rest ?? notes,
-          mobRequirements,
         },
       ];
     });
+  return { variant, drops };
+}
+
+/**
+ * Reads where an NPC stands. Only an NPC's file, named `*_NPC`, is read: a mob's island is
+ * its drops entries' `panorama`, so the few mob files that give an island too are not.
+ *
+ * @param file - An item file.
+ * @returns The NPC's island, with its coordinates when the file gives all three, or
+ * `undefined` when the file is no NPC's or gives no island.
+ */
+function npcOf(file: NeuItemFile): NpcRecord | undefined {
+  const { internalname: id, island: islandId, x, y, z } = file;
+  if (!id.endsWith('_NPC') || islandId === undefined) return undefined;
+  const placed =
+    typeof x === 'number' && typeof y === 'number' && typeof z === 'number';
+  return { id, islandId, ...(placed && { coordinates: { x, y, z } }) };
 }
 
 /**
@@ -737,9 +772,9 @@ export function parseFile(json: NeuItemFile, icon: Icon): ParsedFile {
       : recipe,
   );
 
-  const dropSources = (json.recipes ?? [])
+  const mobs = (json.recipes ?? [])
     .filter((recipe) => recipe.type === 'drops')
-    .flatMap((recipe, tier) => parseDrops(recipe, tier, json, report, warn));
+    .map((recipe, tier) => parseDrops(recipe, tier, json, report, warn));
 
   // A pet's name starts with a level placeholder; rarity is its own field. A pet is
   // recognized only when that placeholder and its NBT agree.
@@ -747,10 +782,13 @@ export function parseFile(json: NeuItemFile, icon: Icon): ParsedFile {
   const hasPetName = PET_LEVEL_PREFIX.test(plainName);
   const pet = hasPetName ? petInfoOf(json.nbttag ?? '') : undefined;
   const loreRarity = deriveRarity(lore, rawName);
+  const npc = npcOf(json);
 
   return {
     recipes,
-    dropSources,
+    mobVariants: mobs.map(({ variant }) => variant),
+    dropSources: mobs.flatMap(({ drops }) => drops),
+    ...(npc && { npc }),
     skipped,
     warnings,
     item: {

@@ -144,23 +144,45 @@ describe('emerald ways', () => {
     const run = await emerald('ways', 'ENCHANTED_SPIDER_EYE');
 
     expect(run.status).toBe(0);
-    expect(run.stdout).toContain('  Arachne Lv 300: odds unknown, ×0–2\n');
+    expect(run.stdout).toContain(
+      "  Arachne Lv 300 · Spider's Den: odds unknown, ×0–2\n",
+    );
     expect(run.stdout).not.toContain('100%');
   });
 
-  it("tells apart two mobs of one name by the level after a drop's mob", async () => {
+  it("tells apart two mobs of one name by the level after a drop's mob, then names its island", async () => {
     const run = await emerald('ways', 'BLAZE_ROD');
 
     expect(run.status).toBe(0);
-    expect(run.stdout).toContain('  Blaze Lv 25: 100%, ×2\n');
-    expect(run.stdout).toContain('  Blaze Lv 70: 100%, ×1–2\n');
+    expect(run.stdout).toContain('  Blaze Lv 25 · Crimson Isle: 100%, ×2\n');
+    expect(run.stdout).toContain('  Blaze Lv 70 · Crimson Isle: 100%, ×1–2\n');
   });
 
-  it("names a drop's mob alone when the data has no level for it", async () => {
+  it("names a drop's mob without a level when the data has none for it", async () => {
     const run = await emerald('ways', 'BONZO_STAFF');
 
     expect(run.status).toBe(0);
-    expect(run.stdout).toContain('  Bonzo: 0.943%, ×1 · ');
+    expect(run.stdout).toContain('  Bonzo · Dungeon: 0.943%, ×1 · ');
+  });
+
+  it("names the island after an NPC offer's seller and a hunt's mob", async () => {
+    const offer = await emerald('ways', 'ATTRIBUTE_SHARD_BATTLE_TRACKER;1');
+    const hunt = await emerald('ways', 'ATTRIBUTE_SHARD_QUEEN_TRACKER;1');
+
+    expect(offer.stdout).toContain(
+      '  Sanger · Torrhus Canyon: 500,000 coins\n',
+    );
+    expect(hunt.stdout).toContain(
+      '  Ant Lv 32 · Torrhus Canyon: Charm · Ant\n',
+    );
+  });
+
+  it('prints nothing in place of the island of a seller or mob the data places nowhere', async () => {
+    const drop = await emerald('ways', 'MIMIC_FRAGMENT');
+    const offer = await emerald('ways', 'JUNGLE_KEY');
+
+    expect(drop.stdout).toContain('  Mimic: 100%, ×1\n');
+    expect(offer.stdout).toContain('  Odawa: 100 × SLUDGE_JUICE\n');
   });
 
   it('colours text only where colour can show', async () => {
@@ -275,6 +297,14 @@ describe('emerald plan', () => {
     expect(run.stdout).toMatch(/Coins: .*\d/);
     expect(run.stdout).toMatch(/Station time: .*\d+[dhms]/);
     expect(run.stdout).not.toContain('Fusion options');
+  });
+
+  it("names islands on a material's ways, but not on a step's seller", async () => {
+    const run = await emerald('plan', 'TERMINATOR');
+
+    expect(run.status).toBe(0);
+    expect(run.stdout).toContain('      Pearl Dealer · The End: 50 coins\n');
+    expect(run.stdout).toContain(' × FLINT · Buy from Pat, 65,536 runs\n');
   });
 
   it('lists fusion options under a fused shard and under a hunted shard material', async () => {

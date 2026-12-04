@@ -3,24 +3,33 @@ import { CollectionSchema } from './collections.ts';
 import { DigitTableSchema, GlyphTableSchema } from './glyphs.ts';
 import { MutationRecordSchema, PlantRecordSchema } from './greenhouse.ts';
 import {
-  DropSourceSchema,
   ImmutableArray,
   ItemSchema,
+  MobVariantSchema,
   RECIPE_KINDS,
   RecipeSchema,
+  StoredDropSourceSchema,
 } from './model.ts';
+import { IslandTableSchema, NpcRecordSchema } from './places.ts';
 import { ShardRecordSchema } from './shard.ts';
 import { StatTableSchema } from './stats.ts';
 
 /** Snapshot format this build reads and writes. Bump it on any incompatible model change. */
-export const SCHEMA_VERSION = 11;
+export const SCHEMA_VERSION = 13;
 
 export const SnapshotSchema = Type.Object(
   {
     schemaVersion: Type.Literal(SCHEMA_VERSION),
     items: ImmutableArray(ItemSchema),
     recipes: ImmutableArray(RecipeSchema),
-    dropSources: ImmutableArray(DropSourceSchema),
+    /** One record per mob variant, by the name of its mob's file, then by tier. */
+    mobVariants: ImmutableArray(MobVariantSchema),
+    /** Each names its mob variant by id; the catalog joins the two into a `DropSource`. */
+    dropSources: ImmutableArray(StoredDropSourceSchema),
+    /** Every island NEU names, which mob variants and NPCs name by id. */
+    islands: IslandTableSchema,
+    /** One record per NPC NEU places on an island, by the name of its file. */
+    npcs: ImmutableArray(NpcRecordSchema),
     /** One record per attribute shard, lowest rarity first, then lower number. */
     shards: ImmutableArray(ShardRecordSchema),
     /** One record per collection item, by skill in `SKILLS` order, then by item id. */

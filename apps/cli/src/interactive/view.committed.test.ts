@@ -317,3 +317,116 @@ it('draws the frame the mode starts on whole at every height, its selected row i
   });
   expect(wrong).toEqual([]);
 });
+
+/** The first line of a mob page's Where fact, without its label. */
+const whereOf = (lines: readonly string[]) =>
+  lines
+    .find((line) => line.startsWith('  Where '))
+    ?.replace(/^ {2}Where +/, '');
+
+// Minos Hunter's last two variants have no island in NEU.
+it("starts each mob variant's Where with its island, and none for one with none", () => {
+  const open: Action[] = [
+    { type: 'type', text: 'minos hunter (mythological creature)' },
+    { type: 'open' },
+  ];
+  const starts = Array.from({ length: 6 }, (_, index) => {
+    const page = started([
+      ...open,
+      ...Array.from({ length: index }, (): Action => ({ type: 'side', by: 1 })),
+    ]);
+    const { lines } = drawFrame(
+      catalog,
+      page,
+      { width: 80, height: 18 },
+      plain,
+    );
+    return whereOf(lines)?.startsWith('Hub · ');
+  });
+  expect(starts).toEqual([true, true, true, true, false, false]);
+});
+
+/** Barbarian Duke X's page, drawn `width` columns wide at the smallest height. */
+function dukePage(width: number): readonly string[] {
+  const page = started([
+    { type: 'type', text: 'barbarian duke x' },
+    { type: 'open' },
+  ]);
+  return drawFrame(catalog, page, { width, height: 15 }, plain).lines;
+}
+
+it("keeps a mob's island whole at the start of Where at the narrowest window", () => {
+  expect(whereOf(dukePage(40))).toMatch(/^Crimson Isle · /);
+});
+
+// Agarimoo has no lore, and its Needs wrap over two lines at 40 columns.
+it("names a mob's island as its Where, and keeps its Needs whole, at the smallest window", () => {
+  const page = started([{ type: 'type', text: 'agarimoo' }, { type: 'open' }]);
+  const lines = drawFrame(
+    catalog,
+    page,
+    { width: 40, height: 15 },
+    plain,
+  ).lines.map((line) => line.trimEnd());
+  const where = lines.indexOf('  Where   Hub');
+  expect(lines.slice(where, lines.indexOf('', where))).toEqual([
+    '  Where   Hub',
+    '  Type    ⚓ Aquatic, ☮ Animal',
+    '  Health  ♡ 55,000',
+    '  Needs   Fishing Skill 15 · Chumcap B',
+    '          ucket · Fished from water',
+  ]);
+});
+
+// Bogged's lore and Needs do not both fit at 40×15.
+it("shortens a mob's lore before cutting its Needs at the smallest window", () => {
+  const page = started([{ type: 'type', text: 'bogged' }, { type: 'open' }]);
+  const lines = drawFrame(
+    catalog,
+    page,
+    { width: 40, height: 15 },
+    plain,
+  ).lines.map((line) => line.trimEnd());
+  const where = lines.findIndex((line) => line.startsWith('  Where '));
+  expect(lines.slice(where, lines.indexOf('', where))).toEqual([
+    '  Where   Moonglade Marsh · ❁ Damage:…',
+    '  Type    🦴 Skeletal, ⚓ Aquatic',
+    '  Health  ♡ 3,000',
+    '  Needs   Fishing Skill 5 · Water · Ga',
+    '          latea',
+  ]);
+});
+
+it("drops a mob's id before cutting its title, and keeps it when there is room", () => {
+  const title = (width: number) =>
+    dukePage(width).find((line) => line.includes('Barbarian Duke X'));
+  expect(title(60)?.trimEnd()).toBe('  ✕ Barbarian Duke X  Miniboss · Lv 200');
+  expect(title(120)).toMatch(
+    /^ {2}✕ Barbarian Duke X {2}Miniboss · Lv 200 +BARBARIAN_DUKE_X_MINIBOSS $/,
+  );
+});
+
+// Sanger's NEU file gives an island and no coordinates; the Combat Merchant's
+// (`ADVENTURER_NPC`) gives both.
+it("names an NPC's island before its lore, and its coordinates when the data has them", () => {
+  const island = (id: string) =>
+    pageAt80x18(id)
+      .find((line) => line.includes('Island'))
+      ?.trim();
+  expect(island('SANGER_NPC')).toBe('Island  Torrhus Canyon');
+  expect(island('ADVENTURER_NPC')).toBe('Island  Hub · -50, 69, -67');
+});
+
+it("names a seller's island in the ways overlay as `emerald ways` does", () => {
+  const ways = started([
+    { type: 'type', text: 'badger shard' },
+    { type: 'open' },
+    { type: 'open' },
+  ]);
+  const { lines } = drawFrame(catalog, ways, { width: 120, height: 40 }, plain);
+  expect(
+    lines.some((line) =>
+      line.includes('• Sanger · Torrhus Canyon: 500,000 coins'),
+    ),
+  ).toBe(true);
+});

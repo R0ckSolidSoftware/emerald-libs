@@ -6,6 +6,7 @@ import {
   type FusionOption,
   type Hunt,
   type Item,
+  type ItemCatalog,
   type ObtainGroup,
   type Recipe,
   type ShardPair,
@@ -61,6 +62,9 @@ export const number = (value: number) => value.toLocaleString('en');
 
 /** How an item is named in way lines: its id by default, as the headless commands print. */
 type Namer = (id: string) => string;
+
+/** Where way lines look up the island of an NPC offer's seller. */
+export type Places = Pick<ItemCatalog, 'npcOf'>;
 
 /**
  * How way text styles its secondary notes and its tags. The commands pass the terminal's
@@ -125,13 +129,24 @@ function chanceText(drop: DropSource): string {
 }
 
 /**
- * A drop's mob as way lines name it: its name, then its level when the data has one, such as
- * `Blaze Lv 25`. Two mobs can share a name, and the level tells them apart.
+ * A way's mob or seller, then its island when the data has one, such as `Sanger · Torrhus
+ * Canyon`; with none, the name alone.
+ */
+const placed = (name: string, island: string | undefined) =>
+  island === undefined ? name : `${name} · ${island}`;
+
+/**
+ * A drop's mob as way lines name it: its name, then its level when the data has one, then
+ * its island as {@link placed} adds it, such as `Blaze Lv 25 · Crimson Isle`. Two mobs can
+ * share a name, and the level tells them apart.
  */
 const mobText = (mob: DropSource['mob']) =>
-  mob.level === undefined
-    ? mob.displayName
-    : `${mob.displayName} Lv ${mob.level}`;
+  placed(
+    mob.level === undefined
+      ? mob.displayName
+      : `${mob.displayName} Lv ${mob.level}`,
+    mob.island,
+  );
 
 /**
  * One drop: the mob as {@link mobText} names it, its odds, how many it drops and its notes,
@@ -190,7 +205,12 @@ const slot = (amount: number, id: string, name: Namer) =>
   `${number(amount)} × ${name(id)}`;
 
 /** A way as text lines: what it takes, then its tags on the first line. */
-function wayLines(way: Way, styles: WayStyles, name: Namer): readonly string[] {
+function wayLines(
+  way: Way,
+  styles: WayStyles,
+  places: Places,
+  name: Namer,
+): readonly string[] {
   switch (way.evidence) {
     case 'listed':
       return [way.record.name];
@@ -212,7 +232,7 @@ function wayLines(way: Way, styles: WayStyles, name: Namer): readonly string[] {
       const { record } = way;
       const from =
         record.kind === 'npc'
-          ? `${record.seller.displayName}: `
+          ? `${placed(record.seller.displayName, places.npcOf(record.seller.id)?.island)}: `
           : record.kind === 'trade'
             ? 'Trade: '
             : '';
@@ -281,11 +301,13 @@ export function tagsText(way: Way, styles: WayStyles): string {
  *
  * @param ways - The ways, in taxonomy order, as `itemWays` answers them.
  * @param styles - How notes and tags are styled.
+ * @param places - Where an NPC offer's seller is, for the island after its name.
  * @param name - How an item is named; by default its id, which `emerald ways` takes.
  */
 export function waySections(
   ways: readonly Way[],
   styles: WayStyles,
+  places: Places,
   name: Namer = (id) => id,
 ): readonly { heading: string; lines: string[] }[] {
   const sections: { heading: string; lines: string[] }[] = [];
@@ -297,7 +319,7 @@ export function waySections(
       section = { heading, lines: [] };
       sections.push(section);
     }
-    const [first = '', ...rest] = wayLines(way, styles, name);
+    const [first = '', ...rest] = wayLines(way, styles, places, name);
     section.lines.push(`${first}${tagsText(way, styles)}`, ...rest);
   }
   return sections;
@@ -343,12 +365,14 @@ export const NO_WAY = 'No known way to get it.';
  *
  * @param item - The item, for the title line.
  * @param ways - Its ways, as the ways query answers them.
+ * @param places - Where an NPC offer's seller is, as {@link waySections} takes it.
  */
 export function formatWays(
   item: Pick<Item, 'id' | 'displayName'>,
   ways: readonly Way[],
+  places: Places,
 ): string {
-  const sections = waySections(ways, style);
+  const sections = waySections(ways, style, places);
   return [
     style.title(`${item.id}  ${item.displayName}`),
     ...(sections.length === 0 ? ['', NO_WAY] : []),

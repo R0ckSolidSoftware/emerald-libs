@@ -16,7 +16,13 @@ import {
 } from './gates.ts';
 import { bookName, earlierTierInputOf } from './family.ts';
 import type { FusionPair } from './fusion.ts';
-import { HuntSchema, huntOf, huntsOfDrop, type Hunt } from './hunting.ts';
+import {
+  HUNT_LINE_SOURCES,
+  HuntSchema,
+  huntOf,
+  huntsOfDrop,
+  type Hunt,
+} from './hunting.ts';
 import {
   CraftRecipeSchema,
   DropSourceSchema,
@@ -476,10 +482,10 @@ type DropWay = WayOf<'drop'>;
  *
  * Lore is prose NEU editors write by hand, so a new dungeon mob without a Master Mode
  * line falls back to Mob drops; the committed-snapshot test names mobs to catch that.
- * The rules miss mobs whose records don't name their place, such as `SNIPER_MONSTER` and
- * the five mineshaft mobs; NEU's `panorama` field would, but importing it is a snapshot
- * schema change. The drop's mob kind and requirement lines tag it with the events and
- * perks that gate it.
+ * The rules miss mobs whose records don't name their place in text, such as
+ * `SNIPER_MONSTER` and the five mineshaft mobs. Their variants hold an island NEU shows
+ * them on, from its `panorama`, but these rules don't use it yet. The drop's mob kind and
+ * requirement lines tag it with the events and perks that gate it.
  */
 function dropWay(
   catalog: ItemCatalog,
@@ -514,10 +520,26 @@ function dropWay(
 }
 
 /**
+ * Whether an item has a drop from, or an NPC offer by, one of `ids`: a way that already
+ * states a source naming them.
+ */
+const hasWayFrom = (
+  catalog: ItemCatalog,
+  id: string,
+  ids: readonly string[],
+): boolean =>
+  catalog.dropSourcesFor(id).some(({ mob }) => ids.includes(mob.itemId)) ||
+  catalog
+    .recipesFor(id)
+    .some((recipe) => recipe.kind === 'npc' && ids.includes(recipe.seller.id));
+
+/**
  * A shard's Hunting ways: each set method its hunted drop tables name, once per mob, best
  * odds first and tagged as the drop would be; then, naming no mob, each Attribute Menu line
  * and each other note of those tables that no earlier way states, in that order, tagged by
- * {@link huntGatesOf}.
+ * {@link huntGatesOf}. An `other` line in {@link HUNT_LINE_SOURCES} makes no way when it is
+ * `stated` and the item's drops or offers state it, and stays as written when they don't;
+ * a `listed` line makes instead each of its listed ways they don't state.
  *
  * Twins, hunts that collapse into one way, keep the first one's place and union their
  * gates; a menu line or note that a mob way states gives its gates to every such mob way.
@@ -531,7 +553,7 @@ function huntingWays(
     readonly hunts: readonly Hunt[];
   }[],
   lines: readonly string[],
-): WayOf<'hunt'>[] {
+): (WayOf<'hunt'> | ListedWay)[] {
   const mobTwins = groupBy(
     hunted.flatMap(({ source, hunts }) =>
       hunts
@@ -579,15 +601,25 @@ function huntingWays(
     ...fromMobs,
     ...[...otherTwins]
       .filter(([key]) => !stated.has(key))
-      .map(([, twins]) =>
-        obtain(
+      .flatMap(([, twins]): (WayOf<'hunt'> | ListedWay)[] => {
+        const [{ hunt }] = twins;
+        const tags = mergeGates(...twins.map((twin) => twin.tags));
+        const asWritten = obtain(
           'activities',
           'hunting',
           'hunt',
-          { hunt: twins[0].hunt },
-          mergeGates(...twins.map(({ tags }) => tags)),
-        ),
-      ),
+          { hunt },
+          tags,
+        );
+        const named =
+          hunt.kind === 'other' ? HUNT_LINE_SOURCES.get(hunt.text) : undefined;
+        if (!named) return [asWritten];
+        if (named.kind === 'stated')
+          return hasWayFrom(catalog, id, named.ids) ? [] : [asWritten];
+        return named.ways
+          .filter((way) => !hasWayFrom(catalog, id, way.ids))
+          .map((way) => listedWay(way.method, way.name, tags));
+      }),
   ];
 }
 
@@ -624,21 +656,16 @@ function listedWays(catalog: ItemCatalog, id: string): readonly ListedWay[] {
   const item = catalog.item(id);
   const book = item && bookName(item);
   if (!book) return [];
-  const recipes = catalog.recipesFor(id);
-  const drops = catalog.dropSourcesFor(id);
+  const crafted = catalog
+    .recipesFor(id)
+    .some((recipe) => recipe.kind === 'craft');
   return sourceLinesOf(item.lore).flatMap(({ name, from, to }) => {
     const place = SOURCE_PLACES.get(name);
     if (place?.kind !== 'way' || book.order < from || book.order > to)
       return [];
     const { method, ids } = place;
-    const repeated =
-      drops.some(({ mob }) => ids.includes(mob.itemId)) ||
-      recipes.some((recipe) =>
-        recipe.kind === 'craft'
-          ? method === 'crafting'
-          : recipe.kind === 'npc' && ids.includes(recipe.seller.id),
-      );
-    if (repeated) return [];
+    if (hasWayFrom(catalog, id, ids) || (method === 'crafting' && crafted))
+      return [];
     const gates = listedGatesOf(
       place,
       (named) => catalog.summaryOf(named)?.mobKind,
@@ -664,8 +691,8 @@ const TAXONOMY_ORDER: readonly Way['method'][] = [
  * collection item gets one Gathering way holding its collection, unless the collection is
  * Combat's: its items come from killing mobs, so their drops are their ways. A shard gets its Hunting
  * ways (see {@link huntingWays}), and one Shard fusion way when it has fusing lines or any
- * origin pair. A book's listed sources (see {@link listedWays}) follow the structured ways
- * of their method.
+ * origin pair. A book's listed sources (see {@link listedWays}), and a shard's from its
+ * hunting lines, follow the structured ways of their method.
  *
  * @param catalog - The item catalog.
  * @param id - The item's id.

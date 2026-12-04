@@ -218,20 +218,17 @@ describe('itemWays on drop sources', () => {
   /** A 10% drop of `LOOT` from the mob item's table, unless the overrides say otherwise. */
   const dropOf = (
     itemId: string,
-    overrides: Partial<Omit<DropSource, 'mob'>> & { table?: string } = {},
-  ): DropSource => {
-    const { table = itemId, ...rest } = overrides;
-    return {
-      item: 'LOOT',
-      mob: { id: `${itemId}__0`, itemId, displayName: table },
-      minCount: 1,
-      maxCount: 1,
-      chance: { kind: 'parsed', percent: 10 },
-      notes: [],
-      mobRequirements: [],
-      ...rest,
-    };
-  };
+    overrides: Partial<Omit<DropSource, 'mob'>> = {},
+  ): DropSource => ({
+    item: 'LOOT',
+    mob: { id: `${itemId}__0`, itemId, displayName: itemId },
+    minCount: 1,
+    maxCount: 1,
+    chance: { kind: 'parsed', percent: 10 },
+    notes: [],
+    mobRequirements: [],
+    ...overrides,
+  });
   const mob = (id: string, lore: readonly string[] = ['A mob.']) => ({
     ...testItem(id, id),
     lore,
@@ -276,8 +273,12 @@ describe('itemWays on drop sources', () => {
         dropOf('WITHERMANCER_MONSTER'),
         // Withermancer's Master Mode table makes its every table a dungeon one.
         {
-          ...dropOf('WITHERMANCER_MONSTER', { table: 'Withermancer (Master)' }),
-          item: 'OTHER_LOOT',
+          ...dropOf('WITHERMANCER_MONSTER', { item: 'OTHER_LOOT' }),
+          mob: {
+            id: 'WITHERMANCER_MONSTER__1',
+            itemId: 'WITHERMANCER_MONSTER',
+            displayName: 'Withermancer (Master)',
+          },
         },
         dropOf('ZOMBIE'),
       ],
@@ -416,6 +417,23 @@ describe('itemWays on hunting', () => {
     expect(huntTags(catalog)).toEqual([
       [{ kind: 'when', event: "Jerry's Workshop" }],
       [{ kind: 'when', event: "Jerry's Workshop" }],
+    ]);
+  });
+
+  it("drops a shop line that its NPC's offer repeats, and keeps it without one", () => {
+    const line = "Purchased in Sanger's Shop.";
+    const huntsWith = (seller: string) =>
+      itemWays(
+        testCatalog({
+          items: [shard],
+          recipes: [{ ...npc, seller: { id: seller, displayName: seller } }],
+          shards: [{ ...skeletor, huntingLines: [line] }],
+        }),
+        id,
+      ).filter((way) => way.method === 'hunting');
+    expect(huntsWith('SANGER_NPC')).toEqual([]);
+    expect(huntsWith('AGATHA_NPC').map((way) => way.record)).toEqual([
+      { hunt: { kind: 'other', text: line } },
     ]);
   });
 });

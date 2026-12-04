@@ -148,12 +148,14 @@ export {
   ImmutableArray,
   ItemSchema,
   KatRecipeSchema,
+  MobVariantSchema,
   NpcRecipeSchema,
   RARITIES,
   RECIPE_KINDS,
   RaritySchema,
   RecipeIssueSchema,
   RecipeSchema,
+  StoredDropSourceSchema,
   TradeCostSchema,
   TradeRecipeSchema,
   completenessOf,
@@ -167,15 +169,23 @@ export {
   type Icon,
   type Item,
   type KatRecipe,
+  type MobVariant,
   type NpcRecipe,
   type Rarity,
   type Recipe,
   type RecipeIssue,
   type RecipeKind,
+  type StoredDropSource,
   type TradeCost,
   type TradeRecipe,
 } from './model.ts';
 export { PetLevelsSchema, petValueAt, type PetLevels } from './pet.ts';
+export {
+  NpcRecordSchema,
+  type Coordinates,
+  type NpcPlace,
+  type NpcRecord,
+} from './places.ts';
 export {
   ItemPlanSchema,
   itemPlan,

@@ -3,6 +3,7 @@
 import { Type, type Static } from 'typebox';
 import type { DeepReadonly, ItemCatalog } from './catalog.ts';
 import type { DropSource } from './model.ts';
+import type { ListedMethod } from './ways.ts';
 
 /**
  * One way to hunt a shard. A line in none of the set wordings is `other`, kept as written,
@@ -65,6 +66,83 @@ export function huntOf(line: string): Hunt {
   if (salts) return { kind: 'salts', mobs: salts };
   return { kind: 'other', text: line.trim() };
 }
+
+/**
+ * A listed way an `other` hunting line names: `name` under `method`, unless a drop from,
+ * or an NPC offer by, one of its `ids` already states it.
+ */
+export type HuntLineWay = {
+  readonly method: ListedMethod;
+  readonly name: string;
+  readonly ids: readonly string[];
+};
+
+/**
+ * What an `other` hunting line names. A `stated` line repeats a way a drop from, or an NPC
+ * offer by, one of its `ids` states: it makes no way when the item has one, and stays a
+ * Hunting way as written when it doesn't. A `listed` line makes its `ways`.
+ */
+export type HuntLineSources =
+  | { readonly kind: 'stated'; readonly ids: readonly string[] }
+  | { readonly kind: 'listed'; readonly ways: readonly HuntLineWay[] };
+
+const shop = (seller: string): HuntLineSources => ({
+  kind: 'stated',
+  ids: [seller],
+});
+const listed = (...ways: readonly HuntLineWay[]): HuntLineSources => ({
+  kind: 'listed',
+  ways,
+});
+/** A tree gift, named as its drop table is. */
+const treeGift = (name: string, mob: string): HuntLineWay => ({
+  method: 'treeGifts',
+  name,
+  ids: [mob],
+});
+const FIG = treeGift('Fig Tree Gift', 'SKYBLOCK_FIG_TREE_GIFTS');
+const MANGROVE = treeGift('Mangrove Tree Gift', 'SKYBLOCK_MANGROVE_TREE_GIFTS');
+const HELIX = treeGift('Helix Tree Gift', 'SKYBLOCK_HELIX_TREE_GIFTS');
+
+/**
+ * The sources an `other` hunting line names, by its exact wording, whether a menu line or a
+ * drop note writes it. A line not here, or a `stated` line the item's drops and offers don't
+ * state, stays a Hunting way as written.
+ */
+export const HUNT_LINE_SOURCES: ReadonlyMap<string, HuntLineSources> = new Map([
+  ["Purchased in Sanger's Shop.", shop('SANGER_NPC')],
+  ["Purchased in Agatha's Shop.", shop('AGATHA_NPC')],
+  ["Purchased from Kiara's Shop.", shop('KIARA_NPC')],
+  ["Purchased in Miria's Shop.", shop('MIRIA_NPC')],
+  ['Purchased in the Bits Shop.', shop('ELIZABETH_NPC')],
+  // Its Mining Fiesta condition is not lost: `OFFER_TAGS` gates Brynmor's offer by it.
+  [
+    "Purchased from Brynmor's Shop while Mayor Cole's Mining Fiesta perk is active.",
+    shop('BRYNMOR_NPC'),
+  ],
+  [
+    'Dropped by Tier IV/V Slayer Bosses (except Riftstalker Bloodfiend) at Slayer LVL 5.',
+    {
+      kind: 'stated',
+      ids: [
+        'REVENANT_HORROR_4_BOSS',
+        'REVENANT_HORROR_5_BOSS',
+        'TARANTULA_BROODFATHER_4_BOSS',
+        'TARANTULA_BROODFATHER_5_BOSS',
+        'SVEN_PACKMASTER_4_BOSS',
+        'VOIDGLOOM_SERAPH_4_BOSS',
+        'INFERNO_DEMONLORD_4_BOSS',
+      ],
+    },
+  ],
+  // NEU has no Kuudra loot, so nothing states it.
+  [
+    'Obtained from Kuudra.',
+    listed({ method: 'kuudra', name: 'Kuudra', ids: [] }),
+  ],
+  ['Found in Helix Tree Gifts.', listed(HELIX)],
+  ['Found in Fig and Mangrove Tree Gifts.', listed(FIG, MANGROVE)],
+]);
 
 /**
  * The methods a drop's notes name, in their order. A note starts with ` - `, and NEU

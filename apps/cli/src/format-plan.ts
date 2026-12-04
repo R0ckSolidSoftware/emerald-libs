@@ -13,6 +13,7 @@ import {
   number,
   tagsText,
   waySections,
+  type Places,
 } from './format-ways.ts';
 import * as style from './style.ts';
 
@@ -76,11 +77,13 @@ function fusionOptionsSection(
  * @param item - The item planned, for the title line.
  * @param count - How many of it the plan is for.
  * @param plan - Its plan, as the plan query answers it.
+ * @param places - Where an NPC offer's seller is, for the materials' way lines.
  */
 export function formatPlan(
   item: Pick<Item, 'id' | 'displayName'>,
   count: number,
   plan: ItemPlan,
+  places: Places,
 ): string {
   const lines = [
     style.title(`${number(count)} × ${item.id}  ${item.displayName}`),
@@ -101,7 +104,7 @@ export function formatPlan(
   });
   if (materials.length > 0) lines.push('', style.heading('Materials'));
   for (const material of materials) {
-    const sections = waySections(material.ways, style);
+    const sections = waySections(material.ways, style, places);
     const bought = material.purchase;
     const buy = bought
       ? ` · ${style.dim(`or buy for ${number(bought.coins)} coins from ${bought.offer.seller.displayName}`)}`

@@ -29,7 +29,7 @@ export const plan = defineCommand({
     console.log(
       values.json
         ? JSON.stringify(answer, null, 2)
-        : formatPlan(found, values.count, answer),
+        : formatPlan(found, values.count, answer, catalog),
     );
   },
 });

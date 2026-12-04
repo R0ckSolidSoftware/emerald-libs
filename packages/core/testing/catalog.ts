@@ -6,10 +6,13 @@ import {
   createItemCatalog,
   type CatalogOptions,
   type DigitTable,
+  type DropSource,
   type Item,
   type ItemCatalog,
   type Meta,
+  type MobVariant,
   type Snapshot,
+  type StoredDropSource,
 } from '../src/index.ts';
 
 /**
@@ -48,13 +51,65 @@ const DIGIT_TABLE: DigitTable = {
 };
 
 /**
+ * Splits drop sources as the catalog answers them into the snapshot's mob variants and
+ * stored drop rows.
+ *
+ * @param drops - The drop sources, any number of them per mob variant.
+ * @param islands - The island table, which gives back the id of each mob's island from
+ * its name. A name the table lacks is its own id, as the catalog shows an unnamed id.
+ * @returns One variant per mob id, and a row per drop source.
+ * @throws Error when two drop sources give one mob id different variants.
+ */
+function storedDrops(
+  drops: readonly DropSource[],
+  islands: Snapshot['islands'],
+): Pick<Snapshot, 'mobVariants' | 'dropSources'> {
+  const islandIds = new Map(
+    Object.entries(islands).map(([id, name]) => [name, id]),
+  );
+  const variants = new Map<string, MobVariant>();
+  const rows = drops.map(
+    ({
+      item,
+      mob: { island, ...mob },
+      mobRequirements,
+      ...details
+    }): StoredDropSource => {
+      const variant = {
+        ...mob,
+        ...(island !== undefined && {
+          islandId: islandIds.get(island) ?? island,
+        }),
+        requirements: mobRequirements,
+      };
+      const known = variants.get(mob.id);
+      if (known && JSON.stringify(known) !== JSON.stringify(variant))
+        throw new Error(`The test gives mob ${mob.id} two different variants.`);
+      variants.set(mob.id, variant);
+      return { item, mob: mob.id, ...details };
+    },
+  );
+  return { mobVariants: [...variants.values()], dropSources: rows };
+}
+
+/**
  * Builds a catalog in memory from the records a test names; every other list is empty.
+ * Drop sources are named as the catalog answers them, and stored as the snapshot holds
+ * them.
  *
  * @param records - The snapshot records to index.
  * @param options - What to build the catalog with, as `createItemCatalog` takes it.
  */
 export function testCatalog(
-  records: Partial<Omit<Snapshot, 'schemaVersion'>> = {},
+  {
+    dropSources = [],
+    islands = {},
+    ...records
+  }: Partial<
+    Omit<Snapshot, 'schemaVersion' | 'mobVariants' | 'dropSources'> & {
+      dropSources: readonly DropSource[];
+    }
+  > = {},
   options?: CatalogOptions,
 ): ItemCatalog {
   return createItemCatalog(
@@ -62,7 +117,9 @@ export function testCatalog(
       schemaVersion: SCHEMA_VERSION,
       items: [],
       recipes: [],
-      dropSources: [],
+      ...storedDrops(dropSources, islands),
+      islands,
+      npcs: [],
       shards: [],
       collections: [],
       mutations: [],

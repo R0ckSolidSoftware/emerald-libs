@@ -20,7 +20,9 @@ export const ways = defineCommand({
     const found = item(argument);
     const answer = itemWays(catalog, found.id);
     console.log(
-      values.json ? JSON.stringify(answer, null, 2) : formatWays(found, answer),
+      values.json
+        ? JSON.stringify(answer, null, 2)
+        : formatWays(found, answer, catalog),
     );
   },
 });
