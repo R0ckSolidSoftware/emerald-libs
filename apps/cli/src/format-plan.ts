@@ -9,6 +9,7 @@ import type {
 import {
   durationText,
   firstWay,
+  fusionOptionLines,
   METHOD_NAMES,
   number,
   tagsText,
@@ -95,6 +96,29 @@ function takesText(step: PlanStep, name: Name): string {
   ].join('');
 }
 
+/**
+ * How many of a fuse step's other pairs its lines list before `+N more`. The core lists at
+ * most three pairs, the planned one among them, so two shows every other pair a plan has
+ * today; the cap keeps a step to three lines should the core list more.
+ */
+const OTHER_PAIRS_SHOWN = 2;
+
+/**
+ * A fuse step's other pairs, as {@link fusionOptionLines} prints them, each led by `or`
+ * and indented by `indent`, cheapest first: up to {@link OTHER_PAIRS_SHOWN}, then `+N
+ * more`. The pair the step takes is left out, so a step with no other pairs has no lines.
+ */
+function otherPairLines(step: PlanStep, name: Name, indent: string): string[] {
+  const others = (step.fusionOptions ?? []).filter(({ planned }) => !planned);
+  const more = others.length - OTHER_PAIRS_SHOWN;
+  return [
+    ...fusionOptionLines(others.slice(0, OTHER_PAIRS_SHOWN), name).map(
+      (line) => `${indent}${style.dim('or')} ${line}`,
+    ),
+    ...(more > 0 ? [`${indent}${style.dim(`+${number(more)} more`)}`] : []),
+  ];
+}
+
 /** A count and its noun, plural unless the count is one, such as `19 steps`. */
 const plural = (amount: number, noun: string) =>
   `${number(amount)} ${noun}${amount === 1 ? '' : 's'}`;
@@ -131,8 +155,9 @@ const needed = (requirement: string) =>
  * Needs, each step's unlock requirement once, in step order; then Gather, each material on
  * one line with its count, its name and its first way in taxonomy order, and for a
  * collection item an NPC sells, what buying it instead would cost; then the numbered
- * Steps, inputs first, each led by its verb. A section with nothing in it is left out.
- * Items are named as {@link textNamer} names them.
+ * Steps, inputs first, each led by its verb, a fuse step's other pairs indented under it.
+ * A section with nothing in it is left out. Items are named as {@link textNamer} names
+ * them.
  *
  * @param id - The item planned, for the title line.
  * @param count - How many of it the plan is for.
@@ -191,6 +216,7 @@ export function formatPlan(
       : '';
     lines.push(
       `  ${`${index + 1}.`.padStart(width + 1)} ${actionText(step.way, counted(step.count, step.item, name))}${runsText(step)}${takesText(step, name)}${tagsText(step.way, style)}${requirement}`,
+      ...otherPairLines(step, name, ' '.repeat(width + 4)),
     );
   });
   return lines.join('\n');
