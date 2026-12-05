@@ -14,9 +14,8 @@ const { mobVariants }: Snapshot = JSON.parse(
 );
 
 // The Mythological Ritual's mobs list their health under a bare `❤ Health:` header, one
-// `[label] amount ❤` line per tier, and need a Griffin whose rarity NEU tells only by its
-// colour.
-it("reads a Mythological mob's health tiers, not as where it lives, and the Griffins it needs", () => {
+// `[label] amount ❤` line per tier.
+it("reads a Mythological mob's health tiers, not as where it lives", () => {
   const hunter = mobOf(catalog, 'MINOS_HUNTER_MONSTER');
   expect(hunter).toMatchObject({
     about: expect.stringMatching(/without having a Griffin Pet\.$/),
@@ -29,10 +28,6 @@ it("reads a Mythological mob's health tiers, not as where it lives, and the Grif
       '1,750,000 (Griffin)',
     ],
   });
-  expect(hunter.variants[0]?.needs).toEqual([
-    'Common Griffin: 57.14%',
-    'Uncommon Griffin: 26.57%',
-  ]);
   // The Siamese Lynxes count two bodies in each amount.
   expect(mobOf(catalog, 'SIAMESE_LYNXES_MONSTER').health).toEqual([
     '2 × 30,000 (Griffin/Griffin)',

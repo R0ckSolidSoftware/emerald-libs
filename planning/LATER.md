@@ -67,6 +67,14 @@ The Hoppity chocolate shop and the Event Silver shop have no primary source eith
 
 **Direction:** settle a source for each method before its import, and make each import its own change.
 
+## A Mythological mob's Griffin requirement is lost
+
+Mythological mobs are dug up from Griffin Burrows, and which ones can appear depends on the rarity of the Griffin pet the player has equipped. NEU used to state this per mob: at NEU `b19b032`, seven mob files (Gaia Construct, Minos Champion, Minos Hunter, Minos Inquisitor, Minotaur, Siamese Lynxes and Sphinx) listed each Griffin rarity that can dig the mob up, with its chance, and the importer stored these as requirement lines such as `Common Griffin: 57.14%`. At NEU `78cbf5c` the mob files say only "Dug up from Griffin Burrows in the Hub.", and the Griffin pet's lore says how many Mythological mob types each rarity unlocks, not which ones. A mob's page no longer says which Griffin it needs, or with what chance.
+
+The community wiki is the only candidate source. Its licence is the open question in [Some ways have no source to import from](#some-ways-have-no-source-to-import-from), and it keys its pages by display name, so each mob would need joining to its catalog id by hand.
+
+**Direction:** settle the wiki's licence question first. If it is accepted, import each mob's Griffin rarities and chances. If NEU states the requirement again, read it from there instead.
+
 ## Most events have no period
 
 `EVENTS` in `packages/core/src/gates.ts` gives every event a clock, but only Jerry's Workshop, Bingo and the Year of the Pig a period. No primary source states the others'; the fan wiki and mod code are the only evidence, so those events stay without one. Two of the periods are uncertain too: no source is cited for the Year of the Pig's `every: 12, phase: 11`, and Jerry's Workshop is reported to also open all of real December, which no source states. The Great Spook's real-clock window is set anew by Hypixel each year, so it may never have a fixed period.

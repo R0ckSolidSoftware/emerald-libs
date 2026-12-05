@@ -1069,7 +1069,7 @@ describe('importDirectory', () => {
     expect(nameOf('FISH')).toBe('Obfuscated-1 BRONZE');
   });
 
-  it("names a Griffin requirement's rarity from its colour, with the chance on the line after it", async () => {
+  it('keeps each requirement line as plain text', async () => {
     const { snapshot } = await importWith({
       'MINOS_MONSTER.json': JSON.stringify({
         internalname: 'MINOS_MONSTER',
@@ -1094,8 +1094,10 @@ describe('importDirectory', () => {
         ?.requirements,
     ).toEqual([
       'Requirements:',
-      'Common Griffin: 57.14%',
-      'Uncommon Griffin: 26.57%',
+      '- Griffin',
+      'Chance: 57.14%',
+      '- Griffin',
+      'Chance: 26.57%',
     ]);
   });
 
