@@ -68,6 +68,7 @@ it('rejects non-JSON identity inputs instead of silently collapsing them', () =>
   for (const input of [
     new Date('2026-10-01'),
     new Map([['a', 1]]),
+    // oxlint-disable-next-line unicorn/no-new-array -- the holes are the case under test; JSON.stringify would turn them into nulls.
     new Array(2),
     { a: undefined },
     { a: Number.NaN },

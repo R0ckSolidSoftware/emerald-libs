@@ -366,12 +366,20 @@ test('geometry outputs preserve visible face orientation, UV markers, stair leve
 });
 
 test('sprite composition selects the first animation entry and retains tint, overlay and fractional alpha', async () => {
-  const base = png(2, [
-    ...Array.from({ length: 4 }, () => [0, 0, 255, 255]).flat(),
-    ...[255, 255, 255, 255, 255, 255, 255, 128],
-    ...[255, 255, 255, 255, 0, 0, 0, 0],
-  ]);
-  const overlay = png(2, [255, 0, 0, 255, ...new Array(12).fill(0)]);
+  const base = png(
+    2,
+    [
+      ...Array.from({ length: 4 }, () => [0, 0, 255, 255]),
+      [255, 255, 255, 255],
+      [255, 255, 255, 128],
+      [255, 255, 255, 255],
+      [0, 0, 0, 0],
+    ].flat(),
+  );
+  const overlay = png(
+    2,
+    [[255, 0, 0, 255], ...Array.from({ length: 3 }, () => [0, 0, 0, 0])].flat(),
+  );
   const recipe: RenderingRecipe = {
     frame: 0,
     glint: false,

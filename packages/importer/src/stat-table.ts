@@ -358,7 +358,7 @@ function precedingSymbols(
  * @returns The code point, or `undefined` at the start of the text.
  */
 function codePointBefore(text: string, end: number): string | undefined {
-  return [...text.slice(Math.max(0, end - 2), end)].at(-1);
+  return Array.from(text.slice(Math.max(0, end - 2), end)).at(-1);
 }
 
 /**
