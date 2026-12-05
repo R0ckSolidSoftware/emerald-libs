@@ -1,18 +1,14 @@
-import { Type, type Static } from 'typebox';
-import { summarize, type ItemCategory } from './category.ts';
-import {
-  familyTags,
-  parseVariantWord,
-  type FamilyTag,
-  type VariantWord,
-} from './family.ts';
+import { Type } from 'typebox';
+import type { Static } from 'typebox';
+import { summarize } from './category.ts';
+import type { ItemCategory } from './category.ts';
+import { familyTags, parseVariantWord } from './family.ts';
+import type { FamilyTag, VariantWord } from './family.ts';
 import type { LevelStyle } from './level-style.ts';
-import { IdSchema, ImmutableArray, type Item, type Rarity } from './model.ts';
-import {
-  FamilyMemberSchema,
-  ItemSummarySchema,
-  type ItemSummary,
-} from './summary.ts';
+import { IdSchema, ImmutableArray } from './model.ts';
+import type { Item, Rarity } from './model.ts';
+import { FamilyMemberSchema, ItemSummarySchema } from './summary.ts';
+import type { ItemSummary } from './summary.ts';
 
 /**
  * One search result row: an item, or the matching members of one family.

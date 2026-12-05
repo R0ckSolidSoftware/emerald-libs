@@ -1,13 +1,13 @@
 // A quest: an item's plan as a tree to tick off, from the item down to its materials. Pure:
 // the state holds a quest and its ticks, and the view draws them.
-import {
-  itemPlan,
-  type FusionOption,
-  type ItemCatalog,
-  type ItemPlan,
-  type PlanStep,
-  type Purchase,
-  type Way,
+import { itemPlan } from '@r0cksolid/emerald-core';
+import type {
+  FusionOption,
+  ItemCatalog,
+  ItemPlan,
+  PlanStep,
+  Purchase,
+  Way,
 } from '@r0cksolid/emerald-core';
 
 /**

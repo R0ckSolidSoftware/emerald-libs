@@ -1,10 +1,8 @@
 import type { BuildDependencies } from './build.ts';
 import { copyFile, readFile, readdir, writeFile } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
-import {
-  DATA_SOURCES,
-  type ArchiveSourceId,
-} from '../importer/src/data-sources.ts';
+import { DATA_SOURCES } from '../importer/src/data-sources.ts';
+import type { ArchiveSourceId } from '../importer/src/data-sources.ts';
 import { ICON_MANIFEST_FILE, canonicalJson } from '../importer/src/manifest.ts';
 import { resourceArchive } from '../importer/src/minecraft/resources.ts';
 import { minecraftLicense } from '../importer/src/minecraft/sources.ts';

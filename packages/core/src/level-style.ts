@@ -1,4 +1,5 @@
-import { Type, type Static } from 'typebox';
+import { Type } from 'typebox';
+import type { Static } from 'typebox';
 
 /** How runes, enchanted books and minions write a level: as the game does, or in digits. */
 export const LEVEL_STYLES = ['roman', 'number'] as const;

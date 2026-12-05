@@ -13,16 +13,10 @@ import { fileURLToPath } from 'node:url';
 import { strToU8, zipSync } from 'fflate';
 import { Value } from 'typebox/value';
 import { describe, expect, it } from 'vitest';
-import {
-  SnapshotSchema,
-  type Meta,
-  type Snapshot,
-} from '@r0cksolid/emerald-core';
-import {
-  importDirectory,
-  type ImportSources,
-  type MinecraftSource,
-} from './import.ts';
+import { SnapshotSchema } from '@r0cksolid/emerald-core';
+import type { Meta, Snapshot } from '@r0cksolid/emerald-core';
+import { importDirectory } from './import.ts';
+import type { ImportSources, MinecraftSource } from './import.ts';
 import { readPetNums } from './pets.ts';
 import { resourceArchive } from './minecraft/resources.ts';
 import { readUnifont } from './minecraft/unifont.ts';

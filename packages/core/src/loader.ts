@@ -2,13 +2,8 @@ import { lstat, readFile, realpath } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Compile } from 'typebox/compile';
-import {
-  checkStatGlyphs,
-  createItemCatalog,
-  type CatalogOptions,
-  type GlyphSize,
-  type ItemCatalog,
-} from './catalog.ts';
+import { checkStatGlyphs, createItemCatalog } from './catalog.ts';
+import type { CatalogOptions, GlyphSize, ItemCatalog } from './catalog.ts';
 import {
   generatedGlyphFile,
   generatedIconFile,

@@ -1,12 +1,7 @@
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import {
-  at,
-  checkSha1,
-  fetchBytes,
-  parseJson,
-  type FetchBytes,
-} from './download.ts';
+import { at, checkSha1, fetchBytes, parseJson } from './download.ts';
+import type { FetchBytes } from './download.ts';
 
 /** Where downloaded Minecraft files, the client jar and Unifont, are kept between runs. */
 export const MINECRAFT_CACHE = join(tmpdir(), 'emerald-minecraft');

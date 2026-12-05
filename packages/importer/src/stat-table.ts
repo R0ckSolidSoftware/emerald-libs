@@ -3,12 +3,14 @@ import {
   codePointLabel,
   isPrivateUse,
   itemDetails,
-  type CoverageEntry,
-  type GlyphTable,
-  type Item,
-  type StatColour,
-  type StatLook,
-  type StatTable,
+} from '@r0cksolid/emerald-core';
+import type {
+  CoverageEntry,
+  GlyphTable,
+  Item,
+  StatColour,
+  StatLook,
+  StatTable,
 } from '@r0cksolid/emerald-core';
 import { stripColors } from './formatting.ts';
 

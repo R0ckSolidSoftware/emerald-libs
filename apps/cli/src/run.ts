@@ -5,12 +5,8 @@ import {
   committedDataDirectory,
   loadItemCatalog,
 } from '@r0cksolid/emerald-core/loader';
-import {
-  EXIT_CODES,
-  examplesHelp,
-  UsageError,
-  type Command,
-} from './command.ts';
+import { EXIT_CODES, examplesHelp, UsageError } from './command.ts';
+import type { Command } from './command.ts';
 import { config } from './config.ts';
 import { greenhouse } from './greenhouse.ts';
 import { plan } from './plan.ts';

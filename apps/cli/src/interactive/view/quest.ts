@@ -2,17 +2,12 @@
 // the strip under them.
 import type { StepWay } from '@r0cksolid/emerald-core';
 import { durationText, firstWay, number } from '../../format-ways.ts';
-import {
-  remaining,
-  subtree,
-  visibleRows,
-  type Node,
-  type Quest,
-  type Remaining,
-} from '../quest.ts';
+import { remaining, subtree, visibleRows } from '../quest.ts';
+import type { Node, Quest, Remaining } from '../quest.ts';
 import type { Flash, Screen } from '../state.ts';
 import { colours } from '../theme.ts';
-import { coins, region, wayTag, windowTop, type Kit } from './kit.ts';
+import { coins, region, wayTag, windowTop } from './kit.ts';
+import type { Kit } from './kit.ts';
 
 /** What ticking a node off says was done with it, by its step's way. */
 const VERB: Readonly<Record<StepWay['method'], string>> = {

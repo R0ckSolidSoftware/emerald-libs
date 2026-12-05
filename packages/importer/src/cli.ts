@@ -19,15 +19,15 @@ import {
 } from './minecraft/unifont.ts';
 import { SnapshotSchema } from '@r0cksolid/emerald-core';
 import { Value } from 'typebox/value';
-import { fetchCollections, type CollectionsSource } from './collections.ts';
+import { fetchCollections } from './collections.ts';
+import type { CollectionsSource } from './collections.ts';
 import { at } from './minecraft/download.ts';
-import {
-  CHECKOUT_SOURCES,
-  type CheckoutEntry,
-  type CheckoutSourceId,
-} from './data-sources.ts';
-import { importDirectory, type Checkout } from './import.ts';
-import { recordedPins, type OfficialPins } from './recorded-pins.ts';
+import { CHECKOUT_SOURCES } from './data-sources.ts';
+import type { CheckoutEntry, CheckoutSourceId } from './data-sources.ts';
+import { importDirectory } from './import.ts';
+import type { Checkout } from './import.ts';
+import { recordedPins } from './recorded-pins.ts';
+import type { OfficialPins } from './recorded-pins.ts';
 import { writeImport } from './write-import.ts';
 
 const dataDirectory = fileURLToPath(

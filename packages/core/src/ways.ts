@@ -1,8 +1,10 @@
 // The taxonomy of how an item comes to exist, and the query that sorts an item's records
 // into it. Records keep their snapshot shapes; only their place is derived here, and a
 // book's listed sources, which come from its lore.
-import { Type, type Static, type TSchema } from 'typebox';
-import { groupBy, type DeepReadonly, type ItemCatalog } from './catalog.ts';
+import { Type } from 'typebox';
+import type { Static, TSchema } from 'typebox';
+import { groupBy } from './catalog.ts';
+import type { DeepReadonly, ItemCatalog } from './catalog.ts';
 import { CollectionSchema } from './collections.ts';
 import { sortDropSources } from './drops.ts';
 import {
@@ -12,8 +14,8 @@ import {
   listedGatesOf,
   mergeGates,
   offerGatesOf,
-  type EventTag,
 } from './gates.ts';
+import type { EventTag } from './gates.ts';
 import { bookName, earlierTierInputOf } from './family.ts';
 import type { FusionPair } from './fusion.ts';
 import {
@@ -21,8 +23,8 @@ import {
   HuntSchema,
   huntOf,
   huntsOfDrop,
-  type Hunt,
 } from './hunting.ts';
+import type { Hunt } from './hunting.ts';
 import {
   CraftRecipeSchema,
   DropSourceSchema,
@@ -32,9 +34,8 @@ import {
   KatRecipeSchema,
   NpcRecipeSchema,
   TradeRecipeSchema,
-  type DropSource,
-  type Recipe,
 } from './model.ts';
+import type { DropSource, Recipe } from './model.ts';
 import type { ShardRecord } from './shard.ts';
 import { ListedSourceSchema, sourceLinesOf, SOURCE_PLACES } from './sources.ts';
 

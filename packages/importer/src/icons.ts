@@ -1,9 +1,8 @@
 import { Buffer } from 'node:buffer';
-import { colorOf, local, type LayerTint } from './minecraft/definitions.ts';
-import {
-  resolveDefinition,
-  type RenderingRecipe,
-} from './minecraft/recipes.ts';
+import { colorOf, local } from './minecraft/definitions.ts';
+import type { LayerTint } from './minecraft/definitions.ts';
+import { resolveDefinition } from './minecraft/recipes.ts';
+import type { RenderingRecipe } from './minecraft/recipes.ts';
 import type { Resources } from './minecraft/resources.ts';
 import type { NeuItemFile } from './neu.ts';
 

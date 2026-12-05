@@ -4,18 +4,10 @@ import {
   LEVEL_STYLES,
   isLevelStyle,
 } from '@r0cksolid/emerald-core';
-import {
-  EXIT_CODES,
-  examplesHelp,
-  UsageError,
-  type Command,
-} from './command.ts';
-import {
-  readSettings,
-  saveSettings,
-  settingsPath,
-  type Settings,
-} from './settings.ts';
+import { EXIT_CODES, examplesHelp, UsageError } from './command.ts';
+import type { Command } from './command.ts';
+import { readSettings, saveSettings, settingsPath } from './settings.ts';
+import type { Settings } from './settings.ts';
 
 const STYLES = LEVEL_STYLES.join('|');
 

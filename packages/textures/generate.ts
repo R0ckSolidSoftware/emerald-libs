@@ -4,16 +4,19 @@ import {
   canonicalJson,
   RENDERER,
   validateManifest,
-  type IconManifest,
 } from '../importer/src/manifest.ts';
+import type { IconManifest } from '../importer/src/manifest.ts';
 import type {
   GeometryRecipe,
   SpriteRecipe,
 } from '../importer/src/minecraft/recipes.ts';
 import type { Resources } from '../importer/src/minecraft/resources.ts';
-import { planOutputs, type RecipeEntry } from '../importer/src/output-plan.ts';
-import { animationFrames, composite, tint, type Frames } from './image-ops.ts';
-import { decodePng, encodePng, type DecodedImage } from './png.ts';
+import { planOutputs } from '../importer/src/output-plan.ts';
+import type { RecipeEntry } from '../importer/src/output-plan.ts';
+import { animationFrames, composite, tint } from './image-ops.ts';
+import type { Frames } from './image-ops.ts';
+import { decodePng, encodePng } from './png.ts';
+import type { DecodedImage } from './png.ts';
 import { rasterise } from './raster.ts';
 
 export type GeneratedOutput = {

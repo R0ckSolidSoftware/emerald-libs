@@ -1,4 +1,5 @@
-import { Type, type Static } from 'typebox';
+import { Type } from 'typebox';
+import type { Static } from 'typebox';
 
 /** A whole pet level, from 1. */
 const LevelSchema = Type.Integer({ minimum: 1 });

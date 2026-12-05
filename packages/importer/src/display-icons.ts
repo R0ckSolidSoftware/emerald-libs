@@ -1,12 +1,13 @@
 import { Value } from 'typebox/value';
-import {
-  DigitTableSchema,
-  type DigitTable,
-  type GlyphTable,
-  type Icon,
-  type Snapshot,
+import { DigitTableSchema } from '@r0cksolid/emerald-core';
+import type {
+  DigitTable,
+  GlyphTable,
+  Icon,
+  Snapshot,
 } from '@r0cksolid/emerald-core';
-import { canonicalJson, type IconManifest } from './manifest.ts';
+import { canonicalJson } from './manifest.ts';
+import type { IconManifest } from './manifest.ts';
 import { planOutputs } from './output-plan.ts';
 
 /** Projects validated build mappings into the geometry-free display contract. */

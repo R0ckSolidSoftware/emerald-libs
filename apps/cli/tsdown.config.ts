@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { defineConfig, type TsdownPlugin } from 'tsdown';
+import { defineConfig } from 'tsdown';
+import type { TsdownPlugin } from 'tsdown';
 
 /**
  * The directory of the installed package a bundled module comes from, or `undefined` for

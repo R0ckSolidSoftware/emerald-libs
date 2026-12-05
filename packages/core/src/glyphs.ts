@@ -1,13 +1,10 @@
-import { Type, type Static } from 'typebox';
+import { Type } from 'typebox';
+import type { Static } from 'typebox';
 import type { ItemCatalog } from './catalog.ts';
 import type { ItemDetails } from './details.ts';
 import type { Item } from './model.ts';
-import {
-  StatColourSchema,
-  packStatSymbols,
-  type StatColour,
-  type StatLook,
-} from './stats.ts';
+import { StatColourSchema, packStatSymbols } from './stats.ts';
+import type { StatColour, StatLook } from './stats.ts';
 
 /**
  * One character: one UTF-16 unit, or a surrogate pair for a character beyond the Basic

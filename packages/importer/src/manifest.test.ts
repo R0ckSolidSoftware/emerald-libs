@@ -5,8 +5,8 @@ import {
   createManifest,
   GLYPH_REVISION,
   validateManifest,
-  type IconSources,
 } from './manifest.ts';
+import type { IconSources } from './manifest.ts';
 import type { FontGlyph } from './minecraft/glyphs.ts';
 import type { UnifontRelease } from './minecraft/unifont.ts';
 import type { IconResolution } from './icons.ts';

@@ -1,5 +1,7 @@
-import { Type, type Static } from 'typebox';
-import { toRoman, writeLevel, type LevelStyle } from './level-style.ts';
+import { Type } from 'typebox';
+import type { Static } from 'typebox';
+import { toRoman, writeLevel } from './level-style.ts';
+import type { LevelStyle } from './level-style.ts';
 import type { Cost, Item, Rarity } from './model.ts';
 
 /**

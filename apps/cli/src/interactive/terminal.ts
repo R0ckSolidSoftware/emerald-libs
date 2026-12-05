@@ -17,10 +17,10 @@ import {
   TuiAltScreen,
   visibleWidth,
   wrapTextWithAnsi,
-  type KeyId,
-  type Terminal,
 } from '@earendil-works/pi-tui';
-import { initialState, reduce, type Action } from './state.ts';
+import type { KeyId, Terminal } from '@earendil-works/pi-tui';
+import { initialState, reduce } from './state.ts';
+import type { Action } from './state.ts';
 import type { Paint } from './theme.ts';
 import { drawFrame } from './view.ts';
 

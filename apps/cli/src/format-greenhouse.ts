@@ -5,7 +5,8 @@ import type {
   SpecialRule,
   Surface,
 } from '@r0cksolid/emerald-core';
-import { textNamer, type NameLookups } from './namer.ts';
+import { textNamer } from './namer.ts';
+import type { NameLookups } from './namer.ts';
 import * as style from './style.ts';
 
 /** How each special rule brings its mutation about, said after the mutation's name. */

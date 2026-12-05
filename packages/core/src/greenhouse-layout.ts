@@ -1,6 +1,7 @@
 // The Greenhouse layout query: how to spawn one mutation, as the plants to place around it
 // on the 10x10 grid. It reads the catalog's mutation and plant records and does no I/O.
-import { Type, type Static } from 'typebox';
+import { Type } from 'typebox';
+import type { Static } from 'typebox';
 import type { DeepReadonly, ItemCatalog } from './catalog.ts';
 import {
   PlantSchema,

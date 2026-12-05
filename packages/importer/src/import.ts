@@ -12,36 +12,38 @@ import {
   SCHEMA_VERSION,
   StoredDropSourceSchema,
   unplacedSourceLines,
-  type CoverageEntry,
-  type Item,
-  type Meta,
-  type Recipe,
-  type RecipeIssue,
-  type RecipeKind,
-  type Snapshot,
-  type HypixelRelease,
+} from '@r0cksolid/emerald-core';
+import type {
+  CoverageEntry,
+  Item,
+  Meta,
+  Recipe,
+  RecipeIssue,
+  RecipeKind,
+  Snapshot,
+  HypixelRelease,
 } from '@r0cksolid/emerald-core';
 import type { MinecraftRelease } from './minecraft/jar.ts';
 import type { Resources } from './minecraft/resources.ts';
 import type { UnifontBitmaps, UnifontRelease } from './minecraft/unifont.ts';
-import { resolveIcon, type IconResolution } from './icons.ts';
-import { createManifest, RENDERER, type IconManifest } from './manifest.ts';
+import { resolveIcon } from './icons.ts';
+import type { IconResolution } from './icons.ts';
+import { createManifest, RENDERER } from './manifest.ts';
+import type { IconManifest } from './manifest.ts';
 import { digitTable, displayIcons, glyphTable } from './display-icons.ts';
 import { fontDigits, fontGlyphs } from './minecraft/glyphs.ts';
 import { misfit } from './checked.ts';
-import { collectionsOf, type CollectionsSource } from './collections.ts';
+import { collectionsOf } from './collections.ts';
+import type { CollectionsSource } from './collections.ts';
 import { petLevelsOf, readPetNums } from './pets.ts';
 import { readGreenhouse } from './greenhouse.ts';
 import { readIslands, unnamedIslands } from './islands.ts';
 import { readShards } from './shards.ts';
-import { byCheckout, type CheckoutSourceId } from './data-sources.ts';
+import { byCheckout } from './data-sources.ts';
+import type { CheckoutSourceId } from './data-sources.ts';
 import { statTable } from './stat-table.ts';
-import {
-  parseFile,
-  type NeuItemFile,
-  type ParsedFile,
-  type UnnumberedRecipe,
-} from './neu.ts';
+import { parseFile } from './neu.ts';
+import type { NeuItemFile, ParsedFile, UnnumberedRecipe } from './neu.ts';
 
 /** A source checkout, and the revision and commit date it holds; meta records both. */
 export type Checkout = {

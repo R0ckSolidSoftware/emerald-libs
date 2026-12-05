@@ -1,9 +1,12 @@
 import { expect, it, vi } from 'vitest';
 import { catalog, catalogIn, catalogOfCrafts } from './fixture.test-helper.ts';
 import { plain } from './paint.test-helper.ts';
-import { initialState, reduce, type Action, type State } from './state.ts';
-import { themed, type Paint } from './theme.ts';
-import { drawFrame, MIN_SIZE, type Frame } from './view.ts';
+import { initialState, reduce } from './state.ts';
+import type { Action, State } from './state.ts';
+import { themed } from './theme.ts';
+import type { Paint } from './theme.ts';
+import { drawFrame, MIN_SIZE } from './view.ts';
+import type { Frame } from './view.ts';
 import { kitOf } from './view/kit.ts';
 
 const after = (actions: Action[]) =>

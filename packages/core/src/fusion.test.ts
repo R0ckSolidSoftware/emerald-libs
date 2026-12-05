@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { SHARDS } from '../testing/shards.ts';
-import { createFusion, type FusionOutput } from './fusion.ts';
+import { createFusion } from './fusion.ts';
+import type { FusionOutput } from './fusion.ts';
 import type {
   ShardRarity,
   ShardRecipe,

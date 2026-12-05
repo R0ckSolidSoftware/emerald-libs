@@ -1,9 +1,9 @@
-import {
-  SHARD_RARITIES,
-  type ShardRarity,
-  type ShardRecord,
-  type ShardRequirement,
-  type ShardToken,
+import { SHARD_RARITIES } from './shard.ts';
+import type {
+  ShardRarity,
+  ShardRecord,
+  ShardRequirement,
+  ShardToken,
 } from './shard.ts';
 
 /** How a fusion output was reached, which also fixes its count. */

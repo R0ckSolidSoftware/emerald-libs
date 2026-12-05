@@ -1,20 +1,12 @@
 // The interactive mode's pure reducer: all of its behaviour, over the catalog and with no
 // terminal. The adapter draws a State and turns keys into Actions; nothing here draws or reads
 // keys, so the behaviour is tested directly and survives a change of terminal library.
-import {
-  itemWays,
-  type ItemCatalog,
-  type SearchRow,
-} from '@r0cksolid/emerald-core';
-import { pageOf, rowItems, sectionsOf, type Page } from './pages.ts';
-import {
-  parentKey,
-  questOf,
-  toggle,
-  visibleRows,
-  type Node,
-  type Quest,
-} from './quest.ts';
+import { itemWays } from '@r0cksolid/emerald-core';
+import type { ItemCatalog, SearchRow } from '@r0cksolid/emerald-core';
+import { pageOf, rowItems, sectionsOf } from './pages.ts';
+import type { Page } from './pages.ts';
+import { parentKey, questOf, toggle, visibleRows } from './quest.ts';
+import type { Node, Quest } from './quest.ts';
 
 /** How many search rows the palette asks for; a person narrows them by typing. */
 const SEARCH_ROWS = 40;

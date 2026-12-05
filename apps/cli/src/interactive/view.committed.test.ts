@@ -9,7 +9,8 @@ import { expect, it } from 'vitest';
 import { pageOf, rowItems, sectionsOf } from './pages.ts';
 import { plain } from './paint.test-helper.ts';
 import { visibleRows } from './quest.ts';
-import { initialState, reduce, type Action, type State } from './state.ts';
+import { initialState, reduce } from './state.ts';
+import type { Action, State } from './state.ts';
 import { drawFrame, MIN_SIZE } from './view.ts';
 
 const catalog = await loadItemCatalog(committedDataDirectory(), null);

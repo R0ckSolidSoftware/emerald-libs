@@ -1,24 +1,19 @@
-import {
-  dropOddsKind,
-  type Cost,
-  type CraftCost,
-  type DropSource,
-  type FusionOption,
-  type Hunt,
-  type ObtainGroup,
-  type Recipe,
-  type ShardPair,
-  type Skill,
-  type TradeCost,
-  type Way,
+import { dropOddsKind } from '@r0cksolid/emerald-core';
+import type {
+  Cost,
+  CraftCost,
+  DropSource,
+  FusionOption,
+  Hunt,
+  ObtainGroup,
+  Recipe,
+  ShardPair,
+  Skill,
+  TradeCost,
+  Way,
 } from '@r0cksolid/emerald-core';
-import {
-  placed,
-  textNamer,
-  type Name,
-  type NameLookups,
-  type Namer,
-} from './namer.ts';
+import { placed, textNamer } from './namer.ts';
+import type { Name, NameLookups, Namer } from './namer.ts';
 import * as style from './style.ts';
 
 /** How each place in the taxonomy is named. A new method fails to compile until it has one. */

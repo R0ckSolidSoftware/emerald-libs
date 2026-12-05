@@ -1,17 +1,11 @@
 // The palette: a search box over the screen, its results and what Enter on one does.
 import { familyVariants } from '@r0cksolid/emerald-core';
-import {
-  destinationOf,
-  entryId,
-  paletteChoice,
-  parseQuery,
-  type Destination,
-  type Entry,
-  type State,
-} from '../state.ts';
+import { destinationOf, entryId, paletteChoice, parseQuery } from '../state.ts';
+import type { Destination, Entry, State } from '../state.ts';
 import { rarityName } from '../../namer.ts';
 import { colours } from '../theme.ts';
-import { region, type Kit } from './kit.ts';
+import { region } from './kit.ts';
+import type { Kit } from './kit.ts';
 
 /** What Enter on a palette row does, naming the screen it opens. */
 function enterHint(destination: Destination, count: number): string {

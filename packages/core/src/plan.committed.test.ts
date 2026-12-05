@@ -10,7 +10,8 @@ import { describe, expect, it } from 'vitest';
 import { loadItemCatalog } from './loader.ts';
 import { isCurrency, ItemPlanSchema, itemPlan, rulesPayFor } from './plan.ts';
 import type { Snapshot } from './snapshot.ts';
-import { itemWays, WaySchema, type Way } from './ways.ts';
+import { itemWays, WaySchema } from './ways.ts';
+import type { Way } from './ways.ts';
 
 const committed = fileURLToPath(new URL('../data/', import.meta.url));
 const catalog = await loadItemCatalog(committed, null);

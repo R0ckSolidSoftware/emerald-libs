@@ -6,8 +6,8 @@ import {
   familyVariants,
   parseVariantWord,
   petInputOf,
-  type FamilyEvidence,
 } from './family.ts';
+import type { FamilyEvidence } from './family.ts';
 
 const pet = (
   id: string,

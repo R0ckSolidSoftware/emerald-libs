@@ -1,12 +1,9 @@
-import { Type, type Static } from 'typebox';
+import { Type } from 'typebox';
+import type { Static } from 'typebox';
 import type { Item } from './model.ts';
 import { PetLevelsSchema } from './pet.ts';
-import {
-  StatLookSchema,
-  packStatSymbols,
-  type StatLook,
-  type StatTable,
-} from './stats.ts';
+import { StatLookSchema, packStatSymbols } from './stats.ts';
+import type { StatLook, StatTable } from './stats.ts';
 
 /** Plain text that keeps the game's private-use characters, so a page can draw them as glyphs. */
 const GameTextSchema = Type.String();

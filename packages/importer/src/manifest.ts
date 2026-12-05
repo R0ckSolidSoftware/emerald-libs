@@ -1,13 +1,14 @@
 import { createHash } from 'node:crypto';
-import { Type, type Static } from 'typebox';
+import { Type } from 'typebox';
+import type { Static } from 'typebox';
 import { Value } from 'typebox/value';
 import {
   DIGITS,
   HypixelReleaseSchema,
   MetaSchema,
   MODEL_SIZES,
-  type Meta,
 } from '@r0cksolid/emerald-core';
+import type { Meta } from '@r0cksolid/emerald-core';
 import {
   DirectionSchema,
   ElementSchema,

@@ -6,19 +6,21 @@ import {
   SnapshotSchema,
   createItemCatalog,
   itemDetails,
-  type Snapshot,
 } from '@r0cksolid/emerald-core';
-import { snapshotCounts, type ImportResult } from './import.ts';
+import type { Snapshot } from '@r0cksolid/emerald-core';
+import { snapshotCounts } from './import.ts';
+import type { ImportResult } from './import.ts';
 import { misfit } from './checked.ts';
 import {
   ICON_MANIFEST_FILE,
   canonicalJson,
   checkManifestPins,
   validateManifest,
-  type IconManifest,
 } from './manifest.ts';
+import type { IconManifest } from './manifest.ts';
 import { checkDisplayIcons } from './display-icons.ts';
-import { DATA_SOURCES, type SourceNotices } from './data-sources.ts';
+import { DATA_SOURCES } from './data-sources.ts';
+import type { SourceNotices } from './data-sources.ts';
 import { LEADING_SYMBOL } from './stat-table.ts';
 
 /**

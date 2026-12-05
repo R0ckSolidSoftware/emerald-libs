@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { stripColors } from './formatting.ts';
-import { statTable, type StatSource } from './stat-table.ts';
+import { statTable } from './stat-table.ts';
+import type { StatSource } from './stat-table.ts';
 
 /**
  * Builds an item file whose lore is the given raw lines.

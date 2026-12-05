@@ -15,7 +15,8 @@ import {
   tagsText,
   waySource,
 } from './format-ways.ts';
-import { textNamer, type Name, type NameLookups } from './namer.ts';
+import { textNamer } from './namer.ts';
+import type { Name, NameLookups } from './namer.ts';
 import * as style from './style.ts';
 
 /** A count of an item, such as `128 Raw Chicken`. */

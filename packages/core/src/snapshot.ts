@@ -1,4 +1,5 @@
-import { Type, type Static } from 'typebox';
+import { Type } from 'typebox';
+import type { Static } from 'typebox';
 import { CollectionSchema } from './collections.ts';
 import { DigitTableSchema, GlyphTableSchema } from './glyphs.ts';
 import { MutationRecordSchema, PlantRecordSchema } from './greenhouse.ts';

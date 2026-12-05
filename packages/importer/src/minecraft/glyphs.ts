@@ -1,8 +1,10 @@
-import { Type, type Static } from 'typebox';
+import { Type } from 'typebox';
+import type { Static } from 'typebox';
 import { Value } from 'typebox/value';
 import { DIGITS, isPrivateUse } from '@r0cksolid/emerald-core';
 import { at } from './download.ts';
-import { resourceId, type Resources } from './resources.ts';
+import { resourceId } from './resources.ts';
+import type { Resources } from './resources.ts';
 import type { UnifontBitmaps } from './unifont.ts';
 
 /** The font the game draws chat and item text with; the pack's providers come first. */

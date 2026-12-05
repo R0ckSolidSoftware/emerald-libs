@@ -1,11 +1,13 @@
 // The cheapest way to get each shard, its own way or a fusion, by the shards a route
 // consumes, and the step and pairs a plan gives a shard from it. The planner is its only
 // caller.
-import { Type, type Static } from 'typebox';
+import { Type } from 'typebox';
+import type { Static } from 'typebox';
 import type { DeepReadonly, ItemCatalog } from './catalog.ts';
 import type { Fusion } from './fusion.ts';
 import type { ShardRecord } from './shard.ts';
-import { isOpen, ShardInputSchema, type Way } from './ways.ts';
+import { isOpen, ShardInputSchema } from './ways.ts';
+import type { Way } from './ways.ts';
 
 /**
  * The shards one output takes, in three tiers: those hunted by a chance method, those paid

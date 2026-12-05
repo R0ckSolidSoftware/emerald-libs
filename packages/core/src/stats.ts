@@ -1,4 +1,5 @@
-import { Type, type Static } from 'typebox';
+import { Type } from 'typebox';
+import type { Static } from 'typebox';
 
 /**
  * Minecraft's sixteen colour codes, the character after `§` in a formatting code, from

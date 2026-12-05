@@ -1,7 +1,10 @@
-import { Type, type Static } from 'typebox';
+import { Type } from 'typebox';
+import type { Static } from 'typebox';
 import { Value } from 'typebox/value';
-import { tintOf, type LayerTint } from './definitions.ts';
-import { resourceId, type Resources } from './resources.ts';
+import { tintOf } from './definitions.ts';
+import type { LayerTint } from './definitions.ts';
+import { resourceId } from './resources.ts';
+import type { Resources } from './resources.ts';
 
 const MAX_REFERENCE_DEPTH = 64;
 const MAX_CATALOGUE_NODES = 1024;

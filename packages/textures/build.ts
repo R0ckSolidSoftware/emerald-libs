@@ -6,11 +6,8 @@ import {
   publishSet,
   saveOutputs,
 } from './assets.ts';
-import {
-  acquireSources,
-  type ArchiveRequest,
-  type DownloadPolicy,
-} from './acquire.ts';
+import { acquireSources } from './acquire.ts';
+import type { ArchiveRequest, DownloadPolicy } from './acquire.ts';
 import { generateRecipe, validateForRenderer } from './generate.ts';
 
 export type BuildLocations = { cacheRoot: string; publicationRoot: string };

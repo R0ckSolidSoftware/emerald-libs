@@ -1,22 +1,14 @@
 // An item's plan: the steps that make it, inputs first, and the materials they stop at.
 // It reads each item's ways from the ways query and does no I/O.
-import { Type, type Static } from 'typebox';
+import { Type } from 'typebox';
+import type { Static } from 'typebox';
 import type { DeepReadonly, ItemCatalog } from './catalog.ts';
 import { IdSchema, ImmutableArray, NpcRecipeSchema } from './model.ts';
 import type { Fusion } from './fusion.ts';
-import {
-  FusionOptionsSchema,
-  shardRouting,
-  type ShardChoice,
-  type ShardFusionWay,
-} from './fusion-routes.ts';
-import {
-  isOpen,
-  itemWays,
-  StepWaySchema,
-  WaySchema,
-  type Way,
-} from './ways.ts';
+import { FusionOptionsSchema, shardRouting } from './fusion-routes.ts';
+import type { ShardChoice, ShardFusionWay } from './fusion-routes.ts';
+import { isOpen, itemWays, StepWaySchema, WaySchema } from './ways.ts';
+import type { Way } from './ways.ts';
 
 /**
  * Whether an item is a currency, such as Bits, Copper, Motes or Anita's medals: NEU marks

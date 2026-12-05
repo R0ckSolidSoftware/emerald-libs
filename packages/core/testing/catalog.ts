@@ -1,18 +1,16 @@
 import { readFileSync } from 'node:fs';
 import { Value } from 'typebox/value';
-import {
-  MetaSchema,
-  SCHEMA_VERSION,
-  createItemCatalog,
-  type CatalogOptions,
-  type DigitTable,
-  type DropSource,
-  type Item,
-  type ItemCatalog,
-  type Meta,
-  type MobVariant,
-  type Snapshot,
-  type StoredDropSource,
+import { MetaSchema, SCHEMA_VERSION, createItemCatalog } from '../src/index.ts';
+import type {
+  CatalogOptions,
+  DigitTable,
+  DropSource,
+  Item,
+  ItemCatalog,
+  Meta,
+  MobVariant,
+  Snapshot,
+  StoredDropSource,
 } from '../src/index.ts';
 
 /**

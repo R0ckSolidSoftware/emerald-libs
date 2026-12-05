@@ -1,22 +1,18 @@
 // What every surface of the view draws with: line helpers, item names (the shared namer's)
 // and way tags, bound to a catalog and a Paint.
-import {
-  priceFor,
-  type ItemCatalog,
-  type ItemCategory,
-  type ListedWay,
-  type Way,
+import { priceFor } from '@r0cksolid/emerald-core';
+import type {
+  ItemCatalog,
+  ItemCategory,
+  ListedWay,
+  Way,
 } from '@r0cksolid/emerald-core';
 import { durationText, waySource } from '../../format-ways.ts';
-import { namerOf, type Name } from '../../namer.ts';
+import { namerOf } from '../../namer.ts';
+import type { Name } from '../../namer.ts';
 import type { Node } from '../quest.ts';
-import {
-  colours,
-  themed,
-  type Paint,
-  type Surface,
-  type Theme,
-} from '../theme.ts';
+import { colours, themed } from '../theme.ts';
+import type { Paint, Surface, Theme } from '../theme.ts';
 
 /** Coins as players write them: `850`, `1.2k`, `49.2M`, `1.5B`. */
 export function coins(value: number): string {

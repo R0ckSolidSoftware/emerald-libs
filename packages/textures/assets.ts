@@ -12,12 +12,10 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import { dirname, join, resolve, sep } from 'node:path';
-import { canonicalJson, type IconManifest } from '../importer/src/manifest.ts';
-import {
-  planOutputs,
-  type GeneratedOutput,
-  type RecipeEntry,
-} from './generate.ts';
+import { canonicalJson } from '../importer/src/manifest.ts';
+import type { IconManifest } from '../importer/src/manifest.ts';
+import { planOutputs } from './generate.ts';
+import type { GeneratedOutput, RecipeEntry } from './generate.ts';
 import { decodePng } from './png.ts';
 
 export type CheckedOutput = GeneratedOutput & { sha256: string; bytes: number };

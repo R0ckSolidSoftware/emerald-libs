@@ -6,8 +6,8 @@ import {
   checkSha1,
   fetchBytes,
   parseJson,
-  type FetchBytes,
 } from './download.ts';
+import type { FetchBytes } from './download.ts';
 import { MINECRAFT_CACHE, PISTON_META, versionJson } from './mojang.ts';
 
 /** GNU Unifont as a Minecraft release ships it, as the snapshot's meta pins it. */

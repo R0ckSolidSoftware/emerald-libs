@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { GeometryRecipe } from '../importer/src/minecraft/recipes.ts';
-import { animationFrames, type Frames } from './image-ops.ts';
+import { animationFrames } from './image-ops.ts';
+import type { Frames } from './image-ops.ts';
 import type { DecodedImage } from './png.ts';
 import { rasterise, sinCos } from './raster.ts';
 

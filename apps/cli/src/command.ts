@@ -2,13 +2,10 @@
 // loading the catalog, finding the item an argument names, and `--help`. A command declares
 // its argument and options once with defineCommand, and its own code only answers the request.
 import { resolve } from 'node:path';
-import { parseArgs, type ParseArgsOptionDescriptor } from 'node:util';
-import {
-  LEVEL_STYLES,
-  isLevelStyle,
-  type ItemCatalog,
-  type RelatedItem,
-} from '@r0cksolid/emerald-core';
+import { parseArgs } from 'node:util';
+import type { ParseArgsOptionDescriptor } from 'node:util';
+import { LEVEL_STYLES, isLevelStyle } from '@r0cksolid/emerald-core';
+import type { ItemCatalog, RelatedItem } from '@r0cksolid/emerald-core';
 import {
   committedDataDirectory,
   loadItemCatalog,

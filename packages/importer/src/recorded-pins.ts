@@ -1,12 +1,9 @@
 import { Type } from 'typebox';
 import { Value } from 'typebox/value';
-import {
-  HypixelReleaseSchema,
-  MetaSchema,
-  type HypixelRelease,
-  type Meta,
-} from '@r0cksolid/emerald-core';
-import { byCheckout, type CheckoutSourceId } from './data-sources.ts';
+import { HypixelReleaseSchema, MetaSchema } from '@r0cksolid/emerald-core';
+import type { HypixelRelease, Meta } from '@r0cksolid/emerald-core';
+import { byCheckout } from './data-sources.ts';
+import type { CheckoutSourceId } from './data-sources.ts';
 import type { MinecraftRelease } from './minecraft/jar.ts';
 import type { UnifontRelease } from './minecraft/unifont.ts';
 

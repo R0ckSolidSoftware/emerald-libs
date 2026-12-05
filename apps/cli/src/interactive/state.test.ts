@@ -2,15 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { catalog, SHARD } from './fixture.test-helper.ts';
 import { plain } from './paint.test-helper.ts';
 import { visibleRows } from './quest.ts';
-import {
-  entryId,
-  initialState,
-  parseQuery,
-  reduce,
-  type Action,
-  type PageSizes,
-  type State,
-} from './state.ts';
+import { entryId, initialState, parseQuery, reduce } from './state.ts';
+import type { Action, PageSizes, State } from './state.ts';
 import { drawFrame } from './view.ts';
 
 /** The state after a run of actions from `from`, by default the start. */

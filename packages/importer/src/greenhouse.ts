@@ -3,10 +3,12 @@ import {
   MutationRecordSchema,
   PlantSiteSchema,
   SurfaceSchema,
-  type MutationRecord,
-  type Plant,
-  type PlantRecord,
-  type SpecialRule,
+} from '@r0cksolid/emerald-core';
+import type {
+  MutationRecord,
+  Plant,
+  PlantRecord,
+  SpecialRule,
 } from '@r0cksolid/emerald-core';
 import { misfit, readJson } from './checked.ts';
 

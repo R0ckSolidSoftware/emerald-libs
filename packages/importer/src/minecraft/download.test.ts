@@ -3,7 +3,8 @@ import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, it } from 'vitest';
-import { cachedDownload, type FetchBytes } from './download.ts';
+import { cachedDownload } from './download.ts';
+import type { FetchBytes } from './download.ts';
 
 const bytes = new Uint8Array([1, 2, 3]);
 const file = {

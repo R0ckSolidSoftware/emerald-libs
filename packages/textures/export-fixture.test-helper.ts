@@ -2,12 +2,10 @@ import { createHash } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { syntheticArchive } from '../importer/src/minecraft/archive-fixture.test-helper.ts';
-import { DATA_SOURCES, type SourceName } from '../importer/src/data-sources.ts';
-import {
-  ICON_MANIFEST_FILE,
-  RENDERER,
-  type Renderer,
-} from '../importer/src/manifest.ts';
+import { DATA_SOURCES } from '../importer/src/data-sources.ts';
+import type { SourceName } from '../importer/src/data-sources.ts';
+import { ICON_MANIFEST_FILE, RENDERER } from '../importer/src/manifest.ts';
+import type { Renderer } from '../importer/src/manifest.ts';
 import {
   FIXTURE_SOURCES,
   fixtureManifest,

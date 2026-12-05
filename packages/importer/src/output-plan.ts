@@ -1,8 +1,5 @@
-import {
-  generatedIconFile,
-  MODEL_SIZES,
-  type ModelSize,
-} from '@r0cksolid/emerald-core';
+import { generatedIconFile, MODEL_SIZES } from '@r0cksolid/emerald-core';
+import type { ModelSize } from '@r0cksolid/emerald-core';
 import type { IconManifest, Renderer } from './manifest.ts';
 
 export type RecipeEntry = IconManifest['recipes'][number];

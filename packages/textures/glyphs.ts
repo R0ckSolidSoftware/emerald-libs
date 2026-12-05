@@ -3,8 +3,10 @@ import { join } from 'node:path';
 import { generatedGlyphFile } from '../core/src/icon-path.ts';
 import type { IconManifest } from '../importer/src/manifest.ts';
 import type { Resources } from '../importer/src/minecraft/resources.ts';
-import { crop, pad, resize, trimToInk, type Region } from './image-ops.ts';
-import { decodePng, encodePng, type DecodedImage } from './png.ts';
+import { crop, pad, resize, trimToInk } from './image-ops.ts';
+import type { Region } from './image-ops.ts';
+import { decodePng, encodePng } from './png.ts';
+import type { DecodedImage } from './png.ts';
 
 /** One glyph of the manifest, by the provider that draws it in game. */
 type Glyph = IconManifest['glyphs'][number];

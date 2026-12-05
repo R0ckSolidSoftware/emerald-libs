@@ -1,10 +1,8 @@
-import { Type, type Static } from 'typebox';
+import { Type } from 'typebox';
+import type { Static } from 'typebox';
 import { bookName, tagOf } from './family.ts';
-import {
-  DEFAULT_LEVEL_STYLE,
-  styledName,
-  type LevelStyle,
-} from './level-style.ts';
+import { DEFAULT_LEVEL_STYLE, styledName } from './level-style.ts';
+import type { LevelStyle } from './level-style.ts';
 import type { Item } from './model.ts';
 import type { ItemSummary } from './summary.ts';
 

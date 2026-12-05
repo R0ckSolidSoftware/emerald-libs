@@ -1,19 +1,14 @@
 // Hypixel's collections resource: the items a player collects in bulk, by skill. It is the
 // evidence for each item's Gathering way, except Combat's, whose items come from mobs.
-import {
-  SKILLS,
-  type Collection,
-  type CoverageEntry,
-  type Meta,
-  type Skill,
+import { SKILLS } from '@r0cksolid/emerald-core';
+import type {
+  Collection,
+  CoverageEntry,
+  Meta,
+  Skill,
 } from '@r0cksolid/emerald-core';
-import {
-  at,
-  fetchBytes,
-  parseJson,
-  sha1Of,
-  type FetchBytes,
-} from './minecraft/download.ts';
+import { at, fetchBytes, parseJson, sha1Of } from './minecraft/download.ts';
+import type { FetchBytes } from './minecraft/download.ts';
 
 /** Public and keyless; read on every import, since Hypixel serves only its current version. */
 const COLLECTIONS_API =

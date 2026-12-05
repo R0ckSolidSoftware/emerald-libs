@@ -1,13 +1,16 @@
-import { Type, type Static } from 'typebox';
+import { Type } from 'typebox';
+import type { Static } from 'typebox';
 import { Value } from 'typebox/value';
 import {
   SHARD_CATEGORIES,
   SHARD_RARITIES,
   SKILL_TABS,
   ShardRecordSchema,
-  type ShardRecord,
-  type ShardRequirement,
-  type ShardToken,
+} from '@r0cksolid/emerald-core';
+import type {
+  ShardRecord,
+  ShardRequirement,
+  ShardToken,
 } from '@r0cksolid/emerald-core';
 import { misfit, readJson } from './checked.ts';
 import { rarityName, stripColors } from './formatting.ts';

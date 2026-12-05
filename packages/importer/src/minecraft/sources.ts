@@ -2,17 +2,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { unzipSync } from 'fflate';
 import { Value } from 'typebox/value';
-import {
-  HypixelReleaseSchema,
-  type HypixelRelease,
-} from '@r0cksolid/emerald-core';
-import {
-  at,
-  cachedDownload,
-  fetchJson,
-  type FetchBytes,
-  type FetchJson,
-} from './download.ts';
+import { HypixelReleaseSchema } from '@r0cksolid/emerald-core';
+import type { HypixelRelease } from '@r0cksolid/emerald-core';
+import { at, cachedDownload, fetchJson } from './download.ts';
+import type { FetchBytes, FetchJson } from './download.ts';
 
 /** Public metadata; only deliberate refreshes consult this endpoint. */
 const PACK_API = 'https://api.hypixel.net/v2/resources/packs';

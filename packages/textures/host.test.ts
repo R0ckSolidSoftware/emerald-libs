@@ -11,7 +11,8 @@ import { tmpdir } from 'node:os';
 import { join, parse } from 'node:path';
 import { test } from 'node:test';
 import type { ExportLocations } from './export.ts';
-import { runAssets, type Exporter } from './host.ts';
+import { runAssets } from './host.ts';
+import type { Exporter } from './host.ts';
 import { encodePng } from './png.ts';
 
 /**

@@ -1,19 +1,19 @@
 import type { Collection } from './collections.ts';
-import { createFusion, type Fusion, type ShardOrigins } from './fusion.ts';
-import { DIGITS, type DigitGlyphs, type Glyph } from './glyphs.ts';
+import { createFusion } from './fusion.ts';
+import type { Fusion, ShardOrigins } from './fusion.ts';
+import { DIGITS } from './glyphs.ts';
+import type { DigitGlyphs, Glyph } from './glyphs.ts';
 import type { MutationRecord, Plant, PlantSite } from './greenhouse.ts';
-import { DEFAULT_LEVEL_STYLE, type LevelStyle } from './level-style.ts';
+import { DEFAULT_LEVEL_STYLE } from './level-style.ts';
+import type { LevelStyle } from './level-style.ts';
 import type { DropSource, Item, NpcRecipe, Recipe } from './model.ts';
 import type { NpcPlace } from './places.ts';
-import {
-  searchIndex,
-  searchPage,
-  type SearchFilter,
-  type SearchPage,
-} from './search.ts';
+import { searchIndex, searchPage } from './search.ts';
+import type { SearchFilter, SearchPage } from './search.ts';
 import type { Meta, Snapshot } from './snapshot.ts';
 import type { ShardRecord } from './shard.ts';
-import { codePointLabel, type StatTable } from './stats.ts';
+import { codePointLabel } from './stats.ts';
+import type { StatTable } from './stats.ts';
 import type { RelatedItem } from './summary.ts';
 
 /** A glyph PNG's width and height in pixels, as read from its header. */

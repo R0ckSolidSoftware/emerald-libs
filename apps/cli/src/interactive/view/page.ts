@@ -1,11 +1,11 @@
 // A page: its title, facts and the tables of its sections, which scroll as one list under one
 // cursor.
-import {
-  dropOddsKind,
-  type DeepReadonly,
-  type DropSource,
-  type NpcRecipe,
-  type Recipe,
+import { dropOddsKind } from '@r0cksolid/emerald-core';
+import type {
+  DeepReadonly,
+  DropSource,
+  NpcRecipe,
+  Recipe,
 } from '@r0cksolid/emerald-core';
 import {
   greenhouseKey,
@@ -13,16 +13,12 @@ import {
   surfaceText,
 } from '../../format-greenhouse.ts';
 import { huntParts, number } from '../../format-ways.ts';
-import {
-  noteText,
-  rowItems,
-  sectionsOf,
-  type Page,
-  type Section,
-} from '../pages.ts';
+import { noteText, rowItems, sectionsOf } from '../pages.ts';
+import type { Page, Section } from '../pages.ts';
 import type { PageScreen, PageSize } from '../state.ts';
 import { colours } from '../theme.ts';
-import { coins, region, windowTop, type Kit } from './kit.ts';
+import { coins, region, windowTop } from './kit.ts';
+import type { Kit } from './kit.ts';
 
 /**
  * One row of a page's table: its cells, and a fuller line for the strip after the name of
