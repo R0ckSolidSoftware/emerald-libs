@@ -3,13 +3,18 @@ import { defineCommand, wholeNumber } from './command.ts';
 import { formatPlan } from './format-plan.ts';
 
 /**
- * `emerald plan <item-id>`: prints the steps to get a count of an item, the materials they
- * stop at and the totals, as text or, with `--json`, exactly as the plan query answers.
+ * `emerald plan <item>...`: prints the plan to get a count of an item, what it takes, needs
+ * and gathers first and its steps last, as text or, with `--json`, exactly as the plan
+ * query answers.
  */
 export const plan = defineCommand({
   name: 'plan',
   summary: 'Plan every step to get an item.',
-  argument: { name: 'item-id' },
+  argument: { name: 'item', variadic: true },
+  examples: [
+    'emerald plan terminator',
+    'emerald plan refined diamond --count 2',
+  ],
   options: {
     json: {
       type: 'boolean',
@@ -29,7 +34,7 @@ export const plan = defineCommand({
     console.log(
       values.json
         ? JSON.stringify(answer, null, 2)
-        : formatPlan(found, values.count, answer, catalog),
+        : formatPlan(found.id, values.count, answer, catalog),
     );
   },
 });

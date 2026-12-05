@@ -91,7 +91,7 @@ describe('emerald ways', () => {
     expect(run.status).toBe(0);
     expect(run.stdout).toContain('Buy › NPC shops and trades');
     expect(run.stdout).toContain('Make › Kat');
-    expect(run.stdout).toMatch(/TIGER;3.*\[upgrade\]/);
+    expect(run.stdout).toMatch(/Tiger · Epic.*\[upgrade\]/);
     // Each hunting method is a way of its own.
     expect(
       (
@@ -106,13 +106,25 @@ describe('emerald ways', () => {
   });
 
   it('titles an item by its shown name, such as a book by its enchantment', async () => {
-    for (const command of ['ways', 'plan']) {
-      const run = await emerald(command, '--snapshot', fixture, 'LIFE_STEAL;3');
+    const title = async (command: string) =>
+      (
+        await emerald(command, '--snapshot', fixture, 'LIFE_STEAL;3')
+      ).stdout.split('\n')[0];
 
-      expect(run.status).toBe(0);
-      expect(run.stdout.split('\n')[0]).toContain(
-        'LIFE_STEAL;3  Life Steal III',
-      );
+    expect(await title('ways')).toBe('Life Steal III  LIFE_STEAL;3');
+    expect(await title('plan')).toBe('Life Steal III  LIFE_STEAL;3');
+  });
+
+  it('names the items in its costs, and prints a way that reads like another once', async () => {
+    expect((await emerald('ways', 'ENCHANTED_LAPIS_LAZULI')).stdout).toContain(
+      '  160 × Lapis Lazuli · Requires: Lapis Lazuli IV\n',
+    );
+    // ANGLER_BELT is sold by two Fishing Merchants for the same price.
+    for (const id of ['ANGLER_BELT', 'ENDER_PEARL']) {
+      const lines = (await emerald('ways', id)).stdout
+        .split('\n')
+        .filter(Boolean);
+      expect(lines).toEqual([...new Set(lines)]);
     }
   });
 
@@ -182,7 +194,7 @@ describe('emerald ways', () => {
     const offer = await emerald('ways', 'JUNGLE_KEY');
 
     expect(drop.stdout).toContain('  Mimic: 100%, ×1\n');
-    expect(offer.stdout).toContain('  Odawa: 100 × SLUDGE_JUICE\n');
+    expect(offer.stdout).toContain('  Odawa: 100 × Sludge Juice\n');
   });
 
   it('colours text only where colour can show', async () => {
@@ -227,6 +239,100 @@ describe('emerald ways', () => {
     expect(run.status).toBe(1);
     expect(run.stderr).toMatch(/^emerald ways: .*missing/);
     expect(run.stderr).not.toContain('    at ');
+  });
+});
+
+describe('naming an item', () => {
+  const title = (run: { stdout: string }) => run.stdout.split('\n')[0];
+
+  it('takes an id in any case, a name, or a family and a variant word', async () => {
+    expect(title(await emerald('ways', 'hyperion'))).toContain('HYPERION');
+    expect(
+      title(await emerald('ways', 'aspect', 'of', 'the', 'end')),
+    ).toContain('ASPECT_OF_THE_END');
+    expect(title(await emerald('ways', 'sharp', '7'))).toContain('SHARPNESS;7');
+    for (const levels of ['roman', 'number'])
+      for (const name of ['sharpness vii', 'sharpness 7'])
+        expect(
+          title(await emerald('ways', '--levels', levels, name)),
+        ).toContain('SHARPNESS;7');
+  });
+
+  it("takes a shown name before another item's id written in other case", async () => {
+    // Carrots, the crop, has the id CARROT; the item shown as "Carrot" is CARROT_ITEM.
+    expect(title(await emerald('ways', 'carrot'))).toBe('Carrot  CARROT_ITEM');
+    expect(title(await emerald('ways', 'CARROT'))).toBe('Carrots  CARROT');
+  });
+
+  it('takes a pet as the commands print it, though other items share its bare name', async () => {
+    // A family search for `golem epic` also finds Glacite and Mithril Golem.
+    expect(title(await emerald('ways', 'golem', '·', 'epic'))).toBe(
+      'Golem · Epic  GOLEM;3',
+    );
+    // The mob BAT_MONSTER is Uncommon too, but only a pet prints its rarity.
+    expect(title(await emerald('ways', 'Bat · Uncommon'))).toBe(
+      'Bat · Uncommon  BAT;1',
+    );
+  });
+
+  it('takes a shared name followed by its id, as the commands print it', async () => {
+    expect(title(await emerald('ways', 'Adaptive Belt  ADAPTIVE_BELT'))).toBe(
+      'Adaptive Belt  ADAPTIVE_BELT',
+    );
+    // The id must belong to the name before it.
+    expect((await emerald('ways', 'Hyperion  ADAPTIVE_BELT')).status).toBe(1);
+  });
+
+  it('prints the same JSON for a name as for its id', async () => {
+    const named = await emerald('ways', '--json', 'aspect of the end');
+
+    expect(named.status).toBe(0);
+    expect(named.stdout).toBe(
+      (await emerald('ways', '--json', 'ASPECT_OF_THE_END')).stdout,
+    );
+  });
+
+  it('lists the items a shared name or several targets match, and exits 1', async () => {
+    const bat = await emerald('ways', 'bat');
+    const lines = bat.stderr.trimEnd().split('\n');
+
+    expect(bat.status).toBe(1);
+    expect(lines[0]).toBe('emerald ways: "bat" names 7 items:');
+    expect(lines.slice(1, 6)).toEqual(
+      Array.from({ length: 5 }, () => expect.stringMatching(/^ {2}Bat {2}/)),
+    );
+    expect(lines.slice(6)).toEqual(['  +2 more']);
+
+    const fire = await emerald('ways', 'fire', '2');
+    expect(fire.status).toBe(1);
+    expect(fire.stderr).toContain('  Fire Aspect II  FIRE_ASPECT;2\n');
+    expect(fire.stderr).toContain('  Fire Protection II  FIRE_PROTECTION;2\n');
+  });
+
+  it('suggests, but never picks, a near miss or a bare prefix', async () => {
+    const typo = await emerald('ways', 'terminater');
+
+    expect(typo.status).toBe(1);
+    expect(typo.stderr).toMatch(
+      /^emerald ways: no item is named "terminater"\. Did you mean:\n {2}Terminator {2}TERMINATOR\n/,
+    );
+    expect(await emerald('ways', 'termin')).toMatchObject({
+      status: 1,
+      stdout: '',
+    });
+  });
+
+  it('shows the argument by what it names, and takes a mutation by name', async () => {
+    for (const command of ['ways', 'plan'])
+      expect((await emerald(command, '--help')).stdout).toContain(
+        `Usage: emerald ${command} <item>...`,
+      );
+    expect((await emerald('greenhouse', '--help')).stdout).toContain(
+      'Usage: emerald greenhouse <mutation>...',
+    );
+    expect(title(await emerald('greenhouse', 'magic', 'jellybean'))).toContain(
+      'MAGIC_JELLYBEAN',
+    );
   });
 });
 
@@ -280,59 +386,93 @@ describe('emerald plan', () => {
     expect(zero.stderr).toMatch(/^emerald plan: --count/);
   });
 
-  it('prints numbered steps, materials and totals labelled as base values', async () => {
-    const run = await emerald('plan', '--snapshot', fixture, 'TIGER;4');
-
-    expect(run.status).toBe(0);
-    expect(run.stdout).toMatch(/^ +1\. 1 × TIGER;0 .*Oringo/m);
-    expect(run.stdout).toMatch(/^ +5\. 1 × TIGER;4 .*Kat/m);
-    expect(run.stdout).toContain('1,024 × ENCHANTED_RAW_CHICKEN');
-    // A collection item, so never a step; buying it is shown beside it, not totalled.
-    expect(run.stdout).toContain(
-      '128 × RAW_CHICKEN · or buy for 640 coins from Farm Merchant',
+  it('leads with a summary, then Needs, Gather and Steps, leaving out an empty one', async () => {
+    const headings = (stdout: string) =>
+      stdout.split('\n').filter((line) => /^[A-Z][a-z]+$/.test(line));
+    const tiger = await emerald('plan', '--snapshot', fixture, 'TIGER;4');
+    const diamond = await emerald(
+      'plan',
+      '--snapshot',
+      fixture,
+      'REFINED_DIAMOND',
     );
-    expect(run.stdout).toContain('Activities › Gathering');
-    expect(run.stdout).toContain('Farming collection');
-    expect(run.stdout).toMatch(/Totals, at base values/);
-    expect(run.stdout).toMatch(/Coins: .*\d/);
-    expect(run.stdout).toMatch(/Station time: .*\d+[dhms]/);
-    expect(run.stdout).not.toContain('Fusion options');
+
+    expect(tiger.status).toBe(0);
+    expect(tiger.stdout.split('\n').slice(0, 2)).toEqual([
+      'Tiger · Legendary  TIGER;4',
+      '15,000,000 coins · 22d station time · 5 steps · 2 materials  (base values)',
+    ]);
+    // No step of Tiger's has a requirement, and Refined Diamond's steps stop at no material.
+    expect(headings(tiger.stdout)).toEqual(['Gather', 'Steps']);
+    expect(headings(diamond.stdout)).toEqual(['Needs', 'Steps']);
+    expect(diamond.stdout).toContain('Needs\n  HotM 2\n');
+    // No fixture plan has both Needs and Gather, so the committed snapshot pins their order.
+    const terminator = await emerald('plan', 'terminator');
+    expect(headings(terminator.stdout)).toEqual(['Needs', 'Gather', 'Steps']);
+    // A material is named, and a collection item reads as its skill and its seller.
+    expect(tiger.stdout).toContain(
+      '    128  Raw Chicken            Gathering: Farming · or buy for 640 coins from Farm Merchant\n',
+    );
+    expect(tiger.stdout).toContain(
+      '  1,024  Enchanted Raw Chicken  no known way\n',
+    );
+    expect(tiger.stdout).not.toContain('RAW_CHICKEN');
+    expect(tiger.stdout).toMatch(
+      /^ {2}1\. Buy 1 Tiger · Common from Oringo ← 128 Raw Chicken, 10,000 coins$/m,
+    );
   });
 
-  it("names islands on a material's ways, but not on a step's seller", async () => {
-    const run = await emerald('plan', 'TERMINATOR');
-
-    expect(run.status).toBe(0);
-    expect(run.stdout).toContain('      Pearl Dealer · The End: 50 coins\n');
-    expect(run.stdout).toContain(' × FLINT · Buy from Pat, 65,536 runs\n');
-  });
-
-  it('lists fusion options under a fused shard and under a hunted shard material', async () => {
-    const run = await emerald(
+  it('names the pair a fuse step fuses, prints runs only when they differ from the count, and its other pairs under it', async () => {
+    const one = await emerald(
       'plan',
       '--snapshot',
       fixture,
       'ATTRIBUTE_SHARD_NATURE_ELEMENTAL;1',
     );
+    // A run of this pair gives 2, so 4 take 2 runs.
+    const four = await emerald(
+      'plan',
+      '--count',
+      '4',
+      '--snapshot',
+      fixture,
+      'ATTRIBUTE_SHARD_NATURE_ELEMENTAL;1',
+    );
+
+    expect(one.status).toBe(0);
+    expect(one.stdout).toContain(
+      '  1. Fuse 1 Grove Shard ← 5 Fly Shard + 5 Earthworm Shard\n',
+    );
+    const others = [
+      '     or 5 × Fly Shard + 5 × Rat Shard → 2 · each costs 5 guaranteed shards',
+      '     or 5 × Fly Shard + 5 × Packrat Shard → 2 · each costs 27.5 guaranteed shards',
+    ];
+    expect(four.stdout).toContain(
+      [
+        '  1. Fuse 4 Grove Shard (2 runs) ← 10 Fly Shard + 10 Earthworm Shard',
+        ...others,
+      ].join('\n'),
+    );
+    expect(one.stdout).not.toContain('planned');
+
+    // The core gives this plan's Crow Shard, bought with a coupon, fusion options too.
+    const fig = await emerald('plan', 'ATTRIBUTE_SHARD_FIG_SHARPENING;1');
+    const crow = fig.stdout
+      .split('\n')
+      .findIndex((line) => /\. Buy 1 Crow Shard from Agatha/.test(line));
+    expect(crow).toBeGreaterThan(-1);
+    expect(fig.stdout.split('\n')[crow + 1]).not.toMatch(/^\s+or /);
+  });
+
+  it("summarises a dropped material's first way by its mobs, without their levels or islands", async () => {
+    const run = await emerald('plan', 'terminator');
 
     expect(run.status).toBe(0);
-    // The step's own pair comes first, under what the step takes.
-    expect(run.stdout).toContain(
-      [
-        '     5 × ATTRIBUTE_SHARD_FORTUNATE_FARMER;1, 5 × ATTRIBUTE_SHARD_INFILTRATION;1',
-        '     Fusion options',
-        '       5 × ATTRIBUTE_SHARD_FORTUNATE_FARMER;1 + 5 × ATTRIBUTE_SHARD_INFILTRATION;1 → 2 · each costs 5 guaranteed shards · planned',
-      ].join('\n'),
-    );
-    // A hunted material's options follow its ways, unmarked, a line's chance cost first.
-    expect(run.stdout).toContain(
-      [
-        '    Fusion options',
-        '      2 × ATTRIBUTE_SHARD_NATURE_ELEMENTAL;1 + 2 × ATTRIBUTE_SHARD_NATURE_ELEMENTAL;1 → 1 · each costs 20 guaranteed shards',
-        '      2 × ATTRIBUTE_SHARD_NATURE_ELEMENTAL;1 + 5 × ATTRIBUTE_SHARD_SPIDER_ESSENCE;1 → 1 · each costs 5 chance + 10 guaranteed shards',
-      ].join('\n'),
-    );
-    expect(run.stdout).toContain('→ 2 · each costs 27.5 guaranteed shards');
+    const pearl = run.stdout
+      .split('\n')
+      .find((line) => / Ender Pearl {2}/.test(line));
+    expect(pearl).toMatch(/ {2}Mob drops: Enderman, [^,]+ \+\d+ more$/);
+    expect(pearl).not.toMatch(/Lv |The End/);
   });
 
   it('names each cost tier a fusion option uses, chance first, to one decimal', () => {
@@ -345,7 +485,7 @@ describe('emerald plan', () => {
       cost: { chance: 2.25, paid: 1, guaranteed: 10 / 3 },
       planned: false,
     } as const;
-    expect(fusionOptionLines([option])).toEqual([
+    expect(fusionOptionLines([option], (id) => id)).toEqual([
       '2 × A + 5 × B → 1 · each costs 2.3 chance + 1 paid + 3.3 guaranteed shards',
     ]);
   });
@@ -361,7 +501,9 @@ describe('emerald plan', () => {
         cost: { chance: 0, paid: 0, guaranteed: 4 },
         planned,
       }) as const;
-    expect(fusionOptionLines([option('A', false), option('B', true)])).toEqual([
+    expect(
+      fusionOptionLines([option('A', false), option('B', true)], (id) => id),
+    ).toEqual([
       '2 × A + 2 × A → 1 · each costs 4 guaranteed shards',
       '2 × B + 2 × B → 1 · each costs 4 guaranteed shards · planned',
     ]);
@@ -398,7 +540,7 @@ describe('emerald greenhouse', () => {
     expect(run.status).toBe(0);
     expect(run.stdout).toBe(
       [
-        'DUSKBLOOM  Duskbloom',
+        'Duskbloom  DUSKBLOOM',
         '',
         'Layout',
         '  A A B',
@@ -406,15 +548,15 @@ describe('emerald greenhouse', () => {
         '  C D D',
         '',
         'Plants',
-        '  *  DUSKBLOOM  Duskbloom · on farmland',
-        '  A  MOONFLOWER  Moonflower · on farmland',
-        '  B  SHADEVINE  Shadevine · on farmland',
-        '  C  DOUBLE_PLANT  Sunflower · on farmland',
-        '  D  DUSTGRAIN  Dustgrain · on farmland',
+        '  *  Duskbloom  DUSKBLOOM · on farmland',
+        '  A  Moonflower  MOONFLOWER · on farmland',
+        '  B  Shadevine  SHADEVINE · on farmland',
+        '  C  Sunflower  DOUBLE_PLANT · on farmland',
+        '  D  Dustgrain  DUSTGRAIN · on farmland',
         '',
         'Input mutations',
-        '  emerald greenhouse SHADEVINE  Shadevine',
-        '  emerald greenhouse DUSTGRAIN  Dustgrain',
+        '  Shadevine  emerald greenhouse SHADEVINE',
+        '  Dustgrain  emerald greenhouse DUSTGRAIN',
         '',
       ].join('\n'),
     );
@@ -443,7 +585,7 @@ describe('emerald greenhouse', () => {
     expect(run).toMatchObject({
       status: 0,
       stdout:
-        'LONELILY  Lonelily\n\nLonelily spawns in a slot whose 8 surrounding slots are all empty.\n',
+        'Lonelily  LONELILY\n\nLonelily spawns in a slot whose 8 surrounding slots are all empty.\n',
     });
   });
 
@@ -458,7 +600,16 @@ describe('emerald greenhouse', () => {
 });
 
 describe('emerald', () => {
-  it('lists its commands and exit codes with --help', async () => {
+  /** The command lines under a help text's `Examples:` heading. */
+  const examplesIn = (help: string) =>
+    help
+      .split('\n\n')
+      .filter((block) => block.startsWith('Examples:\n'))
+      .flatMap((block) => block.split('\n').slice(1))
+      .map((line) => line.trim());
+  const COMMAND_NAMES = ['search', 'ways', 'plan', 'greenhouse', 'config'];
+
+  it("lists its commands, then each command's first example, then the exit codes", async () => {
     const run = await emerald('--help');
 
     expect(run.status).toBe(0);
@@ -466,17 +617,47 @@ describe('emerald', () => {
     expect(run.stdout).toMatch(
       /greenhouse\s+Print the layout that spawns a Greenhouse mutation/,
     );
-    expect(run.stdout).toMatch(/Exit codes:[\s\S]*0[\s\S]*1[\s\S]*2/);
+    const examples = examplesIn(run.stdout);
+    expect(examples.map((line) => line.split(' ')[1])).toEqual(COMMAND_NAMES);
+    expect(examples).toContain('emerald plan terminator');
+    expect(examples).toContain('emerald ways sharp 7');
+    expect(run.stdout.indexOf('Commands:')).toBeLessThan(
+      run.stdout.indexOf('Examples:'),
+    );
+    expect(run.stdout).toMatch(/Exit codes:(\n {2}[0-2] .*)+\n$/);
   });
 
-  it("lists a command's options and exit codes with --help", async () => {
-    const run = await emerald('ways', '--help');
+  it("lists a command's examples, options and exit codes with --help", async () => {
+    const run = await emerald('plan', '--help');
 
     expect(run.status).toBe(0);
-    expect(run.stdout).toContain('Usage: emerald ways <item-id>');
+    expect(run.stdout).toMatch(
+      /^Usage: emerald plan <item>\.\.\. \[options\]\n\nExamples:\n {2}emerald plan terminator\n/,
+    );
     for (const option of ['--json', '--snapshot <dir>', '--help'])
       expect(run.stdout).toContain(option);
     expect(run.stdout).toContain('Exit codes:');
+  });
+
+  it('runs every example its help prints, each exiting 0', async () => {
+    // One at a time, as each run captures the console.
+    const helps: string[] = [];
+    for (const command of [[], ...COMMAND_NAMES.map((name) => [name])])
+      helps.push((await emerald(...command, '--help')).stdout);
+    const examples = [...new Set(helps.flatMap(examplesIn))];
+    // A command's own help adds the examples after its first.
+    expect(examples).toContain('emerald plan refined diamond --count 2');
+    // An example may save a setting, so they run in a directory of their own.
+    const settings = mkdtempSync(join(temporary, 'examples-'));
+    for (const example of examples) {
+      const [, ...args] = example.split(' ');
+      const run = await emeraldIn(settings, args);
+      expect({ example, status: run.status, stderr: run.stderr }).toEqual({
+        example,
+        status: 0,
+        stderr: '',
+      });
+    }
   });
 
   // A real process, as its stdin and stdout decide whether a terminal is there.
@@ -550,17 +731,20 @@ describe('emerald search', () => {
     expect(run.status).toBe(0);
     expect(run.stdout).toMatch(/^Tiger\b.*pet/m);
     for (const tier of [0, 1, 2, 3, 4])
-      expect(run.stdout).toMatch(new RegExp(`^ +.*TIGER;${tier}  Tiger`, 'm'));
+      expect(run.stdout).toMatch(new RegExp(`^ +Tiger  TIGER;${tier}`, 'm'));
   });
 
   it('joins several words into one query, marking the member it names', async () => {
     expect(
       (await emerald('search', '--snapshot', fixture, 'refined', 'diamond'))
         .stdout,
-    ).toMatch(/^REFINED_DIAMOND  Refined Diamond/m);
+    ).toMatch(/^Refined Diamond  REFINED_DIAMOND$/m);
     expect(
       (await emerald('search', '--snapshot', fixture, 'leg', 'tiger')).stdout,
-    ).toMatch(/^> TIGER;4/m);
+    ).toMatch(/^> Tiger  TIGER;4/m);
+    expect((await emerald('search', 'hyperion')).stdout).toMatch(
+      /^Hyperion  HYPERION$/m,
+    );
   });
 
   it('says which offset shows the rows after a full page', async () => {

@@ -5,8 +5,6 @@ import {
   type DropSource,
   type FusionOption,
   type Hunt,
-  type Item,
-  type ItemCatalog,
   type ObtainGroup,
   type Recipe,
   type ShardPair,
@@ -14,6 +12,13 @@ import {
   type TradeCost,
   type Way,
 } from '@r0cksolid/emerald-core';
+import {
+  placed,
+  textNamer,
+  type Name,
+  type NameLookups,
+  type Namer,
+} from './namer.ts';
 import * as style from './style.ts';
 
 /** How each place in the taxonomy is named. A new method fails to compile until it has one. */
@@ -60,11 +65,8 @@ const GROUP_NAMES: Readonly<Record<ObtainGroup, string>> = {
 /** A count or amount with thousands separators, such as `1,024`. */
 export const number = (value: number) => value.toLocaleString('en');
 
-/** How an item is named in way lines: its id by default, as the headless commands print. */
-type Namer = (id: string) => string;
-
-/** Where way lines look up the island of an NPC offer's seller. */
-export type Places = Pick<ItemCatalog, 'npcOf'>;
+/** How way lines name things: an item, and an NPC offer's seller where it stands. */
+export type WayNamer = Pick<Namer, 'named' | 'seller'>;
 
 /**
  * How way text styles its secondary notes and its tags. The commands pass the terminal's
@@ -75,10 +77,10 @@ export type WayStyles = {
   readonly tag: (text: string) => string;
 };
 
-/** Item costs by id, summed across grid slots, then coins, such as `2 × DIAMOND, 500 coins`. */
+/** Item costs by item, summed across grid slots, then coins, such as `2 × Diamond, 500 coins`. */
 function costsText(
   costs: readonly (Cost | CraftCost | TradeCost)[],
-  name: Namer,
+  name: Name,
 ): string {
   const items = new Map<string, { count: number; maxCount: number }>();
   let coins = 0;
@@ -127,13 +129,6 @@ function chanceText(drop: DropSource): string {
   if (dropOddsKind(drop) === 'unknown') return 'odds unknown';
   return `${chance.percent}%`;
 }
-
-/**
- * A way's mob or seller, then its island when the data has one, such as `Sanger · Torrhus
- * Canyon`; with none, the name alone.
- */
-const placed = (name: string, island: string | undefined) =>
-  island === undefined ? name : `${name} · ${island}`;
 
 /**
  * A drop's mob as way lines name it: its name, then its level when the data has one, then
@@ -201,16 +196,16 @@ function recipeNotes(
 }
 
 /** One slot of a shard fusion: its amount and shard, such as `5 × Fly Shard`. */
-const slot = (amount: number, id: string, name: Namer) =>
+const slot = (amount: number, id: string, name: Name) =>
   `${number(amount)} × ${name(id)}`;
 
 /** A way as text lines: what it takes, then its tags on the first line. */
 function wayLines(
   way: Way,
   styles: WayStyles,
-  places: Places,
-  name: Namer,
+  names: WayNamer,
 ): readonly string[] {
+  const name = names.named;
   switch (way.evidence) {
     case 'listed':
       return [way.record.name];
@@ -232,7 +227,7 @@ function wayLines(
       const { record } = way;
       const from =
         record.kind === 'npc'
-          ? `${placed(record.seller.displayName, places.npcOf(record.seller.id)?.island)}: `
+          ? `${names.seller(record.seller)}: `
           : record.kind === 'trade'
             ? 'Trade: '
             : '';
@@ -257,6 +252,56 @@ function wayLines(
     }
   }
 }
+
+/**
+ * What one way is got from, as a player would go to it: the mob of a drop, the skill of a
+ * collection, the seller of an NPC offer, the inputs of any other recipe, the mob of a
+ * hunt, else its method or its whole line, the pairs of a fusion and the name of a listed
+ * source. It is built from the record, never from {@link wayLines}' text, so no level or
+ * island comes with it. Empty when the way names nothing, such as a fusion known only by
+ * its menu lines.
+ *
+ * @param way - The way.
+ * @param name - How an input or a fusion's shard is named.
+ */
+export function waySource(way: Way, name: Name): string {
+  switch (way.evidence) {
+    case 'drop':
+      return way.record.mob.displayName;
+    case 'collection':
+      return SKILL_NAMES[way.record.skill];
+    case 'listed':
+      return way.record.name;
+    case 'hunt': {
+      const { hunt, mob } = way.record;
+      if (mob) return mob.displayName;
+      return hunt.kind === 'other' ? hunt.text : huntParts(hunt).method;
+    }
+    case 'recipe': {
+      const { record } = way;
+      if (record.kind === 'npc') return record.seller.displayName;
+      const inputs = [
+        ...new Set(
+          record.costs.flatMap((cost) => ('id' in cost ? [cost.id] : [])),
+        ),
+      ];
+      return inputs.length > 0 ? `from ${inputs.map(name).join(' + ')}` : '';
+    }
+    case 'fusion': {
+      const { idOrigins, chameleonOrigins } = way.record;
+      return [...idOrigins, ...chameleonOrigins]
+        .map(([origin, partner]) => `${name(origin.id)} + ${name(partner.id)}`)
+        .join(', ');
+    }
+  }
+}
+
+/**
+ * A material's first way to obtain it, else its first way to make it. `itemWays` answers
+ * in taxonomy order, Obtain before Make, so this is its first way.
+ */
+export const firstWay = (ways: readonly Way[]) =>
+  ways.find((way) => way.branch !== 'make') ?? ways[0];
 
 /** The name a listed source goes by; a way with other evidence has none. */
 function listedNameOf(way: Way): string | null {
@@ -297,20 +342,22 @@ export function tagsText(way: Way, styles: WayStyles): string {
 /**
  * Sorts ways into sections, one per method that has ways, each headed such as
  * `Buy › NPC shops and trades`. Each way starts on its own line, with its tags; a fusion's
- * lines and pairs continue on the lines below it. Callers lay the sections out.
+ * lines and pairs continue on the lines below it. A way that reads exactly like another in
+ * its section, such as one offer from two NPCs of one name, is printed once. Callers lay
+ * the sections out.
  *
  * @param ways - The ways, in taxonomy order, as `itemWays` answers them.
  * @param styles - How notes and tags are styled.
- * @param places - Where an NPC offer's seller is, for the island after its name.
- * @param name - How an item is named; by default its id, which `emerald ways` takes.
+ * @param names - How items and an NPC offer's seller are named; see {@link WayNamer}.
  */
 export function waySections(
   ways: readonly Way[],
   styles: WayStyles,
-  places: Places,
-  name: Namer = (id) => id,
+  names: WayNamer,
 ): readonly { heading: string; lines: string[] }[] {
   const sections: { heading: string; lines: string[] }[] = [];
+  // The ways the last section prints, as text.
+  let printed = new Set<string>();
   for (const way of ways) {
     const group = way.branch === 'make' ? 'Make' : GROUP_NAMES[way.group];
     const heading = `${group} › ${METHOD_NAMES[way.method]}`;
@@ -318,9 +365,14 @@ export function waySections(
     if (section?.heading !== heading) {
       section = { heading, lines: [] };
       sections.push(section);
+      printed = new Set();
     }
-    const [first = '', ...rest] = wayLines(way, styles, places, name);
-    section.lines.push(`${first}${tagsText(way, styles)}`, ...rest);
+    const [first = '', ...rest] = wayLines(way, styles, names);
+    const lines = [`${first}${tagsText(way, styles)}`, ...rest];
+    const text = lines.join('\n');
+    if (printed.has(text)) continue;
+    printed.add(text);
+    section.lines.push(...lines);
   }
   return sections;
 }
@@ -337,7 +389,7 @@ const oneDecimal = (value: number) =>
  */
 export function fusionOptionLines(
   options: readonly FusionOption[],
-  name: Namer = (id) => id,
+  name: Name,
 ): string[] {
   return options.map(({ inputs, outputCount, cost, planned }) => {
     const pair = inputs
@@ -359,22 +411,23 @@ export function fusionOptionLines(
 export const NO_WAY = 'No known way to get it.';
 
 /**
- * Prints an item's ways as text: its title, then each of its {@link waySections} after a
- * blank line. Items are named by id, so one can be passed straight to `emerald ways`.
+ * Prints an item's ways as text: its title, its shown name then its id, then each of its
+ * {@link waySections} after a blank line, items named as {@link textNamer} names them.
  * Colour comes from {@link style}, so it shows only in a terminal.
  *
- * @param item - The item, for the title line.
+ * @param id - The item's id.
  * @param ways - Its ways, as the ways query answers them.
- * @param places - Where an NPC offer's seller is, as {@link waySections} takes it.
+ * @param catalog - Where names come from, and where an NPC offer's seller is.
  */
 export function formatWays(
-  item: Pick<Item, 'id' | 'displayName'>,
+  id: string,
   ways: readonly Way[],
-  places: Places,
+  catalog: NameLookups,
 ): string {
-  const sections = waySections(ways, style, places);
+  const namer = textNamer(catalog);
+  const sections = waySections(ways, style, namer);
   return [
-    style.title(`${item.id}  ${item.displayName}`),
+    namer.titled(id),
     ...(sections.length === 0 ? ['', NO_WAY] : []),
     ...sections.flatMap(({ heading, lines }) => [
       '',

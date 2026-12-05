@@ -60,7 +60,7 @@ type PageLayout = {
 /** The page screens, drawn with a kit. */
 export function pageView(kit: Kit) {
   const { catalog, paint, t, pad, fill, spread, rule, band, hints } = kit;
-  const { rarityOf, nameOf, named, kindOf, header } = kit;
+  const { rarityOf, nameOf, named, bolded, kindOf, header } = kit;
 
   /**
    * A drop's odds: `35%`, `1/2,000` below 1%, the source's text when it could not be read,
@@ -272,7 +272,7 @@ export function pageView(kit: Kit) {
       case 'noWay': {
         const { page } = screen;
         return {
-          title: `${t.coins('★')} ${named(page.id, true)}  ${t.muted(kindOf(page.id))}`,
+          title: `${t.coins('★')} ${bolded(page.id)}  ${t.muted(kindOf(page.id))}`,
           id: page.id,
           tabs: undefined,
           facts: [
@@ -285,7 +285,7 @@ export function pageView(kit: Kit) {
       }
       case 'greenhouse': {
         const { id, answer } = screen.greenhouse;
-        const title = `${t.accent('✿')} ${named(id, true)}  ${t.muted('Greenhouse mutation')}`;
+        const title = `${t.accent('✿')} ${bolded(id)}  ${t.muted('Greenhouse mutation')}`;
         if (answer.kind === 'special')
           return {
             title,

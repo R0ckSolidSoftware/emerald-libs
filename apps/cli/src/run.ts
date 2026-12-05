@@ -5,7 +5,12 @@ import {
   committedDataDirectory,
   loadItemCatalog,
 } from '@r0cksolid/emerald-core/loader';
-import { EXIT_CODES, UsageError, type Command } from './command.ts';
+import {
+  EXIT_CODES,
+  examplesHelp,
+  UsageError,
+  type Command,
+} from './command.ts';
 import { config } from './config.ts';
 import { greenhouse } from './greenhouse.ts';
 import { plan } from './plan.ts';
@@ -22,17 +27,19 @@ const COMMANDS: ReadonlyMap<string, Command> = new Map(
 
 const nameWidth =
   Math.max(...[...COMMANDS.keys()].map((name) => name.length)) + 2;
+// `emerald --help`. Its examples are each command's first, so every example has one owner.
 const usage = [
   'Usage: emerald <command> [arguments]',
-  '',
-  'Run emerald with no command in a terminal to browse items interactively.',
   '',
   'Commands:',
   ...[...COMMANDS.values()].map(
     ({ name, summary }) => `  ${name.padEnd(nameWidth)}${summary}`,
   ),
   '',
-  "Run 'emerald <command> --help' for a command's arguments and options.",
+  ...examplesHelp([...COMMANDS.values()].map(({ examples }) => examples[0])),
+  '',
+  'Run emerald with no command in a terminal to browse items interactively.',
+  "Run 'emerald <command> --help' for a command's examples, arguments and options.",
   '',
   'Exit codes:',
   ...EXIT_CODES.map((line) => `  ${line}`),

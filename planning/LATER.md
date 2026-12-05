@@ -72,3 +72,15 @@ The Hoppity chocolate shop and the Event Silver shop have no primary source eith
 `EVENTS` in `packages/core/src/gates.ts` gives every event a clock, but only Jerry's Workshop, Bingo and the Year of the Pig a period. No primary source states the others'; the fan wiki and mod code are the only evidence, so those events stay without one. Two of the periods are uncertain too: no source is cited for the Year of the Pig's `every: 12, phase: 11`, and Jerry's Workshop is reported to also open all of real December, which no source states. The Great Spook's real-clock window is set anew by Hypixel each year, so it may never have a fixed period.
 
 **Direction:** add a period only when a source states it, and treat the Year of the Pig's as unconfirmed until one does. Nothing computes when an event next opens yet, so a missing period costs nothing today.
+
+## A plan's Needs keeps every tier of a requirement
+
+`emerald plan` lists each step's unlock requirement once under **Needs**, in step order (`formatPlan` in `apps/cli/src/format-plan.ts`). Requirements are plain strings from NEU's craft text, such as `Requires: Lapis Lazuli IV`, so a plan that needs Lapis Lazuli VII as well lists both tiers, although reaching VII covers IV. The list is honest, only longer than it needs to be.
+
+**Direction:** keep only the highest tier of each collection, slayer or HotM requirement once requirements are structured data, such as `{ kind: 'collection', item, tier }` from the importer. Doing it in the CLI would mean parsing the strings, whose wording varies (`Requires: Mithril III`, `Requires Mithril III`), so leave it until a requirement model exists or players find the list too long.
+
+## A plan's Gather shows the first way, not the best
+
+`emerald plan`'s **Gather** line summarises a material's first way in taxonomy order (`gatherText` in `apps/cli/src/format-plan.ts`), so a material that can be mined reads `Gathering: Mining` even when a mob drops it far faster. That order is honest about what the data holds, but it isn't a recommendation, and the line doesn't claim to be one; `emerald ways <name>` lists every way.
+
+**Direction:** rank only once there is a measure of which way is best, such as items per hour or coins per item, which the snapshot doesn't hold. With one, the core would order a material's ways or name its best one, and Gather would print that instead of the first.

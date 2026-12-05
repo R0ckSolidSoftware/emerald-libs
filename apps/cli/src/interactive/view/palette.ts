@@ -9,6 +9,7 @@ import {
   type Entry,
   type State,
 } from '../state.ts';
+import { rarityName } from '../../namer.ts';
 import { colours } from '../theme.ts';
 import { region, type Kit } from './kit.ts';
 
@@ -31,7 +32,7 @@ function enterHint(destination: Destination, count: number): string {
 /** The palette box, drawn with a kit. */
 export function paletteView(kit: Kit) {
   const { catalog, t, pad, fill, spread, band, hints } = kit;
-  const { rarityOf, nameOf, named, kindOf } = kit;
+  const { named, titled, kindOf } = kit;
 
   /** A family row: its name, its variant range, and the variant ←/→ has picked. */
   function familyText(
@@ -42,7 +43,7 @@ export function paletteView(kit: Kit) {
     type Member = (typeof entry.members)[number];
     const word = (member: Member) =>
       member.family.kind === 'pet'
-        ? member.rarity.toLowerCase()
+        ? rarityName(member.rarity)
         : familyVariants([member.family], catalog.levels);
     const first = entry.members[0];
     const last = entry.members.at(-1);
@@ -140,18 +141,6 @@ export function paletteView(kit: Kit) {
           `  ${t.muted('Nothing matches')} ${t.text(`"${query}"`)}${t.muted('. Try fewer letters.')}`,
         ),
       );
-    // Each row's name, kind and rarity, so rows that share a name and kind tell themselves apart.
-    const looks = entries.map((entry) => {
-      const id = entryId(entry);
-      return {
-        label:
-          entry.kind === 'item'
-            ? nameOf(id)
-            : (entry.members[0]?.family.base ?? ''),
-        kind: kindOf(id),
-        rarity: rarityOf(id),
-      };
-    });
     let selectedLine: number | undefined;
     const firstShown = Math.max(
       0,
@@ -161,24 +150,12 @@ export function paletteView(kit: Kit) {
       const index = firstShown + offset;
       const isSelected = index === selected;
       const id = entryId(entry);
-      const look = looks[index];
-      const twins = looks.filter(
-        (each) =>
-          each !== look &&
-          each.label === look?.label &&
-          each.kind === look.kind,
-      );
-      let twin = '';
-      if (twins.length > 0 && entry.kind === 'item')
-        twin = twins.some((each) => each.rarity === look?.rarity)
-          ? `  ${t.subtle(id)}`
-          : `  ${t.muted(rarityOf(id).toLowerCase())}`;
+      // The namer tells apart rows that share a name; the selected row adds its id.
+      const nameItem = isSelected ? titled : named;
       const name =
         entry.kind === 'item'
-          ? named(id) +
-            twin +
-            (isSelected && !twin.includes(id) ? `  ${t.subtle(id)}` : '')
-          : familyText(entry, look?.label ?? '', isSelected);
+          ? nameItem(id)
+          : familyText(entry, entry.members[0]?.family.base ?? '', isSelected);
       const noWay =
         entry.kind === 'item' && destinationOf(catalog, id) === 'noWay';
       const kind =
@@ -186,7 +163,7 @@ export function paletteView(kit: Kit) {
           ? t.subtle(`×${entry.recent} `)
           : '') +
         (noWay ? t.subtle('no way · ') : '') +
-        t.muted(look?.kind ?? '');
+        t.muted(kindOf(id));
       if (isSelected) selectedLine = lines.length;
       const text = spread(
         ` ${isSelected ? t.accent('▸') : ' '} ${name}`,
