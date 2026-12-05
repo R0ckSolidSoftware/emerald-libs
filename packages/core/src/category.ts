@@ -28,21 +28,26 @@ export type ItemCategory = Static<typeof ItemCategorySchema>;
 
 /** An NPC's name: the shown name, then the suffix that marks it, such as `Aatrox (Mayor)`. */
 const NPC_NAME = /^(.+) \((NPC|Rift NPC|Mayor|Retired Mayor)\)$/;
-/** Every kind of mob a mob's name can mark it as, such as Miniboss. */
+/**
+ * Every kind of mob a mob's name can mark it as, such as Miniboss, in the casing shown. NEU
+ * writes some in capitals (`Ashfang (MINIBOSS)`) and one without the space before it
+ * (`Voracious Spider(Monster)`), so a name's suffix is matched without regard to either.
+ */
 export const MOB_KINDS = [
   'Monster',
+  'Creature',
   'Boss',
   'Miniboss',
-  'Animal',
   'Sea Creature',
-  'Pest',
-  'Mythological Creature',
   'Rift',
+  'Event Monster',
+  'Event Creature',
+  'Event Sea Creature',
 ] as const;
 export const MobKindSchema = Type.Enum(MOB_KINDS);
 export type MobKind = Static<typeof MobKindSchema>;
 /** A mob's name: the shown name, then the suffix that marks it, such as `Agarimoo (Sea Creature)`. */
-const MOB_NAME = new RegExp(`^(.+) \\((${MOB_KINDS.join('|')})\\)$`);
+const MOB_NAME = new RegExp(`^(.+?) ?\\((${MOB_KINDS.join('|')})\\)$`, 'i');
 /** The name patterns of the categories whose shown name drops the suffix that marks them. */
 const SUFFIXED_NAMES: Partial<Record<ItemCategory, RegExp>> = {
   npc: NPC_NAME,
@@ -114,10 +119,10 @@ export function itemCategory(item: Item): ItemCategory {
  * item page draws (`Fine Amber Gemstone`, not the same name behind a glyph); the item
  * keeps them. An NPC or mob is shown without the suffix its category already states
  * (`Beekeeper Bartholomew`, not `Beekeeper Bartholomew (NPC)`); a mob keeps that suffix as
- * its `mobKind` (`Ashfang (Miniboss)` is Ashfang, a Miniboss). A levelled enchanted book
- * is shown by the name its lore gives (`Dragon Tracer V`, not `Enchanted Book`). Runes,
- * enchanted books and minions write their level in the given style, and every other name
- * keeps the game's spelling. Search matches both the source name and the shown name. Mayors
+ * its `mobKind`, in the casing {@link MOB_KINDS} gives it (`Ashfang (MINIBOSS)` is Ashfang,
+ * a Miniboss). A levelled enchanted book is shown by the name its lore gives
+ * (`Dragon Tracer V`, not `Enchanted Book`). Runes, enchanted books and minions write
+ * their level in the given style, and every other name keeps the game's spelling. Search matches both the source name and the shown name. Mayors
  * and ultimate enchantments carry a badge: an ultimate's id starts with `ULTIMATE_`, though
  * its name often does not say so (`ULTIMATE_CHIMERA` is Chimera).
  *
@@ -136,7 +141,9 @@ export function summarize(
     SUFFIXED_NAMES[category]?.exec(displayName) ?? [];
   const book = category === 'enchantedBook' ? bookName(item) : undefined;
   const mobKind =
-    category === 'mob' ? MOB_KINDS.find((kind) => kind === suffix) : undefined;
+    category === 'mob'
+      ? MOB_KINDS.find((kind) => kind.toLowerCase() === suffix.toLowerCase())
+      : undefined;
   const badge = suffix.endsWith('Mayor')
     ? 'mayor'
     : book?.enchantment.startsWith('ULTIMATE_')

@@ -298,11 +298,11 @@ describe('naming an item', () => {
     const lines = bat.stderr.trimEnd().split('\n');
 
     expect(bat.status).toBe(1);
-    expect(lines[0]).toBe('emerald ways: "bat" names 7 items:');
+    expect(lines[0]).toBe('emerald ways: "bat" names 8 items:');
     expect(lines.slice(1, 6)).toEqual(
       Array.from({ length: 5 }, () => expect.stringMatching(/^ {2}Bat {2}/)),
     );
-    expect(lines.slice(6)).toEqual(['  +2 more']);
+    expect(lines.slice(6)).toEqual(['  +3 more']);
 
     const fire = await emerald('ways', 'fire', '2');
     expect(fire.status).toBe(1);

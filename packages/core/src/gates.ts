@@ -210,13 +210,11 @@ export const REQUIREMENT_TAGS: ReadonlyMap<string, EventTag> = new Map([
 ]);
 
 /**
- * The gate on every drop of a kind of mob, by the kind its name states. Mythological
- * creatures spawn only from the burrows Diana's Mythological Ritual perk opens. Their
- * name marks all of them, where a Griffin requirement line marks only some.
+ * The gate on every drop of a kind of mob, by the kind its name states. It is empty: no
+ * kind NEU's mob names state is gated, now that they no longer mark Mythological
+ * creatures, which spawn only from the burrows Diana's Mythological Ritual perk opens.
  */
-export const MOB_KIND_TAGS: ReadonlyMap<MobKind, EventTag> = new Map([
-  ['Mythological Creature', perk('Mythological Ritual')],
-]);
+export const MOB_KIND_TAGS: ReadonlyMap<MobKind, EventTag> = new Map();
 
 /**
  * A shard's Attribute Menu line, as the snapshot holds it, and the gate it states. Such a

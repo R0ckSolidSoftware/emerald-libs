@@ -338,10 +338,11 @@ const whereOf = (lines: readonly string[]) =>
     .find((line) => line.startsWith('  Where '))
     ?.replace(/^ {2}Where +/, '');
 
-// Minos Hunter's last two variants have no island in NEU.
+// Every Minos Hunter variant has an island in NEU; Golden Jerry has none, so its Where is
+// its lore alone.
 it("starts each mob variant's Where with its island, and none for one with none", () => {
   const open: Action[] = [
-    { type: 'type', text: 'minos hunter (mythological creature)' },
+    { type: 'type', text: 'minos hunter' },
     { type: 'open' },
   ];
   const starts = Array.from({ length: 6 }, (_, index) => {
@@ -357,7 +358,8 @@ it("starts each mob variant's Where with its island, and none for one with none"
     );
     return whereOf(lines)?.startsWith('Hub · ');
   });
-  expect(starts).toEqual([true, true, true, true, false, false]);
+  expect(starts).toEqual(Array.from({ length: 6 }, () => true));
+  expect(whereOf(pageAt80x18('GOLDEN_JERRY_CREATURE'))).not.toContain(' · ');
 });
 
 /** Barbarian Duke X's page, drawn `width` columns wide at the smallest height. */
@@ -414,9 +416,9 @@ it("shortens a mob's lore before cutting its Needs at the smallest window", () =
 it("drops a mob's id before cutting its title, and keeps it when there is room", () => {
   const title = (width: number) =>
     dukePage(width).find((line) => line.includes('Barbarian Duke X'));
-  expect(title(60)?.trimEnd()).toBe('  ✕ Barbarian Duke X  Miniboss · Lv 200');
+  expect(title(60)?.trimEnd()).toBe('  ✕ Barbarian Duke X  Miniboss · Lv 486');
   expect(title(120)).toMatch(
-    /^ {2}✕ Barbarian Duke X {2}Miniboss · Lv 200 +BARBARIAN_DUKE_X_MINIBOSS $/,
+    /^ {2}✕ Barbarian Duke X {2}Miniboss · Lv 486 +BARBARIAN_DUKE_X_MINIBOSS $/,
   );
 });
 

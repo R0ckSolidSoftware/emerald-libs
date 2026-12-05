@@ -1,13 +1,6 @@
 import { expect, it } from 'vitest';
 import { SOURCE_PLACES } from './sources.ts';
-import {
-  EVENTS,
-  GATE_MAPS,
-  listedGatesOf,
-  mergeGates,
-  perk,
-  when,
-} from './gates.ts';
+import { EVENTS, GATE_MAPS, mergeGates, perk, when } from './gates.ts';
 
 it('holds exactly the events the gate maps and source table use', () => {
   const used = new Set(
@@ -60,13 +53,4 @@ it('merges gate lists into each gate once, by value, in first-seen order', () =>
       [{ kind: 'mayorPerk', perk: 'Mining Fiesta' }, when("Jerry's Workshop")],
     ),
   ).toEqual([when('Bingo'), perk('Mining Fiesta'), when("Jerry's Workshop")]);
-});
-
-it("adds the gate of a named mob's kind to a listed row with none of its own", () => {
-  const mobKindOf = (id: string) =>
-    id === 'CRETAN_BULL' ? 'Mythological Creature' : undefined;
-  expect(listedGatesOf({ ids: ['CRETAN_BULL'], tags: [] }, mobKindOf)).toEqual([
-    perk('Mythological Ritual'),
-  ]);
-  expect(listedGatesOf({ ids: ['ZOMBIE'], tags: [] }, mobKindOf)).toEqual([]);
 });

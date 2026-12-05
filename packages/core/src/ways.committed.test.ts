@@ -74,6 +74,27 @@ describe('drop attribution on the committed snapshot', () => {
     const split = [...methodsByTable].filter(([, methods]) => methods.size > 1);
     expect(split).toEqual([]);
   });
+
+  // Mobs are told by their name's suffix, so a renamed suffix would turn mobs into items
+  // whose drops still land under a mob's method.
+  it('finds a mob behind every drop table the drop rules place as a mob', () => {
+    const notForMobs = new Set([
+      'openingContainers',
+      'glaciteMineshafts',
+      'treeGifts',
+    ]);
+    const placedAsNotMob = (table: string) => {
+      const methods = [...(methodsByTable.get(table) ?? [])];
+      return (
+        methods.length > 0 && methods.every((method) => notForMobs.has(method))
+      );
+    };
+    const unmarked = mobVariants
+      .filter(({ itemId }) => catalog.summaryOf(itemId)?.category !== 'mob')
+      .filter(({ id }) => !placedAsNotMob(id))
+      .map(({ itemId }) => itemId);
+    expect(unmarked).toEqual([]);
+  });
 });
 
 describe('event tags on the committed snapshot', () => {

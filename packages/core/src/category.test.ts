@@ -65,7 +65,7 @@ describe('itemCategory', () => {
     ],
     ['sea creature', item('AGARIMOO_SC', 'Agarimoo (Sea Creature)'), 'mob'],
     ['boss', item('BROODMOTHER_BOSS', 'Broodmother (Boss)'), 'mob'],
-    ['pest', item('PEST_FLY_MONSTER', 'Fly (Pest)'), 'mob'],
+    ['creature', item('FLY_CREATURE', 'Fly (Creature)'), 'mob'],
     ['item named like an NPC', item('ISLAND_NPC', 'Island NPC'), 'item'],
     ['plain item', item('HYPERION', 'Hyperion'), 'item'],
   ])('puts a %s in its category', (_, record, category) => {
@@ -96,6 +96,23 @@ it("keeps a mob's kind from its name's suffix, which the shown name drops", () =
   });
   expect(summarize(item('EMERALD', 'Emerald'))).not.toHaveProperty('mobKind');
 });
+
+it.each([
+  ['Ashfang (MINIBOSS)', 'Miniboss'],
+  ['Broodmother (Boss)', 'Boss'],
+  ['Tarantula Broodfather V (BOSS)', 'Boss'],
+  ['Bat Piñata (event creature)', 'Event Creature'],
+  ['Voracious Spider(Monster)', 'Monster'],
+])(
+  'reads %s, in any case and spacing, as a mob of kind %s',
+  (name, mobKind) => {
+    expect(summarize(item('MOB', name))).toMatchObject({
+      displayName: name.replace(/ ?\(.+\)$/, ''),
+      category: 'mob',
+      mobKind,
+    });
+  },
+);
 
 it("shows a name without its game glyph and keeps the item's own name", () => {
   const gemstone = item('FINE_AMBER_GEM', ' Fine Amber Gemstone');

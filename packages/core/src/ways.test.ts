@@ -605,16 +605,6 @@ describe('itemWays on events and mayor perks', () => {
     expect(tags('Kill it at night.')).toEqual([[]]);
   });
 
-  it("gates a mythological creature's drops behind the Mythological Ritual perk", () => {
-    const catalog = testCatalog({
-      items: [testItem('MOB', 'Cretan Bull (Mythological Creature)')],
-      dropSources: [drop([])],
-    });
-    expect(tagsOf(catalog, 'LOOT')).toEqual([
-      [{ kind: 'mayorPerk', perk: 'Mythological Ritual' }],
-    ]);
-  });
-
   it("tags an NPC offer by its seller's shop, or by the offer itself", () => {
     const catalog = testCatalog({
       recipes: [
@@ -806,15 +796,9 @@ describe('itemWays on listed sources', () => {
     ]);
   });
 
-  it("tags a line with its row's gate, or its named NPC's or mob kind's", () => {
-    const minos = testItem(
-      'MINOS_INQUISITOR_MONSTER',
-      'Minos Inquisitor (Mythological Creature)',
-    );
+  it("tags a line with its row's gate, or its named NPC's", () => {
     const tagsOf = (line: string) =>
-      listedOf(book('TEST;1', 'Sources:', line), { items: [minos] }).map(
-        (way) => way.tags,
-      );
+      listedOf(book('TEST;1', 'Sources:', line)).map((way) => way.tags);
     expect(tagsOf(' - Frozen Alex (I)')).toEqual([
       [{ kind: 'when', event: "Jerry's Workshop" }],
     ]);
@@ -825,12 +809,6 @@ describe('itemWays on listed sources', () => {
       [{ kind: 'mayorPerk', perk: 'Mythological Ritual' }],
     ]);
     expect(tagsOf(' - Mollim (I)')).toEqual([[]]);
-    // The event's own gate holds where the catalog lacks the mob it names.
-    expect(
-      listedOf(book('TEST;1', 'Sources:', ' - Mythological Event (I)')).map(
-        (way) => way.tags,
-      ),
-    ).toEqual([[{ kind: 'mayorPerk', perk: 'Mythological Ritual' }]]);
   });
 
   it('lists structured ways before listed ones, and answers none without a block', () => {
