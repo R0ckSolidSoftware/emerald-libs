@@ -39,13 +39,13 @@ export type Hunt = Static<typeof HuntSchema>;
 
 /**
  * Reads one line naming a hunting method, such as `Place Hunting Traps in Spring Path.`
+ * A trailing `(Guaranteed Drop)`, which NEU adds to some Charm lines, is left out with
+ * the full stop before it, since no source says what it means.
  *
  * @param line - One method's line, without NEU's leading ` - `.
  * @returns The method it names, or `other` holding the line as written.
  */
 export function huntOf(line: string): Hunt {
-  // NEU marks some Charm lines `(Guaranteed Drop)` and no source says what it means, so
-  // it is left out.
   const text = line
     .trim()
     .replace(/\s*\(Guaranteed Drop\)$/, '')
