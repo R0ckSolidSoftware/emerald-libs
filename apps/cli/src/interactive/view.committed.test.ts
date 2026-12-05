@@ -413,6 +413,14 @@ it("shortens a mob's lore before cutting its Needs at the smallest window", () =
   ]);
 });
 
+// NEU gives no chance for Barking Wolf's Muted Bark.
+it("marks a drop's odds `?` when the data gives no chance", () => {
+  const row = pageAt80x18('BARKING_WOLF_CREATURE').find((line) =>
+    line.startsWith('▌  Muted Bark'),
+  );
+  expect(row).toMatch(/^▌ {2}Muted Bark {2}\? +×1 *$/);
+});
+
 it("drops a mob's id before cutting its title, and keeps it when there is room", () => {
   const title = (width: number) =>
     dukePage(width).find((line) => line.includes('Barbarian Duke X'));

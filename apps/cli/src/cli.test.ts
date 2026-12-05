@@ -163,6 +163,15 @@ describe('emerald ways', () => {
     expect(run.stdout).not.toMatch(/Arachne .*100%/);
   });
 
+  it("says a drop's odds are unknown when the data gives no chance", async () => {
+    const run = await emerald('ways', 'MUTED_BARK');
+
+    expect(run.status).toBe(0);
+    expect(run.stdout).toContain(
+      '  Barking Wolf Lv 2 · Rift: odds unknown, ×1\n',
+    );
+  });
+
   it("tells apart two mobs of one name by the level after a drop's mob, then names its island", async () => {
     const run = await emerald('ways', 'BLAZE_ROD');
 
