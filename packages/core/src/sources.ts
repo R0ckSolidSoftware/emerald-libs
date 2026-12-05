@@ -134,21 +134,18 @@ export const SOURCE_PLACES: ReadonlyMap<string, SourcePlace> = new Map([
     'Chillblade and Chillshot',
     at('mobDrops', ['CHILLBLADE_MONSTER', 'CHILLSHOT_MONSTER']),
   ],
-  [
-    'Smoldering Blazes',
-    at('mobDrops', ['SMOLDERING_BLAZE_MONSTER', 'MILLENIA_AGED_BLAZE_MONSTER']),
-  ],
-  ['Beetle Pest', at('mobDrops', ['PEST_BEETLE_MONSTER'])],
-  ['Lunar Moth Pest', at('mobDrops', ['PEST_LUNAR_MOTH_MONSTER'])],
-  ['Locust Pests', at('mobDrops', ['PEST_LOCUST_MONSTER'])],
+  ['Beetle Pest', at('mobDrops', ['BEETLE_CREATURE'])],
+  ['Lunar Moth Pest', at('mobDrops', ['LUNAR_MOTH_CREATURE'])],
   // The event carries its own gate, so the row stays gated in a catalog without the mob.
   [
     'Mythological Event',
     at('mobDrops', ['MINOS_INQUISITOR_MONSTER'], [perk('Mythological Ritual')]),
   ],
+  // A Mythological mob, so its row carries the event's gate too.
+  ['Sphinx', at('mobDrops', ['SPHINX_MONSTER'], [perk('Mythological Ritual')])],
   // Names the seller of its other books, whose gate is this event.
   ['Spooky Festival', at('mobDrops', ['FEAR_MONGERER_NPC'])],
-  ['Shiny Pigs', at('mobDrops', ['SHINY_ORB'])],
+  ['Shiny Pigs', at('mobDrops', ['SHINY_PIG_CREATURE'])],
   [
     'Tarantula Broodfather',
     at('slayers', [
@@ -179,6 +176,7 @@ export const SOURCE_PLACES: ReadonlyMap<string, SourcePlace> = new Map([
   [
     'Fishing',
     at('gathering', [
+      'ABYSSAL_MINER_SC',
       'BAYOU_SLUDGE_SC',
       'CARROT_KING_SC',
       'CATFISH_SC',
@@ -190,7 +188,6 @@ export const SOURCE_PLACES: ReadonlyMap<string, SourcePlace> = new Map([
       'RIDER_OF_THE_DEEP_SC',
       'SEA_LEECH_SC',
       'THUNDER_SC',
-      'ZOMBIE_MINER_SC',
     ]),
   ],
   [

@@ -1800,6 +1800,12 @@ describe('importDirectory', () => {
       ).resolves.toBeDefined();
     });
 
+    it('places the Sphinx source line that Looting VII names', async () => {
+      await expect(
+        importWith(book('SMITE;1', withSources('§7 - Sphinx (VII)'))),
+      ).resolves.toBeDefined();
+    });
+
     it.each([
       ['on a later line', ' - Catacombs (I)', ' - New Source (I)'],
       ['past the level', ' - New Source (V)'],
