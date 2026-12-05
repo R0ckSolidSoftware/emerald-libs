@@ -92,6 +92,17 @@ export const wholeNumber = (min: number) => (text: string) => {
   return value;
 };
 
+/** Parses a whole number within a range another module owns, such as the core's game rules. */
+export const wholeNumberIn =
+  ({ min, max }: { readonly min: number; readonly max: number }) =>
+  (text: string) => {
+    if (!/^[0-9]+$/.test(text) || Number(text) < min || Number(text) > max)
+      throw new UsageError(
+        `must be a whole number from ${min} to ${max}, not "${text}".`,
+      );
+    return Number(text);
+  };
+
 type Values<Options> = ReturnType<
   typeof parseArgs<{ options: Options & typeof SHARED_OPTIONS }>
 >['values'];

@@ -1,10 +1,13 @@
 import { stripVTControlCharacters } from 'node:util';
-import type {
-  ItemPlan,
-  PlanMaterial,
-  PlanStep,
-  StepWay,
-  Way,
+import {
+  forgeReduction,
+  forgeTime,
+  type ForgeSetup,
+  type ItemPlan,
+  type PlanMaterial,
+  type PlanStep,
+  type StepWay,
+  type Way,
 } from '@r0cksolid/emerald-core';
 import {
   durationText,
@@ -152,8 +155,25 @@ const needed = (requirement: string) =>
   requirement.replace(/^Requires:?\s*/, '');
 
 /**
+ * The forge time of a plan's forge steps for a setup, such as `9d 19h forge time (7 slots,
+ * −55%)`, the percentage left out when it is 0; nothing when the plan has no forge step.
+ */
+function forgeText(plan: ItemPlan, setup: ForgeSetup): string[] {
+  const { seconds, steps } = forgeTime(plan, setup);
+  if (steps.length === 0) return [];
+  const reduction = forgeReduction(setup);
+  const details = [
+    plural(setup.slots, 'slot'),
+    ...(reduction > 0 ? [`−${number(reduction)}%`] : []),
+  ].join(', ');
+  return [`${durationText(seconds)} forge time ${style.dim(`(${details})`)}`];
+}
+
+/**
  * Prints an item's plan as text, the answer first: its title, then one line of what the
- * plan takes in coins, currencies, station time, steps and materials, at base values; then
+ * plan takes in coins, currencies, station time, steps and materials, at base values, with
+ * the forge time after the station time when `forge` is given and the plan has a forge
+ * step, as `forgeTime` gives it; then
  * Needs, each step's unlock requirement once, in step order; then Gather, each material on
  * one line with its count, its name and its first way in taxonomy order, and for a
  * collection item an NPC sells, what buying it instead would cost; then the numbered
@@ -165,22 +185,28 @@ const needed = (requirement: string) =>
  * @param count - How many of it the plan is for.
  * @param plan - Its plan, as the plan query answers it.
  * @param catalog - Where names come from.
+ * @param forge - The player's Forge, for the forge time; leave it out for none.
  */
 export function formatPlan(
   id: string,
   count: number,
   plan: ItemPlan,
   catalog: NameLookups,
+  forge?: ForgeSetup,
 ): string {
   const namer = textNamer(catalog);
   const name = namer.named;
   const { steps, materials, totals } = plan;
-  const costs = [
-    ...(totals.coins > 0 ? [`${number(totals.coins)} coins`] : []),
-    ...totals.currencies.map((each) => counted(each.count, each.id, name)),
+  const times = [
     ...(totals.durationSeconds > 0
       ? [`${durationText(totals.durationSeconds)} station time`]
       : []),
+    ...(forge ? forgeText(plan, forge) : []),
+  ].join(', ');
+  const costs = [
+    ...(totals.coins > 0 ? [`${number(totals.coins)} coins`] : []),
+    ...totals.currencies.map((each) => counted(each.count, each.id, name)),
+    ...(times ? [times] : []),
   ];
   const summary = [
     ...costs,

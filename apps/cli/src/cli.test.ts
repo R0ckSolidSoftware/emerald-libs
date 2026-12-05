@@ -425,6 +425,54 @@ describe('emerald plan', () => {
     );
   });
 
+  it('adds the forge time after the station time with --slots, only for a plan that forges', async () => {
+    const summary = async (...args: string[]) =>
+      (await emerald('plan', '--snapshot', fixture, ...args)).stdout.split(
+        '\n',
+      )[1];
+
+    expect(
+      await summary(
+        'DIAMONITE',
+        '--slots',
+        '7',
+        '--quick-forge',
+        '20',
+        '--cole',
+      ),
+    ).toBe(
+      '50,000 coins · 1h station time, 27m forge time (7 slots, −55%) · 1 step · 1 material  (base values)',
+    );
+    expect(await summary('DIAMONITE')).toBe(
+      '50,000 coins · 1h station time · 1 step · 1 material  (base values)',
+    );
+    expect(await summary('TIGER;4', '--slots', '7')).toBe(
+      await summary('TIGER;4'),
+    );
+  });
+
+  it('rejects the forge flags without --slots, out of range, or with --json', async () => {
+    const usage = async (...args: string[]) => {
+      const run = await emerald(
+        'plan',
+        '--snapshot',
+        fixture,
+        'DIAMONITE',
+        ...args,
+      );
+      expect(run.status).toBe(2);
+      return run.stderr.split('\n')[0];
+    };
+
+    expect(await usage('--cole')).toBe('emerald plan: --cole needs --slots.');
+    expect(await usage('--slots', '9')).toBe(
+      'emerald plan: --slots must be a whole number from 2 to 7, not "9".',
+    );
+    expect(await usage('--json', '--slots', '7')).toMatch(
+      /^emerald plan: --slots.* apply to text output; .*forgeTime/,
+    );
+  });
+
   it('names the pair a fuse step fuses, prints runs only when they differ from the count, and its other pairs under it', async () => {
     const one = await emerald(
       'plan',
