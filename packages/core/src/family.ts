@@ -89,7 +89,9 @@ export function isLevelledBook({
  * lore breaks that layout.
  */
 export function bookName(item: FamilyEvidence): BookName | undefined {
-  if (!isLevelledBook(item)) return undefined;
+  if (!isLevelledBook(item)) {
+    return undefined;
+  }
   const [, enchantment, suffix] = VARIANT_ID.exec(item.id) ?? [];
   const [anvil, blank, line = ''] = item.lore;
   const [, name] = BOOK_LINE.exec(line) ?? [];
@@ -101,8 +103,9 @@ export function bookName(item: FamilyEvidence): BookName | undefined {
     blank !== '' ||
     !name ||
     !level
-  )
+  ) {
     return undefined;
+  }
   return { enchantment, order, line: `${name} ${level}`, name };
 }
 
@@ -129,14 +132,20 @@ export function tagOf(item: FamilyEvidence): FamilyTag | undefined {
   if (petType !== undefined) {
     const [, base, suffix] = VARIANT_ID.exec(id) ?? [];
     const order = Number(suffix);
-    if (base !== petType || PET_RARITIES[order] !== rarity) return undefined;
+    if (base !== petType || PET_RARITIES[order] !== rarity) {
+      return undefined;
+    }
     return { kind: 'pet', key: `pet:${petType}`, base: displayName, order };
   }
   const [, base, tierText] = MINION_ID.exec(id) ?? [];
-  if (base === undefined) return undefined;
+  if (base === undefined) {
+    return undefined;
+  }
   const [, name, numeral] = MINION_NAME.exec(displayName) ?? [];
   const tier = Number(tierText);
-  if (name === undefined || toRoman(tier) !== numeral) return undefined;
+  if (name === undefined || toRoman(tier) !== numeral) {
+    return undefined;
+  }
   return { kind: 'minion', key: `minion:${base}`, base: name, order: tier };
 }
 
@@ -158,7 +167,9 @@ export function familyTags(
   const families = new Map<string, { id: string; tag: FamilyTag }[]>();
   for (const item of items) {
     const tag = tagOf(item);
-    if (!tag) continue;
+    if (!tag) {
+      continue;
+    }
     const members = families.get(tag.key) ?? [];
     members.push({ id: item.id, tag });
     families.set(tag.key, members);
@@ -190,7 +201,9 @@ export function earlierTierInputOf(
   familyOf: (id: string) => FamilyTag | undefined,
 ): string | undefined {
   const family = familyOf(recipe.output);
-  if (family === undefined) return undefined;
+  if (family === undefined) {
+    return undefined;
+  }
   return recipe.costs
     .flatMap((cost) => (cost.kind === 'item' ? [cost.id] : []))
     .find((id) => {
@@ -234,16 +247,22 @@ export function familyVariants(
   style: LevelStyle,
 ): string {
   const [first] = members;
-  if (!first) return '';
-  if (first.kind === 'pet')
+  if (!first) {
+    return '';
+  }
+  if (first.kind === 'pet') {
     return members.length === 1 ? '1 rarity' : `${members.length} rarities`;
+  }
   const orders = members.map((tag) => tag.order).toSorted((a, b) => a - b);
   // Consecutive variants form one run; each gap starts a new one.
   const runs: { from: number; to: number }[] = [];
   for (const order of orders) {
     const run = runs.at(-1);
-    if (run && run.to === order - 1) run.to = order;
-    else runs.push({ from: order, to: order });
+    if (run && run.to === order - 1) {
+      run.to = order;
+    } else {
+      runs.push({ from: order, to: order });
+    }
   }
   const write = (order: number) => writeLevel(order, style);
   return runs
@@ -281,7 +300,9 @@ function variantOf(
     const order = PET_RARITIES.findIndex((rarity) =>
       rarity.toLowerCase().startsWith(word),
     );
-    if (order !== -1) return { kind: 'pet', order };
+    if (order !== -1) {
+      return { kind: 'pet', order };
+    }
   }
   const tier = /^[0-9]+$/.test(word)
     ? Number(word)
@@ -290,8 +311,9 @@ function variantOf(
       );
   // One letter is a numeral only as V or X; I, L, C, D and M are far more often words.
   const numeralTooShort = /^[a-z]$/.test(word) && !['v', 'x'].includes(word);
-  if (tier === undefined || tier < 1 || tier > maxTier || numeralTooShort)
+  if (tier === undefined || tier < 1 || tier > maxTier || numeralTooShort) {
     return undefined;
+  }
   return { kind: 'tier', order: tier };
 }
 
@@ -319,9 +341,13 @@ export function parseVariantWord(
     return variant ? [{ index, variant }] : [];
   });
   const [only, ...others] = found;
-  if (!only || others.length > 0) return undefined;
+  if (!only || others.length > 0) {
+    return undefined;
+  }
   const rest = words.filter((_, index) => index !== only.index);
   // A letter or two matches nearly every family, so it would open them all.
-  if (rest.join('').length < MIN_BASE_LETTERS) return undefined;
+  if (rest.join('').length < MIN_BASE_LETTERS) {
+    return undefined;
+  }
   return { base: rest.join(' '), ...only.variant };
 }

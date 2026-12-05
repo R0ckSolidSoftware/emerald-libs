@@ -53,9 +53,11 @@ export function paletteView(kit: Kit) {
         ? `${word(first)}${first.family.kind === 'pet' ? ' → ' : '–'}${word(last)}`
         : '';
     let pick = '';
-    if (picked && isSelected)
+    if (picked && isSelected) {
       pick = `   ${t.accent('◂')} ${t.title(word(picked))} ${t.accent('▸')}`;
-    else if (picked && entry.selected > 0) pick = `   ${t.muted(word(picked))}`;
+    } else if (picked && entry.selected > 0) {
+      pick = `   ${t.muted(word(picked))}`;
+    }
     return `${t.rarity(label, picked?.rarity ?? 'UNKNOWN')}  ${t.subtle(range)}${pick}`;
   }
 
@@ -72,7 +74,9 @@ export function paletteView(kit: Kit) {
     rows: number,
   ): { lines: string[]; selectedLine: number | undefined; pageSize: number } {
     const open = state.palette;
-    if (!open) return { lines: [], selectedLine: undefined, pageSize: 0 };
+    if (!open) {
+      return { lines: [], selectedLine: undefined, pageSize: 0 };
+    }
     const boxWidth = Math.min(76, width - 4);
     const inner = boxWidth - 2;
     const on = colours.overlay;
@@ -129,18 +133,20 @@ export function paletteView(kit: Kit) {
       Math.min(9, region(rows, head, foot).bodyRows - 2),
     );
     const lines = [...head];
-    if (!query.trim())
+    if (!query.trim()) {
       lines.push(
         edge(
           `  ${t.subtle(state.recent.length > 0 ? 'Recent and popular quests' : 'Popular quests')}`,
         ),
       );
-    if (entries.length === 0)
+    }
+    if (entries.length === 0) {
       lines.push(
         edge(
           `  ${t.muted('Nothing matches')} ${t.text(`"${query}"`)}${t.muted('. Try fewer letters.')}`,
         ),
       );
+    }
     let selectedLine: number | undefined;
     const firstShown = Math.max(
       0,
@@ -164,7 +170,9 @@ export function paletteView(kit: Kit) {
           : '') +
         (noWay ? t.subtle('no way · ') : '') +
         t.muted(kindOf(id));
-      if (isSelected) selectedLine = lines.length;
+      if (isSelected) {
+        selectedLine = lines.length;
+      }
       const text = spread(
         ` ${isSelected ? t.accent('▸') : ' '} ${name}`,
         // A recent row, shown when nothing is typed, already shows its count.
@@ -181,10 +189,11 @@ export function paletteView(kit: Kit) {
         ),
       );
     });
-    if (entries.length > room)
+    if (entries.length > room) {
       lines.push(
         edge(`   ${t.subtle(`${selected + 1} of ${entries.length}`)}`),
       );
+    }
     lines.push(...foot);
     return { lines, selectedLine, pageSize: room };
   }

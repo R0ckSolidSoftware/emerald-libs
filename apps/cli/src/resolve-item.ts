@@ -55,7 +55,9 @@ function labelled(
   query: string,
 ): ItemSummary[] {
   const [name = '', rarity, ...rest] = query.split('·').map(folded);
-  if (rarity === undefined || rest.length > 0 || name === '') return [];
+  if (rarity === undefined || rest.length > 0 || name === '') {
+    return [];
+  }
   return catalog
     .search(name, Number.MAX_SAFE_INTEGER, 0)
     .rows.flatMap(itemsIn)
@@ -115,7 +117,9 @@ export function resolveItem(
   query: string,
 ): RelatedItem {
   const exact = catalog.summaryOf(query.trim()) ?? withId(catalog, query);
-  if (exact) return exact;
+  if (exact) {
+    return exact;
+  }
   const label = labelled(catalog, query);
 
   const words = query
@@ -138,15 +142,20 @@ export function resolveItem(
     ),
   ];
   const items = rules.find((rule) => rule.length > 0) ?? [];
-  if (items.length > 1)
+  if (items.length > 1) {
     throw new Error(
       `"${query}" names ${items.length} items:${candidates(items)}`,
     );
+  }
   const item = items[0] && catalog.summaryOf(items[0].id);
-  if (item) return item;
+  if (item) {
+    return item;
+  }
 
   const missing = `no item is named "${query}".`;
-  if (matches.length === 0) throw new Error(missing);
+  if (matches.length === 0) {
+    throw new Error(missing);
+  }
   throw new Error(
     `${missing} Did you mean:${candidates(matches.slice(0, SHOWN))}`,
   );

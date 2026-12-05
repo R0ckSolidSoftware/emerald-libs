@@ -90,7 +90,9 @@ export function packStatSymbols(
       glyph !== undefined && isPrivateUse(glyph) ? [[name, glyph]] : [],
     ),
   );
-  if (glyphByName.size === 0) return [...lore];
+  if (glyphByName.size === 0) {
+    return [...lore];
+  }
   const names = [...glyphByName.keys()]
     .sort((a, b) => b.length - a.length)
     .map((name) => name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));

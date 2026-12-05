@@ -132,7 +132,9 @@ export function sinCos(degrees: number): [sin: number, cos: number] {
   const within = turn - 90 * quadrant;
   let [s, c] = octant(Math.min(within, 90 - within));
   // sin(90° − a) = cos a.
-  if (within > 45) [s, c] = [c, s];
+  if (within > 45) {
+    [s, c] = [c, s];
+  }
   // `0 - v` rather than `-v`, so an exact zero stays +0.
   switch (quadrant) {
     case 0:
@@ -151,9 +153,13 @@ function octant(degrees: number): [sin: number, cos: number] {
   const x = degrees * (Math.PI / 180);
   const x2 = x * x;
   let sin = 1;
-  for (let n = 16; n >= 2; n -= 2) sin = 1 - (x2 / (n * (n + 1))) * sin;
+  for (let n = 16; n >= 2; n -= 2) {
+    sin = 1 - (x2 / (n * (n + 1))) * sin;
+  }
   let cos = 1;
-  for (let n = 17; n >= 1; n -= 2) cos = 1 - (x2 / (n * (n + 1))) * cos;
+  for (let n = 17; n >= 1; n -= 2) {
+    cos = 1 - (x2 / (n * (n + 1))) * cos;
+  }
   return [x * sin, cos];
 }
 
@@ -251,7 +257,9 @@ function shade(normal: Vec3): number {
 /** The face's tint as RGB factors: its fixed tint, or white when it has none. */
 function tintFactors(face: Face, tints: GeometryRecipe['tints']): Vec3 {
   const tint = face.tintindex === undefined ? undefined : tints[face.tintindex];
-  if (tint?.kind !== 'fixed') return [1, 1, 1];
+  if (tint?.kind !== 'fixed') {
+    return [1, 1, 1];
+  }
   const channel = (at: number) =>
     Number.parseInt(tint.color.slice(at, at + 2), 16) / 255;
   return [channel(1), channel(3), channel(5)];
@@ -268,11 +276,14 @@ function elementRotation(element: Element): {
   origin: Vec3;
   stretch: Mat3;
 } {
-  if (!element.rotation)
+  if (!element.rotation) {
     return { turn: IDENTITY, origin: [0, 0, 0], stretch: IDENTITY };
+  }
   const { axis, angle, origin, rescale } = element.rotation;
   const turn = rotation(axis, angle);
-  if (!rescale) return { turn, origin, stretch: turn };
+  if (!rescale) {
+    return { turn, origin, stretch: turn };
+  }
   const factor = (k: 0 | 1 | 2) =>
     1 /
     Math.max(Math.abs(turn[0][k]), Math.abs(turn[1][k]), Math.abs(turn[2][k]));
@@ -310,7 +321,9 @@ function isTranslucent(
   { drawn: { width, height }, sheet, offsets }: Frames,
   [u1, v1, u2, v2]: [number, number, number, number],
 ): boolean {
-  if (face.forceTranslucent) return true;
+  if (face.forceTranslucent) {
+    return true;
+  }
   const left = Math.max(0, Math.floor((Math.min(u1, u2) / 16) * width));
   const right = Math.min(width, Math.ceil((Math.max(u1, u2) / 16) * width));
   const top = Math.max(0, Math.floor((Math.min(v1, v2) / 16) * height));
@@ -318,11 +331,14 @@ function isTranslucent(
   for (let f = 0; f < offsets.length; f += 2) {
     const frameLeft = offsets[f]!;
     const frameTop = offsets[f + 1]!;
-    for (let y = frameTop + top; y < frameTop + bottom; y++)
+    for (let y = frameTop + top; y < frameTop + bottom; y++) {
       for (let x = frameLeft + left; x < frameLeft + right; x++) {
         const alpha = sheet.pixels[(y * sheet.width + x) * 4 + 3];
-        if (alpha !== 0 && alpha !== 255) return true;
+        if (alpha !== 0 && alpha !== 255) {
+          return true;
+        }
       }
+    }
   }
   return false;
 }
@@ -353,15 +369,21 @@ function quads(
   };
   return DIRECTIONS.flatMap((direction): Quad[] => {
     const face = element.faces[direction];
-    if (!face) return [];
+    if (!face) {
+      return [];
+    }
     const { normal, corners } = FACES[direction];
     const topLeft = project(corners[0]);
     const across = minus(project(corners[1]), topLeft);
     const down = minus(project(corners[2]), topLeft);
     // Clockwise on screen means the face is turned away; edge-on faces cover nothing.
-    if (across[0] * down[1] - across[1] * down[0] <= 0) return [];
+    if (across[0] * down[1] - across[1] * down[0] <= 0) {
+      return [];
+    }
     const frames = textures.get(face.texture);
-    if (!frames) throw new Error(`Missing texture ${face.texture}.`);
+    if (!frames) {
+      throw new Error(`Missing texture ${face.texture}.`);
+    }
     const uv = face.uv ?? defaultUv(direction, element.from, element.to);
     const [u1, v1, u2, v2] = uv;
     // Rotation turns the texture clockwise, so each face corner takes the UV corner
@@ -423,16 +445,18 @@ export function rasterise(
   // Premultiplied colour and coverage, then the nearest depth drawn so far.
   const colour = new Float64Array(size * size * 4);
   const depth = new Float64Array(size * size).fill(-Infinity);
-  for (const quad of faces.filter((face) => !face.translucent))
+  for (const quad of faces.filter((face) => !face.translucent)) {
     draw(quad, size, colour, depth);
+  }
   // Translucent quads are sorted far to near by their centres, keeping their order on a tie, as
   // `MeshData.decodeQuadCentroids` and `VertexSorting.ORTHOGRAPHIC_Z` sort them.
   const centre = ({ origin, across, down }: Quad) =>
     origin[2] + (across[2] + down[2]) / 2;
   for (const quad of faces
     .filter((face) => face.translucent)
-    .sort((a, b) => centre(a) - centre(b)))
+    .sort((a, b) => centre(a) - centre(b))) {
     draw(quad, size, colour, depth);
+  }
   return quantise(colour, size);
 }
 
@@ -479,25 +503,34 @@ function draw(
       // The pixel centre as origin + s·across + t·down.
       const s = (dx * down[1] - dy * down[0]) / area;
       const t = (across[0] * dy - across[1] * dx) / area;
-      if (!inside(s, sFromLeft) || !inside(t, tFromLeft)) continue;
+      if (!inside(s, sFromLeft) || !inside(t, tFromLeft)) {
+        continue;
+      }
       const z = origin[2] + s * across[2] + t * down[2];
       const i = y * size + x;
-      if (z < depth[i]! - DEPTH_TOLERANCE) continue;
+      if (z < depth[i]! - DEPTH_TOLERANCE) {
+        continue;
+      }
       const k = texel(
         u0 + s * (u1 - u0) + t * (u2 - u0),
         v0 + s * (v1 - v0) + t * (v2 - v0),
       );
       const alpha = texture.pixels[k + 3]! / 255;
-      if (alpha < ALPHA_CUTOUT) continue;
+      if (alpha < ALPHA_CUTOUT) {
+        continue;
+      }
       // Translucent quads blend with `BlendFunction.TRANSLUCENT`: colour by source alpha, and
       // coverage by one and one minus source alpha. Opaque quads replace what is there.
       const keep = translucent ? 1 - alpha : 0;
-      for (let c = 0; c < 3; c++)
+      for (let c = 0; c < 3; c++) {
         colour[i * 4 + c] =
           (texture.pixels[k + c]! / 255) * quad.colour[c]! * alpha +
           colour[i * 4 + c]! * keep;
+      }
       colour[i * 4 + 3] = alpha + colour[i * 4 + 3]! * keep;
-      if (!translucent) depth[i] = z;
+      if (!translucent) {
+        depth[i] = z;
+      }
     }
   }
 }
@@ -509,8 +542,12 @@ function quantise(colour: Float64Array, size: number): DecodedImage {
     Math.round(Math.min(1, Math.max(0, value)) * 255);
   for (let i = 0; i < pixels.length; i += 4) {
     const alpha = colour[i + 3]!;
-    if (alpha === 0) continue;
-    for (let c = 0; c < 3; c++) pixels[i + c] = level(colour[i + c]! / alpha);
+    if (alpha === 0) {
+      continue;
+    }
+    for (let c = 0; c < 3; c++) {
+      pixels[i + c] = level(colour[i + c]! / alpha);
+    }
     pixels[i + 3] = level(alpha);
   }
   return { width: size, height: size, pixels };

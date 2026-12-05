@@ -39,14 +39,22 @@ export function cleanName(text: string): string {
   for (const [index, part] of text.split(COLOR_CODE_SPLIT).entries()) {
     // Odd parts are the codes the split captured; even parts are the text after each.
     if (index % 2 === 1) {
-      if (part.toLowerCase() === 'k') obfuscated = true;
-      else if (ENDS_OBFUSCATION.test(part)) obfuscated = false;
+      if (part.toLowerCase() === 'k') {
+        obfuscated = true;
+      } else if (ENDS_OBFUSCATION.test(part)) {
+        obfuscated = false;
+      }
       continue;
     }
-    if (part === '') continue;
+    if (part === '') {
+      continue;
+    }
     const last = runs.at(-1);
-    if (last?.obfuscated === obfuscated) last.text += part;
-    else runs.push({ text: part, obfuscated });
+    if (last?.obfuscated === obfuscated) {
+      last.text += part;
+    } else {
+      runs.push({ text: part, obfuscated });
+    }
   }
   const inner = runs.slice(1, -1);
   const decorated =

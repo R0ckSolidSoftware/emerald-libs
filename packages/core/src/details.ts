@@ -188,7 +188,9 @@ export function itemDetails(
     const lines = item.petType && index === 0 ? paragraph.slice(1) : paragraph;
     // Readers that claim a whole paragraph run first, then those that claim single lines
     // or a wrapped requirement's lines.
-    if (isControlHint(lines)) continue;
+    if (isControlHint(lines)) {
+      continue;
+    }
     const list = listTagOf(lines);
     if (list) {
       tags.push(list);
@@ -197,10 +199,15 @@ export function itemDetails(
     const rest: string[] = [];
     for (const unit of tagUnits(lines)) {
       const tag = tagOf(unit);
-      if (tag) tags.push(tag);
-      else if (!REDUNDANT_LINES.includes(unit)) rest.push(unit);
+      if (tag) {
+        tags.push(tag);
+      } else if (!REDUNDANT_LINES.includes(unit)) {
+        rest.push(unit);
+      }
     }
-    if (rest.length === 0) continue;
+    if (rest.length === 0) {
+      continue;
+    }
     const ability = abilityOf(rest);
     if (ability) {
       opening = false;
@@ -248,7 +255,9 @@ function splitRarityLine(lore: readonly string[]): {
 } {
   const last = lore.findLastIndex((line) => line.trim() !== '');
   const match = RARITY_LINE.exec(lore[last]?.trim() ?? '');
-  if (!match) return { type: '', lore };
+  if (!match) {
+    return { type: '', lore };
+  }
   const type = (match[1] ?? '')
     .toLowerCase()
     .replace(/\b\p{L}/gu, (letter) => letter.toUpperCase());
@@ -357,8 +366,12 @@ function isControlHint(lines: readonly string[]): boolean {
  */
 function listTagOf(lines: readonly string[]): DetailTag | undefined {
   const [heading = '', ...entries] = lines;
-  if (entries.length === 0 || !entries.every((entry) => entry.startsWith('- ')))
+  if (
+    entries.length === 0 ||
+    !entries.every((entry) => entry.startsWith('- '))
+  ) {
     return undefined;
+  }
   const items = entries.map((entry) => entry.slice(2));
   switch (heading) {
     case 'Applied To:':
@@ -408,10 +421,15 @@ function tagUnits(lines: readonly string[]): string[] {
  */
 function tagOf(unit: string): DetailTag | undefined {
   const marker = MARKER_BY_LINE.get(unit);
-  if (marker) return { kind: 'marker', marker };
-  if (GEM_SLOTS_LINE.test(unit))
+  if (marker) {
+    return { kind: 'marker', marker };
+  }
+  if (GEM_SLOTS_LINE.test(unit)) {
     return { kind: 'gem-slots', count: unit.split('[').length - 1 };
-  if (unit === REFORGEABLE_LINE) return { kind: 'reforgeable' };
+  }
+  if (unit === REFORGEABLE_LINE) {
+    return { kind: 'reforgeable' };
+  }
   const requirement = REQUIREMENT_LINE.exec(unit)?.[1]?.replaceAll('\n', ' ');
   return requirement === undefined || INNER_END.test(requirement)
     ? undefined
@@ -440,15 +458,19 @@ const COST_LINE =
  */
 function abilityOf(lines: readonly string[]): DetailBlock | undefined {
   const [, heading, written] = ABILITY_HEADING.exec(lines[0] ?? '') ?? [];
-  if (heading === undefined || written === undefined) return undefined;
+  if (heading === undefined || written === undefined) {
+    return undefined;
+  }
   const withoutCounter = written.replace(PIECE_COUNTER, '').trimEnd();
   const costs: { label: string; value: string }[] = [];
   const effect: string[] = [];
   for (const line of lines.slice(1)) {
     const [, label, value] = COST_LINE.exec(line) ?? [];
-    if (label !== undefined && value !== undefined)
+    if (label !== undefined && value !== undefined) {
       costs.push({ label, value });
-    else effect.push(line);
+    } else {
+      effect.push(line);
+    }
   }
   return {
     kind: 'ability',
@@ -473,7 +495,9 @@ function abilityOf(lines: readonly string[]): DetailBlock | undefined {
 function splitTrigger(written: string): { trigger: string; name: string } {
   const gap = written.lastIndexOf('  ');
   const capitals = gap === -1 ? '' : written.slice(gap + 2);
-  if (!TRIGGER.test(capitals)) return { trigger: 'Ability', name: written };
+  if (!TRIGGER.test(capitals)) {
+    return { trigger: 'Ability', name: written };
+  }
   return {
     trigger: capitals.charAt(0) + capitals.slice(1).toLowerCase(),
     name: written.slice(0, gap).trimEnd(),
@@ -493,7 +517,9 @@ const BREAKING_POWER_LINE = /^Breaking Power (\d+)$/;
  */
 function statOf(line: string): Stat | undefined {
   const power = BREAKING_POWER_LINE.exec(line)?.[1];
-  if (power !== undefined) return { label: 'Breaking Power', value: power };
+  if (power !== undefined) {
+    return { label: 'Breaking Power', value: power };
+  }
   const [, label, value] = STAT_LINE.exec(line) ?? [];
   return label === undefined || value === undefined
     ? undefined
@@ -560,7 +586,9 @@ function listedStatOf(
   table: Readonly<StatTable>,
 ): Stat | undefined {
   const [, value, glyph, label] = LISTED_STAT_LINE.exec(line) ?? [];
-  if (value === undefined || label === undefined) return undefined;
+  if (value === undefined || label === undefined) {
+    return undefined;
+  }
   const look = lookOf(table, label);
   return look === undefined || look.glyph !== glyph
     ? undefined
@@ -600,9 +628,11 @@ function textBlocks(
     }
     text.push(line);
   }
-  if (run.length > 0)
+  if (run.length > 0) {
     blocks.push({ kind: 'stats', title: joinLines(text), stats: run });
-  else blocks.push({ kind: 'text', body: joinLines(text) });
+  } else {
+    blocks.push({ kind: 'text', body: joinLines(text) });
+  }
   return blocks;
 }
 
@@ -638,8 +668,11 @@ function joinLines(lines: readonly string[]): string {
 function paragraphs(lore: readonly string[]): string[][] {
   const found: string[][] = [[]];
   for (const line of lore.map((line) => line.trim())) {
-    if (line === '') found.push([]);
-    else found.at(-1)?.push(line);
+    if (line === '') {
+      found.push([]);
+    } else {
+      found.at(-1)?.push(line);
+    }
   }
   return found.filter((lines) => lines.length > 0);
 }

@@ -117,9 +117,12 @@ export function greenhouseLayout(
   id: string,
 ): GreenhouseLayout {
   const mutation = catalog.mutationOf(id);
-  if (!mutation) throw new Error(`${id} is not a Greenhouse mutation.`);
-  if ('special' in mutation)
+  if (!mutation) {
+    throw new Error(`${id} is not a Greenhouse mutation.`);
+  }
+  if ('special' in mutation) {
     return { kind: 'special', id, rule: mutation.special };
+  }
   const corner = Math.floor((GRID - mutation.size) / 2);
   const target = {
     x: corner,
@@ -130,14 +133,18 @@ export function greenhouseLayout(
   const needs = mutation.requirements.map(({ plant, count }) => {
     const site = catalog.plantOf(plant);
     // A catalog refuses a requirement on a plant without a record, so this never throws.
-    if (!site) throw new Error(`${id} requires a plant with no record.`);
+    if (!site) {
+      throw new Error(`${id} requires a plant with no record.`);
+    }
     const mutation =
       plant.kind === 'item' && catalog.mutationOf(plant.id) !== undefined;
     return { plant, count, ...site, mutation };
   });
   const plants = arrange(target, needs);
   // The committed test finds a layout for every committed mutation.
-  if (!plants) throw new Error(`No layout on the grid spawns ${id}.`);
+  if (!plants) {
+    throw new Error(`No layout on the grid spawns ${id}.`);
+  }
   return { kind: 'layout', id, target, plants };
 }
 
@@ -197,7 +204,9 @@ function arrange(
     const free = ring.filter((slot) => !taken.has(slot));
     const current = large[index];
     if (!current) {
-      if (free.length < total(small)) return undefined;
+      if (free.length < total(small)) {
+        return undefined;
+      }
       return [
         ...placed,
         ...small.flatMap((need) =>
@@ -207,13 +216,18 @@ function arrange(
         ),
       ];
     }
-    if (owed <= 0)
+    if (owed <= 0) {
       return search(index + 1, owedBy(index + 1), 0, taken, placed);
+    }
     const later =
       total(large.slice(index + 1).map(({ need }) => need)) + total(small);
     for (const [order, { corner, slots, reach }] of current.corners.entries()) {
-      if (order < from || slots.some((slot) => taken.has(slot))) continue;
-      if (free.length - reach < later + Math.max(owed - reach, 0)) continue;
+      if (order < from || slots.some((slot) => taken.has(slot))) {
+        continue;
+      }
+      if (free.length - reach < later + Math.max(owed - reach, 0)) {
+        continue;
+      }
       const found = search(
         index,
         owed - reach,
@@ -221,7 +235,9 @@ function arrange(
         new Set([...taken, ...slots]),
         [...placed, placedAt(current.need, corner)],
       );
-      if (found) return found;
+      if (found) {
+        return found;
+      }
     }
     return undefined;
   };

@@ -37,17 +37,20 @@ export {
  */
 export function validateForRenderer(input: unknown): IconManifest {
   const manifest = validateManifest(input);
-  if (canonicalJson(manifest.renderer) !== canonicalJson(RENDERER))
+  if (canonicalJson(manifest.renderer) !== canonicalJson(RENDERER)) {
     throw new Error(
       `The icon manifest names renderer ${canonicalJson(manifest.renderer)}, but this code is renderer revision ${RENDERER.revision} with ${canonicalJson(RENDERER.settings)}; re-run the import.`,
     );
+  }
   return manifest;
 }
 
 /** Decodes a texture into its animation frames. */
 function frames(resources: Resources, id: string): Frames {
   const bytes = resources.texture(id);
-  if (!bytes) throw new Error(`Missing texture ${id}.`);
+  if (!bytes) {
+    throw new Error(`Missing texture ${id}.`);
+  }
   return animationFrames(decodePng(bytes), resources.animation?.(id));
 }
 
@@ -120,7 +123,8 @@ export async function generateIcons(
 ): Promise<GeneratedOutput[]> {
   const manifest = validateForRenderer(input);
   const outputs: GeneratedOutput[] = [];
-  for (const entry of manifest.recipes)
+  for (const entry of manifest.recipes) {
     outputs.push(...(await generateRecipe(entry, manifest, resources, out)));
+  }
   return outputs;
 }

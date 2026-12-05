@@ -47,7 +47,9 @@ export function petValueAt(
   { atMin, atMax }: PetLevels['values'][string],
   level: number,
 ): number {
-  if (max === min) return atMax;
+  if (max === min) {
+    return atMax;
+  }
   const share = (level - min) / (max - min);
   return atMin * (1 - share) + atMax * share;
 }

@@ -351,7 +351,9 @@ export function huntGatesOf(shard: string, line?: string): EventTag[] {
  * @returns Each gate once, the offer's first.
  */
 export function offerGatesOf(recipe: DeepReadonly<Recipe>): EventTag[] {
-  if (recipe.kind !== 'npc') return [];
+  if (recipe.kind !== 'npc') {
+    return [];
+  }
   return mergeGates(
     gateIn(OFFER_TAGS.get(recipe.seller.id), recipe.output),
     gateIn(SELLER_TAGS, recipe.seller.id),

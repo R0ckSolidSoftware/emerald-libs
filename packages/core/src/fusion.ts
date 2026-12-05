@@ -87,7 +87,9 @@ function matches(token: ShardToken, shard: ShardRecord): boolean {
 
 /** Whether a shard meets one input's requirement. */
 function meets({ join, tokens }: ShardRequirement, shard: ShardRecord) {
-  if (tokens.length === 0) return true;
+  if (tokens.length === 0) {
+    return true;
+  }
   return join === 'and'
     ? tokens.every((token) => matches(token, shard))
     : tokens.some((token) => matches(token, shard));
@@ -177,8 +179,9 @@ export function createFusion(shards: readonly ShardRecord[]) {
         missing++;
         candidate = nextRarity && byPosition.get(position(nextRarity, missing));
       }
-      if (candidate?.chameleonable && !inputs.has(candidate.id))
+      if (candidate?.chameleonable && !inputs.has(candidate.id)) {
         results.push(candidate);
+      }
     }
     return results;
   }
@@ -187,7 +190,9 @@ export function createFusion(shards: readonly ShardRecord[]) {
   function specialsOf(a: ShardRecord, b: ShardRecord): ShardRecord[] {
     const ofA = masks.get(a.id);
     const ofB = masks.get(b.id);
-    if (!ofA || !ofB) return [];
+    if (!ofA || !ofB) {
+      return [];
+    }
     const met: ShardRecord[] = [];
     words.forEach((word, at) => {
       let bits =
@@ -197,7 +202,9 @@ export function createFusion(shards: readonly ShardRecord[]) {
       while (bits !== 0) {
         const lowest = bits & -bits;
         const special = word[31 - Math.clz32(lowest)];
-        if (special) met.push(special.shard);
+        if (special) {
+          met.push(special.shard);
+        }
         bits ^= lowest;
       }
     });
@@ -249,11 +256,16 @@ export function createFusion(shards: readonly ShardRecord[]) {
         shard.id === a.id ||
         shard.id === b.id ||
         outputs.some((output) => output.shard.id === shard.id);
-      if (!shown && outputs.length < MAX_OUTPUTS)
+      if (!shown && outputs.length < MAX_OUTPUTS) {
         outputs.push({ shard, kind, count: COUNTS[kind] });
+      }
     };
-    for (const shard of specialsOf(a, b)) offer(shard, 'special');
-    for (const shard of idCandidates(a, b)) offer(shard, 'id');
+    for (const shard of specialsOf(a, b)) {
+      offer(shard, 'special');
+    }
+    for (const shard of idCandidates(a, b)) {
+      offer(shard, 'id');
+    }
     return outputs;
   }
 
@@ -287,7 +299,9 @@ export function createFusion(shards: readonly ShardRecord[]) {
         const partner = [shard, ...ordered].find((candidate) =>
           offersById(shard, candidate, target),
         );
-        if (partner) add(idOrigins, target, { origin: shard, partner });
+        if (partner) {
+          add(idOrigins, target, { origin: shard, partner });
+        }
       }
       if (chameleon) {
         for (const { shard: target } of fuse(shard, chameleon)) {
@@ -311,7 +325,9 @@ export function createFusion(shards: readonly ShardRecord[]) {
    */
   function originsOf(id: string): ShardOrigins | undefined {
     const shard = byId.get(id);
-    if (!shard) return undefined;
+    if (!shard) {
+      return undefined;
+    }
     return {
       shard,
       idOrigins: idOrigins.get(id) ?? [],
@@ -334,8 +350,11 @@ export function createFusion(shards: readonly ShardRecord[]) {
         for (const { shard, kind, count } of fuse(first, second)) {
           // Pushing, not copying: a target can have thousands of pairs.
           const list = index.get(shard.id);
-          if (list) list.push({ inputs, kind, count });
-          else index.set(shard.id, [{ inputs, kind, count }]);
+          if (list) {
+            list.push({ inputs, kind, count });
+          } else {
+            index.set(shard.id, [{ inputs, kind, count }]);
+          }
         }
       }
     });

@@ -77,7 +77,9 @@ export const parentKey = (key: string) =>
  */
 function apportion(total: number, weights: readonly number[]): number[] {
   const sum = weights.reduce((all, weight) => all + weight, 0);
-  if (sum === 0) return weights.map(() => 0);
+  if (sum === 0) {
+    return weights.map(() => 0);
+  }
   const quotas = weights.map((weight) => (total * weight) / sum);
   const parts = quotas.map(Math.floor);
   const left = total - parts.reduce((all, part) => all + part, 0);
@@ -95,7 +97,7 @@ function apportion(total: number, weights: readonly number[]): number[] {
  */
 function treeSize(plan: ItemPlan, item: string): number {
   const sizes = new Map<string, number>();
-  for (const step of plan.steps)
+  for (const step of plan.steps) {
     sizes.set(
       step.item,
       step.inputs.reduce(
@@ -103,6 +105,7 @@ function treeSize(plan: ItemPlan, item: string): number {
         1 + step.currencies.length,
       ),
     );
+  }
   return sizes.get(item) ?? 1;
 }
 
@@ -143,10 +146,11 @@ export function questOf(
   );
 
   const size = treeSize(plan, item);
-  if (size > MAX_NODES)
+  if (size > MAX_NODES) {
     throw new RangeError(
       `The quest for ${item} is too large to show: ${size} nodes, over the limit of ${MAX_NODES}.`,
     );
+  }
 
   const shapeOf = (id: string, key: string, depth: number): Shape => {
     const step = steps.get(id);
@@ -173,7 +177,9 @@ export function questOf(
   const counts = new Map([[shape.key, count]]);
   const byItem = new Map<string, Shape[]>();
   for (const node of flatten(shape)) {
-    if (node.currency || !steps.has(node.item)) continue;
+    if (node.currency || !steps.has(node.item)) {
+      continue;
+    }
     const nodes = byItem.get(node.item) ?? [];
     nodes.push(node);
     byItem.set(node.item, nodes);
@@ -184,7 +190,9 @@ export function questOf(
     [...step.inputs, ...step.currencies].forEach((part, index) =>
       apportion(part.count, needs).forEach((each, at) => {
         const child = nodes[at]?.children[index];
-        if (child) counts.set(child.key, each);
+        if (child) {
+          counts.set(child.key, each);
+        }
       }),
     );
   }
@@ -196,7 +204,9 @@ export function questOf(
       count: counts.get(node.key) ?? 0,
       depth: node.depth,
     };
-    if (node.currency) return { ...base, children: [], kind: 'currency' };
+    if (node.currency) {
+      return { ...base, children: [], kind: 'currency' };
+    }
     const step = steps.get(node.item);
     if (!step) {
       const material = materials.get(node.item);
@@ -245,11 +255,18 @@ export function toggle(
 ): ReadonlySet<string> {
   const next = new Set(done);
   const on = !done.has(node.key);
-  for (const each of subtree(node))
-    if (on) next.add(each.key);
-    else next.delete(each.key);
-  if (!on)
-    for (let up = parentKey(node.key); up; up = parentKey(up)) next.delete(up);
+  for (const each of subtree(node)) {
+    if (on) {
+      next.add(each.key);
+    } else {
+      next.delete(each.key);
+    }
+  }
+  if (!on) {
+    for (let up = parentKey(node.key); up; up = parentKey(up)) {
+      next.delete(up);
+    }
+  }
   return next;
 }
 
@@ -279,7 +296,9 @@ export function remaining(quest: Quest, done: ReadonlySet<string>): Remaining {
   for (const node of quest.nodes) {
     const isDone = done.has(node.key);
     if (node.kind === 'step') {
-      if (isDone) continue;
+      if (isDone) {
+        continue;
+      }
       steps++;
       coins += node.coins;
       seconds += node.seconds;
@@ -315,7 +334,9 @@ export function visibleRows(
       node,
       guides: node.depth === 0 ? '' : `${guides}${last ? '└─' : '├─'}`,
     });
-    if (folded.has(node.key)) return;
+    if (folded.has(node.key)) {
+      return;
+    }
     const below = node.depth === 0 ? '' : `${guides}${last ? '  ' : '│ '}`;
     node.children.forEach((child, index) =>
       visit(child, below, index === node.children.length - 1),

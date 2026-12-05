@@ -68,8 +68,12 @@ export function pageView(kit: Kit) {
    */
   function odds(drop: DeepReadonly<DropSource>): string {
     const { chance } = drop;
-    if (chance.kind === 'raw') return t.subtle(chance.text || '?');
-    if (dropOddsKind(drop) === 'unknown') return t.subtle('odds unknown');
+    if (chance.kind === 'raw') {
+      return t.subtle(chance.text || '?');
+    }
+    if (dropOddsKind(drop) === 'unknown') {
+      return t.subtle('odds unknown');
+    }
     return chance.percent < 1
       ? t.text(`1/${number(Math.round(100 / chance.percent))}`)
       : t.text(`${Number(chance.percent.toPrecision(3))}%`);
@@ -87,10 +91,11 @@ export function pageView(kit: Kit) {
           : `${t.text(`${number(each.count)} ×`)} ${named(each.id)}`,
       )
       .join(t.subtle(', '));
-    if (offer.completeness.status === 'incomplete')
+    if (offer.completeness.status === 'incomplete') {
       return [known, t.warning('incomplete')]
         .filter(Boolean)
         .join(t.subtle(', '));
+    }
     return known || t.subtle('free');
   }
 
@@ -286,13 +291,14 @@ export function pageView(kit: Kit) {
       case 'greenhouse': {
         const { id, answer } = screen.greenhouse;
         const title = `${t.accent('✿')} ${bolded(id)}  ${t.muted('Greenhouse mutation')}`;
-        if (answer.kind === 'special')
+        if (answer.kind === 'special') {
           return {
             title,
             id,
             tabs: undefined,
             facts: [['Spawns', t.text(ruleSentence(nameOf(id), answer.rule))]],
           };
+        }
         const { grid, kinds } = greenhouseKey(answer);
         const kindOfSymbol = new Map(
           kinds.flatMap(({ symbols }, index) =>
@@ -301,7 +307,9 @@ export function pageView(kit: Kit) {
         );
         const drawn = (symbol: string) => {
           const index = kindOfSymbol.get(symbol);
-          if (index !== undefined) return t.plant(symbol, index);
+          if (index !== undefined) {
+            return t.plant(symbol, index);
+          }
           return symbol === '*' ? t.title(symbol) : t.subtle(symbol);
         };
         const fire = kinds.findIndex(
@@ -446,7 +454,9 @@ export function pageView(kit: Kit) {
     const rowLines: number[] = [];
     let first = 0;
     for (const [index, table] of tables.entries()) {
-      if (index > 0) body.push('');
+      if (index > 0) {
+        body.push('');
+      }
       rowLines.push(...table.rows.map((_, at) => body.length + 2 + at));
       body.push(...tableLines(table, width, first, screen.cursor));
       first += table.rows.length;
@@ -486,7 +496,9 @@ export function pageView(kit: Kit) {
                 kind === 'prose'
                   ? Math.max(1, parts.length - excess)
                   : parts.length;
-              if (keep === parts.length) return factLines(label, parts);
+              if (keep === parts.length) {
+                return factLines(label, parts);
+              }
               excess -= parts.length - keep;
               const [last = ''] = paint.wrap(
                 parts[keep - 1] ?? '',

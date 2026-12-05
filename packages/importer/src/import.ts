@@ -136,7 +136,9 @@ function withUnknownItems(
         ]
       : [],
   );
-  if (unknown.length === 0) return recipe;
+  if (unknown.length === 0) {
+    return recipe;
+  }
   const { completeness } = recipe;
   const parsedIssues =
     completeness.status === 'incomplete' ? completeness.issues : [];
@@ -563,7 +565,9 @@ export async function importDirectory(
     schemaVersion: SCHEMA_VERSION,
     items: parsed.map(({ item }) => {
       const icon = icons.get(item.id);
-      if (!icon) throw new Error(`Missing display mapping for ${item.id}.`);
+      if (!icon) {
+        throw new Error(`Missing display mapping for ${item.id}.`);
+      }
       const levels = petLevels.get(item.id);
       return { ...item, icon, ...(levels && { petLevels: levels }) };
     }),
@@ -607,7 +611,9 @@ export async function importDirectory(
     gathered.pin,
   );
   const metaProblem = misfit(MetaSchema, meta, 'Meta');
-  if (metaProblem !== undefined) throw new Error(metaProblem);
+  if (metaProblem !== undefined) {
+    throw new Error(metaProblem);
+  }
 
   return {
     snapshot,

@@ -83,13 +83,15 @@ export async function run(argv: readonly string[]): Promise<number> {
       return 0;
     } catch (error) {
       console.error(`emerald ${command.name}: ${messageOf(error)}`);
-      if (error instanceof UsageError)
+      if (error instanceof UsageError) {
         console.error(`Run 'emerald ${command.name} --help' for its usage.`);
+      }
       return error instanceof UsageError ? 2 : 1;
     }
   }
-  if (name !== undefined)
+  if (name !== undefined) {
     console.error(`emerald: unknown command "${name}".\n`);
+  }
   console.error(usage);
   return 2;
 }

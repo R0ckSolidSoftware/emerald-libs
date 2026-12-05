@@ -97,14 +97,16 @@ export async function readGreenhouse(
   const plants = Object.entries(data.crops).map(
     ([key, { size, ground }]): PlantRecord => {
       const plant = PLANTS.get(key);
-      if (!plant)
+      if (!plant) {
         throw new Error(
           `The SkyShards-Greenhouse crop ${key} has no entry in the plant map.`,
         );
-      if (plant.kind === 'item' && !lore.has(plant.id))
+      }
+      if (plant.kind === 'item' && !lore.has(plant.id)) {
         throw new Error(
           `The SkyShards-Greenhouse crop ${key} maps to ${plant.id}, which is not a NEU item.`,
         );
+      }
       plantOf.set(key, plant);
       return { plant, size, surface: ground };
     },
@@ -114,24 +116,28 @@ export async function readGreenhouse(
   const keyOf = new Map<string, string>();
   for (const key of Object.keys(data.mutations)) {
     const id = key.toUpperCase();
-    if (!isMutationItem(lore.get(id)))
+    if (!isMutationItem(lore.get(id))) {
       throw new Error(
         `The SkyShards-Greenhouse mutation ${key} is not a NEU mutation item ${id}.`,
       );
+    }
     const other = keyOf.get(id);
-    if (other !== undefined)
+    if (other !== undefined) {
       throw new Error(
         `The SkyShards-Greenhouse mutations ${other} and ${key} are both ${id}.`,
       );
+    }
     keyOf.set(id, key);
     plantOf.set(key, item(id));
   }
   // A mutation the source drops would vanish from the snapshot unnoticed.
-  for (const [id, lines] of lore)
-    if (isMutationItem(lines) && !keyOf.has(id))
+  for (const [id, lines] of lore) {
+    if (isMutationItem(lines) && !keyOf.has(id)) {
       throw new Error(
         `The NEU mutation item ${id} has no SkyShards-Greenhouse mutation.`,
       );
+    }
+  }
 
   const mutations = Object.entries(data.mutations).map(
     ([key, { size, ground, requirements, special }]) => {
@@ -142,31 +148,35 @@ export async function readGreenhouse(
         const twice = crops.find(
           (crop, index) => crops.indexOf(crop) !== index,
         );
-        if (twice !== undefined)
+        if (twice !== undefined) {
           throw new Error(
             `The SkyShards-Greenhouse mutation ${key} requires ${twice} twice.`,
           );
+        }
         record = {
           ...site,
           requirements: requirements.map(({ crop, count }) => {
             const plant = plantOf.get(crop);
-            if (!plant)
+            if (!plant) {
               throw new Error(
                 `The SkyShards-Greenhouse mutation ${key} requires ${crop}, which is neither a crop nor a mutation.`,
               );
+            }
             return { plant, count };
           }),
         };
       } else {
         const rule = SPECIALS.get(special);
-        if (!rule)
+        if (!rule) {
           throw new Error(
             `The SkyShards-Greenhouse mutation ${key} has the unknown special rule ${special}.`,
           );
-        if (requirements.length > 0)
+        }
+        if (requirements.length > 0) {
           throw new Error(
             `The SkyShards-Greenhouse mutation ${key} has both a special rule and requirements.`,
           );
+        }
         record = { ...site, special: rule };
       }
       const problem = misfit(
@@ -174,7 +184,9 @@ export async function readGreenhouse(
         record,
         `The SkyShards-Greenhouse mutation ${key}`,
       );
-      if (problem !== undefined) throw new Error(problem);
+      if (problem !== undefined) {
+        throw new Error(problem);
+      }
       return record;
     },
   );

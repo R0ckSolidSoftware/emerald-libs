@@ -83,10 +83,14 @@ it("shows a shared step's runs at the plan's count, marked shared, on each branc
     { type: 'open' },
   ]);
   const { screen } = quest;
-  if (screen.kind !== 'quest') throw new Error(`opened a ${screen.kind}`);
+  if (screen.kind !== 'quest') {
+    throw new Error(`opened a ${screen.kind}`);
+  }
   expect(screen.quest.item).toBe('BURSTFIRE_DAGGER');
   const lines = visibleRows(screen.quest, screen.folded).flatMap((row, at) => {
-    if (row.node.item !== 'AMALGAMATED_CRIMSONITE_NEW') return [];
+    if (row.node.item !== 'AMALGAMATED_CRIMSONITE_NEW') {
+      return [];
+    }
     const ways = play(quest, [{ type: 'move', by: at }, { type: 'open' }]);
     return drawFrame(
       catalog,
@@ -119,7 +123,9 @@ it("draws every committed mutation's whole layout or rule and its selected row, 
     // A special rule's page has no layout, and may have no table rows to select.
     const layout =
       page.kind === 'greenhouse' && page.greenhouse.answer.kind === 'layout';
-    if (layout) layouts.push(id);
+    if (layout) {
+      layouts.push(id);
+    }
     const selects = rowItems(sectionsOf(page)).length > 0;
     return [MIN_SIZE.width, 80].flatMap((width) =>
       heights.flatMap((height) => {
@@ -136,8 +142,9 @@ it("draws every committed mutation's whole layout or rule and its selected row, 
           !chromeWholeFrom.has(id) &&
           lines[rule - 1]?.trim() === '' &&
           lines[rule + 1]?.trim().startsWith('Key')
-        )
+        ) {
           chromeWholeFrom.set(id, height);
+        }
         return [
           dropped === 0 ? '' : `${dropped} dropped`,
           lines.some((line) => line.trim() === '…') ? 'cut' : '',
@@ -154,7 +161,9 @@ it("draws every committed mutation's whole layout or rule and its selected row, 
   const taller: Record<string, string[]> = {};
   for (const id of layouts) {
     const height = chromeWholeFrom.get(id) ?? 'never';
-    if (height !== MIN_SIZE.height) (taller[height] ??= []).push(id);
+    if (height !== MIN_SIZE.height) {
+      (taller[height] ??= []).push(id);
+    }
   }
   expect(taller).toEqual({
     16: ['SNOOZLING', 'PUFFERCLOUD'],
@@ -173,8 +182,9 @@ it("names a step's currency on its strip, and words the currency as one in its w
     { type: 'move', by: -1 },
   ];
   const quest = started(opened);
-  if (quest.screen.kind !== 'quest')
+  if (quest.screen.kind !== 'quest') {
     throw new Error(`opened a ${quest.screen.kind}`);
+  }
   expect(quest.screen.quest.item).toBe('ABICASE_BLUE_AQUA');
   const draw = (state: State) =>
     drawFrame(catalog, state, { width: 120, height: 40 }, plain).lines;

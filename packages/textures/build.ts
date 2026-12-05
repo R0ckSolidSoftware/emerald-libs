@@ -51,7 +51,9 @@ export async function buildIcons(
           outputs.push(...hit);
           continue;
         }
-        if (!source) throw new Error('Missing required sources.');
+        if (!source) {
+          throw new Error('Missing required sources.');
+        }
         await generateRecipe(entry, manifest, source.resources, staging);
         const checked = await checkOutputs(manifest, entry, staging);
         await saveOutputs(entry, checked, assets, staging);

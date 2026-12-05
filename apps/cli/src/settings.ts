@@ -45,7 +45,9 @@ export async function readSettings(): Promise<Settings> {
   try {
     text = await readFile(path, 'utf8');
   } catch (error) {
-    if (isMissing(error)) return {};
+    if (isMissing(error)) {
+      return {};
+    }
     throw error;
   }
   let settings: unknown;
@@ -55,8 +57,9 @@ export async function readSettings(): Promise<Settings> {
   } catch {
     settings = undefined;
   }
-  if (!Value.Check(SettingsSchema, settings))
+  if (!Value.Check(SettingsSchema, settings)) {
     throw new Error(`${path} holds no valid settings. Fix or delete it.`);
+  }
   return settings;
 }
 

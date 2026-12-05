@@ -177,12 +177,13 @@ test('refuses a zero or oversized dimension before inflating', () => {
     [4097, 4096],
     [4096, 4097],
     [2 ** 31, 2 ** 31],
-  ] as const)
+  ] as const) {
     assert.throws(
       () => decodePng(png(ihdr(width, height, 8, 6), garbage)),
       /dimensions/,
       `${width} × ${height}`,
     );
+  }
 });
 
 test('refuses short, excess or corrupt image data', () => {
@@ -206,12 +207,13 @@ test('refuses short, excess or corrupt image data', () => {
       ]),
     ),
   };
-  for (const [name, data] of Object.entries(cases))
+  for (const [name, data] of Object.entries(cases)) {
     assert.throws(
       () => decodePng(png(header, data)),
       /image data|filter/,
       name,
     );
+  }
 
   const outsidePalette = png(
     ihdr(1, 1, 8, 3),
@@ -290,12 +292,13 @@ test('reverses all five filter types', () => {
       [4, 236, 40, 5, 8],
     ],
   };
-  for (const [name, rows] of Object.entries(filtered))
+  for (const [name, rows] of Object.entries(filtered)) {
     assert.deepEqual(
       decodePng(png(ihdr(4, 2, 8, 0), chunk('IDAT', deflateRows(rows)))).pixels,
       grey(50, 60, 40, 35, 30, 70, 45, 48),
       name,
     );
+  }
 });
 
 const image = {

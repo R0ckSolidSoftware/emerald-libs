@@ -637,7 +637,9 @@ describe('itemPlan', () => {
         collections: [{ item: 'OBSIDIAN', skill: 'MINING' }],
       });
       const purchase = itemPlan(bulk, 'OBSIDIAN', 64).materials[0]?.purchase;
-      if (!purchase) throw new Error('no purchase');
+      if (!purchase) {
+        throw new Error('no purchase');
+      }
       expect(priceFor(purchase, 64)).toEqual(purchase);
       // 65 at the plan's stack offer, though 65 sold singly would cost less.
       expect(priceFor(purchase, 65)).toEqual({
@@ -645,8 +647,9 @@ describe('itemPlan', () => {
         runs: 2,
         coins: 4000,
       });
-      for (const count of [0, -1, 1.5])
+      for (const count of [0, -1, 1.5]) {
         expect(() => priceFor(purchase, count)).toThrow(RangeError);
+      }
       expect(() =>
         priceFor({ offer: npc('OBSIDIAN', [coins(1e308)], 'RICH_NPC') }, 2),
       ).toThrow(RangeError);

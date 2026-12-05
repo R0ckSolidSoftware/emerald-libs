@@ -122,7 +122,9 @@ async function compareResults(
   }
   let same = true;
   for (const label of Object.keys(saved.results)) {
-    if (!(label in results)) console.log(`  ${label}: not in this run`);
+    if (!(label in results)) {
+      console.log(`  ${label}: not in this run`);
+    }
   }
   for (const [label, ids] of Object.entries(results)) {
     const before = saved.results[label];
@@ -131,7 +133,9 @@ async function compareResults(
       continue;
     }
     const rank = ids.findIndex((id, index) => id !== before[index]);
-    if (rank === -1 && ids.length === before.length) continue;
+    if (rank === -1 && ids.length === before.length) {
+      continue;
+    }
     same = false;
     const at = rank === -1 ? Math.min(ids.length, before.length) : rank;
     console.log(
@@ -259,7 +263,9 @@ async function main(): Promise<void> {
     console.log(`Result order compared with ${values.compare}:`);
     const same = await compareResults(values.compare, results);
     console.log(same ? '  identical' : '  differences above');
-    if (!same) process.exitCode = 1;
+    if (!same) {
+      process.exitCode = 1;
+    }
   }
 }
 

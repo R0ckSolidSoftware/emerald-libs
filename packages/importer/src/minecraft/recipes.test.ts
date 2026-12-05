@@ -196,10 +196,11 @@ it('rejects cyclic, missing, malformed and unsafe source references instead of a
       },
     },
   ];
-  for (const json of cases)
+  for (const json of cases) {
     expect(() =>
       resolveDefinition('bad', fixture({ ...definition, ...json })),
     ).toThrow();
+  }
 });
 
 it('retains inherited stair and fence geometry, face UVs, rotations and child element overrides, without the GUI shade direction', () => {

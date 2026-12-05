@@ -33,10 +33,11 @@ export function crop(
     top < 0 ||
     left + width > image.width ||
     top + height > image.height
-  )
+  ) {
     throw new Error(
       `Region ${width} × ${height} at (${left}, ${top}) is outside the ${image.width} × ${image.height} image.`,
     );
+  }
   const pixels = new Uint8Array(width * height * 4);
   for (let y = 0; y < height; y++) {
     const from = ((top + y) * image.width + left) * 4;
@@ -84,19 +85,25 @@ export function animationFrames(
   image: DecodedImage,
   metadata: unknown,
 ): Frames {
-  if (!record(metadata) || !('animation' in metadata))
+  if (!record(metadata) || !('animation' in metadata)) {
     return { drawn: image, sheet: image, offsets: new Uint32Array(2) };
+  }
   const { animation } = metadata;
-  if (!record(animation)) throw new Error('Invalid animation metadata.');
+  if (!record(animation)) {
+    throw new Error('Invalid animation metadata.');
+  }
   const dimension = (value: unknown, fallback: number) => {
-    if (value === undefined) return fallback;
+    if (value === undefined) {
+      return fallback;
+    }
     if (
       typeof value !== 'number' ||
       !Number.isInteger(value) ||
       value < 1 ||
       value > 4096
-    )
+    ) {
       throw new Error('Invalid animation frame dimension.');
+    }
     return value;
   };
   const { width, height } = image;
@@ -110,12 +117,14 @@ export function animationFrames(
     animation.width === undefined ? square : height,
   );
   const { frames } = animation;
-  if (frames !== undefined && !Array.isArray(frames))
+  if (frames !== undefined && !Array.isArray(frames)) {
     throw new Error('Invalid animation frames.');
+  }
   const columns = width / frameWidth;
   const rows = height / frameHeight;
-  if (!Number.isInteger(columns) || !Number.isInteger(rows))
+  if (!Number.isInteger(columns) || !Number.isInteger(rows)) {
     throw new Error('Invalid animation frames: they do not tile the texture.');
+  }
   const count = columns * rows;
   const inImage = (index: unknown): index is number =>
     typeof index === 'number' &&
@@ -127,7 +136,9 @@ export function animationFrames(
     ? frames.map((entry) => (record(entry) ? entry.index : entry))
     : undefined;
   const first = listed ? listed[0] : 0;
-  if (!inImage(first)) throw new Error('Invalid first animation frame.');
+  if (!inImage(first)) {
+    throw new Error('Invalid first animation frame.');
+  }
   const order = listed && [...new Set([first, ...listed.filter(inImage)])];
   const length = order?.length ?? count;
   // The decoder caps the pixel count, not each side, so an offset can pass 65,535.
@@ -182,8 +193,12 @@ export function tint(image: DecodedImage, color: string): DecodedImage {
  */
 export function composite(layers: readonly DecodedImage[]): DecodedImage {
   const [first] = layers;
-  if (!first) throw new Error('Missing image layers.');
-  if (layers.length === 1) return first;
+  if (!first) {
+    throw new Error('Missing image layers.');
+  }
+  if (layers.length === 1) {
+    return first;
+  }
   const width = Math.max(...layers.map((layer) => layer.width));
   const height = Math.max(...layers.map((layer) => layer.height));
   const sources = layers.map((layer) => resize(layer, width, height).pixels);
@@ -196,13 +211,15 @@ export function composite(layers: readonly DecodedImage[]): DecodedImage {
     for (const source of sources) {
       const top = f(source[o + 3]! / 255);
       const under = f(1 - top);
-      for (let c = 0; c < 3; c++)
+      for (let c = 0; c < 3; c++) {
         colour[c] = f(f(f(source[o + c]! / 255) * top) + f(under * colour[c]!));
+      }
       alpha = f(top + f(alpha * under));
     }
-    for (let c = 0; c < 3; c++)
+    for (let c = 0; c < 3; c++) {
       pixels[o + c] =
         alpha === 0 ? 0 : Math.trunc(f(f(colour[c]! / alpha) * 255));
+    }
     pixels[o + 3] = Math.trunc(f(alpha * 255));
   }
   return { width, height, pixels };
@@ -224,15 +241,18 @@ export function resize(
   width: number,
   height: number,
 ): DecodedImage {
-  if (width === image.width && height === image.height) return image;
+  if (width === image.width && height === image.height) {
+    return image;
+  }
   const pixels = new Uint8Array(width * height * 4);
   for (let y = 0; y < height; y++) {
     const row = Math.floor((y * image.height) / height) * image.width;
     for (let x = 0; x < width; x++) {
       const from = (row + Math.floor((x * image.width) / width)) * 4;
       // A transparent pixel is skipped, leaving the transparent black the array starts as.
-      if (image.pixels[from + 3])
+      if (image.pixels[from + 3]) {
         pixels.set(image.pixels.subarray(from, from + 4), (y * width + x) * 4);
+      }
     }
   }
   return { width, height, pixels };
@@ -262,10 +282,11 @@ export function pad(
   const width = image.width + edges.left + edges.right;
   const height = image.height + edges.top + edges.bottom;
   const pixels = new Uint8Array(width * height * 4);
-  for (let y = 0; y < image.height; y++)
+  for (let y = 0; y < image.height; y++) {
     pixels.set(
       image.pixels.subarray(y * image.width * 4, (y + 1) * image.width * 4),
       ((edges.top + y) * width + edges.left) * 4,
     );
+  }
   return { width, height, pixels };
 }

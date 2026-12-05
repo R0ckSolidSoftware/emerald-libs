@@ -20,8 +20,9 @@ import { encodePng } from './png.ts';
  */
 function fakeExport(icon = 'current.png'): Exporter {
   return async ({ outputRoot }: ExportLocations) => {
-    for (const dir of ['generated-icons', 'asset-notices'])
+    for (const dir of ['generated-icons', 'asset-notices']) {
       await mkdir(join(outputRoot, dir), { recursive: true });
+    }
     await writeFile(join(outputRoot, 'generated-icons', icon), icon);
     await writeFile(join(outputRoot, 'asset-notices/index.txt'), 'notices');
     return {
@@ -118,8 +119,9 @@ test('failed partial installation restores existing images, and owned or root ou
   const root = await mkdtemp(join(tmpdir(), 'emerald asset rollback '));
   try {
     const publicRoot = join(root, 'public');
-    for (const name of ['generated-icons', 'unrelated'])
+    for (const name of ['generated-icons', 'unrelated']) {
       await mkdir(join(publicRoot, name), { recursive: true });
+    }
     await writeFile(join(publicRoot, 'generated-icons/old.png'), 'old image');
     await writeFile(join(publicRoot, 'unrelated/keep.txt'), 'keep');
     await writeFile(join(publicRoot, 'asset-notices'), 'blocks installation');
@@ -137,13 +139,14 @@ test('failed partial installation restores existing images, and owned or root ou
     for (const out of [
       join(publicRoot, 'generated-icons'),
       parse(publicRoot).root,
-    ])
+    ]) {
       await assert.rejects(
         runAssets(['--out', out], root, async () => {
           throw new Error('The export must not run.');
         }),
         /public asset root/,
       );
+    }
   } finally {
     await rm(root, { recursive: true, force: true });
   }

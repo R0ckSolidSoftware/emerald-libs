@@ -61,7 +61,9 @@ const fetchArchive: FetchBytes = async (url) => {
     signal: AbortSignal.timeout(120_000),
     redirect: 'error',
   });
-  if (!response.ok) throw new Error(`${url} answered ${response.status}.`);
+  if (!response.ok) {
+    throw new Error(`${url} answered ${response.status}.`);
+  }
   return new Uint8Array(await response.arrayBuffer());
 };
 
@@ -70,23 +72,29 @@ function archiveLicense(archive: Uint8Array, path: string): string {
   let found = false;
   const bytes = unzipSync(archive, {
     filter: (file) => {
-      if (file.name !== path) return false;
+      if (file.name !== path) {
+        return false;
+      }
       if (
         found ||
         file.size > 1024 * 1024 ||
         file.originalSize > 1024 * 1024 ||
         (file.compression === 0 && file.size !== file.originalSize)
-      )
+      ) {
         throw new Error(`Invalid archive licence entry ${path}.`);
+      }
       found = true;
       return true;
     },
   })[path];
-  if (bytes && bytes.length > 1024 * 1024)
+  if (bytes && bytes.length > 1024 * 1024) {
     throw new Error(`Invalid archive licence entry ${path}.`);
+  }
   const license =
     bytes && new TextDecoder('utf-8', { fatal: true }).decode(bytes);
-  if (!license?.trim()) throw new Error(`The archive has no readable ${path}.`);
+  if (!license?.trim()) {
+    throw new Error(`The archive has no readable ${path}.`);
+  }
   return license;
 }
 

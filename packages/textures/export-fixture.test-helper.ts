@@ -84,13 +84,15 @@ export async function exportFixture(
     join(dataDirectory, ICON_MANIFEST_FILE),
     JSON.stringify(manifest),
   );
-  for (const { name, noticeFile } of DATA_SOURCES)
+  for (const { name, noticeFile } of DATA_SOURCES) {
     await writeFile(join(dataDirectory, noticeFile), fixtureNotice(name));
+  }
   // Typed by name: the core's declaration build checks every file in the root tsconfig,
   // and an inferred `Response` from undici-types can't be named there.
   const request: ArchiveRequest = async (url) => {
-    if (![sources.minecraft.jarUrl, sources.hypixel.url].includes(url))
+    if (![sources.minecraft.jarUrl, sources.hypixel.url].includes(url)) {
       throw new Error(`Unexpected fixture acquisition: ${url}`);
+    }
     return new Response(
       new Uint8Array(url === sources.minecraft.jarUrl ? jar : pack),
     );

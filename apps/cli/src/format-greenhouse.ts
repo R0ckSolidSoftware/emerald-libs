@@ -64,8 +64,11 @@ export function greenhouseKey({
     String.fromCharCode('A'.charCodeAt(0) + units.indexOf(unitOf(placed)));
 
   const symbols = new Map(slotsOf(target).map((slot) => [slot, '*']));
-  for (const plant of plants)
-    for (const slot of slotsOf(plant)) symbols.set(slot, symbolOf(plant));
+  for (const plant of plants) {
+    for (const slot of slotsOf(plant)) {
+      symbols.set(slot, symbolOf(plant));
+    }
+  }
   const footprints = [target, ...plants];
   const left = Math.min(...footprints.map(({ x }) => x));
   const right = Math.max(...footprints.map(({ x, size }) => x + size));
@@ -112,8 +115,9 @@ export function formatGreenhouse(
 ): string {
   const { nameOf, named, titled } = textNamer(catalog);
   const title = titled(id);
-  if (answer.kind === 'special')
+  if (answer.kind === 'special') {
     return [title, '', ruleSentence(nameOf(id), answer.rule)].join('\n');
+  }
 
   const { grid, kinds } = greenhouseKey(answer);
   const legend = kinds.map(({ placed, symbols }) => {

@@ -56,10 +56,11 @@ async function committedCollections() {
     JSON.parse(await readFile(join(dataDirectory, 'snapshot.json'), 'utf8')),
     'collections',
   );
-  if (!Value.Check(SnapshotSchema.properties.collections, records))
+  if (!Value.Check(SnapshotSchema.properties.collections, records)) {
     throw new Error(
       'The committed snapshot.json holds no usable collection records.',
     );
+  }
   return records;
 }
 
@@ -274,10 +275,11 @@ async function run(
       `Imported ${imported}; the clones took ${cloneSeconds.toFixed(1)} s.`,
     );
     console.log(JSON.stringify(meta.counts));
-    if (iconManifest)
+    if (iconManifest) {
       console.log(
         `Icon manifest: ${iconManifest.recipes.length} deduplicated assets; ${JSON.stringify(iconManifest.coverage)}.`,
       );
+    }
     const resolutions = Array.from(resolvedIcons.values());
     console.log(
       `Official pack ${pin.deployId}, format ${pin.packFormat}, SHA-1 ${pin.sha1}: ${resolutions.filter(({ icon }) => icon.kind === 'generated').length} generated recipes, ${resolutions.filter(({ icon }) => icon.kind === 'head').length} remote heads, ${resolutions.filter(({ fallbackReason }) => fallbackReason !== undefined).length} recorded fallbacks. Finished display descriptors use those exact mappings.`,
@@ -295,13 +297,15 @@ async function run(
     );
     // Warnings quote NEU text, so control characters are replaced before they reach
     // the terminal.
-    for (const { file, reason } of result.warnings)
+    for (const { file, reason } of result.warnings) {
       console.warn(`Warning: ${file}: ${reason}`.replace(/\p{Cc}/gu, '?'));
+    }
   } finally {
     // Checked on Windows, where Git marks its pack files read-only. The retries cover
     // a scanner that still holds a file open.
-    for (const clone of clones)
+    for (const clone of clones) {
       await rm(clone, { recursive: true, force: true, maxRetries: 3 });
+    }
   }
 }
 

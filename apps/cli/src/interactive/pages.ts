@@ -83,7 +83,9 @@ const unique = <Row>(
   const seen = new Set<string>();
   return rows.filter((row) => {
     const each = key(row);
-    if (seen.has(each)) return false;
+    if (seen.has(each)) {
+      return false;
+    }
     seen.add(each);
     return true;
   });
@@ -113,9 +115,13 @@ function variantLabels(mobs: readonly DeepReadonly<DropSource['mob']>[]) {
  */
 function healthOf(line: string): string | undefined {
   const mob = /^❤ Health\s*(\(.*?\))?\s*:\s*(.*)$/.exec(line);
-  if (mob) return [mob[2], mob[1]].filter(Boolean).join(' ') || undefined;
+  if (mob) {
+    return [mob[2], mob[1]].filter(Boolean).join(' ') || undefined;
+  }
   const tier = /^\[(.+?)\]\s*(.+?)\s*❤$/.exec(line);
-  if (tier) return `${tier[2]} (${tier[1]})`;
+  if (tier) {
+    return `${tier[2]} (${tier[1]})`;
+  }
   return /^Health:\s*(.+?)\s*❤$/.exec(line)?.[1];
 }
 
@@ -301,7 +307,9 @@ export function sectionsOf(page: Page): readonly Section[] {
       ];
     case 'greenhouse': {
       const { answer } = page.greenhouse;
-      if (answer.kind === 'special') return [];
+      if (answer.kind === 'special') {
+        return [];
+      }
       const rows = greenhouseKey(answer).kinds.flatMap((kind, legendIndex) =>
         kind.placed.plant.kind === 'item'
           ? [{ ...kind, item: kind.placed.plant.id, legendIndex }]

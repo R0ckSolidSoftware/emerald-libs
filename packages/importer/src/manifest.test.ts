@@ -174,11 +174,12 @@ it('keeps identity independent of object key and item order, but invalidates eve
       },
     },
   ];
-  for (const changed of changedSources)
+  for (const changed of changedSources) {
     expect(
       fixtureManifest({ items: { A: generated }, sources: changed }).recipes[0]
         ?.id,
     ).not.toBe(original);
+  }
   expect(
     fixtureManifest({
       items: { A: generated },
@@ -225,11 +226,14 @@ it('keeps identity independent of object key and item order, but invalidates eve
 it('refuses malformed identities, unsafe references, missing recipes, conflicts and misleading coverage', () => {
   const manifest = fixtureManifest({ items: { DIAMOND: generated } });
   const entry = manifest.recipes[0];
-  if (!entry) throw new Error('Fixture recipe is missing.');
+  if (!entry) {
+    throw new Error('Fixture recipe is missing.');
+  }
   const unsafe = structuredClone(manifest);
   const unsafePart = unsafe.recipes[0]?.recipe.parts[0];
-  if (unsafePart?.kind !== 'sprite')
+  if (unsafePart?.kind !== 'sprite') {
     throw new Error('Fixture sprite is missing.');
+  }
   unsafePart.layers[0] = {
     texture: 'minecraft:../outside',
     atlas: 'minecraft:items',
@@ -266,8 +270,9 @@ it('refuses malformed identities, unsafe references, missing recipes, conflicts 
     },
     unsafe,
   ];
-  for (const invalid of cases)
+  for (const invalid of cases) {
     expect(() => validateManifest(invalid, ['DIAMOND'])).toThrow();
+  }
   expect(() =>
     createManifest(
       ['DIAMOND', 'DIAMOND'],
@@ -293,13 +298,14 @@ it("refuses a renderer whose model sizes are not core's MODEL_SIZES", () => {
     [32, 64],
     [48, 32],
     [32, 48, 64],
-  ])
+  ]) {
     expect(() =>
       validateManifest({
         ...manifest,
         renderer: { ...manifest.renderer, settings: { modelSizes } },
       }),
     ).toThrow('Invalid icon manifest.');
+  }
 });
 
 describe('glyphs', () => {
@@ -387,7 +393,9 @@ describe('glyphs', () => {
   it('refuses a tampered glyph id, a cell outside its grid and a duplicate character', () => {
     const manifest = fixtureManifest({ glyphs });
     const pack = manifest.glyphs[0];
-    if (pack?.source !== 'pack') throw new Error('Fixture glyph is missing.');
+    if (pack?.source !== 'pack') {
+      throw new Error('Fixture glyph is missing.');
+    }
     const outside = { ...pack.recipe, column: 2 };
     const cases = [
       [{ ...pack, id: 'e'.repeat(64) }],
@@ -403,10 +411,11 @@ describe('glyphs', () => {
       ],
       [pack, pack],
     ];
-    for (const invalid of cases)
+    for (const invalid of cases) {
       expect(() =>
         validateManifest({ ...manifest, glyphs: invalid }, []),
       ).toThrow(/glyph/);
+    }
   });
 
   it('refuses a digit among the glyphs', () => {

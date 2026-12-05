@@ -20,7 +20,9 @@ import {
 
 /** Coins as players write them: `850`, `1.2k`, `49.2M`, `1.5B`. */
 export function coins(value: number): string {
-  if (value < 1_000) return `${value}`;
+  if (value < 1_000) {
+    return `${value}`;
+  }
   const [divisor, unit] =
     value >= 1e9 ? [1e9, 'B'] : value >= 1e6 ? [1e6, 'M'] : [1e3, 'k'];
   const scaled = value / divisor;
@@ -111,14 +113,23 @@ const KIND: Readonly<Record<ItemCategory, string>> = {
  * @param name - How {@link waySource} names an item.
  */
 export function wayTag(way: Way, name: Name): string {
-  if (way.evidence === 'listed') return way.record.name;
-  if (way.evidence === 'fusion') return SHORT[way.method];
+  if (way.evidence === 'listed') {
+    return way.record.name;
+  }
+  if (way.evidence === 'fusion') {
+    return SHORT[way.method];
+  }
   if (way.evidence === 'recipe') {
     const { record } = way;
-    if (record.kind === 'trade') return 'trade';
-    if (record.kind === 'craft') return SHORT[way.method];
-    if (record.kind !== 'npc')
+    if (record.kind === 'trade') {
+      return 'trade';
+    }
+    if (record.kind === 'craft') {
+      return SHORT[way.method];
+    }
+    if (record.kind !== 'npc') {
       return `${SHORT[way.method]} ${durationText(record.durationSeconds)}`;
+    }
   }
   return `${SHORT[way.method]} · ${waySource(way, name)}`;
 }
@@ -154,8 +165,9 @@ export function kitOf(catalog: ItemCatalog, paint: Paint) {
     yields: 'left' | 'right' = 'left',
   ): string {
     const room = width - paint.width(right) - 1;
-    if (room < 12 || (yields === 'right' && paint.width(left) > room))
+    if (room < 12 || (yields === 'right' && paint.width(left) > room)) {
       return pad(left, width);
+    }
     return `${pad(left, room)} ${right}`;
   }
 
@@ -215,7 +227,9 @@ export function kitOf(catalog: ItemCatalog, paint: Paint) {
   /** What an item is, for a palette row: `item`, `mob`, `mob · sea creature`, `NPC` … */
   function kindOf(id: string): string {
     const summary = catalog.summaryOf(id);
-    if (!summary) return 'item';
+    if (!summary) {
+      return 'item';
+    }
     const mob =
       summary.mobKind && summary.mobKind !== 'Monster'
         ? ` · ${summary.mobKind.toLowerCase()}`
@@ -233,7 +247,9 @@ export function kitOf(catalog: ItemCatalog, paint: Paint) {
    * priced: ` · or buy 49.2M`.
    */
   function buyText(node: Node, count: number): string {
-    if (node.kind !== 'material' || !node.purchase || count === 0) return '';
+    if (node.kind !== 'material' || !node.purchase || count === 0) {
+      return '';
+    }
     const { coins: price } = priceFor(node.purchase, count);
     return t.subtle(' · or buy ') + t.coins(coins(price));
   }

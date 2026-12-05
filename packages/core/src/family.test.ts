@@ -186,7 +186,9 @@ describe('familyVariants', () => {
   const tagsOf = (...ids: string[]) =>
     ids.map((id) => {
       const tag = tags.get(id);
-      if (!tag) throw new Error(`${id} has no family tag.`);
+      if (!tag) {
+        throw new Error(`${id} has no family tag.`);
+      }
       return tag;
     });
 

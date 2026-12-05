@@ -92,23 +92,30 @@ export function readCollections(
     typeof version !== 'string' ||
     sections.length === 0 ||
     sections.some(({ items }) => items === undefined)
-  )
+  ) {
     throw new Error(
       'Hypixel served no usable collections resource: it must succeed and list each skill with its items.',
     );
+  }
 
   const collections: Collection[] = [];
   const skipped: CoverageEntry[] = [];
   for (const { key, items } of sections) {
-    if (!isSkill(key))
+    if (!isSkill(key)) {
       throw new Error(
         `Hypixel's collections name the skill ${key}, which the model does not know.`,
       );
+    }
     for (const id of Object.keys(items ?? {})) {
-      if (AGGREGATES.has(id)) continue;
+      if (AGGREGATES.has(id)) {
+        continue;
+      }
       const item = id.replaceAll(':', '-');
-      if (hasItemFile(item)) collections.push({ item, skill: key });
-      else skipped.push(missing(item, key));
+      if (hasItemFile(item)) {
+        collections.push({ item, skill: key });
+      } else {
+        skipped.push(missing(item, key));
+      }
     }
   }
   const order = (collection: Collection) => SKILLS.indexOf(collection.skill);
@@ -145,8 +152,9 @@ export function collectionsOf(
   source: CollectionsSource,
   hasItemFile: (id: string) => boolean,
 ): ReturnType<typeof readCollections> {
-  if (source.kind === 'served')
+  if (source.kind === 'served') {
     return readCollections(source.body, hasItemFile);
+  }
   return {
     pin: source.pin,
     collections: source.collections.filter(({ item }) => hasItemFile(item)),

@@ -50,20 +50,27 @@ export type Hunt = Static<typeof HuntSchema>;
 export function huntOf(line: string): Hunt {
   const text = line.trim().replace(/\s*\.$/, '');
   const tool = /^Catch with (?:an? )?(.+)$/.exec(text)?.[1];
-  if (tool) return { kind: 'catch', tool };
+  if (tool) {
+    return { kind: 'catch', tool };
+  }
   const trap = /^Place (?:Hunting )?Traps in (.+?)\s*\.?\s*(?:\((.+)\))?$/.exec(
     text,
   );
-  if (trap?.[1])
+  if (trap?.[1]) {
     return {
       kind: 'trap',
       place: trap[1],
       ...(trap[2] && { condition: trap[2] }),
     };
+  }
   const charm = /^Charm (.+)$/.exec(text)?.[1];
-  if (charm) return { kind: 'charm', mobs: charm };
+  if (charm) {
+    return { kind: 'charm', mobs: charm };
+  }
   const salts = /^Kill (.+?) while using\s+Salts$/.exec(text)?.[1];
-  if (salts) return { kind: 'salts', mobs: salts };
+  if (salts) {
+    return { kind: 'salts', mobs: salts };
+  }
   return { kind: 'other', text: line.trim() };
 }
 
@@ -154,8 +161,11 @@ export function huntsInNotes(notes: readonly string[]): readonly Hunt[] {
   const joined = notes.reduce<string[]>((all, line) => {
     const last = all.at(-1);
     const text = line.replace(/^\s*-\s*/, '').trim();
-    if (/^\s*-\s/.test(line) || last === undefined) all.push(text);
-    else all[all.length - 1] = `${last} ${text}`;
+    if (/^\s*-\s/.test(line) || last === undefined) {
+      all.push(text);
+    } else {
+      all[all.length - 1] = `${last} ${text}`;
+    }
     return all;
   }, []);
   return joined.map((note) => huntOf(note));
@@ -175,7 +185,9 @@ export function huntsOfDrop(
   catalog: ItemCatalog,
   source: DeepReadonly<DropSource>,
 ): readonly Hunt[] {
-  if (catalog.summaryOf(source.item)?.category !== 'shard') return [];
+  if (catalog.summaryOf(source.item)?.category !== 'shard') {
+    return [];
+  }
   const hunts = huntsInNotes(source.notes).filter(
     (hunt) => !(hunt.kind === 'other' && hunt.text.startsWith('Fusing')),
   );

@@ -251,11 +251,13 @@ describe('naming an item', () => {
       title(await emerald('ways', 'aspect', 'of', 'the', 'end')),
     ).toContain('ASPECT_OF_THE_END');
     expect(title(await emerald('ways', 'sharp', '7'))).toContain('SHARPNESS;7');
-    for (const levels of ['roman', 'number'])
-      for (const name of ['sharpness vii', 'sharpness 7'])
+    for (const levels of ['roman', 'number']) {
+      for (const name of ['sharpness vii', 'sharpness 7']) {
         expect(
           title(await emerald('ways', '--levels', levels, name)),
         ).toContain('SHARPNESS;7');
+      }
+    }
   });
 
   it("takes a shown name before another item's id written in other case", async () => {
@@ -323,10 +325,11 @@ describe('naming an item', () => {
   });
 
   it('shows the argument by what it names, and takes a mutation by name', async () => {
-    for (const command of ['ways', 'plan'])
+    for (const command of ['ways', 'plan']) {
       expect((await emerald(command, '--help')).stdout).toContain(
         `Usage: emerald ${command} <item>...`,
       );
+    }
     expect((await emerald('greenhouse', '--help')).stdout).toContain(
       'Usage: emerald greenhouse <mutation>...',
     );
@@ -634,16 +637,18 @@ describe('emerald', () => {
     expect(run.stdout).toMatch(
       /^Usage: emerald plan <item>\.\.\. \[options\]\n\nExamples:\n {2}emerald plan terminator\n/,
     );
-    for (const option of ['--json', '--snapshot <dir>', '--help'])
+    for (const option of ['--json', '--snapshot <dir>', '--help']) {
       expect(run.stdout).toContain(option);
+    }
     expect(run.stdout).toContain('Exit codes:');
   });
 
   it('runs every example its help prints, each exiting 0', async () => {
     // One at a time, as each run captures the console.
     const helps: string[] = [];
-    for (const command of [[], ...COMMAND_NAMES.map((name) => [name])])
+    for (const command of [[], ...COMMAND_NAMES.map((name) => [name])]) {
       helps.push((await emerald(...command, '--help')).stdout);
+    }
     const examples = [...new Set(helps.flatMap(examplesIn))];
     // A command's own help adds the examples after its first.
     expect(examples).toContain('emerald plan refined diamond --count 2');
@@ -730,8 +735,9 @@ describe('emerald search', () => {
 
     expect(run.status).toBe(0);
     expect(run.stdout).toMatch(/^Tiger\b.*pet/m);
-    for (const tier of [0, 1, 2, 3, 4])
+    for (const tier of [0, 1, 2, 3, 4]) {
       expect(run.stdout).toMatch(new RegExp(`^ +Tiger  TIGER;${tier}`, 'm'));
+    }
   });
 
   it('joins several words into one query, marking the member it names', async () => {

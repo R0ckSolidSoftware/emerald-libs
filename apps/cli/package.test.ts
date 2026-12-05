@@ -153,12 +153,13 @@ test('the installed emerald carries the licences of the code it inlines', () => 
 // The core's `data/LICENSE` is NEU's and counts as one, so the core keeps a copy.
 test("each installed package carries the repository's licence", () => {
   const licence = readFileSync(join(repository, 'LICENSE'), 'utf8');
-  for (const name of ['@r0cksolid/emerald-core', '@r0cksolid/emerald-cli'])
+  for (const name of ['@r0cksolid/emerald-core', '@r0cksolid/emerald-cli']) {
     assert.equal(
       readFileSync(join(consumer, 'node_modules', name, 'LICENSE'), 'utf8'),
       licence,
       `${name} ships no copy of the repository's LICENSE`,
     );
+  }
 });
 
 test("the installed core's JavaScript answers as the sources do", async () => {

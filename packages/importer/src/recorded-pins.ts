@@ -48,8 +48,9 @@ export function recordedPins(meta: unknown): OfficialPins & {
   collections: Meta['collections'];
   revisions: Readonly<Record<CheckoutSourceId, string>>;
 } {
-  if (!Value.Check(RecordedSchema, meta))
+  if (!Value.Check(RecordedSchema, meta)) {
     throw new Error('The committed snapshot.meta.json records no usable pins.');
+  }
   return {
     release: meta.minecraft,
     hypixel: meta.hypixel,

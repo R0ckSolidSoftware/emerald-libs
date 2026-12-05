@@ -125,8 +125,12 @@ export function durationText(seconds: number): string {
  */
 function chanceText(drop: DropSource): string {
   const { chance } = drop;
-  if (chance.kind === 'raw') return chance.text.trim() || 'odds unknown';
-  if (dropOddsKind(drop) === 'unknown') return 'odds unknown';
+  if (chance.kind === 'raw') {
+    return chance.text.trim() || 'odds unknown';
+  }
+  if (dropOddsKind(drop) === 'unknown') {
+    return 'odds unknown';
+  }
   return `${chance.percent}%`;
 }
 
@@ -274,12 +278,16 @@ export function waySource(way: Way, name: Name): string {
       return way.record.name;
     case 'hunt': {
       const { hunt, mob } = way.record;
-      if (mob) return mob.displayName;
+      if (mob) {
+        return mob.displayName;
+      }
       return hunt.kind === 'other' ? hunt.text : huntParts(hunt).method;
     }
     case 'recipe': {
       const { record } = way;
-      if (record.kind === 'npc') return record.seller.displayName;
+      if (record.kind === 'npc') {
+        return record.seller.displayName;
+      }
       const inputs = [
         ...new Set(
           record.costs.flatMap((cost) => ('id' in cost ? [cost.id] : [])),
@@ -370,7 +378,9 @@ export function waySections(
     const [first = '', ...rest] = wayLines(way, styles, names);
     const lines = [`${first}${tagsText(way, styles)}`, ...rest];
     const text = lines.join('\n');
-    if (printed.has(text)) continue;
+    if (printed.has(text)) {
+      continue;
+    }
     printed.add(text);
     section.lines.push(...lines);
   }

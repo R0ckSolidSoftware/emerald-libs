@@ -83,8 +83,9 @@ function storedDrops(
         requirements: mobRequirements,
       };
       const known = variants.get(mob.id);
-      if (known && JSON.stringify(known) !== JSON.stringify(variant))
+      if (known && JSON.stringify(known) !== JSON.stringify(variant)) {
         throw new Error(`The test gives mob ${mob.id} two different variants.`);
+      }
       variants.set(mob.id, variant);
       return { item, mob: mob.id, ...details };
     },

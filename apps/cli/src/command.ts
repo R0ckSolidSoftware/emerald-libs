@@ -78,14 +78,16 @@ export class UsageError extends Error {}
  */
 export const wholeNumber = (min: number) => (text: string) => {
   const value = Number(text);
-  if (!/^[0-9]+$/.test(text) || value < min)
+  if (!/^[0-9]+$/.test(text) || value < min) {
     throw new UsageError(
       `must be a whole number of at least ${min}, not "${text}".`,
     );
-  if (!Number.isSafeInteger(value))
+  }
+  if (!Number.isSafeInteger(value)) {
     throw new UsageError(
       `must be at most ${Number.MAX_SAFE_INTEGER.toLocaleString('en')}, not "${text}".`,
     );
+  }
   return value;
 };
 
@@ -208,25 +210,33 @@ export function defineCommand<
         return;
       }
       const [first, ...rest] = positionals;
-      if (first === undefined)
+      if (first === undefined) {
         throw new UsageError(`missing <${spec.argument.name}>.`);
-      if (rest.length > 0 && !spec.argument.variadic)
+      }
+      if (rest.length > 0 && !spec.argument.variadic) {
         throw new UsageError(`unexpected argument "${rest[0]}".`);
-      if (shared.snapshot === '')
+      }
+      if (shared.snapshot === '') {
         throw new UsageError('--snapshot needs a directory.');
-      if (shared.levels !== undefined && !isLevelStyle(shared.levels))
+      }
+      if (shared.levels !== undefined && !isLevelStyle(shared.levels)) {
         throw new UsageError(
           `--levels must be ${LEVEL_STYLES.join(' or ')}, not "${shared.levels}".`,
         );
+      }
       const parsedValues: Record<string, unknown> = { ...values };
       for (const [name, option] of Object.entries(spec.options)) {
         const value = parsedValues[name];
-        if (!option.parse || typeof value !== 'string') continue;
+        if (!option.parse || typeof value !== 'string') {
+          continue;
+        }
         try {
           parsedValues[name] = option.parse(value);
         } catch (error) {
           // Only a bad value is the user's mistake; anything else is a bug, exit 1.
-          if (!(error instanceof UsageError)) throw error;
+          if (!(error instanceof UsageError)) {
+            throw error;
+          }
           throw new UsageError(`--${name} ${error.message}`);
         }
       }

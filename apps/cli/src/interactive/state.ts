@@ -256,7 +256,9 @@ const clamp = (value: number, length: number) =>
 
 /** The screen with its cursor moved to `cursor`, kept within its rows. */
 function withCursor(screen: Screen, cursor: number): Screen {
-  if (screen.kind === 'home') return screen;
+  if (screen.kind === 'home') {
+    return screen;
+  }
   return { ...screen, cursor: clamp(cursor, rowCount(screen)) };
 }
 
@@ -269,17 +271,24 @@ export type Destination = Page['kind'] | 'quest';
  */
 export function destinationOf(catalog: ItemCatalog, id: string): Destination {
   const category = catalog.summaryOf(id)?.category;
-  if (category === 'mob' || category === 'npc') return category;
-  if (catalog.mutationOf(id)) return 'greenhouse';
-  if (itemWays(catalog, id).length === 0) return 'noWay';
+  if (category === 'mob' || category === 'npc') {
+    return category;
+  }
+  if (catalog.mutationOf(id)) {
+    return 'greenhouse';
+  }
+  if (itemWays(catalog, id).length === 0) {
+    return 'noWay';
+  }
   return 'quest';
 }
 
 /** The screen an item opens, as {@link destinationOf} decides. */
 function screenFor(catalog: ItemCatalog, id: string, count: number): Screen {
   const destination = destinationOf(catalog, id);
-  if (destination !== 'quest')
+  if (destination !== 'quest') {
     return { ...pageOf(catalog, destination, id), cursor: 0, scroll: 0 };
+  }
   return {
     kind: 'quest',
     quest: questOf(catalog, id, count),
@@ -307,10 +316,14 @@ export function paletteChoice(
     }
   | undefined {
   const entry = palette.entries[palette.selected];
-  if (!entry) return undefined;
+  if (!entry) {
+    return undefined;
+  }
   const id = entryId(entry);
   const destination = destinationOf(catalog, id);
-  if (destination !== 'quest') return { id, destination, count: 1 };
+  if (destination !== 'quest') {
+    return { id, destination, count: 1 };
+  }
   const typed = palette.text.trim() !== '';
   const recent = entry.kind === 'item' && !typed ? entry.recent : undefined;
   return {
@@ -349,7 +362,9 @@ function open(
 function tick(state: State, screen: Extract<Screen, { kind: 'quest' }>): State {
   const rows = visibleRows(screen.quest, screen.folded);
   const node = rows[screen.cursor]?.node;
-  if (!node) return state;
+  if (!node) {
+    return state;
+  }
   const done = toggle(screen.done, node);
   if (!done.has(node.key)) {
     const folded = new Set(screen.folded);
@@ -362,7 +377,9 @@ function tick(state: State, screen: Extract<Screen, { kind: 'quest' }>): State {
   }
   // A ticked branch folds away, and the selection moves on to the next row.
   const folded = new Set(screen.folded);
-  if (node.children.length > 0) folded.add(node.key);
+  if (node.children.length > 0) {
+    folded.add(node.key);
+  }
   const parent = screen.quest.nodes.find(
     (each) => each.key === parentKey(node.key),
   );
@@ -394,7 +411,9 @@ function refold(
 ): Screen {
   const rows = visibleRows(screen.quest, folded);
   const at = (key: string | undefined): number => {
-    if (key === undefined) return 0;
+    if (key === undefined) {
+      return 0;
+    }
     const index = rows.findIndex((row) => row.node.key === key);
     return index < 0 ? at(parentKey(key)) : index;
   };
@@ -417,7 +436,9 @@ const foldAll = (screen: Extract<Screen, { kind: 'quest' }>): Screen =>
 function side(screen: Extract<Screen, { kind: 'quest' }>, by: -1 | 1): Screen {
   const rows = visibleRows(screen.quest, screen.folded);
   const node = rows[screen.cursor]?.node;
-  if (!node) return screen;
+  if (!node) {
+    return screen;
+  }
   const isFolded = screen.folded.has(node.key);
   const folded = new Set(screen.folded);
   if (by < 0) {
@@ -458,7 +479,9 @@ function shortcut(catalog: ItemCatalog, state: State, key: string): State {
     case 'l':
       return reduceScreen(state, { type: 'side', by: 1 });
   }
-  if (screen.kind !== 'quest') return state;
+  if (screen.kind !== 'quest') {
+    return state;
+  }
   switch (key) {
     case ' ':
     case 'x':
@@ -476,7 +499,9 @@ function reduceScreen(state: State, action: SurfaceAction): State {
   const { screen } = state;
   switch (action.type) {
     case 'move':
-      if (screen.kind === 'home') return state;
+      if (screen.kind === 'home') {
+        return state;
+      }
       return {
         ...state,
         screen: withCursor(screen, screen.cursor + action.by),
@@ -487,11 +512,14 @@ function reduceScreen(state: State, action: SurfaceAction): State {
         screen: withCursor(screen, action.to === 'first' ? 0 : Infinity),
       };
     case 'side':
-      if (screen.kind === 'quest')
+      if (screen.kind === 'quest') {
         return { ...state, screen: side(screen, action.by) };
+      }
       if (screen.kind === 'mob') {
         const count = screen.mob.variants.length;
-        if (count < 2) return state;
+        if (count < 2) {
+          return state;
+        }
         return {
           ...state,
           screen: {
@@ -566,7 +594,9 @@ function reducePalette(
         },
       };
     case 'side': {
-      if (entry?.kind !== 'family') return state;
+      if (entry?.kind !== 'family') {
+        return state;
+      }
       const selected = clamp(entry.selected + action.by, entry.members.length);
       const entries = palette.entries.map((each) =>
         each === entry ? { ...entry, selected } : each,
@@ -601,7 +631,9 @@ const WAYS_KEYS: Readonly<Record<string, SurfaceAction>> = {
 /** Applies an action while the ways overlay is open: it scrolls, and closes. */
 function reduceWays(state: State, action: SurfaceAction): State {
   const { ways } = state;
-  if (!ways) return state;
+  if (!ways) {
+    return state;
+  }
   const scrolled = (scroll: number): State => ({
     ...state,
     ways: { ...ways, scroll: Math.max(0, scroll) },
@@ -647,11 +679,12 @@ function typeKeys(
 ): State {
   let current = state;
   for (const [index, key] of keys.entries()) {
-    if (current.palette)
+    if (current.palette) {
       return reduce(catalog, current, {
         type: 'type',
         text: keys.slice(index).join(''),
       });
+    }
     current = reduce(catalog, current, { type: 'type', text: key });
   }
   return current;
@@ -676,8 +709,12 @@ export function reduce(
   state: State,
   action: Action,
 ): State {
-  if (action.type === 'viewed') return viewed(state, action.frame);
-  if (action.type === 'resized') return { ...state, pageSizes: undefined };
+  if (action.type === 'viewed') {
+    return viewed(state, action.frame);
+  }
+  if (action.type === 'resized') {
+    return { ...state, pageSizes: undefined };
+  }
   const next = act(catalog, state, action);
   return next.pageSizes ? { ...next, pageSizes: undefined } : next;
 }
@@ -696,20 +733,28 @@ function act(
       by: action.by * Math.max(1, size ?? 1),
     });
   }
-  if (action.type === 'quit') return { ...state, quit: true };
-  if (action.type === 'search')
+  if (action.type === 'quit') {
+    return { ...state, quit: true };
+  }
+  if (action.type === 'search') {
     return {
       ...state,
       ways: undefined,
       palette: paletteFor(catalog, state, ''),
     };
-  if (state.palette)
+  }
+  if (state.palette) {
     return reducePalette(catalog, state, state.palette, action);
+  }
   if (action.type === 'type') {
     const keys = [...action.text];
-    if (keys.length > 1) return typeKeys(catalog, state, keys);
+    if (keys.length > 1) {
+      return typeKeys(catalog, state, keys);
+    }
   }
-  if (state.ways) return reduceWays(state, action);
+  if (state.ways) {
+    return reduceWays(state, action);
+  }
   // Any key clears the flash; an action that has news sets a new one.
   const quiet: State = { ...state, flash: undefined };
   const { screen } = quiet;
@@ -727,8 +772,9 @@ function act(
     }
     case 'back': {
       const previous = quiet.history.at(-1);
-      if (!previous)
+      if (!previous) {
         return { ...quiet, palette: paletteFor(catalog, quiet, '') };
+      }
       return {
         ...quiet,
         screen: previous,

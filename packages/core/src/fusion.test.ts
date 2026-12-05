@@ -238,7 +238,9 @@ describe('fusionsInto', () => {
   it('offers a pair the same outputs whichever slot holds which input', () => {
     const shards = Object.values(SHARDS);
     for (const a of shards) {
-      for (const b of shards) expect(fuse(a, b)).toEqual(fuse(b, a));
+      for (const b of shards) {
+        expect(fuse(a, b)).toEqual(fuse(b, a));
+      }
     }
   });
 

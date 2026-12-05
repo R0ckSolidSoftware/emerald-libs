@@ -18,7 +18,9 @@ const catalog = await loadItemCatalog(fixture, null);
 /** The node of a quest for an item, the first in preorder. */
 const nodeOf = (quest: Quest, item: string) => {
   const node = quest.nodes.find((each) => each.item === item);
-  if (!node) throw new Error(`no node for ${item}`);
+  if (!node) {
+    throw new Error(`no node for ${item}`);
+  }
   return node;
 };
 

@@ -91,13 +91,15 @@ export function katChainOf(
 ): KatChain {
   const petInput =
     recipe && petInputOf(recipe, (id) => catalog.summaryOf(id)?.family);
-  if (recipe === undefined || petInput === undefined)
+  if (recipe === undefined || petInput === undefined) {
     return { steps: [], offers: [] };
+  }
   const step = { recipe, petInput };
   const recipes = catalog.recipesFor(petInput);
   const lower = katChainOf(catalog, firstKatRecipe(recipes));
-  if (lower.steps.length > 0)
+  if (lower.steps.length > 0) {
     return { steps: [...lower.steps, step], offers: lower.offers };
+  }
   return {
     steps: [step],
     offers: recipes.filter(

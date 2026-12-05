@@ -500,15 +500,21 @@ function dropWay(
     catalog
       .dropsOf(mob.itemId)
       .some((table) => MASTER_TABLE.test(table.mob.displayName))
-  )
+  ) {
     return obtain('activities', 'dungeons', 'drop', source, tags);
-  if (SLAYER_BOSS.test(mob.itemId) || SLAYER_MINIBOSS.test(lore))
+  }
+  if (SLAYER_BOSS.test(mob.itemId) || SLAYER_MINIBOSS.test(lore)) {
     return obtain('activities', 'slayers', 'drop', source, tags);
-  if (mobRequirements.some((line) => line.includes('Glacite Mineshafts')))
+  }
+  if (mobRequirements.some((line) => line.includes('Glacite Mineshafts'))) {
     return obtain('activities', 'glaciteMineshafts', 'drop', source, tags);
-  if (mobRequirements.some((line) => line.startsWith('Tree Gifts are bundles')))
+  }
+  if (
+    mobRequirements.some((line) => line.startsWith('Tree Gifts are bundles'))
+  ) {
     return obtain('activities', 'treeGifts', 'drop', source, tags);
-  if (CONTAINERS.has(mob.itemId))
+  }
+  if (CONTAINERS.has(mob.itemId)) {
     return obtain(
       'openAndBreakDown',
       'openingContainers',
@@ -516,6 +522,7 @@ function dropWay(
       source,
       tags,
     );
+  }
   return obtain('activities', 'mobDrops', 'drop', source, tags);
 }
 
@@ -613,9 +620,12 @@ function huntingWays(
         );
         const named =
           hunt.kind === 'other' ? HUNT_LINE_SOURCES.get(hunt.text) : undefined;
-        if (!named) return [asWritten];
-        if (named.kind === 'stated')
+        if (!named) {
+          return [asWritten];
+        }
+        if (named.kind === 'stated') {
           return hasWayFrom(catalog, id, named.ids) ? [] : [asWritten];
+        }
         return named.ways
           .filter((way) => !hasWayFrom(catalog, id, way.ids))
           .map((way) => listedWay(way.method, way.name, tags));
@@ -635,10 +645,12 @@ function listedWay(
   tags: readonly ObtainTag[],
 ): ListedWay {
   const record = { kind: 'listed', name } as const;
-  if (isListedIn(LISTED_METHODS.obtain.activities, method))
+  if (isListedIn(LISTED_METHODS.obtain.activities, method)) {
     return obtain('activities', method, 'listed', record, tags);
-  if (isListedIn(LISTED_METHODS.obtain.buy, method))
+  }
+  if (isListedIn(LISTED_METHODS.obtain.buy, method)) {
     return obtain('buy', method, 'listed', record, tags);
+  }
   return make(method, 'listed', record);
 }
 
@@ -655,17 +667,21 @@ function listedWay(
 function listedWays(catalog: ItemCatalog, id: string): readonly ListedWay[] {
   const item = catalog.item(id);
   const book = item && bookName(item);
-  if (!book) return [];
+  if (!book) {
+    return [];
+  }
   const crafted = catalog
     .recipesFor(id)
     .some((recipe) => recipe.kind === 'craft');
   return sourceLinesOf(item.lore).flatMap(({ name, from, to }) => {
     const place = SOURCE_PLACES.get(name);
-    if (place?.kind !== 'way' || book.order < from || book.order > to)
+    if (place?.kind !== 'way' || book.order < from || book.order > to) {
       return [];
+    }
     const { method, ids } = place;
-    if (hasWayFrom(catalog, id, ids) || (method === 'crafting' && crafted))
+    if (hasWayFrom(catalog, id, ids) || (method === 'crafting' && crafted)) {
       return [];
+    }
     const gates = listedGatesOf(
       place,
       (named) => catalog.summaryOf(named)?.mobKind,

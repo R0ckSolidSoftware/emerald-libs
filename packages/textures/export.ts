@@ -48,8 +48,9 @@ export async function exportAssets(
     ),
   );
   const outputRoot = await managedRoot(locations.outputRoot);
-  if ((await readdir(outputRoot)).length)
+  if ((await readdir(outputRoot)).length) {
     throw new Error('Asset export requires an empty output directory.');
+  }
   const cache = await managedRoot(locations.cacheRoot);
   const sourceCache = await managedRoot(await managedPath(cache, 'sources'));
   const jarName = `minecraft-${manifest.sources.minecraft.jarSha1}.jar`;
@@ -59,7 +60,9 @@ export async function exportAssets(
       basename(locations.jarSeed),
       64 * 1024 * 1024,
     );
-    if (!seed) throw new Error('Missing Minecraft jar seed.');
+    if (!seed) {
+      throw new Error('Missing Minecraft jar seed.');
+    }
     checkJar(seed, manifest.sources.minecraft.jarSha1);
     resourceArchive([seed]);
     minecraftLicense(seed);
@@ -87,27 +90,33 @@ export async function exportAssets(
       if (
         dataSource.check === 'archive' &&
         notice !== archiveNotices[dataSource.id]
-      )
+      ) {
         throw new Error(
           `The ${dataSource.name} notice differs from the acquired archive's; review notices during a source refresh.`,
         );
-      if (!notice.trim()) throw new Error(`Missing ${dataSource.name} notice.`);
+      }
+      if (!notice.trim()) {
+        throw new Error(`Missing ${dataSource.name} notice.`);
+      }
       return { heading: dataSource.heading, notice };
     }),
   );
   const generated = await managedRoot(
     await managedPath(outputRoot, 'generated-icons'),
   );
-  for (const output of result.outputs)
+  for (const output of result.outputs) {
     await copyFile(
       await managedPath(result.directory, output.file),
       await managedPath(generated, output.file),
     );
+  }
   const checked = [];
-  for (const recipe of manifest.recipes)
+  for (const recipe of manifest.recipes) {
     checked.push(...(await checkOutputs(manifest, recipe, generated)));
-  if (canonicalJson(checked) !== canonicalJson(result.outputs))
+  }
+  if (canonicalJson(checked) !== canonicalJson(result.outputs)) {
     throw new Error('Exported generated PNGs changed.');
+  }
   // Glyphs are only cropped and scaled, so they skip the generated-icon cache.
   const glyphs = await writeGlyphs(manifest, source.resources, generated);
   const notices = await managedRoot(

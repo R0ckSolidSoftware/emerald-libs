@@ -6,6 +6,7 @@
     "typescript/no-explicit-any": "error",
     "typescript/ban-ts-comment": "error",
     "typescript/no-non-null-assertion": "error",
+    "curly": "error",
     // A value import cycle fails only when a binding is read during module evaluation,
     // so it can lie dormant. Type-only cycles are erased and harmless.
     "import/no-cycle": ["error", { "ignoreTypes": true }],

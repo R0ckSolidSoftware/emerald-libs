@@ -45,7 +45,9 @@ function levelsOf(fromNumeral: string, toNumeral: string) {
  */
 function sourceBlockOf(lore: readonly string[]) {
   const heading = lore.findIndex((line) => /^Sources?:$/.test(line));
-  if (heading < 0) return [];
+  if (heading < 0) {
+    return [];
+  }
   const block: { text: string; source?: SourceLine }[] = [];
   let open: ReturnType<typeof levelsOf>;
   const end = lore.indexOf('', heading);

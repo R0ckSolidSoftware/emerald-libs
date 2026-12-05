@@ -82,14 +82,18 @@ function isGameSymbol(char: string): boolean {
  */
 function bitmapProviders(resources: Resources, font: string): BitmapProvider[] {
   const value = resources.json('font', font);
-  if (!Value.Check(FontSchema, value))
+  if (!Value.Check(FontSchema, value)) {
     throw new Error(`The resources have no readable font ${font}.`);
+  }
   return value.providers.flatMap((provider, index) => {
-    if (Value.Check(BitmapProviderSchema, provider)) return [provider];
-    if (at(provider, 'type') === 'bitmap')
+    if (Value.Check(BitmapProviderSchema, provider)) {
+      return [provider];
+    }
+    if (at(provider, 'type') === 'bitmap') {
       throw new Error(
         `Font ${font} has a malformed bitmap provider, #${index}.`,
       );
+    }
     return [];
   });
 }
@@ -107,12 +111,14 @@ function sheetCells(
   resources: Resources,
 ): { char: string; cell: GlyphCell }[] {
   const texture = resourceId(provider.file.slice(0, -'.png'.length));
-  if (!resources.texture(texture))
+  if (!resources.texture(texture)) {
     throw new Error(`The font sheet ${texture} is missing.`);
+  }
   const grid = provider.chars.map((row) => [...row]);
   const columns = grid[0]?.length ?? 0;
-  if (grid.some((row) => row.length !== columns))
+  if (grid.some((row) => row.length !== columns)) {
     throw new Error(`The font sheet ${texture} has uneven rows.`);
+  }
   return grid.flatMap((cells, row) =>
     cells.flatMap((char, column) =>
       char === '\u0000'
@@ -196,10 +202,11 @@ export function fontDigits(
   const glyphs = defaultFontGlyphs(resources, unifont, new Set(DIGITS));
   return DIGITS.map((digit) => {
     const glyph = glyphs.find(({ char }) => char === digit);
-    if (!glyph)
+    if (!glyph) {
       throw new Error(
         `The game's default font draws no glyph for the digit ${digit}.`,
       );
+    }
     return glyph;
   });
 }
@@ -298,11 +305,14 @@ function packGlyphs(
     }
     return sheetCells(provider, resources).flatMap(
       ({ char, cell }): FontGlyph[] => {
-        if (given.has(char))
+        if (given.has(char)) {
           throw new Error(
             `The font draws U+${(char.codePointAt(0) ?? 0).toString(16).toUpperCase()} twice.`,
           );
-        if (ordinary.has(char)) return [];
+        }
+        if (ordinary.has(char)) {
+          return [];
+        }
         given.add(char);
         return [{ source: 'pack', char, cell }];
       },
@@ -325,10 +335,13 @@ function minecraftGlyphs(
 ): FontGlyph[] {
   const remaining = new Set(chars);
   return bitmapProviders(resources, MINECRAFT_SHEETS).flatMap((provider) => {
-    if (!providerChars(provider).some((char) => remaining.has(char))) return [];
+    if (!providerChars(provider).some((char) => remaining.has(char))) {
+      return [];
+    }
     const { ascent, height = 8 } = provider;
-    if (ascent === undefined)
+    if (ascent === undefined) {
       throw new Error(`The font sheet ${provider.file} has no ascent.`);
+    }
     return sheetCells(provider, resources).flatMap(
       ({ char, cell }): FontGlyph[] =>
         remaining.delete(char)

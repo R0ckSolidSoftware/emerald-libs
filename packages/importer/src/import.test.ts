@@ -230,11 +230,12 @@ async function importWith(files: Record<string, string>, petnums?: unknown) {
     for (const [name, content] of Object.entries(files)) {
       await writeFile(join(directory, 'items', name), content);
     }
-    if (petnums !== undefined)
+    if (petnums !== undefined) {
       await writeFile(
         join(directory, 'constants', 'petnums.json'),
         JSON.stringify(petnums),
       );
+    }
     return await importDirectory(
       { ...sources, neu: { ...sources.neu, directory } },
       importedAt,
@@ -267,8 +268,9 @@ describe('importDirectory', () => {
         'snapshot.json',
         'snapshot.meta.json',
         'icon-manifest.json',
-      ])
+      ]) {
         await writeFile(join(directory, file), 'old generation');
+      }
       const invalid = [
         { ...iconManifest, items: [] },
         {
@@ -289,10 +291,11 @@ describe('importDirectory', () => {
           'snapshot.json',
           'snapshot.meta.json',
           'icon-manifest.json',
-        ])
+        ]) {
           expect(await readFile(join(directory, file), 'utf8')).toBe(
             'old generation',
           );
+        }
       }
       await expect(
         acquireHypixel(
@@ -370,10 +373,11 @@ describe('importDirectory', () => {
       expect(await readFile(join(directory, 'snapshot.json'), 'utf8')).toBe(
         result.snapshotJson,
       );
-      for (const { id, noticeFile } of DATA_SOURCES)
+      for (const { id, noticeFile } of DATA_SOURCES) {
         expect(await readFile(join(directory, noticeFile))).toEqual(
           Buffer.from(notices[id]),
         );
+      }
       expect(
         (await readdir(directory)).filter((name) =>
           name.startsWith('.items-import-'),
@@ -452,8 +456,9 @@ describe('importDirectory', () => {
       },
     ];
     try {
-      for (const file of ['snapshot.json', 'snapshot.meta.json'])
+      for (const file of ['snapshot.json', 'snapshot.meta.json']) {
         await writeFile(join(directory, file), 'old generation');
+      }
       for (const { error, ...records } of faults) {
         const faulty = { snapshot, meta, ...records };
         await expect(
@@ -468,10 +473,11 @@ describe('importDirectory', () => {
             notices,
           ),
         ).rejects.toThrow(error);
-        for (const file of ['snapshot.json', 'snapshot.meta.json'])
+        for (const file of ['snapshot.json', 'snapshot.meta.json']) {
           expect(await readFile(join(directory, file), 'utf8')).toBe(
             'old generation',
           );
+        }
       }
     } finally {
       await rm(directory, { recursive: true, force: true });

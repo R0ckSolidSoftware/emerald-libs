@@ -41,10 +41,14 @@ async function readWith(
     const path = join(directory, file);
     const text = await readFile(path, 'utf8');
     const rewritten = rewrite(text);
-    if (rewritten === text)
+    if (rewritten === text) {
       throw new Error(`The rewrite left ${file} as it was.`);
-    if (rewritten === undefined) await rm(path);
-    else await writeFile(path, rewritten);
+    }
+    if (rewritten === undefined) {
+      await rm(path);
+    } else {
+      await writeFile(path, rewritten);
+    }
     return await readShards(
       join(directory, 'skyshards'),
       join(directory, 'neu'),

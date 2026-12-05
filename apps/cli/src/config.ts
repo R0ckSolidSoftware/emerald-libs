@@ -66,20 +66,25 @@ export const config: Command = {
       return;
     }
     const [setting, value, extra] = parsed.positionals;
-    if (setting === undefined) throw new UsageError('missing <setting>.');
-    if (setting !== 'levels')
+    if (setting === undefined) {
+      throw new UsageError('missing <setting>.');
+    }
+    if (setting !== 'levels') {
       throw new UsageError(`unknown setting "${setting}"; try levels.`);
-    if (extra !== undefined)
+    }
+    if (extra !== undefined) {
       throw new UsageError(`unexpected argument "${extra}".`);
+    }
 
     if (value === undefined) {
       console.log((await readSettings()).levels ?? DEFAULT_LEVEL_STYLE);
       return;
     }
-    if (!isLevelStyle(value))
+    if (!isLevelStyle(value)) {
       throw new UsageError(
         `levels must be ${LEVEL_STYLES.join(' or ')}, not "${value}".`,
       );
+    }
     // Saving replaces a file that can't be read as settings, so this command can repair it.
     const settings = await readSettings().catch((): Settings => ({}));
     await saveSettings({ ...settings, levels: value });

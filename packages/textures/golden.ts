@@ -30,11 +30,15 @@ async function readEntries(directory: string): Promise<Entries> {
 /** Parses a list written by `formatList`, throwing on any other line. */
 function parseList(text: string): Entries {
   const lines = text.split('\n');
-  if (lines.pop() !== '') throw new Error('The golden list is malformed.');
+  if (lines.pop() !== '') {
+    throw new Error('The golden list is malformed.');
+  }
   const entries: Entries = new Map();
   for (const line of lines) {
     const [, file, entry] = ENTRY.exec(line) ?? [];
-    if (!file || !entry) throw new Error(`Malformed golden list line: ${line}`);
+    if (!file || !entry) {
+      throw new Error(`Malformed golden list line: ${line}`);
+    }
     entries.set(file, entry);
   }
   return entries;
@@ -73,10 +77,11 @@ export async function checkGolden(
     ...onlyIn(recorded, actual).map((file) => `missing: ${file}`),
     ...onlyIn(actual, recorded).map((file) => `extra: ${file}`),
   ];
-  if (differences.length)
+  if (differences.length) {
     throw new Error(
       `The export differs from the golden list ${listFile}:\n  ${differences.join('\n  ')}`,
     );
+  }
 }
 
 /**
@@ -90,13 +95,16 @@ export async function recordGolden(
 ): Promise<void> {
   const entries = await readEntries(directory);
   const previous = await readFile(listFile, 'utf8').then(parseList, (error) => {
-    if (absent(error)) return undefined;
+    if (absent(error)) {
+      return undefined;
+    }
     throw error;
   });
   const changed = previous ? changedFiles(previous, entries) : [];
-  if (changed.length)
+  if (changed.length) {
     throw new Error(
       `The same file name must keep the same pixels, but these changed. Bump RENDERER.revision in packages/importer/src/manifest.ts, or GLYPH_REVISION there for glyphs, so that they get new names:\n  ${changed.join('\n  ')}`,
     );
+  }
   await writeFile(listFile, formatList(entries));
 }

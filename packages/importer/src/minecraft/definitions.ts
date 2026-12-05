@@ -50,7 +50,9 @@ export const colorOf = (value: number) =>
  * @returns Where the tint comes from, or `undefined` for an unsupported tint kind.
  */
 export function tintOf(tint: unknown): LayerTint | undefined {
-  if (!isRecord(tint) || typeof tint.type !== 'string') return undefined;
+  if (!isRecord(tint) || typeof tint.type !== 'string') {
+    return undefined;
+  }
   const fallback = typeof tint.default === 'number' ? tint.default : undefined;
   switch (local(tint.type)) {
     case 'dye':

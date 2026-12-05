@@ -248,7 +248,9 @@ function deriveRarity(lore: readonly string[], displayName: string): Rarity {
   const byKeyword = RARITIES.find(
     (rarity) => rarity !== 'UNKNOWN' && keywords.includes(rarity),
   );
-  if (byKeyword) return byKeyword;
+  if (byKeyword) {
+    return byKeyword;
+  }
 
   const lineColor = /^§([0-9a-f])§l/i.exec(lastLine)?.[1];
   const nameColor = /^§([0-9a-f])/i.exec(displayName)?.[1];
@@ -293,7 +295,9 @@ function parseCost(
   if (value === COIN_ID || value.startsWith(`${COIN_ID}:`)) {
     // A bare id means one, as it does for items.
     const amount = Number(value.slice(COIN_ID.length + 1) || 1);
-    if (Number.isFinite(amount) && amount > 0) return { kind: 'coins', amount };
+    if (Number.isFinite(amount) && amount > 0) {
+      return { kind: 'coins', amount };
+    }
     issues.invalid(
       value,
       `Coin amount is not a positive number: ${value}`,
@@ -302,7 +306,9 @@ function parseCost(
     return undefined;
   }
   const counted = parseCounted(value);
-  if (counted) return { kind: 'item', ...counted };
+  if (counted) {
+    return { kind: 'item', ...counted };
+  }
   issues.invalid(
     value,
     `Ingredient is not an item id with a positive whole count: ${value}`,
@@ -418,7 +424,9 @@ function parseKat(
     return undefined;
   }
   const issues = collectIssues(report);
-  if (!recipe.input) issues.missing();
+  if (!recipe.input) {
+    issues.missing();
+  }
   const items = parseCosts(recipe.items ?? [], issues);
   // Zero is a free upgrade, as NEU writes the Bee pet's; it is no cost at all.
   const coins = recipe.coins ?? 0;
@@ -467,7 +475,9 @@ function parseTrade(
     return undefined;
   }
   const issues = collectIssues(report);
-  if (!recipe.cost) issues.missing();
+  if (!recipe.cost) {
+    issues.missing();
+  }
   const parsed = recipe.cost ? parseItemCost(recipe.cost, issues) : undefined;
   const { min, max } = recipe;
   const cost: TradeCost | undefined =
@@ -504,7 +514,9 @@ function parseNpcOffer(
     return undefined;
   }
   const issues = collectIssues(report);
-  if (!recipe.cost?.length) issues.missing();
+  if (!recipe.cost?.length) {
+    issues.missing();
+  }
   const costs = parseCosts(recipe.cost ?? [], issues);
   return {
     kind: 'npc',
@@ -570,7 +582,9 @@ function parseCountNote(
   note: string,
 ): Pick<StoredDropSource, 'minCount' | 'maxCount'> | undefined {
   const match = COUNT_NOTE.exec(note.trim());
-  if (!match) return undefined;
+  if (!match) {
+    return undefined;
+  }
   const minCount = Number(match[1]);
   const maxCount = Number(match[2] ?? match[1]);
   return Number.isSafeInteger(maxCount) && maxCount >= 1 && minCount <= maxCount
@@ -594,7 +608,9 @@ function takeCountNote(notes: readonly string[]):
   | undefined {
   for (const [index, note] of notes.entries()) {
     const counts = parseCountNote(note);
-    if (counts) return { note, counts, rest: notes.toSpliced(index, 1) };
+    if (counts) {
+      return { note, counts, rest: notes.toSpliced(index, 1) };
+    }
   }
   return undefined;
 }
@@ -703,7 +719,9 @@ function parseDrops(
  */
 function npcOf(file: NeuItemFile): NpcRecord | undefined {
   const { internalname: id, island: islandId, x, y, z } = file;
-  if (!id.endsWith('_NPC') || islandId === undefined) return undefined;
+  if (!id.endsWith('_NPC') || islandId === undefined) {
+    return undefined;
+  }
   const placed =
     typeof x === 'number' && typeof y === 'number' && typeof z === 'number';
   return { id, islandId, ...(placed && { coordinates: { x, y, z } }) };
@@ -724,17 +742,22 @@ function petInfoOf(
   nbttag: string,
 ): { type: string; tier?: Rarity } | undefined {
   const quoted = /\bpetInfo:"((?:[^"\\]|\\.)*)"/.exec(nbttag)?.[1];
-  if (quoted === undefined) return undefined;
+  if (quoted === undefined) {
+    return undefined;
+  }
   let info: unknown;
   try {
     info = JSON.parse(quoted.replace(/\\(.)/g, '$1'));
   } catch {
     return undefined;
   }
-  if (typeof info !== 'object' || info === null || !('type' in info))
+  if (typeof info !== 'object' || info === null || !('type' in info)) {
     return undefined;
+  }
   const { type } = info;
-  if (typeof type !== 'string' || type === '') return undefined;
+  if (typeof type !== 'string' || type === '') {
+    return undefined;
+  }
   const tier = 'tier' in info ? info.tier : undefined;
   const rarity = RARITIES.find(
     (rarity) => rarity !== 'UNKNOWN' && rarity === tier,
@@ -822,10 +845,13 @@ export function parseFile(json: NeuItemFile, icon: Icon): ParsedFile {
       rarity: loreRarity === 'UNKNOWN' ? (pet?.tier ?? loreRarity) : loreRarity,
       lore: lore.map(stripColors),
       wikiLinks: (json.info ?? []).filter((link) => {
-        if (isWebAddress(link)) return true;
+        if (isWebAddress(link)) {
+          return true;
+        }
         // An empty entry is NEU's way of listing no link; nothing is left out.
-        if (link !== '')
+        if (link !== '') {
           report('link', `Wiki link is not a web address: ${link}`);
+        }
         return false;
       }),
       icon,
