@@ -234,14 +234,6 @@ export function pageView(kit: Kit) {
             ...(types
               ? [['Type', t.muted(types.join(', ') || 'None')] as const]
               : []),
-            ...(mob.health.length > 0
-              ? [
-                  [
-                    'Health',
-                    `${t.danger('♡')} ${t.text(mob.health.join(' · '))}`,
-                  ] as const,
-                ]
-              : []),
             ...(variant && variant.needs.length > 0
               ? [['Needs', t.requirement(variant.needs.join(' · '))] as const]
               : []),

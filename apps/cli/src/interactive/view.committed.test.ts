@@ -375,8 +375,8 @@ it("keeps a mob's island whole at the start of Where at the narrowest window", (
   expect(whereOf(dukePage(40))).toMatch(/^Crimson Isle · /);
 });
 
-// Agarimoo has no lore, and its Needs wrap over two lines at 40 columns.
-it("names a mob's island as its Where, and keeps its Needs whole, at the smallest window", () => {
+// Agarimoo's Needs wrap over two lines at 40 columns.
+it("names a mob's island at the start of its Where, and keeps its Needs whole, at the smallest window", () => {
   const page = started([{ type: 'type', text: 'agarimoo' }, { type: 'open' }]);
   const lines = drawFrame(
     catalog,
@@ -384,13 +384,13 @@ it("names a mob's island as its Where, and keeps its Needs whole, at the smalles
     { width: 40, height: 15 },
     plain,
   ).lines.map((line) => line.trimEnd());
-  const where = lines.indexOf('  Where   Hub');
+  const where = lines.findIndex((line) => line.startsWith('  Where '));
   expect(lines.slice(where, lines.indexOf('', where))).toEqual([
-    '  Where   Hub',
-    '  Type    Aquatic, Animal',
-    '  Health  ♡ 55,000',
-    '  Needs   Fishing Skill 15 · Chumcap B',
-    '          ucket · Fished from water',
+    '  Where  Hub · Galactose-based heterog',
+    '         enous polysaccharide derived…',
+    '  Type   Aquatic, Animal',
+    '  Needs  Fishing Skill 15 · Chumcap Bu',
+    '         cket · Fished from water',
   ]);
 });
 
@@ -405,11 +405,11 @@ it("shortens a mob's lore before cutting its Needs at the smallest window", () =
   ).lines.map((line) => line.trimEnd());
   const where = lines.findIndex((line) => line.startsWith('  Where '));
   expect(lines.slice(where, lines.indexOf('', where))).toEqual([
-    '  Where   Moonglade Marsh · ❁ Damage:…',
-    '  Type    Skeletal, Aquatic',
-    '  Health  ♡ 3,000',
-    '  Needs   Fishing Skill 5 · Water · Ga',
-    '          latea',
+    '  Where  Moonglade Marsh · Learn to sw',
+    '         im before you learn to dive!…',
+    '  Type   Skeletal, Aquatic',
+    '  Needs  Fishing Skill 5 · Water · Gal',
+    '         atea',
   ]);
 });
 

@@ -40,8 +40,6 @@ export type Mob = {
   readonly id: string;
   /** The lore's prose: where it lives and how it behaves, without its type lines. */
   readonly about: string;
-  /** Each health line of its lore, such as `13,000` or `200.000.000 (MM)`. */
-  readonly health: readonly string[];
   readonly variants: readonly MobVariant[];
 };
 
@@ -110,19 +108,6 @@ function variantLabels(mobs: readonly DeepReadonly<DropSource['mob']>[]) {
 }
 
 /**
- * The health a lore line states, as `13,000` or `200,000,000 (MM)`: a mob's
- * `❤ Health (MM): …`, a slayer boss's `Health: 10,000,000❤`, or one tier's
- * `[Griffin] 15,000 ❤` under a bare `❤ Health:` header, which states none.
- */
-function healthOf(line: string): string | undefined {
-  const mob = /^❤ Health\s*(\(.*?\))?\s*:\s*(.*)$/.exec(line);
-  if (mob) return [mob[2], mob[1]].filter(Boolean).join(' ') || undefined;
-  const tier = /^\[(.+?)\]\s*(.+?)\s*❤$/.exec(line);
-  if (tier) return `${tier[2]} (${tier[1]})`;
-  return /^Health:\s*(.+?)\s*❤$/.exec(line)?.[1];
-}
-
-/**
  * A mob's page, read from its lore and its drop tables. Each drop table is a variant,
  * since variants drop different things at different odds. A shard's table that is a hunt
  * (see `huntsOfDrop`) is left out of the drops and its methods kept instead; a shard
@@ -136,7 +121,6 @@ export function mobOf(catalog: ItemCatalog, id: string): Mob {
     (mob) => mob.id,
   );
   const labels = variantLabels(mobs);
-  const health = lore.flatMap((line) => healthOf(line.trim()) ?? []);
   return {
     id,
     about: lore
@@ -144,14 +128,11 @@ export function mobOf(catalog: ItemCatalog, id: string): Mob {
       .filter(
         (line) =>
           line &&
-          !line.startsWith('❤') &&
-          healthOf(line) === undefined &&
           mobTypeLine(line) === undefined &&
           // The closing rarity and kind line, such as `MONSTER`.
           !/^[A-Z_ ]+$/.test(line),
       )
       .join(' '),
-    health,
     variants: mobs.map((mob, index) => {
       const drops = tables.filter((drop) => drop.mob.id === mob.id);
       return {

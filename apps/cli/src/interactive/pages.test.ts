@@ -3,16 +3,10 @@ import { catalog, SHARD } from './fixture.test-helper.ts';
 import { mobOf, noWayOf, npcOf } from './pages.ts';
 
 describe('mobOf', () => {
-  it("reads the mob's lore into where it lives and its health, without its type line", () => {
-    expect(mobOf(catalog, 'ZEALOT_MONSTER')).toMatchObject({
-      about: 'Found exclusively in the Dragon’s Nest.',
-      health: ['13,000'],
-    });
-    // A slayer boss words its health the other way round.
-    expect(mobOf(catalog, 'REVENANT_HORROR_5_BOSS')).toMatchObject({
-      about: 'Excruciating',
-      health: ['10,000,000'],
-    });
+  it("reads the mob's lore into where it lives, without its type line", () => {
+    expect(mobOf(catalog, 'ZEALOT_MONSTER').about).toBe(
+      'Found exclusively in the Dragon’s Nest.',
+    );
   });
 
   it('makes each drop table a variant, its drops best first and each once, its shards hunted only by their methods', () => {

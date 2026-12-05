@@ -75,6 +75,14 @@ The community wiki is the only candidate source. Its licence is the open questio
 
 **Direction:** settle the wiki's licence question first. If it is accepted, import each mob's Griffin rarities and chances. If NEU states the requirement again, read it from there instead.
 
+## A mob's health is lost
+
+A mob's page used to show its health, which the CLI read from the mob item's lore: a `❤ Health: 13,000` line, a slayer boss's `Health: 10,000,000❤`, or one `[Griffin] 15,000 ❤` line per tier under a bare `❤ Health:` header for the Mythological mobs. At NEU `b19b032`, 262 mob files had such a line. At NEU `78cbf5c` no mob's lore in the snapshot has one, so the page's Health line and its parser were removed rather than left finding nothing. Players still want to know how much health a mob has.
+
+A replacement source would need to give health per tier, since one mob's variants differ in level and health, and a way to join each tier to a mob variant. A variant's id is its table's position among the mob's tables, stable within one snapshot only (`mobId` in `packages/core/src/drops.ts`), so the join would key on what the variant records, such as its mob's item id and its level, and a committed test would need to catch a tier that joins to no variant. The community wiki is a candidate source, with the licence question in [Some ways have no source to import from](#some-ways-have-no-source-to-import-from).
+
+**Direction:** if NEU states health again, read it from there. Otherwise find a source that gives health per tier, settle its licence, and import it into the snapshot joined to variants as above.
+
 ## Most events have no period
 
 `EVENTS` in `packages/core/src/gates.ts` gives every event a clock, but only Jerry's Workshop, Bingo and the Year of the Pig a period. No primary source states the others'; the fan wiki and mod code are the only evidence, so those events stay without one. Two of the periods are uncertain too: no source is cited for the Year of the Pig's `every: 12, phase: 11`, and Jerry's Workshop is reported to also open all of real December, which no source states. The Great Spook's real-clock window is set anew by Hypixel each year, so it may never have a fixed period.
