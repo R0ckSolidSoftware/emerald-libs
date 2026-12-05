@@ -5,7 +5,7 @@
 
 ## Context
 
-The item library, its importer and the texture addon were imported from Emerald, where the library was `@emerald/items`. `PLAN.md` renamed it to `@grind/core`, and every name followed: the importer became `@grind/importer`, the CLI `@grind/cli` with the `grind` command, and the renderer's environment variables, cache IDs and Docker tags took a `grind` or `GRIND_` prefix.
+The item library, its importer and the texture addon were imported from Emerald, where the library was `@emerald/items`. An earlier plan renamed it to `@grind/core`, and every name followed: the importer became `@grind/importer`, the CLI `@grind/cli` with the `grind` command, and the renderer's environment variables, cache IDs and Docker tags took a `grind` or `GRIND_` prefix.
 
 That naming suggested a separate product. This repository is not one: it is Emerald's library, made workable on its own so that it doesn't depend on the web application. Emerald will replace its own `@emerald/items` and `@emerald/importer` with these packages, and the CLI will ship alongside Emerald.
 

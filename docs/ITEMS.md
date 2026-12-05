@@ -82,15 +82,15 @@ The answer is one list of ways in taxonomy order: Obtain by group, then Make by 
 
 The records land as follows:
 
-- Craft, forge and Kat recipes are Make, at their stations. NPC offers and trades are Buy, under NPC shops and trades. They stay recipe kinds in the snapshot, so "recipe kind" and "Make station" are not the same list.
-- A drop source goes to the activity its mob belongs to, or to Opening containers. The ordered rules that decide which are in the doc comment on `dropWay` in `packages/core/src/ways.ts`. Some attribute shards' drop tables are hunts rather than drops, and become Hunting ways (`huntsOfDrop` in `packages/core/src/hunting.ts`).
+- Craft, forge and Kat recipes are Make, at their stations. NPC offers and trades are Buy, under NPC shops and trades. They stay recipe kinds in the snapshot, so "recipe kind" and "Make station" are not the same list. The taxonomy is derived rather than stored, so changing it never changes the snapshot format or a contract that nests a record; where the two lists differ, the taxonomy is the one that answers how to get an item.
+- A drop source goes to the activity its mob belongs to, or to Opening containers. The ordered rules that decide which are in the doc comment on `dropWay` in `packages/core/src/ways.ts`. Some attribute shards' drop tables are hunts rather than drops, and become Hunting ways (`huntsOfDrop` in `packages/core/src/hunting.ts`). NEU has no Kuudra loot, so Kuudra holds only listed ways, from books' lore and shards' Attribute Menu lines.
 - A [collection](#collections) item has a Gathering way holding its collection record, except a Combat collection item, whose mob drops are its ways.
 - An attribute shard has a Hunting way for each method of hunting it (`huntingWays` in `packages/core/src/ways.ts`), and at most one Shard fusion way.
 - A levelled book's lore lists its sources. Each line covering the book's level becomes a listed source, a record holding only the source's name, unless a structured way already states it (`listedWays` in `packages/core/src/ways.ts`). `SOURCE_PLACES` in `packages/core/src/sources.ts` gives every source name the lore writes its method, the catalog ids it names, and the gates it states. The methods a listed source can land under, by group, are [`LISTED_METHODS`](../packages/core/src/ways.ts). Bazaar and Auction House holds only listed sources until a market import adds prices to it.
 
 Tags are derived from the records, and nothing is stored. A tag says one of three things:
 
-- `upgrade`: the way's recipe takes an earlier tier of its output, such as a lower pet rarity, minion tier or book level, in the output's [family](#families). An upgrade is never Change, because each tier and level is its own catalog id.
+- `upgrade`: the way's recipe takes an earlier tier of its output, such as a lower pet rarity, minion tier or book level, in the output's [family](#families). An upgrade is never Change, because each tier and level is its own catalog id. It is a tag rather than a method because upgrades happen at several stations and in NPC offers and trades, and each keeps its own method.
 - `when`: the way is open only during a named event.
 - `mayorPerk`: the way is open only while a mayor perk is active.
 
@@ -104,13 +104,13 @@ The taxonomy holds only methods the snapshot has data for. A method that never o
 - **Buy:** Player trades, Shen's Auction and Stonks Auction.
 - **Passive:** Minions and Composting.
 - **Open and break down:** Salvaging and the Draconic Altar.
-- **Make:** Smelting, Brewing, Anvil (book combining), Runic Pedestal (rune fusion, not plannable because it can fail and still consume a rune) and Armor prestige.
+- **Make:** Smelting, Brewing, Anvil (book combining, which waits for a source stating which levels combine rather than being derived from book families), Runic Pedestal (rune fusion, not plannable because it can fail and still consume a rune) and Armor prestige.
 - **Change**, which keeps the item and gives it new properties, such as reforges, enchantments and stars.
 
 New mechanics are classified by these rules:
 
 - A distinct activity with its own loot table gets its own method. Anything else folds into Mob drops, Hunting or NPC shops and trades.
-- Make produces a new catalog id, where each tier and level is its own id. That is why Kat upgrades and book combining are Make. Change keeps the id.
+- Make produces a new catalog id, where each tier and level is its own id. An item is its catalog id, as in the snapshot, because game ids would collapse every pet into `PET` and every levelled book into `ENCHANTED_BOOK`. That is why Kat upgrades and book combining are Make. Change keeps the id.
 - Currencies such as Bits, Copper, Gems, Chocolate, Motes and medals are costs at a shop, not ways to get an item.
 - Collections, skills and commissions are unlock requirements, not ways. A collection outside Combat is still the evidence that its item is gathered by hand, and that is a Gathering way.
 
@@ -125,6 +125,8 @@ New mechanics are classified by these rules:
 A plan expands only a way that turns a fixed list of inputs into its output every time, and the doc comment on `itemPlan` says which ways those are. It stops at materials, the items no step makes, such as collection items, each listed with every way to get it. A currency, an item NEU marks as a shop currency (`isCurrency`), is a cost the plan totals beside coins, never a step.
 
 Each item gets one way, picked by a fixed rule rather than by price: without Bazaar or Auction House prices, the plan cannot compare a craft with a purchase. The doc comment on `itemPlan` states the rule in order. An attribute shard takes its cheapest route instead, as [Choosing a fusion](SHARDS.md#choosing-a-fusion) explains, and every shard in a plan lists its cheapest pairs as `fusionOptions`.
+
+The steps are a flat list, each item once, rather than a tree, which would repeat an item every time a branch needs it. A caller that wants a tree draws one from each step's inputs.
 
 The plan models no pet level, forge slots, parallel steps or NPC purchase limits, and its totals are requirements, not a shopping list.
 

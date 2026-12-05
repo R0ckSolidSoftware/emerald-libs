@@ -526,9 +526,9 @@ function memoWays(catalog: ItemCatalog): WaysOf {
  * @remarks
  * A way expands only when it is a Make way on a plannable station or a Buy way, its
  * recipe is complete, and its costs are fixed, which a trade cost with a range is not.
- * Two rules keep loops out: a way that unpacks is never chosen, and neither is a way that
- * takes an item the plan is still breaking down, a safety net for loops the first rule
- * misses.
+ * Two rules keep loops out: a way that unpacks is never chosen, or `DIAMOND` would plan
+ * as unpacking `DIAMOND_BLOCK`, and neither is a way that takes an item the plan is still
+ * breaking down, a safety net for loops the first rule misses.
  *
  * An item with a collection (`collectionOf`) is always a material, even when an NPC sells
  * it or a recipe makes it, since a player collects it, by hand or, for Combat's, from mobs,
@@ -566,8 +566,9 @@ function memoWays(catalog: ItemCatalog): WaysOf {
  * unless it carries a gate, so an ungated one stops a gated offer being taken.
  *
  * An item's demand from every step that needs it, at any depth, is merged before its runs
- * are rounded up, so an item reached twice is rounded once. Currencies are totalled,
- * never planned.
+ * are rounded up, so an item reached twice is rounded once: rounding each branch apart
+ * would make too many runs whenever a recipe yields more than one. Currencies are
+ * totalled, never planned.
  *
  * @param catalog - The item catalog.
  * @param id - The item's id.

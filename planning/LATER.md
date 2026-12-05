@@ -56,6 +56,23 @@ At SkyShards `ef6ee8f` and NEU `b19b032`, 109 of the 460 menu lines are still `o
 
 **Direction:** once a stable TypeScript 7.1 is released, upgrade tsdown and TypeScript together, not before. Then rebuild the core and check that its `dist/*.d.mts` still carry real types, not `any`.
 
+## Some ways have no source to import from
+
+Smelting, Brewing and the Anvil are among the methods [the item catalog doc lists as waiting for an import](../docs/ITEMS.md#item-ways), and two filled methods are partial: Dungeons holds only the floor-boss chest loot NEU gives, and Kuudra holds only listed ways, because NEU has no Kuudra loot. Each needs a primary source first, and two questions stand in the way:
+
+- The community wiki covers full Dungeon chest loot, Kuudra chest loot and brewing, but it is licensed CC BY-NC-SA, keys its pages by display name rather than catalog id, and marks its Kuudra page as unconfirmed. Is it acceptable as a source?
+- Which vanilla smelting recipes does the SkyBlock furnace honour? The Minecraft jar's furnace recipes are the obvious source, but only a few of them join to catalog ids.
+
+The Hoppity chocolate shop and the Event Silver shop have no primary source either.
+
+**Direction:** settle a source for each method before its import, and make each import its own change.
+
+## Most events have no period
+
+`EVENTS` in `packages/core/src/gates.ts` gives every event a clock, but only Jerry's Workshop, Bingo and the Year of the Pig a period. No primary source states the others'; the fan wiki and mod code are the only evidence, so those events stay without one. Two of the periods are uncertain too: no source is cited for the Year of the Pig's `every: 12, phase: 11`, and Jerry's Workshop is reported to also open all of real December, which no source states. The Great Spook's real-clock window is set anew by Hypixel each year, so it may never have a fixed period.
+
+**Direction:** add a period only when a source states it, and treat the Year of the Pig's as unconfirmed until one does. Nothing computes when an event next opens yet, so a missing period costs nothing today.
+
 ## A plan's Needs keeps every tier of a requirement
 
 `emerald plan` lists each step's unlock requirement once under **Needs**, in step order (`formatPlan` in `apps/cli/src/format-plan.ts`). Requirements are plain strings from NEU's craft text, such as `Requires: Lapis Lazuli IV`, so a plan that needs Lapis Lazuli VII as well lists both tiers, although reaching VII covers IV. The list is honest, only longer than it needs to be.
