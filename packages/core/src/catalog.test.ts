@@ -162,7 +162,10 @@ describe('createItemCatalog', () => {
   it("answers an NPC's place and a mob's island by the island's name, or by its id when the table has none", () => {
     const coordinates = { x: -11, y: 200, z: -20 };
     const drop = dropFrom('GOBLIN_MONSTER', 'Goblin', 'DIAMOND');
-    const goblin = { ...drop, mob: { ...drop.mob, island: 'Dwarven Mines' } };
+    const goblin = {
+      ...drop,
+      mob: { ...drop.mob, island: 'Dwarven Mines', islandId: 'mining_3' },
+    };
     const catalog = testCatalog({
       islands: { mining_3: 'Dwarven Mines' },
       npcs: [

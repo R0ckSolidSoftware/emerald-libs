@@ -50,7 +50,10 @@ for (const item of droppedItems) {
 describe('drop attribution on the committed snapshot', () => {
   it.each([
     ['BONZO_BOSS', 'dungeons'],
+    // Only its island places it.
+    ['SNIPER_MONSTER', 'dungeons'],
     ['REVENANT_HORROR_5_BOSS', 'slayers'],
+    ['REVENANT_SYCOPHANT_MINIBOSS', 'slayers'],
     ['SKYBLOCK_CORPSE_LAPIS', 'glaciteMineshafts'],
     ['SKYBLOCK_FIG_TREE_GIFTS', 'treeGifts'],
     ['GREEN_GIFT', 'openingContainers'],

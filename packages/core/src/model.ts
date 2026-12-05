@@ -358,6 +358,8 @@ export const DropSourceSchema = Type.Object(
          * sea creature, it is one of them; `docs/ITEMS.md` explains why.
          */
         island: Type.Optional(Type.String()),
+        /** The id of that island, present exactly when `island` is. */
+        islandId: Type.Optional(IslandIdSchema),
       },
       { additionalProperties: false },
     ),

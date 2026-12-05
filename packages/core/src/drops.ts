@@ -2,7 +2,9 @@ import type { DropSource } from './model.ts';
 
 /**
  * Names one of a mob's drop tables, for a drop source's `mob.id`: the mob's item id and the
- * table's tier, which tells a mob's tables apart.
+ * table's tier, which tells a mob's tables apart. The tier is positional, so a mob id is
+ * stable within one snapshot only: a refresh that adds, removes or reorders a mob's tables
+ * renumbers them.
  *
  * @param itemId - The mob's item id, such as `MAGE_OUTLAW_MINIBOSS`.
  * @param tier - The drop table's position among the mob's tables, from 0.

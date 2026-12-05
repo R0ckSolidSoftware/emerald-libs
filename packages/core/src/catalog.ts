@@ -307,7 +307,7 @@ type IslandName = (id: string) => string;
 
 /**
  * Joins each stored drop row with its mob variant's record, so the catalog answers whole
- * drop sources, with the variant's island by name.
+ * drop sources, with the variant's island by id and by name.
  *
  * @param snapshot - A snapshot that has passed its schema check.
  * @param islandName - Names the variant's island.
@@ -330,7 +330,10 @@ function joinDropSources(
       item,
       mob: {
         ...mob,
-        ...(islandId !== undefined && { island: islandName(islandId) }),
+        ...(islandId !== undefined && {
+          island: islandName(islandId),
+          islandId,
+        }),
       },
       ...details,
       mobRequirements: requirements,

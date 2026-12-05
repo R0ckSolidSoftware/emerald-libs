@@ -229,10 +229,11 @@ describe('itemWays on drop sources', () => {
     mobRequirements: [],
     ...overrides,
   });
-  const mob = (id: string, lore: readonly string[] = ['A mob.']) => ({
-    ...testItem(id, id),
-    lore,
-  });
+  const mob = (
+    id: string,
+    lore: readonly string[] = ['A mob.'],
+    displayName = id,
+  ) => ({ ...testItem(id, displayName), lore });
   const placesOf = (catalog: ItemCatalog) => {
     return obtainedBy(
       itemWays(catalog, 'LOOT'),
@@ -249,15 +250,23 @@ describe('itemWays on drop sources', () => {
   };
 
   it('attributes each drop source to its activity by the first rule it matches', () => {
+    const quest =
+      'spawn from slain Zombies while fulfilling a Revenant Horror Tier V Quest.';
     const catalog = testCatalog({
       items: [
         mob('ZOMBIE'),
-        mob('ZOMBIE_SOLDIER_MONSTER', ['❤ Health (MM) : 6,000,000']),
-        mob('WITHERMANCER_MONSTER'),
-        mob('REVENANT_SYCOPHANT_MINIBOSS', [
-          'This Miniboss can spawn during an active Revenant Horror Tier III+ Quest.',
-        ]),
+        mob(
+          'REVENANT_SYCOPHANT_MINIBOSS',
+          [quest],
+          'Revenant Sycophant (Miniboss)',
+        ),
+        // A Quest line marks a slayer miniboss only on a Miniboss, and a Miniboss
+        // needs the Quest line.
+        mob('QUEST_ZOMBIE', [quest], 'Quest Zombie (Monster)'),
+        mob('ASHFANG_MINIBOSS', ['A mob.'], 'Ashfang (Miniboss)'),
       ],
+      // The island is matched by its id, whatever the table names it.
+      islands: { dungeon: 'The Catacombs' },
       dropSources: [
         dropOf('GREEN_GIFT'),
         dropOf('SKYBLOCK_FIG_TREE_GIFTS', {
@@ -268,29 +277,31 @@ describe('itemWays on drop sources', () => {
         }),
         dropOf('REVENANT_SYCOPHANT_MINIBOSS'),
         dropOf('REVENANT_HORROR_3_BOSS'),
-        dropOf('ZOMBIE_SOLDIER_MONSTER'),
         dropOf('BONZO_BOSS', { notes: ['Chest Price: 1,250,000 coins'] }),
-        dropOf('WITHERMANCER_MONSTER'),
-        // Withermancer's Master Mode table makes its every table a dungeon one.
         {
-          ...dropOf('WITHERMANCER_MONSTER', { item: 'OTHER_LOOT' }),
+          ...dropOf('WITHERMANCER_MONSTER'),
           mob: {
-            id: 'WITHERMANCER_MONSTER__1',
+            id: 'WITHERMANCER_MONSTER__0',
             itemId: 'WITHERMANCER_MONSTER',
-            displayName: 'Withermancer (Master)',
+            displayName: 'Withermancer',
+            island: 'The Catacombs',
+            islandId: 'dungeon',
           },
         },
+        dropOf('QUEST_ZOMBIE'),
+        dropOf('ASHFANG_MINIBOSS'),
         dropOf('ZOMBIE'),
       ],
     });
 
     expect(placesOf(catalog)).toEqual([
+      ['mobDrops', 'ASHFANG_MINIBOSS'],
+      ['mobDrops', 'QUEST_ZOMBIE'],
       ['mobDrops', 'ZOMBIE'],
       ['slayers', 'REVENANT_HORROR_3_BOSS'],
       ['slayers', 'REVENANT_SYCOPHANT_MINIBOSS'],
       ['dungeons', 'BONZO_BOSS'],
       ['dungeons', 'WITHERMANCER_MONSTER'],
-      ['dungeons', 'ZOMBIE_SOLDIER_MONSTER'],
       ['glaciteMineshafts', 'SKYBLOCK_CORPSE_LAPIS'],
       ['treeGifts', 'SKYBLOCK_FIG_TREE_GIFTS'],
       ['openingContainers', 'GREEN_GIFT'],
