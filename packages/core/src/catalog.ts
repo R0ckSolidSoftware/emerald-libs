@@ -282,6 +282,17 @@ function sizedDigits(
   ) as DigitGlyphs;
 }
 
+/** A plant or mutation record's site, without its other fields. */
+const siteOf = ({ size, surface }: PlantSite): PlantSite => ({ size, surface });
+
+/** A plant as an error message names it. */
+const plantName = (plant: DeepReadonly<Plant>) =>
+  plant.kind === 'fire' ? 'Fire' : plant.id;
+
+/** A plant's identity, which no item id can share with Fire. */
+const plantKey = (plant: DeepReadonly<Plant>) =>
+  plant.kind === 'fire' ? 'fire' : `item:${plant.id}`;
+
 /**
  * Indexes where every Greenhouse plant can stand, mutations and plant records alike, and
  * checks that every requirement names one of them, and a different one from the
@@ -296,46 +307,40 @@ function greenhouseSites({
   mutations,
   plants,
 }: Pick<Snapshot, 'mutations' | 'plants'>): ItemCatalog['plantOf'] {
-  const site = ({ size, surface }: PlantSite): PlantSite => ({ size, surface });
   const items = new Map<string, PlantSite>();
   let fire: PlantSite | undefined;
   for (const record of plants) {
     if (record.plant.kind === 'fire') {
-      fire = site(record);
+      fire = siteOf(record);
     } else {
-      items.set(record.plant.id, site(record));
+      items.set(record.plant.id, siteOf(record));
     }
   }
   for (const mutation of mutations) {
-    items.set(mutation.id, site(mutation));
+    items.set(mutation.id, siteOf(mutation));
   }
 
   const plantOf = (plant: DeepReadonly<Plant>) =>
     plant.kind === 'fire' ? fire : items.get(plant.id);
-  const nameOf = (plant: DeepReadonly<Plant>) =>
-    plant.kind === 'fire' ? 'Fire' : plant.id;
-  // A plant's identity, which no item id can share with Fire.
-  const keyOf = (plant: DeepReadonly<Plant>) =>
-    plant.kind === 'fire' ? 'fire' : `item:${plant.id}`;
   for (const mutation of mutations) {
     if (!('requirements' in mutation)) {
       continue;
     }
-    const keys = mutation.requirements.map(({ plant }) => keyOf(plant));
+    const keys = mutation.requirements.map(({ plant }) => plantKey(plant));
     const missing = mutation.requirements.find(
       (requirement) => !plantOf(requirement.plant),
     )?.plant;
     if (missing) {
       throw new Error(
-        `The mutation ${mutation.id} requires ${nameOf(missing)}, which has no plant or mutation record.`,
+        `The mutation ${mutation.id} requires ${plantName(missing)}, which has no plant or mutation record.`,
       );
     }
     const twice = mutation.requirements.find(
-      ({ plant }, index) => keys.indexOf(keyOf(plant)) !== index,
+      ({ plant }, index) => keys.indexOf(plantKey(plant)) !== index,
     )?.plant;
     if (twice) {
       throw new Error(
-        `The mutation ${mutation.id} requires ${nameOf(twice)} twice.`,
+        `The mutation ${mutation.id} requires ${plantName(twice)} twice.`,
       );
     }
   }

@@ -104,6 +104,16 @@ function checkStatNames({ items, stats }: Snapshot): void {
   }
 }
 
+/** A notice's text; a notice read as bytes must be valid UTF-8. */
+const noticeText = (notice: string | Uint8Array) =>
+  typeof notice === 'string'
+    ? notice
+    : new TextDecoder('utf-8', { fatal: true }).decode(notice);
+
+/** An array as canonical JSON, one entry per line. */
+const arrayText = (entries: unknown[]) =>
+  '[\n' + entries.map((entry) => canonicalJson(entry)).join(',\n') + '\n]';
+
 /**
  * Validates and stages the import before changing published files. The manifest is
  * renamed last, so malformed input and failed staging preserve its previous version.
@@ -125,18 +135,12 @@ export async function writeImport(
   ) {
     throw new Error('Import text and records disagree.');
   }
-  const text = (notice: string | Uint8Array) =>
-    typeof notice === 'string'
-      ? notice
-      : new TextDecoder('utf-8', { fatal: true }).decode(notice);
   const noticeFiles = DATA_SOURCES.map(({ id, name, noticeFile }) => {
-    if (!text(notices[id]).trim()) {
+    if (!noticeText(notices[id]).trim()) {
       throw new Error(`Missing ${name} notice.`);
     }
     return [noticeFile, notices[id]] as const;
   });
-  const arrayText = (entries: unknown[]) =>
-    '[\n' + entries.map((entry) => canonicalJson(entry)).join(',\n') + '\n]';
   const manifestJson =
     '{\n' +
     Object.entries(manifest)

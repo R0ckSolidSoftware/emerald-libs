@@ -36,6 +36,16 @@ const slotsOf = ({ x, z, size }: Footprint) =>
     (_, index) => `${x + (index % size)},${z + Math.floor(index / size)}`,
   );
 
+/** What one letter of a layout's key stands for: a kind of 1x1 plant, or one large plant. */
+const unitOf = (placed: PlacedPlant) =>
+  placed.size === 1
+    ? keyOf(placed)
+    : `${keyOf(placed)}@${placed.x},${placed.z}`;
+
+/** The whole numbers from `from` up to, but not including, `to`. */
+const span = (from: number, to: number) =>
+  Array.from({ length: to - from }, (_, index) => from + index);
+
 /** One kind of plant in a layout's legend: the first of its placed plants, and its letters. */
 export type PlantKind = {
   readonly placed: PlacedPlant;
@@ -56,10 +66,6 @@ export function greenhouseKey({
   readonly grid: readonly (readonly string[])[];
   readonly kinds: readonly PlantKind[];
 } {
-  const unitOf = (placed: PlacedPlant) =>
-    placed.size === 1
-      ? keyOf(placed)
-      : `${keyOf(placed)}@${placed.x},${placed.z}`;
   const units = [...new Set(plants.map(unitOf))];
   const symbolOf = (placed: PlacedPlant) =>
     String.fromCharCode('A'.charCodeAt(0) + units.indexOf(unitOf(placed)));
@@ -75,8 +81,6 @@ export function greenhouseKey({
   const right = Math.max(...footprints.map(({ x, size }) => x + size));
   const top = Math.min(...footprints.map(({ z }) => z));
   const bottom = Math.max(...footprints.map(({ z, size }) => z + size));
-  const span = (from: number, to: number) =>
-    Array.from({ length: to - from }, (_, index) => from + index);
   const grid = span(top, bottom).map((z) =>
     span(left, right).map((x) => symbols.get(`${x},${z}`) ?? '·'),
   );

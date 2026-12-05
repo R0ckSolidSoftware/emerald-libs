@@ -416,6 +416,10 @@ function quads(
   });
 }
 
+/** A quad's depth at its centre. */
+const centreDepth = ({ origin, across, down }: Quad) =>
+  origin[2] + (across[2] + down[2]) / 2;
+
 /**
  * Draws one model part as Minecraft 26.3 draws it in an inventory slot of `size` pixels.
  * `textures` holds every face texture's {@link Frames} by its resource id: one frame is drawn,
@@ -450,15 +454,20 @@ export function rasterise(
   }
   // Translucent quads are sorted far to near by their centres, keeping their order on a tie, as
   // `MeshData.decodeQuadCentroids` and `VertexSorting.ORTHOGRAPHIC_Z` sort them.
-  const centre = ({ origin, across, down }: Quad) =>
-    origin[2] + (across[2] + down[2]) / 2;
   for (const quad of faces
     .filter((face) => face.translucent)
-    .sort((a, b) => centre(a) - centre(b))) {
+    .sort((a, b) => centreDepth(a) - centreDepth(b))) {
     draw(quad, size, colour, depth);
   }
   return quantise(colour, size);
 }
+
+/**
+ * Whether a quad parameter falls on the face under the top-left rule: `fromLeft` keeps
+ * the edge at 0, otherwise the edge at 1.
+ */
+const onFace = (p: number, fromLeft: boolean) =>
+  fromLeft ? p >= 0 && p < 1 : p > 0 && p <= 1;
 
 /** Fills the pixels whose centres lie inside the quad, nearest-neighbour sampled and depth-tested. */
 function draw(
@@ -485,8 +494,6 @@ function draw(
   // the parameter is 0 is that left or top edge.
   const sFromLeft = down[1] > 0 || (down[1] === 0 && down[0] < 0);
   const tFromLeft = across[1] < 0 || (across[1] === 0 && across[0] > 0);
-  const inside = (p: number, fromLeft: boolean) =>
-    fromLeft ? p >= 0 && p < 1 : p > 0 && p <= 1;
   const texel = (u: number, v: number) => {
     const x = Math.floor((u / 16) * texture.width);
     const y = Math.floor((v / 16) * texture.height);
@@ -503,7 +510,7 @@ function draw(
       // The pixel centre as origin + s·across + t·down.
       const s = (dx * down[1] - dy * down[0]) / area;
       const t = (across[0] * dy - across[1] * dx) / area;
-      if (!inside(s, sFromLeft) || !inside(t, tFromLeft)) {
+      if (!onFace(s, sFromLeft) || !onFace(t, tFromLeft)) {
         continue;
       }
       const z = origin[2] + s * across[2] + t * down[2];
@@ -535,20 +542,22 @@ function draw(
   }
 }
 
+/** A channel from 0 to 1 as an 8-bit level, clamped to that range. */
+const byteLevel = (value: number) =>
+  Math.round(Math.min(1, Math.max(0, value)) * 255);
+
 /** Un-premultiplies the accumulated colour and rounds every channel to 8 bits. */
 function quantise(colour: Float64Array, size: number): DecodedImage {
   const pixels = new Uint8Array(size * size * 4);
-  const level = (value: number) =>
-    Math.round(Math.min(1, Math.max(0, value)) * 255);
   for (let i = 0; i < pixels.length; i += 4) {
     const alpha = colour[i + 3]!;
     if (alpha === 0) {
       continue;
     }
     for (let c = 0; c < 3; c++) {
-      pixels[i + c] = level(colour[i + c]! / alpha);
+      pixels[i + c] = byteLevel(colour[i + c]! / alpha);
     }
-    pixels[i + 3] = level(alpha);
+    pixels[i + 3] = byteLevel(alpha);
   }
   return { width: size, height: size, pixels };
 }

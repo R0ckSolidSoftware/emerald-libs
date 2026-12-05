@@ -71,6 +71,10 @@ const SPECIALS = new Map<string, SpecialRule>([
   ['grow_the_jerryseed', 'jerryseedQuest'],
 ]);
 
+/** Whether an item's lore marks it a mutation: its last line ends in `MUTATION`. */
+const isMutationItem = (lines: readonly string[] | undefined) =>
+  lines?.at(-1)?.endsWith('MUTATION') === true;
+
 /**
  * Reads the Greenhouse records from a SkyShards-Greenhouse checkout.
  *
@@ -113,8 +117,6 @@ export async function readGreenhouse(
       return { plant, size, surface: ground };
     },
   );
-  const isMutationItem = (lines: readonly string[] | undefined) =>
-    lines?.at(-1)?.endsWith('MUTATION') === true;
   const keyOf = new Map<string, string>();
   for (const key of Object.keys(data.mutations)) {
     const id = key.toUpperCase();

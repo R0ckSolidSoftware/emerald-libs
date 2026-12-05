@@ -86,11 +86,13 @@ function git(...args: string[]): string | null {
   }
 }
 
+/** Bytes in MiB, to one decimal place. */
+const mib = (bytes: number) => Math.round((bytes / 2 ** 20) * 10) / 10;
+
 /** Heap and resident memory after a forced collection, in MiB. */
 function settledMemory(gc: () => void) {
   gc();
   const { heapUsed, rss } = process.memoryUsage();
-  const mib = (bytes: number) => Math.round((bytes / 2 ** 20) * 10) / 10;
   return { heapUsedMiB: mib(heapUsed), rssMiB: mib(rss) };
 }
 

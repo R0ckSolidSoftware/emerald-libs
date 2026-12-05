@@ -45,6 +45,8 @@ const missing = (item: string, skill: Skill): CoverageEntry => ({
   reason: `${skill[0]}${skill.slice(1).toLowerCase()} collection item ${item} has no item file.`,
 });
 
+const skillOrder = (collection: Collection) => SKILLS.indexOf(collection.skill);
+
 /**
  * Reads the collections resource into one record per collection item.
  *
@@ -113,10 +115,10 @@ export function readCollections(
       }
     }
   }
-  const order = (collection: Collection) => SKILLS.indexOf(collection.skill);
   collections.sort(
     (a, b) =>
-      order(a) - order(b) || (a.item < b.item ? -1 : a.item > b.item ? 1 : 0),
+      skillOrder(a) - skillOrder(b) ||
+      (a.item < b.item ? -1 : a.item > b.item ? 1 : 0),
   );
   return { pin: { version, sha1: sha1Of(body) }, collections, skipped };
 }

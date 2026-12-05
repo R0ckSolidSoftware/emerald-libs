@@ -87,13 +87,14 @@ const slotsOf = ({ x, z, size }: Square): Slot[] =>
     range(x, x + size).map((column) => slotAt({ x: column, z: row })),
   );
 
+const onGrid = (at: number) => at >= 0 && at < GRID;
+
 /**
  * A footprint's ring: every on-grid slot 8-way adjacent to it, minus the footprint, in
  * row order. A requirement counts the slots of its plant inside the target's ring, so a
  * large neighbour counts once per slot inside it.
  */
 export function ringSlots({ x, z, size }: Square): Slot[] {
-  const onGrid = (at: number) => at >= 0 && at < GRID;
   const inside = (column: number, row: number) =>
     column >= x && column < x + size && row >= z && row < z + size;
   return range(z - 1, z + size + 1).flatMap((row) =>

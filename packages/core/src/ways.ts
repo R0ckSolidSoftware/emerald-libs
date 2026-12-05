@@ -271,14 +271,17 @@ export const ShardPairSchema = Type.Immutable(
 );
 export type ShardPair = Static<typeof ShardPairSchema>;
 
+/** A shard as a way states it: its id and the amount the machine takes. */
+const shardInput = ({ id, inputAmount }: ShardRecord): ShardInput => ({
+  id,
+  amount: inputAmount,
+});
+
 /** A fusion pair as a way states it: each shard's id and the amount the machine takes. */
-const shardPair = ({ origin, partner }: FusionPair): ShardPair => {
-  const input = ({ id, inputAmount }: ShardRecord) => ({
-    id,
-    amount: inputAmount,
-  });
-  return [input(origin), input(partner)];
-};
+const shardPair = ({ origin, partner }: FusionPair): ShardPair => [
+  shardInput(origin),
+  shardInput(partner),
+];
 
 const ActivityWaySchema = Type.Union([
   obtainWay('activities', 'slayers', 'drop', DropSourceSchema),

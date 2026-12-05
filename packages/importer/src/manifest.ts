@@ -493,6 +493,13 @@ function coverageOf(items: IconManifest['items']): IconManifest['coverage'] {
   };
 }
 
+/** Rejects a resource id that is not already fully qualified. */
+function checkResource(id: string): void {
+  if (resourceId(id) !== id) {
+    throw new Error(`Unqualified manifest resource ${id}.`);
+  }
+}
+
 /** Rejects malformed build manifests before publication. */
 export function validateManifest(
   value: unknown,
@@ -511,11 +518,6 @@ export function validateManifest(
     throw new Error('Inconsistent icon manifest source pin.');
   }
   const recipes = new Map<string, IconManifest['recipes'][number]['recipe']>();
-  const checkResource = (id: string) => {
-    if (resourceId(id) !== id) {
-      throw new Error(`Unqualified manifest resource ${id}.`);
-    }
-  };
   for (const entry of value.recipes) {
     if (recipes.has(entry.id)) {
       throw new Error(`Duplicate manifest recipe ${entry.id}.`);

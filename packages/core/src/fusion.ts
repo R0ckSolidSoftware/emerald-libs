@@ -269,6 +269,13 @@ export function createFusion(shards: readonly ShardRecord[]) {
     return outputs;
   }
 
+  /** Whether fusing `a` with `b` offers `target` as the ID output. */
+  function offersById(a: ShardRecord, b: ShardRecord, target: ShardRecord) {
+    return fuse(a, b).some(
+      ({ shard, kind }) => kind === 'id' && shard.id === target.id,
+    );
+  }
+
   /**
    * Indexes each shard's origins by target id, from each shard's own results, so no pair
    * table is ever built.
@@ -288,10 +295,6 @@ export function createFusion(shards: readonly ShardRecord[]) {
       target: ShardRecord,
       pair: FusionPair,
     ) => index.set(target.id, [...(index.get(target.id) ?? []), pair]);
-    const offersById = (a: ShardRecord, b: ShardRecord, target: ShardRecord) =>
-      fuse(a, b).some(
-        ({ shard, kind }) => kind === 'id' && shard.id === target.id,
-      );
 
     for (const shard of ordered) {
       const target = idResults.get(shard.id);

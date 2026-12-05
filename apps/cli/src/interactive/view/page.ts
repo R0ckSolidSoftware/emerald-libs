@@ -53,6 +53,13 @@ type PageLayout = {
   readonly fixed?: true;
 };
 
+/** How a recipe uses an item, for the Used in table: bought from its seller, or the recipe's kind. */
+function howUsed(recipe: DeepReadonly<Recipe>): string {
+  return recipe.kind === 'npc'
+    ? `buy · ${recipe.seller.displayName}`
+    : recipe.kind;
+}
+
 /** The page screens, drawn with a kit. */
 export function pageView(kit: Kit) {
   const { catalog, paint, t, pad, fill, spread, rule, band, hints } = kit;
@@ -174,10 +181,6 @@ export function pageView(kit: Kit) {
         };
       }
       case 'uses': {
-        const how = (recipe: DeepReadonly<Recipe>) =>
-          recipe.kind === 'npc'
-            ? `buy · ${recipe.seller.displayName}`
-            : recipe.kind;
         const takes = (recipe: DeepReadonly<Recipe>) =>
           recipe.costs.reduce(
             (sum, each) =>
@@ -190,10 +193,10 @@ export function pageView(kit: Kit) {
           rows: section.rows.map(({ item, recipe }) => ({
             cells: [
               named(item),
-              t.muted(how(recipe)),
+              t.muted(howUsed(recipe)),
               t.text(`${number(takes(recipe))}×`),
             ],
-            detail: `${t.subtle('takes')} ${t.text(number(takes(recipe)))} ${named(id)} ${t.subtle(`· ${how(recipe)}`)}`,
+            detail: `${t.subtle('takes')} ${t.text(number(takes(recipe)))} ${named(id)} ${t.subtle(`· ${howUsed(recipe)}`)}`,
           })),
           empty: 'Not used in any recipe either.',
         };

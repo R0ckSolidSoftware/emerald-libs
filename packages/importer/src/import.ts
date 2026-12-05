@@ -190,6 +190,10 @@ function findMisfit(parsed: ParsedFile): string | undefined {
   ].find((problem) => problem !== undefined);
 }
 
+/** Records as JSON, one per line, separated by commas. */
+const recordLines = (records: readonly unknown[]) =>
+  records.map((record) => JSON.stringify(record)).join(',\n');
+
 /**
  * Writes a snapshot with one record per line, so a data refresh is a reviewable diff
  * at close to minified size.
@@ -199,29 +203,27 @@ function findMisfit(parsed: ParsedFile): string | undefined {
  * so importing the same input gives the same text.
  */
 function serializeSnapshot(snapshot: Snapshot): string {
-  const lines = (records: readonly unknown[]) =>
-    records.map((record) => JSON.stringify(record)).join(',\n');
   return [
     `{"schemaVersion":${snapshot.schemaVersion},`,
     '"items":[',
-    `${lines(snapshot.items)}],`,
+    `${recordLines(snapshot.items)}],`,
     '"recipes":[',
-    `${lines(snapshot.recipes)}],`,
+    `${recordLines(snapshot.recipes)}],`,
     '"mobVariants":[',
-    `${lines(snapshot.mobVariants)}],`,
+    `${recordLines(snapshot.mobVariants)}],`,
     '"dropSources":[',
-    `${lines(snapshot.dropSources)}],`,
+    `${recordLines(snapshot.dropSources)}],`,
     `"islands":${JSON.stringify(snapshot.islands)},`,
     '"npcs":[',
-    `${lines(snapshot.npcs)}],`,
+    `${recordLines(snapshot.npcs)}],`,
     '"shards":[',
-    `${lines(snapshot.shards)}],`,
+    `${recordLines(snapshot.shards)}],`,
     '"collections":[',
-    `${lines(snapshot.collections)}],`,
+    `${recordLines(snapshot.collections)}],`,
     '"mutations":[',
-    `${lines(snapshot.mutations)}],`,
+    `${recordLines(snapshot.mutations)}],`,
     '"plants":[',
-    `${lines(snapshot.plants)}],`,
+    `${recordLines(snapshot.plants)}],`,
     `"glyphs":${JSON.stringify(snapshot.glyphs)},`,
     `"digits":${JSON.stringify(snapshot.digits)},`,
     `"stats":${JSON.stringify(snapshot.stats)}}`,
@@ -317,6 +319,9 @@ type FileResult = { file: string } & (
   | { failure: string }
 );
 
+const errorMessage = (error: unknown) =>
+  error instanceof Error ? error.message : String(error);
+
 /**
  * Reads and parses one item file.
  *
@@ -333,8 +338,6 @@ async function importFile(
   source: MinecraftSource,
 ): Promise<FileResult> {
   const file = `items/${name}`;
-  const message = (error: unknown) =>
-    error instanceof Error ? error.message : String(error);
 
   let json: NeuItemFile;
   try {
@@ -343,7 +346,7 @@ async function importFile(
       await readFile(join(itemsDirectory, name), 'utf8'),
     ) as NeuItemFile;
   } catch (error) {
-    return { file, failure: `Cannot be read as JSON: ${message(error)}` };
+    return { file, failure: `Cannot be read as JSON: ${errorMessage(error)}` };
   }
   try {
     const parsed = parseFile(json, { kind: 'none' });
@@ -358,7 +361,7 @@ async function importFile(
         }
       : { file, failure };
   } catch (error) {
-    return { file, failure: message(error) };
+    return { file, failure: errorMessage(error) };
   }
 }
 

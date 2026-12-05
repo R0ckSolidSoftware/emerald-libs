@@ -113,6 +113,8 @@ const plainLine = (segments: readonly { t: string; obfuscated?: boolean }[]) =>
     .trim()
     .replace(/^- /, '');
 
+const isFusingLine = (line: string) => line.startsWith('Fusing');
+
 /**
  * Reads the shard records from a SkyShards checkout and NEU's shard constants.
  *
@@ -257,9 +259,8 @@ export async function readShards(
       );
     }
     const lines = menu?.how_to_hunt.map(plainLine) ?? [];
-    const isFusing = (line: string) => line.startsWith('Fusing');
     const hasRecipe = shard.input1 !== '' || shard.input2 !== '';
-    if (hasRecipe !== lines.some(isFusing)) {
+    if (hasRecipe !== lines.some(isFusingLine)) {
       throw new Error(
         hasRecipe
           ? `${label} has a recipe but no "Fusing" line.`
@@ -292,8 +293,8 @@ export async function readShards(
           genericPlus: shard.recipe_type === 'GENERIC_PLUS',
         },
       }),
-      huntingLines: lines.filter((line) => !isFusing(line)),
-      fusingLines: lines.filter(isFusing),
+      huntingLines: lines.filter((line) => !isFusingLine(line)),
+      fusingLines: lines.filter(isFusingLine),
     };
     if (Value.Check(ShardRecordSchema, candidate)) {
       return candidate;

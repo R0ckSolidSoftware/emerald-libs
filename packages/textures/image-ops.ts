@@ -66,6 +66,26 @@ export type Frames = {
 };
 
 /**
+ * A frame's width or height as an animation declares it, or `fallback` when it declares none.
+ *
+ * @throws Error when the declared value is not a whole number from 1 to 4096.
+ */
+function frameDimension(value: unknown, fallback: number): number {
+  if (value === undefined) {
+    return fallback;
+  }
+  if (
+    typeof value !== 'number' ||
+    !Number.isInteger(value) ||
+    value < 1 ||
+    value > 4096
+  ) {
+    throw new Error('Invalid animation frame dimension.');
+  }
+  return value;
+}
+
+/**
  * Finds the frames a texture's `.mcmeta` animation declares. A texture without animation is
  * a single frame.
  *
@@ -92,27 +112,13 @@ export function animationFrames(
   if (!record(animation)) {
     throw new Error('Invalid animation metadata.');
   }
-  const dimension = (value: unknown, fallback: number) => {
-    if (value === undefined) {
-      return fallback;
-    }
-    if (
-      typeof value !== 'number' ||
-      !Number.isInteger(value) ||
-      value < 1 ||
-      value > 4096
-    ) {
-      throw new Error('Invalid animation frame dimension.');
-    }
-    return value;
-  };
   const { width, height } = image;
   const square = Math.min(width, height);
-  const frameWidth = dimension(
+  const frameWidth = frameDimension(
     animation.width,
     animation.height === undefined ? square : width,
   );
-  const frameHeight = dimension(
+  const frameHeight = frameDimension(
     animation.height,
     animation.width === undefined ? square : height,
   );

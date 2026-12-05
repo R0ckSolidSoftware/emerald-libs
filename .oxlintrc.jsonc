@@ -6,28 +6,32 @@
     "typescript/no-explicit-any": "error",
     "typescript/ban-ts-comment": "error",
     "typescript/no-non-null-assertion": "error",
+
     "curly": "error",
     "eqeqeq": "error",
     "no-var": "error",
-    "prefer-const": "error",
     "object-shorthand": "error",
+    "prefer-const": "error",
+
+    "unicorn/consistent-function-scoping": "error",
     "unicorn/no-typeof-undefined": "error",
+    // Four-digit hex literals here are code points, which are read whole.
+    "unicorn/numeric-separators-style": [
+      "error",
+      { "hexadecimal": { "minimumDigits": 5, "groupLength": 2 } },
+    ],
     "unicorn/prefer-array-flat-map": "error",
     "unicorn/prefer-array-some": "error",
     "unicorn/prefer-at": "error",
     "unicorn/prefer-node-protocol": "error",
     "unicorn/prefer-number-properties": "error",
     "unicorn/prefer-optional-catch-binding": "error",
-    "unicorn/prefer-string-slice": "error",
-    // Four-digit hex literals here are code points, which are read whole.
-    "unicorn/numeric-separators-style": [
-      "error",
-      { "hexadecimal": { "minimumDigits": 5, "groupLength": 2 } },
-    ],
     "unicorn/prefer-set-has": "error",
     "unicorn/prefer-string-raw": "error",
     "unicorn/prefer-string-replace-all": "error",
+    "unicorn/prefer-string-slice": "error",
     "unicorn/prefer-structured-clone": "error",
+
     "import/consistent-type-specifier-style": ["error", "prefer-top-level"],
     // A value import cycle fails only when a binding is read during module evaluation,
     // so it can lie dormant. Type-only cycles are erased and harmless.
@@ -97,6 +101,11 @@
         "packages/textures/raster.ts",
       ],
       "rules": { "typescript/no-non-null-assertion": "off" },
+    },
+    {
+      // A test's helpers sit beside the cases that use them.
+      "files": ["**/*.test.ts", "**/*.test-helper.ts"],
+      "rules": { "unicorn/consistent-function-scoping": "off" },
     },
   ],
   "ignorePatterns": [".ai/**", "**/node_modules/**", "**/dist/**"],
