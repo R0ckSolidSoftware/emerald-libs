@@ -211,6 +211,12 @@ function wayLines(
       return [way.record.name];
     case 'collection':
       return [`${SKILL_NAMES[way.record.skill]} collection`];
+    case 'block': {
+      const { name: block, breakingPower } = way.record;
+      return [
+        `Mine ${block} · ${styles.dim(`Breaking Power ${breakingPower}`)}`,
+      ];
+    }
     case 'drop':
       return [dropText(way.record, styles)];
     case 'hunt': {
@@ -255,11 +261,11 @@ function wayLines(
 
 /**
  * What one way is got from, as a player would go to it: the mob of a drop, the skill of a
- * collection, the seller of an NPC offer, the inputs of any other recipe, the mob of a
- * hunt, else its method or its whole line, the pairs of a fusion and the name of a listed
- * source. It is built from the record, never from {@link wayLines}' text, so no level or
- * island comes with it. Empty when the way names nothing, such as a fusion known only by
- * its menu lines.
+ * collection, the block that is mined, the seller of an NPC offer, the inputs of any other
+ * recipe, the mob of a hunt, else its method or its whole line, the pairs of a fusion and
+ * the name of a listed source. It is built from the record, never from {@link wayLines}'
+ * text, so no level or island comes with it. Empty when the way names nothing, such as a
+ * fusion known only by its menu lines.
  *
  * @param way - The way.
  * @param name - How an input or a fusion's shard is named.
@@ -270,6 +276,8 @@ export function waySource(way: Way, name: Name): string {
       return way.record.mob.displayName;
     case 'collection':
       return SKILL_NAMES[way.record.skill];
+    case 'block':
+      return way.record.name;
     case 'listed':
       return way.record.name;
     case 'hunt': {
@@ -311,6 +319,7 @@ function listedNameOf(way: Way): string | null {
     case 'recipe':
     case 'drop':
     case 'collection':
+    case 'block':
     case 'hunt':
     case 'fusion':
       return null;

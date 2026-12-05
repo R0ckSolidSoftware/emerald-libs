@@ -290,3 +290,15 @@ describe('listed sources on the committed snapshot', () => {
     expect(itemWays(catalog, 'TURBO_WHEAT;6')).toEqual([]);
   });
 });
+
+describe('mined blocks on the committed snapshot', () => {
+  it('gathers TITANIUM_ORE, which no collection counts, from its block', () => {
+    expect(itemWays(catalog, 'TITANIUM_ORE')).toMatchObject([
+      {
+        method: 'gathering',
+        evidence: 'block',
+        record: { name: 'Titanium Ore', breakingPower: 5 },
+      },
+    ]);
+  });
+});

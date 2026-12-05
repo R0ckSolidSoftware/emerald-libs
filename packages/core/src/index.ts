@@ -135,6 +135,7 @@ export {
   isLevelStyle,
   type LevelStyle,
 } from './level-style.ts';
+export { MinedBlockSchema, type MinedBlock } from './mined-blocks.ts';
 export {
   CRAFT_SLOTS,
   CompletenessSchema,

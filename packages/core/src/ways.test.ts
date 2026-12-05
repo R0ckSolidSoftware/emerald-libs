@@ -4,7 +4,7 @@ import { describe, expect, expectTypeOf, it } from 'vitest';
 import { testCatalog, testItem } from '../testing/catalog.ts';
 import { SHARDS } from '../testing/shards.ts';
 import type { DeepReadonly, ItemCatalog } from './catalog.ts';
-import type { Skill } from './collections.ts';
+import type { Collection, Skill } from './collections.ts';
 import type {
   CraftRecipe,
   DropSource,
@@ -308,6 +308,29 @@ describe('itemWays on drop sources', () => {
       ['mobDrops', 'ZOMBIE'],
     ]);
     expect(placesOf(collected('COMBAT'))).toEqual([['mobDrops', 'ZOMBIE']]);
+  });
+
+  it('gives an item no collection counts one Gathering way per block that drops it, and a collection item none', () => {
+    const blocks = [
+      { name: 'Loot Ore', drop: 'LOOT', breakingPower: 5 },
+      { name: 'Pure Loot', drop: 'LOOT', breakingPower: 3 },
+    ];
+    const gathering = {
+      branch: 'obtain',
+      group: 'activities',
+      method: 'gathering',
+      tags: [],
+    };
+    const waysWith = (collections: readonly Collection[]) =>
+      itemWays(testCatalog({ collections, minedBlocks: blocks }), 'LOOT');
+
+    expect(waysWith([])).toEqual(
+      blocks.map((record) => ({ ...gathering, evidence: 'block', record })),
+    );
+    const collection = { item: 'LOOT', skill: 'MINING' } as const;
+    expect(waysWith([collection])).toEqual([
+      { ...gathering, evidence: 'collection', record: collection },
+    ]);
   });
 
   it('gives a drop matching several rules to the first, Dungeons before the rest', () => {
