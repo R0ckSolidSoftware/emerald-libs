@@ -19,8 +19,9 @@ const itemSummaryProperties = {
   /** What a mob's name marks it as, such as a Miniboss; the shown name drops that suffix. */
   mobKind: Type.Optional(MobKindSchema),
   /**
-   * A mob's types, from its lore's `Mob Type` line, in the order the lore names them:
-   * absent when the lore has none, empty when it reads `None!`.
+   * A mob's types, from its lore's `Mob Type` line: absent when the lore has no such line
+   * or the line names only types outside `MOB_TYPES`, empty when it reads `None!`, and
+   * otherwise the types it names. `mobTypesOf` in `category.ts` gives the rules.
    */
   mobTypes: Type.Optional(ImmutableArray(MobTypeSchema)),
 };

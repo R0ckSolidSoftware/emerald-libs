@@ -127,10 +127,15 @@ export function mobTypeLine(line: string): string[] | undefined {
 }
 
 /**
- * A mob's types: those its type lines name, in the order the lore names them. Repeated
- * lines, such as one per boss phase, give the union of their types, each once where it is
- * first named. A type outside {@link MOB_TYPES} is skipped rather than failing the
- * catalog, so lines naming only such types state nothing.
+ * A mob's types, read from its lore's type lines, in one of three states:
+ *
+ * - Absent when the lore has no type line, so NEU doesn't say, or when its type lines name
+ *   only types outside {@link MOB_TYPES}. Such a type is skipped rather than failing the
+ *   catalog, so lines naming only such types state nothing.
+ * - Empty when the type lines read `None!`, the game saying the mob has no type.
+ * - Otherwise the types the lines name, in the order the lore names them. Repeated lines,
+ *   such as one per boss phase, give the union of their types, each once where it is first
+ *   named.
  */
 function mobTypesOf(lore: readonly string[]): MobType[] | undefined {
   const lines = lore.map(mobTypeLine).filter((names) => names !== undefined);
@@ -194,12 +199,13 @@ export function itemCategory(item: Item): ItemCategory {
  * keeps them. An NPC or mob is shown without the suffix its category already states
  * (`Beekeeper Bartholomew`, not `Beekeeper Bartholomew (NPC)`); a mob keeps that suffix as
  * its `mobKind`, in the casing {@link MOB_KINDS} gives it (`Ashfang (MINIBOSS)` is Ashfang,
- * a Miniboss). A mob's `mobTypes` are read from its lore by {@link mobTypesOf}: absent
- * when no line states them, empty when the line reads `None!`. A levelled enchanted book
- * is shown by the name its lore gives (`Dragon Tracer V`, not `Enchanted Book`). Runes, enchanted books and minions write
- * their level in the given style, and every other name keeps the game's spelling. Search matches both the source name and the shown name. Mayors
- * and ultimate enchantments carry a badge: an ultimate's id starts with `ULTIMATE_`, though
- * its name often does not say so (`ULTIMATE_CHIMERA` is Chimera).
+ * a Miniboss). A mob's `mobTypes` are read from its lore by {@link mobTypesOf}, which
+ * gives their three states. A levelled enchanted book is shown by the name its lore gives
+ * (`Dragon Tracer V`, not `Enchanted Book`). Runes, enchanted books and minions write
+ * their level in the given style, and every other name keeps the game's spelling. Search
+ * matches both the source name and the shown name. Mayors and ultimate enchantments carry
+ * a badge: an ultimate's id starts with `ULTIMATE_`, though its name often does not say so
+ * (`ULTIMATE_CHIMERA` is Chimera).
  *
  * @param item - The item as the snapshot holds it.
  * @param style - How to write a level in the shown name.

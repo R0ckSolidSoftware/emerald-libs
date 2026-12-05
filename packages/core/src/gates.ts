@@ -274,9 +274,10 @@ export const OFFER_TAGS: ReadonlyMap<
 
 /**
  * The gate on every Hunting way of a shard that names no mob, by shard id, for shards whose
- * lines don't state it. These are the shards of Mythological Creatures, which spawn only
- * from the burrows Diana's Mythological Ritual perk opens. Their lines, such as `Catch with
- * Pocket Black Hole.`, also appear on ungated shards, so the gate can't key on the line.
+ * lines don't state it. These are the shards of mobs of the `Mythological` type, which
+ * {@link MOB_TYPE_TAGS} gates by that type; a shard that names no mob can't reach it, so
+ * each such shard is listed here. Their lines, such as `Catch with Pocket Black Hole.`,
+ * also appear on ungated shards, so the gate can't key on the line.
  */
 export const HUNT_SHARD_TAGS: ReadonlyMap<string, EventTag> = new Map(
   [
