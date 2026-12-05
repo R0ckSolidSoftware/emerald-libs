@@ -24,14 +24,10 @@ export const HuntSchema = Type.Union([
     },
     { additionalProperties: false },
   ),
-  // "Charm Howling Spirit or Pack Spirit."
+  // "Charm Howling Spirit or Pack Spirit.", or in NEU's older wording "Kill Bal while
+  // using Salts.": Salts only raise Charm Chance, so both name the one method.
   Type.Object(
     { kind: Type.Literal('charm'), mobs: Type.String() },
-    { additionalProperties: false },
-  ),
-  // "Kill Bal while using Salts."
-  Type.Object(
-    { kind: Type.Literal('salts'), mobs: Type.String() },
     { additionalProperties: false },
   ),
   Type.Object(
@@ -48,7 +44,12 @@ export type Hunt = Static<typeof HuntSchema>;
  * @returns The method it names, or `other` holding the line as written.
  */
 export function huntOf(line: string): Hunt {
-  const text = line.trim().replace(/\s*\.$/, '');
+  // NEU marks some Charm lines `(Guaranteed Drop)` and no source says what it means, so
+  // it is left out.
+  const text = line
+    .trim()
+    .replace(/\s*\(Guaranteed Drop\)$/, '')
+    .replace(/\s*\.$/, '');
   const tool = /^Catch with (?:an? )?(.+)$/.exec(text)?.[1];
   if (tool) return { kind: 'catch', tool };
   const trap = /^Place (?:Hunting )?Traps in (.+?)\s*\.?\s*(?:\((.+)\))?$/.exec(
@@ -60,10 +61,10 @@ export function huntOf(line: string): Hunt {
       place: trap[1],
       ...(trap[2] && { condition: trap[2] }),
     };
-  const charm = /^Charm (.+)$/.exec(text)?.[1];
+  const charm =
+    /^Charm (.+)$/.exec(text)?.[1] ??
+    /^Kill (.+?) while using\s+Salts$/.exec(text)?.[1];
   if (charm) return { kind: 'charm', mobs: charm };
-  const salts = /^Kill (.+?) while using\s+Salts$/.exec(text)?.[1];
-  if (salts) return { kind: 'salts', mobs: salts };
   return { kind: 'other', text: line.trim() };
 }
 

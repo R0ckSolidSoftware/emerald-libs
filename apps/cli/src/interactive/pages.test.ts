@@ -25,7 +25,7 @@ describe('mobOf', () => {
       needs: ['Combat Level 12'],
       hunts: [
         { item: SHARD, hunt: { kind: 'catch', tool: 'Pocket Black Hole' } },
-        { item: SHARD, hunt: { kind: 'salts', mobs: 'Zealot' } },
+        { item: SHARD, hunt: { kind: 'charm', mobs: 'Zealot' } },
       ],
     });
     // Odds per kill come first, then a count that can be zero.

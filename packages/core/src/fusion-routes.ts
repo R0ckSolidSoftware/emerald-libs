@@ -272,7 +272,7 @@ const isHuntedEveryTime = (waysOf: WaysOf, id: string) =>
 /**
  * A shard's best way without fusing: guaranteed when it is hunted every time. Otherwise a
  * shard `rulesPay` says the planner's rules pay for, bought, traded or crafted, is paid
- * for. Otherwise Charm, Salts and every other always-open Obtain way are chance.
+ * for. Otherwise Charm and every other always-open Obtain way are chance.
  * `undefined` when it has none of these.
  */
 function ownWayOf(
