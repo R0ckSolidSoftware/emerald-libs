@@ -55,3 +55,15 @@ At SkyShards `ef6ee8f` and NEU `b19b032`, 109 of the 460 menu lines are still `o
 `pnpm build:core` warns: "The `tsgo` generator on TypeScript 7.0 is deprecated and will be removed in the next minor. Upgrade to TypeScript 7.1 or later." tsdown is pinned to exactly `0.23.5` and TypeScript to `7.0.2`, so the build keeps working, but a tsdown upgrade on its own would stop emitting declarations.
 
 **Direction:** once a stable TypeScript 7.1 is released, upgrade tsdown and TypeScript together, not before. Then rebuild the core and check that its `dist/*.d.mts` still carry real types, not `any`.
+
+## A plan's Needs keeps every tier of a requirement
+
+`emerald plan` lists each step's unlock requirement once under **Needs**, in step order (`formatPlan` in `apps/cli/src/format-plan.ts`). Requirements are plain strings from NEU's craft text, such as `Requires: Lapis Lazuli IV`, so a plan that needs Lapis Lazuli VII as well lists both tiers, although reaching VII covers IV. The list is honest, only longer than it needs to be.
+
+**Direction:** keep only the highest tier of each collection, slayer or HotM requirement once requirements are structured data, such as `{ kind: 'collection', item, tier }` from the importer. Doing it in the CLI would mean parsing the strings, whose wording varies (`Requires: Mithril III`, `Requires Mithril III`), so leave it until a requirement model exists or players find the list too long.
+
+## A plan's Gather shows the first way, not the best
+
+`emerald plan`'s **Gather** line summarises a material's first way in taxonomy order (`gatherText` in `apps/cli/src/format-plan.ts`), so a material that can be mined reads `Gathering: Mining` even when a mob drops it far faster. That order is honest about what the data holds, but it isn't a recommendation, and the line doesn't claim to be one; `emerald ways <name>` lists every way.
+
+**Direction:** rank only once there is a measure of which way is best, such as items per hour or coins per item, which the snapshot doesn't hold. With one, the core would order a material's ways or name its best one, and Gather would print that instead of the first.

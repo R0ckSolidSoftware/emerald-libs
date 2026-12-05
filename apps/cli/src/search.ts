@@ -9,6 +9,7 @@ export const search = defineCommand({
   name: 'search',
   summary: 'Find items by name or id.',
   argument: { name: 'query', variadic: true },
+  examples: ['emerald search hyperion', 'emerald search leg bee'],
   options: {
     json: {
       type: 'boolean',

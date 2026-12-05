@@ -3,13 +3,14 @@ import { defineCommand } from './command.ts';
 import { formatWays } from './format-ways.ts';
 
 /**
- * `emerald ways <item-id>`: prints every way to get the item, as text or, with `--json`,
+ * `emerald ways <item>...`: prints every way to get the item, as text or, with `--json`,
  * exactly as the ways query answers it.
  */
 export const ways = defineCommand({
   name: 'ways',
   summary: 'Print every way to get an item.',
-  argument: { name: 'item-id' },
+  argument: { name: 'item', variadic: true },
+  examples: ['emerald ways sharp 7', 'emerald ways aspect of the end --json'],
   options: {
     json: {
       type: 'boolean',
@@ -22,7 +23,7 @@ export const ways = defineCommand({
     console.log(
       values.json
         ? JSON.stringify(answer, null, 2)
-        : formatWays(found, answer, catalog),
+        : formatWays(found.id, answer, catalog),
     );
   },
 });

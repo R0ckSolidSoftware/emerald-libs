@@ -1,14 +1,14 @@
-// What every surface of the view draws with: line helpers, item names and way tags, bound
-// to a catalog and a Paint.
+// What every surface of the view draws with: line helpers, item names (the shared namer's)
+// and way tags, bound to a catalog and a Paint.
 import {
   priceFor,
   type ItemCatalog,
   type ItemCategory,
   type ListedWay,
-  type Rarity,
   type Way,
 } from '@r0cksolid/emerald-core';
-import { durationText, huntParts, SKILL_NAMES } from '../../format-ways.ts';
+import { durationText, waySource } from '../../format-ways.ts';
+import { namerOf, type Name } from '../../namer.ts';
 import type { Node } from '../quest.ts';
 import {
   colours,
@@ -102,36 +102,26 @@ const KIND: Readonly<Record<ItemCategory, string>> = {
 };
 
 /**
- * A way's tag, such as `buy · Pearl Dealer`, `forge 1d`, `gather · Mining`, `drop · Zealot`,
- * `hunt · Lasso` or `Catacombs`.
+ * A way's tag: a listed source's name, else the way in a word or two, then what it is got
+ * from as {@link waySource} says, such as `buy · Pearl Dealer`, `gather · Mining`, `drop ·
+ * Zealot` or `hunt · Lasso`. A recipe made at a station says how long it takes instead, such
+ * as `forge 1d`, and a craft, trade or fusion says only that.
+ *
+ * @param way - The way.
+ * @param name - How {@link waySource} names an item.
  */
-export function wayTag(way: Way): string {
-  switch (way.evidence) {
-    case 'listed':
-      return way.record.name;
-    case 'recipe': {
-      const { record } = way;
-      if (record.kind === 'npc') return `buy · ${record.seller.displayName}`;
-      if (record.kind === 'trade') return 'trade';
-      if (record.kind === 'craft') return SHORT[way.method];
+export function wayTag(way: Way, name: Name): string {
+  if (way.evidence === 'listed') return way.record.name;
+  if (way.evidence === 'fusion') return SHORT[way.method];
+  if (way.evidence === 'recipe') {
+    const { record } = way;
+    if (record.kind === 'trade') return 'trade';
+    if (record.kind === 'craft') return SHORT[way.method];
+    if (record.kind !== 'npc')
       return `${SHORT[way.method]} ${durationText(record.durationSeconds)}`;
-    }
-    case 'collection':
-      return `gather · ${SKILL_NAMES[way.record.skill]}`;
-    case 'drop':
-      return `${SHORT[way.method]} · ${way.record.mob.displayName}`;
-    case 'hunt':
-      return way.record.hunt.kind === 'other'
-        ? SHORT.hunting
-        : `${SHORT.hunting} · ${huntParts(way.record.hunt).method}`;
-    case 'fusion':
-      return SHORT[way.method];
   }
+  return `${SHORT[way.method]} · ${waySource(way, name)}`;
 }
-
-/** A material's first way to obtain it, else its first way to make it. */
-export const sourceOf = (ways: readonly Way[]) =>
-  ways.find((way) => way.branch !== 'make') ?? ways[0];
 
 /** The drawing helpers every surface shares, bound to a catalog and a Paint. */
 export function kitOf(catalog: ItemCatalog, paint: Paint) {
@@ -219,23 +209,8 @@ export function kitOf(catalog: ItemCatalog, paint: Paint) {
     return { lines, dropped: Math.max(0, top + box.length - base.length) };
   }
 
-  function rarityOf(id: string): Rarity {
-    return catalog.summaryOf(id)?.rarity ?? 'UNKNOWN';
-  }
-
-  /** An item's shown name; its id when the catalog lacks it. */
-  function nameOf(id: string): string {
-    return catalog.summaryOf(id)?.displayName ?? id;
-  }
-
-  /** An item's shown name in its rarity's colour, a pet's rarity after it, as its tiers share a name. */
-  function named(id: string, bold = false): string {
-    const pet = catalog.summaryOf(id)?.category === 'pet';
-    return (
-      t.rarity(nameOf(id), rarityOf(id), bold) +
-      (pet ? t.subtle(` ${rarityOf(id).toLowerCase()}`) : '')
-    );
-  }
+  // Names in their rarity's colour, with what tells them apart subtle.
+  const namer = namerOf(catalog, { name: t.rarity, aside: t.subtle });
 
   /** What an item is, for a palette row: `item`, `mob`, `mob · sea creature`, `NPC` … */
   function kindOf(id: string): string {
@@ -274,9 +249,7 @@ export function kitOf(catalog: ItemCatalog, paint: Paint) {
     band,
     hints,
     over,
-    rarityOf,
-    nameOf,
-    named,
+    ...namer,
     kindOf,
     header,
     buyText,

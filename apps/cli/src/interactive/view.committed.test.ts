@@ -59,6 +59,20 @@ it("keeps a Gather entry's whole price when its tag is too long for the panel", 
   expect(entry).toMatch(/ · or buy 1\.28k *$/);
 });
 
+// The Adaptive Belt and the Starred Adaptive Belt share a name, which the namer tells
+// apart by id; the selected row's id must not be added a second time.
+it('prints the id of each palette row that shares a name once', () => {
+  const { lines } = drawFrame(
+    catalog,
+    started([{ type: 'type', text: 'adaptive belt' }]),
+    { width: 80, height: 24 },
+    plain,
+  );
+  expect(
+    lines.flatMap((line) => line.match(/\S*ADAPTIVE_BELT/g)?.join(' ') ?? []),
+  ).toEqual(['ADAPTIVE_BELT', 'STARRED_ADAPTIVE_BELT']);
+});
+
 // Both of the Kindlebane Dagger's branches need Molten Powder, so they share the plan's
 // 5 runs of Amalgamated Crimsonite.
 it("shows a shared step's runs at the plan's count, marked shared, on each branch", () => {
