@@ -19,7 +19,7 @@ const MINECRAFT_SHEETS = 'minecraft:include/default';
 /** A bitmap provider: a sheet of equal cells, one row of characters per row of cells. */
 const BitmapProviderSchema = Type.Object({
   type: Type.Literal('bitmap'),
-  file: Type.String({ pattern: '\\.png$' }),
+  file: Type.String({ pattern: String.raw`\.png$` }),
   /** How many game units tall a cell draws; 8 by default. */
   height: Type.Optional(Type.Integer({ minimum: 1, maximum: 256 })),
   /** How many game units of the cell stand above the baseline. */

@@ -12,7 +12,7 @@ import type { StatColour, StatLook } from './stats.ts';
  */
 const CharacterSchema = Type.String({
   // A pair first: without the `u` flag `[\s\S]` matches one unit; with it, one code point.
-  pattern: '^(?:[\\uD800-\\uDBFF][\\uDC00-\\uDFFF]|[\\s\\S])$',
+  pattern: String.raw`^(?:[\uD800-\uDBFF][\uDC00-\uDFFF]|[\s\S])$`,
 });
 
 /** The asset id of a finished `-glyph.png`. */

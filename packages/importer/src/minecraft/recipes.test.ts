@@ -65,7 +65,7 @@ it('inherits the vanilla sprite shape while preserving custom overrides, every l
         model: {
           type: 'model',
           model: 'hypixel_skyblock:item/phone',
-          tints: [{ type: 'constant', value: 0xff0000 }],
+          tints: [{ type: 'constant', value: 0xff_00_00 }],
         },
       },
       'assets/hypixel_skyblock/models/item/phone.json': {
@@ -229,7 +229,7 @@ it('retains inherited stair and fence geometry, face UVs, rotations and child el
       model: {
         type: 'model',
         model: 'block/stairs',
-        tints: [{ type: 'constant', value: 0xabcdef }],
+        tints: [{ type: 'constant', value: 0xab_cd_ef }],
       },
     },
     'assets/minecraft/models/block/stairs.json': {
@@ -326,7 +326,7 @@ it('resolves every composite part through false and fallback branches and refuse
             fallback: {
               type: 'model',
               model: 'item/blue',
-              tints: [{ type: 'dye', default: 0x123456 }],
+              tints: [{ type: 'dye', default: 0x12_34_56 }],
             },
           },
         ],

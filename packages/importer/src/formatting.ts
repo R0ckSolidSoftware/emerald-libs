@@ -14,9 +14,9 @@ const ENDS_OBFUSCATION = /^[0-9a-fr]$/i;
  */
 export function stripColors(text: string): string {
   return text
-    .replace(COLOR_CODE, '')
-    .replace(/Â/g, '')
-    .replace(/\p{Cc}/gu, '');
+    .replaceAll(COLOR_CODE, '')
+    .replaceAll('Â', '')
+    .replaceAll(/\p{Cc}/gu, '');
 }
 
 /**

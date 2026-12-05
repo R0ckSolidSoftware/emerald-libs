@@ -408,5 +408,5 @@ function describe(candidate: string): string {
  * @returns The name with every syntax character escaped.
  */
 function escapeRegExp(text: string): string {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return text.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
 }

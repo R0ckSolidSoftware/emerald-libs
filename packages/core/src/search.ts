@@ -81,8 +81,8 @@ const APOSTROPHES = /['’]/g;
 function normalise(text: string): string {
   return text
     .toLowerCase()
-    .replace(APOSTROPHES, '')
-    .replace(SEPARATORS, ' ')
+    .replaceAll(APOSTROPHES, '')
+    .replaceAll(SEPARATORS, ' ')
     .trim();
 }
 

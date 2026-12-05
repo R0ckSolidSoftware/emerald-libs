@@ -332,7 +332,7 @@ function chunk(type: string, data: Uint8Array): Uint8Array {
 const CRC_TABLE = Array.from({ length: 256 }, (_, n) => {
   let c = n;
   for (let k = 0; k < 8; k++) {
-    c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    c = c & 1 ? 0xed_b8_83_20 ^ (c >>> 1) : c >>> 1;
   }
   return c >>> 0;
 });
@@ -341,9 +341,9 @@ const CRC_TABLE = Array.from({ length: 256 }, (_, n) => {
 function crc32(bytes: Uint8Array): number {
   const crc = bytes.reduce(
     (c, byte) => CRC_TABLE[(c ^ byte) & 0xff]! ^ (c >>> 8),
-    0xffffffff,
+    0xff_ff_ff_ff,
   );
-  return (crc ^ 0xffffffff) >>> 0;
+  return (crc ^ 0xff_ff_ff_ff) >>> 0;
 }
 
 /** Joins byte arrays end to end. */

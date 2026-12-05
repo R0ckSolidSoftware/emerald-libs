@@ -35,8 +35,8 @@ const PRINTED_SEPARATOR = /\s+·\s+/g;
 const folded = (text: string) =>
   text
     .toLowerCase()
-    .replace(/['’]/g, '')
-    .replace(/[\s_-]+/g, ' ')
+    .replaceAll(/['’]/g, '')
+    .replaceAll(/[\s_-]+/g, ' ')
     .trim();
 
 /** The items a search row holds: its item, or a family's members. */
@@ -123,9 +123,9 @@ export function resolveItem(
   const label = labelled(catalog, query);
 
   const words = query
-    .replace(PRINTED_SEPARATOR, ' ')
+    .replaceAll(PRINTED_SEPARATOR, ' ')
     .trim()
-    .replace(/\s+/g, ' ');
+    .replaceAll(/\s+/g, ' ');
   const { rows } = catalog.search(words, Number.MAX_SAFE_INTEGER, 0);
   const matches = rows.flatMap(itemsIn);
   const name = folded(words);

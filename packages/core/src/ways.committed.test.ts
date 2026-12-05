@@ -109,13 +109,15 @@ describe('event tags on the committed snapshot', () => {
 
   // A refresh that adds a creature would otherwise leave its shard ungated.
   it('gates exactly the shards named after a mythological creature', () => {
-    const creatures = items.flatMap(({ displayName }) => {
-      const [, name] =
-        /^(.+) \(Mythological Creature\)$/.exec(displayName) ?? [];
-      return name ? [`${name} Shard`] : [];
-    });
+    const creatures = new Set(
+      items.flatMap(({ displayName }) => {
+        const [, name] =
+          /^(.+) \(Mythological Creature\)$/.exec(displayName) ?? [];
+        return name ? [`${name} Shard`] : [];
+      }),
+    );
     const named = items
-      .filter(({ displayName }) => creatures.includes(displayName))
+      .filter(({ displayName }) => creatures.has(displayName))
       .map(({ id }) => id);
     expect(named.toSorted()).toEqual([...HUNT_SHARD_TAGS.keys()].toSorted());
   });

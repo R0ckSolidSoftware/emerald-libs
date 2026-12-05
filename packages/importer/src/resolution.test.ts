@@ -24,7 +24,7 @@ function resources() {
       model: {
         type: 'model',
         model: 'hypixel_skyblock:item/custom',
-        tints: [{ type: 'dye', default: 0xffffff }],
+        tints: [{ type: 'dye', default: 0xff_ff_ff }],
       },
     },
     'assets/hypixel_skyblock/models/item/custom.json': {

@@ -160,7 +160,7 @@ function atlasFilter(
     throw new Error(`Unsupported atlas filter in ${atlas}.`);
   }
   const [prefix = '', suffix = ''] = segments.map((segment) =>
-    segment.replace(/\\([.-])/g, '$1'),
+    segment.replaceAll(/\\([.-])/g, '$1'),
   );
   return segments.length === 1
     ? (value) => value === prefix

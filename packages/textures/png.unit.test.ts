@@ -101,7 +101,7 @@ test('expands grey, grey with alpha and RGB, keeping the colour under a tRNS key
   const subByte = png(
     ihdr(5, 1, 2, 0),
     chunk('tRNS', [0, 1]),
-    chunk('IDAT', deflateRows([[0, 0b00011011, 0b01000000]])),
+    chunk('IDAT', deflateRows([[0, 0b0001_1011, 0b0100_0000]])),
   );
   assert.deepEqual(
     decodePng(subByte).pixels,
@@ -126,13 +126,13 @@ test('looks up palette indices at every depth, with tRNS alpha for the first ent
       depth: 1,
       entries: 2,
       indices: [0, 1, 1, 1, 0, 0],
-      packed: [[0b01100000], [0b10000000]],
+      packed: [[0b0110_0000], [0b1000_0000]],
     },
     {
       depth: 2,
       entries: 4,
       indices: [0, 1, 2, 3, 2, 1],
-      packed: [[0b00011000], [0b11100100]],
+      packed: [[0b0001_1000], [0b1110_0100]],
     },
     {
       depth: 4,

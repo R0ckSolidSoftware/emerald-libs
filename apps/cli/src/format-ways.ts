@@ -106,7 +106,7 @@ export function durationText(seconds: number): string {
   const parts = (
     [
       [Math.floor(seconds / 86_400), 'd'],
-      [Math.floor(seconds / 3_600) % 24, 'h'],
+      [Math.floor(seconds / 3600) % 24, 'h'],
       [Math.floor(seconds / 60) % 60, 'm'],
       [seconds % 60, 's'],
     ] as const

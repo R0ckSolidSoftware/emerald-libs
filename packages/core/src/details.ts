@@ -198,7 +198,7 @@ export function itemDetails(
       const tag = tagOf(unit);
       if (tag) {
         tags.push(tag);
-      } else if (!REDUNDANT_LINES.includes(unit)) {
+      } else if (!REDUNDANT_LINES.has(unit)) {
         rest.push(unit);
       }
     }
@@ -257,7 +257,7 @@ function splitRarityLine(lore: readonly string[]): {
   }
   const type = (match[1] ?? '')
     .toLowerCase()
-    .replace(/\b\p{L}/gu, (letter) => letter.toUpperCase());
+    .replaceAll(/\b\p{L}/gu, (letter) => letter.toUpperCase());
   return { type, lore: lore.toSpliced(last, 1) };
 }
 
@@ -300,7 +300,7 @@ const MARKER_BY_LINE: ReadonlyMap<string, Marker> = new Map(
  * Lines that add nothing on a web page, dropped wherever they appear. "Reforge Stone"
  * opens a reforge stone's lore, and its type line already says it.
  */
-const REDUNDANT_LINES: readonly string[] = ['Reforge Stone'];
+const REDUNDANT_LINES: ReadonlySet<string> = new Set(['Reforge Stone']);
 
 /**
  * The click sentences that only tell the player how to use an item in the game, which a
@@ -437,7 +437,10 @@ function tagOf(unit: string): DetailTag | undefined {
 const ABILITY_HEADING =
   /^(Ability|Item Ability|Full Set Bonus|Piece Bonus): *(.*)$/;
 /** The headings whose trigger is written after the name, in capitals. */
-const TRIGGERED_HEADINGS: readonly string[] = ['Ability', 'Item Ability'];
+const TRIGGERED_HEADINGS: ReadonlySet<string> = new Set([
+  'Ability',
+  'Item Ability',
+]);
 /** A trigger such as `RIGHT CLICK`, which follows the name after two or more spaces. */
 const TRIGGER = /^[A-Z][A-Z ]*$/;
 /** A set bonus's piece counter, such as `(0/4)`, ending the heading. */
@@ -471,7 +474,7 @@ function abilityOf(lines: readonly string[]): DetailBlock | undefined {
   }
   return {
     kind: 'ability',
-    ...(TRIGGERED_HEADINGS.includes(heading)
+    ...(TRIGGERED_HEADINGS.has(heading)
       ? splitTrigger(withoutCounter)
       : { trigger: heading, name: withoutCounter }),
     body: joinLines(effect),
@@ -653,7 +656,7 @@ const MID_SENTENCE_BREAK = /(?<![.!?])\n(?!- )|(?<![.!?:]|^- .*)\n(?=- )/gm;
  * @returns The text, such as `Heal 10❤ per hit.\nDeal +200% damage to ☠ Undead mobs.`
  */
 function joinLines(lines: readonly string[]): string {
-  return lines.join('\n').replace(MID_SENTENCE_BREAK, ' ');
+  return lines.join('\n').replaceAll(MID_SENTENCE_BREAK, ' ');
 }
 
 /**

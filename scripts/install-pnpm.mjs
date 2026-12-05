@@ -61,7 +61,11 @@ try {
   // Windows' own bsdtar reads the zip; a Git Bash step would otherwise find GNU tar first,
   // which can't. Both tars detect the gzip of the Linux archives themselves.
   const tar = windows
-    ? join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'tar.exe')
+    ? join(
+        process.env.SystemRoot ?? String.raw`C:\Windows`,
+        'System32',
+        'tar.exe',
+      )
     : 'tar';
   execFileSync(tar, ['-xf', file, '-C', destination]);
   const installed = execFileSync(

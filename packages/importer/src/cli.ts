@@ -298,7 +298,7 @@ async function run(
     // Warnings quote NEU text, so control characters are replaced before they reach
     // the terminal.
     for (const { file, reason } of result.warnings) {
-      console.warn(`Warning: ${file}: ${reason}`.replace(/\p{Cc}/gu, '?'));
+      console.warn(`Warning: ${file}: ${reason}`.replaceAll(/\p{Cc}/gu, '?'));
     }
   } finally {
     // Checked on Windows, where Git marks its pack files read-only. The retries cover

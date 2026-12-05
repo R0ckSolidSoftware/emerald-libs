@@ -128,7 +128,7 @@ export function summarize(
   style: LevelStyle = DEFAULT_LEVEL_STYLE,
 ): ItemSummary {
   const { id, rarity, icon } = item;
-  const displayName = item.displayName.replace(GAME_GLYPHS, ' ').trim();
+  const displayName = item.displayName.replaceAll(GAME_GLYPHS, ' ').trim();
   const category = itemCategory(item);
   const [, unsuffixed = displayName, suffix = ''] =
     SUFFIXED_NAMES[category]?.exec(displayName) ?? [];

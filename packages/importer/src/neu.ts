@@ -246,9 +246,9 @@ function deriveRarity(lore: readonly string[], displayName: string): Rarity {
   const lastLine = lore.findLast((line) => line.trim().length > 0) ?? '';
   const words = stripColors(lastLine).trim().split(/\s+/);
   // Lore names a rarity as the model does, except for the space in VERY SPECIAL.
-  const keywords = [words.slice(0, 2).join('_'), words[0]];
+  const keywords = new Set([words.slice(0, 2).join('_'), words[0]]);
   const byKeyword = RARITIES.find(
-    (rarity) => rarity !== 'UNKNOWN' && keywords.includes(rarity),
+    (rarity) => rarity !== 'UNKNOWN' && keywords.has(rarity),
   );
   if (byKeyword) {
     return byKeyword;
@@ -749,7 +749,7 @@ function petInfoOf(
   }
   let info: unknown;
   try {
-    info = JSON.parse(quoted.replace(/\\(.)/g, '$1'));
+    info = JSON.parse(quoted.replaceAll(/\\(.)/g, '$1'));
   } catch {
     return undefined;
   }

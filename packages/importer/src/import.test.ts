@@ -761,7 +761,7 @@ describe('importDirectory', () => {
       outputCount: 1,
       unlockText: 'Requires: HotM 2',
       hotmTier: 2,
-      durationSeconds: 28800,
+      durationSeconds: 28_800,
       completeness: { status: 'complete' },
       costs: [
         { kind: 'item', id: 'ENCHANTED_DIAMOND', count: 2 },
@@ -778,7 +778,7 @@ describe('importDirectory', () => {
       costs: [
         { kind: 'item', id: 'SHEEP;0', count: 1 },
         { kind: 'item', id: 'ENCHANTED_DIAMOND', count: 8 },
-        { kind: 'coins', amount: 25000 },
+        { kind: 'coins', amount: 25_000 },
       ],
     });
   });
@@ -1621,7 +1621,7 @@ describe('importDirectory', () => {
   it('keeps a pet type only when the record is a pet by both its name and its NBT', async () => {
     /** NBT holding `petInfo` as NEU writes it: JSON inside a quoted SNBT string. */
     const petTag = (type: string, tier: string) =>
-      `{ExtraAttributes:{petInfo:"${JSON.stringify({ type, tier }).replaceAll('"', '\\"')}"}}`;
+      `{ExtraAttributes:{petInfo:"${JSON.stringify({ type, tier }).replaceAll('"', String.raw`\"`)}"}}`;
     const { snapshot } = await importWith({
       // No rarity line in the lore, as NEU writes the Bingo pet.
       'BINGO;4.json': JSON.stringify({

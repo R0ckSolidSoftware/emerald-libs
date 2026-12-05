@@ -16,7 +16,7 @@ import type { Paint, Surface, Theme } from '../theme.ts';
 
 /** Coins as players write them: `850`, `1.2k`, `49.2M`, `1.5B`. */
 export function coins(value: number): string {
-  if (value < 1_000) {
+  if (value < 1000) {
     return `${value}`;
   }
   const [divisor, unit] =
