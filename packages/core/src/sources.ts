@@ -141,7 +141,8 @@ export const SOURCE_PLACES: ReadonlyMap<string, SourcePlace> = new Map([
     'Mythological Event',
     at('mobDrops', ['MINOS_INQUISITOR_MONSTER'], [perk('Mythological Ritual')]),
   ],
-  // A Mythological mob, so its row carries the event's gate too.
+  // Its mob's Mythological type gates it too; the row carries the gate itself, as the
+  // event's row does, so it stays gated in a catalog without the mob.
   ['Sphinx', at('mobDrops', ['SPHINX_MONSTER'], [perk('Mythological Ritual')])],
   // Names the seller of its other books, whose gate is this event.
   ['Spooky Festival', at('mobDrops', ['FEAR_MONGERER_NPC'])],

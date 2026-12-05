@@ -122,3 +122,43 @@ it("shows a name without its game glyph and keeps the item's own name", () => {
     'Aatrox',
   );
 });
+
+describe("a mob's types", () => {
+  // NEU draws a glyph before each type, as the snapshot keeps it.
+  const typesOf = (...lore: string[]) =>
+    summarize(item('MOB', 'Mob (Monster)', lore)).mobTypes;
+
+  it.each(['Mob Type', 'Mob Types', 'Mob type', 'Mob types'])(
+    'reads them from a %s line',
+    (label) => {
+      expect(
+        typesOf(`${label}: \u{E07E} Mythological, \u{E07B} Humanoid`),
+      ).toEqual(['Humanoid', 'Mythological']);
+    },
+  );
+
+  it('reads None! as no types, and no line as types not stated', () => {
+    expect(typesOf('Mob Types: None!')).toEqual([]);
+    expect(
+      summarize(item('MOB', 'Mob (Monster)', ['A line of lore.'])),
+    ).not.toHaveProperty('mobTypes');
+  });
+
+  it('drops a qualifier and joins repeated lines', () => {
+    expect(
+      typesOf(
+        'Mob Types: \u{E07B} Humanoid, \u{E073} Arcane (Phase 1 & 2)',
+        'Mob Types: \u{E071} Aquatic, \u{E073} Arcane (Phase 3)',
+      ),
+    ).toEqual(['Aquatic', 'Arcane', 'Humanoid']);
+  });
+
+  it('skips a type it does not know, and states none when it knows none', () => {
+    expect(typesOf('Mob Types: \u{E07E} Mythological, Gelatinous')).toEqual([
+      'Mythological',
+    ]);
+    expect(
+      summarize(item('MOB', 'Mob (Monster)', ['Mob Type: Gelatinous'])),
+    ).not.toHaveProperty('mobTypes');
+  });
+});

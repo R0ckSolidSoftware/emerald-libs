@@ -484,7 +484,7 @@ type DropWay = WayOf<'drop'>;
  * line falls back to Mob drops; the committed-snapshot test names mobs to catch that.
  * The rules miss mobs whose records don't name their place in text, such as
  * `SNIPER_MONSTER` and the five mineshaft mobs. Their variants hold an island NEU shows
- * them on, from its `panorama`, but these rules don't use it yet. The drop's mob kind and
+ * them on, from its `panorama`, but these rules don't use it yet. The drop's mob types and
  * requirement lines tag it with the events and perks that gate it.
  */
 function dropWay(
@@ -493,7 +493,7 @@ function dropWay(
 ): DropWay {
   const { mob, notes, mobRequirements } = source;
   const lore = catalog.item(mob.itemId)?.lore.join(' ') ?? '';
-  const tags = dropGatesOf(source, catalog.summaryOf(mob.itemId)?.mobKind);
+  const tags = dropGatesOf(source, catalog.summaryOf(mob.itemId)?.mobTypes);
   if (
     notes.some((note) => note.startsWith('Chest Price:')) ||
     lore.includes('Health (MM)') ||
@@ -563,7 +563,7 @@ function huntingWays(
           mob: source.mob,
           tags: dropGatesOf(
             source,
-            catalog.summaryOf(source.mob.itemId)?.mobKind,
+            catalog.summaryOf(source.mob.itemId)?.mobTypes,
           ),
         })),
     ),
@@ -668,7 +668,7 @@ function listedWays(catalog: ItemCatalog, id: string): readonly ListedWay[] {
       return [];
     const gates = listedGatesOf(
       place,
-      (named) => catalog.summaryOf(named)?.mobKind,
+      (named) => catalog.summaryOf(named)?.mobTypes,
     );
     return [listedWay(method, name, gates)];
   });

@@ -48,6 +48,43 @@ export const MobKindSchema = Type.Enum(MOB_KINDS);
 export type MobKind = Static<typeof MobKindSchema>;
 /** A mob's name: the shown name, then the suffix that marks it, such as `Agarimoo (Sea Creature)`. */
 const MOB_NAME = new RegExp(`^(.+?) ?\\((${MOB_KINDS.join('|')})\\)$`, 'i');
+/**
+ * Every type a mob's lore can give it, such as Mythological. A committed-snapshot test
+ * fails when the snapshot names one outside this list.
+ */
+export const MOB_TYPES = [
+  'Airborne',
+  'Animal',
+  'Aquatic',
+  'Arcane',
+  'Arthropod',
+  'Construct',
+  'Critter',
+  'Cubic',
+  'Elusive',
+  'Ender',
+  'Frozen',
+  'Glacial',
+  'Humanoid',
+  'Infernal',
+  'Magmatic',
+  'Mythological',
+  'Pest',
+  'Shielded',
+  'Skeletal',
+  'Spooky',
+  'Subterranean',
+  'Timid',
+  'Undead',
+  'Wither',
+  'Woodland',
+] as const;
+export const MobTypeSchema = Type.Enum(MOB_TYPES);
+export type MobType = Static<typeof MobTypeSchema>;
+/** A mob's type line, labelled `Mob Type` or `Mob Types` in any case, and the text after it. */
+const MOB_TYPE_LINE = /^Mob Types?:(.*)$/i;
+/** A qualifier after a type, such as `Arcane (Phase 1 & 2)`. */
+const TYPE_QUALIFIER = /\(.*\)$/;
 /** The name patterns of the categories whose shown name drops the suffix that marks them. */
 const SUFFIXED_NAMES: Partial<Record<ItemCategory, RegExp>> = {
   npc: NPC_NAME,
@@ -66,6 +103,40 @@ const RUNE_ID = /_RUNE;[0-9]+$/;
 /** The last lore line with text on it, or an empty string. */
 function lastLoreLine({ lore }: Item): string {
   return lore.findLast((line) => line.trim() !== '') ?? '';
+}
+
+/**
+ * Reads a lore line as a mob's type line, such as `Mob Types: Aquatic, Animal`, where NEU
+ * draws a game glyph before each type. Item details and pages use it to tell the line
+ * apart from the rest of a mob's lore.
+ *
+ * @param line - A lore line, as the snapshot holds it.
+ * @returns The types the line names, as written but without their glyphs or a qualifier
+ * such as `(Phase 1)`, and none when it reads `None!`; or `undefined` when the line is not
+ * a type line.
+ */
+export function mobTypeLine(line: string): string[] | undefined {
+  const [, text] = MOB_TYPE_LINE.exec(line) ?? [];
+  if (text === undefined) return undefined;
+  if (text.trim() === 'None!') return [];
+  return text
+    .split(',')
+    .map((name) =>
+      name.replace(GAME_GLYPHS, '').replace(TYPE_QUALIFIER, '').trim(),
+    );
+}
+
+/**
+ * A mob's types: those its type lines name, in {@link MOB_TYPES} order. Repeated lines,
+ * such as one per boss phase, give the union of their types. A type outside the list is
+ * skipped rather than failing the catalog, so lines naming only such types state nothing.
+ */
+function mobTypesOf(lore: readonly string[]): MobType[] | undefined {
+  const lines = lore.map(mobTypeLine).filter((names) => names !== undefined);
+  if (lines.length === 0) return undefined;
+  const named = new Set(lines.flat());
+  const types = MOB_TYPES.filter((type) => named.has(type));
+  return types.length > 0 || named.size === 0 ? types : undefined;
 }
 
 /**
@@ -120,8 +191,9 @@ export function itemCategory(item: Item): ItemCategory {
  * keeps them. An NPC or mob is shown without the suffix its category already states
  * (`Beekeeper Bartholomew`, not `Beekeeper Bartholomew (NPC)`); a mob keeps that suffix as
  * its `mobKind`, in the casing {@link MOB_KINDS} gives it (`Ashfang (MINIBOSS)` is Ashfang,
- * a Miniboss). A levelled enchanted book is shown by the name its lore gives
- * (`Dragon Tracer V`, not `Enchanted Book`). Runes, enchanted books and minions write
+ * a Miniboss). A mob's `mobTypes` are read from its lore by {@link mobTypesOf}: absent
+ * when no line states them, empty when the line reads `None!`. A levelled enchanted book
+ * is shown by the name its lore gives (`Dragon Tracer V`, not `Enchanted Book`). Runes, enchanted books and minions write
  * their level in the given style, and every other name keeps the game's spelling. Search matches both the source name and the shown name. Mayors
  * and ultimate enchantments carry a badge: an ultimate's id starts with `ULTIMATE_`, though
  * its name often does not say so (`ULTIMATE_CHIMERA` is Chimera).
@@ -144,6 +216,7 @@ export function summarize(
     category === 'mob'
       ? MOB_KINDS.find((kind) => kind.toLowerCase() === suffix.toLowerCase())
       : undefined;
+  const mobTypes = category === 'mob' ? mobTypesOf(item.lore) : undefined;
   const badge = suffix.endsWith('Mayor')
     ? 'mayor'
     : book?.enchantment.startsWith('ULTIMATE_')
@@ -160,5 +233,6 @@ export function summarize(
     category,
     ...(badge && { badge }),
     ...(mobKind && { mobKind }),
+    ...(mobTypes && { mobTypes }),
   };
 }

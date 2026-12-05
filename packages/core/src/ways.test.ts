@@ -605,6 +605,23 @@ describe('itemWays on events and mayor perks', () => {
     expect(tags('Kill it at night.')).toEqual([[]]);
   });
 
+  it("tags a drop by its mob's Mythological type", () => {
+    const tags = (typeLine: string) =>
+      tagsOf(
+        testCatalog({
+          items: [
+            { ...testItem('MOB', 'Mob (Event Monster)'), lore: [typeLine] },
+          ],
+          dropSources: [drop([])],
+        }),
+        'LOOT',
+      );
+    expect(tags('Mob Types: \u{E07E} Mythological, \u{E07B} Humanoid')).toEqual(
+      [[{ kind: 'mayorPerk', perk: 'Mythological Ritual' }]],
+    );
+    expect(tags('Mob Type: \u{E07B} Humanoid')).toEqual([[]]);
+  });
+
   it("tags an NPC offer by its seller's shop, or by the offer itself", () => {
     const catalog = testCatalog({
       recipes: [

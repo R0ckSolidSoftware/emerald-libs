@@ -11,6 +11,7 @@ import {
   REQUIREMENT_TAGS,
   SELLER_TAGS,
 } from './gates.ts';
+import { MOB_TYPES, mobTypeLine } from './category.ts';
 import { isLevelledBook } from './family.ts';
 import { HUNT_LINE_SOURCES, huntsOfDrop } from './hunting.ts';
 import { loadItemCatalog } from './loader.ts';
@@ -125,15 +126,27 @@ describe('event tags on the committed snapshot', () => {
     expect(named.filter((offer) => !offers.includes(offer))).toEqual([]);
   });
 
-  // A refresh that adds a creature would otherwise leave its shard ungated.
-  it('gates exactly the shards named after a mythological creature', () => {
-    const creatures = items.flatMap(({ displayName }) => {
-      const [, name] =
-        /^(.+) \(Mythological Creature\)$/.exec(displayName) ?? [];
-      return name ? [`${name} Shard`] : [];
+  // The gate keys on the closed type list, so a new type would otherwise go unread.
+  it('names only the mob types MOB_TYPES lists', () => {
+    const named = new Set(
+      items.flatMap(({ lore }) =>
+        lore.flatMap((line) => mobTypeLine(line) ?? []),
+      ),
+    );
+    const listed = new Set<string>(MOB_TYPES);
+    expect([...named].filter((name) => !listed.has(name))).toEqual([]);
+  });
+
+  // A refresh that adds a Mythological mob would otherwise leave its shard ungated.
+  it('gates exactly the shards named after a Mythological mob', () => {
+    const shardNames = items.flatMap(({ id }) => {
+      const summary = catalog.summaryOf(id);
+      return summary?.mobTypes?.includes('Mythological')
+        ? [`${summary.displayName} Shard`]
+        : [];
     });
     const named = items
-      .filter(({ displayName }) => creatures.includes(displayName))
+      .filter(({ displayName }) => shardNames.includes(displayName))
       .map(({ id }) => id);
     expect(named.toSorted()).toEqual([...HUNT_SHARD_TAGS.keys()].toSorted());
   });
@@ -152,15 +165,34 @@ describe('event tags on the committed snapshot', () => {
     },
   );
 
-  it("gates a mythological creature's drops, read from its name", () => {
-    const [source] = catalog.dropsOf('CRETAN_BULL_MONSTER');
-    const way = itemWays(catalog, source?.item ?? '').find(
-      (each) => each.record === source,
+  it('gates the drops of exactly the Mythological mobs, by their type', () => {
+    const gated = new Set(
+      [...droppedItems].flatMap((item) =>
+        itemWays(catalog, item).flatMap((way) =>
+          way.evidence === 'drop' &&
+          way.tags.some(
+            (tag) =>
+              tag.kind === 'mayorPerk' && tag.perk === 'Mythological Ritual',
+          )
+            ? [catalog.summaryOf(way.record.mob.itemId)?.displayName]
+            : [],
+        ),
+      ),
     );
-    expect(way?.tags).toContainEqual({
-      kind: 'mayorPerk',
-      perk: 'Mythological Ritual',
-    });
+    expect([...gated].toSorted()).toEqual([
+      'Cretan Bull',
+      'Gaia Construct',
+      'Harpy',
+      'King Minos',
+      'Manticore',
+      'Minos Champion',
+      'Minos Hunter',
+      'Minos Inquisitor',
+      'Minotaur',
+      'Siamese Lynxes',
+      'Sphinx',
+      'Stranded Nymph',
+    ]);
   });
 });
 
@@ -298,7 +330,7 @@ describe('listed sources on the committed snapshot', () => {
     ]);
   });
 
-  // The row carries its event's gate; its mob's kind, which the mob's name states, gives it too.
+  // The row carries its event's gate; its mob's Mythological type gives it too.
   it('gates a Mythological Event book by Mythological Ritual', () => {
     const event = listedOf('ULTIMATE_CHIMERA;2').find(
       (way) => way.record.name === 'Mythological Event',
