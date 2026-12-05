@@ -133,7 +133,7 @@ describe("a mob's types", () => {
     (label) => {
       expect(
         typesOf(`${label}: \u{E07E} Mythological, \u{E07B} Humanoid`),
-      ).toEqual(['Humanoid', 'Mythological']);
+      ).toEqual(['Mythological', 'Humanoid']);
     },
   );
 
@@ -144,13 +144,13 @@ describe("a mob's types", () => {
     ).not.toHaveProperty('mobTypes');
   });
 
-  it('drops a qualifier and joins repeated lines', () => {
+  it('drops a qualifier and joins repeated lines in lore order, each type once', () => {
     expect(
       typesOf(
         'Mob Types: \u{E07B} Humanoid, \u{E073} Arcane (Phase 1 & 2)',
         'Mob Types: \u{E071} Aquatic, \u{E073} Arcane (Phase 3)',
       ),
-    ).toEqual(['Aquatic', 'Arcane', 'Humanoid']);
+    ).toEqual(['Humanoid', 'Arcane', 'Aquatic']);
   });
 
   it('skips a type it does not know, and states none when it knows none', () => {

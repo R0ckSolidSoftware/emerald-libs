@@ -127,15 +127,18 @@ export function mobTypeLine(line: string): string[] | undefined {
 }
 
 /**
- * A mob's types: those its type lines name, in {@link MOB_TYPES} order. Repeated lines,
- * such as one per boss phase, give the union of their types. A type outside the list is
- * skipped rather than failing the catalog, so lines naming only such types state nothing.
+ * A mob's types: those its type lines name, in the order the lore names them. Repeated
+ * lines, such as one per boss phase, give the union of their types, each once where it is
+ * first named. A type outside {@link MOB_TYPES} is skipped rather than failing the
+ * catalog, so lines naming only such types state nothing.
  */
 function mobTypesOf(lore: readonly string[]): MobType[] | undefined {
   const lines = lore.map(mobTypeLine).filter((names) => names !== undefined);
   if (lines.length === 0) return undefined;
   const named = new Set(lines.flat());
-  const types = MOB_TYPES.filter((type) => named.has(type));
+  const types = [...named].flatMap(
+    (name) => MOB_TYPES.find((type) => type === name) ?? [],
+  );
   return types.length > 0 || named.size === 0 ? types : undefined;
 }
 
