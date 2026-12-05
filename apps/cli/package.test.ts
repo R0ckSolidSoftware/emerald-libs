@@ -181,6 +181,7 @@ test("the installed core's JavaScript answers as the sources do", async () => {
     itemWays(catalog, 'PIGGY_BANK'),
   ];
   const output = succeed(process.execPath, ['runtime.mjs'], consumer);
+  // oxlint-disable-next-line unicorn/prefer-structured-clone -- the round trip drops undefined fields, as the consumer's JSON output does.
   assert.deepEqual(JSON.parse(output), JSON.parse(JSON.stringify(expected)));
 });
 

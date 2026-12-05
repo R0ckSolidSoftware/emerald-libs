@@ -27,6 +27,7 @@
     "unicorn/prefer-set-has": "error",
     "unicorn/prefer-string-raw": "error",
     "unicorn/prefer-string-replace-all": "error",
+    "unicorn/prefer-structured-clone": "error",
     "import/consistent-type-specifier-style": ["error", "prefer-top-level"],
     // A value import cycle fails only when a binding is read during module evaluation,
     // so it can lie dormant. Type-only cycles are erased and harmless.
