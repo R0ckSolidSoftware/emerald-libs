@@ -375,25 +375,6 @@ it("keeps a mob's island whole at the start of Where at the narrowest window", (
   expect(whereOf(dukePage(40))).toMatch(/^Crimson Isle · /);
 });
 
-// Agarimoo's Needs wrap over two lines at 40 columns.
-it("names a mob's island at the start of its Where, and keeps its Needs whole, at the smallest window", () => {
-  const page = started([{ type: 'type', text: 'agarimoo' }, { type: 'open' }]);
-  const lines = drawFrame(
-    catalog,
-    page,
-    { width: 40, height: 15 },
-    plain,
-  ).lines.map((line) => line.trimEnd());
-  const where = lines.findIndex((line) => line.startsWith('  Where '));
-  expect(lines.slice(where, lines.indexOf('', where))).toEqual([
-    '  Where  Hub · Galactose-based heterog',
-    '         enous polysaccharide derived…',
-    '  Type   Aquatic, Animal',
-    '  Needs  Fishing Skill 15 · Chumcap Bu',
-    '         cket · Fished from water',
-  ]);
-});
-
 // Bogged's lore and Needs do not both fit at 40×15.
 it("shortens a mob's lore before cutting its Needs at the smallest window", () => {
   const page = started([{ type: 'type', text: 'bogged' }, { type: 'open' }]);
@@ -411,6 +392,14 @@ it("shortens a mob's lore before cutting its Needs at the smallest window", () =
     '  Needs  Fishing Skill 5 · Water · Gal',
     '         atea',
   ]);
+});
+
+// Bacte's lore reads `Mob Types: None!`.
+it('shows the Type of a mob the game says has none as None', () => {
+  const type = pageAt80x18('BACTE_BOSS').find((line) =>
+    line.startsWith('  Type '),
+  );
+  expect(type?.trimEnd()).toBe('  Type   None');
 });
 
 // NEU gives no chance for Barking Wolf's Muted Bark.

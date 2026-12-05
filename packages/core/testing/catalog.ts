@@ -57,7 +57,8 @@ const DIGIT_TABLE: DigitTable = {
  * @param drops - The drop sources, any number of them per mob variant. A mob's island is
  * stored by its id; its name is the island table's to give.
  * @returns One variant per mob id, and a row per drop source.
- * @throws Error when two drop sources give one mob id different variants.
+ * @throws Error when a mob gives an island name without its id, which would store no
+ * island, or when two drop sources give one mob id different variants.
  */
 function storedDrops(
   drops: readonly DropSource[],
@@ -66,10 +67,14 @@ function storedDrops(
   const rows = drops.map(
     ({
       item,
-      mob: { island: _name, ...mob },
+      mob: { island, ...mob },
       mobRequirements,
       ...details
     }): StoredDropSource => {
+      if (island !== undefined && mob.islandId === undefined)
+        throw new Error(
+          `The test gives mob ${mob.id} the island ${island} but no islandId, so it would get no island.`,
+        );
       const variant = { ...mob, requirements: mobRequirements };
       const known = variants.get(mob.id);
       if (known && JSON.stringify(known) !== JSON.stringify(variant))
