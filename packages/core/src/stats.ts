@@ -71,8 +71,8 @@ export type StatTable = Static<typeof StatTableSchema>;
  * Strength. A symbol before any other word, as in `⊙ Ender mobs` or `☠ Requires`, stays,
  * and so does one that ends a line when the next line opens with a `Name: value` label,
  * since that symbol belongs to its own line's value, as the ❤ of a boss's `Health: 500❤`
- * above `Damage: 15 per second` does. A symbol is any non-ASCII symbol or other
- * punctuation, as `GameText` reads one.
+ * above `Damage: 15 per second` does. A symbol is any non-ASCII character in Unicode's
+ * symbol (`\p{S}`) or other punctuation (`\p{Po}`) category.
  *
  * Names match case-sensitively and longest first, so `❣ Health Regen` takes Health
  * Regen's glyph, not Health's.
