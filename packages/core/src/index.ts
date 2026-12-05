@@ -71,6 +71,17 @@ export {
   type FamilyEvidence,
   type FamilyTag,
 } from './family.ts';
+export {
+  FORGE_SLOTS,
+  ForgeStepTimeSchema,
+  ForgeTimeSchema,
+  QUICK_FORGE_LEVELS,
+  forgeReduction,
+  forgeTime,
+  type ForgeSetup,
+  type ForgeStepTime,
+  type ForgeTime,
+} from './forge-time.ts';
 export type { Fusion, FusionKind, FusionPair, ShardOrigins } from './fusion.ts';
 // `ShardCostSchema` and shard routing stay internal: a cost is read from a plan's options.
 export { FusionOptionSchema, type FusionOption } from './fusion-routes.ts';
