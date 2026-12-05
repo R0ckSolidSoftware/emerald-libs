@@ -2,6 +2,7 @@
 import {
   greenhouseLayout,
   huntsOfDrop,
+  mobTypeLine,
   sortDropSources,
   type DeepReadonly,
   type DropSource,
@@ -31,12 +32,14 @@ export type MobVariant = {
   readonly hunts: readonly MobHunt[];
 };
 
-/** A mob's page: what its lore says, and what each of its variants drops. */
+/**
+ * A mob's page: what its lore says, and what each of its variants drops. Its kind and
+ * types are its summary's.
+ */
 export type Mob = {
   readonly id: string;
-  /** The lore's prose: where it lives and how it behaves. */
+  /** The lore's prose: where it lives and how it behaves, without its type lines. */
   readonly about: string;
-  readonly types: string | undefined;
   /** Each health line of its lore, such as `13,000` or `200.000.000 (MM)`. */
   readonly health: readonly string[];
   readonly variants: readonly MobVariant[];
@@ -143,15 +146,11 @@ export function mobOf(catalog: ItemCatalog, id: string): Mob {
           line &&
           !line.startsWith('❤') &&
           healthOf(line) === undefined &&
-          !line.startsWith('Mob Types:') &&
+          mobTypeLine(line) === undefined &&
           // The closing rarity and kind line, such as `MONSTER`.
           !/^[A-Z_ ]+$/.test(line),
       )
       .join(' '),
-    types: lore
-      .find((line) => line.startsWith('Mob Types:'))
-      ?.replace('Mob Types:', '')
-      .trim(),
     health,
     variants: mobs.map((mob, index) => {
       const drops = tables.filter((drop) => drop.mob.id === mob.id);

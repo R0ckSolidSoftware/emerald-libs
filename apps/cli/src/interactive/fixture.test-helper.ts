@@ -1,5 +1,6 @@
 // The fixture snapshot, extended in memory with a mob that has variants and a shard to hunt,
-// a slayer boss's lore, and an NPC's own item, which the fixture lacks.
+// a slayer boss's lore, a mob whose lore names its one type, and an NPC's own item, which
+// the fixture lacks.
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import {
@@ -85,8 +86,8 @@ export const catalogOfCrafts = (
 };
 
 /**
- * The fixture catalog, with Zealot (two variants), a slayer boss and the Mine Merchant as
- * items, writing levels in `levels`.
+ * The fixture catalog, with Zealot (two variants), a slayer boss, Zombie and the Mine
+ * Merchant as items, writing levels in `levels`.
  */
 export const catalogIn = (levels?: LevelStyle) =>
   createItemCatalog(
@@ -104,6 +105,14 @@ export const catalogIn = (levels?: LevelStyle) =>
           'Excruciating',
           'Health: 10,000,000❤',
           'BOSS',
+        ]),
+        // As the snapshot holds it, with the type's glyph.
+        item('ZOMBIE_MONSTER', 'Zombie (Monster)', [
+          'Mob Type:  Undead',
+          '',
+          'Brains.',
+          '',
+          'Found on Private Islands.',
         ]),
         item('MINE_MERCHANT_NPC', 'Mine Merchant (NPC)', ['Sells gems.']),
       ],

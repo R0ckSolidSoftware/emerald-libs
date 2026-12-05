@@ -209,6 +209,8 @@ export function pageView(kit: Kit) {
         const { mob } = screen;
         const variant = mob.variants[screen.variant];
         const summary = catalog.summaryOf(mob.id);
+        // Absent when the lore does not say, and empty when the game says it has none.
+        const types = summary?.mobTypes;
         const level = variant?.level === undefined ? '' : `Lv ${variant.level}`;
         // The island leads Where rather than sitting in the title, so it wraps rather than
         // being cut on a narrow window, and is the last of Where to give way.
@@ -229,7 +231,9 @@ export function pageView(kit: Kit) {
               where ? t.text(where) : t.subtle('no description in the data'),
               'prose',
             ],
-            ...(mob.types ? [['Type', t.muted(mob.types)] as const] : []),
+            ...(types
+              ? [['Type', t.muted(types.join(', ') || 'None')] as const]
+              : []),
             ...(mob.health.length > 0
               ? [
                   [

@@ -3,10 +3,9 @@ import { catalog, SHARD } from './fixture.test-helper.ts';
 import { mobOf, noWayOf, npcOf } from './pages.ts';
 
 describe('mobOf', () => {
-  it("reads the mob's lore into where it lives, its types and health", () => {
+  it("reads the mob's lore into where it lives and its health, without its type line", () => {
     expect(mobOf(catalog, 'ZEALOT_MONSTER')).toMatchObject({
       about: 'Found exclusively in the Dragon’s Nest.',
-      types: 'Ender',
       health: ['13,000'],
     });
     // A slayer boss words its health the other way round.

@@ -387,7 +387,7 @@ it("names a mob's island as its Where, and keeps its Needs whole, at the smalles
   const where = lines.indexOf('  Where   Hub');
   expect(lines.slice(where, lines.indexOf('', where))).toEqual([
     '  Where   Hub',
-    '  Type    ⚓ Aquatic, ☮ Animal',
+    '  Type    Aquatic, Animal',
     '  Health  ♡ 55,000',
     '  Needs   Fishing Skill 15 · Chumcap B',
     '          ucket · Fished from water',
@@ -406,7 +406,7 @@ it("shortens a mob's lore before cutting its Needs at the smallest window", () =
   const where = lines.findIndex((line) => line.startsWith('  Where '));
   expect(lines.slice(where, lines.indexOf('', where))).toEqual([
     '  Where   Moonglade Marsh · ❁ Damage:…',
-    '  Type    🦴 Skeletal, ⚓ Aquatic',
+    '  Type    Skeletal, Aquatic',
     '  Health  ♡ 3,000',
     '  Needs   Fishing Skill 5 · Water · Ga',
     '          latea',
