@@ -109,11 +109,11 @@ describe('plans on the committed snapshot', () => {
   });
 
   // Einary sells this book only during Jerry's Workshop, and the Bazaar lists it all year.
-  it("leaves LOOTING;4 a material rather than wait for Einary's gated offer", () => {
-    expect(plan('LOOTING;4').steps).toEqual([]);
-    expect(materialOf('LOOTING;4')?.ways.map((way) => way.method)).toContain(
-      'bazaarAndAuctionHouse',
-    );
+  it("leaves LOOTING_NEW;6 a material rather than wait for Einary's gated offer", () => {
+    expect(plan('LOOTING_NEW;6').steps).toEqual([]);
+    expect(
+      materialOf('LOOTING_NEW;6')?.ways.map((way) => way.method),
+    ).toContain('bazaarAndAuctionHouse');
   });
 
   // Sherry sells this sack only during Jerry's Workshop, and a trade is always open.

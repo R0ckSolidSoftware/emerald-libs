@@ -1,12 +1,12 @@
 {
   "schemaVersion": 13,
-  "neuRevision": "b19b032b79527c1999e278535160f411ad95bece",
-  "neuCommitDate": "2026-10-17T16:56:53Z",
-  "skyshardsRevision": "ef6ee8fa580fbcc9ef134b6982b1c6edccdd4ae6",
-  "skyshardsCommitDate": "2026-10-15T16:19:29-07:00",
-  "greenhouseRevision": "c6c8a7db54781510aee6cdf05ab2ab832e6ae12d",
-  "greenhouseCommitDate": "2026-11-04T11:19:37-08:00",
-  "importedAt": "2026-11-30T20:24:05.823Z",
+  "neuRevision": "78cbf5ce0a6e3d8d0d594fff44a8311c34b51b3e",
+  "neuCommitDate": "2026-12-05T12:40:26Z",
+  "skyshardsRevision": "37d4c92f36b57a8daf6924a00b8aeadc6b1d2150",
+  "skyshardsCommitDate": "2026-11-02T16:10:55-08:00",
+  "greenhouseRevision": "9ae2b9dff3c6483cd9e1b3e323568baf9f2770b6",
+  "greenhouseCommitDate": "2026-12-03T12:47:58-08:00",
+  "importedAt": "2026-12-05T16:15:17.438Z",
   "minecraft": {
     "version": "26.3",
     "jarUrl": "https://piston-data.mojang.com/v1/objects/e877b6a07acd633fb3bb475002175cec036e7b87/client.jar",
@@ -14,37 +14,37 @@
   },
   "unifont": {
     "assetIndexId": "34",
-    "assetIndexSha1": "e787e8afd149a4cefa89d341b91f5aed8f5d93a0",
+    "assetIndexSha1": "5f17bbc481450244cde803db58ecfc9c7fae2bc1",
     "sha1": "ccd5ac4767ce0a9c71d1dd62f2dc25449789b5dd"
   },
   "hypixel": {
-    "deployId": "d8e24365-a992-480e-a1dc-7e95688f0b15",
+    "deployId": "9a70b2bd-a2d8-45ac-a5d0-bb54d3b191ce",
     "packFormat": 97,
-    "url": "https://resourcepacks.hypixel.net/SkyBlock/d8e24365-a992-480e-a1dc-7e95688f0b15/97.zip",
-    "sha1": "51855dd566e020d36ade5727104de86c1ceb6a37"
+    "url": "https://resourcepacks.hypixel.net/SkyBlock/9a70b2bd-a2d8-45ac-a5d0-bb54d3b191ce/97.zip",
+    "sha1": "0d096b1ad9ca9700a7cf7c90ec43f55b9617d517"
   },
   "collections": {
-    "version": "0.27.2.17",
-    "sha1": "f1997ac6be246dde97290df6c7a3ca17742fd005"
+    "version": "0.27.3.24",
+    "sha1": "8b0710465fb9a923f901c5693476057b0eb872be"
   },
   "counts": {
-    "items": 8937,
-    "dropSources": 2666,
+    "items": 9016,
+    "dropSources": 2921,
     "shards": 325,
     "collections": 88,
     "mutations": 40,
     "recipes": {
-      "craft": 2562,
+      "craft": 2566,
       "forge": 124,
       "kat": 217,
-      "npc": 1104,
+      "npc": 1088,
       "trade": 78
     },
     "incompleteRecipes": 0,
     "icons": {
-      "generated": 4110,
-      "head": 4748,
-      "none": 79
+      "generated": 4127,
+      "head": 4799,
+      "none": 90
     }
   },
   "skipped": [
@@ -60,37 +60,37 @@
     },
     {
       "kind": "drop",
-      "file": "items/SHINY_ORB.json",
+      "file": "items/SHINY_PIG_CREATURE.json",
       "reason": "Drop is of an item that has no item file: SKYBLOCK_COIN"
     },
     {
       "kind": "drop",
-      "file": "items/SHINY_ORB.json",
+      "file": "items/SHINY_PIG_CREATURE.json",
       "reason": "Drop is of an item that has no item file: SKYBLOCK_COIN"
     },
     {
       "kind": "drop",
-      "file": "items/SHINY_ORB.json",
+      "file": "items/SHINY_PIG_CREATURE.json",
       "reason": "Drop is of an item that has no item file: SKYBLOCK_COIN"
     },
     {
       "kind": "drop",
-      "file": "items/SHINY_ORB.json",
+      "file": "items/SHINY_PIG_CREATURE.json",
       "reason": "Drop is of an item that has no item file: SKYBLOCK_COIN"
     },
     {
       "kind": "drop",
-      "file": "items/SHINY_ORB.json",
+      "file": "items/SHINY_PIG_CREATURE.json",
       "reason": "Drop is of an item that has no item file: SKYBLOCK_COIN"
     },
     {
       "kind": "drop",
-      "file": "items/SHINY_ORB.json",
+      "file": "items/SHINY_PIG_CREATURE.json",
       "reason": "Drop is of an item that has no item file: SKYBLOCK_COIN"
     },
     {
       "kind": "drop",
-      "file": "items/SHINY_ORB.json",
+      "file": "items/SHINY_PIG_CREATURE.json",
       "reason": "Drop is of an item that has no item file: SKYBLOCK_COIN"
     },
     {
@@ -105,13 +105,348 @@
     },
     {
       "kind": "stat",
-      "file": "items/CLOVER_HELMET.json",
-      "reason": "Stat Magic Find is coloured a on this line, but b on most; it takes b."
+      "file": "items/BEZAL_MONSTER.json",
+      "reason": "Stat Mob Type is coloured 4 on this line, but 2 on most; it takes 2."
     },
     {
       "kind": "stat",
-      "file": "items/ANT_MONSTER.json",
+      "file": "items/BLAZE_MONSTER.json",
+      "reason": "Stat Mob Type is coloured 4 on this line, but 2 on most; it takes 2."
+    },
+    {
+      "kind": "stat",
+      "file": "items/BUNBUN_CREATURE.json",
+      "reason": "Stat Mob Type is coloured a on this line, but 2 on most; it takes 2."
+    },
+    {
+      "kind": "stat",
+      "file": "items/BURNINGSOUL_DEMON_MINIBOSS.json",
+      "reason": "Stat Mob Type is coloured 4 on this line, but 2 on most; it takes 2."
+    },
+    {
+      "kind": "stat",
+      "file": "items/CAVE_SPIDER_MONSTER.json",
+      "reason": "Stat Mob Type is coloured 4 on this line, but 2 on most; it takes 2."
+    },
+    {
+      "kind": "stat",
+      "file": "items/CHICKEN_CREATURE.json",
+      "reason": "Stat Mob Type is coloured a on this line, but 2 on most; it takes 2."
+    },
+    {
+      "kind": "stat",
+      "file": "items/COW_CREATURE.json",
+      "reason": "Stat Mob Type is coloured a on this line, but 2 on most; it takes 2."
+    },
+    {
+      "kind": "stat",
+      "file": "items/CREEPER_MONSTER.json",
+      "reason": "Stat Mob Type is coloured a on this line, but 2 on most; it takes 2."
+    },
+    {
+      "kind": "stat",
+      "file": "items/EMERALD_SLIME_MONSTER.json",
+      "reason": "Stat Mob Type is coloured a on this line, but 2 on most; it takes 2."
+    },
+    {
+      "kind": "stat",
+      "file": "items/EXECUTIVE_SEBASTIAN_MONSTER.json",
+      "reason": "Stat Mob Type is coloured e on this line, but 2 on most; it takes 2."
+    },
+    {
+      "kind": "stat",
+      "file": "items/EXECUTIVE_VIPER_MONSTER.json",
+      "reason": "Stat Mob Type is coloured e on this line, but 2 on most; it takes 2."
+    },
+    {
+      "kind": "stat",
+      "file": "items/EXECUTIVE_WENDY_MONSTER.json",
+      "reason": "Stat Mob Type is coloured e on this line, but 2 on most; it takes 2."
+    },
+    {
+      "kind": "stat",
+      "file": "items/EXE_CREATURE.json",
+      "reason": "Stat Mob Type is coloured 5 on this line, but 2 on most; it takes 2."
+    },
+    {
+      "kind": "stat",
+      "file": "items/FELS_MONSTER.json",
+      "reason": "Stat Mob Type is coloured 5 on this line, but 2 on most; it takes 2."
+    },
+    {
+      "kind": "stat",
+      "file": "items/FLARE_DEMON_MINIBOSS.json",
+      "reason": "Stat Mob Type is coloured 4 on this line, but 2 on most; it takes 2."
+    },
+    {
+      "kind": "stat",
+      "file": "items/FLARE_MONSTER.json",
+      "reason": "Stat Mob Type is coloured 4 on this line, but 2 on most; it takes 2."
+    },
+    {
+      "kind": "stat",
+      "file": "items/FLINT_SKELETON_MONSTER.json",
+      "reason": "Stat Mob Type is coloured f on this line, but 2 on most; it takes 2."
+    },
+    {
+      "kind": "stat",
+      "file": "items/GRUNT_MONSTER.json",
+      "reason": "Stat Mob Type is coloured e on this line, but 2 on most; it takes 2."
+    },
+    {
+      "kind": "stat",
+      "file": "items/KINDLEHEART_DEMON_MINIBOSS.json",
+      "reason": "Stat Mob Type is coloured 4 on this line, but 2 on most; it takes 2."
+    },
+    {
+      "kind": "stat",
+      "file": "items/KING_MIDAS_MINIBOSS.json",
+      "reason": "Stat Mob Type is coloured e on this line, but 2 on most; it takes 2."
+    },
+    {
+      "kind": "stat",
+      "file": "items/LONELY_SPIDER_MONSTER.json",
+      "reason": "Stat Mob Type is coloured 4 on this line, but 2 on most; it takes 2."
+    },
+    {
+      "kind": "stat",
+      "file": "items/MINER_SKELETON_MONSTER.json",
+      "reason": "Stat Mob Type is coloured f on this line, but 2 on most; it takes 2."
+    },
+    {
+      "kind": "stat",
+      "file": "items/MUSHROOM_BULL_MONSTER.json",
+      "reason": "Stat Mob Type is coloured a on this line, but 2 on most; it takes 2."
+    },
+    {
+      "kind": "stat",
+      "file": "items/MUSHROOM_COW_CREATURE.json",
+      "reason": "Stat Mob Type is coloured a on this line, but 2 on most; it takes 2."
+    },
+    {
+      "kind": "stat",
+      "file": "items/MUTANT_TARANTULA_MINIBOSS.json",
+      "reason": "Stat Mob Type is coloured 4 on this line, but 2 on most; it takes 2."
+    },
+    {
+      "kind": "stat",
+      "file": "items/MUTATED_BLAZE_MONSTER.json",
+      "reason": "Stat Mob Type is coloured 4 on this line, but 2 on most; it takes 2."
+    },
+    {
+      "kind": "stat",
+      "file": "items/OLD_WOLF_MONSTER.json",
+      "reason": "Stat Mob Type is coloured a on this line, but 2 on most; it takes 2."
+    },
+    {
+      "kind": "stat",
+      "file": "items/PACK_ENFORCER_MINIBOSS.json",
+      "reason": "Stat Mob Type is coloured a on this line, but 2 on most; it takes 2."
+    },
+    {
+      "kind": "stat",
+      "file": "items/PIG_CREATURE.json",
+      "reason": "Stat Mob Type is coloured a on this line, but 2 on most; it takes 2."
+    },
+    {
+      "kind": "stat",
+      "file": "items/PRIMORDIAL_JOCKY_MINIBOSS.json",
+      "reason": "Stat Mob Type is coloured 4 on this line, but 2 on most; it takes 2."
+    },
+    {
+      "kind": "stat",
+      "file": "items/PRIMORDIAL_VISCOUNT_MINIBOSS.json",
+      "reason": "Stat Mob Type is coloured 4 on this line, but 2 on most; it takes 2."
+    },
+    {
+      "kind": "stat",
+      "file": "items/RABBIT_CREATURE.json",
+      "reason": "Stat Mob Type is coloured a on this line, but 2 on most; it takes 2."
+    },
+    {
+      "kind": "stat",
+      "file": "items/SHEEP_CREATURE.json",
+      "reason": "Stat Mob Type is coloured a on this line, but 2 on most; it takes 2."
+    },
+    {
+      "kind": "stat",
+      "file": "items/SKELETON_GRUNT_MONSTER.json",
+      "reason": "Stat Mob Type is coloured f on this line, but 2 on most; it takes 2."
+    },
+    {
+      "kind": "stat",
+      "file": "items/SKELETON_LORD_MONSTER.json",
+      "reason": "Stat Mob Type is coloured f on this line, but 2 on most; it takes 2."
+    },
+    {
+      "kind": "stat",
+      "file": "items/SKELETON_MASTER_MONSTER.json",
+      "reason": "Stat Mob Type is coloured f on this line, but 2 on most; it takes 2."
+    },
+    {
+      "kind": "stat",
+      "file": "items/SKELETON_MONSTER.json",
+      "reason": "Stat Mob Type is coloured f on this line, but 2 on most; it takes 2."
+    },
+    {
+      "kind": "stat",
+      "file": "items/SKELETON_SOLDIER_MONSTER.json",
+      "reason": "Stat Mob Type is coloured f on this line, but 2 on most; it takes 2."
+    },
+    {
+      "kind": "stat",
+      "file": "items/SLIME_MONSTER.json",
+      "reason": "Stat Mob Type is coloured a on this line, but 2 on most; it takes 2."
+    },
+    {
+      "kind": "stat",
+      "file": "items/SMOLDERING_BLAZE_MONSTER.json",
+      "reason": "Stat Mob Type is coloured 4 on this line, but 2 on most; it takes 2."
+    },
+    {
+      "kind": "stat",
+      "file": "items/SNEAKY_CREEPER_MONSTER.json",
+      "reason": "Stat Mob Type is coloured a on this line, but 2 on most; it takes 2."
+    },
+    {
+      "kind": "stat",
+      "file": "items/SNIPER_MONSTER.json",
+      "reason": "Stat Mob Type is coloured f on this line, but 2 on most; it takes 2."
+    },
+    {
+      "kind": "stat",
+      "file": "items/SPIDER_MONSTER.json",
+      "reason": "Stat Mob Type is coloured 4 on this line, but 2 on most; it takes 2."
+    },
+    {
+      "kind": "stat",
+      "file": "items/SUPER_ARCHER_MONSTER.json",
+      "reason": "Stat Mob Type is coloured f on this line, but 2 on most; it takes 2."
+    },
+    {
+      "kind": "stat",
+      "file": "items/SVEN_ALPHA_MINIBOSS.json",
+      "reason": "Stat Mob Type is coloured a on this line, but 2 on most; it takes 2."
+    },
+    {
+      "kind": "stat",
+      "file": "items/SVEN_FOLLOWER_MINIBOSS.json",
+      "reason": "Stat Mob Type is coloured a on this line, but 2 on most; it takes 2."
+    },
+    {
+      "kind": "stat",
+      "file": "items/TARANTULA_BEAST_MINIBOSS.json",
+      "reason": "Stat Mob Type is coloured 4 on this line, but 2 on most; it takes 2."
+    },
+    {
+      "kind": "stat",
+      "file": "items/TARANTULA_VERMIN_MINIBOSS.json",
+      "reason": "Stat Mob Type is coloured 4 on this line, but 2 on most; it takes 2."
+    },
+    {
+      "kind": "stat",
+      "file": "items/UNDEAD_SKELETON_MONSTER.json",
+      "reason": "Stat Mob Type is coloured f on this line, but 2 on most; it takes 2."
+    },
+    {
+      "kind": "stat",
+      "file": "items/VOIDCRAZED_MANIAC_MINIBOSS.json",
+      "reason": "Stat Mob Type is coloured 5 on this line, but 2 on most; it takes 2."
+    },
+    {
+      "kind": "stat",
+      "file": "items/VOIDLING_DEVOTEE_MINIBOSS.json",
+      "reason": "Stat Mob Type is coloured 5 on this line, but 2 on most; it takes 2."
+    },
+    {
+      "kind": "stat",
+      "file": "items/VOIDLING_RADICAL_MINIBOSS.json",
+      "reason": "Stat Mob Type is coloured 5 on this line, but 2 on most; it takes 2."
+    },
+    {
+      "kind": "stat",
+      "file": "items/WAI_CREATURE.json",
+      "reason": "Stat Mob Type is coloured 5 on this line, but 2 on most; it takes 2."
+    },
+    {
+      "kind": "stat",
+      "file": "items/ZEE_CREATURE.json",
+      "reason": "Stat Mob Type is coloured 5 on this line, but 2 on most; it takes 2."
+    },
+    {
+      "kind": "stat",
+      "file": "items/ANGRY_ARCHEOLOGIST_MINIBOSS.json",
+      "reason": "Stat Mob Types is coloured e on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/ANT_CREATURE.json",
       "reason": "Stat Mob Types is coloured 2 on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/ASHFANG_MINIBOSS.json",
+      "reason": "Stat Mob Types is coloured 4 on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/AUTOMATON_MONSTER.json",
+      "reason": "Stat Mob Types is coloured 6 on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/AUTONULL_MONSTER.json",
+      "reason": "Stat Mob Types is coloured 8 on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/BACTE_BOSS.json",
+      "reason": "Stat Mob Types is coloured 8 on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/BAL_BOSS.json",
+      "reason": "Stat Mob Types is coloured a on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/BAMBULEAF_PANDA_CREATURE.json",
+      "reason": "Stat Mob Types is coloured a on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/BARBARIAN_DUKE_X_MINIBOSS.json",
+      "reason": "Stat Mob Types is coloured e on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/BARKING_WOLF_CREATURE.json",
+      "reason": "Stat Mob Types is coloured 8 on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/BAT_CATACOMBS_CREATURE.json",
+      "reason": "Stat Mob Types is coloured a on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/BAT_CREATURE.json",
+      "reason": "Stat Mob Types is coloured a on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/BAT_PINATA_CREATURE.json",
+      "reason": "Stat Mob Types is coloured 6 on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/BIRRIES_CREATURE.json",
+      "reason": "Stat Mob Types is coloured a on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/BLADESOUL_MINIBOSS.json",
+      "reason": "Stat Mob Types is coloured 8 on this line, but 9 on most; it takes 9."
     },
     {
       "kind": "stat",
@@ -120,8 +455,58 @@
     },
     {
       "kind": "stat",
-      "file": "items/COD_ANIMAL.json",
+      "file": "items/BONZO_BOSS.json",
+      "reason": "Stat Mob Types is coloured e on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/BONZO_BOSS.json",
       "reason": "Stat Mob Types is coloured 2 on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/BOSS_CORLEONE_BOSS.json",
+      "reason": "Stat Mob Types is coloured e on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/BUTTERFLY_CREATURE.json",
+      "reason": "Stat Mob Types is coloured 5 on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/CELLAR_SPIDER_MONSTER.json",
+      "reason": "Stat Mob Types is coloured 4 on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/CHICKZILLA_MONSTER.json",
+      "reason": "Stat Mob Types is coloured a on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/CHILLBLADE_MONSTER.json",
+      "reason": "Stat Mob Types is coloured 2 on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/CHILLSHOT_MONSTER.json",
+      "reason": "Stat Mob Types is coloured 2 on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/CINDERBAT_CREATURE.json",
+      "reason": "Stat Mob Types is coloured a on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/CORALOT_CREATURE.json",
+      "reason": "Stat Mob Types is coloured a on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/CRAZY_WITCH_MONSTER.json",
+      "reason": "Stat Mob Types is coloured 6 on this line, but 9 on most; it takes 9."
     },
     {
       "kind": "stat",
@@ -130,13 +515,58 @@
     },
     {
       "kind": "stat",
+      "file": "items/CRYPT_DREADLORD_MONSTER.json",
+      "reason": "Stat Mob Types is coloured 2 on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/CRYPT_LURKER_MONSTER.json",
+      "reason": "Stat Mob Types is coloured 2 on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/CRYPT_SOULEATER_MONSTER.json",
+      "reason": "Stat Mob Types is coloured 2 on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/DEADGEHOG_MONSTER.json",
+      "reason": "Stat Mob Types is coloured 8 on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/DIAMOND_GOBLIN_CREATURE.json",
+      "reason": "Stat Mob Types is coloured e on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/DIVE_GHAST_MONSTER.json",
+      "reason": "Stat Mob Types is coloured a on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/DREADWING_CREATURE.json",
+      "reason": "Stat Mob Types is coloured a on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
       "file": "items/DRYBARK_MONSTER.json",
       "reason": "Stat Mob Types is coloured 2 on this line, but 9 on most; it takes 9."
     },
     {
       "kind": "stat",
-      "file": "items/DUSTYBIT_MONSTER.json",
+      "file": "items/DUSTYBIT_CREATURE.json",
       "reason": "Stat Mob Types is coloured 6 on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/ENT_SC.json",
+      "reason": "Stat Mob Types is coloured 2 on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/FIELD_MOUSE_CREATURE.json",
+      "reason": "Stat Mob Types is coloured 2 on this line, but 9 on most; it takes 9."
     },
     {
       "kind": "stat",
@@ -145,7 +575,7 @@
     },
     {
       "kind": "stat",
-      "file": "items/FIREFOX_MONSTER.json",
+      "file": "items/FIREFOX_CREATURE.json",
       "reason": "Stat Mob Types is coloured 2 on this line, but 9 on most; it takes 9."
     },
     {
@@ -160,13 +590,48 @@
     },
     {
       "kind": "stat",
+      "file": "items/FLAMING_SPIDER_MONSTER.json",
+      "reason": "Stat Mob Types is coloured 4 on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
       "file": "items/FLAMING_WORM_SC.json",
       "reason": "Stat Mob Types is coloured c on this line, but 9 on most; it takes 9."
     },
     {
       "kind": "stat",
+      "file": "items/FLEDGLING_MONSTER.json",
+      "reason": "Stat Mob Types is coloured 8 on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
       "file": "items/FRIED_CHICKEN_SC.json",
       "reason": "Stat Mob Types is coloured c on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/FROZEN_ADVENTURER_MINIBOSS.json",
+      "reason": "Stat Mob Types is coloured e on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/FROZILLE_MONSTER.json",
+      "reason": "Stat Mob Types is coloured 8 on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/GAIA_CONSTRUCT_MONSTER.json",
+      "reason": "Stat Mob Types is coloured 2 on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/GHAST_MONSTER.json",
+      "reason": "Stat Mob Types is coloured a on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/GHOST_MONSTER.json",
+      "reason": "Stat Mob Types is coloured 5 on this line, but 9 on most; it takes 9."
     },
     {
       "kind": "stat",
@@ -190,17 +655,67 @@
     },
     {
       "kind": "stat",
-      "file": "items/GOLDOLOT_MONSTER.json",
+      "file": "items/GLACITE_WALKER_MONSTER.json",
+      "reason": "Stat Mob Types is coloured d on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/GOBLIN_CREEPERLOBBER_MONSTER.json",
+      "reason": "Stat Mob Types is coloured e on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/GOBLIN_FIRESLINGER_MONSTER.json",
+      "reason": "Stat Mob Types is coloured e on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/GOBLIN_FLAMETHROWER_MONSTER.json",
+      "reason": "Stat Mob Types is coloured e on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/GOBLIN_KNIFETHROWER_MONSTER.json",
+      "reason": "Stat Mob Types is coloured e on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/GOBLIN_MONSTER.json",
+      "reason": "Stat Mob Types is coloured e on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/GOBLIN_MURDERLOVER_MONSTER.json",
+      "reason": "Stat Mob Types is coloured e on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/GOLDEN_GOBLIN_CREATURE.json",
+      "reason": "Stat Mob Types is coloured e on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/GOLDOLOT_CREATURE.json",
       "reason": "Stat Mob Types is coloured a on this line, but 9 on most; it takes 9."
     },
     {
       "kind": "stat",
-      "file": "items/GRIZZLY_BEAR_MONSTER.json",
+      "file": "items/GOLDOR_BOSS.json",
+      "reason": "Stat Mob Types is coloured 5 on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/GRINCH_SC.json",
+      "reason": "Stat Mob Types is coloured e on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/GRIZZLY_BEAR_CREATURE.json",
       "reason": "Stat Mob Types is coloured 2 on this line, but 9 on most; it takes 9."
     },
     {
       "kind": "stat",
-      "file": "items/GROUNDHOG_MONSTER.json",
+      "file": "items/GROUNDHOG_CREATURE.json",
       "reason": "Stat Mob Types is coloured 2 on this line, but 9 on most; it takes 9."
     },
     {
@@ -215,7 +730,17 @@
     },
     {
       "kind": "stat",
-      "file": "items/HEWVER_MONSTER.json",
+      "file": "items/HEADLESS_HORSEMAN_BOSS.json",
+      "reason": "Stat Mob Types is coloured 6 on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/HELLWISP_MONSTER.json",
+      "reason": "Stat Mob Types is coloured a on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/HEWVER_CREATURE.json",
       "reason": "Stat Mob Types is coloured 2 on this line, but 9 on most; it takes 9."
     },
     {
@@ -235,18 +760,63 @@
     },
     {
       "kind": "stat",
-      "file": "items/HONEYHOG_MONSTER.json",
+      "file": "items/HOLY_LOST_ADVENTURER_MINIBOSS.json",
+      "reason": "Stat Mob Types is coloured e on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/HONEYHOG_CREATURE.json",
       "reason": "Stat Mob Types is coloured 2 on this line, but 9 on most; it takes 9."
     },
     {
       "kind": "stat",
-      "file": "items/HONEYMITE_MONSTER.json",
+      "file": "items/HONEYMITE_CREATURE.json",
       "reason": "Stat Mob Types is coloured 2 on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/HOWLING_SPIRIT_MONSTER.json",
+      "reason": "Stat Mob Types is coloured a on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/HYDROSPEAR_MONSTER.json",
+      "reason": "Stat Mob Types is coloured 2 on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/INVISIBUG_CREATURE.json",
+      "reason": "Stat Mob Types is coloured a on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/JOYDIVE_CREATURE.json",
+      "reason": "Stat Mob Types is coloured a on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/KADA_KNIGHT_MONSTER.json",
+      "reason": "Stat Mob Types is coloured a on this line, but 9 on most; it takes 9."
     },
     {
       "kind": "stat",
       "file": "items/KEY_GUARDIAN_MONSTER.json",
       "reason": "Stat Mob Types is coloured 2 on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/KING_MINOS_MONSTER.json",
+      "reason": "Stat Mob Types is coloured 2 on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/LAGOON_LEECH_MONSTER.json",
+      "reason": "Stat Mob Types is coloured 8 on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/LARVA_CREATURE.json",
+      "reason": "Stat Mob Types is coloured 8 on this line, but 9 on most; it takes 9."
     },
     {
       "kind": "stat",
@@ -270,13 +840,48 @@
     },
     {
       "kind": "stat",
+      "file": "items/LEECH_SUPREME_BOSS.json",
+      "reason": "Stat Mob Types is coloured 8 on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
       "file": "items/LITTLEFOOT_MONSTER.json",
       "reason": "Stat Mob Types is coloured b on this line, but 9 on most; it takes 9."
     },
     {
       "kind": "stat",
+      "file": "items/LIVID_BOSS.json",
+      "reason": "Stat Mob Types is coloured e on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
       "file": "items/LORD_JAWBUS_SC.json",
       "reason": "Stat Mob Types is coloured c on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/LUMISQUID_CREATURE.json",
+      "reason": "Stat Mob Types is coloured a on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/MAGE_OUTLAW_MINIBOSS.json",
+      "reason": "Stat Mob Types is coloured e on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/MAGMA_CUBE_BOSS.json",
+      "reason": "Stat Mob Types is coloured a on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/MAGMA_CUBE_MONSTER.json",
+      "reason": "Stat Mob Types is coloured a on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/MAGMA_CUBE_RIDER_MONSTER.json",
+      "reason": "Stat Mob Types is coloured 2 on this line, but 9 on most; it takes 9."
     },
     {
       "kind": "stat",
@@ -290,17 +895,87 @@
     },
     {
       "kind": "stat",
+      "file": "items/MANTICORE_MONSTER.json",
+      "reason": "Stat Mob Types is coloured 2 on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/MATCHO_MONSTER.json",
+      "reason": "Stat Mob Types is coloured e on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/MAXOR_BOSS.json",
+      "reason": "Stat Mob Types is coloured 5 on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/MILLENIA_AGED_BLAZE_MONSTER.json",
+      "reason": "Stat Mob Types is coloured 4 on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/MIMIC_MONSTER.json",
+      "reason": "Stat Mob Types is coloured 5 on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/MINOS_CHAMPION_MONSTER.json",
+      "reason": "Stat Mob Types is coloured 2 on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/MINOS_HUNTER_MONSTER.json",
+      "reason": "Stat Mob Types is coloured 2 on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/MINOS_INQUISITOR_MONSTER.json",
+      "reason": "Stat Mob Types is coloured 2 on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/MINOTAUR_MONSTER.json",
+      "reason": "Stat Mob Types is coloured 2 on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/MOCHIBEAR_PANDA_CREATURE.json",
+      "reason": "Stat Mob Types is coloured a on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
       "file": "items/MOOGMA_SC.json",
       "reason": "Stat Mob Types is coloured c on this line, but 9 on most; it takes 9."
     },
     {
       "kind": "stat",
-      "file": "items/MOUNTAIN_GOAT_MONSTER.json",
+      "file": "items/MOSSYBIT_CREATURE.json",
       "reason": "Stat Mob Types is coloured a on this line, but 9 on most; it takes 9."
     },
     {
       "kind": "stat",
-      "file": "items/PANGOLIN_MONSTER.json",
+      "file": "items/MOUNTAIN_GOAT_CREATURE.json",
+      "reason": "Stat Mob Types is coloured a on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/NECRON_BOSS.json",
+      "reason": "Stat Mob Types is coloured 5 on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/NOT_CHICKEN_CREATURE.json",
+      "reason": "Stat Mob Types is coloured 8 on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/PACK_SPIRIT_MONSTER.json",
+      "reason": "Stat Mob Types is coloured a on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/PANGOLIN_CREATURE.json",
       "reason": "Stat Mob Types is coloured a on this line, but 9 on most; it takes 9."
     },
     {
@@ -310,13 +985,38 @@
     },
     {
       "kind": "stat",
+      "file": "items/PHANFLARE_CREATURE.json",
+      "reason": "Stat Mob Types is coloured a on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/PHANPYRE_CREATURE.json",
+      "reason": "Stat Mob Types is coloured a on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/PHANTOM_SPIRIT_MONSTER.json",
+      "reason": "Stat Mob Types is coloured 6 on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
       "file": "items/PLHLEGBLAST_SC.json",
       "reason": "Stat Mob Types is coloured c on this line, but 9 on most; it takes 9."
     },
     {
       "kind": "stat",
-      "file": "items/POLLENDART_MONSTER.json",
+      "file": "items/POLLENDART_CREATURE.json",
       "reason": "Stat Mob Types is coloured a on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/POWDER_GHAST_MONSTER.json",
+      "reason": "Stat Mob Types is coloured a on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/PROFESSOR_BOSS.json",
+      "reason": "Stat Mob Types is coloured e on this line, but 9 on most; it takes 9."
     },
     {
       "kind": "stat",
@@ -325,12 +1025,17 @@
     },
     {
       "kind": "stat",
+      "file": "items/PUFF_MONSTER.json",
+      "reason": "Stat Mob Types is coloured 8 on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
       "file": "items/PYROCLASTIC_WORM_SC.json",
       "reason": "Stat Mob Types is coloured c on this line, but 9 on most; it takes 9."
     },
     {
       "kind": "stat",
-      "file": "items/QUEEN_ANT_MONSTER.json",
+      "file": "items/QUEEN_ANT_CREATURE.json",
       "reason": "Stat Mob Types is coloured 2 on this line, but 9 on most; it takes 9."
     },
     {
@@ -340,28 +1045,128 @@
     },
     {
       "kind": "stat",
-      "file": "items/SALMON_ANIMAL.json",
+      "file": "items/REINDRAKE_SC.json",
+      "reason": "Stat Mob Types is coloured f on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/SADAN_BOSS.json",
+      "reason": "Stat Mob Types is coloured e on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/SCARED_SKELETON_MONSTER.json",
+      "reason": "Stat Mob Types is coloured f on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/SCARF_BOSS.json",
+      "reason": "Stat Mob Types is coloured e on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/SCARY_JERRY_MONSTER.json",
+      "reason": "Stat Mob Types is coloured 6 on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/SCATHA_MONSTER.json",
+      "reason": "Stat Mob Types is coloured 6 on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/SCRIBE_MONSTER.json",
+      "reason": "Stat Mob Types is coloured 8 on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/SEACURSE_MONSTER.json",
       "reason": "Stat Mob Types is coloured 2 on this line, but 9 on most; it takes 9."
     },
     {
       "kind": "stat",
-      "file": "items/SEPIALOT_MONSTER.json",
+      "file": "items/SEPIALOT_CREATURE.json",
       "reason": "Stat Mob Types is coloured a on this line, but 9 on most; it takes 9."
     },
     {
       "kind": "stat",
-      "file": "items/SHELLWISE_ANIMAL.json",
-      "reason": "Stat Mob Types is coloured 2 on this line, but 9 on most; it takes 9."
+      "file": "items/SHADOW_ASSASSIN_MINIBOSS.json",
+      "reason": "Stat Mob Types is coloured e on this line, but 9 on most; it takes 9."
     },
     {
       "kind": "stat",
-      "file": "items/SPIKE_PUFFERFISH_ANIMAL.json",
-      "reason": "Stat Mob Types is coloured 2 on this line, but 9 on most; it takes 9."
+      "file": "items/SHADOW_MONSTER.json",
+      "reason": "Stat Mob Types is coloured 8 on this line, but 9 on most; it takes 9."
     },
     {
       "kind": "stat",
-      "file": "items/STAG_BEETLE_MONSTER.json",
+      "file": "items/SHELLWISE_CREATURE.json",
       "reason": "Stat Mob Types is coloured a on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/SHY_MONSTER.json",
+      "reason": "Stat Mob Types is coloured 8 on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/SIAMESE_LYNXES_MONSTER.json",
+      "reason": "Stat Mob Types is coloured 2 on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/SKELETOR_MONSTER.json",
+      "reason": "Stat Mob Types is coloured f on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/SKELETOR_PRIME_MONSTER.json",
+      "reason": "Stat Mob Types is coloured f on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/SLUDGE_MONSTER.json",
+      "reason": "Stat Mob Types is coloured a on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/SOUL_OF_THE_ALPHA_MONSTER.json",
+      "reason": "Stat Mob Types is coloured a on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/SPHINX_MONSTER.json",
+      "reason": "Stat Mob Types is coloured 2 on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/SPIKE_CREATURE.json",
+      "reason": "Stat Mob Types is coloured a on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/SPLATTER_MONSTER.json",
+      "reason": "Stat Mob Types is coloured 8 on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/STAG_BEETLE_CREATURE.json",
+      "reason": "Stat Mob Types is coloured a on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/STAR_SENTRY_MONSTER.json",
+      "reason": "Stat Mob Types is coloured 5 on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/STONEWORM_MONSTER.json",
+      "reason": "Stat Mob Types is coloured 6 on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/STORM_BOSS.json",
+      "reason": "Stat Mob Types is coloured 5 on this line, but 9 on most; it takes 9."
     },
     {
       "kind": "stat",
@@ -370,8 +1175,38 @@
     },
     {
       "kind": "stat",
+      "file": "items/STRIDERSURFER_SC.json",
+      "reason": "Stat Mob Types is coloured c on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/SUN_GECKO_BOSS.json",
+      "reason": "Stat Mob Types is coloured 8 on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/SUPERIOR_LOST_ADVENTURER_MINIBOSS.json",
+      "reason": "Stat Mob Types is coloured e on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
       "file": "items/TAURUS_SC.json",
       "reason": "Stat Mob Types is coloured c on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/TEMPORAL_PILLAR_MONSTER.json",
+      "reason": "Stat Mob Types is coloured 8 on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/THORN_BOSS.json",
+      "reason": "Stat Mob Types is coloured a on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/THRALL_MONSTER.json",
+      "reason": "Stat Mob Types is coloured 8 on this line, but 9 on most; it takes 9."
     },
     {
       "kind": "stat",
@@ -380,13 +1215,213 @@
     },
     {
       "kind": "stat",
+      "file": "items/THYST_MONSTER.json",
+      "reason": "Stat Mob Types is coloured 4 on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/TIDETOT_MONSTER.json",
+      "reason": "Stat Mob Types is coloured 2 on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/TIMESTALK_CLONE_MONSTER.json",
+      "reason": "Stat Mob Types is coloured 8 on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/TREASURE_HOARDER_MONSTER.json",
+      "reason": "Stat Mob Types is coloured e on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/TRICK_OR_TREATER_MONSTER.json",
+      "reason": "Stat Mob Types is coloured 6 on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/UNSTABLE_LOST_ADVENTURER_MINIBOSS.json",
+      "reason": "Stat Mob Types is coloured e on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/VANQUISHER_MONSTER.json",
+      "reason": "Stat Mob Types is coloured 8 on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
       "file": "items/VOLCANIC_SNAIL_SC.json",
       "reason": "Stat Mob Types is coloured c on this line, but 9 on most; it takes 9."
     },
     {
       "kind": "stat",
-      "file": "items/WOODLOUSE_MONSTER.json",
+      "file": "items/VOLT_MONSTER.json",
+      "reason": "Stat Mob Types is coloured 8 on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/WITCH_MONSTER.json",
+      "reason": "Stat Mob Types is coloured e on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/WITHERMANCER_MONSTER.json",
+      "reason": "Stat Mob Types is coloured 8 on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/WITHER_GOURD_MONSTER.json",
+      "reason": "Stat Mob Types is coloured 6 on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/WITHER_GUARD_MONSTER.json",
+      "reason": "Stat Mob Types is coloured 8 on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/WITHER_HUSK_MONSTER.json",
+      "reason": "Stat Mob Types is coloured f on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/WITHER_MINER_MONSTER.json",
+      "reason": "Stat Mob Types is coloured 8 on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/WITHER_SKELETON_MONSTER.json",
+      "reason": "Stat Mob Types is coloured 8 on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/WITHER_SPECTRE_MONSTER.json",
+      "reason": "Stat Mob Types is coloured 8 on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/WOODLOUSE_CREATURE.json",
       "reason": "Stat Mob Types is coloured a on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/WRAITH_MONSTER.json",
+      "reason": "Stat Mob Types is coloured 6 on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/YOG_MONSTER.json",
+      "reason": "Stat Mob Types is coloured a on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/YOUNG_LOST_ADVENTURER_MINIBOSS.json",
+      "reason": "Stat Mob Types is coloured e on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/ZOMBUDDY_MONSTER.json",
+      "reason": "Stat Mob Types is coloured e on this line, but 9 on most; it takes 9."
+    },
+    {
+      "kind": "stat",
+      "file": "items/ENDERMAN_MONSTER.json",
+      "reason": "Stat Mob type is coloured 5 on this line, but 4 on most; it takes 4."
+    },
+    {
+      "kind": "stat",
+      "file": "items/ENDERMAN_PRIVATE_ISLAND_MONSTER.json",
+      "reason": "Stat Mob type is coloured 5 on this line, but 4 on most; it takes 4."
+    },
+    {
+      "kind": "stat",
+      "file": "items/RAIN_SLIME_MONSTER.json",
+      "reason": "Stat Mob type is coloured a on this line, but 4 on most; it takes 4."
+    },
+    {
+      "kind": "stat",
+      "file": "items/SEER_MONSTER.json",
+      "reason": "Stat Mob type is coloured 5 on this line, but 4 on most; it takes 4."
+    },
+    {
+      "kind": "stat",
+      "file": "items/SHINY_PIG_CREATURE.json",
+      "reason": "Stat Mob type is coloured a on this line, but 4 on most; it takes 4."
+    },
+    {
+      "kind": "stat",
+      "file": "items/TOXIC_RAIN_SLIME_MONSTER.json",
+      "reason": "Stat Mob type is coloured a on this line, but 4 on most; it takes 4."
+    },
+    {
+      "kind": "stat",
+      "file": "items/VOIDLING_EXTREMIST_MONSTER.json",
+      "reason": "Stat Mob type is coloured 5 on this line, but 4 on most; it takes 4."
+    },
+    {
+      "kind": "stat",
+      "file": "items/VOIDLING_FANATIC_MONSTER.json",
+      "reason": "Stat Mob type is coloured 5 on this line, but 4 on most; it takes 4."
+    },
+    {
+      "kind": "stat",
+      "file": "items/WOLF_MONSTER.json",
+      "reason": "Stat Mob type is coloured a on this line, but 4 on most; it takes 4."
+    },
+    {
+      "kind": "stat",
+      "file": "items/ZEALOT_BRUISER_MONSTER.json",
+      "reason": "Stat Mob type is coloured 5 on this line, but 4 on most; it takes 4."
+    },
+    {
+      "kind": "stat",
+      "file": "items/ZEALOT_MONSTER.json",
+      "reason": "Stat Mob type is coloured 5 on this line, but 4 on most; it takes 4."
+    },
+    {
+      "kind": "stat",
+      "file": "items/ZEALOT_SPECIAL_MONSTER.json",
+      "reason": "Stat Mob type is coloured 5 on this line, but 4 on most; it takes 4."
+    },
+    {
+      "kind": "stat",
+      "file": "items/ARACHNE_BOSS.json",
+      "reason": "Stat Mob types is coloured 4 on this line, but 5 on most; it takes 5."
+    },
+    {
+      "kind": "stat",
+      "file": "items/BLUE_JERRY_CREATURE.json",
+      "reason": "Stat Mob types is coloured e on this line, but 5 on most; it takes 5."
+    },
+    {
+      "kind": "stat",
+      "file": "items/ENDERMITE_MONSTER.json",
+      "reason": "Stat Mob types is coloured 4 on this line, but 5 on most; it takes 5."
+    },
+    {
+      "kind": "stat",
+      "file": "items/END_STONE_PROTECTOR_BOSS.json",
+      "reason": "Stat Mob types is coloured 7 on this line, but 5 on most; it takes 5."
+    },
+    {
+      "kind": "stat",
+      "file": "items/GOLDEN_JERRY_CREATURE.json",
+      "reason": "Stat Mob types is coloured e on this line, but 5 on most; it takes 5."
+    },
+    {
+      "kind": "stat",
+      "file": "items/GREEN_JERRY_CREATURE.json",
+      "reason": "Stat Mob types is coloured e on this line, but 5 on most; it takes 5."
+    },
+    {
+      "kind": "stat",
+      "file": "items/NEST_ENDERMITE_MONSTER.json",
+      "reason": "Stat Mob types is coloured 4 on this line, but 5 on most; it takes 5."
+    },
+    {
+      "kind": "stat",
+      "file": "items/PURPLE_JERRY_CREATURE.json",
+      "reason": "Stat Mob types is coloured e on this line, but 5 on most; it takes 5."
     },
     {
       "kind": "stat",

@@ -42,7 +42,7 @@ function pageAt80x18(id: string): readonly string[] {
   return lines;
 }
 
-// Rotten Flesh's first way is a drop from Zombie Villager, a tag long enough that cutting
+// Rotten Flesh's first way is a drop from Graveyard Zombie, a tag long enough that cutting
 // the panel's line from its end would lose the price.
 it("keeps a Gather entry's whole price when its tag is too long for the panel", () => {
   const quest = started([
@@ -55,7 +55,7 @@ it("keeps a Gather entry's whole price when its tag is too long for the panel", 
     { width: 120, height: 30 },
     plain,
   );
-  const entry = lines.find((line) => line.includes('drop · Zombie'));
+  const entry = lines.find((line) => line.includes('drop · Graveyard'));
   expect(entry).toMatch(/ · or buy 1\.28k *$/);
 });
 

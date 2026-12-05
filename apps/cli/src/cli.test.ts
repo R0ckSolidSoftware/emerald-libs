@@ -157,17 +157,18 @@ describe('emerald ways', () => {
 
     expect(run.status).toBe(0);
     expect(run.stdout).toContain(
-      "  Arachne Lv 300 · Spider's Den: odds unknown, ×0–2\n",
+      "  Arachne Lv 87 · Spider's Den: odds unknown, ×0–2\n",
     );
-    expect(run.stdout).not.toContain('100%');
+    // Broodmother's drop of it is a plain 100%; only Arachne's read 100% in the data.
+    expect(run.stdout).not.toMatch(/Arachne .*100%/);
   });
 
   it("tells apart two mobs of one name by the level after a drop's mob, then names its island", async () => {
     const run = await emerald('ways', 'BLAZE_ROD');
 
     expect(run.status).toBe(0);
-    expect(run.stdout).toContain('  Blaze Lv 25 · Crimson Isle: 100%, ×2\n');
-    expect(run.stdout).toContain('  Blaze Lv 70 · Crimson Isle: 100%, ×1–2\n');
+    expect(run.stdout).toContain('  Blaze Lv 27 · Crystal Hollows: 100%, ×2\n');
+    expect(run.stdout).toContain('  Blaze Lv 140 · Crimson Isle: 100%, ×1\n');
   });
 
   it("names a drop's mob without a level when the data has none for it", async () => {
@@ -190,10 +191,10 @@ describe('emerald ways', () => {
   });
 
   it('prints nothing in place of the island of a seller or mob the data places nowhere', async () => {
-    const drop = await emerald('ways', 'MIMIC_FRAGMENT');
+    const drop = await emerald('ways', 'JERRY_BOX_BLUE');
     const offer = await emerald('ways', 'JUNGLE_KEY');
 
-    expect(drop.stdout).toContain('  Mimic: 100%, ×1\n');
+    expect(drop.stdout).toContain('  Blue Jerry Lv 27: 100%, ×1\n');
     expect(offer.stdout).toContain('  Odawa: 100 × Sludge Juice\n');
   });
 
