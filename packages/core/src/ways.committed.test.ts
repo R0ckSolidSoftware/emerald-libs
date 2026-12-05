@@ -171,11 +171,12 @@ describe('menu lines that are not hunting on the committed snapshot', () => {
     }
   });
 
+  // Seven slayer bosses drop it; NEU added Sven Packmaster IV to the six it had before.
   it('drops the slayer line beside the Slayers drops it describes', () => {
     const id = shard('SLAYER_DISCOUNT');
     expect(
       itemWays(catalog, id).filter((way) => way.method === 'slayers'),
-    ).toHaveLength(6);
+    ).toHaveLength(7);
     expect(huntsOf(id)).toEqual([]);
   });
 

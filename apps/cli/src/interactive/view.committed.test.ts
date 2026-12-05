@@ -284,7 +284,7 @@ it("reports no page size for a page without a table, such as a special rule's", 
   expect(pageSizes.screen).toBeUndefined();
 });
 
-it("pages down Zealot's two tables in a short window without skipping the row between", () => {
+it("pages down Star Sentry's two tables in a short window without skipping the row between", () => {
   const size = { width: 80, height: 15 };
   // Each action, then the frame it draws reported back, as the adapter runs them.
   const step = (state: State, action: Action) => {
@@ -293,7 +293,7 @@ it("pages down Zealot's two tables in a short window without skipping the row be
     return reduce(catalog, next, { type: 'viewed', frame });
   };
   const actions: Action[] = [
-    { type: 'type', text: 'zealot' },
+    { type: 'type', text: 'star sentry' },
     { type: 'open' },
     { type: 'move', by: 1 },
   ];
