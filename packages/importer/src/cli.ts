@@ -24,6 +24,7 @@ import type { CollectionsSource } from './collections.ts';
 import { at } from './minecraft/download.ts';
 import { CHECKOUT_SOURCES } from './data-sources.ts';
 import type { CheckoutEntry, CheckoutSourceId } from './data-sources.ts';
+import { isMissing } from './errors.ts';
 import { importDirectory } from './import.ts';
 import type { Checkout } from './import.ts';
 import { recordedPins } from './recorded-pins.ts';
@@ -80,7 +81,7 @@ function git(args: readonly string[]): string {
       stdio: ['ignore', 'pipe', 'inherit'],
     }).trim();
   } catch (error) {
-    if (error instanceof Error && 'code' in error && error.code === 'ENOENT') {
+    if (isMissing(error)) {
       throw new Error('git was not found on PATH; the import needs it.', {
         cause: error,
       });

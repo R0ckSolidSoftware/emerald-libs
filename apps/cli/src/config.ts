@@ -4,7 +4,7 @@ import {
   LEVEL_STYLES,
   isLevelStyle,
 } from '@r0cksolid/emerald-core';
-import { EXIT_CODES, examplesHelp, UsageError } from './command.ts';
+import { EXIT_CODES, examplesHelp, messageOf, UsageError } from './command.ts';
 import type { Command } from './command.ts';
 import { readSettings, saveSettings, settingsPath } from './settings.ts';
 import type { Settings } from './settings.ts';
@@ -49,9 +49,7 @@ export const config: Command = {
         allowPositionals: true,
       });
     } catch (error) {
-      throw new UsageError(
-        error instanceof Error ? error.message : String(error),
-      );
+      throw new UsageError(messageOf(error));
     }
     if (parsed.values.help) {
       console.log(help());

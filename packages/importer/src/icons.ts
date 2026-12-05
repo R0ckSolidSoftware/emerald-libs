@@ -1,4 +1,5 @@
 import { Buffer } from 'node:buffer';
+import { errorMessage } from './errors.ts';
 import { colorOf, local } from './minecraft/definitions.ts';
 import type { LayerTint } from './minecraft/definitions.ts';
 import { resolveDefinition } from './minecraft/recipes.ts';
@@ -218,7 +219,7 @@ export function resolveIcon(
     try {
       return { icon: generatedIcon(custom, file, resources) };
     } catch (error) {
-      fallbackReason = error instanceof Error ? error.message : String(error);
+      fallbackReason = errorMessage(error);
     }
   }
   if (
@@ -244,7 +245,7 @@ export function resolveIcon(
         ...(fallbackReason && { fallbackReason }),
       };
     } catch (error) {
-      const reason = error instanceof Error ? error.message : String(error);
+      const reason = errorMessage(error);
       fallbackReason = fallbackReason
         ? `${fallbackReason} Vanilla fallback: ${reason}`
         : reason;

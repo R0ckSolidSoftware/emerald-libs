@@ -5,7 +5,7 @@ import {
   committedDataDirectory,
   loadItemCatalog,
 } from '@r0cksolid/emerald-core/loader';
-import { EXIT_CODES, examplesHelp, UsageError } from './command.ts';
+import { EXIT_CODES, examplesHelp, messageOf, UsageError } from './command.ts';
 import type { Command } from './command.ts';
 import { config } from './config.ts';
 import { greenhouse } from './greenhouse.ts';
@@ -40,10 +40,6 @@ const usage = [
   'Exit codes:',
   ...EXIT_CODES.map((line) => `  ${line}`),
 ].join('\n');
-
-/** Shows a failure as one line: a stack trace adds only noise for a user. */
-const messageOf = (error: unknown) =>
-  error instanceof Error ? error.message : String(error);
 
 /**
  * Runs `emerald` with the arguments after the program name, printing to the console.

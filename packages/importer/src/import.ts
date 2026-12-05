@@ -44,6 +44,7 @@ import type { CheckoutSourceId } from './data-sources.ts';
 import { statTable } from './stat-table.ts';
 import { parseFile } from './neu.ts';
 import type { NeuItemFile, ParsedFile, UnnumberedRecipe } from './neu.ts';
+import { errorMessage } from './errors.ts';
 
 /** A source checkout, and the revision and commit date it holds; meta records both. */
 export type Checkout = {
@@ -318,9 +319,6 @@ type FileResult = { file: string } & (
     }
   | { failure: string }
 );
-
-const errorMessage = (error: unknown) =>
-  error instanceof Error ? error.message : String(error);
 
 /**
  * Reads and parses one item file.

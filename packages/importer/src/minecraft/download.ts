@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { isMissing } from '../errors.ts';
 
 /** How long one request may take, a whole jar included, before it is abandoned. */
 const FETCH_TIMEOUT_MS = 120_000;
@@ -114,7 +115,7 @@ export async function cachedDownload(
 ): Promise<Uint8Array> {
   const path = join(cache, file.name);
   const cached = await readFile(path).catch((error: unknown) => {
-    if (error instanceof Error && 'code' in error && error.code === 'ENOENT') {
+    if (isMissing(error)) {
       return undefined;
     }
     throw new Error(`Could not read ${file.name} in ${cache}.`, {
