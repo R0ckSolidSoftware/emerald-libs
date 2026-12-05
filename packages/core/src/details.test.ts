@@ -788,8 +788,8 @@ describe('itemDetails', () => {
     // `BONZO_BOSS`'s first two paragraphs, as the snapshot holds them, the second line
     // relabelled to cover the label's other spelling.
     const lore = [
-      'Mob Types:  Humanoid,  Arcane (Phase 1)',
-      'Mob types:  Undead,  Arcane (Phase 2)',
+      'Mob Types: \uE07B Humanoid, \uE073 Arcane (Phase 1)',
+      'Mob types: \uE084 Undead, \uE073 Arcane (Phase 2)',
       '',
       "Involved in the dark arts due to his parents'",
       'insistence. Originally worked as a Circus clown.',
@@ -799,7 +799,7 @@ describe('itemDetails', () => {
       blocks: [
         {
           kind: 'text',
-          body: 'Mob Types:  Humanoid,  Arcane (Phase 1) Mob types:  Undead,  Arcane (Phase 2)',
+          body: 'Mob Types: \uE07B Humanoid, \uE073 Arcane (Phase 1) Mob types: \uE084 Undead, \uE073 Arcane (Phase 2)',
         },
         {
           kind: 'text',

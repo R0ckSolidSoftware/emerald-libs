@@ -108,7 +108,7 @@ export const catalogIn = (levels?: LevelStyle) =>
         ]),
         // As the snapshot holds it, with the type's glyph.
         item('ZOMBIE_MONSTER', 'Zombie (Monster)', [
-          'Mob Type:  Undead',
+          'Mob Type: \uE084 Undead',
           '',
           'Brains.',
           '',
