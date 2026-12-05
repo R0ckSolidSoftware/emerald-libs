@@ -315,7 +315,10 @@ const dropProperties = {
   /** Zero when a kill can drop none, as NEU's "Drop Count: x0-2" says. */
   minCount: Type.Integer({ minimum: 0 }),
   maxCount: CountSchema,
-  /** `raw` keeps the source text of a chance the importer could not parse. */
+  /**
+   * `parsed` is a percentage, `raw` keeps the source text of a chance the importer could
+   * not parse, and `unknown` is a drop the source gives no chance for.
+   */
   chance: Type.Union([
     Type.Object(
       {
@@ -325,7 +328,11 @@ const dropProperties = {
       { additionalProperties: false },
     ),
     Type.Object(
-      { kind: Type.Literal('raw'), text: Type.String() },
+      { kind: Type.Literal('raw'), text: Type.String({ minLength: 1 }) },
+      { additionalProperties: false },
+    ),
+    Type.Object(
+      { kind: Type.Literal('unknown') },
       { additionalProperties: false },
     ),
   ]),

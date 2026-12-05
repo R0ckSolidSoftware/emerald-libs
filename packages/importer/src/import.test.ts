@@ -900,7 +900,7 @@ describe('importDirectory', () => {
           mob,
           minCount: 1,
           maxCount: 1,
-          chance: { kind: 'raw', text: '' },
+          chance: { kind: 'unknown' },
           notes: [],
         },
         {

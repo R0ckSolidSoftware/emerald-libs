@@ -64,11 +64,13 @@ export function pageView(kit: Kit) {
 
   /**
    * A drop's odds: `35%`, `1/2,000` below 1%, the source's text when it could not be read,
-   * or `odds unknown` when {@link dropOddsKind} says the percentage isn't the odds.
+   * `?` when the source gives none, or `odds unknown` when {@link dropOddsKind} says the
+   * percentage isn't the odds.
    */
   function odds(drop: DeepReadonly<DropSource>): string {
     const { chance } = drop;
-    if (chance.kind === 'raw') return t.subtle(chance.text || '?');
+    if (chance.kind === 'raw') return t.subtle(chance.text);
+    if (chance.kind === 'unknown') return t.subtle('?');
     if (dropOddsKind(drop) === 'unknown') return t.subtle('odds unknown');
     return chance.percent < 1
       ? t.text(`1/${number(Math.round(100 / chance.percent))}`)

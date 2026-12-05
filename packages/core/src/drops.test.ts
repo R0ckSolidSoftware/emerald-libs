@@ -1,9 +1,39 @@
+import { Value } from 'typebox/value';
 import { expect, it } from 'vitest';
-import { mobId, sortDropSources } from './drops.ts';
-import type { DropSource } from './model.ts';
+import { dropOddsKind, mobId, sortDropSources } from './drops.ts';
+import { StoredDropSourceSchema, type DropSource } from './model.ts';
 
 it("names a mob's drop table by its item and tier", () => {
   expect(mobId('MAGE_OUTLAW_MINIBOSS', 12)).toBe('MAGE_OUTLAW_MINIBOSS__12');
+});
+
+it('reads a chance NEU does not give as unknown odds', () => {
+  expect(dropOddsKind({ chance: { kind: 'unknown' }, minCount: 1 })).toBe(
+    'unknown',
+  );
+});
+
+it('rejects a raw chance without text', () => {
+  const row = {
+    item: 'LOG-1',
+    mob: 'ZEALOT_MONSTER__0',
+    minCount: 1,
+    maxCount: 1,
+    notes: [],
+  };
+
+  expect(
+    Value.Check(StoredDropSourceSchema, {
+      ...row,
+      chance: { kind: 'raw', text: 'x1-2%' },
+    }),
+  ).toBe(true);
+  expect(
+    Value.Check(StoredDropSourceSchema, {
+      ...row,
+      chance: { kind: 'raw', text: '' },
+    }),
+  ).toBe(false);
 });
 
 it('orders drop sources by plain odds, then qualified odds, then unknown ones, best first', () => {
@@ -26,14 +56,18 @@ it('orders drop sources by plain odds, then qualified odds, then unknown ones, b
     kind: 'parsed' as const,
     percent: value,
   });
-  // Summoning Eye's five mobs as the snapshot stores them, plus five invented ones: two
-  // qualified chances, an unread one, one whose count can be zero, which reads "Drop
-  // Count: x0-2" and so has unknown odds despite its 100%, and "A Tied", which ties
-  // Seraph III's 0.6% and wins on level.
+  // Summoning Eye's five mobs as the snapshot stores them, plus six invented ones: two
+  // qualified chances, an unread one, one NEU gives no chance for, one whose count can be
+  // zero, which reads "Drop Count: x0-2" and so has unknown odds despite its 100%, and
+  // "A Tied", which ties Seraph III's 0.6% and wins on level.
   const stored = [
     source(
+      { id: 'UNSTATED__0', itemId: 'UNSTATED', displayName: 'Unstated' },
+      { kind: 'unknown' },
+    ),
+    source(
       { id: 'UNREAD__0', itemId: 'UNREAD', displayName: 'Unread' },
-      { kind: 'raw', text: '' },
+      { kind: 'raw', text: 'x1-2%' },
     ),
     source(
       { id: 'CAN_DROP_NONE__0', itemId: 'CAN_DROP_NONE', displayName: 'None' },
@@ -110,5 +144,6 @@ it('orders drop sources by plain odds, then qualified odds, then unknown ones, b
     'Per Eye',
     'None',
     'Unread',
+    'Unstated',
   ]);
 });

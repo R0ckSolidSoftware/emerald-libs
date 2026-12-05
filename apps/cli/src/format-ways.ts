@@ -125,8 +125,10 @@ export function durationText(seconds: number): string {
  */
 function chanceText(drop: DropSource): string {
   const { chance } = drop;
-  if (chance.kind === 'raw') return chance.text.trim() || 'odds unknown';
-  if (dropOddsKind(drop) === 'unknown') return 'odds unknown';
+  if (chance.kind === 'raw') return chance.text;
+  if (chance.kind === 'unknown' || dropOddsKind(drop) === 'unknown') {
+    return 'odds unknown';
+  }
   return `${chance.percent}%`;
 }
 

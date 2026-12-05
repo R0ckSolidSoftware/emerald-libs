@@ -530,8 +530,8 @@ const PERCENT = /^(\d+(?:\.\d+)?|\.\d+)%\s*(.*)$/;
  *
  * @param text - The text without formatting codes; empty when the drop has none.
  * @returns The chance, with the counts of a range such as `x2-4` (a certain roll, which
- * drops none when the range starts at 0) or the qualifier that follows a percentage.
- * Anything else stays as written.
+ * drops none when the range starts at 0) or the qualifier that follows a percentage. An
+ * empty text is an unknown chance, and anything else stays as written.
  */
 function parseChance(
   text: string,
@@ -552,7 +552,7 @@ function parseChance(
       ...(match[2] && { qualifier: match[2] }),
     };
   }
-  return { chance: { kind: 'raw', text } };
+  return { chance: text ? { kind: 'raw', text } : { kind: 'unknown' } };
 }
 
 /** A note that is only a count: `x1`, `x1-2`, `Drop Count: x2-3` or `Drop Count: x0-2`. */
