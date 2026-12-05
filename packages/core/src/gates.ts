@@ -210,9 +210,9 @@ export const REQUIREMENT_TAGS: ReadonlyMap<string, EventTag> = new Map([
 ]);
 
 /**
- * The gate on every drop of a kind of mob, by the kind its name states. It is empty: no
- * kind NEU's mob names state is gated, now that they no longer mark Mythological
- * creatures, which spawn only from the burrows Diana's Mythological Ritual perk opens.
+ * The gate on every drop of a kind of mob, by the kind its name states. It is empty, because
+ * no kind is gated: NEU's mob names no longer mark Mythological creatures, which spawn only
+ * from the burrows Diana's Mythological Ritual perk opens.
  */
 export const MOB_KIND_TAGS: ReadonlyMap<MobKind, EventTag> = new Map();
 
