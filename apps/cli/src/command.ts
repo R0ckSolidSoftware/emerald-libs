@@ -152,7 +152,7 @@ export type Command = {
 
 /**
  * Declares a subcommand. The returned command parses its arguments, prints `--help`,
- * loads the catalog from `--snapshot` or the committed snapshot, in the level style of
+ * calls `check` if the command has one, loads the catalog from `--snapshot` or the committed snapshot, in the level style of
  * `--levels` or the saved setting, and then calls `run`.
  *
  * @param spec - The command's name, summary, its one argument (several words when
@@ -166,6 +166,12 @@ export function defineCommand<
   readonly argument: { readonly name: string; readonly variadic?: boolean };
   readonly examples: Command['examples'];
   readonly options: Options;
+  /**
+   * Rejects a combination of options with a {@link UsageError}. It runs after each
+   * option's `parse` step and before the catalog loads, so a usage error shows even
+   * when the snapshot can't be read.
+   */
+  readonly check?: (values: ParsedValues<Options>) => void;
   readonly run: (context: Context<Options>) => Promise<void>;
 }): Command {
   const options = { ...spec.options, ...SHARED_OPTIONS };
@@ -250,6 +256,10 @@ export function defineCommand<
           throw new UsageError(`--${name} ${error.message}`);
         }
       }
+      // Built from `values` by each option's own parse step, which is what ParsedValues
+      // states; TypeScript can't follow that through the loop.
+      const commandValues = parsedValues as ParsedValues<Options>;
+      spec.check?.(commandValues);
 
       const directory = resolve(shared.snapshot ?? committedDataDirectory());
       // Passing --levels skips the file, so a script that pins its style can't be stopped
@@ -257,9 +267,7 @@ export function defineCommand<
       const levels = shared.levels ?? (await readSettings()).levels;
       const catalog = await loadItemCatalog(directory, null, { levels });
       await spec.run({
-        // Built from `values` by each option's own parse step, which is what
-        // ParsedValues states; TypeScript can't follow that through the loop.
-        values: parsedValues as ParsedValues<Options>,
+        values: commandValues,
         argument: positionals.join(' '),
         catalog,
         item: (query) => resolveItem(catalog, query),

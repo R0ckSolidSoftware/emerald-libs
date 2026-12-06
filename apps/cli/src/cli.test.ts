@@ -473,6 +473,21 @@ describe('emerald plan', () => {
     );
   });
 
+  it('rejects a forge flag without --slots before loading the snapshot', async () => {
+    const run = await emerald(
+      'plan',
+      '--snapshot',
+      `${fixture}missing`,
+      'DIAMONITE',
+      '--cole',
+    );
+
+    expect(run.status).toBe(2);
+    expect(run.stderr.split('\n')[0]).toBe(
+      'emerald plan: --cole needs --slots.',
+    );
+  });
+
   it('names the pair a fuse step fuses, prints runs only when they differ from the count, and its other pairs under it', async () => {
     const one = await emerald(
       'plan',

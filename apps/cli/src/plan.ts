@@ -54,16 +54,18 @@ export const plan = defineCommand({
       description: "With --slots, Cole's Molten Forge perk is active.",
     },
   },
-  async run({ values, argument, catalog, item }) {
-    const { slots, 'quick-forge': quickForge, cole } = values;
+  check({ slots, 'quick-forge': quickForge, cole, json }) {
     if (slots === undefined && (quickForge !== undefined || cole))
       throw new UsageError(
         `${quickForge !== undefined ? '--quick-forge' : '--cole'} needs --slots.`,
       );
-    if (slots !== undefined && values.json)
+    if (slots !== undefined && json)
       throw new UsageError(
         "--slots, --quick-forge and --cole apply to text output; for JSON, forgeTime in @r0cksolid/emerald-core answers a plan's forge time.",
       );
+  },
+  async run({ values, argument, catalog, item }) {
+    const { slots, 'quick-forge': quickForge, cole } = values;
     const found = item(argument);
     const answer = itemPlan(catalog, found.id, values.count);
     const forge =
