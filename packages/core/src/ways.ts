@@ -752,6 +752,17 @@ function gatheringWays(catalog: ItemCatalog, id: string): Way[] {
 }
 
 /**
+ * Whether an item has a Gathering way from its records, by the rule of {@link itemWays}: a
+ * collection outside Combat, a mined block, or a block-breaking skill action. A listed
+ * source under Gathering doesn't count. The planner keeps such an item as a material.
+ *
+ * @param catalog - The item catalog.
+ * @param id - The item's id.
+ */
+export const isGathered = (catalog: ItemCatalog, id: string): boolean =>
+  gatheringWays(catalog, id).length > 0;
+
+/**
  * Sorts an item's records into the taxonomy.
  *
  * @remarks
