@@ -4,7 +4,8 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { dirname, isAbsolute, join } from 'node:path';
 import { LevelStyleSchema } from '@r0cksolid/emerald-core';
-import { Type, type Static } from 'typebox';
+import { Type } from 'typebox';
+import type { Static } from 'typebox';
 import { Value } from 'typebox/value';
 
 const SettingsSchema = Type.Object(
@@ -45,7 +46,9 @@ export async function readSettings(): Promise<Settings> {
   try {
     text = await readFile(path, 'utf8');
   } catch (error) {
-    if (isMissing(error)) return {};
+    if (isMissing(error)) {
+      return {};
+    }
     throw error;
   }
   let settings: unknown;
@@ -55,8 +58,9 @@ export async function readSettings(): Promise<Settings> {
   } catch {
     settings = undefined;
   }
-  if (!Value.Check(SettingsSchema, settings))
+  if (!Value.Check(SettingsSchema, settings)) {
     throw new Error(`${path} holds no valid settings. Fix or delete it.`);
+  }
   return settings;
 }
 

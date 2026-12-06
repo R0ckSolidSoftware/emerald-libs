@@ -20,20 +20,24 @@ describe('greenhouseLayout on the committed snapshot', () => {
     'spawns %s: its ring holds each required count of plants standing as their records say, on the grid',
     (id, { size, surface, requirements }) => {
       const answer = greenhouseLayout(catalog, id);
-      if (answer.kind !== 'layout') throw new Error(`${id} has no layout.`);
+      if (answer.kind !== 'layout') {
+        throw new Error(`${id} has no layout.`);
+      }
       expect(answer.target).toMatchObject({ size, surface });
-      for (const { plant, size, surface, mutation } of answer.plants)
+      for (const { plant, size, surface, mutation } of answer.plants) {
         expect({ size, surface, mutation }).toEqual({
           ...catalog.plantOf(plant),
           mutation:
             plant.kind === 'item' && catalog.mutationOf(plant.id) !== undefined,
         });
+      }
       expect(footprintProblems(answer)).toEqual([]);
       const counts = ringCounts(answer);
-      for (const { plant, count } of requirements)
+      for (const { plant, count } of requirements) {
         expect(
           counts.get(plant.kind === 'fire' ? 'fire' : plant.id) ?? 0,
         ).toBeGreaterThanOrEqual(count);
+      }
     },
   );
 

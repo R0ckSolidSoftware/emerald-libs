@@ -1,8 +1,27 @@
 # Agent workspace
 
 - Use `.ai/` for specs, tickets, research, reviews, and handoffs. It is not committed. Product documentation lives in `docs/`.
-- `packages/core` is `@r0cksolid/emerald-core`, the library. Its main entry imports nothing from Node; file access lives in its `./loader` entry. Apps under `apps/` consume it through those public entries only.
 - `planning/` holds plans for work not yet built (`IRONMAN.md`), the release checklist (`PUBLISH-CHECK.md`), and known problems deferred for later (`LATER.md`). When work defers something until a release, add it to `planning/PUBLISH-CHECK.md`.
+
+## Repo map
+
+| Package             | Published                         | Owns                                                                                                       | Start at                                               |
+| ------------------- | --------------------------------- | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| `packages/core`     | Yes, as `@r0cksolid/emerald-core` | The model's schemas, the snapshot format, `ItemCatalog` and its queries, the committed snapshot in `data/` | `src/index.ts`, `createItemCatalog`, `loadItemCatalog` |
+| `apps/cli`          | Yes, as `@r0cksolid/emerald-cli`  | The `emerald` command and its interactive mode                                                             | `COMMANDS`, then `reduce` for the interactive mode     |
+| `packages/importer` | No                                | `pnpm items:import`, the only writer of `packages/core/data/`                                              | `DATA_SOURCES`, `importDirectory`, `writeImport`       |
+| `packages/textures` | No                                | `pnpm textures`, which draws the item icons and glyphs as PNGs                                             | `runAssets`, `buildIcons`                              |
+
+The core's main entry imports nothing from Node; file access lives in its `./loader` entry. Apps under `apps/` consume the core through those public entries only. [Architecture](docs/ARCHITECTURE.md#workspace-boundaries) owns these boundaries and how they are enforced.
+
+Docs, by question:
+
+- How the workspace is divided and why: [Architecture](docs/ARCHITECTURE.md).
+- How to set up, test, release and benchmark: [Develop emerald-libs](docs/DEVELOPMENT.md).
+- What the snapshot holds, how to refresh it, and the rules the core derives: [Item catalog](docs/ITEMS.md), with [Attribute shards](docs/SHARDS.md) and [Greenhouse](docs/GREENHOUSE.md).
+- How icons and glyphs are resolved and drawn: [Item icons and glyphs](docs/ICONS.md).
+- What a package offers its callers, and its internals: the `README.md` in its directory.
+- Why a hard-to-reverse choice was made: [`docs/adr/`](docs/adr/).
 
 ## Persistent artifacts
 

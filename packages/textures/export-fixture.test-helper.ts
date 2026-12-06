@@ -2,12 +2,10 @@ import { createHash } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { syntheticArchive } from '../importer/src/minecraft/archive-fixture.test-helper.ts';
-import { DATA_SOURCES, type SourceName } from '../importer/src/data-sources.ts';
-import {
-  ICON_MANIFEST_FILE,
-  RENDERER,
-  type Renderer,
-} from '../importer/src/manifest.ts';
+import { DATA_SOURCES } from '../importer/src/data-sources.ts';
+import type { SourceName } from '../importer/src/data-sources.ts';
+import { ICON_MANIFEST_FILE, RENDERER } from '../importer/src/manifest.ts';
+import type { Renderer } from '../importer/src/manifest.ts';
 import {
   FIXTURE_SOURCES,
   fixtureManifest,
@@ -84,13 +82,15 @@ export async function exportFixture(
     join(dataDirectory, ICON_MANIFEST_FILE),
     JSON.stringify(manifest),
   );
-  for (const { name, noticeFile } of DATA_SOURCES)
+  for (const { name, noticeFile } of DATA_SOURCES) {
     await writeFile(join(dataDirectory, noticeFile), fixtureNotice(name));
+  }
   // Typed by name: the core's declaration build checks every file in the root tsconfig,
   // and an inferred `Response` from undici-types can't be named there.
   const request: ArchiveRequest = async (url) => {
-    if (![sources.minecraft.jarUrl, sources.hypixel.url].includes(url))
+    if (![sources.minecraft.jarUrl, sources.hypixel.url].includes(url)) {
       throw new Error(`Unexpected fixture acquisition: ${url}`);
+    }
     return new Response(
       new Uint8Array(url === sources.minecraft.jarUrl ? jar : pack),
     );

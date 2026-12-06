@@ -1,12 +1,13 @@
 import { Value } from 'typebox/value';
-import {
-  DigitTableSchema,
-  type DigitTable,
-  type GlyphTable,
-  type Icon,
-  type Snapshot,
+import { DigitTableSchema } from '@r0cksolid/emerald-core';
+import type {
+  DigitTable,
+  GlyphTable,
+  Icon,
+  Snapshot,
 } from '@r0cksolid/emerald-core';
-import { canonicalJson, type IconManifest } from './manifest.ts';
+import { canonicalJson } from './manifest.ts';
+import type { IconManifest } from './manifest.ts';
 import { planOutputs } from './output-plan.ts';
 
 /** Projects validated build mappings into the geometry-free display contract. */
@@ -14,10 +15,16 @@ export function displayIcons(manifest: IconManifest): Map<string, Icon> {
   const recipes = new Map(manifest.recipes.map((entry) => [entry.id, entry]));
   return new Map(
     manifest.items.map(({ id, icon }): [string, Icon] => {
-      if (icon.kind === 'none') return [id, { kind: 'none' }];
-      if (icon.kind === 'head') return [id, { kind: 'head', skin: icon.skin }];
+      if (icon.kind === 'none') {
+        return [id, { kind: 'none' }];
+      }
+      if (icon.kind === 'head') {
+        return [id, { kind: 'head', skin: icon.skin }];
+      }
       const entry = recipes.get(icon.assetId);
-      if (!entry) throw new Error(`Unknown generated asset for ${id}.`);
+      if (!entry) {
+        throw new Error(`Unknown generated asset for ${id}.`);
+      }
       const variant =
         planOutputs(entry, manifest.renderer)[0]?.kind === 'native'
           ? 'native'
@@ -48,8 +55,9 @@ export function digitTable(manifest: IconManifest): DigitTable {
   const table = Object.fromEntries(
     manifest.digits.map(({ char, id }) => [char, id]),
   );
-  if (!Value.Check(DigitTableSchema, table))
+  if (!Value.Check(DigitTableSchema, table)) {
     throw new Error('The icon manifest does not list every digit.');
+  }
   return table;
 }
 
@@ -62,13 +70,17 @@ export function checkDisplayIcons(
   manifest: IconManifest,
 ): void {
   const icons = displayIcons(manifest);
-  for (const item of snapshot.items)
-    if (canonicalJson(item.icon) !== canonicalJson(icons.get(item.id)))
+  for (const item of snapshot.items) {
+    if (canonicalJson(item.icon) !== canonicalJson(icons.get(item.id))) {
       throw new Error(
         `Snapshot icon and manifest mapping disagree for ${item.id}.`,
       );
-  if (canonicalJson(snapshot.glyphs) !== canonicalJson(glyphTable(manifest)))
+    }
+  }
+  if (canonicalJson(snapshot.glyphs) !== canonicalJson(glyphTable(manifest))) {
     throw new Error('Snapshot glyphs and manifest glyphs disagree.');
-  if (canonicalJson(snapshot.digits) !== canonicalJson(digitTable(manifest)))
+  }
+  if (canonicalJson(snapshot.digits) !== canonicalJson(digitTable(manifest))) {
     throw new Error('Snapshot digits and manifest digits disagree.');
+  }
 }

@@ -1,18 +1,14 @@
-import { Type, type Static } from 'typebox';
-import { summarize, type ItemCategory } from './category.ts';
-import {
-  familyTags,
-  parseVariantWord,
-  type FamilyTag,
-  type VariantWord,
-} from './family.ts';
+import { Type } from 'typebox';
+import type { Static } from 'typebox';
+import { summarize } from './category.ts';
+import type { ItemCategory } from './category.ts';
+import { familyTags, parseVariantWord } from './family.ts';
+import type { FamilyTag, VariantWord } from './family.ts';
 import type { LevelStyle } from './level-style.ts';
-import { IdSchema, ImmutableArray, type Item, type Rarity } from './model.ts';
-import {
-  FamilyMemberSchema,
-  ItemSummarySchema,
-  type ItemSummary,
-} from './summary.ts';
+import { IdSchema, ImmutableArray } from './model.ts';
+import type { Item, Rarity } from './model.ts';
+import { FamilyMemberSchema, ItemSummarySchema } from './summary.ts';
+import type { ItemSummary } from './summary.ts';
 
 /**
  * One search result row: an item, or the matching members of one family.
@@ -85,8 +81,8 @@ const APOSTROPHES = /['’]/g;
 function normalise(text: string): string {
   return text
     .toLowerCase()
-    .replace(APOSTROPHES, '')
-    .replace(SEPARATORS, ' ')
+    .replaceAll(APOSTROPHES, '')
+    .replaceAll(SEPARATORS, ' ')
     .trim();
 }
 
@@ -152,7 +148,9 @@ function searchable(item: Item, style: LevelStyle): Searchable {
  * @returns The most edits a word may be from the query and still match.
  */
 function editAllowance(query: string): number {
-  if (query.length < 5) return 0;
+  if (query.length < 5) {
+    return 0;
+  }
   return query.length < 9 ? 1 : 2;
 }
 
@@ -170,7 +168,9 @@ function editDistanceWithin(
   query: string,
   limit: number,
 ): number {
-  if (Math.abs(word.length - query.length) > limit) return Infinity;
+  if (Math.abs(word.length - query.length) > limit) {
+    return Infinity;
+  }
 
   // Three rows are reused throughout, and characters are compared as UTF-16 code
   // units, the units `split('')` would give.
@@ -180,7 +180,9 @@ function editDistanceWithin(
   // Turning the empty prefix of the word into the first `j` query characters takes
   // `j` insertions.
   let row = new Int32Array(width);
-  for (let j = 1; j < width; j++) row[j] = j;
+  for (let j = 1; j < width; j++) {
+    row[j] = j;
+  }
   for (let i = 0; i < word.length; i++) {
     const wordChar = word.charCodeAt(i);
     // Emptying the first `i + 1` characters of the word takes `i + 1` deletions.
@@ -198,14 +200,19 @@ function editDistanceWithin(
         j > 0 &&
         wordChar === query.charCodeAt(j - 1) &&
         word.charCodeAt(i - 1) === queryChar
-      )
+      ) {
         cell = Math.min(cell, (previous[j - 1] ?? Infinity) + 1);
+      }
       next[j + 1] = cell;
-      if (cell < lowest) lowest = cell;
+      if (cell < lowest) {
+        lowest = cell;
+      }
     }
     // A swap reads two rows back, but never below the row between, so a row whose
     // every cell exceeds the limit still means the distance does.
-    if (lowest > limit) return Infinity;
+    if (lowest > limit) {
+      return Infinity;
+    }
     const spare = previous;
     previous = row;
     row = next;
@@ -239,9 +246,13 @@ function misspellingPenalty(
   query: string,
   allowance: number,
 ): number {
-  if (allowance === 0) return Infinity;
+  if (allowance === 0) {
+    return Infinity;
+  }
   const distance = editDistanceWithin(word, query, allowance);
-  if (distance === Infinity) return Infinity;
+  if (distance === Infinity) {
+    return Infinity;
+  }
   const differs = query
     .split('')
     .findIndex((char, index) => word[index] !== char);
@@ -293,7 +304,9 @@ function occurrenceTier(
   index: number,
   length: number,
 ): 'word' | 'wordStart' | 'substring' {
-  if (!isBoundary(value, index - 1)) return 'substring';
+  if (!isBoundary(value, index - 1)) {
+    return 'substring';
+  }
   return isBoundary(value, index + length) ? 'word' : 'wordStart';
 }
 
@@ -332,8 +345,12 @@ function inOrderPenalty(value: string, query: string): number | undefined {
   let gaps = 0;
   for (const char of query) {
     const next = value.indexOf(char, position + 1);
-    if (next === -1) return undefined;
-    if (position >= 0) gaps += next - position - 1;
+    if (next === -1) {
+      return undefined;
+    }
+    if (position >= 0) {
+      gaps += next - position - 1;
+    }
     position = next;
   }
   return gaps + (value.length - query.length);
@@ -352,13 +369,17 @@ function inOrderPenalty(value: string, query: string): number | undefined {
  */
 function writtenMatch(prepared: Prepared, query: string): Match | undefined {
   const { value, initials } = prepared;
-  if (value === query) return { tier: 'exact', penalty: 0 };
+  if (value === query) {
+    return { tier: 'exact', penalty: 0 };
+  }
   if (value.startsWith(query)) {
     return { tier: 'prefix', penalty: value.length - query.length };
   }
 
   const literal = literalMatch(value, query);
-  if (literal !== undefined && literal.tier !== 'substring') return literal;
+  if (literal !== undefined && literal.tier !== 'substring') {
+    return literal;
+  }
 
   if (initials.startsWith(query)) {
     return { tier: 'acronym', penalty: initials.length - query.length };
@@ -381,7 +402,9 @@ function fuzzyMatch(prepared: Prepared, query: string): Match | undefined {
   const typoPenalty = Math.min(
     ...words.map((word) => misspellingPenalty(word, query, allowance)),
   );
-  if (typoPenalty !== Infinity) return { tier: 'typo', penalty: typoPenalty };
+  if (typoPenalty !== Infinity) {
+    return { tier: 'typo', penalty: typoPenalty };
+  }
 
   const penalty = inOrderPenalty(value, query);
   return penalty === undefined ? undefined : { tier: 'inOrder', penalty };
@@ -397,7 +420,9 @@ function fuzzyMatch(prepared: Prepared, query: string): Match | undefined {
  * @returns Zero when the name did not match; otherwise higher is better.
  */
 function scoreMatch(match: Match | undefined, source: 'name' | 'id'): number {
-  if (match === undefined) return 0;
+  if (match === undefined) {
+    return 0;
+  }
   const tierScore = (TIERS.length - TIERS.indexOf(match.tier)) * TIER_SPAN;
   const penalty = match.penalty * 2 + (source === 'id' ? 1 : 0);
   return tierScore - Math.min(penalty, TIER_SPAN - 1);
@@ -437,7 +462,9 @@ type Ranked = { entry: Searchable; score: number };
  */
 function rankMatches(entries: readonly Searchable[], query: string): Ranked[] {
   const needle = normalise(query);
-  if (needle === '') return [];
+  if (needle === '') {
+    return [];
+  }
 
   const scored = (match: typeof writtenMatch) =>
     entries
@@ -509,21 +536,25 @@ export function searchIndex(
   for (const entry of entries) {
     const { item } = entry;
     const family = families.get(item.id);
-    if (!family) continue;
+    if (!family) {
+      continue;
+    }
     const list = members.get(family.key) ?? [];
     const category = list[0]?.entry.summary.category;
-    if (category && category !== entry.summary.category)
+    if (category && category !== entry.summary.category) {
       throw new Error(
         `Family ${family.key} mixes the ${category} and ${entry.summary.category} categories, so a category filter would split it.`,
       );
+    }
     list.push({ entry, family });
     members.set(family.key, list);
     const ofKind = kindMembers.get(family.kind) ?? [];
     ofKind.push(entry);
     kindMembers.set(family.kind, ofKind);
   }
-  for (const list of members.values())
+  for (const list of members.values()) {
     list.sort((a, b) => a.family.order - b.family.order);
+  }
   const tiers = [...families.values()]
     .filter((tag) => tag.kind !== 'pet')
     .map((tag) => tag.order);
@@ -606,10 +637,13 @@ function namedMember(
  * in variant order: rarity for pets, tier for minions, level for books.
  */
 function toRow(group: Group): SearchRow {
-  if (group.kind === 'item') return { kind: 'item', item: group.entry.summary };
+  if (group.kind === 'item') {
+    return { kind: 'item', item: group.entry.summary };
+  }
   const [only, ...rest] = group.members;
-  if (only && rest.length === 0)
+  if (only && rest.length === 0) {
     return { kind: 'item', item: only.entry.summary };
+  }
   return {
     kind: 'family',
     key: group.key,
@@ -667,17 +701,22 @@ function targetedGroups(
   for (const { entry, score } of rankMatches(candidates, variant.base)) {
     // A base nothing holds as written ranks only misspellings and scattered letters,
     // which a variant word never targets.
-    if (score < LITERAL_FLOOR) break;
+    if (score < LITERAL_FLOOR) {
+      break;
+    }
     const family = index.families.get(entry.item.id);
-    if (!family || groups.has(family.key)) continue;
+    if (!family || groups.has(family.key)) {
+      continue;
+    }
     const target = index.members
       .get(family.key)
       ?.find(({ family }) => family.order === variant.order);
-    if (target && kept(target.entry))
+    if (target && kept(target.entry)) {
       groups.set(
         family.key,
         targeted(index, family.key, target.entry.item.id, kept),
       );
+    }
   }
   return [...groups.values()];
 }
@@ -730,18 +769,24 @@ export function searchPage(
       continue;
     }
     const group = groups.get(family.key);
-    if (group?.kind !== 'family')
+    if (group?.kind !== 'family') {
       groups.set(family.key, {
         kind: 'family',
         key: family.key,
         members: [{ entry, family }],
       });
-    else if (!group.target) group.members.push({ entry, family });
+    } else if (!group.target) {
+      group.members.push({ entry, family });
+    }
   }
   for (const group of groups.values()) {
-    if (group.kind !== 'family' || group.target) continue;
+    if (group.kind !== 'family' || group.target) {
+      continue;
+    }
     const named = namedMember(group.members, needle);
-    if (named) groups.set(group.key, targeted(index, group.key, named, kept));
+    if (named) {
+      groups.set(group.key, targeted(index, group.key, named, kept));
+    }
   }
   const all = [...groups.values()];
   // Negative slice bounds count from the back, which would return the wrong rows.

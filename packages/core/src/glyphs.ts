@@ -1,13 +1,10 @@
-import { Type, type Static } from 'typebox';
+import { Type } from 'typebox';
+import type { Static } from 'typebox';
 import type { ItemCatalog } from './catalog.ts';
 import type { ItemDetails } from './details.ts';
 import type { Item } from './model.ts';
-import {
-  StatColourSchema,
-  packStatSymbols,
-  type StatColour,
-  type StatLook,
-} from './stats.ts';
+import { StatColourSchema, packStatSymbols } from './stats.ts';
+import type { StatColour, StatLook } from './stats.ts';
 
 /**
  * One character: one UTF-16 unit, or a surrogate pair for a character beyond the Basic
@@ -15,7 +12,7 @@ import {
  */
 const CharacterSchema = Type.String({
   // A pair first: without the `u` flag `[\s\S]` matches one unit; with it, one code point.
-  pattern: '^(?:[\\uD800-\\uDBFF][\\uDC00-\\uDFFF]|[\\s\\S])$',
+  pattern: String.raw`^(?:[\uD800-\uDBFF][\uDC00-\uDFFF]|[\s\S])$`,
 });
 
 /** The asset id of a finished `-glyph.png`. */

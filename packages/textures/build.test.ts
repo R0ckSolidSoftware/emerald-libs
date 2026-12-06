@@ -316,7 +316,9 @@ test('a failure after one generated recipe leaves only the previous set in the p
         },
         sources: pins,
       });
-      if (broken.recipes[0]?.id === good.id) break;
+      if (broken.recipes[0]?.id === good.id) {
+        break;
+      }
     }
     assert.equal(
       broken.recipes[0]?.id,

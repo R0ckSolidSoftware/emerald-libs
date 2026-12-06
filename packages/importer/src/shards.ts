@@ -1,13 +1,16 @@
-import { Type, type Static } from 'typebox';
+import { Type } from 'typebox';
+import type { Static } from 'typebox';
 import { Value } from 'typebox/value';
 import {
   SHARD_CATEGORIES,
   SHARD_RARITIES,
   SKILL_TABS,
   ShardRecordSchema,
-  type ShardRecord,
-  type ShardRequirement,
-  type ShardToken,
+} from '@r0cksolid/emerald-core';
+import type {
+  ShardRecord,
+  ShardRequirement,
+  ShardToken,
 } from '@r0cksolid/emerald-core';
 import { misfit, readJson } from './checked.ts';
 import { rarityName, stripColors } from './formatting.ts';
@@ -89,7 +92,9 @@ function requireUnique(
 ) {
   const seen = new Set<string>();
   for (const value of values) {
-    if (seen.has(value)) throw new Error(`${describe(value)} appears twice.`);
+    if (seen.has(value)) {
+      throw new Error(`${describe(value)} appears twice.`);
+    }
     seen.add(value);
   }
 }
@@ -107,6 +112,8 @@ const plainLine = (segments: readonly { t: string; obfuscated?: boolean }[]) =>
   )
     .trim()
     .replace(/^- /, '');
+
+const isFusingLine = (line: string) => line.startsWith('Fusing');
 
 /**
  * Reads the shard records from a SkyShards checkout and NEU's shard constants.
@@ -174,8 +181,9 @@ export async function readShards(
     const missing = [...codesByFile]
       .filter(([, codes]) => !codes.has(code))
       .map(([file]) => file);
-    if (missing.length > 0)
+    if (missing.length > 0) {
       throw new Error(`Shard ${code} is missing from ${missing.join(', ')}.`);
+    }
   }
   const codeByName = new Map(
     Object.entries(properties).map(([code, { name }]) => [name, code]),
@@ -195,28 +203,40 @@ export async function readShards(
     const rarity = SHARD_RARITIES.find(
       (candidate) => rarityName(candidate) === text.replace(/\+$/, ''),
     );
-    if (rarity) return { kind: orHigher ? 'rarityOrHigher' : 'rarity', rarity };
+    if (rarity) {
+      return { kind: orHigher ? 'rarityOrHigher' : 'rarity', rarity };
+    }
     const category = SHARD_CATEGORIES.find((candidate) => candidate === text);
-    if (category) return { kind: 'category', category };
+    if (category) {
+      return { kind: 'category', category };
+    }
     const skillTab = SKILL_TABS.find((candidate) => candidate === text);
-    if (skillTab) return { kind: 'skillTab', skillTab };
-    if (families.has(text)) return { kind: 'family', family: text };
+    if (skillTab) {
+      return { kind: 'skillTab', skillTab };
+    }
+    if (families.has(text)) {
+      return { kind: 'family', family: text };
+    }
     return undefined;
   }
 
   /** Turns one recipe expression into the requirement it puts on an input. */
   function requirementOf(expression: string, label: string): ShardRequirement {
-    if (expression === '') return { join: 'and', tokens: [] };
-    if (expression.includes('&') && expression.includes('|'))
+    if (expression === '') {
+      return { join: 'and', tokens: [] };
+    }
+    if (expression.includes('&') && expression.includes('|')) {
       throw new Error(`${label} mixes & and | in the recipe "${expression}".`);
+    }
     return {
       join: expression.includes('|') ? 'or' : 'and',
       tokens: expression.split(/[&|]/).map((text) => {
         const token = tokenOf(text);
-        if (!token)
+        if (!token) {
           throw new Error(
             `${label} has the recipe token "${text}", which names no shard, rarity, category, skill tab or family.`,
           );
+        }
         return token;
       }),
     };
@@ -228,28 +248,31 @@ export async function readShards(
     const [, letter, number] = CODE.exec(code) ?? [];
     const menu = descByCode.get(code);
     const fromNeu = neuByCode.get(code);
-    if (menu?.title !== fromNeu?.abilityName)
+    if (menu?.title !== fromNeu?.abilityName) {
       throw new Error(
         `${label} has the title "${menu?.title}", but NEU names its ability "${fromNeu?.abilityName}".`,
       );
-    if (fromNeu && !itemIds.has(fromNeu.internalName))
+    }
+    if (fromNeu && !itemIds.has(fromNeu.internalName)) {
       throw new Error(
         `${label} has the item id ${fromNeu.internalName}, which no item file holds.`,
       );
+    }
     const lines = menu?.how_to_hunt.map(plainLine) ?? [];
-    const isFusing = (line: string) => line.startsWith('Fusing');
     const hasRecipe = shard.input1 !== '' || shard.input2 !== '';
-    if (hasRecipe !== lines.some(isFusing))
+    if (hasRecipe !== lines.some(isFusingLine)) {
       throw new Error(
         hasRecipe
           ? `${label} has a recipe but no "Fusing" line.`
           : `${label} has a "Fusing" line but no recipe.`,
       );
+    }
     // The record keeps the flag inside its recipe, so without one it has nowhere to go.
-    if (shard.recipe_type && !hasRecipe)
+    if (shard.recipe_type && !hasRecipe) {
       throw new Error(
         `${label} has the recipe type ${shard.recipe_type} but no recipe.`,
       );
+    }
     const candidate = {
       id: fromNeu?.internalName,
       code,
@@ -270,10 +293,12 @@ export async function readShards(
           genericPlus: shard.recipe_type === 'GENERIC_PLUS',
         },
       }),
-      huntingLines: lines.filter((line) => !isFusing(line)),
-      fusingLines: lines.filter(isFusing),
+      huntingLines: lines.filter((line) => !isFusingLine(line)),
+      fusingLines: lines.filter(isFusingLine),
     };
-    if (Value.Check(ShardRecordSchema, candidate)) return candidate;
+    if (Value.Check(ShardRecordSchema, candidate)) {
+      return candidate;
+    }
     throw new Error(misfit(ShardRecordSchema, candidate, label));
   }
 

@@ -1,4 +1,5 @@
-import { Type, type Static } from 'typebox';
+import { Type } from 'typebox';
+import type { Static } from 'typebox';
 import { ItemCategorySchema, MobKindSchema } from './category.ts';
 import { FamilyTagSchema } from './family.ts';
 import { ItemSchema } from './model.ts';

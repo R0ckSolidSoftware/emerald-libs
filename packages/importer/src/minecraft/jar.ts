@@ -1,11 +1,6 @@
 import type { Meta } from '@r0cksolid/emerald-core';
-import {
-  at,
-  cachedDownload,
-  checkSha1,
-  fetchBytes,
-  type FetchBytes,
-} from './download.ts';
+import { at, cachedDownload, checkSha1, fetchBytes } from './download.ts';
+import type { FetchBytes } from './download.ts';
 import { MINECRAFT_CACHE, versionJson } from './mojang.ts';
 
 /** The client jar of one Minecraft release, as the snapshot's meta pins it. */

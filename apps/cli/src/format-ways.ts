@@ -1,24 +1,19 @@
-import {
-  dropOddsKind,
-  type Cost,
-  type CraftCost,
-  type DropSource,
-  type FusionOption,
-  type Hunt,
-  type ObtainGroup,
-  type Recipe,
-  type ShardPair,
-  type Skill,
-  type TradeCost,
-  type Way,
+import { dropOddsKind } from '@r0cksolid/emerald-core';
+import type {
+  Cost,
+  CraftCost,
+  DropSource,
+  FusionOption,
+  Hunt,
+  ObtainGroup,
+  Recipe,
+  ShardPair,
+  Skill,
+  TradeCost,
+  Way,
 } from '@r0cksolid/emerald-core';
-import {
-  placed,
-  textNamer,
-  type Name,
-  type NameLookups,
-  type Namer,
-} from './namer.ts';
+import { placed, textNamer } from './namer.ts';
+import type { Name, NameLookups, Namer } from './namer.ts';
 import * as style from './style.ts';
 
 /** How each place in the taxonomy is named. A new method fails to compile until it has one. */
@@ -111,7 +106,7 @@ export function durationText(seconds: number): string {
   const parts = (
     [
       [Math.floor(seconds / 86_400), 'd'],
-      [Math.floor(seconds / 3_600) % 24, 'h'],
+      [Math.floor(seconds / 3600) % 24, 'h'],
       [Math.floor(seconds / 60) % 60, 'm'],
       [seconds % 60, 's'],
     ] as const
@@ -125,8 +120,12 @@ export function durationText(seconds: number): string {
  */
 function chanceText(drop: DropSource): string {
   const { chance } = drop;
-  if (chance.kind === 'raw') return chance.text.trim() || 'odds unknown';
-  if (dropOddsKind(drop) === 'unknown') return 'odds unknown';
+  if (chance.kind === 'raw') {
+    return chance.text.trim() || 'odds unknown';
+  }
+  if (dropOddsKind(drop) === 'unknown') {
+    return 'odds unknown';
+  }
   return `${chance.percent}%`;
 }
 
@@ -282,12 +281,16 @@ export function waySource(way: Way, name: Name): string {
       return way.record.name;
     case 'hunt': {
       const { hunt, mob } = way.record;
-      if (mob) return mob.displayName;
+      if (mob) {
+        return mob.displayName;
+      }
       return hunt.kind === 'other' ? hunt.text : huntParts(hunt).method;
     }
     case 'recipe': {
       const { record } = way;
-      if (record.kind === 'npc') return record.seller.displayName;
+      if (record.kind === 'npc') {
+        return record.seller.displayName;
+      }
       const inputs = [
         ...new Set(
           record.costs.flatMap((cost) => ('id' in cost ? [cost.id] : [])),
@@ -379,7 +382,9 @@ export function waySections(
     const [first = '', ...rest] = wayLines(way, styles, names);
     const lines = [`${first}${tagsText(way, styles)}`, ...rest];
     const text = lines.join('\n');
-    if (printed.has(text)) continue;
+    if (printed.has(text)) {
+      continue;
+    }
     printed.add(text);
     section.lines.push(...lines);
   }

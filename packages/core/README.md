@@ -4,12 +4,12 @@ A library of Hypixel SkyBlock items, with a snapshot of the game's data built in
 
 ## What it answers
 
-- **Lookups.** An `ItemCatalog` holds every item record, recipe, NPC offer and trade, mob drop, attribute shard, collection item and Greenhouse mutation in the snapshot. `item`, `summaryOf`, `recipesFor`, `usesOf`, `offersBy`, `dropSourcesFor`, `dropsOf`, `shardOf`, `fusionsInto`, `collectionOf` and `mutationOf` look them up by id, `sharesName` says whether another item has an item's shown name, `shards` lists every shard record, and `plantOf` gives the size and surface of any plant a mutation needs, Fire included. An unknown id answers `undefined`, an empty list or `false`. The catalog also carries the snapshot's provenance as `meta`, the level style of its names as `levels`, the game font's `glyphs`, its `digits` for drawing stack counts (all ten, or `undefined` without generated images), and each stat's glyph and colour as `stats`.
+- **Lookups.** An `ItemCatalog` holds every item record, recipe, NPC offer and trade, mob drop, attribute shard, collection item and Greenhouse mutation in the snapshot. `item`, `summaryOf`, `recipesFor`, `usesOf`, `offersBy`, `dropSourcesFor`, `dropsOf`, `shardOf`, `fusionsInto`, `collectionOf`, `mutationOf` and `npcOf`, which says where an NPC stands, look them up by id, `sharesName` says whether another item has an item's shown name, `shards` lists every shard record, and `plantOf` gives the size and surface of any plant a mutation needs, Fire included. An unknown id answers `undefined`, an empty list or `false`. The catalog also carries the snapshot's provenance as `meta`, the level style of its names as `levels`, the game font's `glyphs`, its `digits` for drawing stack counts (all ten, or `undefined` without generated images), and each stat's glyph and colour as `stats`.
 - **Search.** `catalog.search(query, limit, offset, filter?)` ranks items by name or id, tolerates typos, and groups pets, minions and enchanted books into one row per family. A variant word picks a member: `leg bee` targets the Legendary Bee.
 - **Ways to get an item.** `itemWays(catalog, id)` sorts every way to get an item into Obtain (activities, buying, opening containers) and Make (crafting, forging, Kat, shard fusion, the Enchantment Table), tagged with upgrades and the events or mayor perks that gate them. It answers one list in taxonomy order, each way naming its own place.
 - **Plans.** `itemPlan(catalog, id, count)` expands an item into the steps that make it, inputs first, the materials those steps stop at, and the total coins, currencies and station time. A collection material an NPC sells carries a `purchase`, and `priceFor(purchase, count)` prices another count at the same offer.
 - **Greenhouse layouts.** `greenhouseLayout(catalog, id)` answers how to spawn a Greenhouse mutation: the plants to place around it on the 10x10 grid, each with its surface, or the special rule of a mutation that doesn't spawn from neighbours.
-- **Item details.** `itemDetails` reads lore into a type, stats, tags and text blocks. `itemGlyphs` picks the game-font glyphs a page needs to draw it, and `petValueAt` fills in a pet's values at a level.
+- **Item details.** `itemDetails` reads lore into a type, stats, tags, and blocks of abilities, stat lists and text. `itemGlyphs` picks the game-font glyphs a page needs to draw it, and `petValueAt` fills in a pet's values at a level.
 
 The records and answers have TypeBox JSON Schemas beside their types, such as `ItemPlanSchema`, `WaySchema` and `SearchPageSchema`, for checking them or describing them in an API contract.
 
@@ -19,7 +19,7 @@ The records and answers have TypeBox JSON Schemas beside their types, such as `I
 npm install @r0cksolid/emerald-core
 ```
 
-It depends on TypeBox 1.4.3 or a later 1.x. If your project uses TypeBox too, keep it on a version in that range, so npm or pnpm installs one copy that your code and the core share, and you can compose the core's schemas into your own.
+It depends on TypeBox 1.x, from the version its `package.json` names or later. If your project uses TypeBox too, keep it on a version in that range, so npm or pnpm installs one copy that your code and the core share, and you can compose the core's schemas into your own.
 
 The package is ESM only and ships type declarations. It has two entries:
 

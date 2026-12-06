@@ -1,12 +1,9 @@
 import { Type } from 'typebox';
 import { Value } from 'typebox/value';
-import {
-  HypixelReleaseSchema,
-  MetaSchema,
-  type HypixelRelease,
-  type Meta,
-} from '@r0cksolid/emerald-core';
-import { byCheckout, type CheckoutSourceId } from './data-sources.ts';
+import { HypixelReleaseSchema, MetaSchema } from '@r0cksolid/emerald-core';
+import type { HypixelRelease, Meta } from '@r0cksolid/emerald-core';
+import { byCheckout } from './data-sources.ts';
+import type { CheckoutSourceId } from './data-sources.ts';
 import type { MinecraftRelease } from './minecraft/jar.ts';
 import type { UnifontRelease } from './minecraft/unifont.ts';
 
@@ -48,8 +45,9 @@ export function recordedPins(meta: unknown): OfficialPins & {
   collections: Meta['collections'];
   revisions: Readonly<Record<CheckoutSourceId, string>>;
 } {
-  if (!Value.Check(RecordedSchema, meta))
+  if (!Value.Check(RecordedSchema, meta)) {
     throw new Error('The committed snapshot.meta.json records no usable pins.');
+  }
   return {
     release: meta.minecraft,
     hypixel: meta.hypixel,

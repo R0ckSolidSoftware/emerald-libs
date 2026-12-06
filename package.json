@@ -10,7 +10,7 @@
   "scripts": {
     "build:core": "pnpm --filter @r0cksolid/emerald-core build",
     "build:cli": "pnpm --filter @r0cksolid/emerald-cli build",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p packages/core/tsconfig.main.json",
     "lint": "oxlint --deny-warnings",
     "prepare": "node .husky/install.mjs",
     "format": "oxfmt",

@@ -40,17 +40,20 @@ it('refuses a meta without usable pins', () => {
 });
 
 it('refuses a meta that records no Unifont or no collections resource', () => {
-  for (const field of ['unifont', 'collections'])
+  for (const field of ['unifont', 'collections']) {
     expect(() => recordedPins({ ...meta, [field]: undefined })).toThrow(
       unusable,
     );
+  }
 });
 
 it('refuses, for each checkout source, a meta whose revision is missing or not a full commit ID', () => {
-  for (const field of Object.keys(recordedRevisions))
+  for (const field of Object.keys(recordedRevisions)) {
     // A short ID or a branch name would import whatever it names now.
-    for (const revision of [undefined, 'ef6ee8f', 'main'])
+    for (const revision of [undefined, 'ef6ee8f', 'main']) {
       expect(() => recordedPins({ ...meta, [field]: revision })).toThrow(
         unusable,
       );
+    }
+  }
 });

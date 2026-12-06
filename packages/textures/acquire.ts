@@ -55,8 +55,9 @@ async function download(
           error instanceof Error &&
           error.cause instanceof Error &&
           /redirect/i.test(error.cause.message)
-        )
+        ) {
           throw error;
+        }
         throw new Retryable(`Archive transport failed: ${url}.`, {
           cause: error,
         });
@@ -64,19 +65,24 @@ async function download(
       if (!response.ok) {
         void response.body?.cancel().catch(() => undefined);
         const text = `${url} answered ${response.status}.`;
-        if ([408, 429].includes(response.status) || response.status >= 500)
+        if ([408, 429].includes(response.status) || response.status >= 500) {
           throw new Retryable(text);
+        }
         throw new Error(text);
       }
-      if (response.redirected)
+      if (response.redirected) {
         throw new Error('Archive redirects are forbidden.');
+      }
       const length = response.headers.get('content-length');
       if (
         length !== null &&
         (!/^\d+$/.test(length) || Number(length) > policy.maxBytes)
-      )
+      ) {
         throw new Error('Archive exceeds byte limit.');
-      if (!response.body) throw new Error('Archive response has no body.');
+      }
+      if (!response.body) {
+        throw new Error('Archive response has no body.');
+      }
       const reader = response.body.getReader();
       const cancel = () => {
         void reader.cancel().catch(() => undefined);
@@ -91,10 +97,13 @@ async function download(
               cause: error,
             });
           });
-          if (next.done) break;
+          if (next.done) {
+            break;
+          }
           count += next.value.length;
-          if (count > policy.maxBytes)
+          if (count > policy.maxBytes) {
             throw new Error('Archive exceeds byte limit.');
+          }
           chunks.push(next.value);
         }
         controller.signal.throwIfAborted();
@@ -109,8 +118,9 @@ async function download(
     } catch (error) {
       clearTimeout(timer);
       controller.abort(error);
-      if (!(error instanceof Retryable) || attempt + 1 === policy.attempts)
+      if (!(error instanceof Retryable) || attempt + 1 === policy.attempts) {
         throw error;
+      }
       await delay(policy.retryDelays[attempt] ?? 0);
     } finally {
       clearTimeout(timer);
@@ -141,8 +151,9 @@ export async function acquireSources(
     policy.retryDelays.some(
       (value) => !Number.isInteger(value) || value < 0 || value > 1000,
     )
-  )
+  ) {
     throw new Error('Invalid bounded download policy.');
+  }
   if (
     !/^[0-9a-f]{40}$/.test(sources.minecraft.jarSha1) ||
     !/^[0-9a-f]{40}$/.test(sources.hypixel.sha1) ||
@@ -150,8 +161,9 @@ export async function acquireSources(
       `https://piston-data.mojang.com/v1/objects/${sources.minecraft.jarSha1}/client.jar` ||
     sources.hypixel.url !==
       `https://resourcepacks.hypixel.net/SkyBlock/${sources.hypixel.deployId}/${sources.hypixel.packFormat}.zip`
-  )
+  ) {
     throw new Error('Invalid official source pins.');
+  }
   const cache = await managedRoot(cacheRoot);
   const specs = [
     {
@@ -170,8 +182,9 @@ export async function acquireSources(
   const results = await Promise.allSettled(
     specs.map(async (source) => {
       const validate = (bytes: Uint8Array) => {
-        if (createHash('sha1').update(bytes).digest('hex') !== source.hash)
+        if (createHash('sha1').update(bytes).digest('hex') !== source.hash) {
           throw new Error(`Archive SHA-1 mismatch: ${source.name}.`);
+        }
         resourceArchive([bytes]);
         return source.license(bytes);
       };
@@ -199,7 +212,9 @@ export async function acquireSources(
   );
   const minecraft = archives[0];
   const hypixel = archives[1];
-  if (!minecraft || !hypixel) throw new Error('Missing official archive.');
+  if (!minecraft || !hypixel) {
+    throw new Error('Missing official archive.');
+  }
   return {
     resources: resourceArchive([minecraft.bytes, hypixel.bytes]),
     notices: { minecraft: minecraft.notice, hypixel: hypixel.notice },

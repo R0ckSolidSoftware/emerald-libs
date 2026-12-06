@@ -9,7 +9,8 @@ import {
 } from '../../format-ways.ts';
 import type { Node } from '../quest.ts';
 import { colours } from '../theme.ts';
-import { wayTag, type Kit } from './kit.ts';
+import { wayTag } from './kit.ts';
+import type { Kit } from './kit.ts';
 
 /** The ways overlay, drawn with a kit. */
 export function waysView(kit: Kit) {

@@ -86,11 +86,13 @@ function git(...args: string[]): string | null {
   }
 }
 
+/** Bytes in MiB, to one decimal place. */
+const mib = (bytes: number) => Math.round((bytes / 2 ** 20) * 10) / 10;
+
 /** Heap and resident memory after a forced collection, in MiB. */
 function settledMemory(gc: () => void) {
   gc();
   const { heapUsed, rss } = process.memoryUsage();
-  const mib = (bytes: number) => Math.round((bytes / 2 ** 20) * 10) / 10;
   return { heapUsedMiB: mib(heapUsed), rssMiB: mib(rss) };
 }
 
@@ -122,7 +124,9 @@ async function compareResults(
   }
   let same = true;
   for (const label of Object.keys(saved.results)) {
-    if (!(label in results)) console.log(`  ${label}: not in this run`);
+    if (!(label in results)) {
+      console.log(`  ${label}: not in this run`);
+    }
   }
   for (const [label, ids] of Object.entries(results)) {
     const before = saved.results[label];
@@ -131,7 +135,9 @@ async function compareResults(
       continue;
     }
     const rank = ids.findIndex((id, index) => id !== before[index]);
-    if (rank === -1 && ids.length === before.length) continue;
+    if (rank === -1 && ids.length === before.length) {
+      continue;
+    }
     same = false;
     const at = rank === -1 ? Math.min(ids.length, before.length) : rank;
     console.log(
@@ -259,7 +265,9 @@ async function main(): Promise<void> {
     console.log(`Result order compared with ${values.compare}:`);
     const same = await compareResults(values.compare, results);
     console.log(same ? '  identical' : '  differences above');
-    if (!same) process.exitCode = 1;
+    if (!same) {
+      process.exitCode = 1;
+    }
   }
 }
 

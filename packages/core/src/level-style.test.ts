@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { testCatalog, testItem } from '../testing/catalog.ts';
 import { familyTags, familyVariants } from './family.ts';
-import { styledName, type LevelStyle } from './level-style.ts';
+import { styledName } from './level-style.ts';
+import type { LevelStyle } from './level-style.ts';
 import type { DropSource, Item } from './model.ts';
 
 describe('styledName', () => {

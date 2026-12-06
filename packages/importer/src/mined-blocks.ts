@@ -3,11 +3,8 @@
 import { readdir } from 'node:fs/promises';
 import { join, sep } from 'node:path';
 import { Type } from 'typebox';
-import {
-  MinedBlockSchema,
-  type CoverageEntry,
-  type MinedBlock,
-} from '@r0cksolid/emerald-core';
+import { MinedBlockSchema } from '@r0cksolid/emerald-core';
+import type { CoverageEntry, MinedBlock } from '@r0cksolid/emerald-core';
 import { readJson } from './checked.ts';
 import { cleanName } from './formatting.ts';
 
@@ -53,14 +50,15 @@ export async function readMinedBlocks(
     const block = await readJson(directory, file, BlockFileSchema);
     const { baseDrop, breakingPower } = block;
     const name = cleanName(block.name);
-    if (hasItemFile(baseDrop))
+    if (hasItemFile(baseDrop)) {
       minedBlocks.push({ name, drop: baseDrop, breakingPower });
-    else
+    } else {
       skipped.push({
         kind: 'block',
         file,
         reason: `Mined block ${name} drops ${baseDrop}, which has no item file.`,
       });
+    }
   }
   return { minedBlocks, skipped };
 }

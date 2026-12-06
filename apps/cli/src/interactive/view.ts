@@ -71,7 +71,7 @@ export function drawFrame(
   const { width, height } = size;
   const kit = kitOf(catalog, paint);
   const { screen } = state;
-  if (width < MIN_SIZE.width || height < MIN_SIZE.height)
+  if (width < MIN_SIZE.width || height < MIN_SIZE.height) {
     return {
       lines: Array.from({ length: height }, (_, index) =>
         kit.fill(
@@ -89,6 +89,7 @@ export function drawFrame(
       selectedLine: undefined,
       pageSizes: { screen: undefined, palette: undefined, ways: undefined },
     };
+  }
   // The screen under the overlays, as its kind draws it.
   const drawScreen = () => {
     switch (screen.kind) {
