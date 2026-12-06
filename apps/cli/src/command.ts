@@ -96,10 +96,11 @@ export const wholeNumber = (min: number) => (text: string) => {
 export const wholeNumberIn =
   ({ min, max }: { readonly min: number; readonly max: number }) =>
   (text: string) => {
-    if (!/^[0-9]+$/.test(text) || Number(text) < min || Number(text) > max)
+    if (!/^[0-9]+$/.test(text) || Number(text) < min || Number(text) > max) {
       throw new UsageError(
         `must be a whole number from ${min} to ${max}, not "${text}".`,
       );
+    }
     return Number(text);
   };
 

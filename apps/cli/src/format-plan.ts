@@ -1,13 +1,12 @@
 import { stripVTControlCharacters } from 'node:util';
-import {
-  forgeReduction,
-  forgeTime,
-  type ForgeSetup,
-  type ItemPlan,
-  type PlanMaterial,
-  type PlanStep,
-  type StepWay,
-  type Way,
+import { forgeReduction, forgeTime } from '@r0cksolid/emerald-core';
+import type {
+  ForgeSetup,
+  ItemPlan,
+  PlanMaterial,
+  PlanStep,
+  StepWay,
+  Way,
 } from '@r0cksolid/emerald-core';
 import {
   durationText,
@@ -161,7 +160,9 @@ const needed = (requirement: string) =>
  */
 function forgeText(plan: ItemPlan, setup: ForgeSetup): string[] {
   const { seconds, steps } = forgeTime(plan, setup);
-  if (steps.length === 0) return [];
+  if (steps.length === 0) {
+    return [];
+  }
   const reduction = forgeReduction(setup);
   const details = [
     plural(setup.slots, 'slot'),
