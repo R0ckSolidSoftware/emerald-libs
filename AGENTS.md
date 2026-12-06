@@ -1,7 +1,7 @@
 # Agent workspace
 
 - Use `.ai/` for specs, tickets, research, reviews, and handoffs. It is not committed. Product documentation lives in `docs/`.
-- `planning/` holds plans for work not yet built (`IRONMAN.md`), the release checklist (`PUBLISH-CHECK.md`), and known problems deferred for later (`LATER.md`). When work defers something until a release, add it to `planning/PUBLISH-CHECK.md`.
+- `planning/` holds the release checklist (`PUBLISH-CHECK.md`) and known problems deferred for later (`LATER.md`). When work defers something until a release, add it to `planning/PUBLISH-CHECK.md`.
 
 ## Repo map
 
