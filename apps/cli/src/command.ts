@@ -66,6 +66,10 @@ const SHARED_OPTIONS = {
 /** A usage error: emerald prints it with a pointer to the command's `--help` and exits 2. */
 export class UsageError extends Error {}
 
+/** A caught value's message without its stack trace, which adds only noise for a user. */
+export const messageOf = (error: unknown) =>
+  error instanceof Error ? error.message : String(error);
+
 /**
  * Parses a whole number of at least `min`, for an option such as `--limit`. A number
  * too large to hold exactly is rejected too.
@@ -190,9 +194,7 @@ export function defineCommand<
           allowPositionals: true,
         });
       } catch (error) {
-        throw new UsageError(
-          error instanceof Error ? error.message : String(error),
-        );
+        throw new UsageError(messageOf(error));
       }
       const { values, positionals } = parsed;
       // parseArgs' value types can't resolve while Options is generic; the shared
