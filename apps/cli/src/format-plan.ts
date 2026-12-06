@@ -155,8 +155,9 @@ const needed = (requirement: string) =>
   requirement.replace(/^Requires:?\s*/, '');
 
 /**
- * The forge time of a plan's forge steps for a setup, such as `9d 19h forge time (7 slots,
- * −55%)`, the percentage left out when it is 0; nothing when the plan has no forge step.
+ * The forge time of a plan's forge steps for a setup, such as `11d 9h forge time (7 slots,
+ * −47.5%)`, the percentage to one decimal and left out when it is 0; nothing when the plan
+ * has no forge step.
  */
 function forgeText(plan: ItemPlan, setup: ForgeSetup): string[] {
   const { seconds, steps } = forgeTime(plan, setup);
@@ -164,7 +165,9 @@ function forgeText(plan: ItemPlan, setup: ForgeSetup): string[] {
   const reduction = forgeReduction(setup);
   const details = [
     plural(setup.slots, 'slot'),
-    ...(reduction > 0 ? [`−${number(reduction)}%`] : []),
+    ...(reduction > 0
+      ? [`−${reduction.toLocaleString('en', { maximumFractionDigits: 1 })}%`]
+      : []),
   ].join(', ');
   return [`${durationText(seconds)} forge time ${style.dim(`(${details})`)}`];
 }

@@ -441,7 +441,7 @@ describe('emerald plan', () => {
         '--cole',
       ),
     ).toBe(
-      '50,000 coins · 1h station time, 27m forge time (7 slots, −55%) · 1 step · 1 material  (base values)',
+      '50,000 coins · 1h station time, 32m forge time (7 slots, −47.5%) · 1 step · 1 material  (base values)',
     );
     expect(await summary('DIAMONITE')).toBe(
       '50,000 coins · 1h station time · 1 step · 1 material  (base values)',
