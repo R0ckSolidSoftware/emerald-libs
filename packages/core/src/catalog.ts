@@ -171,6 +171,31 @@ export function groupBy<Value>(
 }
 
 /**
+ * Indexes records by a key no two of them may share, as `new Map(records.map(entryOf))`
+ * would, but without letting a later record silently replace an earlier one.
+ *
+ * @param kind - What the records are, as the error names them.
+ * @param records - The records to index.
+ * @param entryOf - Gives one record's key and the value stored under it.
+ * @returns The values by key.
+ * @throws Error naming the kind and the first key two records share.
+ */
+function indexUnique<Source, Value>(
+  kind: string,
+  records: readonly Source[],
+  entryOf: (record: Source) => readonly [string, Value],
+): Map<string, Value> {
+  const index = new Map<string, Value>();
+  for (const record of records) {
+    const [key, value] = entryOf(record);
+    if (index.has(key))
+      throw new Error(`The ${kind} ${key} has more than one record.`);
+    index.set(key, value);
+  }
+  return index;
+}
+
+/**
  * Checks that every stat glyph has an entry in the snapshot's glyph table, so a page can
  * draw it as the game does. {@link createItemCatalog} runs it; the loader also runs it
  * before reading any image, so bad records fail before file access.
@@ -312,13 +337,17 @@ type IslandName = (id: string) => string;
  * @param snapshot - A snapshot that has passed its schema check.
  * @param islandName - Names the variant's island.
  * @returns The drop sources, in the order of their rows.
- * @throws Error naming the first drop row whose mob variant has no record.
+ * @throws Error naming the first drop row whose mob variant has no record, or the first
+ * mob variant with more than one record.
  */
 function joinDropSources(
   { mobVariants, dropSources }: Pick<Snapshot, 'mobVariants' | 'dropSources'>,
   islandName: IslandName,
 ): DropSource[] {
-  const variants = new Map(mobVariants.map((variant) => [variant.id, variant]));
+  const variants = indexUnique('mob variant', mobVariants, (variant) => [
+    variant.id,
+    variant,
+  ]);
   return dropSources.map(({ item, mob: id, ...details }) => {
     const variant = variants.get(id);
     if (!variant)
@@ -341,16 +370,17 @@ function joinDropSources(
 /**
  * Indexes a snapshot once into the catalog's lookups. Reads no files: the loader calls it
  * after reading and checking them, and tests and tools call it on records in memory. It is
- * the one home of the records' cross-reference rules, since the importer's write gate
- * also runs it in memory before writing a snapshot.
+ * the one home of the records' integrity rules, unique keys and resolving cross-references,
+ * since the importer's write gate also runs it in memory before writing a snapshot.
  *
  * @param snapshot - A snapshot that has passed its schema check. Its records are trusted
- * as they are; only the cross-references below are checked.
+ * as they are; only the rules below are checked.
  * @param meta - Its provenance, likewise checked.
  * @param options - What to build it with; see {@link CatalogOptions}.
  * @returns Lookups backed by maps built during this call.
  * @throws Error naming the first stat whose glyph the glyph table lacks, a glyph whose
- * asset has no size in `glyphSizes`, a family whose members fall in different categories,
+ * asset has no size in `glyphSizes`, an item, mob variant, collection, mutation or NPC
+ * with more than one record, a family whose members fall in different categories,
  * a drop row whose mob variant has no record, or a Greenhouse mutation with a requirement
  * on a plant that has no plant or mutation record, or on a plant another of its
  * requirements names.
@@ -365,7 +395,7 @@ export function createItemCatalog(
   const digits = glyphSizes
     ? sizedDigits(snapshot.digits, glyphSizes)
     : undefined;
-  const items = new Map(snapshot.items.map((item) => [item.id, item]));
+  const items = indexUnique('item', snapshot.items, (item) => [item.id, item]);
   const recipes = groupBy(snapshot.recipes, (recipe) => [recipe.output]);
   // A set, so a recipe holding one item in several grid slots is a single use.
   const uses = groupBy(snapshot.recipes, (recipe) => {
@@ -387,18 +417,23 @@ export function createItemCatalog(
   for (const { displayName } of index.summaries.values())
     nameCounts.set(displayName, (nameCounts.get(displayName) ?? 0) + 1);
   const fusion = createFusion(snapshot.shards);
-  const collections = new Map(
-    snapshot.collections.map((collection) => [collection.item, collection]),
+  const collections = indexUnique(
+    'collection',
+    snapshot.collections,
+    (collection) => [collection.item, collection],
   );
-  const mutations = new Map(
-    snapshot.mutations.map((mutation) => [mutation.id, mutation]),
-  );
+  const mutations = indexUnique('mutation', snapshot.mutations, (mutation) => [
+    mutation.id,
+    mutation,
+  ]);
   const plantOf = greenhouseSites(snapshot);
-  const npcs = new Map(
-    snapshot.npcs.map(({ id, islandId, coordinates }): [string, NpcPlace] => [
+  const npcs = indexUnique(
+    'NPC',
+    snapshot.npcs,
+    ({ id, islandId, coordinates }): [string, NpcPlace] => [
       id,
       { island: islandName(islandId), ...(coordinates && { coordinates }) },
-    ]),
+    ],
   );
 
   return {

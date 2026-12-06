@@ -5,6 +5,7 @@
   "rules": {
     "typescript/no-explicit-any": "error",
     "typescript/ban-ts-comment": "error",
+    "typescript/no-non-null-assertion": "error",
     // A value import cycle fails only when a binding is read during module evaluation,
     // so it can lie dormant. Type-only cycles are erased and harmless.
     "import/no-cycle": ["error", { "ignoreTypes": true }],
@@ -62,6 +63,17 @@
         "import/no-nodejs-modules": "off",
         "no-restricted-imports": "off",
       },
+    },
+    {
+      // Per-pixel loops here index pixel buffers and small fixed tables, and
+      // `noUncheckedIndexedAccess` types each read as possibly undefined. Loop bounds, bit
+      // masks and the PNG header check keep every index in range, so the reads assert.
+      "files": [
+        "packages/textures/image-ops.ts",
+        "packages/textures/png.ts",
+        "packages/textures/raster.ts",
+      ],
+      "rules": { "typescript/no-non-null-assertion": "off" },
     },
   ],
   "ignorePatterns": [".ai/**", "**/node_modules/**", "**/dist/**"],

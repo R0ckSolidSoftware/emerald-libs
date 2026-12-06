@@ -1,0 +1,12 @@
+{
+  // Type-checks the main entry and every module it reaches with no Node or DOM types, so a
+  // Node global (`process`, `Buffer`) or a web-only one (`fetch`, `console`) there is a
+  // compile error. The root tsconfig still checks these files with Node's types.
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2023"],
+    "types": []
+  },
+  "files": ["src/index.ts"],
+  "include": []
+}
