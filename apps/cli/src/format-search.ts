@@ -28,7 +28,8 @@ export function formatSearch({ rows, nextOffset }: SearchPage): string {
       ),
     ];
   });
-  if (nextOffset !== null)
+  if (nextOffset !== null) {
     lines.push(style.dim(`more: --offset ${nextOffset}`));
+  }
   return lines.join('\n');
 }

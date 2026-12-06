@@ -1,6 +1,7 @@
 // Places: the island a mob or NPC is on, and where an NPC stands. NEU gives islands by
 // id; the snapshot keeps the names NEU gives them, so each name has one record.
-import { Type, type Static } from 'typebox';
+import { Type } from 'typebox';
+import type { Static } from 'typebox';
 import { IdSchema, IslandIdSchema } from './model.ts';
 
 /** Each island's shown name, by its id, as NEU's `constants/islands.json` names it. */

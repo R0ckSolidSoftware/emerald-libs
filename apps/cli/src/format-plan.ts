@@ -1,5 +1,7 @@
 import { stripVTControlCharacters } from 'node:util';
+import { forgeReduction, forgeTime } from '@r0cksolid/emerald-core';
 import type {
+  ForgeSetup,
   ItemPlan,
   PlanMaterial,
   PlanStep,
@@ -15,7 +17,8 @@ import {
   tagsText,
   waySource,
 } from './format-ways.ts';
-import { textNamer, type Name, type NameLookups } from './namer.ts';
+import { textNamer } from './namer.ts';
+import type { Name, NameLookups } from './namer.ts';
 import * as style from './style.ts';
 
 /** A count of an item, such as `128 Raw Chicken`. */
@@ -32,7 +35,9 @@ const SOURCES_SHOWN = 2;
  */
 function gatherText(ways: readonly Way[], name: Name): string {
   const first = firstWay(ways);
-  if (!first) return 'no known way';
+  if (!first) {
+    return 'no known way';
+  }
   const sources = [
     ...new Set(
       ways
@@ -42,7 +47,9 @@ function gatherText(ways: readonly Way[], name: Name): string {
     ),
   ];
   const method = METHOD_NAMES[first.method];
-  if (sources.length === 0) return method;
+  if (sources.length === 0) {
+    return method;
+  }
   const more =
     sources.length > SOURCES_SHOWN
       ? ` +${sources.length - SOURCES_SHOWN} more`
@@ -52,7 +59,9 @@ function gatherText(ways: readonly Way[], name: Name): string {
 
 /** A step's way as a verb around the item it makes, such as `Buy 640 Flint from Pat`. */
 function actionText(way: StepWay, item: string): string {
-  if (way.evidence === 'fusion') return `Fuse ${item}`;
+  if (way.evidence === 'fusion') {
+    return `Fuse ${item}`;
+  }
   const { record } = way;
   switch (record.kind) {
     case 'craft':
@@ -105,7 +114,9 @@ function takesText(step: PlanStep, name: Name): string {
  * pair would read as another way to do that step.
  */
 function otherPairLines(step: PlanStep, name: Name, indent: string): string[] {
-  if (step.way.evidence !== 'fusion') return [];
+  if (step.way.evidence !== 'fusion') {
+    return [];
+  }
   const others = (step.fusionOptions ?? []).filter(({ planned }) => !planned);
   return fusionOptionLines(others, name).map(
     (line) => `${indent}${style.dim('or')} ${line}`,
@@ -143,11 +154,33 @@ const needed = (requirement: string) =>
   requirement.replace(/^Requires:?\s*/, '');
 
 /**
+ * The forge time of a plan's forge steps for a setup, such as `11d 9h forge time (7 slots,
+ * −47.5%)`, the percentage to one decimal and left out when it is 0; nothing when the plan
+ * has no forge step.
+ */
+function forgeText(plan: ItemPlan, setup: ForgeSetup): string[] {
+  const { seconds, steps } = forgeTime(plan, setup);
+  if (steps.length === 0) {
+    return [];
+  }
+  const reduction = forgeReduction(setup);
+  const details = [
+    plural(setup.slots, 'slot'),
+    ...(reduction > 0
+      ? [`−${reduction.toLocaleString('en', { maximumFractionDigits: 1 })}%`]
+      : []),
+  ].join(', ');
+  return [`${durationText(seconds)} forge time ${style.dim(`(${details})`)}`];
+}
+
+/**
  * Prints an item's plan as text, the answer first: its title, then one line of what the
- * plan takes in coins, currencies, station time, steps and materials, at base values; then
+ * plan takes in coins, currencies, station time, steps and materials, at base values, with
+ * the forge time after the station time when `forge` is given and the plan has a forge
+ * step, as `forgeTime` gives it; then
  * Needs, each step's unlock requirement once, in step order; then Gather, each material on
  * one line with its count, its name and its first way in taxonomy order, and for a
- * collection item an NPC sells, what buying it instead would cost; then the numbered
+ * collected item an NPC sells, what buying it instead would cost; then the numbered
  * Steps, inputs first, each led by its verb, a fuse step's other pairs indented under it.
  * A section with nothing in it is left out. Items are named as {@link textNamer} names
  * them.
@@ -156,22 +189,28 @@ const needed = (requirement: string) =>
  * @param count - How many of it the plan is for.
  * @param plan - Its plan, as the plan query answers it.
  * @param catalog - Where names come from.
+ * @param forge - The player's Forge, for the forge time; leave it out for none.
  */
 export function formatPlan(
   id: string,
   count: number,
   plan: ItemPlan,
   catalog: NameLookups,
+  forge?: ForgeSetup,
 ): string {
   const namer = textNamer(catalog);
   const name = namer.named;
   const { steps, materials, totals } = plan;
-  const costs = [
-    ...(totals.coins > 0 ? [`${number(totals.coins)} coins`] : []),
-    ...totals.currencies.map((each) => counted(each.count, each.id, name)),
+  const times = [
     ...(totals.durationSeconds > 0
       ? [`${durationText(totals.durationSeconds)} station time`]
       : []),
+    ...(forge ? forgeText(plan, forge) : []),
+  ].join(', ');
+  const costs = [
+    ...(totals.coins > 0 ? [`${number(totals.coins)} coins`] : []),
+    ...totals.currencies.map((each) => counted(each.count, each.id, name)),
+    ...(times ? [times] : []),
   ];
   const summary = [
     ...costs,
@@ -190,18 +229,22 @@ export function formatPlan(
       ),
     ),
   ];
-  if (needs.length > 0)
+  if (needs.length > 0) {
     lines.push('', style.heading('Needs'), `  ${needs.join(' · ')}`);
+  }
 
-  if (materials.length > 0)
+  if (materials.length > 0) {
     lines.push(
       '',
       style.heading('Gather'),
       ...gatherLines(materials, name),
       `  ${style.dim('Every way to get one: emerald ways <name>')}`,
     );
+  }
 
-  if (steps.length > 0) lines.push('', style.heading('Steps'));
+  if (steps.length > 0) {
+    lines.push('', style.heading('Steps'));
+  }
   const width = String(steps.length).length;
   steps.forEach((step, index) => {
     const requirement = step.requirement

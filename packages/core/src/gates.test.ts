@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import { SOURCE_PLACES } from './sources.ts';
 import {
+  dropGatesOf,
   EVENTS,
   GATE_MAPS,
   listedGatesOf,
@@ -62,11 +63,15 @@ it('merges gate lists into each gate once, by value, in first-seen order', () =>
   ).toEqual([when('Bingo'), perk('Mining Fiesta'), when("Jerry's Workshop")]);
 });
 
-it("adds the gate of a named mob's kind to a listed row with none of its own", () => {
-  const mobKindOf = (id: string) =>
-    id === 'CRETAN_BULL' ? 'Mythological Creature' : undefined;
-  expect(listedGatesOf({ ids: ['CRETAN_BULL'], tags: [] }, mobKindOf)).toEqual([
-    perk('Mythological Ritual'),
-  ]);
-  expect(listedGatesOf({ ids: ['ZOMBIE'], tags: [] }, mobKindOf)).toEqual([]);
+it('gates a drop or a listed source by the Mythological type of the mob it names', () => {
+  const ritual = perk('Mythological Ritual');
+  const drop = { mobRequirements: [] };
+  expect(dropGatesOf(drop, ['Humanoid', 'Mythological'])).toEqual([ritual]);
+  expect(dropGatesOf(drop, ['Humanoid'])).toEqual([]);
+  expect(dropGatesOf(drop, undefined)).toEqual([]);
+  const place = { ids: ['MOB', 'OTHER'], tags: [] };
+  expect(
+    listedGatesOf(place, (id) => (id === 'MOB' ? ['Mythological'] : [])),
+  ).toEqual([ritual]);
+  expect(listedGatesOf(place, () => undefined)).toEqual([]);
 });

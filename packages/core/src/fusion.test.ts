@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { SHARDS } from '../testing/shards.ts';
-import { createFusion, type FusionOutput } from './fusion.ts';
+import { createFusion } from './fusion.ts';
+import type { FusionOutput } from './fusion.ts';
 import type {
   ShardRarity,
   ShardRecipe,
@@ -238,7 +239,9 @@ describe('fusionsInto', () => {
   it('offers a pair the same outputs whichever slot holds which input', () => {
     const shards = Object.values(SHARDS);
     for (const a of shards) {
-      for (const b of shards) expect(fuse(a, b)).toEqual(fuse(b, a));
+      for (const b of shards) {
+        expect(fuse(a, b)).toEqual(fuse(b, a));
+      }
     }
   });
 

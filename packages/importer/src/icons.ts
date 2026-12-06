@@ -1,9 +1,9 @@
 import { Buffer } from 'node:buffer';
-import { colorOf, local, type LayerTint } from './minecraft/definitions.ts';
-import {
-  resolveDefinition,
-  type RenderingRecipe,
-} from './minecraft/recipes.ts';
+import { errorMessage } from './errors.ts';
+import { colorOf, local } from './minecraft/definitions.ts';
+import type { LayerTint } from './minecraft/definitions.ts';
+import { resolveDefinition } from './minecraft/recipes.ts';
+import type { RenderingRecipe } from './minecraft/recipes.ts';
 import type { Resources } from './minecraft/resources.ts';
 import type { NeuItemFile } from './neu.ts';
 
@@ -129,7 +129,9 @@ const POTION_COLORS = new Map<number, string>([
  */
 function skinOf(nbt: string): string | undefined {
   const value = /\bValue:"([A-Za-z0-9+/=]+)"/.exec(nbt)?.[1];
-  if (value === undefined) return undefined;
+  if (value === undefined) {
+    return undefined;
+  }
   const decoded = Buffer.from(value, 'base64').toString('utf8');
   return /textures\.minecraft\.net\/texture\/([0-9a-f]{1,64})\b/.exec(
     decoded,
@@ -139,8 +141,9 @@ function skinOf(nbt: string): string | undefined {
 /** Finds the vanilla fallback independently of a custom ItemModel. */
 function legacyIdOf({ itemid, damage = 0 }: IconFields): string | undefined {
   const legacy = itemid === undefined ? undefined : local(itemid);
-  if (legacy === undefined || legacy === '' || legacy.includes(':'))
+  if (legacy === undefined || legacy === '' || legacy.includes(':')) {
     return undefined;
+  }
   return BY_DAMAGE.get(legacy)?.[damage] ?? RENAMED.get(legacy) ?? legacy;
 }
 
@@ -175,7 +178,9 @@ function generatedIcon(
   resources: Resources,
 ): ResolvedIcon {
   const recipe = resolveDefinition(id, resources);
-  if (recipe.parts.length === 0) return { kind: 'none' };
+  if (recipe.parts.length === 0) {
+    return { kind: 'none' };
+  }
   const fixedTint = (tint: LayerTint): LayerTint => ({
     kind: 'fixed',
     color: tintColor(tint, file),
@@ -214,7 +219,7 @@ export function resolveIcon(
     try {
       return { icon: generatedIcon(custom, file, resources) };
     } catch (error) {
-      fallbackReason = error instanceof Error ? error.message : String(error);
+      fallbackReason = errorMessage(error);
     }
   }
   if (
@@ -240,7 +245,7 @@ export function resolveIcon(
         ...(fallbackReason && { fallbackReason }),
       };
     } catch (error) {
-      const reason = error instanceof Error ? error.message : String(error);
+      const reason = errorMessage(error);
       fallbackReason = fallbackReason
         ? `${fallbackReason} Vanilla fallback: ${reason}`
         : reason;

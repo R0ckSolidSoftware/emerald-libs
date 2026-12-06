@@ -1,12 +1,14 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { itemPlan, type Snapshot } from '@r0cksolid/emerald-core';
+import { itemPlan } from '@r0cksolid/emerald-core';
+import type { Snapshot } from '@r0cksolid/emerald-core';
 import {
   committedDataDirectory,
   loadItemCatalog,
 } from '@r0cksolid/emerald-core/loader';
 import { expect, it } from 'vitest';
-import { questOf, remaining, type Node } from './quest.ts';
+import { questOf, remaining } from './quest.ts';
+import type { Node } from './quest.ts';
 
 const catalog = await loadItemCatalog(committedDataDirectory(), null);
 const { recipes }: Snapshot = JSON.parse(

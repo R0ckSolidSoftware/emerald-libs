@@ -33,8 +33,9 @@ test('the check names every changed, missing and extra file', () =>
   inTemporary(async (root) => {
     const icons = join(root, 'icons');
     const list = join(root, 'golden.txt');
-    for (const file of ['changed.png', 'missing.png', 'same.png'])
+    for (const file of ['changed.png', 'missing.png', 'same.png']) {
       await writeIcon(icons, file);
+    }
     await recordGolden(icons, list);
     await checkGolden(icons, list);
 
@@ -56,8 +57,9 @@ test('re-recording accepts renamed files but refuses new pixels under a kept nam
     const list = join(root, 'golden.txt');
     // Glyph ids hash no renderer revision, so a renderer bump never renames them.
     const glyph = `${'a'.repeat(64)}-glyph.png`;
-    for (const file of ['kept.png', 'old.png', glyph])
+    for (const file of ['kept.png', 'old.png', glyph]) {
       await writeIcon(icons, file);
+    }
     await recordGolden(icons, list);
     const recorded = await readFile(list, 'utf8');
     await recordGolden(icons, list);

@@ -13,8 +13,9 @@ export function resourceId(name: string): string {
     !path ||
     !/^[a-z0-9_./-]+$/.test(path) ||
     path.split('/').some((part) => part === '' || part === '.' || part === '..')
-  )
+  ) {
     throw new Error(`Invalid resource identifier: ${name}.`);
+  }
   return `${namespace}:${path}`;
 }
 
@@ -56,9 +57,12 @@ export function resourceArchive(archives: readonly Uint8Array[]): Resources {
         const wanted =
           /^assets\/[^/]+\/(items|models|atlases|font)\/.+\.json$/.test(name) ||
           /^assets\/[^/]+\/textures\/.+\.png(?:\.mcmeta)?$/.test(name);
-        if (!wanted) return false;
-        if (names.has(name))
+        if (!wanted) {
+          return false;
+        }
+        if (names.has(name)) {
           throw new Error(`Duplicate archive resource: ${name}.`);
+        }
         names.add(name);
         size += Math.max(file.size, file.originalSize);
         if (
@@ -76,8 +80,9 @@ export function resourceArchive(archives: readonly Uint8Array[]): Resources {
     let retainedSize = 0;
     Object.entries(entries).forEach(([name, bytes]) => {
       retainedSize += bytes.length;
-      if (bytes.length > 8 * 1024 * 1024 || retainedSize > 256 * 1024 * 1024)
+      if (bytes.length > 8 * 1024 * 1024 || retainedSize > 256 * 1024 * 1024) {
         throw new Error('Archive resource limits exceeded.');
+      }
       files.set(name, bytes);
       if (/^assets\/[^/]+\/atlases\//.test(name)) {
         atlases.set(name, [...(atlases.get(name) ?? []), bytes]);

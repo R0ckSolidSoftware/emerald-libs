@@ -6,7 +6,7 @@ Known problems and wanted features that matter but don't need doing yet. None of
 
 The core planner (`itemPlan`) makes each item once: it adds up every branch's demand for an item before rounding that item's runs. The interactive quest view (`questOf` in `apps/cli/src/interactive/quest.ts`) turns that plan into a tree to tick off, and the tree loses that sharing: `shapeOf` expands every input under every step that takes it, and a shared step is split into one share per branch, each ticked separately.
 
-This costs little today. At NEU `b19b032`, SkyShards `ef6ee8f` and collections resource 0.27.2.17, the largest committed plan, `INFERNO_GENERATOR_11`, has 339 tree nodes for 31 distinct items, and the deepest reaches 15 levels below its item. `MAX_NODES` refuses a tree over 1,000 nodes before it is built, so a plan whose items share inputs level after level fails with a clear message instead of exhausting memory. `quest.committed.test.ts` builds every committed recipe output's quest, so a refresh that crosses the limit fails there rather than in front of a player. Because the interactive mode loads only the committed snapshot, that message isn't drawn as a screen; it would end the session.
+This costs little today. At NEU `78cbf5c`, SkyShards `37d4c92` and collections resource 0.27.3.24, the largest committed plan, `INFERNO_GENERATOR_11`, has 339 tree nodes for 31 distinct items, and the deepest reaches 15 levels below its item. `MAX_NODES` refuses a tree over 1,000 nodes before it is built, so a plan whose items share inputs level after level fails with a clear message instead of exhausting memory. `quest.committed.test.ts` builds every committed recipe output's quest, so a refresh that crosses the limit fails there rather than in front of a player. Because the interactive mode loads only the committed snapshot, that message isn't drawn as a screen; it would end the session.
 
 Separate ticks stay correct for shared items, because ticking a branch covers only that branch's share. At the same revisions, a third of the plans with steps share a step or material, so the only cost is ticking one ingredient in more than one place.
 
@@ -66,6 +66,22 @@ Smelting, Brewing and the Anvil are among the methods [the item catalog doc list
 The Hoppity chocolate shop and the Event Silver shop have no primary source either.
 
 **Direction:** settle a source for each method before its import, and make each import its own change.
+
+## A Mythological mob's Griffin requirement is lost
+
+Mythological mobs are dug up from Griffin Burrows, and which ones can appear depends on the rarity of the Griffin pet the player has equipped. NEU used to state this per mob: at NEU `b19b032`, seven mob files (Gaia Construct, Minos Champion, Minos Hunter, Minos Inquisitor, Minotaur, Siamese Lynxes and Sphinx) listed each Griffin rarity that can dig the mob up, with its chance, and the importer stored these as requirement lines such as `Common Griffin: 57.14%`. At NEU `78cbf5c` the mob files say only "Dug up from Griffin Burrows in the Hub.", and the Griffin pet's lore says how many Mythological mob types each rarity unlocks, not which ones. A mob's page no longer says which Griffin it needs, or with what chance.
+
+The community wiki is the only candidate source. Its licence is the open question in [Some ways have no source to import from](#some-ways-have-no-source-to-import-from), and it keys its pages by display name, so each mob would need joining to its catalog id by hand.
+
+**Direction:** settle the wiki's licence question first. If it is accepted, import each mob's Griffin rarities and chances. If NEU states the requirement again, read it from there instead.
+
+## A mob's health is lost
+
+A mob's page used to show its health, which the CLI read from the mob item's lore: a `❤ Health: 13,000` line, a slayer boss's `Health: 10,000,000❤`, or one `[Griffin] 15,000 ❤` line per tier under a bare `❤ Health:` header for the Mythological mobs. At NEU `b19b032`, 262 mob files had such a line. At NEU `78cbf5c` no mob's lore in the snapshot has one, so the page's Health line and its parser were removed rather than left finding nothing. Players still want to know how much health a mob has.
+
+A replacement source would need to give health per tier, since one mob's variants differ in level and health, and a way to join each tier to a mob variant. A variant's id is its table's position among the mob's tables, stable within one snapshot only (`mobId` in `packages/core/src/drops.ts`), so the join would key on what the variant records, such as its mob's item id and its level, and a committed test would need to catch a tier that joins to no variant. The community wiki is a candidate source, with the licence question in [Some ways have no source to import from](#some-ways-have-no-source-to-import-from).
+
+**Direction:** if NEU states health again, read it from there. Otherwise find a source that gives health per tier, settle its licence, and import it into the snapshot joined to variants as above.
 
 ## Most events have no period
 

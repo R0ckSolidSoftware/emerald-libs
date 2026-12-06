@@ -2,17 +2,12 @@
 // the strip under them.
 import type { StepWay } from '@r0cksolid/emerald-core';
 import { durationText, firstWay, number } from '../../format-ways.ts';
-import {
-  remaining,
-  subtree,
-  visibleRows,
-  type Node,
-  type Quest,
-  type Remaining,
-} from '../quest.ts';
+import { remaining, subtree, visibleRows } from '../quest.ts';
+import type { Node, Quest, Remaining } from '../quest.ts';
 import type { Flash, Screen } from '../state.ts';
 import { colours } from '../theme.ts';
-import { coins, region, wayTag, windowTop, type Kit } from './kit.ts';
+import { coins, region, wayTag, windowTop } from './kit.ts';
+import type { Kit } from './kit.ts';
 
 /** What ticking a node off says was done with it, by its step's way. */
 const VERB: Readonly<Record<StepWay['method'], string>> = {
@@ -87,7 +82,9 @@ export function questView(kit: Kit) {
       }
       case 'material': {
         const first = firstWay(node.ways);
-        if (!first) return t.danger('no known way');
+        if (!first) {
+          return t.danger('no known way');
+        }
         const more = node.ways.length - 1;
         return (
           t.muted(wayTag(first, nameOf)) +
@@ -101,14 +98,20 @@ export function questView(kit: Kit) {
 
   /** The same tag without colour, for a done row. */
   function plainTag(node: Node): string {
-    if (node.kind === 'step') return wayTag(node.step.way, nameOf);
-    if (node.kind === 'currency') return 'currency';
+    if (node.kind === 'step') {
+      return wayTag(node.step.way, nameOf);
+    }
+    if (node.kind === 'currency') {
+      return 'currency';
+    }
     const first = firstWay(node.ways);
     return first ? wayTag(first, nameOf) : '';
   }
 
   function flashText(flash: Flash | undefined, quest: Quest): string {
-    if (!flash) return '';
+    if (!flash) {
+      return '';
+    }
     switch (flash.kind) {
       case 'accepted':
         return `${t.coins('★')} ${t.title('Quest accepted:')} ${named(flash.item)} ${t.muted(`×${number(flash.count)}`)}  ${t.subtle('· space ticks a step off')}`;
@@ -160,8 +163,9 @@ export function questView(kit: Kit) {
           : 'nothing';
       return `${named(node.item)} ${t.subtle('takes')} ${takes || t.subtle(covered)}${node.step.requirement ? `  ${t.requirement(`⚑ ${node.step.requirement}`)}` : ''}`;
     }
-    if (node.kind === 'currency')
+    if (node.kind === 'currency') {
       return `${named(node.item)} ${t.subtle('a currency cost')}`;
+    }
     const ways = node.ways.length;
     return `${named(node.item)} ${t.subtle(`raw material · ${ways} way${ways === 1 ? '' : 's'} to get it`)}${buyText(node, node.count)}${t.subtle(' · ⏎ to see them')}`;
   }
@@ -200,17 +204,21 @@ export function questView(kit: Kit) {
     let shown = 0;
     for (const entry of entries) {
       const reserve = shown < entries.length - 1 ? 1 : 0;
-      if (panel.length + entry.length > rows - reserve) break;
+      if (panel.length + entry.length > rows - reserve) {
+        break;
+      }
       panel.push(...entry);
       shown++;
     }
-    if (shown < entries.length)
+    if (shown < entries.length) {
       panel.push(t.subtle(`   … ${entries.length - shown} more`));
-    if (left.coins > 0 && panel.length + 3 <= rows)
+    }
+    if (left.coins > 0 && panel.length + 3 <= rows) {
       panel.push(
         '',
         ` ${t.coins('◎')} ${t.coins(coins(left.coins))} ${t.muted('coins to spend')}`,
       );
+    }
     return [
       fill(
         t.heading(' Gather ') +
@@ -356,7 +364,9 @@ export function questView(kit: Kit) {
         );
       }),
     ];
-    while (tree.length < view + 1) tree.push(fill('', treeWidth));
+    while (tree.length < view + 1) {
+      tree.push(fill('', treeWidth));
+    }
     const sideLines = side > 0 ? gatherPanel(left, side, view) : [];
     return {
       lines: screenRegion.join(

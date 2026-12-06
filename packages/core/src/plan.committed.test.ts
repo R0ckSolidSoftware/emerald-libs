@@ -10,7 +10,8 @@ import { describe, expect, it } from 'vitest';
 import { loadItemCatalog } from './loader.ts';
 import { isCurrency, ItemPlanSchema, itemPlan, rulesPayFor } from './plan.ts';
 import type { Snapshot } from './snapshot.ts';
-import { itemWays, WaySchema, type Way } from './ways.ts';
+import { itemWays, WaySchema } from './ways.ts';
+import type { Way } from './ways.ts';
 
 const committed = fileURLToPath(new URL('../data/', import.meta.url));
 const catalog = await loadItemCatalog(committed, null);
@@ -109,11 +110,11 @@ describe('plans on the committed snapshot', () => {
   });
 
   // Einary sells this book only during Jerry's Workshop, and the Bazaar lists it all year.
-  it("leaves LOOTING;4 a material rather than wait for Einary's gated offer", () => {
-    expect(plan('LOOTING;4').steps).toEqual([]);
-    expect(materialOf('LOOTING;4')?.ways.map((way) => way.method)).toContain(
-      'bazaarAndAuctionHouse',
-    );
+  it("leaves LOOTING_NEW;6 a material rather than wait for Einary's gated offer", () => {
+    expect(plan('LOOTING_NEW;6').steps).toEqual([]);
+    expect(
+      materialOf('LOOTING_NEW;6')?.ways.map((way) => way.method),
+    ).toContain('bazaarAndAuctionHouse');
   });
 
   // Sherry sells this sack only during Jerry's Workshop, and a trade is always open.
@@ -248,8 +249,9 @@ describe('plans on the committed snapshot', () => {
         recipe.completeness.status !== 'complete' ||
         !fixed ||
         isCurrency(catalog, recipe.output)
-      )
+      ) {
         return [];
+      }
       const entries = recipe.costs.flatMap((cost) =>
         cost.kind === 'item' ? [cost.id] : [],
       );
@@ -270,29 +272,39 @@ describe('plans on the committed snapshot', () => {
         only !== undefined &&
         rest.length === 0 &&
         edges.has(edge(only, output))
-      )
+      ) {
         continue;
+      }
       const ids = inputs.get(output) ?? new Set();
       inputs.set(output, ids);
-      for (const input of entries)
-        if (input !== output && !isCurrency(catalog, input)) ids.add(input);
+      for (const input of entries) {
+        if (input !== output && !isCurrency(catalog, input)) {
+          ids.add(input);
+        }
+      }
     }
     const done = new Set<string>();
     const onPath: string[] = [];
     const loops: string[][] = [];
     const walk = (item: string) => {
-      if (done.has(item)) return;
+      if (done.has(item)) {
+        return;
+      }
       const at = onPath.indexOf(item);
       if (at >= 0) {
         loops.push([...onPath.slice(at), item]);
         return;
       }
       onPath.push(item);
-      for (const input of inputs.get(item) ?? []) walk(input);
+      for (const input of inputs.get(item) ?? []) {
+        walk(input);
+      }
       onPath.pop();
       done.add(item);
     };
-    for (const item of inputs.keys()) walk(item);
+    for (const item of inputs.keys()) {
+      walk(item);
+    }
     expect(loops).toEqual([]);
   });
 });

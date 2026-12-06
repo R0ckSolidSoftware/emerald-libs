@@ -1,6 +1,7 @@
 // The records a snapshot holds. An incompatible change here needs a `SCHEMA_VERSION` bump
 // in `snapshot.ts`.
-import { Type, type Static, type TSchema } from 'typebox';
+import { Type } from 'typebox';
+import type { Static, TSchema } from 'typebox';
 import { PetLevelsSchema } from './pet.ts';
 
 export const RARITIES = [
@@ -315,7 +316,10 @@ const dropProperties = {
   /** Zero when a kill can drop none, as NEU's "Drop Count: x0-2" says. */
   minCount: Type.Integer({ minimum: 0 }),
   maxCount: CountSchema,
-  /** `raw` keeps the source text of a chance the importer could not parse. */
+  /**
+   * `parsed` is a percentage, `raw` keeps the source text of a chance the importer could
+   * not parse, and `unknown` is a drop the source gives no chance for.
+   */
   chance: Type.Union([
     Type.Object(
       {
@@ -325,7 +329,11 @@ const dropProperties = {
       { additionalProperties: false },
     ),
     Type.Object(
-      { kind: Type.Literal('raw'), text: Type.String() },
+      { kind: Type.Literal('raw'), text: Type.String({ minLength: 1 }) },
+      { additionalProperties: false },
+    ),
+    Type.Object(
+      { kind: Type.Literal('unknown') },
       { additionalProperties: false },
     ),
   ]),
@@ -351,6 +359,8 @@ export const DropSourceSchema = Type.Object(
          * sea creature, it is one of them; `docs/ITEMS.md` explains why.
          */
         island: Type.Optional(Type.String()),
+        /** The id of that island, present exactly when `island` is. */
+        islandId: Type.Optional(IslandIdSchema),
       },
       { additionalProperties: false },
     ),

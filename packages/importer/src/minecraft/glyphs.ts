@@ -1,8 +1,10 @@
-import { Type, type Static } from 'typebox';
+import { Type } from 'typebox';
+import type { Static } from 'typebox';
 import { Value } from 'typebox/value';
 import { DIGITS, isPrivateUse } from '@r0cksolid/emerald-core';
 import { at } from './download.ts';
-import { resourceId, type Resources } from './resources.ts';
+import { resourceId } from './resources.ts';
+import type { Resources } from './resources.ts';
 import type { UnifontBitmaps } from './unifont.ts';
 
 /** The font the game draws chat and item text with; the pack's providers come first. */
@@ -17,7 +19,7 @@ const MINECRAFT_SHEETS = 'minecraft:include/default';
 /** A bitmap provider: a sheet of equal cells, one row of characters per row of cells. */
 const BitmapProviderSchema = Type.Object({
   type: Type.Literal('bitmap'),
-  file: Type.String({ pattern: '\\.png$' }),
+  file: Type.String({ pattern: String.raw`\.png$` }),
   /** How many game units tall a cell draws; 8 by default. */
   height: Type.Optional(Type.Integer({ minimum: 1, maximum: 256 })),
   /** How many game units of the cell stand above the baseline. */
@@ -82,14 +84,18 @@ function isGameSymbol(char: string): boolean {
  */
 function bitmapProviders(resources: Resources, font: string): BitmapProvider[] {
   const value = resources.json('font', font);
-  if (!Value.Check(FontSchema, value))
+  if (!Value.Check(FontSchema, value)) {
     throw new Error(`The resources have no readable font ${font}.`);
+  }
   return value.providers.flatMap((provider, index) => {
-    if (Value.Check(BitmapProviderSchema, provider)) return [provider];
-    if (at(provider, 'type') === 'bitmap')
+    if (Value.Check(BitmapProviderSchema, provider)) {
+      return [provider];
+    }
+    if (at(provider, 'type') === 'bitmap') {
       throw new Error(
         `Font ${font} has a malformed bitmap provider, #${index}.`,
       );
+    }
     return [];
   });
 }
@@ -107,12 +113,14 @@ function sheetCells(
   resources: Resources,
 ): { char: string; cell: GlyphCell }[] {
   const texture = resourceId(provider.file.slice(0, -'.png'.length));
-  if (!resources.texture(texture))
+  if (!resources.texture(texture)) {
     throw new Error(`The font sheet ${texture} is missing.`);
+  }
   const grid = provider.chars.map((row) => [...row]);
   const columns = grid[0]?.length ?? 0;
-  if (grid.some((row) => row.length !== columns))
+  if (grid.some((row) => row.length !== columns)) {
     throw new Error(`The font sheet ${texture} has uneven rows.`);
+  }
   return grid.flatMap((cells, row) =>
     cells.flatMap((char, column) =>
       char === '\u0000'
@@ -196,10 +204,11 @@ export function fontDigits(
   const glyphs = defaultFontGlyphs(resources, unifont, new Set(DIGITS));
   return DIGITS.map((digit) => {
     const glyph = glyphs.find(({ char }) => char === digit);
-    if (!glyph)
+    if (!glyph) {
       throw new Error(
         `The game's default font draws no glyph for the digit ${digit}.`,
       );
+    }
     return glyph;
   });
 }
@@ -298,11 +307,14 @@ function packGlyphs(
     }
     return sheetCells(provider, resources).flatMap(
       ({ char, cell }): FontGlyph[] => {
-        if (given.has(char))
+        if (given.has(char)) {
           throw new Error(
             `The font draws U+${(char.codePointAt(0) ?? 0).toString(16).toUpperCase()} twice.`,
           );
-        if (ordinary.has(char)) return [];
+        }
+        if (ordinary.has(char)) {
+          return [];
+        }
         given.add(char);
         return [{ source: 'pack', char, cell }];
       },
@@ -325,10 +337,13 @@ function minecraftGlyphs(
 ): FontGlyph[] {
   const remaining = new Set(chars);
   return bitmapProviders(resources, MINECRAFT_SHEETS).flatMap((provider) => {
-    if (!providerChars(provider).some((char) => remaining.has(char))) return [];
+    if (!providerChars(provider).some((char) => remaining.has(char))) {
+      return [];
+    }
     const { ascent, height = 8 } = provider;
-    if (ascent === undefined)
+    if (ascent === undefined) {
       throw new Error(`The font sheet ${provider.file} has no ascent.`);
+    }
     return sheetCells(provider, resources).flatMap(
       ({ char, cell }): FontGlyph[] =>
         remaining.delete(char)

@@ -42,7 +42,9 @@ export async function readJson<Shape extends TSchema>(
   const content: unknown = JSON.parse(
     await readFile(join(directory, file), 'utf8'),
   );
-  if (Value.Check(shape, content)) return content;
+  if (Value.Check(shape, content)) {
+    return content;
+  }
   const [error] = Value.Errors(shape, content);
   throw new Error(
     `${file} does not fit the shape the importer reads: ${error?.instancePath} ${error?.message}`,

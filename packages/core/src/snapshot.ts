@@ -1,7 +1,9 @@
-import { Type, type Static } from 'typebox';
+import { Type } from 'typebox';
+import type { Static } from 'typebox';
 import { CollectionSchema } from './collections.ts';
 import { DigitTableSchema, GlyphTableSchema } from './glyphs.ts';
 import { MutationRecordSchema, PlantRecordSchema } from './greenhouse.ts';
+import { MinedBlockSchema } from './mined-blocks.ts';
 import {
   ImmutableArray,
   ItemSchema,
@@ -12,10 +14,11 @@ import {
 } from './model.ts';
 import { IslandTableSchema, NpcRecordSchema } from './places.ts';
 import { ShardRecordSchema } from './shard.ts';
+import { SkillActionSchema } from './skill-actions.ts';
 import { StatTableSchema } from './stats.ts';
 
 /** Snapshot format this build reads and writes. Bump it on any incompatible model change. */
-export const SCHEMA_VERSION = 13;
+export const SCHEMA_VERSION = 16;
 
 export const SnapshotSchema = Type.Object(
   {
@@ -34,6 +37,10 @@ export const SnapshotSchema = Type.Object(
     shards: ImmutableArray(ShardRecordSchema),
     /** One record per collection item, by skill in `SKILLS` order, then by item id. */
     collections: ImmutableArray(CollectionSchema),
+    /** One record per NEU mining block file, by the file's path. */
+    minedBlocks: ImmutableArray(MinedBlockSchema),
+    /** One record per item, skill and action Hypixel's items resource awards XP for, by item id, then skill and action in `XP_SKILLS` and `XP_ACTIONS` order. */
+    skillActions: ImmutableArray(SkillActionSchema),
     /** One record per Greenhouse mutation, in the source's order. */
     mutations: ImmutableArray(MutationRecordSchema),
     /** One record per Greenhouse plant that is not a mutation, in the source's order. */
@@ -55,8 +62,10 @@ export type Snapshot = Static<typeof SnapshotSchema>;
  * than an NPC offer, `offer` one line of an NPC's shop, `ingredient` one cost of a recipe
  * that was kept without it, `drop` one line of a mob's drop table, `link` one wiki
  * link of an item, `stat` one stat line whose colour the stat table overrules, or a
- * fortune stat left without a glyph, and `collection` one item of Hypixel's collections
- * resource, whose `file` is `collections`.
+ * fortune stat left without a glyph, `collection` one item of Hypixel's collections
+ * resource, whose `file` is `collections`, `block` one NEU mining block whose drop has
+ * no item file, and `skillAction` one item of Hypixel's items resource that awards skill
+ * XP, whose `file` is `items`.
  */
 export const CoverageEntrySchema = Type.Object(
   {
@@ -69,6 +78,8 @@ export const CoverageEntrySchema = Type.Object(
       Type.Literal('drop'),
       Type.Literal('stat'),
       Type.Literal('collection'),
+      Type.Literal('block'),
+      Type.Literal('skillAction'),
     ]),
     file: Type.String(),
     reason: Type.String(),
@@ -85,8 +96,7 @@ export const HypixelReleaseSchema = Type.Object(
     }),
     packFormat: Type.Integer({ minimum: 1 }),
     url: Type.String({
-      pattern:
-        '^https://resourcepacks\\.hypixel\\.net/SkyBlock/[0-9a-f-]+/[0-9]+\\.zip$',
+      pattern: String.raw`^https://resourcepacks\.hypixel\.net/SkyBlock/[0-9a-f-]+/[0-9]+\.zip$`,
     }),
     sha1: Type.String({ pattern: '^[0-9a-f]{40}$' }),
   },
@@ -121,6 +131,18 @@ export const MetaSchema = Type.Object(
       { additionalProperties: false },
     ),
     /**
+     * Hypixel's items resource the skill action records were read from: the
+     * `lastUpdated` time it states, in milliseconds since the epoch, and the SHA-1 of the
+     * body as fetched.
+     */
+    itemsResource: Type.Object(
+      {
+        lastUpdated: Type.Integer({ minimum: 0 }),
+        sha1: Type.String({ pattern: '^[0-9a-f]{40}$' }),
+      },
+      { additionalProperties: false },
+    ),
+    /**
      * The Minecraft release whose client jar supplies build resources. The jar is
      * downloaded from Mojang and checked against `jarSha1` before resources are read.
      */
@@ -128,7 +150,7 @@ export const MetaSchema = Type.Object(
       {
         version: Type.String({ minLength: 1 }),
         jarUrl: Type.String({
-          pattern: '^https://piston-data\\.mojang\\.com/',
+          pattern: String.raw`^https://piston-data\.mojang\.com/`,
         }),
         jarSha1: Type.String({ pattern: '^[0-9a-f]{40}$' }),
       },
@@ -155,6 +177,8 @@ export const MetaSchema = Type.Object(
         dropSources: Type.Integer({ minimum: 0 }),
         shards: Type.Integer({ minimum: 0 }),
         collections: Type.Integer({ minimum: 0 }),
+        minedBlocks: Type.Integer({ minimum: 0 }),
+        skillActions: Type.Integer({ minimum: 0 }),
         mutations: Type.Integer({ minimum: 0 }),
         recipes: Type.Record(
           Type.Enum(RECIPE_KINDS),

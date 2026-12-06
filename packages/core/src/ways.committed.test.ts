@@ -11,6 +11,7 @@ import {
   REQUIREMENT_TAGS,
   SELLER_TAGS,
 } from './gates.ts';
+import { MOB_TYPES, mobTypeLine } from './category.ts';
 import { isLevelledBook } from './family.ts';
 import { HUNT_LINE_SOURCES, huntsOfDrop } from './hunting.ts';
 import { loadItemCatalog } from './loader.ts';
@@ -40,7 +41,9 @@ const droppedItems = new Set(dropSources.map((source) => source.item));
 const methodsByTable = new Map<string, Set<string>>();
 for (const item of droppedItems) {
   for (const way of itemWays(catalog, item)) {
-    if (way.evidence !== 'drop') continue;
+    if (way.evidence !== 'drop') {
+      continue;
+    }
     const methods = methodsByTable.get(way.record.mob.id) ?? new Set();
     methodsByTable.set(way.record.mob.id, methods.add(way.method));
   }
@@ -49,7 +52,10 @@ for (const item of droppedItems) {
 describe('drop attribution on the committed snapshot', () => {
   it.each([
     ['BONZO_BOSS', 'dungeons'],
+    // Only its island places it.
+    ['SNIPER_MONSTER', 'dungeons'],
     ['REVENANT_HORROR_5_BOSS', 'slayers'],
+    ['REVENANT_SYCOPHANT_MINIBOSS', 'slayers'],
     ['SKYBLOCK_CORPSE_LAPIS', 'glaciteMineshafts'],
     ['SKYBLOCK_FIG_TREE_GIFTS', 'treeGifts'],
     ['GREEN_GIFT', 'openingContainers'],
@@ -59,8 +65,9 @@ describe('drop attribution on the committed snapshot', () => {
       ...new Set(catalog.dropsOf(mob).map((source) => source.mob.id)),
     ];
     expect(tables).not.toEqual([]);
-    for (const table of tables)
+    for (const table of tables) {
       expect([...(methodsByTable.get(table) ?? [])]).toEqual([method]);
+    }
   });
 
   it('places every drop source, and never splits a table across methods', () => {
@@ -73,6 +80,27 @@ describe('drop attribution on the committed snapshot', () => {
     );
     const split = [...methodsByTable].filter(([, methods]) => methods.size > 1);
     expect(split).toEqual([]);
+  });
+
+  // Mobs are told by their name's suffix, so a renamed suffix would turn mobs into items
+  // whose drops still land under a mob's method.
+  it('finds a mob behind every drop table the drop rules place as a mob', () => {
+    const notForMobs = new Set([
+      'openingContainers',
+      'glaciteMineshafts',
+      'treeGifts',
+    ]);
+    const placedAsNotMob = (table: string) => {
+      const methods = [...(methodsByTable.get(table) ?? [])];
+      return (
+        methods.length > 0 && methods.every((method) => notForMobs.has(method))
+      );
+    };
+    const unmarked = mobVariants
+      .filter(({ itemId }) => catalog.summaryOf(itemId)?.category !== 'mob')
+      .filter(({ id }) => !placedAsNotMob(id))
+      .map(({ itemId }) => itemId);
+    expect(unmarked).toEqual([]);
   });
 });
 
@@ -104,15 +132,29 @@ describe('event tags on the committed snapshot', () => {
     expect(named.filter((offer) => !offers.includes(offer))).toEqual([]);
   });
 
-  // A refresh that adds a creature would otherwise leave its shard ungated.
-  it('gates exactly the shards named after a mythological creature', () => {
-    const creatures = items.flatMap(({ displayName }) => {
-      const [, name] =
-        /^(.+) \(Mythological Creature\)$/.exec(displayName) ?? [];
-      return name ? [`${name} Shard`] : [];
-    });
+  // The gate keys on the closed type list, so a new type would otherwise go unread.
+  it('names only the mob types MOB_TYPES lists', () => {
+    const named = new Set(
+      items.flatMap(({ lore }) =>
+        lore.flatMap((line) => mobTypeLine(line) ?? []),
+      ),
+    );
+    const listed = new Set<string>(MOB_TYPES);
+    expect([...named].filter((name) => !listed.has(name))).toEqual([]);
+  });
+
+  // A refresh that adds a Mythological mob would otherwise leave its shard ungated.
+  it('gates exactly the shards named after a Mythological mob', () => {
+    const shardNames = new Set(
+      items.flatMap(({ id }) => {
+        const summary = catalog.summaryOf(id);
+        return summary?.mobTypes?.includes('Mythological')
+          ? [`${summary.displayName} Shard`]
+          : [];
+      }),
+    );
     const named = items
-      .filter(({ displayName }) => creatures.includes(displayName))
+      .filter(({ displayName }) => shardNames.has(displayName))
       .map(({ id }) => id);
     expect(named.toSorted()).toEqual([...HUNT_SHARD_TAGS.keys()].toSorted());
   });
@@ -124,22 +166,42 @@ describe('event tags on the committed snapshot', () => {
         .filter((way) => way.method === 'hunting')
         .map((way) => way.tags);
       expect(tags).not.toEqual([]);
-      for (const each of tags)
+      for (const each of tags) {
         expect(each).toEqual([
           { kind: 'mayorPerk', perk: 'Mythological Ritual' },
         ]);
+      }
     },
   );
 
-  it("gates a mythological creature's drops, read from its name", () => {
-    const [source] = catalog.dropsOf('CRETAN_BULL_MONSTER');
-    const way = itemWays(catalog, source?.item ?? '').find(
-      (each) => each.record === source,
+  it('gates the drops of exactly the Mythological mobs, by their type', () => {
+    const gated = new Set(
+      [...droppedItems].flatMap((item) =>
+        itemWays(catalog, item).flatMap((way) =>
+          way.evidence === 'drop' &&
+          way.tags.some(
+            (tag) =>
+              tag.kind === 'mayorPerk' && tag.perk === 'Mythological Ritual',
+          )
+            ? [catalog.summaryOf(way.record.mob.itemId)?.displayName]
+            : [],
+        ),
+      ),
     );
-    expect(way?.tags).toContainEqual({
-      kind: 'mayorPerk',
-      perk: 'Mythological Ritual',
-    });
+    expect([...gated].toSorted()).toEqual([
+      'Cretan Bull',
+      'Gaia Construct',
+      'Harpy',
+      'King Minos',
+      'Manticore',
+      'Minos Champion',
+      'Minos Hunter',
+      'Minos Inquisitor',
+      'Minotaur',
+      'Siamese Lynxes',
+      'Sphinx',
+      'Stranded Nymph',
+    ]);
   });
 });
 
@@ -171,11 +233,12 @@ describe('menu lines that are not hunting on the committed snapshot', () => {
     }
   });
 
+  // Seven slayer bosses drop it; NEU added Sven Packmaster IV to the six it had before.
   it('drops the slayer line beside the Slayers drops it describes', () => {
     const id = shard('SLAYER_DISCOUNT');
     expect(
       itemWays(catalog, id).filter((way) => way.method === 'slayers'),
-    ).toHaveLength(6);
+    ).toHaveLength(7);
     expect(huntsOf(id)).toEqual([]);
   });
 
@@ -206,8 +269,9 @@ describe('menu lines that are not hunting on the committed snapshot', () => {
       'NOCTURNAL_ANIMAL',
       'MOONGLADE_MASTERY',
       'FOREST_ESSENCE',
-    ])
+    ]) {
       expect(giftsOf(name)).toEqual(['Fig Tree Gift', 'Mangrove Tree Gift']);
+    }
   });
 
   it("drops Brynmor's shop line, whose offer is gated by the Mining Fiesta", () => {
@@ -276,7 +340,7 @@ describe('listed sources on the committed snapshot', () => {
     ]);
   });
 
-  // The row carries its event's gate; its mob's kind, which the mob's name states, gives it too.
+  // The row carries its event's gate; its mob's Mythological type gives it too.
   it('gates a Mythological Event book by Mythological Ritual', () => {
     const event = listedOf('ULTIMATE_CHIMERA;2').find(
       (way) => way.record.name === 'Mythological Event',
@@ -288,5 +352,34 @@ describe('listed sources on the committed snapshot', () => {
 
   it('answers no way for a book only an upgrade item reaches', () => {
     expect(itemWays(catalog, 'TURBO_WHEAT;6')).toEqual([]);
+  });
+});
+
+describe('mined blocks on the committed snapshot', () => {
+  it('gathers TITANIUM_ORE, which no collection counts, from its block', () => {
+    expect(itemWays(catalog, 'TITANIUM_ORE')).toMatchObject([
+      {
+        method: 'gathering',
+        evidence: 'block',
+        record: { name: 'Titanium Ore', breakingPower: 5 },
+      },
+    ]);
+  });
+});
+
+describe('skill actions on the committed snapshot', () => {
+  // Its collection is Hypixel's aggregate Mushroom collection, so only its lore line and
+  // the XP for breaking it say that it is farmed.
+  it('gathers RED_MUSHROOM, a member of an aggregate collection, by breaking it', () => {
+    expect(
+      itemWays(catalog, 'RED_MUSHROOM').filter(
+        (way) => way.method === 'gathering',
+      ),
+    ).toMatchObject([
+      {
+        evidence: 'skillAction',
+        record: { skill: 'FARMING', action: 'BREAK_BLOCK' },
+      },
+    ]);
   });
 });

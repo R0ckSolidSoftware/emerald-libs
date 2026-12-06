@@ -5,7 +5,7 @@
 
 ## Context
 
-`@r0cksolid/emerald-core` ships its item snapshot in `data/`, so a caller loads the catalog without running an import of its own. The repository's code is MIT, held by R0ck Solid Software, in the root `LICENSE`. The snapshot is not R0ck Solid Software's work: the importer derives it from the sources `DATA_SOURCES` lists in `packages/importer/src/data-sources.ts` and from Hypixel's collections resource, and the icon pipeline draws from the Hypixel resource pack, the Minecraft client jar and Unifont. Publishing the snapshot on npm redistributes whatever of those sources it contains.
+`@r0cksolid/emerald-core` ships its item snapshot in `data/`, so a caller loads the catalog without running an import of its own. The repository's code is MIT, held by R0ck Solid Software, in the root `LICENSE`. The snapshot is not R0ck Solid Software's work: the importer derives it from the sources `DATA_SOURCES` lists in `packages/importer/src/data-sources.ts` and from Hypixel's collections and items resources, and the icon pipeline draws from the Hypixel resource pack, the Minecraft client jar and Unifont. Publishing the snapshot on npm redistributes whatever of those sources it contains.
 
 The alternatives were:
 
@@ -18,7 +18,7 @@ We will ship the snapshot, without icons, in the core package under its sources'
 
 - **NEU, SkyShards and SkyShards-Greenhouse** are MIT. The core's `files` ship each source's `LICENSE*` notice beside the snapshot.
 - **The Hypixel pack, Minecraft and Unifont** contribute no content to the snapshot. It holds only their pins (a URL and a SHA-1), content hashes of the icons and glyphs drawn from them, private-use code points and Minecraft skin hashes. Their pixels exist only in the icon export, which never enters Git or a package.
-- **Hypixel's collections resource** contributes item-to-skill pairs from Hypixel's public API, which are facts. It has no notice, so the core's README credits it.
+- **Hypixel's collections and items resources** contribute facts from Hypixel's public API: item-to-skill pairs from the collections resource, and from the items resource only the skill XP an item earns per action. Neither has a notice, so the core's README credits both.
 - **Item names and lore** are Hypixel's text, transcribed by NEU, whose licence covers only its own work. The package redistributes that text as the SkyBlock tooling ecosystem does, NEU's own repository included, with attribution and a disclaimer of affiliation in each package's README.
 
 ## Consequences

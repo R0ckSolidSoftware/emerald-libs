@@ -1,16 +1,16 @@
 // The fixture snapshot, extended in memory with a mob that has variants and a shard to hunt,
-// a slayer boss's lore, and an NPC's own item, which the fixture lacks.
+// a slayer boss's lore, a mob whose lore names its one type, and an NPC's own item, which
+// the fixture lacks.
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import {
-  CRAFT_SLOTS,
-  createItemCatalog,
-  type Item,
-  type LevelStyle,
-  type Meta,
-  type MobVariant,
-  type Snapshot,
-  type StoredDropSource,
+import { CRAFT_SLOTS, createItemCatalog } from '@r0cksolid/emerald-core';
+import type {
+  Item,
+  LevelStyle,
+  Meta,
+  MobVariant,
+  Snapshot,
+  StoredDropSource,
 } from '@r0cksolid/emerald-core';
 
 const fixture = new URL(
@@ -90,7 +90,7 @@ export const catalogOfCrafts = (
 };
 
 /**
- * The fixture catalog, with Zealot (two variants), a slayer boss and the Mine Merchant as
+ * The fixture catalog, with Zealot (two variants), Zombie and the Mine Merchant as
  * items, writing levels in `levels`.
  */
 export const catalogIn = (levels?: LevelStyle) =>
@@ -101,14 +101,16 @@ export const catalogIn = (levels?: LevelStyle) =>
         ...snapshot.items,
         item('ZEALOT_MONSTER', 'Zealot (Monster)', [
           'Found exclusively in the Dragon’s Nest.',
-          '❤ Health: 13,000',
           'Mob Types: Ender',
           'MONSTER',
         ]),
-        item('REVENANT_HORROR_5_BOSS', 'Revenant Horror (Boss)', [
-          'Excruciating',
-          'Health: 10,000,000❤',
-          'BOSS',
+        // As the snapshot holds it, with the type's glyph.
+        item('ZOMBIE_MONSTER', 'Zombie (Monster)', [
+          'Mob Type: \uE084 Undead',
+          '',
+          'Brains.',
+          '',
+          'Found on Private Islands.',
         ]),
         item('MINE_MERCHANT_NPC', 'Mine Merchant (NPC)', ['Sells gems.']),
       ],

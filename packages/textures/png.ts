@@ -45,8 +45,9 @@ const MAX_PIXELS = 4096 * 4096;
 export function decodePng(bytes: Uint8Array): DecodedImage {
   const { header, palette, transparency, data } = readChunks(bytes);
   const { width, height, depth, colorType } = header;
-  if (colorType === 3 && palette.length === 0)
+  if (colorType === 3 && palette.length === 0) {
     throw new Error('PNG has colour type 3 but no PLTE chunk.');
+  }
   const bitsPerPixel = FORMS[colorType]!.channels * depth;
   const stride = Math.ceil((width * bitsPerPixel) / 8);
   const raw = inflate(concat(data), (stride + 1) * height);
@@ -64,14 +65,16 @@ export function decodePng(bytes: Uint8Array): DecodedImage {
  */
 export function encodePng({ width, height, pixels }: DecodedImage): Uint8Array {
   const stride = width * 4;
-  if (pixels.length !== stride * height)
+  if (pixels.length !== stride * height) {
     throw new Error(`Image pixels do not fill ${width} × ${height}.`);
+  }
   const raw = new Uint8Array((stride + 1) * height);
-  for (let y = 0; y < height; y++)
+  for (let y = 0; y < height; y++) {
     raw.set(
       pixels.subarray(y * stride, (y + 1) * stride),
       y * (stride + 1) + 1,
     );
+  }
   const header = new Uint8Array(13);
   const view = new DataView(header.buffer);
   view.setUint32(0, width);
@@ -87,60 +90,83 @@ export function encodePng({ width, height, pixels }: DecodedImage): Uint8Array {
 
 /** Walks the chunks from the signature to `IEND`, keeping the ones a decode needs. */
 function readChunks(bytes: Uint8Array): Chunks {
-  if (SIGNATURE.some((byte, index) => bytes[index] !== byte))
+  if (SIGNATURE.some((byte, index) => bytes[index] !== byte)) {
     throw new Error('Not a PNG file.');
+  }
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   let header: Header | undefined;
   let palette: Uint8Array = new Uint8Array(0);
   let transparency: Uint8Array | undefined;
   const data: Uint8Array[] = [];
   for (let at = SIGNATURE.length; ;) {
-    if (at + 12 > bytes.length) throw new Error('PNG is truncated.');
+    if (at + 12 > bytes.length) {
+      throw new Error('PNG is truncated.');
+    }
     const length = view.getUint32(at);
     const type = String.fromCharCode(...bytes.subarray(at + 4, at + 8));
     const next = at + 12 + length;
-    if (next > bytes.length) throw new Error('PNG is truncated.');
+    if (next > bytes.length) {
+      throw new Error('PNG is truncated.');
+    }
     const body = bytes.subarray(at + 8, at + 8 + length);
-    if (type === 'IHDR') header = readHeader(body);
-    else if (!header) throw new Error(`PNG starts with ${type}, not IHDR.`);
-    else if (type === 'PLTE') palette = body;
-    else if (type === 'tRNS') transparency = body;
-    else if (type === 'IDAT') data.push(body);
-    else if (type === 'IEND') {
-      if (next !== bytes.length) throw new Error('PNG has data after IEND.');
+    if (type === 'IHDR') {
+      header = readHeader(body);
+    } else if (!header) {
+      throw new Error(`PNG starts with ${type}, not IHDR.`);
+    } else if (type === 'PLTE') {
+      palette = body;
+    } else if (type === 'tRNS') {
+      transparency = body;
+    } else if (type === 'IDAT') {
+      data.push(body);
+    } else if (type === 'IEND') {
+      if (next !== bytes.length) {
+        throw new Error('PNG has data after IEND.');
+      }
       return { header, palette, transparency, data };
     }
     // Bit 5 of the first letter is clear (upper case) on a critical chunk.
-    else if (!(type.charCodeAt(0) & 32))
+    else if (!(type.charCodeAt(0) & 32)) {
       throw new Error(`PNG has an unknown critical chunk ${type}.`);
+    }
     at = next;
   }
 }
 
 /** Reads and validates `IHDR`, refusing unsupported forms and dimensions outside the bound. */
 function readHeader(body: Uint8Array): Header {
-  if (body.length !== 13) throw new Error('PNG has a malformed IHDR chunk.');
+  if (body.length !== 13) {
+    throw new Error('PNG has a malformed IHDR chunk.');
+  }
   const view = new DataView(body.buffer, body.byteOffset, body.byteLength);
   const width = view.getUint32(0);
   const height = view.getUint32(4);
   const [depth = 0, colorType = 0, compression, filter, interlace] =
     body.subarray(8);
-  if (depth === 16) throw new Error('PNG is 16-bit, which is unsupported.');
-  if (!FORMS[colorType]?.depths.includes(depth))
+  if (depth === 16) {
+    throw new Error('PNG is 16-bit, which is unsupported.');
+  }
+  if (!FORMS[colorType]?.depths.includes(depth)) {
     throw new Error(
       `PNG is ${depth}-bit colour type ${colorType}, which is unsupported.`,
     );
-  if (compression)
+  }
+  if (compression) {
     throw new Error(
       `PNG uses compression method ${compression}, which is unsupported.`,
     );
-  if (filter)
+  }
+  if (filter) {
     throw new Error(`PNG uses filter method ${filter}, which is unsupported.`);
-  if (interlace) throw new Error('PNG is interlaced, which is unsupported.');
-  if (!width || !height || width * height > MAX_PIXELS)
+  }
+  if (interlace) {
+    throw new Error('PNG is interlaced, which is unsupported.');
+  }
+  if (!width || !height || width * height > MAX_PIXELS) {
     throw new Error(
       `PNG dimensions ${width} × ${height} are zero or over 4096 × 4096 pixels.`,
     );
+  }
   return { width, height, depth, colorType };
 }
 
@@ -155,10 +181,11 @@ function inflate(compressed: Uint8Array, expected: number): Uint8Array {
   } catch (error) {
     throw new Error('PNG image data is corrupt.', { cause: error });
   }
-  if (raw.length !== expected)
+  if (raw.length !== expected) {
     throw new Error(
       `PNG image data is ${raw.length < expected ? 'shorter' : 'longer'} than the image.`,
     );
+  }
   return raw;
 }
 
@@ -180,10 +207,11 @@ function unfilter(
     const row = rows.subarray(y * stride, (y + 1) * stride);
     const up = y > 0 ? rows.subarray((y - 1) * stride, y * stride) : blank;
     // Left of the first whole pixel, a read is undefined and counts as 0.
-    for (let x = 0; x < stride; x++)
+    for (let x = 0; x < stride; x++) {
       row[x] =
         line[x]! +
         predict(filter, row[x - step] ?? 0, up[x]!, up[x - step] ?? 0);
+    }
   }
   return rows;
 }
@@ -209,8 +237,12 @@ function predict(
       const pa = Math.abs(p - a);
       const pb = Math.abs(p - b);
       const pc = Math.abs(p - c);
-      if (pa <= pb && pa <= pc) return a;
-      if (pb <= pc) return b;
+      if (pa <= pb && pa <= pc) {
+        return a;
+      }
+      if (pb <= pc) {
+        return b;
+      }
       return c;
     }
     default:
@@ -257,8 +289,9 @@ function expand(
           break;
         case 3: {
           const i = sample(row, x, depth);
-          if (i * 3 >= palette.length)
+          if (i * 3 >= palette.length) {
             throw new Error(`PNG palette index ${i} is out of range.`);
+          }
           pixels.set(palette.subarray(i * 3, i * 3 + 3), o);
           pixels[o + 3] = transparency?.[i] ?? 255;
           break;
@@ -298,7 +331,9 @@ function chunk(type: string, data: Uint8Array): Uint8Array {
 /** The CRC-32 lookup table from the PNG specification's sample code. */
 const CRC_TABLE = Array.from({ length: 256 }, (_, n) => {
   let c = n;
-  for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+  for (let k = 0; k < 8; k++) {
+    c = c & 1 ? 0xed_b8_83_20 ^ (c >>> 1) : c >>> 1;
+  }
   return c >>> 0;
 });
 
@@ -306,9 +341,9 @@ const CRC_TABLE = Array.from({ length: 256 }, (_, n) => {
 function crc32(bytes: Uint8Array): number {
   const crc = bytes.reduce(
     (c, byte) => CRC_TABLE[(c ^ byte) & 0xff]! ^ (c >>> 8),
-    0xffffffff,
+    0xff_ff_ff_ff,
   );
-  return (crc ^ 0xffffffff) >>> 0;
+  return (crc ^ 0xff_ff_ff_ff) >>> 0;
 }
 
 /** Joins byte arrays end to end. */

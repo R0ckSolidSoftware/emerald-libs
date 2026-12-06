@@ -1,29 +1,25 @@
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import { testCatalog, testItem } from '../testing/catalog.ts';
 import { SHARDS } from '../testing/shards.ts';
-import {
-  CRAFT_SLOTS,
-  type CraftCost,
-  type CraftRecipe,
-  type Cost,
-  type DropSource,
-  type ForgeRecipe,
-  type Item,
-  type NpcRecipe,
-  type Recipe,
-  type TradeCost,
-  type TradeRecipe,
+import { CRAFT_SLOTS } from './model.ts';
+import type {
+  CraftCost,
+  CraftRecipe,
+  Cost,
+  DropSource,
+  ForgeRecipe,
+  Item,
+  NpcRecipe,
+  Recipe,
+  TradeCost,
+  TradeRecipe,
 } from './model.ts';
-import {
-  itemPlan,
-  PlanStepSchema,
-  priceFor,
-  type ItemPlan,
-  type PlanStep,
-} from './plan.ts';
+import { itemPlan, PlanStepSchema, priceFor } from './plan.ts';
+import type { ItemPlan, PlanStep } from './plan.ts';
 import type { ShardRecipe, ShardRecord } from './shard.ts';
 import type { Snapshot } from './snapshot.ts';
-import { itemWays, StepWaySchema, type StepWay } from './ways.ts';
+import { itemWays, StepWaySchema } from './ways.ts';
+import type { StepWay } from './ways.ts';
 
 /** A complete craft of `output` from the given `[id, count]` costs, one slot each. */
 const craft = (
@@ -598,6 +594,30 @@ describe('itemPlan', () => {
       ]);
     });
 
+    it('leaves an item whose only Gathering way is a skill action a material priced as a purchase', () => {
+      const sold = npc('SPORE', [coins(12)]);
+      const gathered = testCatalog({
+        items: [
+          { ...testItem('SPORE', 'Spore'), lore: ['Collection Item'] },
+          testItem('TOP', 'Top'),
+        ],
+        recipes: [sold, craft('TOP', [['SPORE', 2]])],
+        skillActions: [
+          { item: 'SPORE', skill: 'FARMING', action: 'BREAK_BLOCK', xp: 6 },
+        ],
+      });
+      const { steps, materials } = itemPlan(gathered, 'TOP');
+      expect(steps.map((step) => step.item)).toEqual(['TOP']);
+      expect(materials).toMatchObject([
+        {
+          item: 'SPORE',
+          count: 2,
+          ways: [{ evidence: 'skillAction' }, { record: sold }],
+          purchase: { offer: sold, runs: 2, coins: 24 },
+        },
+      ]);
+    });
+
     it('prices buying a gathered material on its entry, by its cheapest always-open coins-only offer', () => {
       const stack = npc('OBSIDIAN', [coins(2000)], 'BULK_NPC', 64);
       const gated = npc('OBSIDIAN', [coins(1)], 'BINGO_NPC');
@@ -637,7 +657,9 @@ describe('itemPlan', () => {
         collections: [{ item: 'OBSIDIAN', skill: 'MINING' }],
       });
       const purchase = itemPlan(bulk, 'OBSIDIAN', 64).materials[0]?.purchase;
-      if (!purchase) throw new Error('no purchase');
+      if (!purchase) {
+        throw new Error('no purchase');
+      }
       expect(priceFor(purchase, 64)).toEqual(purchase);
       // 65 at the plan's stack offer, though 65 sold singly would cost less.
       expect(priceFor(purchase, 65)).toEqual({
@@ -645,8 +667,9 @@ describe('itemPlan', () => {
         runs: 2,
         coins: 4000,
       });
-      for (const count of [0, -1, 1.5])
+      for (const count of [0, -1, 1.5]) {
         expect(() => priceFor(purchase, count)).toThrow(RangeError);
+      }
       expect(() =>
         priceFor({ offer: npc('OBSIDIAN', [coins(1e308)], 'RICH_NPC') }, 2),
       ).toThrow(RangeError);

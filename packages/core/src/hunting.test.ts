@@ -21,9 +21,19 @@ describe('huntOf', () => {
       kind: 'charm',
       mobs: 'Howling Spirit or Pack Spirit',
     });
+  });
+
+  it('reads the older Salts wording as Charm', () => {
     expect(huntOf('Kill Cricket, Fly, or Mite while using Salts')).toEqual({
-      kind: 'salts',
+      kind: 'charm',
       mobs: 'Cricket, Fly, or Mite',
+    });
+  });
+
+  it('leaves the Guaranteed Drop marker out of the mob', () => {
+    expect(huntOf('Charm Lord Jawbus. (Guaranteed Drop)')).toEqual({
+      kind: 'charm',
+      mobs: 'Lord Jawbus',
     });
   });
 
@@ -49,7 +59,7 @@ describe('huntsInNotes', () => {
       ]),
     ).toEqual([
       { kind: 'trap', place: 'Murkwater Depths', condition: 'Underwater' },
-      { kind: 'salts', mobs: 'Cricket, Fly, or Mite' },
+      { kind: 'charm', mobs: 'Cricket, Fly, or Mite' },
       { kind: 'catch', tool: 'Lasso' },
       { kind: 'charm', mobs: 'Fly' },
     ]);

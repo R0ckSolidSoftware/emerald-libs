@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { SCHEMA_VERSION, type Snapshot } from '@r0cksolid/emerald-core';
+import { SCHEMA_VERSION } from '@r0cksolid/emerald-core';
+import type { Snapshot } from '@r0cksolid/emerald-core';
 import { checkDisplayIcons, digitTable } from './display-icons.ts';
 import { fixtureManifest } from './manifest-fixture.test-helper.ts';
 import type { FontGlyph } from './minecraft/glyphs.ts';
@@ -49,6 +50,8 @@ describe('checkDisplayIcons', () => {
       npcs: [],
       shards: [],
       collections: [],
+      minedBlocks: [],
+      skillActions: [],
       mutations: [],
       plants: [],
       glyphs: {},

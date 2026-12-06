@@ -1,11 +1,11 @@
 // A page: its title, facts and the tables of its sections, which scroll as one list under one
 // cursor.
-import {
-  dropOddsKind,
-  type DeepReadonly,
-  type DropSource,
-  type NpcRecipe,
-  type Recipe,
+import { dropOddsKind } from '@r0cksolid/emerald-core';
+import type {
+  DeepReadonly,
+  DropSource,
+  NpcRecipe,
+  Recipe,
 } from '@r0cksolid/emerald-core';
 import {
   greenhouseKey,
@@ -13,16 +13,12 @@ import {
   surfaceText,
 } from '../../format-greenhouse.ts';
 import { huntParts, number } from '../../format-ways.ts';
-import {
-  noteText,
-  rowItems,
-  sectionsOf,
-  type Page,
-  type Section,
-} from '../pages.ts';
+import { noteText, rowItems, sectionsOf } from '../pages.ts';
+import type { Page, Section } from '../pages.ts';
 import type { PageScreen, PageSize } from '../state.ts';
 import { colours } from '../theme.ts';
-import { coins, region, windowTop, type Kit } from './kit.ts';
+import { coins, region, windowTop } from './kit.ts';
+import type { Kit } from './kit.ts';
 
 /**
  * One row of a page's table: its cells, and a fuller line for the strip after the name of
@@ -57,6 +53,13 @@ type PageLayout = {
   readonly fixed?: true;
 };
 
+/** How a recipe uses an item, for the Used in table: bought from its seller, or the recipe's kind. */
+function howUsed(recipe: DeepReadonly<Recipe>): string {
+  return recipe.kind === 'npc'
+    ? `buy · ${recipe.seller.displayName}`
+    : recipe.kind;
+}
+
 /** The page screens, drawn with a kit. */
 export function pageView(kit: Kit) {
   const { catalog, paint, t, pad, fill, spread, rule, band, hints } = kit;
@@ -64,12 +67,20 @@ export function pageView(kit: Kit) {
 
   /**
    * A drop's odds: `35%`, `1/2,000` below 1%, the source's text when it could not be read,
-   * or `odds unknown` when {@link dropOddsKind} says the percentage isn't the odds.
+   * `?` when the source gives none, or `odds unknown` when {@link dropOddsKind} says the
+   * percentage isn't the odds.
    */
   function odds(drop: DeepReadonly<DropSource>): string {
     const { chance } = drop;
-    if (chance.kind === 'raw') return t.subtle(chance.text || '?');
-    if (dropOddsKind(drop) === 'unknown') return t.subtle('odds unknown');
+    if (chance.kind === 'raw') {
+      return t.subtle(chance.text);
+    }
+    if (chance.kind === 'unknown') {
+      return t.subtle('?');
+    }
+    if (dropOddsKind(drop) === 'unknown') {
+      return t.subtle('odds unknown');
+    }
     return chance.percent < 1
       ? t.text(`1/${number(Math.round(100 / chance.percent))}`)
       : t.text(`${Number(chance.percent.toPrecision(3))}%`);
@@ -87,10 +98,11 @@ export function pageView(kit: Kit) {
           : `${t.text(`${number(each.count)} ×`)} ${named(each.id)}`,
       )
       .join(t.subtle(', '));
-    if (offer.completeness.status === 'incomplete')
+    if (offer.completeness.status === 'incomplete') {
       return [known, t.warning('incomplete')]
         .filter(Boolean)
         .join(t.subtle(', '));
+    }
     return known || t.subtle('free');
   }
 
@@ -173,10 +185,6 @@ export function pageView(kit: Kit) {
         };
       }
       case 'uses': {
-        const how = (recipe: DeepReadonly<Recipe>) =>
-          recipe.kind === 'npc'
-            ? `buy · ${recipe.seller.displayName}`
-            : recipe.kind;
         const takes = (recipe: DeepReadonly<Recipe>) =>
           recipe.costs.reduce(
             (sum, each) =>
@@ -189,10 +197,10 @@ export function pageView(kit: Kit) {
           rows: section.rows.map(({ item, recipe }) => ({
             cells: [
               named(item),
-              t.muted(how(recipe)),
+              t.muted(howUsed(recipe)),
               t.text(`${number(takes(recipe))}×`),
             ],
-            detail: `${t.subtle('takes')} ${t.text(number(takes(recipe)))} ${named(id)} ${t.subtle(`· ${how(recipe)}`)}`,
+            detail: `${t.subtle('takes')} ${t.text(number(takes(recipe)))} ${named(id)} ${t.subtle(`· ${howUsed(recipe)}`)}`,
           })),
           empty: 'Not used in any recipe either.',
         };
@@ -207,6 +215,8 @@ export function pageView(kit: Kit) {
         const { mob } = screen;
         const variant = mob.variants[screen.variant];
         const summary = catalog.summaryOf(mob.id);
+        // Absent when the lore does not say, and empty when the game says it has none.
+        const types = summary?.mobTypes;
         const level = variant?.level === undefined ? '' : `Lv ${variant.level}`;
         // The island leads Where rather than sitting in the title, so it wraps rather than
         // being cut on a narrow window, and is the last of Where to give way.
@@ -227,14 +237,8 @@ export function pageView(kit: Kit) {
               where ? t.text(where) : t.subtle('no description in the data'),
               'prose',
             ],
-            ...(mob.types ? [['Type', t.muted(mob.types)] as const] : []),
-            ...(mob.health.length > 0
-              ? [
-                  [
-                    'Health',
-                    `${t.danger('♡')} ${t.text(mob.health.join(' · '))}`,
-                  ] as const,
-                ]
+            ...(types
+              ? [['Type', t.muted(types.join(', ') || 'None')] as const]
               : []),
             ...(variant && variant.needs.length > 0
               ? [['Needs', t.requirement(variant.needs.join(' · '))] as const]
@@ -286,13 +290,14 @@ export function pageView(kit: Kit) {
       case 'greenhouse': {
         const { id, answer } = screen.greenhouse;
         const title = `${t.accent('✿')} ${bolded(id)}  ${t.muted('Greenhouse mutation')}`;
-        if (answer.kind === 'special')
+        if (answer.kind === 'special') {
           return {
             title,
             id,
             tabs: undefined,
             facts: [['Spawns', t.text(ruleSentence(nameOf(id), answer.rule))]],
           };
+        }
         const { grid, kinds } = greenhouseKey(answer);
         const kindOfSymbol = new Map(
           kinds.flatMap(({ symbols }, index) =>
@@ -301,7 +306,9 @@ export function pageView(kit: Kit) {
         );
         const drawn = (symbol: string) => {
           const index = kindOfSymbol.get(symbol);
-          if (index !== undefined) return t.plant(symbol, index);
+          if (index !== undefined) {
+            return t.plant(symbol, index);
+          }
           return symbol === '*' ? t.title(symbol) : t.subtle(symbol);
         };
         const fire = kinds.findIndex(
@@ -446,7 +453,9 @@ export function pageView(kit: Kit) {
     const rowLines: number[] = [];
     let first = 0;
     for (const [index, table] of tables.entries()) {
-      if (index > 0) body.push('');
+      if (index > 0) {
+        body.push('');
+      }
       rowLines.push(...table.rows.map((_, at) => body.length + 2 + at));
       body.push(...tableLines(table, width, first, screen.cursor));
       first += table.rows.length;
@@ -486,7 +495,9 @@ export function pageView(kit: Kit) {
                 kind === 'prose'
                   ? Math.max(1, parts.length - excess)
                   : parts.length;
-              if (keep === parts.length) return factLines(label, parts);
+              if (keep === parts.length) {
+                return factLines(label, parts);
+              }
               excess -= parts.length - keep;
               const [last = ''] = paint.wrap(
                 parts[keep - 1] ?? '',

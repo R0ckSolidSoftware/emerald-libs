@@ -27,3 +27,11 @@ it('reads every committed hunting line with a set wording as its method', () => 
     ),
   ).toEqual([]);
 });
+
+it('reads every committed Charm line down to its bare mobs', () => {
+  expect(
+    hunts.filter(
+      (hunt) => hunt.kind === 'charm' && /Guaranteed|\.$/.test(hunt.mobs),
+    ),
+  ).toEqual([]);
+});

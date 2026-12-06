@@ -1,0 +1,7 @@
+{
+  "breakingPower": 3,
+  "blockStrength": 600,
+  "name": "§bPure Diamond",
+  "baseDrop": "DIAMOND",
+  "blocks189": [{ "itemId": "minecraft:diamond_block", "onlyIn": ["mining_3"] }]
+}

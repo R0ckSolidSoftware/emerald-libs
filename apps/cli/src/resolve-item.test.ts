@@ -8,7 +8,9 @@ import { resolveItem } from './resolve-item.ts';
 it('fails on a name several items have, though the search targets one of them', async () => {
   const catalog = await loadItemCatalog(committedDataDirectory(), null);
   const hyperion = catalog.summaryOf('HYPERION');
-  if (!hyperion) throw new Error('the committed catalog lacks HYPERION');
+  if (!hyperion) {
+    throw new Error('the committed catalog lacks HYPERION');
+  }
   // The search targets Sharpness VII; an item outside its family now shares its name.
   const shared = {
     summaryOf: catalog.summaryOf,

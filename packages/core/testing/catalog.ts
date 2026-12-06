@@ -1,18 +1,16 @@
 import { readFileSync } from 'node:fs';
 import { Value } from 'typebox/value';
-import {
-  MetaSchema,
-  SCHEMA_VERSION,
-  createItemCatalog,
-  type CatalogOptions,
-  type DigitTable,
-  type DropSource,
-  type Item,
-  type ItemCatalog,
-  type Meta,
-  type MobVariant,
-  type Snapshot,
-  type StoredDropSource,
+import { MetaSchema, SCHEMA_VERSION, createItemCatalog } from '../src/index.ts';
+import type {
+  CatalogOptions,
+  DigitTable,
+  DropSource,
+  Item,
+  ItemCatalog,
+  Meta,
+  MobVariant,
+  Snapshot,
+  StoredDropSource,
 } from '../src/index.ts';
 
 /**
@@ -54,19 +52,15 @@ const DIGIT_TABLE: DigitTable = {
  * Splits drop sources as the catalog answers them into the snapshot's mob variants and
  * stored drop rows.
  *
- * @param drops - The drop sources, any number of them per mob variant.
- * @param islands - The island table, which gives back the id of each mob's island from
- * its name. A name the table lacks is its own id, as the catalog shows an unnamed id.
+ * @param drops - The drop sources, any number of them per mob variant. A mob's island is
+ * stored by its id; its name is the island table's to give.
  * @returns One variant per mob id, and a row per drop source.
- * @throws Error when two drop sources give one mob id different variants.
+ * @throws Error when a mob gives an island name without its id, which would store no
+ * island, or when two drop sources give one mob id different variants.
  */
 function storedDrops(
   drops: readonly DropSource[],
-  islands: Snapshot['islands'],
 ): Pick<Snapshot, 'mobVariants' | 'dropSources'> {
-  const islandIds = new Map(
-    Object.entries(islands).map(([id, name]) => [name, id]),
-  );
   const variants = new Map<string, MobVariant>();
   const rows = drops.map(
     ({
@@ -75,16 +69,16 @@ function storedDrops(
       mobRequirements,
       ...details
     }): StoredDropSource => {
-      const variant = {
-        ...mob,
-        ...(island !== undefined && {
-          islandId: islandIds.get(island) ?? island,
-        }),
-        requirements: mobRequirements,
-      };
+      if (island !== undefined && mob.islandId === undefined) {
+        throw new Error(
+          `The test gives mob ${mob.id} the island ${island} but no islandId, so it would get no island.`,
+        );
+      }
+      const variant = { ...mob, requirements: mobRequirements };
       const known = variants.get(mob.id);
-      if (known && JSON.stringify(known) !== JSON.stringify(variant))
+      if (known && JSON.stringify(known) !== JSON.stringify(variant)) {
         throw new Error(`The test gives mob ${mob.id} two different variants.`);
+      }
       variants.set(mob.id, variant);
       return { item, mob: mob.id, ...details };
     },
@@ -117,11 +111,13 @@ export function testCatalog(
       schemaVersion: SCHEMA_VERSION,
       items: [],
       recipes: [],
-      ...storedDrops(dropSources, islands),
+      ...storedDrops(dropSources),
       islands,
       npcs: [],
       shards: [],
       collections: [],
+      minedBlocks: [],
+      skillActions: [],
       mutations: [],
       plants: [],
       glyphs: {},

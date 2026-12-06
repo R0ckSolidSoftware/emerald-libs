@@ -1,4 +1,5 @@
-import { Type, type Static } from 'typebox';
+import { Type } from 'typebox';
+import type { Static } from 'typebox';
 
 /** A whole pet level, from 1. */
 const LevelSchema = Type.Integer({ minimum: 1 });
@@ -47,7 +48,9 @@ export function petValueAt(
   { atMin, atMax }: PetLevels['values'][string],
   level: number,
 ): number {
-  if (max === min) return atMax;
+  if (max === min) {
+    return atMax;
+  }
   const share = (level - min) / (max - min);
   return atMin * (1 - share) + atMax * share;
 }

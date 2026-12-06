@@ -3,22 +3,24 @@ import {
   RARITIES,
   completenessOf,
   mobId,
-  type Completeness,
-  type Cost,
-  type CoverageEntry,
-  type CraftCost,
-  type CraftSlot,
-  type Icon,
-  type Item,
-  type MobVariant,
-  type NpcRecord,
-  type Rarity,
-  type Recipe,
-  type RecipeIssue,
-  type StoredDropSource,
-  type TradeCost,
 } from '@r0cksolid/emerald-core';
-import { cleanName, rarityName, stripColors } from './formatting.ts';
+import type {
+  Completeness,
+  Cost,
+  CoverageEntry,
+  CraftCost,
+  CraftSlot,
+  Icon,
+  Item,
+  MobVariant,
+  NpcRecord,
+  Rarity,
+  Recipe,
+  RecipeIssue,
+  StoredDropSource,
+  TradeCost,
+} from '@r0cksolid/emerald-core';
+import { cleanName, stripColors } from './formatting.ts';
 
 type NeuCraftRecipe = Partial<Record<(typeof CRAFT_SLOTS)[number], string>> & {
   type?: 'crafting';
@@ -244,11 +246,14 @@ function deriveRarity(lore: readonly string[], displayName: string): Rarity {
   const lastLine = lore.findLast((line) => line.trim().length > 0) ?? '';
   const words = stripColors(lastLine).trim().split(/\s+/);
   // Lore names a rarity as the model does, except for the space in VERY SPECIAL.
-  const keywords = [words.slice(0, 2).join('_'), words[0]];
+  const pair = words.slice(0, 2).join('_');
   const byKeyword = RARITIES.find(
-    (rarity) => rarity !== 'UNKNOWN' && keywords.includes(rarity),
+    (rarity) =>
+      rarity !== 'UNKNOWN' && (rarity === pair || rarity === words[0]),
   );
-  if (byKeyword) return byKeyword;
+  if (byKeyword) {
+    return byKeyword;
+  }
 
   const lineColor = /^§([0-9a-f])§l/i.exec(lastLine)?.[1];
   const nameColor = /^§([0-9a-f])/i.exec(displayName)?.[1];
@@ -293,7 +298,9 @@ function parseCost(
   if (value === COIN_ID || value.startsWith(`${COIN_ID}:`)) {
     // A bare id means one, as it does for items.
     const amount = Number(value.slice(COIN_ID.length + 1) || 1);
-    if (Number.isFinite(amount) && amount > 0) return { kind: 'coins', amount };
+    if (Number.isFinite(amount) && amount > 0) {
+      return { kind: 'coins', amount };
+    }
     issues.invalid(
       value,
       `Coin amount is not a positive number: ${value}`,
@@ -302,7 +309,9 @@ function parseCost(
     return undefined;
   }
   const counted = parseCounted(value);
-  if (counted) return { kind: 'item', ...counted };
+  if (counted) {
+    return { kind: 'item', ...counted };
+  }
   issues.invalid(
     value,
     `Ingredient is not an item id with a positive whole count: ${value}`,
@@ -418,7 +427,9 @@ function parseKat(
     return undefined;
   }
   const issues = collectIssues(report);
-  if (!recipe.input) issues.missing();
+  if (!recipe.input) {
+    issues.missing();
+  }
   const items = parseCosts(recipe.items ?? [], issues);
   // Zero is a free upgrade, as NEU writes the Bee pet's; it is no cost at all.
   const coins = recipe.coins ?? 0;
@@ -467,7 +478,9 @@ function parseTrade(
     return undefined;
   }
   const issues = collectIssues(report);
-  if (!recipe.cost) issues.missing();
+  if (!recipe.cost) {
+    issues.missing();
+  }
   const parsed = recipe.cost ? parseItemCost(recipe.cost, issues) : undefined;
   const { min, max } = recipe;
   const cost: TradeCost | undefined =
@@ -504,7 +517,9 @@ function parseNpcOffer(
     return undefined;
   }
   const issues = collectIssues(report);
-  if (!recipe.cost?.length) issues.missing();
+  if (!recipe.cost?.length) {
+    issues.missing();
+  }
   const costs = parseCosts(recipe.cost ?? [], issues);
   return {
     kind: 'npc',
@@ -530,8 +545,8 @@ const PERCENT = /^(\d+(?:\.\d+)?|\.\d+)%\s*(.*)$/;
  *
  * @param text - The text without formatting codes; empty when the drop has none.
  * @returns The chance, with the counts of a range such as `x2-4` (a certain roll, which
- * drops none when the range starts at 0) or the qualifier that follows a percentage.
- * Anything else stays as written.
+ * drops none when the range starts at 0) or the qualifier that follows a percentage. An
+ * empty text is an unknown chance, and anything else stays as written.
  */
 function parseChance(
   text: string,
@@ -552,7 +567,7 @@ function parseChance(
       ...(match[2] && { qualifier: match[2] }),
     };
   }
-  return { chance: { kind: 'raw', text } };
+  return { chance: text ? { kind: 'raw', text } : { kind: 'unknown' } };
 }
 
 /** A note that is only a count: `x1`, `x1-2`, `Drop Count: x2-3` or `Drop Count: x0-2`. */
@@ -570,7 +585,9 @@ function parseCountNote(
   note: string,
 ): Pick<StoredDropSource, 'minCount' | 'maxCount'> | undefined {
   const match = COUNT_NOTE.exec(note.trim());
-  if (!match) return undefined;
+  if (!match) {
+    return undefined;
+  }
   const minCount = Number(match[1]);
   const maxCount = Number(match[2] ?? match[1]);
   return Number.isSafeInteger(maxCount) && maxCount >= 1 && minCount <= maxCount
@@ -594,33 +611,11 @@ function takeCountNote(notes: readonly string[]):
   | undefined {
   for (const [index, note] of notes.entries()) {
     const counts = parseCountNote(note);
-    if (counts) return { note, counts, rest: notes.toSpliced(index, 1) };
+    if (counts) {
+      return { note, counts, rest: notes.toSpliced(index, 1) };
+    }
   }
   return undefined;
-}
-
-/**
- * Reads a drops entry's `extra` into plain requirement lines. A Griffin line, such as
- * `§7- §fGriffin`, states the pet's rarity only by its colour, so it and the
- * `Chance: 57.14%` line after it become one line naming the rarity:
- * `Common Griffin: 57.14%`. Every other line is kept as plain text.
- *
- * @param extra - The entry's `extra` lines, with formatting codes.
- * @returns The plain lines.
- */
-function requirementsOf(extra: readonly string[]): string[] {
-  const griffinAt = (index: number) => {
-    const color = /^(?:§.)*- §([0-9a-f])Griffin$/i.exec(extra[index] ?? '');
-    const rarity = COLOR_TO_RARITY.get(color?.[1]?.toLowerCase() ?? '');
-    const chance = /^Chance: (.+)$/.exec(stripColors(extra[index + 1] ?? ''));
-    return rarity && chance
-      ? `${rarityName(rarity)} Griffin: ${chance[1]}`
-      : undefined;
-  };
-  return extra.flatMap((line, index) =>
-    // A Griffin line's chance is already in it.
-    griffinAt(index - 1) ? [] : [griffinAt(index) ?? stripColors(line)],
-  );
 }
 
 /**
@@ -650,7 +645,7 @@ function parseDrops(
     ),
     ...(recipe.level !== undefined && { level: recipe.level }),
     ...(recipe.panorama !== undefined && { islandId: recipe.panorama }),
-    requirements: requirementsOf(recipe.extra ?? []),
+    requirements: (recipe.extra ?? []).map(stripColors),
   };
 
   const drops = (recipe.drops ?? [])
@@ -703,7 +698,9 @@ function parseDrops(
  */
 function npcOf(file: NeuItemFile): NpcRecord | undefined {
   const { internalname: id, island: islandId, x, y, z } = file;
-  if (!id.endsWith('_NPC') || islandId === undefined) return undefined;
+  if (!id.endsWith('_NPC') || islandId === undefined) {
+    return undefined;
+  }
   const placed =
     typeof x === 'number' && typeof y === 'number' && typeof z === 'number';
   return { id, islandId, ...(placed && { coordinates: { x, y, z } }) };
@@ -724,17 +721,22 @@ function petInfoOf(
   nbttag: string,
 ): { type: string; tier?: Rarity } | undefined {
   const quoted = /\bpetInfo:"((?:[^"\\]|\\.)*)"/.exec(nbttag)?.[1];
-  if (quoted === undefined) return undefined;
+  if (quoted === undefined) {
+    return undefined;
+  }
   let info: unknown;
   try {
-    info = JSON.parse(quoted.replace(/\\(.)/g, '$1'));
+    info = JSON.parse(quoted.replaceAll(/\\(.)/g, '$1'));
   } catch {
     return undefined;
   }
-  if (typeof info !== 'object' || info === null || !('type' in info))
+  if (typeof info !== 'object' || info === null || !('type' in info)) {
     return undefined;
+  }
   const { type } = info;
-  if (typeof type !== 'string' || type === '') return undefined;
+  if (typeof type !== 'string' || type === '') {
+    return undefined;
+  }
   const tier = 'tier' in info ? info.tier : undefined;
   const rarity = RARITIES.find(
     (rarity) => rarity !== 'UNKNOWN' && rarity === tier,
@@ -822,10 +824,13 @@ export function parseFile(json: NeuItemFile, icon: Icon): ParsedFile {
       rarity: loreRarity === 'UNKNOWN' ? (pet?.tier ?? loreRarity) : loreRarity,
       lore: lore.map(stripColors),
       wikiLinks: (json.info ?? []).filter((link) => {
-        if (isWebAddress(link)) return true;
+        if (isWebAddress(link)) {
+          return true;
+        }
         // An empty entry is NEU's way of listing no link; nothing is left out.
-        if (link !== '')
+        if (link !== '') {
           report('link', `Wiki link is not a web address: ${link}`);
+        }
         return false;
       }),
       icon,

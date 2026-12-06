@@ -4,7 +4,7 @@ import { describe, expect, expectTypeOf, it } from 'vitest';
 import { testCatalog, testItem } from '../testing/catalog.ts';
 import { SHARDS } from '../testing/shards.ts';
 import type { DeepReadonly, ItemCatalog } from './catalog.ts';
-import type { Skill } from './collections.ts';
+import type { Collection, Skill } from './collections.ts';
 import type {
   CraftRecipe,
   DropSource,
@@ -14,15 +14,8 @@ import type {
   Recipe,
   TradeRecipe,
 } from './model.ts';
-import {
-  itemWays,
-  LISTED_METHODS,
-  WaySchema,
-  type MakeStation,
-  type ObtainGroup,
-  type ObtainMethod,
-  type Way,
-} from './ways.ts';
+import { itemWays, LISTED_METHODS, WaySchema } from './ways.ts';
+import type { MakeStation, ObtainGroup, ObtainMethod, Way } from './ways.ts';
 
 const { skeletor, folf, revenant, chameleon } = SHARDS;
 const id = skeletor.id;
@@ -229,10 +222,11 @@ describe('itemWays on drop sources', () => {
     mobRequirements: [],
     ...overrides,
   });
-  const mob = (id: string, lore: readonly string[] = ['A mob.']) => ({
-    ...testItem(id, id),
-    lore,
-  });
+  const mob = (
+    id: string,
+    lore: readonly string[] = ['A mob.'],
+    displayName = id,
+  ) => ({ ...testItem(id, displayName), lore });
   const placesOf = (catalog: ItemCatalog) => {
     return obtainedBy(
       itemWays(catalog, 'LOOT'),
@@ -249,15 +243,23 @@ describe('itemWays on drop sources', () => {
   };
 
   it('attributes each drop source to its activity by the first rule it matches', () => {
+    const quest =
+      'spawn from slain Zombies while fulfilling a Revenant Horror Tier V Quest.';
     const catalog = testCatalog({
       items: [
         mob('ZOMBIE'),
-        mob('ZOMBIE_SOLDIER_MONSTER', ['❤ Health (MM) : 6,000,000']),
-        mob('WITHERMANCER_MONSTER'),
-        mob('REVENANT_SYCOPHANT_MINIBOSS', [
-          'This Miniboss can spawn during an active Revenant Horror Tier III+ Quest.',
-        ]),
+        mob(
+          'REVENANT_SYCOPHANT_MINIBOSS',
+          [quest],
+          'Revenant Sycophant (Miniboss)',
+        ),
+        // A Quest line marks a slayer miniboss only on a Miniboss, and a Miniboss
+        // needs the Quest line.
+        mob('QUEST_ZOMBIE', [quest], 'Quest Zombie (Monster)'),
+        mob('ASHFANG_MINIBOSS', ['A mob.'], 'Ashfang (Miniboss)'),
       ],
+      // The island is matched by its id, whatever the table names it.
+      islands: { dungeon: 'The Catacombs' },
       dropSources: [
         dropOf('GREEN_GIFT'),
         dropOf('SKYBLOCK_FIG_TREE_GIFTS', {
@@ -268,29 +270,31 @@ describe('itemWays on drop sources', () => {
         }),
         dropOf('REVENANT_SYCOPHANT_MINIBOSS'),
         dropOf('REVENANT_HORROR_3_BOSS'),
-        dropOf('ZOMBIE_SOLDIER_MONSTER'),
         dropOf('BONZO_BOSS', { notes: ['Chest Price: 1,250,000 coins'] }),
-        dropOf('WITHERMANCER_MONSTER'),
-        // Withermancer's Master Mode table makes its every table a dungeon one.
         {
-          ...dropOf('WITHERMANCER_MONSTER', { item: 'OTHER_LOOT' }),
+          ...dropOf('WITHERMANCER_MONSTER'),
           mob: {
-            id: 'WITHERMANCER_MONSTER__1',
+            id: 'WITHERMANCER_MONSTER__0',
             itemId: 'WITHERMANCER_MONSTER',
-            displayName: 'Withermancer (Master)',
+            displayName: 'Withermancer',
+            island: 'The Catacombs',
+            islandId: 'dungeon',
           },
         },
+        dropOf('QUEST_ZOMBIE'),
+        dropOf('ASHFANG_MINIBOSS'),
         dropOf('ZOMBIE'),
       ],
     });
 
     expect(placesOf(catalog)).toEqual([
+      ['mobDrops', 'ASHFANG_MINIBOSS'],
+      ['mobDrops', 'QUEST_ZOMBIE'],
       ['mobDrops', 'ZOMBIE'],
       ['slayers', 'REVENANT_HORROR_3_BOSS'],
       ['slayers', 'REVENANT_SYCOPHANT_MINIBOSS'],
       ['dungeons', 'BONZO_BOSS'],
       ['dungeons', 'WITHERMANCER_MONSTER'],
-      ['dungeons', 'ZOMBIE_SOLDIER_MONSTER'],
       ['glaciteMineshafts', 'SKYBLOCK_CORPSE_LAPIS'],
       ['treeGifts', 'SKYBLOCK_FIG_TREE_GIFTS'],
       ['openingContainers', 'GREEN_GIFT'],
@@ -308,6 +312,67 @@ describe('itemWays on drop sources', () => {
       ['mobDrops', 'ZOMBIE'],
     ]);
     expect(placesOf(collected('COMBAT'))).toEqual([['mobDrops', 'ZOMBIE']]);
+  });
+
+  it('gives an item no collection counts one Gathering way per block that drops it, and a collection item none', () => {
+    const blocks = [
+      { name: 'Loot Ore', drop: 'LOOT', breakingPower: 5 },
+      { name: 'Pure Loot', drop: 'LOOT', breakingPower: 3 },
+    ];
+    const gathering = {
+      branch: 'obtain',
+      group: 'activities',
+      method: 'gathering',
+      tags: [],
+    };
+    const waysWith = (collections: readonly Collection[]) =>
+      itemWays(testCatalog({ collections, minedBlocks: blocks }), 'LOOT');
+
+    expect(waysWith([])).toEqual(
+      blocks.map((record) => ({ ...gathering, evidence: 'block', record })),
+    );
+    const collection = { item: 'LOOT', skill: 'MINING' } as const;
+    expect(waysWith([collection])).toEqual([
+      { ...gathering, evidence: 'collection', record: collection },
+    ]);
+  });
+
+  it('gives a collection item no collection counts a Gathering way per block-breaking skill action, and other items none', () => {
+    const breaking = {
+      item: 'SPORE',
+      skill: 'FARMING',
+      action: 'BREAK_BLOCK',
+      xp: 6,
+    } as const;
+    const skillActions = [
+      breaking,
+      { ...breaking, action: 'MINION_STORAGE', xp: 0.3 },
+    ] as const;
+    const waysWith = (lore: string[], collections: readonly Collection[]) =>
+      itemWays(
+        testCatalog({
+          items: [{ ...testItem('SPORE', 'Spore'), lore }],
+          collections,
+          skillActions,
+        }),
+        'SPORE',
+      );
+    const collection = { item: 'SPORE', skill: 'FARMING' } as const;
+
+    expect(waysWith(['Collection Item'], [])).toEqual([
+      {
+        branch: 'obtain',
+        group: 'activities',
+        method: 'gathering',
+        evidence: 'skillAction',
+        record: breaking,
+        tags: [],
+      },
+    ]);
+    expect(waysWith(['A line of lore.'], [])).toEqual([]);
+    expect(waysWith(['Collection Item'], [collection])).toMatchObject([
+      { evidence: 'collection', record: collection },
+    ]);
   });
 
   it('gives a drop matching several rules to the first, Dungeons before the rest', () => {
@@ -605,14 +670,21 @@ describe('itemWays on events and mayor perks', () => {
     expect(tags('Kill it at night.')).toEqual([[]]);
   });
 
-  it("gates a mythological creature's drops behind the Mythological Ritual perk", () => {
-    const catalog = testCatalog({
-      items: [testItem('MOB', 'Cretan Bull (Mythological Creature)')],
-      dropSources: [drop([])],
-    });
-    expect(tagsOf(catalog, 'LOOT')).toEqual([
-      [{ kind: 'mayorPerk', perk: 'Mythological Ritual' }],
-    ]);
+  it("tags a drop by its mob's Mythological type", () => {
+    const tags = (typeLine: string) =>
+      tagsOf(
+        testCatalog({
+          items: [
+            { ...testItem('MOB', 'Mob (Event Monster)'), lore: [typeLine] },
+          ],
+          dropSources: [drop([])],
+        }),
+        'LOOT',
+      );
+    expect(tags('Mob Types: \u{E07E} Mythological, \u{E07B} Humanoid')).toEqual(
+      [[{ kind: 'mayorPerk', perk: 'Mythological Ritual' }]],
+    );
+    expect(tags('Mob Type: \u{E07B} Humanoid')).toEqual([[]]);
   });
 
   it("tags an NPC offer by its seller's shop, or by the offer itself", () => {
@@ -806,15 +878,9 @@ describe('itemWays on listed sources', () => {
     ]);
   });
 
-  it("tags a line with its row's gate, or its named NPC's or mob kind's", () => {
-    const minos = testItem(
-      'MINOS_INQUISITOR_MONSTER',
-      'Minos Inquisitor (Mythological Creature)',
-    );
+  it("tags a line with its row's gate, or its named NPC's", () => {
     const tagsOf = (line: string) =>
-      listedOf(book('TEST;1', 'Sources:', line), { items: [minos] }).map(
-        (way) => way.tags,
-      );
+      listedOf(book('TEST;1', 'Sources:', line)).map((way) => way.tags);
     expect(tagsOf(' - Frozen Alex (I)')).toEqual([
       [{ kind: 'when', event: "Jerry's Workshop" }],
     ]);
@@ -825,12 +891,6 @@ describe('itemWays on listed sources', () => {
       [{ kind: 'mayorPerk', perk: 'Mythological Ritual' }],
     ]);
     expect(tagsOf(' - Mollim (I)')).toEqual([[]]);
-    // The event's own gate holds where the catalog lacks the mob it names.
-    expect(
-      listedOf(book('TEST;1', 'Sources:', ' - Mythological Event (I)')).map(
-        (way) => way.tags,
-      ),
-    ).toEqual([[{ kind: 'mayorPerk', perk: 'Mythological Ritual' }]]);
   });
 
   it('lists structured ways before listed ones, and answers none without a block', () => {
