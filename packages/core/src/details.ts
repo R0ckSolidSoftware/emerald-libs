@@ -1,5 +1,6 @@
 import { Type } from 'typebox';
 import type { Static } from 'typebox';
+import { mobTypeLine } from './category.ts';
 import type { Item } from './model.ts';
 import { PetLevelsSchema } from './pet.ts';
 import { StatLookSchema, packStatSymbols } from './stats.ts';
@@ -513,9 +514,14 @@ const BREAKING_POWER_LINE = /^Breaking Power (\d+)$/;
  * Reads one line as a stat.
  *
  * @param line - A lore line.
- * @returns The stat, or `undefined` when the line is none.
+ * @returns The stat, or `undefined` when the line is none. A mob's type line, such as
+ * `Mob Types: Aquatic, Animal`, is none, though it is written as `Name: value`: it says
+ * what the mob is, as its summary's `mobTypes` reads it, so it stays text.
  */
 function statOf(line: string): Stat | undefined {
+  if (mobTypeLine(line) !== undefined) {
+    return undefined;
+  }
   const power = BREAKING_POWER_LINE.exec(line)?.[1];
   if (power !== undefined) {
     return { label: 'Breaking Power', value: power };

@@ -4,8 +4,8 @@
 import { Type } from 'typebox';
 import type { Static } from 'typebox';
 import type { DeepReadonly } from './catalog.ts';
-import type { MobKind } from './category.ts';
-import type { DropSource, Recipe } from './model.ts';
+import type { MobType } from './category.ts';
+import type { Recipe } from './model.ts';
 
 /** The SkyBlock months in calendar order; each has 31 days. */
 export const SKYBLOCK_MONTHS = [
@@ -201,7 +201,7 @@ export function mergeGates(
 
 /**
  * A drop source's requirement line, as NEU writes it, and the gate it states. A gate
- * {@link MOB_KIND_TAGS} already keys by mob kind does not belong here too.
+ * {@link MOB_TYPE_TAGS} already keys by mob type does not belong here too.
  */
 export const REQUIREMENT_TAGS: ReadonlyMap<string, EventTag> = new Map([
   ["- Jerry's Workshop", when("Jerry's Workshop")],
@@ -211,12 +211,11 @@ export const REQUIREMENT_TAGS: ReadonlyMap<string, EventTag> = new Map([
 ]);
 
 /**
- * The gate on every drop of a kind of mob, by the kind its name states. Mythological
- * creatures spawn only from the burrows Diana's Mythological Ritual perk opens. Their
- * name marks all of them, where a Griffin requirement line marks only some.
+ * The gate on every drop of a mob of a type, by a type its lore states. Mythological mobs
+ * spawn only from the burrows Diana's Mythological Ritual perk opens.
  */
-export const MOB_KIND_TAGS: ReadonlyMap<MobKind, EventTag> = new Map([
-  ['Mythological Creature', perk('Mythological Ritual')],
+export const MOB_TYPE_TAGS: ReadonlyMap<MobType, EventTag> = new Map([
+  ['Mythological', perk('Mythological Ritual')],
 ]);
 
 /**
@@ -276,9 +275,10 @@ export const OFFER_TAGS: ReadonlyMap<
 
 /**
  * The gate on every Hunting way of a shard that names no mob, by shard id, for shards whose
- * lines don't state it. These are the shards of Mythological Creatures, which spawn only
- * from the burrows Diana's Mythological Ritual perk opens. Their lines, such as `Catch with
- * Pocket Black Hole.`, also appear on ungated shards, so the gate can't key on the line.
+ * lines don't state it. These are the shards of mobs of the `Mythological` type, which
+ * {@link MOB_TYPE_TAGS} gates by that type; a shard that names no mob can't reach it, so
+ * each such shard is listed here. Their lines, such as `Catch with Pocket Black Hole.`,
+ * also appear on ungated shards, so the gate can't key on the line.
  */
 export const HUNT_SHARD_TAGS: ReadonlyMap<string, EventTag> = new Map(
   [
@@ -297,7 +297,7 @@ export const HUNT_SHARD_TAGS: ReadonlyMap<string, EventTag> = new Map(
  */
 export const GATE_MAPS: readonly ReadonlyMap<string, EventTag>[] = [
   REQUIREMENT_TAGS,
-  MOB_KIND_TAGS,
+  MOB_TYPE_TAGS,
   HUNT_LINE_TAGS,
   HUNT_SHARD_TAGS,
   SELLER_TAGS,
@@ -313,19 +313,24 @@ function gateIn<Key>(
   return gate ? [gate] : [];
 }
 
+/** The gates a mob's types give, each type's in turn. */
+function mobTypeGates(types: readonly MobType[] | undefined): EventTag[] {
+  return (types ?? []).flatMap((type) => gateIn(MOB_TYPE_TAGS, type));
+}
+
 /**
- * The gates on a drop source: its mob kind's, then those its requirement lines state.
+ * The gates on a drop source: its mob types', then those its requirement lines state.
  *
- * @param source - The drop source.
- * @param mobKind - The kind of mob that drops it, from the mob's summary, if any.
- * @returns Each gate once, the mob kind's first, then in line order.
+ * @param source - The drop source, of which only its requirement lines are read.
+ * @param mobTypes - The types of the mob that drops it, from the mob's summary, if any.
+ * @returns Each gate once, the mob types' first, then in line order.
  */
 export function dropGatesOf(
-  source: DeepReadonly<DropSource>,
-  mobKind: MobKind | undefined,
+  source: { readonly mobRequirements: readonly string[] },
+  mobTypes: readonly MobType[] | undefined,
 ): EventTag[] {
   return mergeGates(
-    gateIn(MOB_KIND_TAGS, mobKind),
+    mobTypeGates(mobTypes),
     ...source.mobRequirements.map((line) => gateIn(REQUIREMENT_TAGS, line)),
   );
 }
@@ -363,11 +368,11 @@ export function offerGatesOf(recipe: DeepReadonly<Recipe>): EventTag[] {
 
 /**
  * The gates on a listed source: its row's own, then the seller gates of the ids it names,
- * then the gates of their mob kinds, because a drop from a named mob or an offer by a
+ * then the gates of their mob types, because a drop from a named mob or an offer by a
  * named NPC would carry them.
  *
  * @param place - The source's row in the source table: the ids it names and its own gates.
- * @param mobKindOf - The kind of mob an id names, from its summary, if any.
+ * @param mobTypesOf - The types of the mob an id names, from its summary, if any.
  * @returns Each gate once, in that order.
  */
 export function listedGatesOf(
@@ -375,11 +380,11 @@ export function listedGatesOf(
     ids,
     tags,
   }: { readonly ids: readonly string[]; readonly tags: readonly EventTag[] },
-  mobKindOf: (id: string) => MobKind | undefined,
+  mobTypesOf: (id: string) => readonly MobType[] | undefined,
 ): EventTag[] {
   return mergeGates(
     tags,
     ...ids.map((id) => gateIn(SELLER_TAGS, id)),
-    ...ids.map((id) => gateIn(MOB_KIND_TAGS, mobKindOf(id))),
+    ...ids.map((id) => mobTypeGates(mobTypesOf(id))),
   );
 }

@@ -123,9 +123,9 @@ export function durationText(seconds: number): string {
 function chanceText(drop: DropSource): string {
   const { chance } = drop;
   if (chance.kind === 'raw') {
-    return chance.text.trim() || 'odds unknown';
+    return chance.text;
   }
-  if (dropOddsKind(drop) === 'unknown') {
+  if (chance.kind === 'unknown' || dropOddsKind(drop) === 'unknown') {
     return 'odds unknown';
   }
   return `${chance.percent}%`;
@@ -162,7 +162,7 @@ function dropText(drop: DropSource, styles: WayStyles): string {
 
 /**
  * A hunting method's name and what else it says: `Lasso`, `Hunting Trap` in `Galatea (On
- * Land)`, `Charm` `Fly`, `Salts` `kill Bal`. A line in no set wording is `Other`, whole.
+ * Land)`, `Charm` `Fly`. A line in no set wording is `Other`, whole.
  */
 export function huntParts(hunt: Hunt): { method: string; note: string } {
   switch (hunt.kind) {
@@ -175,8 +175,6 @@ export function huntParts(hunt: Hunt): { method: string; note: string } {
       };
     case 'charm':
       return { method: 'Charm', note: hunt.mobs };
-    case 'salts':
-      return { method: 'Salts', note: `kill ${hunt.mobs}` };
     case 'other':
       return { method: 'Other', note: hunt.text };
   }

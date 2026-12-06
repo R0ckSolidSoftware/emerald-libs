@@ -67,12 +67,16 @@ export function pageView(kit: Kit) {
 
   /**
    * A drop's odds: `35%`, `1/2,000` below 1%, the source's text when it could not be read,
-   * or `odds unknown` when {@link dropOddsKind} says the percentage isn't the odds.
+   * `?` when the source gives none, or `odds unknown` when {@link dropOddsKind} says the
+   * percentage isn't the odds.
    */
   function odds(drop: DeepReadonly<DropSource>): string {
     const { chance } = drop;
     if (chance.kind === 'raw') {
-      return t.subtle(chance.text || '?');
+      return t.subtle(chance.text);
+    }
+    if (chance.kind === 'unknown') {
+      return t.subtle('?');
     }
     if (dropOddsKind(drop) === 'unknown') {
       return t.subtle('odds unknown');
@@ -211,6 +215,8 @@ export function pageView(kit: Kit) {
         const { mob } = screen;
         const variant = mob.variants[screen.variant];
         const summary = catalog.summaryOf(mob.id);
+        // Absent when the lore does not say, and empty when the game says it has none.
+        const types = summary?.mobTypes;
         const level = variant?.level === undefined ? '' : `Lv ${variant.level}`;
         // The island leads Where rather than sitting in the title, so it wraps rather than
         // being cut on a narrow window, and is the last of Where to give way.
@@ -231,14 +237,8 @@ export function pageView(kit: Kit) {
               where ? t.text(where) : t.subtle('no description in the data'),
               'prose',
             ],
-            ...(mob.types ? [['Type', t.muted(mob.types)] as const] : []),
-            ...(mob.health.length > 0
-              ? [
-                  [
-                    'Health',
-                    `${t.danger('♡')} ${t.text(mob.health.join(' · '))}`,
-                  ] as const,
-                ]
+            ...(types
+              ? [['Type', t.muted(types.join(', ') || 'None')] as const]
               : []),
             ...(variant && variant.needs.length > 0
               ? [['Needs', t.requirement(variant.needs.join(' · '))] as const]

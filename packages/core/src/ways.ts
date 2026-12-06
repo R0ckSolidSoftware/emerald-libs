@@ -475,12 +475,8 @@ const CONTAINERS: ReadonlySet<string> = new Set([
   'PARTY_GIFT',
   'SEAL_TREAT_BAG',
 ]);
-/** A Master Mode drop table's name, such as `Bonzo (Master Mode)` or `Undead (Master)`. */
-const MASTER_TABLE = /\(Master( Mode)?\)$/;
 /** A slayer boss's mob id, such as `REVENANT_HORROR_3_BOSS`. */
 const SLAYER_BOSS = /_\d_BOSS$/;
-/** A slayer-quest miniboss's lore, such as "… Revenant Horror Tier III+ Quest …". */
-const SLAYER_MINIBOSS = /Miniboss.*Quest/i;
 
 type DropWay = WayOf<'drop'>;
 
@@ -488,42 +484,44 @@ type DropWay = WayOf<'drop'>;
  * Places one drop source in the taxonomy by the first rule it matches.
  *
  * @remarks
- * The rules read the drop, its mob's lore (the lore of the mob's own item record) and the
- * mob's other drop tables:
- * 1. Dungeons: a `Chest Price:` note, mob lore with a `Health (MM)` line, or a mob with
- *    any Master Mode table. A `Chest Price:` note marks floor-boss chest loot, whose odds
- *    are per chest roll, not per kill, so it leaves Mob drops.
- * 2. Slayers: a slayer boss's mob id, or a slayer-quest miniboss's lore.
+ * The rules read the drop, its mob variant's island, and its mob's summary and lore (those
+ * of the mob's own item record):
+ * 1. Dungeons: a `Chest Price:` note, or a variant on the `dungeon` island, matched by id.
+ *    A `Chest Price:` note marks floor-boss chest loot, whose odds are per chest roll, not
+ *    per kill, so it leaves Mob drops.
+ * 2. Slayers: a slayer boss's mob id, such as `REVENANT_HORROR_3_BOSS`, or a slayer-quest
+ *    miniboss: a mob of kind Miniboss whose lore mentions a Quest, as in "while
+ *    fulfilling a Revenant Horror Tier V Quest".
  * 3. Glacite Mineshafts: a requirement naming them, as the corpses' does.
  * 4. Tree gifts: a requirement starting "Tree Gifts are bundles". A tree gift is earned by
  *    cutting a tree down, not by opening an item, and has its own loot table.
  * 5. Opening containers: a gift or treat bag.
  * 6. Mob drops: everything else.
  *
- * Lore is prose NEU editors write by hand, so a new dungeon mob without a Master Mode
- * line falls back to Mob drops; the committed-snapshot test names mobs to catch that.
- * The rules miss mobs whose records don't name their place in text, such as
- * `SNIPER_MONSTER` and the five mineshaft mobs. Their variants hold an island NEU shows
- * them on, from its `panorama`, but these rules don't use it yet. The drop's mob kind and
- * requirement lines tag it with the events and perks that gate it.
+ * The island is NEU's `panorama`, the backdrop it shows the mob on, which editors set by
+ * hand, so a new dungeon mob without it falls back to Mob drops; the committed-snapshot
+ * test names mobs to catch that. The rules miss mobs whose records don't name their
+ * place, such as the five mineshaft mobs. The drop's mob types and requirement lines tag
+ * it with the events and perks that gate it.
  */
 function dropWay(
   catalog: ItemCatalog,
   source: DeepReadonly<DropSource>,
 ): DropWay {
   const { mob, notes, mobRequirements } = source;
-  const lore = catalog.item(mob.itemId)?.lore.join(' ') ?? '';
-  const tags = dropGatesOf(source, catalog.summaryOf(mob.itemId)?.mobKind);
+  const summary = catalog.summaryOf(mob.itemId);
+  const tags = dropGatesOf(source, summary?.mobTypes);
   if (
     notes.some((note) => note.startsWith('Chest Price:')) ||
-    lore.includes('Health (MM)') ||
-    catalog
-      .dropsOf(mob.itemId)
-      .some((table) => MASTER_TABLE.test(table.mob.displayName))
+    mob.islandId === 'dungeon'
   ) {
     return obtain('activities', 'dungeons', 'drop', source, tags);
   }
-  if (SLAYER_BOSS.test(mob.itemId) || SLAYER_MINIBOSS.test(lore)) {
+  if (
+    SLAYER_BOSS.test(mob.itemId) ||
+    (summary?.mobKind === 'Miniboss' &&
+      catalog.item(mob.itemId)?.lore.some((line) => line.includes('Quest')))
+  ) {
     return obtain('activities', 'slayers', 'drop', source, tags);
   }
   if (mobRequirements.some((line) => line.includes('Glacite Mineshafts'))) {
@@ -590,7 +588,7 @@ function huntingWays(
           mob: source.mob,
           tags: dropGatesOf(
             source,
-            catalog.summaryOf(source.mob.itemId)?.mobKind,
+            catalog.summaryOf(source.mob.itemId)?.mobTypes,
           ),
         })),
     ),
@@ -704,7 +702,7 @@ function listedWays(catalog: ItemCatalog, id: string): readonly ListedWay[] {
     }
     const gates = listedGatesOf(
       place,
-      (named) => catalog.summaryOf(named)?.mobKind,
+      (named) => catalog.summaryOf(named)?.mobTypes,
     );
     return [listedWay(method, name, gates)];
   });

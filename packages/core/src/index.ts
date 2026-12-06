@@ -13,9 +13,13 @@ export {
   ITEM_CATEGORIES,
   ItemCategorySchema,
   MOB_KINDS,
+  MOB_TYPES,
   MobKindSchema,
+  MobTypeSchema,
+  mobTypeLine,
   type ItemCategory,
   type MobKind,
+  type MobType,
 } from './category.ts';
 export {
   CollectionSchema,

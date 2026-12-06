@@ -43,7 +43,7 @@ function pageAt80x18(id: string): readonly string[] {
   return lines;
 }
 
-// Rotten Flesh's first way is a drop from Zombie Villager, a tag long enough that cutting
+// Rotten Flesh's first way is a drop from Graveyard Zombie, a tag long enough that cutting
 // the panel's line from its end would lose the price.
 it("keeps a Gather entry's whole price when its tag is too long for the panel", () => {
   const quest = started([
@@ -56,7 +56,7 @@ it("keeps a Gather entry's whole price when its tag is too long for the panel", 
     { width: 120, height: 30 },
     plain,
   );
-  const entry = lines.find((line) => line.includes('drop · Zombie'));
+  const entry = lines.find((line) => line.includes('drop · Graveyard'));
   expect(entry).toMatch(/ · or buy 1\.28k *$/);
 });
 
@@ -295,7 +295,7 @@ it("reports no page size for a page without a table, such as a special rule's", 
   expect(pageSizes.screen).toBeUndefined();
 });
 
-it("pages down Zealot's two tables in a short window without skipping the row between", () => {
+it("pages down Star Sentry's two tables in a short window without skipping the row between", () => {
   const size = { width: 80, height: 15 };
   // Each action, then the frame it draws reported back, as the adapter runs them.
   const step = (state: State, action: Action) => {
@@ -304,7 +304,7 @@ it("pages down Zealot's two tables in a short window without skipping the row be
     return reduce(catalog, next, { type: 'viewed', frame });
   };
   const actions: Action[] = [
-    { type: 'type', text: 'zealot' },
+    { type: 'type', text: 'star sentry' },
     { type: 'open' },
     { type: 'move', by: 1 },
   ];
@@ -349,10 +349,11 @@ const whereOf = (lines: readonly string[]) =>
     .find((line) => line.startsWith('  Where '))
     ?.replace(/^ {2}Where +/, '');
 
-// Minos Hunter's last two variants have no island in NEU.
+// Every Minos Hunter variant has an island in NEU; Golden Jerry has none, so its Where is
+// its lore alone.
 it("starts each mob variant's Where with its island, and none for one with none", () => {
   const open: Action[] = [
-    { type: 'type', text: 'minos hunter (mythological creature)' },
+    { type: 'type', text: 'minos hunter' },
     { type: 'open' },
   ];
   const starts = Array.from({ length: 6 }, (_, index) => {
@@ -368,7 +369,8 @@ it("starts each mob variant's Where with its island, and none for one with none"
     );
     return whereOf(lines)?.startsWith('Hub · ');
   });
-  expect(starts).toEqual([true, true, true, true, false, false]);
+  expect(starts).toEqual(Array.from({ length: 6 }, () => true));
+  expect(whereOf(pageAt80x18('GOLDEN_JERRY_CREATURE'))).not.toContain(' · ');
 });
 
 /** Barbarian Duke X's page, drawn `width` columns wide at the smallest height. */
@@ -384,25 +386,6 @@ it("keeps a mob's island whole at the start of Where at the narrowest window", (
   expect(whereOf(dukePage(40))).toMatch(/^Crimson Isle · /);
 });
 
-// Agarimoo has no lore, and its Needs wrap over two lines at 40 columns.
-it("names a mob's island as its Where, and keeps its Needs whole, at the smallest window", () => {
-  const page = started([{ type: 'type', text: 'agarimoo' }, { type: 'open' }]);
-  const lines = drawFrame(
-    catalog,
-    page,
-    { width: 40, height: 15 },
-    plain,
-  ).lines.map((line) => line.trimEnd());
-  const where = lines.indexOf('  Where   Hub');
-  expect(lines.slice(where, lines.indexOf('', where))).toEqual([
-    '  Where   Hub',
-    '  Type    ⚓ Aquatic, ☮ Animal',
-    '  Health  ♡ 55,000',
-    '  Needs   Fishing Skill 15 · Chumcap B',
-    '          ucket · Fished from water',
-  ]);
-});
-
 // Bogged's lore and Needs do not both fit at 40×15.
 it("shortens a mob's lore before cutting its Needs at the smallest window", () => {
   const page = started([{ type: 'type', text: 'bogged' }, { type: 'open' }]);
@@ -414,20 +397,36 @@ it("shortens a mob's lore before cutting its Needs at the smallest window", () =
   ).lines.map((line) => line.trimEnd());
   const where = lines.findIndex((line) => line.startsWith('  Where '));
   expect(lines.slice(where, lines.indexOf('', where))).toEqual([
-    '  Where   Moonglade Marsh · ❁ Damage:…',
-    '  Type    🦴 Skeletal, ⚓ Aquatic',
-    '  Health  ♡ 3,000',
-    '  Needs   Fishing Skill 5 · Water · Ga',
-    '          latea',
+    '  Where  Moonglade Marsh · Learn to sw',
+    '         im before you learn to dive!…',
+    '  Type   Skeletal, Aquatic',
+    '  Needs  Fishing Skill 5 · Water · Gal',
+    '         atea',
   ]);
+});
+
+// Bacte's lore reads `Mob Types: None!`.
+it('shows the Type of a mob the game says has none as None', () => {
+  const type = pageAt80x18('BACTE_BOSS').find((line) =>
+    line.startsWith('  Type '),
+  );
+  expect(type?.trimEnd()).toBe('  Type   None');
+});
+
+// NEU gives no chance for Barking Wolf's Muted Bark.
+it("marks a drop's odds `?` when the data gives no chance", () => {
+  const row = pageAt80x18('BARKING_WOLF_CREATURE').find((line) =>
+    line.startsWith('▌  Muted Bark'),
+  );
+  expect(row).toMatch(/^▌ {2}Muted Bark {2}\? +×1 *$/);
 });
 
 it("drops a mob's id before cutting its title, and keeps it when there is room", () => {
   const title = (width: number) =>
     dukePage(width).find((line) => line.includes('Barbarian Duke X'));
-  expect(title(60)?.trimEnd()).toBe('  ✕ Barbarian Duke X  Miniboss · Lv 200');
+  expect(title(60)?.trimEnd()).toBe('  ✕ Barbarian Duke X  Miniboss · Lv 486');
   expect(title(120)).toMatch(
-    /^ {2}✕ Barbarian Duke X {2}Miniboss · Lv 200 +BARBARIAN_DUKE_X_MINIBOSS $/,
+    /^ {2}✕ Barbarian Duke X {2}Miniboss · Lv 486 +BARBARIAN_DUKE_X_MINIBOSS $/,
   );
 });
 

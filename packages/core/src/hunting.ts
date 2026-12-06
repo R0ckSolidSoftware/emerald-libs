@@ -25,14 +25,10 @@ export const HuntSchema = Type.Union([
     },
     { additionalProperties: false },
   ),
-  // "Charm Howling Spirit or Pack Spirit."
+  // "Charm Howling Spirit or Pack Spirit.", or in NEU's older wording "Kill Bal while
+  // using Salts.": Salts only raise Charm Chance, so both name the one method.
   Type.Object(
     { kind: Type.Literal('charm'), mobs: Type.String() },
-    { additionalProperties: false },
-  ),
-  // "Kill Bal while using Salts."
-  Type.Object(
-    { kind: Type.Literal('salts'), mobs: Type.String() },
     { additionalProperties: false },
   ),
   Type.Object(
@@ -44,12 +40,17 @@ export type Hunt = Static<typeof HuntSchema>;
 
 /**
  * Reads one line naming a hunting method, such as `Place Hunting Traps in Spring Path.`
+ * A trailing `(Guaranteed Drop)`, which NEU adds to some Charm lines, is left out with
+ * the full stop before it, since no source says what it means.
  *
  * @param line - One method's line, without NEU's leading ` - `.
  * @returns The method it names, or `other` holding the line as written.
  */
 export function huntOf(line: string): Hunt {
-  const text = line.trim().replace(/\s*\.$/, '');
+  const text = line
+    .trim()
+    .replace(/\s*\(Guaranteed Drop\)$/, '')
+    .replace(/\s*\.$/, '');
   const tool = /^Catch with (?:an? )?(.+)$/.exec(text)?.[1];
   if (tool) {
     return { kind: 'catch', tool };
@@ -64,13 +65,11 @@ export function huntOf(line: string): Hunt {
       ...(trap[2] && { condition: trap[2] }),
     };
   }
-  const charm = /^Charm (.+)$/.exec(text)?.[1];
+  const charm =
+    /^Charm (.+)$/.exec(text)?.[1] ??
+    /^Kill (.+?) while using\s+Salts$/.exec(text)?.[1];
   if (charm) {
     return { kind: 'charm', mobs: charm };
-  }
-  const salts = /^Kill (.+?) while using\s+Salts$/.exec(text)?.[1];
-  if (salts) {
-    return { kind: 'salts', mobs: salts };
   }
   return { kind: 'other', text: line.trim() };
 }

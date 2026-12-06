@@ -167,6 +167,21 @@ it("reports a page's size as its table rows, not their rules, titles or blank li
   expect(pageSizes.screen).toEqual({ up: 5, down: 5 });
 });
 
+it("shows a mob's type as its Type, not in its Where", () => {
+  // Zombie's lore opens `Mob Type: Undead`.
+  const lines = drawFrame(
+    catalog,
+    after([type('zombie'), open]),
+    { width: 80, height: 24 },
+    plain,
+  ).lines.map((line) => line.trimEnd());
+  const where = lines.findIndex((line) => line.startsWith('  Where '));
+  expect(lines.slice(where, lines.indexOf('', where))).toEqual([
+    '  Where  Brains. Found on Private Islands.',
+    '  Type   Undead',
+  ]);
+});
+
 it('reports no selected line where the surface in front has none in view', () => {
   const quest = after([type('tiger'), open]);
   const cases: [string, State, { width: number; height: number }][] = [

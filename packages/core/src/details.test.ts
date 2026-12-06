@@ -785,6 +785,31 @@ describe('itemDetails', () => {
     ).toEqual([{ label: 'Health', value: '55,000', ...LISTED_STATS.Health }]);
   });
 
+  it("keeps a mob's type lines as text, not as stats", () => {
+    // `BONZO_BOSS`'s first two paragraphs, as the snapshot holds them, the second line
+    // relabelled to cover the label's other spelling.
+    const lore = [
+      'Mob Types: \uE07B Humanoid, \uE073 Arcane (Phase 1)',
+      'Mob types: \uE084 Undead, \uE073 Arcane (Phase 2)',
+      '',
+      "Involved in the dark arts due to his parents'",
+      'insistence. Originally worked as a Circus clown.',
+    ];
+    expect(itemDetails({ lore }, LISTED_STATS)).toMatchObject({
+      stats: [],
+      blocks: [
+        {
+          kind: 'text',
+          body: 'Mob Types: \uE07B Humanoid, \uE073 Arcane (Phase 1) Mob types: \uE084 Undead, \uE073 Arcane (Phase 2)',
+        },
+        {
+          kind: 'text',
+          body: "Involved in the dark arts due to his parents' insistence. Originally worked as a Circus clown.",
+        },
+      ],
+    });
+  });
+
   it.each([
     ['a sentence that contains a stat', 'Gain +{0}%  Ferocity.'],
     ['a stat the table lacks', '+12h Alchemy Level'],

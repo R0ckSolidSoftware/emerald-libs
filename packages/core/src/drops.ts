@@ -2,7 +2,9 @@ import type { DropSource } from './model.ts';
 
 /**
  * Names one of a mob's drop tables, for a drop source's `mob.id`: the mob's item id and the
- * table's tier, which tells a mob's tables apart.
+ * table's tier, which tells a mob's tables apart. The tier is positional, so a mob id is
+ * stable within one snapshot only: a refresh that adds, removes or reorders a mob's tables
+ * renumbers them.
  *
  * @param itemId - The mob's item id, such as `MAGE_OUTLAW_MINIBOSS`.
  * @param tier - The drop table's position among the mob's tables, from 0.
@@ -17,8 +19,8 @@ export function mobId(itemId: string, tier: number): string {
  *
  * - `plain`: a percentage per kill.
  * - `qualified`: a percentage under a condition, such as "per hit".
- * - `unknown`: odds the data doesn't give: a chance the importer could not read, or a
- *   count that can be zero, whose percentage is the roll's, not the odds of getting any.
+ * - `unknown`: odds the data doesn't give: no chance, a chance the importer could not
+ *   read, or a count that can be zero, whose percentage is the roll's, not the odds of getting any.
  */
 export type DropOddsKind = 'plain' | 'qualified' | 'unknown';
 
@@ -33,7 +35,7 @@ export function dropOddsKind({
   qualifier,
   minCount,
 }: Pick<DropSource, 'chance' | 'qualifier' | 'minCount'>): DropOddsKind {
-  if (chance.kind === 'raw' || minCount === 0) {
+  if (chance.kind !== 'parsed' || minCount === 0) {
     return 'unknown';
   }
   return qualifier === undefined ? 'plain' : 'qualified';
@@ -57,8 +59,8 @@ const ODDS_RANK: Readonly<Record<DropOddsKind, number>> = {
 export function sortDropSources<Source extends DropSource>(
   sources: readonly Source[],
 ): Source[] {
-  // A chance the importer could not read has no percentage; 0 sorts it after every
-  // other drop with unknown odds.
+  // A missing or unread chance has no percentage; 0 sorts it after every other drop
+  // with unknown odds.
   const percent = ({ chance }: Source) =>
     chance.kind === 'parsed' ? chance.percent : 0;
   const rank = (source: Source) => ODDS_RANK[dropOddsKind(source)];

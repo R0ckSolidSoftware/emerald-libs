@@ -1,8 +1,12 @@
 import { Type } from 'typebox';
 import type { Static } from 'typebox';
-import { ItemCategorySchema, MobKindSchema } from './category.ts';
+import {
+  ItemCategorySchema,
+  MobKindSchema,
+  MobTypeSchema,
+} from './category.ts';
 import { FamilyTagSchema } from './family.ts';
-import { ItemSchema } from './model.ts';
+import { ImmutableArray, ItemSchema } from './model.ts';
 
 /** The fields of a summary: those it shares with its item, then what it adds. */
 const itemSummaryProperties = {
@@ -15,6 +19,12 @@ const itemSummaryProperties = {
   badge: Type.Optional(Type.Enum(['mayor', 'ultimate'])),
   /** What a mob's name marks it as, such as a Miniboss; the shown name drops that suffix. */
   mobKind: Type.Optional(MobKindSchema),
+  /**
+   * A mob's types, from its lore's `Mob Type` line: absent when the lore has no such line
+   * or the line names only types outside `MOB_TYPES`, empty when it reads `None!`, and
+   * otherwise the types it names. `mobTypesOf` in `category.ts` gives the rules.
+   */
+  mobTypes: Type.Optional(ImmutableArray(MobTypeSchema)),
 };
 /**
  * What search results and cross-references show for an item: see `summarize` in
@@ -40,6 +50,7 @@ export function toSummary({
   category,
   badge,
   mobKind,
+  mobTypes,
 }: ItemSummary): ItemSummary {
   return {
     id,
@@ -49,6 +60,7 @@ export function toSummary({
     category,
     ...(badge && { badge }),
     ...(mobKind && { mobKind }),
+    ...(mobTypes && { mobTypes }),
   };
 }
 

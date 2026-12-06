@@ -226,6 +226,7 @@ export function kitOf(catalog: ItemCatalog, paint: Paint) {
     if (!summary) {
       return 'item';
     }
+    // Monster, the commonest kind, goes unsaid.
     const mob =
       summary.mobKind && summary.mobKind !== 'Monster'
         ? ` · ${summary.mobKind.toLowerCase()}`

@@ -157,17 +157,27 @@ describe('emerald ways', () => {
 
     expect(run.status).toBe(0);
     expect(run.stdout).toContain(
-      "  Arachne Lv 300 · Spider's Den: odds unknown, ×0–2\n",
+      "  Arachne Lv 87 · Spider's Den: odds unknown, ×0–2\n",
     );
-    expect(run.stdout).not.toContain('100%');
+    // Broodmother's drop of it is a plain 100%; only Arachne's read 100% in the data.
+    expect(run.stdout).not.toMatch(/Arachne .*100%/);
+  });
+
+  it("says a drop's odds are unknown when the data gives no chance", async () => {
+    const run = await emerald('ways', 'MUTED_BARK');
+
+    expect(run.status).toBe(0);
+    expect(run.stdout).toContain(
+      '  Barking Wolf Lv 2 · Rift: odds unknown, ×1\n',
+    );
   });
 
   it("tells apart two mobs of one name by the level after a drop's mob, then names its island", async () => {
     const run = await emerald('ways', 'BLAZE_ROD');
 
     expect(run.status).toBe(0);
-    expect(run.stdout).toContain('  Blaze Lv 25 · Crimson Isle: 100%, ×2\n');
-    expect(run.stdout).toContain('  Blaze Lv 70 · Crimson Isle: 100%, ×1–2\n');
+    expect(run.stdout).toContain('  Blaze Lv 27 · Crystal Hollows: 100%, ×2\n');
+    expect(run.stdout).toContain('  Blaze Lv 140 · Crimson Isle: 100%, ×1\n');
   });
 
   it("names a drop's mob without a level when the data has none for it", async () => {
@@ -190,10 +200,10 @@ describe('emerald ways', () => {
   });
 
   it('prints nothing in place of the island of a seller or mob the data places nowhere', async () => {
-    const drop = await emerald('ways', 'MIMIC_FRAGMENT');
+    const drop = await emerald('ways', 'JERRY_BOX_BLUE');
     const offer = await emerald('ways', 'JUNGLE_KEY');
 
-    expect(drop.stdout).toContain('  Mimic: 100%, ×1\n');
+    expect(drop.stdout).toContain('  Blue Jerry Lv 27: 100%, ×1\n');
     expect(offer.stdout).toContain('  Odawa: 100 × Sludge Juice\n');
   });
 
@@ -299,11 +309,11 @@ describe('naming an item', () => {
     const lines = bat.stderr.trimEnd().split('\n');
 
     expect(bat.status).toBe(1);
-    expect(lines[0]).toBe('emerald ways: "bat" names 7 items:');
+    expect(lines[0]).toBe('emerald ways: "bat" names 8 items:');
     expect(lines.slice(1, 6)).toEqual(
       Array.from({ length: 5 }, () => expect.stringMatching(/^ {2}Bat {2}/)),
     );
-    expect(lines.slice(6)).toEqual(['  +2 more']);
+    expect(lines.slice(6)).toEqual(['  +3 more']);
 
     const fire = await emerald('ways', 'fire', '2');
     expect(fire.status).toBe(1);
