@@ -68,7 +68,7 @@ export type Frames = {
 /**
  * A frame's width or height as an animation declares it, or `fallback` when it declares none.
  *
- * @throws Error when the declared value is not a whole number from 1 to 4096.
+ * @throws Error when the declared value is not a whole number within the bounds below.
  */
 function frameDimension(value: unknown, fallback: number): number {
   if (value === undefined) {
