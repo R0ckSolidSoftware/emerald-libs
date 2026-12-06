@@ -2,7 +2,7 @@
 
 - Use `.ai/` for specs, tickets, research, reviews, and handoffs. It is not committed. Product documentation lives in `docs/`.
 - `planning/` holds the release checklist (`PUBLISH-CHECK.md`) and known problems deferred for later (`LATER.md`). When work defers something until a release, add it to `planning/PUBLISH-CHECK.md`.
-- Label each GitHub issue with one type (`bug`, `feature`, `improvement`, `data` or `dependencies`) and at most one status (`needs-decision`, `needs-research`, `blocked` or `deferred`). Each label's description, in `gh label list`, says when it applies. An issue with no status is ready to build.
+- Label each GitHub issue with one type (`bug`, `feature`, `improvement`, `data` or `dependencies`) and at most one status (`needs-decision`, `needs-research`, `blocked` or `deferred`). Each label's description, in `gh label list`, says when it applies. When one issue waits on another, mark it with GitHub's "Blocked by" relationship instead of `blocked`. An issue with no status and no open blocker is ready to build.
 
 ## Repo map
 
