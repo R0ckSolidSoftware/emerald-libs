@@ -3,12 +3,14 @@ import {
   codePointLabel,
   isPrivateUse,
   itemDetails,
-  type CoverageEntry,
-  type GlyphTable,
-  type Item,
-  type StatColour,
-  type StatLook,
-  type StatTable,
+} from '@r0cksolid/emerald-core';
+import type {
+  CoverageEntry,
+  GlyphTable,
+  Item,
+  StatColour,
+  StatLook,
+  StatTable,
 } from '@r0cksolid/emerald-core';
 import { stripColors } from './formatting.ts';
 
@@ -162,12 +164,16 @@ function statLines(sources: readonly StatSource[]): {
   for (const { file, item, rawLore } of sources) {
     for (const { label, value } of itemDetails(item, {}).stats) {
       const name = label.replace(LEADING_SYMBOL, '');
-      if (!firstFile.has(name)) firstFile.set(name, file);
+      if (!firstFile.has(name)) {
+        firstFile.set(name, file);
+      }
       const line = rawLore.find(
         (raw) => stripColors(raw).trim() === `${label}: ${value}`,
       );
       const code = line === undefined ? undefined : lineColour(line, name);
-      if (code === undefined) continue;
+      if (code === undefined) {
+        continue;
+      }
       const lines = colourLines.get(name) ?? [];
       lines.push({ file, code });
       colourLines.set(name, lines);
@@ -209,13 +215,15 @@ function statGlyph(
     !isPrivateUse(char) && Object.hasOwn(glyphs, char);
 
   const own = mostPreceding(name, isPackGlyph);
-  if (own !== undefined) return { value: own, skipped: [] };
+  if (own !== undefined) {
+    return { value: own, skipped: [] };
+  }
   const member = FORTUNE_MEMBER.exec(name)?.[1];
   if (member !== undefined && !FAMILY_STATS.has(name)) {
     const family = Object.hasOwn(FORTUNE_FAMILIES, member)
       ? FORTUNE_FAMILIES[member]
       : undefined;
-    if (family === undefined)
+    if (family === undefined) {
       return {
         value: undefined,
         skipped: [
@@ -226,8 +234,11 @@ function statGlyph(
           },
         ],
       };
+    }
     const borrowed = mostPreceding(family, isPackGlyph);
-    if (borrowed !== undefined) return { value: borrowed, skipped: [] };
+    if (borrowed !== undefined) {
+      return { value: borrowed, skipped: [] };
+    }
   }
   return { value: mostPreceding(name, isFontSymbol), skipped: [] };
 }
@@ -245,7 +256,9 @@ function statColour(
   lines: readonly ColourLine[],
 ): Derived<StatColour> {
   const counts = new Map<StatColour, number>();
-  for (const { code } of lines) counts.set(code, (counts.get(code) ?? 0) + 1);
+  for (const { code } of lines) {
+    counts.set(code, (counts.get(code) ?? 0) + 1);
+  }
   const chosen = winner(name, 'coloured', [...counts]);
   return {
     value: chosen,
@@ -285,8 +298,9 @@ const COLOUR_CODE = /^[0-9a-f]$/;
  */
 function lineColour(line: string, name: string): StatColour | undefined {
   const prefix = `§7${name}: §`;
-  if (line.slice(0, prefix.length).toLowerCase() !== prefix.toLowerCase())
+  if (line.slice(0, prefix.length).toLowerCase() !== prefix.toLowerCase()) {
     return undefined;
+  }
   const code = line.charAt(prefix.length).toLowerCase();
   return STAT_COLOURS.find((colour) => colour === code);
 }
@@ -309,7 +323,9 @@ function precedingSymbols(
   lines: readonly string[],
 ): Preceding {
   const counts = new Map<string, Map<string, number>>();
-  if (names.length === 0) return counts;
+  if (names.length === 0) {
+    return counts;
+  }
   const longestFirst = [...names].sort((a, b) => b.length - a.length);
   const pattern = new RegExp(
     `(?:${longestFirst.map(escapeRegExp).join('|')})(?!\\p{L})`,
@@ -319,7 +335,9 @@ function precedingSymbols(
     for (const match of line.matchAll(pattern)) {
       const end = line[match.index - 1] === ' ' ? match.index - 1 : match.index;
       const char = codePointBefore(line, end);
-      if (char === undefined) continue;
+      if (char === undefined) {
+        continue;
+      }
       const name = match[0];
       const chars = counts.get(name) ?? new Map<string, number>();
       chars.set(char, (chars.get(char) ?? 0) + 1);
@@ -340,7 +358,7 @@ function precedingSymbols(
  * @returns The code point, or `undefined` at the start of the text.
  */
 function codePointBefore(text: string, end: number): string | undefined {
-  return [...text.slice(Math.max(0, end - 2), end)].at(-1);
+  return Array.from(text.slice(Math.max(0, end - 2), end)).at(-1);
 }
 
 /**
@@ -362,10 +380,11 @@ function winner<Candidate extends string>(
     .filter(([, count]) => count === most && most > 0)
     .map(([candidate]) => candidate)
     .sort();
-  if (leaders.length > 1)
+  if (leaders.length > 1) {
     throw new Error(
       `Stat ${name} is ${verb} ${leaders.map(describe).join(' and ')} equally often, so the import cannot choose between them.`,
     );
+  }
   return leaders[0];
 }
 
@@ -376,7 +395,9 @@ function winner<Candidate extends string>(
  * @returns `a`, or `U+262F (☯)`.
  */
 function describe(candidate: string): string {
-  if (COLOUR_CODE.test(candidate)) return candidate;
+  if (COLOUR_CODE.test(candidate)) {
+    return candidate;
+  }
   return `${codePointLabel(candidate)} (${candidate})`;
 }
 
@@ -387,5 +408,5 @@ function describe(candidate: string): string {
  * @returns The name with every syntax character escaped.
  */
 function escapeRegExp(text: string): string {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return text.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
 }

@@ -32,7 +32,10 @@ export const search = defineCommand({
   },
   async run({ values, argument, catalog }) {
     const page = catalog.search(argument, values.limit, values.offset);
-    if (values.json) console.log(JSON.stringify(page, null, 2));
-    else if (page.rows.length > 0) console.log(formatSearch(page));
+    if (values.json) {
+      console.log(JSON.stringify(page, null, 2));
+    } else if (page.rows.length > 0) {
+      console.log(formatSearch(page));
+    }
   },
 });

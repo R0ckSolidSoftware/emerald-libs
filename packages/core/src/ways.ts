@@ -1,8 +1,10 @@
 // The taxonomy of how an item comes to exist, and the query that sorts an item's records
 // into it. Records keep their snapshot shapes; only their place is derived here, and a
 // book's listed sources, which come from its lore.
-import { Type, type Static, type TSchema } from 'typebox';
-import { groupBy, type DeepReadonly, type ItemCatalog } from './catalog.ts';
+import { Type } from 'typebox';
+import type { Static, TSchema } from 'typebox';
+import { groupBy } from './catalog.ts';
+import type { DeepReadonly, ItemCatalog } from './catalog.ts';
 import { CollectionSchema } from './collections.ts';
 import { sortDropSources } from './drops.ts';
 import {
@@ -12,8 +14,8 @@ import {
   listedGatesOf,
   mergeGates,
   offerGatesOf,
-  type EventTag,
 } from './gates.ts';
+import type { EventTag } from './gates.ts';
 import { bookName, earlierTierInputOf } from './family.ts';
 import type { FusionPair } from './fusion.ts';
 import {
@@ -21,8 +23,8 @@ import {
   HuntSchema,
   huntOf,
   huntsOfDrop,
-  type Hunt,
 } from './hunting.ts';
+import type { Hunt } from './hunting.ts';
 import {
   CraftRecipeSchema,
   DropSourceSchema,
@@ -32,9 +34,8 @@ import {
   KatRecipeSchema,
   NpcRecipeSchema,
   TradeRecipeSchema,
-  type DropSource,
-  type Recipe,
 } from './model.ts';
+import type { DropSource, Recipe } from './model.ts';
 import type { ShardRecord } from './shard.ts';
 import { ListedSourceSchema, sourceLinesOf, SOURCE_PLACES } from './sources.ts';
 
@@ -270,14 +271,17 @@ export const ShardPairSchema = Type.Immutable(
 );
 export type ShardPair = Static<typeof ShardPairSchema>;
 
+/** A shard as a way states it: its id and the amount the machine takes. */
+const shardInput = ({ id, inputAmount }: ShardRecord): ShardInput => ({
+  id,
+  amount: inputAmount,
+});
+
 /** A fusion pair as a way states it: each shard's id and the amount the machine takes. */
-const shardPair = ({ origin, partner }: FusionPair): ShardPair => {
-  const input = ({ id, inputAmount }: ShardRecord) => ({
-    id,
-    amount: inputAmount,
-  });
-  return [input(origin), input(partner)];
-};
+const shardPair = ({ origin, partner }: FusionPair): ShardPair => [
+  shardInput(origin),
+  shardInput(partner),
+];
 
 const ActivityWaySchema = Type.Union([
   obtainWay('activities', 'slayers', 'drop', DropSourceSchema),
@@ -500,15 +504,21 @@ function dropWay(
     catalog
       .dropsOf(mob.itemId)
       .some((table) => MASTER_TABLE.test(table.mob.displayName))
-  )
+  ) {
     return obtain('activities', 'dungeons', 'drop', source, tags);
-  if (SLAYER_BOSS.test(mob.itemId) || SLAYER_MINIBOSS.test(lore))
+  }
+  if (SLAYER_BOSS.test(mob.itemId) || SLAYER_MINIBOSS.test(lore)) {
     return obtain('activities', 'slayers', 'drop', source, tags);
-  if (mobRequirements.some((line) => line.includes('Glacite Mineshafts')))
+  }
+  if (mobRequirements.some((line) => line.includes('Glacite Mineshafts'))) {
     return obtain('activities', 'glaciteMineshafts', 'drop', source, tags);
-  if (mobRequirements.some((line) => line.startsWith('Tree Gifts are bundles')))
+  }
+  if (
+    mobRequirements.some((line) => line.startsWith('Tree Gifts are bundles'))
+  ) {
     return obtain('activities', 'treeGifts', 'drop', source, tags);
-  if (CONTAINERS.has(mob.itemId))
+  }
+  if (CONTAINERS.has(mob.itemId)) {
     return obtain(
       'openAndBreakDown',
       'openingContainers',
@@ -516,6 +526,7 @@ function dropWay(
       source,
       tags,
     );
+  }
   return obtain('activities', 'mobDrops', 'drop', source, tags);
 }
 
@@ -613,9 +624,12 @@ function huntingWays(
         );
         const named =
           hunt.kind === 'other' ? HUNT_LINE_SOURCES.get(hunt.text) : undefined;
-        if (!named) return [asWritten];
-        if (named.kind === 'stated')
+        if (!named) {
+          return [asWritten];
+        }
+        if (named.kind === 'stated') {
           return hasWayFrom(catalog, id, named.ids) ? [] : [asWritten];
+        }
         return named.ways
           .filter((way) => !hasWayFrom(catalog, id, way.ids))
           .map((way) => listedWay(way.method, way.name, tags));
@@ -635,10 +649,12 @@ function listedWay(
   tags: readonly ObtainTag[],
 ): ListedWay {
   const record = { kind: 'listed', name } as const;
-  if (isListedIn(LISTED_METHODS.obtain.activities, method))
+  if (isListedIn(LISTED_METHODS.obtain.activities, method)) {
     return obtain('activities', method, 'listed', record, tags);
-  if (isListedIn(LISTED_METHODS.obtain.buy, method))
+  }
+  if (isListedIn(LISTED_METHODS.obtain.buy, method)) {
     return obtain('buy', method, 'listed', record, tags);
+  }
   return make(method, 'listed', record);
 }
 
@@ -655,17 +671,21 @@ function listedWay(
 function listedWays(catalog: ItemCatalog, id: string): readonly ListedWay[] {
   const item = catalog.item(id);
   const book = item && bookName(item);
-  if (!book) return [];
+  if (!book) {
+    return [];
+  }
   const crafted = catalog
     .recipesFor(id)
     .some((recipe) => recipe.kind === 'craft');
   return sourceLinesOf(item.lore).flatMap(({ name, from, to }) => {
     const place = SOURCE_PLACES.get(name);
-    if (place?.kind !== 'way' || book.order < from || book.order > to)
+    if (place?.kind !== 'way' || book.order < from || book.order > to) {
       return [];
+    }
     const { method, ids } = place;
-    if (hasWayFrom(catalog, id, ids) || (method === 'crafting' && crafted))
+    if (hasWayFrom(catalog, id, ids) || (method === 'crafting' && crafted)) {
       return [];
+    }
     const gates = listedGatesOf(
       place,
       (named) => catalog.summaryOf(named)?.mobKind,

@@ -105,8 +105,9 @@ test('animation frames start with the declared first frame, then each other list
     { frames: {} },
     { height: 4 },
     { width: 0 },
-  ])
+  ]) {
     assert.throws(() => animationFrames(strip, { animation }), /animation/);
+  }
 });
 
 test('a frame past column 65,535 keeps its full offset', () => {

@@ -56,8 +56,9 @@ test('asset export retains original notices and exports only the selected PNGs',
       'NOT AN OFFICIAL MINECRAFT PRODUCT',
       'R0ckSolidSoftware',
       sources.neuRevision,
-    ])
+    ]) {
       assert(notices.includes(text), text);
+    }
   } finally {
     await rm(root, { recursive: true, force: true });
   }

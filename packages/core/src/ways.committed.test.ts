@@ -40,7 +40,9 @@ const droppedItems = new Set(dropSources.map((source) => source.item));
 const methodsByTable = new Map<string, Set<string>>();
 for (const item of droppedItems) {
   for (const way of itemWays(catalog, item)) {
-    if (way.evidence !== 'drop') continue;
+    if (way.evidence !== 'drop') {
+      continue;
+    }
     const methods = methodsByTable.get(way.record.mob.id) ?? new Set();
     methodsByTable.set(way.record.mob.id, methods.add(way.method));
   }
@@ -59,8 +61,9 @@ describe('drop attribution on the committed snapshot', () => {
       ...new Set(catalog.dropsOf(mob).map((source) => source.mob.id)),
     ];
     expect(tables).not.toEqual([]);
-    for (const table of tables)
+    for (const table of tables) {
       expect([...(methodsByTable.get(table) ?? [])]).toEqual([method]);
+    }
   });
 
   it('places every drop source, and never splits a table across methods', () => {
@@ -106,13 +109,15 @@ describe('event tags on the committed snapshot', () => {
 
   // A refresh that adds a creature would otherwise leave its shard ungated.
   it('gates exactly the shards named after a mythological creature', () => {
-    const creatures = items.flatMap(({ displayName }) => {
-      const [, name] =
-        /^(.+) \(Mythological Creature\)$/.exec(displayName) ?? [];
-      return name ? [`${name} Shard`] : [];
-    });
+    const creatures = new Set(
+      items.flatMap(({ displayName }) => {
+        const [, name] =
+          /^(.+) \(Mythological Creature\)$/.exec(displayName) ?? [];
+        return name ? [`${name} Shard`] : [];
+      }),
+    );
     const named = items
-      .filter(({ displayName }) => creatures.includes(displayName))
+      .filter(({ displayName }) => creatures.has(displayName))
       .map(({ id }) => id);
     expect(named.toSorted()).toEqual([...HUNT_SHARD_TAGS.keys()].toSorted());
   });
@@ -124,10 +129,11 @@ describe('event tags on the committed snapshot', () => {
         .filter((way) => way.method === 'hunting')
         .map((way) => way.tags);
       expect(tags).not.toEqual([]);
-      for (const each of tags)
+      for (const each of tags) {
         expect(each).toEqual([
           { kind: 'mayorPerk', perk: 'Mythological Ritual' },
         ]);
+      }
     },
   );
 
@@ -206,8 +212,9 @@ describe('menu lines that are not hunting on the committed snapshot', () => {
       'NOCTURNAL_ANIMAL',
       'MOONGLADE_MASTERY',
       'FOREST_ESSENCE',
-    ])
+    ]) {
       expect(giftsOf(name)).toEqual(['Fig Tree Gift', 'Mangrove Tree Gift']);
+    }
   });
 
   it("drops Brynmor's shop line, whose offer is gated by the Mining Fiesta", () => {

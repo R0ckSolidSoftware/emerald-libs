@@ -44,7 +44,7 @@ it('separates namespaces, applies exact pack overrides and rejects unsafe archiv
     '../shared',
     'minecraft:../shared',
     '/shared',
-    'minecraft:a\\b',
+    String.raw`minecraft:a\b`,
     'a:b:c',
     'minecraft:a//b',
   ]) {

@@ -1,4 +1,5 @@
-import { Type, type Static } from 'typebox';
+import { Type } from 'typebox';
+import type { Static } from 'typebox';
 import { IdSchema } from './model.ts';
 
 /** Shard rarities, lowest first. A shard's code starts with the rarity's letter: `C` to `L`. */

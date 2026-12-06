@@ -1,9 +1,12 @@
 import { expect, it, vi } from 'vitest';
 import { catalog, catalogIn, catalogOfCrafts } from './fixture.test-helper.ts';
 import { plain } from './paint.test-helper.ts';
-import { initialState, reduce, type Action, type State } from './state.ts';
-import { themed, type Paint } from './theme.ts';
-import { drawFrame, MIN_SIZE, type Frame } from './view.ts';
+import { initialState, reduce } from './state.ts';
+import type { Action, State } from './state.ts';
+import { themed } from './theme.ts';
+import type { Paint } from './theme.ts';
+import { drawFrame, MIN_SIZE } from './view.ts';
+import type { Frame } from './view.ts';
 import { kitOf } from './view/kit.ts';
 
 const after = (actions: Action[]) =>
@@ -192,17 +195,19 @@ it('reports no selected line where the surface in front has none in view', () =>
       { width: MIN_SIZE.width - 1, height: 24 },
     ],
   ];
-  for (const [name, state, size] of cases)
+  for (const [name, state, size] of cases) {
     expect(
       drawFrame(catalog, state, size, plain).selectedLine,
       name,
     ).toBeUndefined();
+  }
 });
 
 it('asks for a larger window below the smallest, keeping where the overlay was scrolled', () => {
   const ways = screens.ways;
-  if (ways?.ways?.node === undefined || ways.screen.kind !== 'quest')
+  if (ways?.ways?.node === undefined || ways.screen.kind !== 'quest') {
     throw new Error('The ways overlay did not open over a quest.');
+  }
   const scrolled: State = {
     ...ways,
     screen: { ...ways.screen, scroll: 5 },
@@ -327,7 +332,9 @@ it("names a shared step's whole coins on its strip, marked shared", () => {
     strip.includes('Enchanted Diamond Block takes'),
   );
   expect(blocks).toHaveLength(2);
-  for (const strip of blocks) expect(strip).toContain('409,600 coins (shared)');
+  for (const strip of blocks) {
+    expect(strip).toContain('409,600 coins (shared)');
+  }
 });
 
 it("draws a mutation's grid, its plants with their surfaces, or its special rule", () => {
@@ -505,11 +512,14 @@ it('reports the lines of a Greenhouse layout too tall for the window, still draw
   if (
     screen.kind !== 'greenhouse' ||
     screen.greenhouse.answer.kind !== 'layout'
-  )
+  ) {
     throw new Error('Duskbloom did not open its layout.');
+  }
   const { answer } = screen.greenhouse;
   const [plant] = answer.plants;
-  if (!plant) throw new Error('Duskbloom places no plant.');
+  if (!plant) {
+    throw new Error('Duskbloom places no plant.');
+  }
   // One more plant nine rows below the target makes the grid 11 rows tall.
   const tall: State = {
     ...initialState(catalog),

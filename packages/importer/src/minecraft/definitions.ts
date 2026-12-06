@@ -11,10 +11,10 @@ export type LayerTint =
 const GRASS_ITEM_COLOR = '#7cbd6b';
 
 /** The jar's leather colour, for a `dye` tint that names no default. */
-const DEFAULT_DYE = -6265536;
+const DEFAULT_DYE = -6_265_536;
 
 /** The jar's water colour, for a `potion` tint that names no default. */
-const DEFAULT_POTION = -13083194;
+const DEFAULT_POTION = -13_083_194;
 
 /**
  * Narrows parsed JSON to an object.
@@ -41,7 +41,7 @@ export const local = (name: string) => name.replace(/^minecraft:/, '');
  * @returns The RGB part as `#rrggbb`.
  */
 export const colorOf = (value: number) =>
-  `#${(value & 0xffffff).toString(16).padStart(6, '0')}`;
+  `#${(value & 0xff_ff_ff).toString(16).padStart(6, '0')}`;
 
 /**
  * Reads one entry of a model's `tints` list.
@@ -50,7 +50,9 @@ export const colorOf = (value: number) =>
  * @returns Where the tint comes from, or `undefined` for an unsupported tint kind.
  */
 export function tintOf(tint: unknown): LayerTint | undefined {
-  if (!isRecord(tint) || typeof tint.type !== 'string') return undefined;
+  if (!isRecord(tint) || typeof tint.type !== 'string') {
+    return undefined;
+  }
   const fallback = typeof tint.default === 'number' ? tint.default : undefined;
   switch (local(tint.type)) {
     case 'dye':

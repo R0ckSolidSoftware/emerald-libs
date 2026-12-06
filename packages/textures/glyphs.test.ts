@@ -77,8 +77,8 @@ test('slices a pack glyph as its whole cell, crisp at twice its size', async () 
     const glyph = await glyphPixels(join(out, file));
     assert.deepEqual([glyph.width, glyph.height], [14, 14]);
     // Each source pixel becomes one 2×2 block.
-    for (let y = 0; y < 14; y++)
-      for (let x = 0; x < 14; x++)
+    for (let y = 0; y < 14; y++) {
+      for (let x = 0; x < 14; x++) {
         assert.equal(
           glyph.rgba(x, y),
           Math.floor(x / 2) <= Math.floor(y / 2)
@@ -86,6 +86,8 @@ test('slices a pack glyph as its whole cell, crisp at twice its size', async () 
             : '0,0,0,0',
           `${x},${y}`,
         );
+      }
+    }
   } finally {
     await rm(out, { recursive: true, force: true });
   }
@@ -124,31 +126,37 @@ test('trims and frames a tall Minecraft cell and a Unifont bitmap at two pixels 
   const out = await mkdtemp(join(tmpdir(), 'emerald-glyphs-'));
   try {
     const [accented, unifont] = await writeGlyphs(manifest, resources, out);
-    if (!accented || !unifont) throw new Error('Two glyphs were expected.');
+    if (!accented || !unifont) {
+      throw new Error('Two glyphs were expected.');
+    }
 
     // 7 inked columns doubled with a pixel each side; 12 rows doubled, and one unit below
     // so 10 up and 3 down centre on the line 3.5 units up.
     const cell = await glyphPixels(join(out, accented));
     assert.deepEqual([cell.width, cell.height], [16, 26]);
-    for (let y = 0; y < 26; y++)
-      for (let x = 0; x < 16; x++)
+    for (let y = 0; y < 26; y++) {
+      for (let x = 0; x < 16; x++) {
         assert.equal(
           cell.alpha(x, y),
           y >= 4 && y < 22 && x >= 1 && x < 15 ? 255 : 0,
           `${x},${y}`,
         );
+      }
+    }
 
     // 12 inked columns at Unifont's half-unit pixels with a pixel each side; one unit on
     // top so 8 up and 1 down centre on the same line.
     const bitmap = await glyphPixels(join(out, unifont));
     assert.deepEqual([bitmap.width, bitmap.height], [14, 18]);
-    for (let y = 0; y < 18; y++)
-      for (let x = 0; x < 14; x++)
+    for (let y = 0; y < 18; y++) {
+      for (let x = 0; x < 14; x++) {
         assert.equal(
           bitmap.alpha(x, y),
           y >= 2 && x >= 1 && x < 13 ? 255 : 0,
           `${x},${y}`,
         );
+      }
+    }
   } finally {
     await rm(out, { recursive: true, force: true });
   }

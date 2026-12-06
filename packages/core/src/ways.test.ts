@@ -14,15 +14,8 @@ import type {
   Recipe,
   TradeRecipe,
 } from './model.ts';
-import {
-  itemWays,
-  LISTED_METHODS,
-  WaySchema,
-  type MakeStation,
-  type ObtainGroup,
-  type ObtainMethod,
-  type Way,
-} from './ways.ts';
+import { itemWays, LISTED_METHODS, WaySchema } from './ways.ts';
+import type { MakeStation, ObtainGroup, ObtainMethod, Way } from './ways.ts';
 
 const { skeletor, folf, revenant, chameleon } = SHARDS;
 const id = skeletor.id;

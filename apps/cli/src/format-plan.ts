@@ -15,7 +15,8 @@ import {
   tagsText,
   waySource,
 } from './format-ways.ts';
-import { textNamer, type Name, type NameLookups } from './namer.ts';
+import { textNamer } from './namer.ts';
+import type { Name, NameLookups } from './namer.ts';
 import * as style from './style.ts';
 
 /** A count of an item, such as `128 Raw Chicken`. */
@@ -32,7 +33,9 @@ const SOURCES_SHOWN = 2;
  */
 function gatherText(ways: readonly Way[], name: Name): string {
   const first = firstWay(ways);
-  if (!first) return 'no known way';
+  if (!first) {
+    return 'no known way';
+  }
   const sources = [
     ...new Set(
       ways
@@ -42,7 +45,9 @@ function gatherText(ways: readonly Way[], name: Name): string {
     ),
   ];
   const method = METHOD_NAMES[first.method];
-  if (sources.length === 0) return method;
+  if (sources.length === 0) {
+    return method;
+  }
   const more =
     sources.length > SOURCES_SHOWN
       ? ` +${sources.length - SOURCES_SHOWN} more`
@@ -52,7 +57,9 @@ function gatherText(ways: readonly Way[], name: Name): string {
 
 /** A step's way as a verb around the item it makes, such as `Buy 640 Flint from Pat`. */
 function actionText(way: StepWay, item: string): string {
-  if (way.evidence === 'fusion') return `Fuse ${item}`;
+  if (way.evidence === 'fusion') {
+    return `Fuse ${item}`;
+  }
   const { record } = way;
   switch (record.kind) {
     case 'craft':
@@ -105,7 +112,9 @@ function takesText(step: PlanStep, name: Name): string {
  * pair would read as another way to do that step.
  */
 function otherPairLines(step: PlanStep, name: Name, indent: string): string[] {
-  if (step.way.evidence !== 'fusion') return [];
+  if (step.way.evidence !== 'fusion') {
+    return [];
+  }
   const others = (step.fusionOptions ?? []).filter(({ planned }) => !planned);
   return fusionOptionLines(others, name).map(
     (line) => `${indent}${style.dim('or')} ${line}`,
@@ -190,18 +199,22 @@ export function formatPlan(
       ),
     ),
   ];
-  if (needs.length > 0)
+  if (needs.length > 0) {
     lines.push('', style.heading('Needs'), `  ${needs.join(' · ')}`);
+  }
 
-  if (materials.length > 0)
+  if (materials.length > 0) {
     lines.push(
       '',
       style.heading('Gather'),
       ...gatherLines(materials, name),
       `  ${style.dim('Every way to get one: emerald ways <name>')}`,
     );
+  }
 
-  if (steps.length > 0) lines.push('', style.heading('Steps'));
+  if (steps.length > 0) {
+    lines.push('', style.heading('Steps'));
+  }
   const width = String(steps.length).length;
   steps.forEach((step, index) => {
     const requirement = step.requirement

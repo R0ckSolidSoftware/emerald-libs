@@ -17,7 +17,9 @@ const catalog = testCatalog({
 /** The layout that spawns a mutation, failing the test on a special rule. */
 function layoutOf(from: ItemCatalog, id: string) {
   const answer = greenhouseLayout(from, id);
-  if (answer.kind !== 'layout') throw new Error(`${id} has no layout.`);
+  if (answer.kind !== 'layout') {
+    throw new Error(`${id} has no layout.`);
+  }
   return answer;
 }
 

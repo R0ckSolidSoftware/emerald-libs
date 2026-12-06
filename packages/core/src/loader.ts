@@ -2,13 +2,8 @@ import { lstat, readFile, realpath } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Compile } from 'typebox/compile';
-import {
-  checkStatGlyphs,
-  createItemCatalog,
-  type CatalogOptions,
-  type GlyphSize,
-  type ItemCatalog,
-} from './catalog.ts';
+import { checkStatGlyphs, createItemCatalog } from './catalog.ts';
+import type { CatalogOptions, GlyphSize, ItemCatalog } from './catalog.ts';
 import {
   generatedGlyphFile,
   generatedIconFile,
@@ -101,8 +96,9 @@ async function glyphSize(directory: string, file: string): Promise<GlyphSize> {
     bytes.toString('latin1', 12, 16) !== 'IHDR' ||
     width === 0 ||
     height === 0
-  )
+  ) {
     throw new Error(`Generated glyph ${file} is not a PNG.`);
+  }
   return { width, height };
 }
 
@@ -139,13 +135,16 @@ export async function loadItemCatalog(
 ): Promise<ItemCatalog> {
   const snapshot = await readVersioned(directory, 'snapshot.json');
   const meta = await readVersioned(directory, 'snapshot.meta.json');
-  if (!snapshotCheck.Check(snapshot))
+  if (!snapshotCheck.Check(snapshot)) {
     throw new Error('Invalid item-catalog records in snapshot.json.');
-  if (!metaCheck.Check(meta))
+  }
+  if (!metaCheck.Check(meta)) {
     throw new Error('Invalid item-catalog records in snapshot.meta.json.');
+  }
   checkStatGlyphs(snapshot);
-  if (generatedDirectory === null)
+  if (generatedDirectory === null) {
     return createItemCatalog(snapshot, meta, options);
+  }
 
   // Digits are glyphs too, in a table of their own.
   const glyphIds = new Set([
@@ -162,13 +161,15 @@ export async function loadItemCatalog(
   ]);
   try {
     const root = await lstat(generatedDirectory);
-    if (!root.isDirectory() || root.isSymbolicLink())
+    if (!root.isDirectory() || root.isSymbolicLink()) {
       throw new Error(
         'Generated image directory is redirected or not a directory.',
       );
+    }
     const physicalRoot = await realpath(generatedDirectory);
-    if (physicalRoot !== resolve(generatedDirectory))
+    if (physicalRoot !== resolve(generatedDirectory)) {
       throw new Error('Generated image directory has a redirected ancestor.');
+    }
     for (const file of files) {
       const path = join(generatedDirectory, file);
       const stat = await lstat(path);
@@ -176,8 +177,9 @@ export async function loadItemCatalog(
         !stat.isFile() ||
         stat.isSymbolicLink() ||
         (await realpath(path)) !== join(physicalRoot, file)
-      )
+      ) {
         throw new Error(`Invalid generated image ${file}.`);
+      }
     }
   } catch (cause) {
     throw new Error('A required generated image is missing or redirected.', {

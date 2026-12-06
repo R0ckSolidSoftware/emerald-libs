@@ -45,7 +45,9 @@ function fakeTerminal(rows = 20) {
   return {
     terminal,
     press: async (...keys: string[]) => {
-      for (const key of keys) press(key);
+      for (const key of keys) {
+        press(key);
+      }
       await settle();
     },
     /** Changes the terminal's height, as a resize does, without drawing. */
@@ -132,7 +134,9 @@ it('hands the terminal back with its cursor shown when drawing fails', async () 
   const failing = {
     ...catalog,
     summaryOf: (id: string) => {
-      if (id === 'TIGER;4') throw new Error('broken record');
+      if (id === 'TIGER;4') {
+        throw new Error('broken record');
+      }
       return catalog.summaryOf(id);
     },
   };

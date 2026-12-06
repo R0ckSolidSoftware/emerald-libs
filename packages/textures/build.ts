@@ -6,11 +6,8 @@ import {
   publishSet,
   saveOutputs,
 } from './assets.ts';
-import {
-  acquireSources,
-  type ArchiveRequest,
-  type DownloadPolicy,
-} from './acquire.ts';
+import { acquireSources } from './acquire.ts';
+import type { ArchiveRequest, DownloadPolicy } from './acquire.ts';
 import { generateRecipe, validateForRenderer } from './generate.ts';
 
 export type BuildLocations = { cacheRoot: string; publicationRoot: string };
@@ -51,7 +48,9 @@ export async function buildIcons(
           outputs.push(...hit);
           continue;
         }
-        if (!source) throw new Error('Missing required sources.');
+        if (!source) {
+          throw new Error('Missing required sources.');
+        }
         await generateRecipe(entry, manifest, source.resources, staging);
         const checked = await checkOutputs(manifest, entry, staging);
         await saveOutputs(entry, checked, assets, staging);

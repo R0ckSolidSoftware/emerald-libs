@@ -1,9 +1,6 @@
 import type { IconResolution } from './icons.ts';
-import {
-  createManifest,
-  type IconSources,
-  type ManifestOptions,
-} from './manifest.ts';
+import { createManifest } from './manifest.ts';
+import type { IconSources, ManifestOptions } from './manifest.ts';
 import type { UnifontRelease } from './minecraft/unifont.ts';
 
 /** Source pins whose hashes name no real archive; a test that serves archives overrides the hashes. */

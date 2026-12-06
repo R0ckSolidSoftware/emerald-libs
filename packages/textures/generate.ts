@@ -4,16 +4,19 @@ import {
   canonicalJson,
   RENDERER,
   validateManifest,
-  type IconManifest,
 } from '../importer/src/manifest.ts';
+import type { IconManifest } from '../importer/src/manifest.ts';
 import type {
   GeometryRecipe,
   SpriteRecipe,
 } from '../importer/src/minecraft/recipes.ts';
 import type { Resources } from '../importer/src/minecraft/resources.ts';
-import { planOutputs, type RecipeEntry } from '../importer/src/output-plan.ts';
-import { animationFrames, composite, tint, type Frames } from './image-ops.ts';
-import { decodePng, encodePng, type DecodedImage } from './png.ts';
+import { planOutputs } from '../importer/src/output-plan.ts';
+import type { RecipeEntry } from '../importer/src/output-plan.ts';
+import { animationFrames, composite, tint } from './image-ops.ts';
+import type { Frames } from './image-ops.ts';
+import { decodePng, encodePng } from './png.ts';
+import type { DecodedImage } from './png.ts';
 import { rasterise } from './raster.ts';
 
 export type GeneratedOutput = {
@@ -37,17 +40,20 @@ export {
  */
 export function validateForRenderer(input: unknown): IconManifest {
   const manifest = validateManifest(input);
-  if (canonicalJson(manifest.renderer) !== canonicalJson(RENDERER))
+  if (canonicalJson(manifest.renderer) !== canonicalJson(RENDERER)) {
     throw new Error(
       `The icon manifest names renderer ${canonicalJson(manifest.renderer)}, but this code is renderer revision ${RENDERER.revision} with ${canonicalJson(RENDERER.settings)}; re-run the import.`,
     );
+  }
   return manifest;
 }
 
 /** Decodes a texture into its animation frames. */
 function frames(resources: Resources, id: string): Frames {
   const bytes = resources.texture(id);
-  if (!bytes) throw new Error(`Missing texture ${id}.`);
+  if (!bytes) {
+    throw new Error(`Missing texture ${id}.`);
+  }
   return animationFrames(decodePng(bytes), resources.animation?.(id));
 }
 
@@ -120,7 +126,8 @@ export async function generateIcons(
 ): Promise<GeneratedOutput[]> {
   const manifest = validateForRenderer(input);
   const outputs: GeneratedOutput[] = [];
-  for (const entry of manifest.recipes)
+  for (const entry of manifest.recipes) {
     outputs.push(...(await generateRecipe(entry, manifest, resources, out)));
+  }
   return outputs;
 }

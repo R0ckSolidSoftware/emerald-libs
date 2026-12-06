@@ -118,7 +118,9 @@ export function ringCounts({ target, plants }: Layout): Map<string, number> {
     const inRing = covered(footprint).filter(
       ([x, z]) => Math.max(gap(x, target.x), gap(z, target.z)) === 1,
     ).length;
-    if (inRing > 0) counts.set(key, (counts.get(key) ?? 0) + inRing);
+    if (inRing > 0) {
+      counts.set(key, (counts.get(key) ?? 0) + inRing);
+    }
   }
   return counts;
 }
@@ -132,8 +134,9 @@ export function footprintProblems({ target, plants }: Layout): string[] {
   return [target, ...plants].flatMap((footprint, index) => {
     const name = index === 0 ? 'the target' : `plant ${index}`;
     const { x, z, size } = footprint;
-    if (Math.min(x, z) < 0 || Math.max(x, z) + size > 10)
+    if (Math.min(x, z) < 0 || Math.max(x, z) + size > 10) {
       return [`${name} at ${x},${z} is off the grid`];
+    }
     return covered(footprint).flatMap(([slotX, slotZ]) => {
       const slot = `${slotX},${slotZ}`;
       const overlaps = taken.has(slot);
