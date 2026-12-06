@@ -11,6 +11,7 @@ import type {
   Skill,
   TradeCost,
   Way,
+  XpSkill,
 } from '@r0cksolid/emerald-core';
 import { placed, textNamer } from './namer.ts';
 import type { Name, NameLookups, Namer } from './namer.ts';
@@ -42,14 +43,15 @@ export const METHOD_NAMES: Readonly<Record<Way['method'], string>> = {
   shardFusion: 'Shard fusion',
   enchantmentTable: 'Enchantment Table',
 };
-/** How each skill is named, as the game names its collections. */
-export const SKILL_NAMES: Readonly<Record<Skill, string>> = {
+/** How each skill is named, as the game names its collections and skill XP. */
+export const SKILL_NAMES: Readonly<Record<Skill | XpSkill, string>> = {
   FARMING: 'Farming',
   MINING: 'Mining',
   COMBAT: 'Combat',
   FORAGING: 'Foraging',
   FISHING: 'Fishing',
   RIFT: 'Rift',
+  ALCHEMY: 'Alchemy',
 };
 const GROUP_NAMES: Readonly<Record<ObtainGroup, string>> = {
   activities: 'Activities',
@@ -216,6 +218,10 @@ function wayLines(
         `Mine ${block} · ${styles.dim(`Breaking Power ${breakingPower}`)}`,
       ];
     }
+    case 'skillAction':
+      return [
+        `Break ${name(way.record.item)} · ${styles.dim(SKILL_NAMES[way.record.skill])}`,
+      ];
     case 'drop':
       return [dropText(way.record, styles)];
     case 'hunt': {
@@ -260,7 +266,7 @@ function wayLines(
 
 /**
  * What one way is got from, as a player would go to it: the mob of a drop, the skill of a
- * collection, the block that is mined, the seller of an NPC offer, the inputs of any other
+ * collection or of a block that is broken, the block that is mined, the seller of an NPC offer, the inputs of any other
  * recipe, the mob of a hunt, else its method or its whole line, the pairs of a fusion and
  * the name of a listed source. It is built from the record, never from {@link wayLines}'
  * text, so no level or island comes with it. Empty when the way names nothing, such as a
@@ -274,6 +280,7 @@ export function waySource(way: Way, name: Name): string {
     case 'drop':
       return way.record.mob.displayName;
     case 'collection':
+    case 'skillAction':
       return SKILL_NAMES[way.record.skill];
     case 'block':
       return way.record.name;
@@ -323,6 +330,7 @@ function listedNameOf(way: Way): string | null {
     case 'drop':
     case 'collection':
     case 'block':
+    case 'skillAction':
     case 'hunt':
     case 'fusion':
       return null;

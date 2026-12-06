@@ -239,6 +239,14 @@ export {
   type SkillTab,
 } from './shard.ts';
 export {
+  SkillActionSchema,
+  XP_ACTIONS,
+  XP_SKILLS,
+  type SkillAction,
+  type XpAction,
+  type XpSkill,
+} from './skill-actions.ts';
+export {
   CoverageEntrySchema,
   HypixelReleaseSchema,
   MetaSchema,

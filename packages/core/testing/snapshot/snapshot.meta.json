@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 14,
+  "schemaVersion": 15,
   "neuRevision": "f1x7ure0000000000000000000000000000000001",
   "neuCommitDate": "2026-01-02T03:04:05Z",
   "skyshardsRevision": "5ky5hard50000000000000000000000000000001",
@@ -23,6 +23,7 @@
     "shards": 10,
     "collections": 1,
     "minedBlocks": 0,
+    "skillActions": 0,
     "mutations": 8,
     "recipes": {
       "craft": 3,
@@ -53,6 +54,10 @@
   },
   "collections": {
     "version": "0.27.2.17",
+    "sha1": "ffffffffffffffffffffffffffffffffffffffff"
+  },
+  "itemsResource": {
+    "lastUpdated": 1796233080325,
     "sha1": "ffffffffffffffffffffffffffffffffffffffff"
   }
 }

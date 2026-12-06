@@ -161,6 +161,25 @@ const collectionsBody = new TextEncoder().encode(
     },
   }),
 );
+/**
+ * Hypixel's items resource, as served: a fixture item earning XP in two actions, one
+ * written with a damage value, one the fixture has no file for, and one earning none.
+ */
+const itemsBody = new TextEncoder().encode(
+  JSON.stringify({
+    success: true,
+    lastUpdated: 1_796_233_080_325,
+    items: [
+      { id: 'LOG:1', experience: { foraging: { BREAK_BLOCK: 6 } } },
+      {
+        id: 'DIAMOND',
+        experience: { mining: { MINION_STORAGE: 0.4, BREAK_BLOCK: 3 } },
+      },
+      { id: 'NEW_ORE', experience: { mining: { BREAK_BLOCK: 5 } } },
+      { id: 'EMERALD' },
+    ],
+  }),
+);
 /** The fixtures every import reads, unless a test overrides one. */
 const sources: ImportSources = {
   neu: {
@@ -184,6 +203,7 @@ const sources: ImportSources = {
   },
   minecraft,
   collections: { kind: 'served', body: collectionsBody },
+  skillActions: { kind: 'served', body: itemsBody },
 };
 
 /**
@@ -698,6 +718,42 @@ describe('importDirectory', () => {
       reason:
         'Mined block Titanium Ore drops TITANIUM_ORE, which has no item file.',
     });
+  });
+
+  it("stores each skill action of Hypixel's items resource, and the resource's lastUpdated and SHA-1 in the meta", async () => {
+    const { snapshot, meta } = await importDirectory(sources, importedAt);
+
+    expect(snapshot.skillActions).toEqual([
+      { item: 'DIAMOND', skill: 'MINING', action: 'BREAK_BLOCK', xp: 3 },
+      { item: 'DIAMOND', skill: 'MINING', action: 'MINION_STORAGE', xp: 0.4 },
+      { item: 'LOG-1', skill: 'FORAGING', action: 'BREAK_BLOCK', xp: 6 },
+    ]);
+    expect(meta).toMatchObject({
+      itemsResource: {
+        lastUpdated: 1_796_233_080_325,
+        sha1: sha1Of(itemsBody),
+      },
+      counts: { skillActions: 3 },
+    });
+    expect(meta.skipped).toContainEqual({
+      kind: 'skillAction',
+      file: 'items',
+      reason: 'Skill XP item NEW_ORE has no item file.',
+    });
+    // An action the model does not know fails the import, as an unknown skill does.
+    const unknown = new TextEncoder().encode(
+      JSON.stringify({
+        success: true,
+        lastUpdated: 1,
+        items: [{ id: 'DIAMOND', experience: { mining: { SMELT_ITEM: 1 } } }],
+      }),
+    );
+    await expect(
+      importDirectory(
+        { ...sources, skillActions: { kind: 'served', body: unknown } },
+        importedAt,
+      ),
+    ).rejects.toThrow(/action SMELT_ITEM for DIAMOND/);
   });
 
   it('keeps every crafting recipe of a file, numbered in source order', async () => {

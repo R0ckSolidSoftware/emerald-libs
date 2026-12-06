@@ -309,3 +309,20 @@ describe('mined blocks on the committed snapshot', () => {
     ]);
   });
 });
+
+describe('skill actions on the committed snapshot', () => {
+  // Its collection is Hypixel's aggregate Mushroom collection, so only its lore line and
+  // the XP for breaking it say that it is farmed.
+  it('gathers RED_MUSHROOM, a member of an aggregate collection, by breaking it', () => {
+    expect(
+      itemWays(catalog, 'RED_MUSHROOM').filter(
+        (way) => way.method === 'gathering',
+      ),
+    ).toMatchObject([
+      {
+        evidence: 'skillAction',
+        record: { skill: 'FARMING', action: 'BREAK_BLOCK' },
+      },
+    ]);
+  });
+});

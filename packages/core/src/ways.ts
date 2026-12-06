@@ -7,6 +7,8 @@ import { groupBy } from './catalog.ts';
 import type { DeepReadonly, ItemCatalog } from './catalog.ts';
 import { CollectionSchema } from './collections.ts';
 import { MinedBlockSchema } from './mined-blocks.ts';
+import { SkillActionSchema } from './skill-actions.ts';
+import type { SkillAction } from './skill-actions.ts';
 import { sortDropSources } from './drops.ts';
 import {
   dropGatesOf,
@@ -184,6 +186,7 @@ export type WayEvidence =
   | 'drop'
   | 'collection'
   | 'block'
+  | 'skillAction'
   | 'hunt'
   | 'fusion'
   | 'listed';
@@ -285,6 +288,13 @@ const shardPair = ({ origin, partner }: FusionPair): ShardPair => [
   shardInput(partner),
 ];
 
+/** A skill action of breaking the item's block: the only action that is a Gathering way. */
+const BlockBreakSchema = Type.Object(
+  { ...SkillActionSchema.properties, action: Type.Literal('BREAK_BLOCK') },
+  { additionalProperties: false },
+);
+type BlockBreak = Static<typeof BlockBreakSchema>;
+
 const ActivityWaySchema = Type.Union([
   obtainWay('activities', 'slayers', 'drop', DropSourceSchema),
   obtainWay('activities', 'dungeons', 'drop', DropSourceSchema),
@@ -294,6 +304,8 @@ const ActivityWaySchema = Type.Union([
   obtainWay('activities', 'gathering', 'collection', CollectionSchema),
   // A mined block that drops an item no collection counts.
   obtainWay('activities', 'gathering', 'block', MinedBlockSchema),
+  // The block an aggregate collection's member is broken from, for the skill XP it earns.
+  obtainWay('activities', 'gathering', 'skillAction', BlockBreakSchema),
   obtainWay('activities', 'mobDrops', 'drop', DropSourceSchema),
   // A listed source, at any activity `LISTED_METHODS` names.
   listedArm('activities', LISTED_METHODS.obtain.activities),
@@ -704,21 +716,39 @@ const TAXONOMY_ORDER: readonly Way['method'][] = [
   ...MAKE_STATIONS,
 ];
 
+/** The lore line, as the snapshot stores it, that marks an item some collection counts. */
+const COLLECTION_ITEM_LINE = 'Collection Item';
+
+const isBlockBreak = (
+  action: DeepReadonly<SkillAction>,
+): action is DeepReadonly<BlockBreak> => action.action === 'BREAK_BLOCK';
+
 /**
  * An item's Gathering ways, as {@link itemWays} states the rule: its collection, unless it
- * is Combat's, else each mined block that drops it.
+ * is Combat's; else each mined block that drops it; else, for an item whose lore says it
+ * is a collection item, each block-breaking skill action it earns XP for.
  */
 function gatheringWays(catalog: ItemCatalog, id: string): Way[] {
   const collection = catalog.collectionOf(id);
-  if (collection === undefined) {
-    return catalog
-      .minedBlocksOf(id)
-      .map((block) => obtain('activities', 'gathering', 'block', block));
+  if (collection !== undefined) {
+    if (collection.skill === 'COMBAT') {
+      return [];
+    }
+    return [obtain('activities', 'gathering', 'collection', collection)];
   }
-  if (collection.skill === 'COMBAT') {
+  const blocks = catalog.minedBlocksOf(id);
+  if (blocks.length > 0) {
+    return blocks.map((block) =>
+      obtain('activities', 'gathering', 'block', block),
+    );
+  }
+  if (!catalog.item(id)?.lore.includes(COLLECTION_ITEM_LINE)) {
     return [];
   }
-  return [obtain('activities', 'gathering', 'collection', collection)];
+  return catalog
+    .skillActionsOf(id)
+    .filter(isBlockBreak)
+    .map((action) => obtain('activities', 'gathering', 'skillAction', action));
 }
 
 /**
@@ -732,10 +762,15 @@ function gatheringWays(catalog: ItemCatalog, id: string): Way[] {
  * collection item gets one Gathering way holding its collection, unless the collection is
  * Combat's: its items come from killing mobs, so their drops are their ways. An item no
  * collection counts gets one Gathering way per mined block that drops it, in snapshot
- * order; a collection item gets none, so its collection stays its only Gathering way. A
- * shard gets its Hunting ways (see {@link huntingWays}), and one Shard fusion way when it
- * has fusing lines or any origin pair. A book's listed sources (see {@link listedWays}),
- * and a shard's from its hunting lines, follow the structured ways of their method.
+ * order; a collection item gets none, so its collection stays its only Gathering way. An
+ * item that no collection counts and no mined block drops, but whose lore has the line
+ * `Collection Item`, is a member of an aggregate collection, such as Hypixel's one
+ * Mushroom collection for both colours: it gets one Gathering way per `BREAK_BLOCK` skill
+ * action it earns XP for, in snapshot order. That action names the block broken, not the
+ * item gained, so it is no evidence without the lore line. A shard gets its Hunting ways
+ * (see {@link huntingWays}), and one Shard fusion way when it has fusing lines or any
+ * origin pair. A book's listed sources (see {@link listedWays}), and a shard's from its
+ * hunting lines, follow the structured ways of their method.
  *
  * @param catalog - The item catalog.
  * @param id - The item's id.

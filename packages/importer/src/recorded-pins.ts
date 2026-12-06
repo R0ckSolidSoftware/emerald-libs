@@ -21,6 +21,7 @@ const RecordedSchema = Type.Object({
   hypixel: HypixelReleaseSchema,
   unifont: MetaSchema.properties.unifont,
   collections: MetaSchema.properties.collections,
+  itemsResource: MetaSchema.properties.itemsResource,
   ...byCheckout(['revision'], () => CommitSchema),
 });
 
@@ -36,13 +37,14 @@ export type OfficialPins = {
  * against the same inputs and reviewed as a data diff.
  *
  * @param meta - The committed `snapshot.meta.json`, parsed.
- * @returns The recorded Minecraft release, Hypixel pack, Unifont and collections resource,
- * and the revision of each checkout source.
- * @throws Error when the meta records no usable Minecraft, Hypixel, Unifont or collections
- * pin, or does not record a full commit ID for each checkout source.
+ * @returns The recorded Minecraft release, Hypixel pack, Unifont, collections resource and
+ * items resource, and the revision of each checkout source.
+ * @throws Error when the meta records no usable Minecraft, Hypixel, Unifont, collections or
+ * items resource pin, or does not record a full commit ID for each checkout source.
  */
 export function recordedPins(meta: unknown): OfficialPins & {
   collections: Meta['collections'];
+  itemsResource: Meta['itemsResource'];
   revisions: Readonly<Record<CheckoutSourceId, string>>;
 } {
   if (!Value.Check(RecordedSchema, meta)) {
@@ -53,6 +55,7 @@ export function recordedPins(meta: unknown): OfficialPins & {
     hypixel: meta.hypixel,
     unifont: meta.unifont,
     collections: meta.collections,
+    itemsResource: meta.itemsResource,
     revisions: byCheckout(['id'], (source) => meta[source.meta.revision]),
   };
 }

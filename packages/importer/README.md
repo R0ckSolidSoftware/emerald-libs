@@ -21,13 +21,13 @@ The importer writes `snapshot.json`, `snapshot.meta.json`, `icon-manifest.json` 
 ## Where to start
 
 - `src/cli.ts` is the `pnpm items:import` entry. It clones the checkout sources, downloads the pinned official inputs, and pins the Minecraft release in `MINECRAFT_VERSION`.
-- `DATA_SOURCES` in `src/data-sources.ts` lists the sources whose notice travels with the data: each one's notice file and, for a checkout source, the repository it is cloned from. Hypixel's collections resource has no notice and so no entry.
+- `DATA_SOURCES` in `src/data-sources.ts` lists the sources whose notice travels with the data: each one's notice file and, for a checkout source, the repository it is cloned from. Hypixel's collections and items resources have no notice and so no entry.
 - `importDirectory` in `src/import.ts` turns the sources into the snapshot, meta and icon manifest. Its doc comment lists every fault that rejects an import.
 - `checkImportRecords` and `writeImport` in `src/write-import.ts` check the result against the core's schemas and rules, then stage and write it.
 - `src/manifest.ts` owns the icon manifest's contract and `RENDERER`, which the texture addon reads.
 - `src/minecraft/` downloads and reads the client jar, the Hypixel pack and Unifont.
 
-Each other source has a reader of its own, described with its data: [shards](../../docs/SHARDS.md), [Greenhouse](../../docs/GREENHOUSE.md) and [collections](../../docs/ITEMS.md#collections). [Item icons and glyphs](../../docs/ICONS.md) covers how icons and glyphs are resolved into the manifest.
+Each other source has a reader of its own, described with its data: [shards](../../docs/SHARDS.md), [Greenhouse](../../docs/GREENHOUSE.md), [collections](../../docs/ITEMS.md#collections) and [skill actions](../../docs/ITEMS.md#skill-actions). [Item icons and glyphs](../../docs/ICONS.md) covers how icons and glyphs are resolved into the manifest.
 
 ## Tests
 

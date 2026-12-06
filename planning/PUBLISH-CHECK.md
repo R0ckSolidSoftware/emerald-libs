@@ -8,4 +8,4 @@ Work deferred until a release of `@r0cksolid/emerald-core` and `@r0cksolid/emera
 
 ## Releases
 
-- [ ] Release the next version as a minor bump, not a patch, because the core's API breaks: the snapshot format moves to version 14 ([mined blocks](../docs/ITEMS.md#mined-blocks)), `WaySchema` gains a Gathering arm with evidence `block`, `ItemCatalog` gains a required `minedBlocksOf`, and a skipped entry's `kind` can be `block`. The GitHub Release names each break and what a caller does about it.
+- [ ] Release the next version as a minor bump, not a patch, because the core's API breaks: the snapshot format moves to version 15 ([mined blocks](../docs/ITEMS.md#mined-blocks) and [skill actions](../docs/ITEMS.md#skill-actions)), `WaySchema` gains Gathering arms with evidence `block` and `skillAction`, `ItemCatalog` gains a required `minedBlocksOf` and `skillActionsOf`, and a skipped entry's `kind` can be `block` or `skillAction`. The GitHub Release names each break and what a caller does about it.

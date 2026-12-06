@@ -122,6 +122,7 @@ export function testCatalog(
       shards: [],
       collections: [],
       minedBlocks: [],
+      skillActions: [],
       mutations: [],
       plants: [],
       glyphs: {},

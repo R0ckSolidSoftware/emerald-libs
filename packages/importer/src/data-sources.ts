@@ -55,7 +55,8 @@ type DataSource = {
  * fails to compile until it supplies the notice.
  *
  * @remarks
- * The collections resource has a pin and no notice, so it has no entry.
+ * Hypixel's collections and items resources have a pin and no notice, so they have no
+ * entry.
  */
 export const DATA_SOURCES = [
   {

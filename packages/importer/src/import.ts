@@ -40,6 +40,8 @@ import { readGreenhouse } from './greenhouse.ts';
 import { readIslands, unnamedIslands } from './islands.ts';
 import { readMinedBlocks } from './mined-blocks.ts';
 import { readShards } from './shards.ts';
+import { skillActionsOf } from './skill-actions.ts';
+import type { SkillActionsSource } from './skill-actions.ts';
 import { byCheckout } from './data-sources.ts';
 import type { CheckoutSourceId } from './data-sources.ts';
 import { statTable } from './stat-table.ts';
@@ -86,6 +88,10 @@ export type ImportSources = {
    * Where the records of the collection items come from; see {@link collectionsOf}.
    */
   readonly collections: CollectionsSource;
+  /**
+   * Where the records of the skill actions come from; see {@link skillActionsOf}.
+   */
+  readonly skillActions: SkillActionsSource;
 };
 
 /**
@@ -225,6 +231,8 @@ function serializeSnapshot(snapshot: Snapshot): string {
     `${recordLines(snapshot.collections)}],`,
     '"minedBlocks":[',
     `${recordLines(snapshot.minedBlocks)}],`,
+    '"skillActions":[',
+    `${recordLines(snapshot.skillActions)}],`,
     '"mutations":[',
     `${recordLines(snapshot.mutations)}],`,
     '"plants":[',
@@ -254,6 +262,7 @@ export function snapshotCounts(snapshot: Snapshot): Meta['counts'] {
     shards: snapshot.shards.length,
     collections: snapshot.collections.length,
     minedBlocks: snapshot.minedBlocks.length,
+    skillActions: snapshot.skillActions.length,
     mutations: snapshot.mutations.length,
     // Spelled out so a new recipe kind fails to compile here.
     recipes: {
@@ -281,9 +290,9 @@ export function snapshotCounts(snapshot: Snapshot): Meta['counts'] {
  * @param sources - Where its data comes from; meta records each source's pin.
  * @param importedAt - When the import ran.
  * @param skipped - Everything the import left out.
- * @param collectionsPin - The pin of the collections resource its collection records come
- * from. It is passed apart from `sources` because a served resource has no pin until
- * {@link collectionsOf} reads it.
+ * @param resourcePins - The pins of the Hypixel resources its collection and skill action
+ * records come from. They are passed apart from `sources` because a served resource has
+ * no pin until {@link collectionsOf} or {@link skillActionsOf} reads it.
  * @returns The meta, with its counts from {@link snapshotCounts}.
  */
 function describeSnapshot(
@@ -291,7 +300,7 @@ function describeSnapshot(
   sources: ImportSources,
   importedAt: string,
   skipped: readonly CoverageEntry[],
-  collectionsPin: Meta['collections'],
+  resourcePins: Pick<Meta, 'collections' | 'itemsResource'>,
 ): Meta {
   return {
     schemaVersion: SCHEMA_VERSION,
@@ -303,7 +312,7 @@ function describeSnapshot(
     minecraft: sources.minecraft.release,
     unifont: sources.minecraft.unifont.pin,
     hypixel: sources.minecraft.official.pin,
-    collections: collectionsPin,
+    ...resourcePins,
     counts: snapshotCounts(snapshot),
     skipped,
   };
@@ -405,8 +414,8 @@ export type ImportWarning = { file: string; reason: string };
  * levelled book's lore breaks the layout its name is read from or holds a source line with
  * no place, when a pet's placeholder has no value in petnums or a petnums entry is used by
  * no pet, when the SkyShards or SkyShards-Greenhouse data does not match NEU, when the
- * collections resource is unusable, or when the mining blocks directory is missing or one
- * of its files is malformed.
+ * collections or items resource is unusable, or when the mining blocks directory is
+ * missing or one of its files is malformed.
  */
 export async function importDirectory(
   sources: ImportSources,
@@ -418,6 +427,7 @@ export async function importDirectory(
     'skyshards-greenhouse': greenhouse,
     minecraft,
     collections,
+    skillActions,
   } = sources;
   const itemsDirectory = join(neu.directory, 'items');
   const names = (await readdir(itemsDirectory))
@@ -499,6 +509,7 @@ export async function importDirectory(
   const hasItemFile = (id: string) => itemIds.has(id);
   const gathered = collectionsOf(collections, hasItemFile);
   const mined = await readMinedBlocks(neu.directory, hasItemFile);
+  const experience = skillActionsOf(skillActions, hasItemFile);
   const orphans = parsed.flatMap(({ file, recipes, dropSources }) => [
     ...recipes
       .filter((recipe) => !hasItemFile(recipe.output))
@@ -594,6 +605,7 @@ export async function importDirectory(
     shards,
     collections: gathered.collections,
     minedBlocks: mined.minedBlocks,
+    skillActions: experience.skillActions,
     mutations,
     plants,
     glyphs,
@@ -614,14 +626,12 @@ export async function importDirectory(
     ...statCoverage,
     ...gathered.skipped,
     ...mined.skipped,
+    ...experience.skipped,
   ];
-  const meta = describeSnapshot(
-    snapshot,
-    sources,
-    importedAt,
-    skipped,
-    gathered.pin,
-  );
+  const meta = describeSnapshot(snapshot, sources, importedAt, skipped, {
+    collections: gathered.pin,
+    itemsResource: experience.pin,
+  });
   const metaProblem = misfit(MetaSchema, meta, 'Meta');
   if (metaProblem !== undefined) {
     throw new Error(metaProblem);
