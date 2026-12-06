@@ -132,7 +132,7 @@ Each item gets one way, picked by a fixed rule rather than by price: without Baz
 
 The steps are a flat list, each item once, rather than a tree, which would repeat an item every time a branch needs it. A caller that wants a tree draws one from each step's inputs.
 
-The plan models no pet level, forge slots, parallel steps or NPC purchase limits, and its totals are requirements, not a shopping list.
+The plan models no pet level, forge slots, parallel steps or NPC purchase limits, and its totals are requirements, not a shopping list. A player's Forge is applied afterwards: `forgeTime(plan, setup)` in `packages/core/src/forge-time.ts` answers how long a plan's forge steps take across the player's slots and time reductions, and its doc comment owns the rule.
 
 ### Search
 
