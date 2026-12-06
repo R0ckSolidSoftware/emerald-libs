@@ -6,8 +6,8 @@ import {
   checkSha1,
   fetchBytes,
   parseJson,
-  type FetchBytes,
 } from './download.ts';
+import type { FetchBytes } from './download.ts';
 import { MINECRAFT_CACHE, PISTON_META, versionJson } from './mojang.ts';
 
 /** GNU Unifont as a Minecraft release ships it, as the snapshot's meta pins it. */
@@ -71,13 +71,15 @@ export async function resolveUnifont(
     typeof assetIndexSha1 !== 'string' ||
     !/^[0-9a-f]{40}$/.test(assetIndexSha1) ||
     at(index, 'url') !== assetIndexUrl(assetIndexSha1, assetIndexId)
-  )
+  ) {
     throw new Error(`Minecraft ${version} lists no asset index from Mojang.`);
+  }
   const indexBytes = await fetch(assetIndexUrl(assetIndexSha1, assetIndexId));
   checkSha1(indexBytes, assetIndexSha1, `Asset index ${assetIndexId}`);
   const sha1 = at(parseJson(indexBytes), 'objects', UNIFONT_OBJECT, 'hash');
-  if (typeof sha1 !== 'string' || !/^[0-9a-f]{40}$/.test(sha1))
+  if (typeof sha1 !== 'string' || !/^[0-9a-f]{40}$/.test(sha1)) {
     throw new Error(`Asset index ${assetIndexId} lists no ${UNIFONT_OBJECT}.`);
+  }
   return { assetIndexId, assetIndexSha1, sha1 };
 }
 
@@ -115,16 +117,21 @@ export async function downloadUnifont(
 export function readUnifont(zip: Uint8Array): UnifontBitmaps {
   const files = unzipSync(zip, {
     filter: (file) => {
-      if (!file.name.endsWith('.hex')) return false;
-      if (file.originalSize > MAX_HEX_BYTES)
+      if (!file.name.endsWith('.hex')) {
+        return false;
+      }
+      if (file.originalSize > MAX_HEX_BYTES) {
         throw new Error(`Unifont's ${file.name} is too large.`);
+      }
       return true;
     },
   });
   const entries = Object.entries(files).sort(([a], [b]) =>
     a < b ? -1 : a > b ? 1 : 0,
   );
-  if (!entries.length) throw new Error('The Unifont zip has no .hex file.');
+  if (!entries.length) {
+    throw new Error('The Unifont zip has no .hex file.');
+  }
   const decoder = new TextDecoder('utf-8', { fatal: true });
   return entries
     .flatMap(([name, bytes]) =>
@@ -133,12 +140,15 @@ export function readUnifont(zip: Uint8Array): UnifontBitmaps {
         .split('\n')
         .flatMap((raw, index): [number, string][] => {
           const line = raw.trim().toUpperCase();
-          if (!line) return [];
+          if (!line) {
+            return [];
+          }
           const match = HEX_LINE.exec(line);
-          if (!match?.[1] || !match[2])
+          if (!match?.[1] || !match[2]) {
             throw new Error(
               `Unifont's ${name} line ${index + 1} is malformed.`,
             );
+          }
           return [[Number.parseInt(match[1], 16), match[2]]];
         }),
     )

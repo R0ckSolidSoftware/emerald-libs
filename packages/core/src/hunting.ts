@@ -1,6 +1,7 @@
 // How an attribute shard is hunted: one method per line, read from the wording the
 // Attribute Menu and NEU's drop notes share.
-import { Type, type Static } from 'typebox';
+import { Type } from 'typebox';
+import type { Static } from 'typebox';
 import type { DeepReadonly, ItemCatalog } from './catalog.ts';
 import type { DropSource } from './model.ts';
 import type { ListedMethod } from './ways.ts';
@@ -51,20 +52,25 @@ export function huntOf(line: string): Hunt {
     .replace(/\s*\(Guaranteed Drop\)$/, '')
     .replace(/\s*\.$/, '');
   const tool = /^Catch with (?:an? )?(.+)$/.exec(text)?.[1];
-  if (tool) return { kind: 'catch', tool };
+  if (tool) {
+    return { kind: 'catch', tool };
+  }
   const trap = /^Place (?:Hunting )?Traps in (.+?)\s*\.?\s*(?:\((.+)\))?$/.exec(
     text,
   );
-  if (trap?.[1])
+  if (trap?.[1]) {
     return {
       kind: 'trap',
       place: trap[1],
       ...(trap[2] && { condition: trap[2] }),
     };
+  }
   const charm =
     /^Charm (.+)$/.exec(text)?.[1] ??
     /^Kill (.+?) while using\s+Salts$/.exec(text)?.[1];
-  if (charm) return { kind: 'charm', mobs: charm };
+  if (charm) {
+    return { kind: 'charm', mobs: charm };
+  }
   return { kind: 'other', text: line.trim() };
 }
 
@@ -155,8 +161,11 @@ export function huntsInNotes(notes: readonly string[]): readonly Hunt[] {
   const joined = notes.reduce<string[]>((all, line) => {
     const last = all.at(-1);
     const text = line.replace(/^\s*-\s*/, '').trim();
-    if (/^\s*-\s/.test(line) || last === undefined) all.push(text);
-    else all[all.length - 1] = `${last} ${text}`;
+    if (/^\s*-\s/.test(line) || last === undefined) {
+      all.push(text);
+    } else {
+      all[all.length - 1] = `${last} ${text}`;
+    }
     return all;
   }, []);
   return joined.map((note) => huntOf(note));
@@ -176,7 +185,9 @@ export function huntsOfDrop(
   catalog: ItemCatalog,
   source: DeepReadonly<DropSource>,
 ): readonly Hunt[] {
-  if (catalog.summaryOf(source.item)?.category !== 'shard') return [];
+  if (catalog.summaryOf(source.item)?.category !== 'shard') {
+    return [];
+  }
   const hunts = huntsInNotes(source.notes).filter(
     (hunt) => !(hunt.kind === 'other' && hunt.text.startsWith('Fusing')),
   );

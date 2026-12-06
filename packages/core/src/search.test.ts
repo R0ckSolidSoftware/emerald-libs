@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { testCatalog, testItem as item } from '../testing/catalog.ts';
 import type { ItemCatalog } from './catalog.ts';
-import { RARITIES, type Item } from './model.ts';
+import { RARITIES } from './model.ts';
+import type { Item } from './model.ts';
 import type { SearchFilter } from './search.ts';
 
 /**
@@ -518,8 +519,9 @@ describe('search rows', () => {
       'aspect-of-the-end',
       'aspect_of_the_end',
       'aspect of the end',
-    ])
+    ]) {
       expect(rows(query)).toEqual(['AOTE', 'ASPECT_OF_THE_END']);
+    }
     // A trailing separator is trimmed with the whitespace around the query, so the
     // exact match survives.
     expect(rows('aspect-')).toEqual(['ASPECT', 'AOTE', 'ASPECT_OF_THE_END']);

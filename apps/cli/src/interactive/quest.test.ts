@@ -2,13 +2,8 @@ import { fileURLToPath } from 'node:url';
 import { loadItemCatalog } from '@r0cksolid/emerald-core/loader';
 import { describe, expect, it } from 'vitest';
 import { catalogOfCrafts } from './fixture.test-helper.ts';
-import {
-  questOf,
-  remaining,
-  toggle,
-  visibleRows,
-  type Quest,
-} from './quest.ts';
+import { questOf, remaining, toggle, visibleRows } from './quest.ts';
+import type { Quest } from './quest.ts';
 
 const fixture = fileURLToPath(
   new URL('../../../../packages/core/testing/snapshot/', import.meta.url),
@@ -18,7 +13,9 @@ const catalog = await loadItemCatalog(fixture, null);
 /** The node of a quest for an item, the first in preorder. */
 const nodeOf = (quest: Quest, item: string) => {
   const node = quest.nodes.find((each) => each.item === item);
-  if (!node) throw new Error(`no node for ${item}`);
+  if (!node) {
+    throw new Error(`no node for ${item}`);
+  }
   return node;
 };
 

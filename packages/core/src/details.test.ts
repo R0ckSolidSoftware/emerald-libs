@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { itemDetails, type ItemDetails } from './details.ts';
+import { itemDetails } from './details.ts';
+import type { ItemDetails } from './details.ts';
 
 /**
  * Reads lore with an empty stat table, for the tests that check structure rather than

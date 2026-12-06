@@ -1,11 +1,13 @@
 // The cheapest way to get each shard, its own way or a fusion, by the shards a route
 // consumes, and the step and pairs a plan gives a shard from it. The planner is its only
 // caller.
-import { Type, type Static } from 'typebox';
+import { Type } from 'typebox';
+import type { Static } from 'typebox';
 import type { DeepReadonly, ItemCatalog } from './catalog.ts';
 import type { Fusion } from './fusion.ts';
 import type { ShardRecord } from './shard.ts';
-import { isOpen, ShardInputSchema, type Way } from './ways.ts';
+import { isOpen, ShardInputSchema } from './ways.ts';
+import type { Way } from './ways.ts';
 
 /**
  * The shards one output takes, in three tiers: those hunted by a chance method, those paid
@@ -81,8 +83,12 @@ type ShardRoute = {
 
 /** Whether `a` costs less than `b`, by the first three rules {@link shardRoutes} ranks routes by. */
 function cheaper(a: ShardCost, b: ShardCost): boolean {
-  if (a.chance !== b.chance) return a.chance < b.chance;
-  if (a.paid !== b.paid) return a.paid < b.paid;
+  if (a.chance !== b.chance) {
+    return a.chance < b.chance;
+  }
+  if (a.paid !== b.paid) {
+    return a.paid < b.paid;
+  }
   return a.guaranteed < b.guaranteed;
 }
 
@@ -168,7 +174,9 @@ function shardRoutes(
           bestFusion = fusion;
         }
       }
-      if (cheaper(best, costs[target] ?? UNREACHABLE)) changed = true;
+      if (cheaper(best, costs[target] ?? UNREACHABLE)) {
+        changed = true;
+      }
       costs[target] = best;
       chosen[target] = bestFusion;
     });
@@ -178,7 +186,9 @@ function shardRoutes(
       const cost = costs[index] ?? UNREACHABLE;
       const way = ownWays[index];
       const fusion = chosen[index];
-      if (cost === UNREACHABLE) return [];
+      if (cost === UNREACHABLE) {
+        return [];
+      }
       const route: ShardRoute = {
         cost,
         ...(way && { own: way }),
@@ -217,12 +227,19 @@ function cheapestFusions(
   for (const fusion of fusions) {
     const a = routes.get(fusion.inputs[0].id)?.cost;
     const b = routes.get(fusion.inputs[1].id)?.cost;
-    if (!a || !b) continue;
+    if (!a || !b) {
+      continue;
+    }
     const cost = fusionCost(fusion, a, b);
     const at = kept.findIndex((each) => cheaper(cost, each.cost));
-    if (at === -1) kept.push({ fusion, cost });
-    else kept.splice(at, 0, { fusion, cost });
-    if (kept.length > limit) kept.pop();
+    if (at === -1) {
+      kept.push({ fusion, cost });
+    } else {
+      kept.splice(at, 0, { fusion, cost });
+    }
+    if (kept.length > limit) {
+      kept.pop();
+    }
   }
   return kept;
 }
@@ -280,8 +297,12 @@ function ownWayOf(
   rulesPay: (id: string) => boolean,
   id: string,
 ): OwnWay | undefined {
-  if (isHuntedEveryTime(waysOf, id)) return 'guaranteed';
-  if (rulesPay(id)) return 'paid';
+  if (isHuntedEveryTime(waysOf, id)) {
+    return 'guaranteed';
+  }
+  if (rulesPay(id)) {
+    return 'paid';
+  }
   return openObtainWays(waysOf, id).length > 0 ? 'chance' : undefined;
 }
 
@@ -346,7 +367,9 @@ export function shardRouting(
 ): ShardRouting {
   const routes = (): ReadonlyMap<string, ShardRoute> => {
     const known = routesByCatalog.get(catalog);
-    if (known) return known;
+    if (known) {
+      return known;
+    }
     const solved = shardRoutes(catalog.shards, catalog.fusionsInto, (shard) =>
       ownWayOf(waysOf, rulesPay, shard.id),
     );
@@ -356,14 +379,17 @@ export function shardRouting(
   return {
     choice: (item, path) => {
       // Only a shard asks for routes, so a plan without one never solves them.
-      if (catalog.shardOf(item) === undefined) return { kind: 'rules' };
+      if (catalog.shardOf(item) === undefined) {
+        return { kind: 'rules' };
+      }
       const route = routes().get(item);
       const way = waysOf(item).find(
         (each): each is ShardFusionWay => each.method === 'shardFusion',
       );
       const fusion = route?.fusion;
-      if (fusion && way && !fusion.inputs.some(({ id }) => path.has(id)))
+      if (fusion && way && !fusion.inputs.some(({ id }) => path.has(id))) {
         return { kind: 'fusion', way, fusion };
+      }
       // Hunting every time beats paying, so the rules' step is not taken. Any other own
       // way takes the rules' choice, whatever tier it was priced at.
       return route?.own === 'guaranteed'
@@ -371,7 +397,9 @@ export function shardRouting(
         : { kind: 'rules' };
     },
     options: (item, taken) => {
-      if (catalog.shardOf(item) === undefined) return undefined;
+      if (catalog.shardOf(item) === undefined) {
+        return undefined;
+      }
       const options = cheapestFusions(
         catalog.fusionsInto(item),
         routes(),

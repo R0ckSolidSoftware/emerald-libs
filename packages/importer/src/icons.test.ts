@@ -30,7 +30,7 @@ function read(path: string): unknown {
         model: {
           type: 'model',
           model: 'item/leather_helmet',
-          tints: [{ type: 'dye', default: -6265536 }],
+          tints: [{ type: 'dye', default: -6_265_536 }],
         },
       };
     case 'models/item/leather_helmet.json':
@@ -46,7 +46,7 @@ function read(path: string): unknown {
         model: {
           type: 'model',
           model: 'item/potion',
-          tints: [{ type: 'potion', default: -13083194 }],
+          tints: [{ type: 'potion', default: -13_083_194 }],
         },
       };
     case 'models/item/potion.json':

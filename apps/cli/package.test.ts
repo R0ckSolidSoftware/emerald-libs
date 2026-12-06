@@ -5,7 +5,8 @@
 // the declarations, none of which the source-based suite sees. Run with `pnpm test:package`,
 // which supplies the pinned pnpm.
 import assert from 'node:assert/strict';
-import { spawnSync, type SpawnSyncOptions } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
+import type { SpawnSyncOptions } from 'node:child_process';
 import {
   mkdirSync,
   mkdtempSync,
@@ -153,12 +154,13 @@ test('the installed emerald carries the licences of the code it inlines', () => 
 // The core's `data/LICENSE` is NEU's and counts as one, so the core keeps a copy.
 test("each installed package carries the repository's licence", () => {
   const licence = readFileSync(join(repository, 'LICENSE'), 'utf8');
-  for (const name of ['@r0cksolid/emerald-core', '@r0cksolid/emerald-cli'])
+  for (const name of ['@r0cksolid/emerald-core', '@r0cksolid/emerald-cli']) {
     assert.equal(
       readFileSync(join(consumer, 'node_modules', name, 'LICENSE'), 'utf8'),
       licence,
       `${name} ships no copy of the repository's LICENSE`,
     );
+  }
 });
 
 test("the installed core's JavaScript answers as the sources do", async () => {
@@ -179,6 +181,7 @@ test("the installed core's JavaScript answers as the sources do", async () => {
     itemWays(catalog, 'PIGGY_BANK'),
   ];
   const output = succeed(process.execPath, ['runtime.mjs'], consumer);
+  // oxlint-disable-next-line unicorn/prefer-structured-clone -- the round trip drops undefined fields, as the consumer's JSON output does.
   assert.deepEqual(JSON.parse(output), JSON.parse(JSON.stringify(expected)));
 });
 

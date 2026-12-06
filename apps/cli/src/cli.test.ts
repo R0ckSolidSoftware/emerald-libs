@@ -261,11 +261,13 @@ describe('naming an item', () => {
       title(await emerald('ways', 'aspect', 'of', 'the', 'end')),
     ).toContain('ASPECT_OF_THE_END');
     expect(title(await emerald('ways', 'sharp', '7'))).toContain('SHARPNESS;7');
-    for (const levels of ['roman', 'number'])
-      for (const name of ['sharpness vii', 'sharpness 7'])
+    for (const levels of ['roman', 'number']) {
+      for (const name of ['sharpness vii', 'sharpness 7']) {
         expect(
           title(await emerald('ways', '--levels', levels, name)),
         ).toContain('SHARPNESS;7');
+      }
+    }
   });
 
   it("takes a shown name before another item's id written in other case", async () => {
@@ -333,10 +335,11 @@ describe('naming an item', () => {
   });
 
   it('shows the argument by what it names, and takes a mutation by name', async () => {
-    for (const command of ['ways', 'plan'])
+    for (const command of ['ways', 'plan']) {
       expect((await emerald(command, '--help')).stdout).toContain(
         `Usage: emerald ${command} <item>...`,
       );
+    }
     expect((await emerald('greenhouse', '--help')).stdout).toContain(
       'Usage: emerald greenhouse <mutation>...',
     );
@@ -429,6 +432,69 @@ describe('emerald plan', () => {
     expect(tiger.stdout).not.toContain('RAW_CHICKEN');
     expect(tiger.stdout).toMatch(
       /^ {2}1\. Buy 1 Tiger · Common from Oringo ← 128 Raw Chicken, 10,000 coins$/m,
+    );
+  });
+
+  it('adds the forge time after the station time with --slots, only for a plan that forges', async () => {
+    const summary = async (...args: string[]) =>
+      (await emerald('plan', '--snapshot', fixture, ...args)).stdout.split(
+        '\n',
+      )[1];
+
+    expect(
+      await summary(
+        'DIAMONITE',
+        '--slots',
+        '7',
+        '--quick-forge',
+        '20',
+        '--cole',
+      ),
+    ).toBe(
+      '50,000 coins · 1h station time, 32m forge time (7 slots, −47.5%) · 1 step · 1 material  (base values)',
+    );
+    expect(await summary('DIAMONITE')).toBe(
+      '50,000 coins · 1h station time · 1 step · 1 material  (base values)',
+    );
+    expect(await summary('TIGER;4', '--slots', '7')).toBe(
+      await summary('TIGER;4'),
+    );
+  });
+
+  it('rejects the forge flags without --slots, out of range, or with --json', async () => {
+    const usage = async (...args: string[]) => {
+      const run = await emerald(
+        'plan',
+        '--snapshot',
+        fixture,
+        'DIAMONITE',
+        ...args,
+      );
+      expect(run.status).toBe(2);
+      return run.stderr.split('\n')[0];
+    };
+
+    expect(await usage('--cole')).toBe('emerald plan: --cole needs --slots.');
+    expect(await usage('--slots', '9')).toBe(
+      'emerald plan: --slots must be a whole number from 2 to 7, not "9".',
+    );
+    expect(await usage('--json', '--slots', '7')).toMatch(
+      /^emerald plan: --slots.* apply to text output; .*forgeTime/,
+    );
+  });
+
+  it('rejects a forge flag without --slots before loading the snapshot', async () => {
+    const run = await emerald(
+      'plan',
+      '--snapshot',
+      `${fixture}missing`,
+      'DIAMONITE',
+      '--cole',
+    );
+
+    expect(run.status).toBe(2);
+    expect(run.stderr.split('\n')[0]).toBe(
+      'emerald plan: --cole needs --slots.',
     );
   });
 
@@ -644,16 +710,18 @@ describe('emerald', () => {
     expect(run.stdout).toMatch(
       /^Usage: emerald plan <item>\.\.\. \[options\]\n\nExamples:\n {2}emerald plan terminator\n/,
     );
-    for (const option of ['--json', '--snapshot <dir>', '--help'])
+    for (const option of ['--json', '--snapshot <dir>', '--help']) {
       expect(run.stdout).toContain(option);
+    }
     expect(run.stdout).toContain('Exit codes:');
   });
 
   it('runs every example its help prints, each exiting 0', async () => {
     // One at a time, as each run captures the console.
     const helps: string[] = [];
-    for (const command of [[], ...COMMAND_NAMES.map((name) => [name])])
+    for (const command of [[], ...COMMAND_NAMES.map((name) => [name])]) {
       helps.push((await emerald(...command, '--help')).stdout);
+    }
     const examples = [...new Set(helps.flatMap(examplesIn))];
     // A command's own help adds the examples after its first.
     expect(examples).toContain('emerald plan refined diamond --count 2');
@@ -740,8 +808,9 @@ describe('emerald search', () => {
 
     expect(run.status).toBe(0);
     expect(run.stdout).toMatch(/^Tiger\b.*pet/m);
-    for (const tier of [0, 1, 2, 3, 4])
+    for (const tier of [0, 1, 2, 3, 4]) {
       expect(run.stdout).toMatch(new RegExp(`^ +Tiger  TIGER;${tier}`, 'm'));
+    }
   });
 
   it('joins several words into one query, marking the member it names', async () => {

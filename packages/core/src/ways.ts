@@ -1,9 +1,14 @@
 // The taxonomy of how an item comes to exist, and the query that sorts an item's records
 // into it. Records keep their snapshot shapes; only their place is derived here, and a
 // book's listed sources, which come from its lore.
-import { Type, type Static, type TSchema } from 'typebox';
-import { groupBy, type DeepReadonly, type ItemCatalog } from './catalog.ts';
+import { Type } from 'typebox';
+import type { Static, TSchema } from 'typebox';
+import { groupBy } from './catalog.ts';
+import type { DeepReadonly, ItemCatalog } from './catalog.ts';
 import { CollectionSchema } from './collections.ts';
+import { MinedBlockSchema } from './mined-blocks.ts';
+import { SkillActionSchema } from './skill-actions.ts';
+import type { SkillAction } from './skill-actions.ts';
 import { sortDropSources } from './drops.ts';
 import {
   dropGatesOf,
@@ -12,8 +17,8 @@ import {
   listedGatesOf,
   mergeGates,
   offerGatesOf,
-  type EventTag,
 } from './gates.ts';
+import type { EventTag } from './gates.ts';
 import { bookName, earlierTierInputOf } from './family.ts';
 import type { FusionPair } from './fusion.ts';
 import {
@@ -21,8 +26,8 @@ import {
   HuntSchema,
   huntOf,
   huntsOfDrop,
-  type Hunt,
 } from './hunting.ts';
+import type { Hunt } from './hunting.ts';
 import {
   CraftRecipeSchema,
   DropSourceSchema,
@@ -32,9 +37,8 @@ import {
   KatRecipeSchema,
   NpcRecipeSchema,
   TradeRecipeSchema,
-  type DropSource,
-  type Recipe,
 } from './model.ts';
+import type { DropSource, Recipe } from './model.ts';
 import type { ShardRecord } from './shard.ts';
 import { ListedSourceSchema, sourceLinesOf, SOURCE_PLACES } from './sources.ts';
 
@@ -181,6 +185,8 @@ export type WayEvidence =
   | 'recipe'
   | 'drop'
   | 'collection'
+  | 'block'
+  | 'skillAction'
   | 'hunt'
   | 'fusion'
   | 'listed';
@@ -270,14 +276,24 @@ export const ShardPairSchema = Type.Immutable(
 );
 export type ShardPair = Static<typeof ShardPairSchema>;
 
+/** A shard as a way states it: its id and the amount the machine takes. */
+const shardInput = ({ id, inputAmount }: ShardRecord): ShardInput => ({
+  id,
+  amount: inputAmount,
+});
+
 /** A fusion pair as a way states it: each shard's id and the amount the machine takes. */
-const shardPair = ({ origin, partner }: FusionPair): ShardPair => {
-  const input = ({ id, inputAmount }: ShardRecord) => ({
-    id,
-    amount: inputAmount,
-  });
-  return [input(origin), input(partner)];
-};
+const shardPair = ({ origin, partner }: FusionPair): ShardPair => [
+  shardInput(origin),
+  shardInput(partner),
+];
+
+/** A skill action of breaking the item's block: the only action that is a Gathering way. */
+const BlockBreakSchema = Type.Object(
+  { ...SkillActionSchema.properties, action: Type.Literal('BREAK_BLOCK') },
+  { additionalProperties: false },
+);
+type BlockBreak = Static<typeof BlockBreakSchema>;
 
 const ActivityWaySchema = Type.Union([
   obtainWay('activities', 'slayers', 'drop', DropSourceSchema),
@@ -286,6 +302,10 @@ const ActivityWaySchema = Type.Union([
   obtainWay('activities', 'treeGifts', 'drop', DropSourceSchema),
   // A collection item gathered by hand in its skill, any skill but Combat.
   obtainWay('activities', 'gathering', 'collection', CollectionSchema),
+  // A mined block that drops an item no collection counts.
+  obtainWay('activities', 'gathering', 'block', MinedBlockSchema),
+  // The block an aggregate collection's member is broken from, for the skill XP it earns.
+  obtainWay('activities', 'gathering', 'skillAction', BlockBreakSchema),
   obtainWay('activities', 'mobDrops', 'drop', DropSourceSchema),
   // A listed source, at any activity `LISTED_METHODS` names.
   listedArm('activities', LISTED_METHODS.obtain.activities),
@@ -494,19 +514,25 @@ function dropWay(
   if (
     notes.some((note) => note.startsWith('Chest Price:')) ||
     mob.islandId === 'dungeon'
-  )
+  ) {
     return obtain('activities', 'dungeons', 'drop', source, tags);
+  }
   if (
     SLAYER_BOSS.test(mob.itemId) ||
     (summary?.mobKind === 'Miniboss' &&
       catalog.item(mob.itemId)?.lore.some((line) => line.includes('Quest')))
-  )
+  ) {
     return obtain('activities', 'slayers', 'drop', source, tags);
-  if (mobRequirements.some((line) => line.includes('Glacite Mineshafts')))
+  }
+  if (mobRequirements.some((line) => line.includes('Glacite Mineshafts'))) {
     return obtain('activities', 'glaciteMineshafts', 'drop', source, tags);
-  if (mobRequirements.some((line) => line.startsWith('Tree Gifts are bundles')))
+  }
+  if (
+    mobRequirements.some((line) => line.startsWith('Tree Gifts are bundles'))
+  ) {
     return obtain('activities', 'treeGifts', 'drop', source, tags);
-  if (CONTAINERS.has(mob.itemId))
+  }
+  if (CONTAINERS.has(mob.itemId)) {
     return obtain(
       'openAndBreakDown',
       'openingContainers',
@@ -514,6 +540,7 @@ function dropWay(
       source,
       tags,
     );
+  }
   return obtain('activities', 'mobDrops', 'drop', source, tags);
 }
 
@@ -611,9 +638,12 @@ function huntingWays(
         );
         const named =
           hunt.kind === 'other' ? HUNT_LINE_SOURCES.get(hunt.text) : undefined;
-        if (!named) return [asWritten];
-        if (named.kind === 'stated')
+        if (!named) {
+          return [asWritten];
+        }
+        if (named.kind === 'stated') {
           return hasWayFrom(catalog, id, named.ids) ? [] : [asWritten];
+        }
         return named.ways
           .filter((way) => !hasWayFrom(catalog, id, way.ids))
           .map((way) => listedWay(way.method, way.name, tags));
@@ -633,10 +663,12 @@ function listedWay(
   tags: readonly ObtainTag[],
 ): ListedWay {
   const record = { kind: 'listed', name } as const;
-  if (isListedIn(LISTED_METHODS.obtain.activities, method))
+  if (isListedIn(LISTED_METHODS.obtain.activities, method)) {
     return obtain('activities', method, 'listed', record, tags);
-  if (isListedIn(LISTED_METHODS.obtain.buy, method))
+  }
+  if (isListedIn(LISTED_METHODS.obtain.buy, method)) {
     return obtain('buy', method, 'listed', record, tags);
+  }
   return make(method, 'listed', record);
 }
 
@@ -653,17 +685,21 @@ function listedWay(
 function listedWays(catalog: ItemCatalog, id: string): readonly ListedWay[] {
   const item = catalog.item(id);
   const book = item && bookName(item);
-  if (!book) return [];
+  if (!book) {
+    return [];
+  }
   const crafted = catalog
     .recipesFor(id)
     .some((recipe) => recipe.kind === 'craft');
   return sourceLinesOf(item.lore).flatMap(({ name, from, to }) => {
     const place = SOURCE_PLACES.get(name);
-    if (place?.kind !== 'way' || book.order < from || book.order > to)
+    if (place?.kind !== 'way' || book.order < from || book.order > to) {
       return [];
+    }
     const { method, ids } = place;
-    if (hasWayFrom(catalog, id, ids) || (method === 'crafting' && crafted))
+    if (hasWayFrom(catalog, id, ids) || (method === 'crafting' && crafted)) {
       return [];
+    }
     const gates = listedGatesOf(
       place,
       (named) => catalog.summaryOf(named)?.mobTypes,
@@ -678,6 +714,52 @@ const TAXONOMY_ORDER: readonly Way['method'][] = [
   ...MAKE_STATIONS,
 ];
 
+/** The lore line, as the snapshot stores it, that marks an item some collection counts. */
+const COLLECTION_ITEM_LINE = 'Collection Item';
+
+const isBlockBreak = (
+  action: DeepReadonly<SkillAction>,
+): action is DeepReadonly<BlockBreak> => action.action === 'BREAK_BLOCK';
+
+/**
+ * An item's Gathering ways, as {@link itemWays} states the rule: its collection, unless it
+ * is Combat's; else each mined block that drops it; else, for an item whose lore says it
+ * is a collection item, each block-breaking skill action it earns XP for.
+ */
+function gatheringWays(catalog: ItemCatalog, id: string): Way[] {
+  const collection = catalog.collectionOf(id);
+  if (collection !== undefined) {
+    if (collection.skill === 'COMBAT') {
+      return [];
+    }
+    return [obtain('activities', 'gathering', 'collection', collection)];
+  }
+  const blocks = catalog.minedBlocksOf(id);
+  if (blocks.length > 0) {
+    return blocks.map((block) =>
+      obtain('activities', 'gathering', 'block', block),
+    );
+  }
+  if (!catalog.item(id)?.lore.includes(COLLECTION_ITEM_LINE)) {
+    return [];
+  }
+  return catalog
+    .skillActionsOf(id)
+    .filter(isBlockBreak)
+    .map((action) => obtain('activities', 'gathering', 'skillAction', action));
+}
+
+/**
+ * Whether an item has a Gathering way from its records, by the rule of {@link itemWays}: a
+ * collection outside Combat, a mined block, or a block-breaking skill action. A listed
+ * source under Gathering doesn't count. The planner keeps such an item as a material.
+ *
+ * @param catalog - The item catalog.
+ * @param id - The item's id.
+ */
+export const isGathered = (catalog: ItemCatalog, id: string): boolean =>
+  gatheringWays(catalog, id).length > 0;
+
 /**
  * Sorts an item's records into the taxonomy.
  *
@@ -687,8 +769,15 @@ const TAXONOMY_ORDER: readonly Way['method'][] = [
  * containers, by the rules of {@link dropWay}, best odds first by {@link sortDropSources}
  * within each, except a shard's drop table that is a hunt (see {@link huntsOfDrop}). A
  * collection item gets one Gathering way holding its collection, unless the collection is
- * Combat's: its items come from killing mobs, so their drops are their ways. A shard gets its Hunting
- * ways (see {@link huntingWays}), and one Shard fusion way when it has fusing lines or any
+ * Combat's: its items come from killing mobs, so their drops are their ways. An item no
+ * collection counts gets one Gathering way per mined block that drops it, in snapshot
+ * order; a collection item gets none, so its collection stays its only Gathering way. An
+ * item that no collection counts and no mined block drops, but whose lore has the line
+ * `Collection Item`, is a member of an aggregate collection, such as Hypixel's one
+ * Mushroom collection for both colours: it gets one Gathering way per `BREAK_BLOCK` skill
+ * action it earns XP for, in snapshot order. That action names the block broken, not the
+ * item gained, so it is no evidence without the lore line. A shard gets its Hunting ways
+ * (see {@link huntingWays}), and one Shard fusion way when it has fusing lines or any
  * origin pair. A book's listed sources (see {@link listedWays}), and a shard's from its
  * hunting lines, follow the structured ways of their method.
  *
@@ -710,16 +799,13 @@ export function itemWays(catalog: ItemCatalog, id: string): readonly Way[] {
     source,
     hunts: huntsOfDrop(catalog, source),
   }));
-  const collection = catalog.collectionOf(id);
 
   // The sort is stable, so the ways of one method keep the order they are listed in here.
   const ways: readonly Way[] = [
     ...sources
       .filter(({ hunts }) => hunts.length === 0)
       .map(({ source }) => dropWay(catalog, source)),
-    ...(collection && collection.skill !== 'COMBAT'
-      ? [obtain('activities', 'gathering', 'collection', collection)]
-      : []),
+    ...gatheringWays(catalog, id),
     ...huntingWays(
       catalog,
       id,

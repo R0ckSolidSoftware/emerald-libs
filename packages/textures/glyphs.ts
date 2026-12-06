@@ -3,8 +3,10 @@ import { join } from 'node:path';
 import { generatedGlyphFile } from '../core/src/icon-path.ts';
 import type { IconManifest } from '../importer/src/manifest.ts';
 import type { Resources } from '../importer/src/minecraft/resources.ts';
-import { crop, pad, resize, trimToInk, type Region } from './image-ops.ts';
-import { decodePng, encodePng, type DecodedImage } from './png.ts';
+import { crop, pad, resize, trimToInk } from './image-ops.ts';
+import type { Region } from './image-ops.ts';
+import { decodePng, encodePng } from './png.ts';
+import type { DecodedImage } from './png.ts';
 
 /** One glyph of the manifest, by the provider that draws it in game. */
 type Glyph = IconManifest['glyphs'][number];
@@ -100,10 +102,11 @@ function drawGlyph(glyph: Glyph, resources: Resources): DecodedImage {
       const { sheet, region } = sheetCell(glyph, resources);
       const { ascent, height, texture } = glyph.recipe;
       const scale = (PIXELS_PER_UNIT * height) / region.height;
-      if (!Number.isInteger(scale) || scale > MAX_SCALE)
+      if (!Number.isInteger(scale) || scale > MAX_SCALE) {
         throw new Error(
           `Glyph sheet ${texture} draws ${region.height}-pixel cells ${height} units tall, which is no whole scale from 1 to ${MAX_SCALE}.`,
         );
+      }
       return framed(crop(sheet, region), {
         scale,
         ascent,
@@ -130,12 +133,15 @@ function sheetCell(
 ): { sheet: DecodedImage; region: Region } {
   const { texture, columns, rows, column, row } = glyph.recipe;
   const bytes = resources.texture(texture);
-  if (!bytes) throw new Error(`Missing glyph sheet ${texture}.`);
+  if (!bytes) {
+    throw new Error(`Missing glyph sheet ${texture}.`);
+  }
   const sheet = decodePng(bytes);
   const width = sheet.width / columns;
   const height = sheet.height / rows;
-  if (!Number.isInteger(width) || !Number.isInteger(height))
+  if (!Number.isInteger(width) || !Number.isInteger(height)) {
     throw new Error(`Glyph sheet ${texture} is not a ${columns}×${rows} grid.`);
+  }
   return {
     sheet,
     region: { left: column * width, top: row * height, width, height },

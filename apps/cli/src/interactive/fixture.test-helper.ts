@@ -3,15 +3,14 @@
 // the fixture lacks.
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import {
-  CRAFT_SLOTS,
-  createItemCatalog,
-  type Item,
-  type LevelStyle,
-  type Meta,
-  type MobVariant,
-  type Snapshot,
-  type StoredDropSource,
+import { CRAFT_SLOTS, createItemCatalog } from '@r0cksolid/emerald-core';
+import type {
+  Item,
+  LevelStyle,
+  Meta,
+  MobVariant,
+  Snapshot,
+  StoredDropSource,
 } from '@r0cksolid/emerald-core';
 
 const fixture = new URL(

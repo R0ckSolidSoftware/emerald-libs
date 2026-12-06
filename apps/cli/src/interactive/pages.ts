@@ -4,16 +4,19 @@ import {
   huntsOfDrop,
   mobTypeLine,
   sortDropSources,
-  type DeepReadonly,
-  type DropSource,
-  type GreenhouseLayout,
-  type Hunt,
-  type ItemCatalog,
-  type NpcPlace,
-  type NpcRecipe,
-  type Recipe,
 } from '@r0cksolid/emerald-core';
-import { greenhouseKey, type PlantKind } from '../format-greenhouse.ts';
+import type {
+  DeepReadonly,
+  DropSource,
+  GreenhouseLayout,
+  Hunt,
+  ItemCatalog,
+  NpcPlace,
+  NpcRecipe,
+  Recipe,
+} from '@r0cksolid/emerald-core';
+import { greenhouseKey } from '../format-greenhouse.ts';
+import type { PlantKind } from '../format-greenhouse.ts';
 
 /** One way to hunt a shard from a mob: the shard, and the method. */
 export type MobHunt = { readonly item: string; readonly hunt: Hunt };
@@ -84,7 +87,9 @@ const unique = <Row>(
   const seen = new Set<string>();
   return rows.filter((row) => {
     const each = key(row);
-    if (seen.has(each)) return false;
+    if (seen.has(each)) {
+      return false;
+    }
     seen.add(each);
     return true;
   });
@@ -281,7 +286,9 @@ export function sectionsOf(page: Page): readonly Section[] {
       ];
     case 'greenhouse': {
       const { answer } = page.greenhouse;
-      if (answer.kind === 'special') return [];
+      if (answer.kind === 'special') {
+        return [];
+      }
       const rows = greenhouseKey(answer).kinds.flatMap((kind, legendIndex) =>
         kind.placed.plant.kind === 'item'
           ? [{ ...kind, item: kind.placed.plant.id, legendIndex }]

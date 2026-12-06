@@ -190,12 +190,15 @@ test('geometry outputs preserve visible face orientation, UV markers, stair leve
   );
   const tinted = structuredClone(cube);
   tinted.tints = [{ kind: 'fixed', color: '#40c080' }];
-  for (const element of tinted.elements)
+  for (const element of tinted.elements) {
     for (const face of Object.values(element.faces)) {
-      if (!face) continue;
+      if (!face) {
+        continue;
+      }
       face.texture = 'probe:transparent';
       face.tintindex = 0;
     }
+  }
   const recipes = new Map<string, RenderingRecipe>([
     ['CUBE', { frame: 0, glint: false, parts: [cube] }],
     ['REVERSED', { frame: 0, glint: false, parts: [reverse] }],
@@ -348,11 +351,12 @@ test('geometry outputs preserve visible face orientation, UV markers, stair leve
         );
         const first = rows[0];
         const last = rows.at(-1);
-        if (first !== undefined && last !== undefined)
+        if (first !== undefined && last !== undefined) {
           gaps += Array.from(
             { length: last - first + 1 },
             (_, i) => first + i,
           ).filter((y) => fence.pixels[y * size + x]?.[3] === 0).length;
+        }
       }
       assert(gaps > 0, 'transparent pixels remain between fence rails');
     }
@@ -362,12 +366,20 @@ test('geometry outputs preserve visible face orientation, UV markers, stair leve
 });
 
 test('sprite composition selects the first animation entry and retains tint, overlay and fractional alpha', async () => {
-  const base = png(2, [
-    ...Array.from({ length: 4 }, () => [0, 0, 255, 255]).flat(),
-    ...[255, 255, 255, 255, 255, 255, 255, 128],
-    ...[255, 255, 255, 255, 0, 0, 0, 0],
-  ]);
-  const overlay = png(2, [255, 0, 0, 255, ...new Array(12).fill(0)]);
+  const base = png(
+    2,
+    [
+      ...Array.from({ length: 4 }, () => [0, 0, 255, 255]),
+      [255, 255, 255, 255],
+      [255, 255, 255, 128],
+      [255, 255, 255, 255],
+      [0, 0, 0, 0],
+    ].flat(),
+  );
+  const overlay = png(
+    2,
+    [[255, 0, 0, 255], ...Array.from({ length: 3 }, () => [0, 0, 0, 0])].flat(),
+  );
   const recipe: RenderingRecipe = {
     frame: 0,
     glint: false,

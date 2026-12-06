@@ -41,7 +41,9 @@ const droppedItems = new Set(dropSources.map((source) => source.item));
 const methodsByTable = new Map<string, Set<string>>();
 for (const item of droppedItems) {
   for (const way of itemWays(catalog, item)) {
-    if (way.evidence !== 'drop') continue;
+    if (way.evidence !== 'drop') {
+      continue;
+    }
     const methods = methodsByTable.get(way.record.mob.id) ?? new Set();
     methodsByTable.set(way.record.mob.id, methods.add(way.method));
   }
@@ -63,8 +65,9 @@ describe('drop attribution on the committed snapshot', () => {
       ...new Set(catalog.dropsOf(mob).map((source) => source.mob.id)),
     ];
     expect(tables).not.toEqual([]);
-    for (const table of tables)
+    for (const table of tables) {
       expect([...(methodsByTable.get(table) ?? [])]).toEqual([method]);
+    }
   });
 
   it('places every drop source, and never splits a table across methods', () => {
@@ -142,14 +145,16 @@ describe('event tags on the committed snapshot', () => {
 
   // A refresh that adds a Mythological mob would otherwise leave its shard ungated.
   it('gates exactly the shards named after a Mythological mob', () => {
-    const shardNames = items.flatMap(({ id }) => {
-      const summary = catalog.summaryOf(id);
-      return summary?.mobTypes?.includes('Mythological')
-        ? [`${summary.displayName} Shard`]
-        : [];
-    });
+    const shardNames = new Set(
+      items.flatMap(({ id }) => {
+        const summary = catalog.summaryOf(id);
+        return summary?.mobTypes?.includes('Mythological')
+          ? [`${summary.displayName} Shard`]
+          : [];
+      }),
+    );
     const named = items
-      .filter(({ displayName }) => shardNames.includes(displayName))
+      .filter(({ displayName }) => shardNames.has(displayName))
       .map(({ id }) => id);
     expect(named.toSorted()).toEqual([...HUNT_SHARD_TAGS.keys()].toSorted());
   });
@@ -161,10 +166,11 @@ describe('event tags on the committed snapshot', () => {
         .filter((way) => way.method === 'hunting')
         .map((way) => way.tags);
       expect(tags).not.toEqual([]);
-      for (const each of tags)
+      for (const each of tags) {
         expect(each).toEqual([
           { kind: 'mayorPerk', perk: 'Mythological Ritual' },
         ]);
+      }
     },
   );
 
@@ -263,8 +269,9 @@ describe('menu lines that are not hunting on the committed snapshot', () => {
       'NOCTURNAL_ANIMAL',
       'MOONGLADE_MASTERY',
       'FOREST_ESSENCE',
-    ])
+    ]) {
       expect(giftsOf(name)).toEqual(['Fig Tree Gift', 'Mangrove Tree Gift']);
+    }
   });
 
   it("drops Brynmor's shop line, whose offer is gated by the Mining Fiesta", () => {
@@ -345,5 +352,34 @@ describe('listed sources on the committed snapshot', () => {
 
   it('answers no way for a book only an upgrade item reaches', () => {
     expect(itemWays(catalog, 'TURBO_WHEAT;6')).toEqual([]);
+  });
+});
+
+describe('mined blocks on the committed snapshot', () => {
+  it('gathers TITANIUM_ORE, which no collection counts, from its block', () => {
+    expect(itemWays(catalog, 'TITANIUM_ORE')).toMatchObject([
+      {
+        method: 'gathering',
+        evidence: 'block',
+        record: { name: 'Titanium Ore', breakingPower: 5 },
+      },
+    ]);
+  });
+});
+
+describe('skill actions on the committed snapshot', () => {
+  // Its collection is Hypixel's aggregate Mushroom collection, so only its lore line and
+  // the XP for breaking it say that it is farmed.
+  it('gathers RED_MUSHROOM, a member of an aggregate collection, by breaking it', () => {
+    expect(
+      itemWays(catalog, 'RED_MUSHROOM').filter(
+        (way) => way.method === 'gathering',
+      ),
+    ).toMatchObject([
+      {
+        evidence: 'skillAction',
+        record: { skill: 'FARMING', action: 'BREAK_BLOCK' },
+      },
+    ]);
   });
 });

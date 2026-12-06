@@ -1,10 +1,8 @@
-import { Type, type Static } from 'typebox';
+import { Type } from 'typebox';
+import type { Static } from 'typebox';
 import { bookName, tagOf } from './family.ts';
-import {
-  DEFAULT_LEVEL_STYLE,
-  styledName,
-  type LevelStyle,
-} from './level-style.ts';
+import { DEFAULT_LEVEL_STYLE, styledName } from './level-style.ts';
+import type { LevelStyle } from './level-style.ts';
 import type { Item } from './model.ts';
 import type { ItemSummary } from './summary.ts';
 
@@ -117,12 +115,16 @@ function lastLoreLine({ lore }: Item): string {
  */
 export function mobTypeLine(line: string): string[] | undefined {
   const [, text] = MOB_TYPE_LINE.exec(line) ?? [];
-  if (text === undefined) return undefined;
-  if (text.trim() === 'None!') return [];
+  if (text === undefined) {
+    return undefined;
+  }
+  if (text.trim() === 'None!') {
+    return [];
+  }
   return text
     .split(',')
     .map((name) =>
-      name.replace(GAME_GLYPHS, '').replace(TYPE_QUALIFIER, '').trim(),
+      name.replaceAll(GAME_GLYPHS, '').replace(TYPE_QUALIFIER, '').trim(),
     );
 }
 
@@ -139,7 +141,9 @@ export function mobTypeLine(line: string): string[] | undefined {
  */
 function mobTypesOf(lore: readonly string[]): MobType[] | undefined {
   const lines = lore.map(mobTypeLine).filter((names) => names !== undefined);
-  if (lines.length === 0) return undefined;
+  if (lines.length === 0) {
+    return undefined;
+  }
   const named = new Set(lines.flat());
   const types = [...named].flatMap(
     (name) => MOB_TYPES.find((type) => type === name) ?? [],
@@ -216,7 +220,7 @@ export function summarize(
   style: LevelStyle = DEFAULT_LEVEL_STYLE,
 ): ItemSummary {
   const { id, rarity, icon } = item;
-  const displayName = item.displayName.replace(GAME_GLYPHS, ' ').trim();
+  const displayName = item.displayName.replaceAll(GAME_GLYPHS, ' ').trim();
   const category = itemCategory(item);
   const [, unsuffixed = displayName, suffix = ''] =
     SUFFIXED_NAMES[category]?.exec(displayName) ?? [];

@@ -12,36 +12,42 @@ import {
   SCHEMA_VERSION,
   StoredDropSourceSchema,
   unplacedSourceLines,
-  type CoverageEntry,
-  type Item,
-  type Meta,
-  type Recipe,
-  type RecipeIssue,
-  type RecipeKind,
-  type Snapshot,
-  type HypixelRelease,
+} from '@r0cksolid/emerald-core';
+import type {
+  CoverageEntry,
+  Item,
+  Meta,
+  Recipe,
+  RecipeIssue,
+  RecipeKind,
+  Snapshot,
+  HypixelRelease,
 } from '@r0cksolid/emerald-core';
 import type { MinecraftRelease } from './minecraft/jar.ts';
 import type { Resources } from './minecraft/resources.ts';
 import type { UnifontBitmaps, UnifontRelease } from './minecraft/unifont.ts';
-import { resolveIcon, type IconResolution } from './icons.ts';
-import { createManifest, RENDERER, type IconManifest } from './manifest.ts';
+import { resolveIcon } from './icons.ts';
+import type { IconResolution } from './icons.ts';
+import { createManifest, RENDERER } from './manifest.ts';
+import type { IconManifest } from './manifest.ts';
 import { digitTable, displayIcons, glyphTable } from './display-icons.ts';
 import { fontDigits, fontGlyphs } from './minecraft/glyphs.ts';
 import { misfit } from './checked.ts';
-import { collectionsOf, type CollectionsSource } from './collections.ts';
+import { collectionsOf } from './collections.ts';
+import type { CollectionsSource } from './collections.ts';
 import { petLevelsOf, readPetNums } from './pets.ts';
 import { readGreenhouse } from './greenhouse.ts';
 import { readIslands, unnamedIslands } from './islands.ts';
+import { readMinedBlocks } from './mined-blocks.ts';
 import { readShards } from './shards.ts';
-import { byCheckout, type CheckoutSourceId } from './data-sources.ts';
+import { skillActionsOf } from './skill-actions.ts';
+import type { SkillActionsSource } from './skill-actions.ts';
+import { byCheckout } from './data-sources.ts';
+import type { CheckoutSourceId } from './data-sources.ts';
 import { statTable } from './stat-table.ts';
-import {
-  parseFile,
-  type NeuItemFile,
-  type ParsedFile,
-  type UnnumberedRecipe,
-} from './neu.ts';
+import { parseFile } from './neu.ts';
+import type { NeuItemFile, ParsedFile, UnnumberedRecipe } from './neu.ts';
+import { errorMessage } from './errors.ts';
 
 /** A source checkout, and the revision and commit date it holds; meta records both. */
 export type Checkout = {
@@ -67,8 +73,9 @@ export type MinecraftSource = {
  *
  * @remarks
  * From the NEU checkout it reads item files from `items/`, pet values from
- * `constants/petnums.json`, island names from `constants/islands.json`, and shard item ids
- * from `constants/attribute_shards.json`. The SkyShards checkout's shard records are
+ * `constants/petnums.json`, island names from `constants/islands.json`, shard item ids
+ * from `constants/attribute_shards.json`, and mined blocks from `mining/blocks/`, see
+ * {@link readMinedBlocks}. The SkyShards checkout's shard records are
  * checked against NEU's shard constants and items, see {@link readShards}; the
  * SkyShards-Greenhouse checkout's plants against NEU's items, see {@link readGreenhouse}.
  */
@@ -81,6 +88,10 @@ export type ImportSources = {
    * Where the records of the collection items come from; see {@link collectionsOf}.
    */
   readonly collections: CollectionsSource;
+  /**
+   * Where the records of the skill actions come from; see {@link skillActionsOf}.
+   */
+  readonly skillActions: SkillActionsSource;
 };
 
 /**
@@ -136,7 +147,9 @@ function withUnknownItems(
         ]
       : [],
   );
-  if (unknown.length === 0) return recipe;
+  if (unknown.length === 0) {
+    return recipe;
+  }
   const { completeness } = recipe;
   const parsedIssues =
     completeness.status === 'incomplete' ? completeness.issues : [];
@@ -186,6 +199,10 @@ function findMisfit(parsed: ParsedFile): string | undefined {
   ].find((problem) => problem !== undefined);
 }
 
+/** Records as JSON, one per line, separated by commas. */
+const recordLines = (records: readonly unknown[]) =>
+  records.map((record) => JSON.stringify(record)).join(',\n');
+
 /**
  * Writes a snapshot with one record per line, so a data refresh is a reviewable diff
  * at close to minified size.
@@ -195,29 +212,31 @@ function findMisfit(parsed: ParsedFile): string | undefined {
  * so importing the same input gives the same text.
  */
 function serializeSnapshot(snapshot: Snapshot): string {
-  const lines = (records: readonly unknown[]) =>
-    records.map((record) => JSON.stringify(record)).join(',\n');
   return [
     `{"schemaVersion":${snapshot.schemaVersion},`,
     '"items":[',
-    `${lines(snapshot.items)}],`,
+    `${recordLines(snapshot.items)}],`,
     '"recipes":[',
-    `${lines(snapshot.recipes)}],`,
+    `${recordLines(snapshot.recipes)}],`,
     '"mobVariants":[',
-    `${lines(snapshot.mobVariants)}],`,
+    `${recordLines(snapshot.mobVariants)}],`,
     '"dropSources":[',
-    `${lines(snapshot.dropSources)}],`,
+    `${recordLines(snapshot.dropSources)}],`,
     `"islands":${JSON.stringify(snapshot.islands)},`,
     '"npcs":[',
-    `${lines(snapshot.npcs)}],`,
+    `${recordLines(snapshot.npcs)}],`,
     '"shards":[',
-    `${lines(snapshot.shards)}],`,
+    `${recordLines(snapshot.shards)}],`,
     '"collections":[',
-    `${lines(snapshot.collections)}],`,
+    `${recordLines(snapshot.collections)}],`,
+    '"minedBlocks":[',
+    `${recordLines(snapshot.minedBlocks)}],`,
+    '"skillActions":[',
+    `${recordLines(snapshot.skillActions)}],`,
     '"mutations":[',
-    `${lines(snapshot.mutations)}],`,
+    `${recordLines(snapshot.mutations)}],`,
     '"plants":[',
-    `${lines(snapshot.plants)}],`,
+    `${recordLines(snapshot.plants)}],`,
     `"glyphs":${JSON.stringify(snapshot.glyphs)},`,
     `"digits":${JSON.stringify(snapshot.digits)},`,
     `"stats":${JSON.stringify(snapshot.stats)}}`,
@@ -242,6 +261,8 @@ export function snapshotCounts(snapshot: Snapshot): Meta['counts'] {
     dropSources: snapshot.dropSources.length,
     shards: snapshot.shards.length,
     collections: snapshot.collections.length,
+    minedBlocks: snapshot.minedBlocks.length,
+    skillActions: snapshot.skillActions.length,
     mutations: snapshot.mutations.length,
     // Spelled out so a new recipe kind fails to compile here.
     recipes: {
@@ -269,9 +290,9 @@ export function snapshotCounts(snapshot: Snapshot): Meta['counts'] {
  * @param sources - Where its data comes from; meta records each source's pin.
  * @param importedAt - When the import ran.
  * @param skipped - Everything the import left out.
- * @param collectionsPin - The pin of the collections resource its collection records come
- * from. It is passed apart from `sources` because a served resource has no pin until
- * {@link collectionsOf} reads it.
+ * @param resourcePins - The pins of the Hypixel resources its collection and skill action
+ * records come from. They are passed apart from `sources` because a served resource has
+ * no pin until {@link collectionsOf} or {@link skillActionsOf} reads it.
  * @returns The meta, with its counts from {@link snapshotCounts}.
  */
 function describeSnapshot(
@@ -279,7 +300,7 @@ function describeSnapshot(
   sources: ImportSources,
   importedAt: string,
   skipped: readonly CoverageEntry[],
-  collectionsPin: Meta['collections'],
+  resourcePins: Pick<Meta, 'collections' | 'itemsResource'>,
 ): Meta {
   return {
     schemaVersion: SCHEMA_VERSION,
@@ -291,7 +312,7 @@ function describeSnapshot(
     minecraft: sources.minecraft.release,
     unifont: sources.minecraft.unifont.pin,
     hypixel: sources.minecraft.official.pin,
-    collections: collectionsPin,
+    ...resourcePins,
     counts: snapshotCounts(snapshot),
     skipped,
   };
@@ -329,8 +350,6 @@ async function importFile(
   source: MinecraftSource,
 ): Promise<FileResult> {
   const file = `items/${name}`;
-  const message = (error: unknown) =>
-    error instanceof Error ? error.message : String(error);
 
   let json: NeuItemFile;
   try {
@@ -339,7 +358,7 @@ async function importFile(
       await readFile(join(itemsDirectory, name), 'utf8'),
     ) as NeuItemFile;
   } catch (error) {
-    return { file, failure: `Cannot be read as JSON: ${message(error)}` };
+    return { file, failure: `Cannot be read as JSON: ${errorMessage(error)}` };
   }
   try {
     const parsed = parseFile(json, { kind: 'none' });
@@ -354,7 +373,7 @@ async function importFile(
         }
       : { file, failure };
   } catch (error) {
-    return { file, failure: message(error) };
+    return { file, failure: errorMessage(error) };
   }
 }
 
@@ -394,8 +413,9 @@ export type ImportWarning = { file: string; reason: string };
  * {@link MAX_FAILED_FILE_RATIO} of them fail, when two files name the same item, when a
  * levelled book's lore breaks the layout its name is read from or holds a source line with
  * no place, when a pet's placeholder has no value in petnums or a petnums entry is used by
- * no pet, when the SkyShards or SkyShards-Greenhouse data does not match NEU, or when the collections resource is
- * unusable.
+ * no pet, when the SkyShards or SkyShards-Greenhouse data does not match NEU, when the
+ * collections or items resource is unusable, or when the mining blocks directory is
+ * missing or one of its files is malformed.
  */
 export async function importDirectory(
   sources: ImportSources,
@@ -407,6 +427,7 @@ export async function importDirectory(
     'skyshards-greenhouse': greenhouse,
     minecraft,
     collections,
+    skillActions,
   } = sources;
   const itemsDirectory = join(neu.directory, 'items');
   const names = (await readdir(itemsDirectory))
@@ -487,6 +508,8 @@ export async function importDirectory(
   // never be shown. NEU's coins are the usual case: mobs drop them, and no item exists.
   const hasItemFile = (id: string) => itemIds.has(id);
   const gathered = collectionsOf(collections, hasItemFile);
+  const mined = await readMinedBlocks(neu.directory, hasItemFile);
+  const experience = skillActionsOf(skillActions, hasItemFile);
   const orphans = parsed.flatMap(({ file, recipes, dropSources }) => [
     ...recipes
       .filter((recipe) => !hasItemFile(recipe.output))
@@ -563,7 +586,9 @@ export async function importDirectory(
     schemaVersion: SCHEMA_VERSION,
     items: parsed.map(({ item }) => {
       const icon = icons.get(item.id);
-      if (!icon) throw new Error(`Missing display mapping for ${item.id}.`);
+      if (!icon) {
+        throw new Error(`Missing display mapping for ${item.id}.`);
+      }
       const levels = petLevels.get(item.id);
       return { ...item, icon, ...(levels && { petLevels: levels }) };
     }),
@@ -579,6 +604,8 @@ export async function importDirectory(
     npcs: parsed.flatMap(({ npc }) => npc ?? []),
     shards,
     collections: gathered.collections,
+    minedBlocks: mined.minedBlocks,
+    skillActions: experience.skillActions,
     mutations,
     plants,
     glyphs,
@@ -598,16 +625,17 @@ export async function importDirectory(
     ...orphans,
     ...statCoverage,
     ...gathered.skipped,
+    ...mined.skipped,
+    ...experience.skipped,
   ];
-  const meta = describeSnapshot(
-    snapshot,
-    sources,
-    importedAt,
-    skipped,
-    gathered.pin,
-  );
+  const meta = describeSnapshot(snapshot, sources, importedAt, skipped, {
+    collections: gathered.pin,
+    itemsResource: experience.pin,
+  });
   const metaProblem = misfit(MetaSchema, meta, 'Meta');
-  if (metaProblem !== undefined) throw new Error(metaProblem);
+  if (metaProblem !== undefined) {
+    throw new Error(metaProblem);
+  }
 
   return {
     snapshot,

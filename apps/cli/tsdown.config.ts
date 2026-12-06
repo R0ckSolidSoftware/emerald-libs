@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { defineConfig, type TsdownPlugin } from 'tsdown';
+import { defineConfig } from 'tsdown';
+import type { TsdownPlugin } from 'tsdown';
 
 /**
  * The directory of the installed package a bundled module comes from, or `undefined` for
@@ -10,7 +11,9 @@ import { defineConfig, type TsdownPlugin } from 'tsdown';
 function packageRootOf(moduleId: string): string | undefined {
   const parts = moduleId.split(/[\\/]/);
   const at = parts.lastIndexOf('node_modules');
-  if (at === -1) return undefined;
+  if (at === -1) {
+    return undefined;
+  }
   const width = parts[at + 1]?.startsWith('@') ? 2 : 1;
   return parts.slice(0, at + 1 + width).join('/');
 }
@@ -36,10 +39,11 @@ function noticeOf(root: string): string {
     `${name.replace('/', '+')}@${version}.txt`,
     VENDORED_LICENCES,
   );
-  if (licenceFile === undefined && !existsSync(vendored))
+  if (licenceFile === undefined && !existsSync(vendored)) {
     throw new Error(
       `${name}@${version} ships no licence file. Copy its licence into apps/cli/licences/.`,
     );
+  }
   const body = readFileSync(
     licenceFile === undefined ? vendored : join(root, licenceFile),
     'utf8',

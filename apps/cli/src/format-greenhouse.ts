@@ -5,7 +5,8 @@ import type {
   SpecialRule,
   Surface,
 } from '@r0cksolid/emerald-core';
-import { textNamer, type NameLookups } from './namer.ts';
+import { textNamer } from './namer.ts';
+import type { NameLookups } from './namer.ts';
 import * as style from './style.ts';
 
 /** How each special rule brings its mutation about, said after the mutation's name. */
@@ -35,6 +36,16 @@ const slotsOf = ({ x, z, size }: Footprint) =>
     (_, index) => `${x + (index % size)},${z + Math.floor(index / size)}`,
   );
 
+/** What one letter of a layout's key stands for: a kind of 1x1 plant, or one large plant. */
+const unitOf = (placed: PlacedPlant) =>
+  placed.size === 1
+    ? keyOf(placed)
+    : `${keyOf(placed)}@${placed.x},${placed.z}`;
+
+/** The whole numbers from `from` up to, but not including, `to`. */
+const span = (from: number, to: number) =>
+  Array.from({ length: to - from }, (_, index) => from + index);
+
 /** One kind of plant in a layout's legend: the first of its placed plants, and its letters. */
 export type PlantKind = {
   readonly placed: PlacedPlant;
@@ -55,24 +66,21 @@ export function greenhouseKey({
   readonly grid: readonly (readonly string[])[];
   readonly kinds: readonly PlantKind[];
 } {
-  const unitOf = (placed: PlacedPlant) =>
-    placed.size === 1
-      ? keyOf(placed)
-      : `${keyOf(placed)}@${placed.x},${placed.z}`;
   const units = [...new Set(plants.map(unitOf))];
   const symbolOf = (placed: PlacedPlant) =>
     String.fromCharCode('A'.charCodeAt(0) + units.indexOf(unitOf(placed)));
 
   const symbols = new Map(slotsOf(target).map((slot) => [slot, '*']));
-  for (const plant of plants)
-    for (const slot of slotsOf(plant)) symbols.set(slot, symbolOf(plant));
+  for (const plant of plants) {
+    for (const slot of slotsOf(plant)) {
+      symbols.set(slot, symbolOf(plant));
+    }
+  }
   const footprints = [target, ...plants];
   const left = Math.min(...footprints.map(({ x }) => x));
   const right = Math.max(...footprints.map(({ x, size }) => x + size));
   const top = Math.min(...footprints.map(({ z }) => z));
   const bottom = Math.max(...footprints.map(({ z, size }) => z + size));
-  const span = (from: number, to: number) =>
-    Array.from({ length: to - from }, (_, index) => from + index);
   const grid = span(top, bottom).map((z) =>
     span(left, right).map((x) => symbols.get(`${x},${z}`) ?? '·'),
   );
@@ -112,8 +120,9 @@ export function formatGreenhouse(
 ): string {
   const { nameOf, named, titled } = textNamer(catalog);
   const title = titled(id);
-  if (answer.kind === 'special')
+  if (answer.kind === 'special') {
     return [title, '', ruleSentence(nameOf(id), answer.rule)].join('\n');
+  }
 
   const { grid, kinds } = greenhouseKey(answer);
   const legend = kinds.map(({ placed, symbols }) => {

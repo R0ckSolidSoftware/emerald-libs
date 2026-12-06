@@ -1,24 +1,20 @@
-import {
-  dropOddsKind,
-  type Cost,
-  type CraftCost,
-  type DropSource,
-  type FusionOption,
-  type Hunt,
-  type ObtainGroup,
-  type Recipe,
-  type ShardPair,
-  type Skill,
-  type TradeCost,
-  type Way,
+import { dropOddsKind } from '@r0cksolid/emerald-core';
+import type {
+  Cost,
+  CraftCost,
+  DropSource,
+  FusionOption,
+  Hunt,
+  ObtainGroup,
+  Recipe,
+  ShardPair,
+  Skill,
+  TradeCost,
+  Way,
+  XpSkill,
 } from '@r0cksolid/emerald-core';
-import {
-  placed,
-  textNamer,
-  type Name,
-  type NameLookups,
-  type Namer,
-} from './namer.ts';
+import { placed, textNamer } from './namer.ts';
+import type { Name, NameLookups, Namer } from './namer.ts';
 import * as style from './style.ts';
 
 /** How each place in the taxonomy is named. A new method fails to compile until it has one. */
@@ -47,14 +43,15 @@ export const METHOD_NAMES: Readonly<Record<Way['method'], string>> = {
   shardFusion: 'Shard fusion',
   enchantmentTable: 'Enchantment Table',
 };
-/** How each skill is named, as the game names its collections. */
-export const SKILL_NAMES: Readonly<Record<Skill, string>> = {
+/** How each skill is named, as the game names its collections and skill XP. */
+export const SKILL_NAMES: Readonly<Record<Skill | XpSkill, string>> = {
   FARMING: 'Farming',
   MINING: 'Mining',
   COMBAT: 'Combat',
   FORAGING: 'Foraging',
   FISHING: 'Fishing',
   RIFT: 'Rift',
+  ALCHEMY: 'Alchemy',
 };
 const GROUP_NAMES: Readonly<Record<ObtainGroup, string>> = {
   activities: 'Activities',
@@ -111,7 +108,7 @@ export function durationText(seconds: number): string {
   const parts = (
     [
       [Math.floor(seconds / 86_400), 'd'],
-      [Math.floor(seconds / 3_600) % 24, 'h'],
+      [Math.floor(seconds / 3600) % 24, 'h'],
       [Math.floor(seconds / 60) % 60, 'm'],
       [seconds % 60, 's'],
     ] as const
@@ -125,7 +122,9 @@ export function durationText(seconds: number): string {
  */
 function chanceText(drop: DropSource): string {
   const { chance } = drop;
-  if (chance.kind === 'raw') return chance.text;
+  if (chance.kind === 'raw') {
+    return chance.text;
+  }
   if (chance.kind === 'unknown' || dropOddsKind(drop) === 'unknown') {
     return 'odds unknown';
   }
@@ -211,6 +210,16 @@ function wayLines(
       return [way.record.name];
     case 'collection':
       return [`${SKILL_NAMES[way.record.skill]} collection`];
+    case 'block': {
+      const { name: block, breakingPower } = way.record;
+      return [
+        `Mine ${block} · ${styles.dim(`Breaking Power ${breakingPower}`)}`,
+      ];
+    }
+    case 'skillAction':
+      return [
+        `Break ${name(way.record.item)} · ${styles.dim(SKILL_NAMES[way.record.skill])}`,
+      ];
     case 'drop':
       return [dropText(way.record, styles)];
     case 'hunt': {
@@ -255,11 +264,11 @@ function wayLines(
 
 /**
  * What one way is got from, as a player would go to it: the mob of a drop, the skill of a
- * collection, the seller of an NPC offer, the inputs of any other recipe, the mob of a
- * hunt, else its method or its whole line, the pairs of a fusion and the name of a listed
- * source. It is built from the record, never from {@link wayLines}' text, so no level or
- * island comes with it. Empty when the way names nothing, such as a fusion known only by
- * its menu lines.
+ * collection or of a block that is broken, the block that is mined, the seller of an NPC offer, the inputs of any other
+ * recipe, the mob of a hunt, else its method or its whole line, the pairs of a fusion and
+ * the name of a listed source. It is built from the record, never from {@link wayLines}'
+ * text, so no level or island comes with it. Empty when the way names nothing, such as a
+ * fusion known only by its menu lines.
  *
  * @param way - The way.
  * @param name - How an input or a fusion's shard is named.
@@ -269,17 +278,24 @@ export function waySource(way: Way, name: Name): string {
     case 'drop':
       return way.record.mob.displayName;
     case 'collection':
+    case 'skillAction':
       return SKILL_NAMES[way.record.skill];
+    case 'block':
+      return way.record.name;
     case 'listed':
       return way.record.name;
     case 'hunt': {
       const { hunt, mob } = way.record;
-      if (mob) return mob.displayName;
+      if (mob) {
+        return mob.displayName;
+      }
       return hunt.kind === 'other' ? hunt.text : huntParts(hunt).method;
     }
     case 'recipe': {
       const { record } = way;
-      if (record.kind === 'npc') return record.seller.displayName;
+      if (record.kind === 'npc') {
+        return record.seller.displayName;
+      }
       const inputs = [
         ...new Set(
           record.costs.flatMap((cost) => ('id' in cost ? [cost.id] : [])),
@@ -311,6 +327,8 @@ function listedNameOf(way: Way): string | null {
     case 'recipe':
     case 'drop':
     case 'collection':
+    case 'block':
+    case 'skillAction':
     case 'hunt':
     case 'fusion':
       return null;
@@ -370,7 +388,9 @@ export function waySections(
     const [first = '', ...rest] = wayLines(way, styles, names);
     const lines = [`${first}${tagsText(way, styles)}`, ...rest];
     const text = lines.join('\n');
-    if (printed.has(text)) continue;
+    if (printed.has(text)) {
+      continue;
+    }
     printed.add(text);
     section.lines.push(...lines);
   }

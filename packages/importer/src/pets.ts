@@ -1,5 +1,7 @@
-import { Type, type Static } from 'typebox';
-import { RARITIES, type Item, type PetLevels } from '@r0cksolid/emerald-core';
+import { Type } from 'typebox';
+import type { Static } from 'typebox';
+import { RARITIES } from '@r0cksolid/emerald-core';
+import type { Item, PetLevels } from '@r0cksolid/emerald-core';
 import { readJson } from './checked.ts';
 
 /** One end of a petnums entry: the numbered values in order, and the named ones. */
@@ -118,14 +120,17 @@ function endsOf(
  */
 function rangeOf(entry: Entry, label: string): Pick<PetLevels, 'min' | 'max'> {
   const curve = entry.stats_levelling_curve;
-  if (curve === undefined) return { min: 1, max: 100 };
+  if (curve === undefined) {
+    return { min: 1, max: 100 };
+  }
   const [, first, last] = LEVELLING_CURVE.exec(curve) ?? [];
   const min = Number(first);
   const max = Number(last);
-  if (!(min >= 1 && min < max))
+  if (!(min >= 1 && min < max)) {
     throw new Error(
       `petnums gives ${label} the levelling curve "${curve}", which the importer does not read.`,
     );
+  }
   return { min, max };
 }
 
@@ -153,7 +158,9 @@ export function petLevelsOf(
   for (const item of items) {
     const names = placeholdersOf(item);
     const [first] = names;
-    if (first === undefined) continue;
+    if (first === undefined) {
+      continue;
+    }
     const [, pet = '', index] = PET_ID.exec(item.id) ?? [];
     const rarity = index === undefined ? undefined : RARITIES[Number(index)];
     /** Fails the import over a placeholder of this item that has no value. */
@@ -165,22 +172,29 @@ export function petLevelsOf(
       );
     const entry =
       rarity === undefined ? undefined : own(own(petnums, pet) ?? {}, rarity);
-    if (!entry) throw unresolved(first);
+    if (!entry) {
+      throw unresolved(first);
+    }
     const values: PetLevels['values'] = {};
     for (const name of names) {
       const ends = endsOf(entry, name);
-      if (!ends) throw unresolved(name);
+      if (!ends) {
+        throw unresolved(name);
+      }
       values[name] = ends;
     }
     const label = `${pet} at ${rarity}`;
     used.add(label);
     levels.set(item.id, { ...rangeOf(entry, label), values });
   }
-  for (const [pet, rarities] of Object.entries(petnums))
-    for (const rarity of Object.keys(rarities))
-      if (!used.has(`${pet} at ${rarity}`))
+  for (const [pet, rarities] of Object.entries(petnums)) {
+    for (const rarity of Object.keys(rarities)) {
+      if (!used.has(`${pet} at ${rarity}`)) {
         throw new Error(
           `petnums gives ${pet} at ${rarity}, but no pet item uses it.`,
         );
+      }
+    }
+  }
   return levels;
 }

@@ -6,19 +6,21 @@ import {
   SnapshotSchema,
   createItemCatalog,
   itemDetails,
-  type Snapshot,
 } from '@r0cksolid/emerald-core';
-import { snapshotCounts, type ImportResult } from './import.ts';
+import type { Snapshot } from '@r0cksolid/emerald-core';
+import { snapshotCounts } from './import.ts';
+import type { ImportResult } from './import.ts';
 import { misfit } from './checked.ts';
 import {
   ICON_MANIFEST_FILE,
   canonicalJson,
   checkManifestPins,
   validateManifest,
-  type IconManifest,
 } from './manifest.ts';
+import type { IconManifest } from './manifest.ts';
 import { checkDisplayIcons } from './display-icons.ts';
-import { DATA_SOURCES, type SourceNotices } from './data-sources.ts';
+import { DATA_SOURCES } from './data-sources.ts';
+import type { SourceNotices } from './data-sources.ts';
 import { LEADING_SYMBOL } from './stat-table.ts';
 
 /**
@@ -44,19 +46,22 @@ export function checkImportRecords({
   meta: unknown;
   iconManifest: unknown;
 }): IconManifest {
-  if (!Value.Check(SnapshotSchema, snapshot))
+  if (!Value.Check(SnapshotSchema, snapshot)) {
     throw new Error(misfit(SnapshotSchema, snapshot, 'Snapshot'));
-  if (!Value.Check(MetaSchema, meta))
+  }
+  if (!Value.Check(MetaSchema, meta)) {
     throw new Error(misfit(MetaSchema, meta, 'Meta'));
+  }
   createItemCatalog(snapshot, meta);
   checkStatNames(snapshot);
   const [recorded, counted] = [meta.counts, snapshotCounts(snapshot)].map(
     canonicalJson,
   );
-  if (recorded !== counted)
+  if (recorded !== counted) {
     throw new Error(
       `The meta's counts ${recorded} disagree with the snapshot's ${counted}.`,
     );
+  }
   const manifest = validateManifest(
     iconManifest,
     snapshot.items.map(({ id }) => id),
@@ -78,8 +83,9 @@ function checkStatNames({ items, stats }: Snapshot): void {
   const symbolled = Object.keys(stats).find((name) =>
     LEADING_SYMBOL.test(name),
   );
-  if (symbolled !== undefined)
+  if (symbolled !== undefined) {
     throw new Error(`The stat ${symbolled} keeps its lore symbol in its name.`);
+  }
   const missing = items
     .flatMap((item) => {
       const details = itemDetails(item, stats);
@@ -91,11 +97,22 @@ function checkStatNames({ items, stats }: Snapshot): void {
       ];
     })
     .find(({ label }) => !Object.hasOwn(stats, label));
-  if (missing)
+  if (missing) {
     throw new Error(
       `The lore reads a stat ${missing.label}, which the stat table lacks.`,
     );
+  }
 }
+
+/** A notice's text; a notice read as bytes must be valid UTF-8. */
+const noticeText = (notice: string | Uint8Array) =>
+  typeof notice === 'string'
+    ? notice
+    : new TextDecoder('utf-8', { fatal: true }).decode(notice);
+
+/** An array as canonical JSON, one entry per line. */
+const arrayText = (entries: unknown[]) =>
+  '[\n' + entries.map((entry) => canonicalJson(entry)).join(',\n') + '\n]';
 
 /**
  * Validates and stages the import before changing published files. The manifest is
@@ -115,18 +132,15 @@ export async function writeImport(
     canonicalJson(JSON.parse(result.snapshotJson)) !==
       canonicalJson(result.snapshot) ||
     canonicalJson(JSON.parse(result.metaJson)) !== canonicalJson(result.meta)
-  )
+  ) {
     throw new Error('Import text and records disagree.');
-  const text = (notice: string | Uint8Array) =>
-    typeof notice === 'string'
-      ? notice
-      : new TextDecoder('utf-8', { fatal: true }).decode(notice);
+  }
   const noticeFiles = DATA_SOURCES.map(({ id, name, noticeFile }) => {
-    if (!text(notices[id]).trim()) throw new Error(`Missing ${name} notice.`);
+    if (!noticeText(notices[id]).trim()) {
+      throw new Error(`Missing ${name} notice.`);
+    }
     return [noticeFile, notices[id]] as const;
   });
-  const arrayText = (entries: unknown[]) =>
-    '[\n' + entries.map((entry) => canonicalJson(entry)).join(',\n') + '\n]';
   const manifestJson =
     '{\n' +
     Object.entries(manifest)
@@ -146,13 +160,16 @@ export async function writeImport(
   ];
   await mkdir(directory, { recursive: true });
   const staging = await mkdtemp(join(resolve(directory), '.items-import-'));
-  if (!resolve(staging).startsWith(resolve(directory) + sep))
+  if (!resolve(staging).startsWith(resolve(directory) + sep)) {
     throw new Error('Unsafe import staging cleanup path.');
+  }
   try {
-    for (const [name, content] of files)
+    for (const [name, content] of files) {
       await writeFile(join(staging, name), content);
-    for (const [name] of files)
+    }
+    for (const [name] of files) {
       await rename(join(staging, name), join(directory, name));
+    }
   } finally {
     await rm(staging, { recursive: true, force: true });
   }

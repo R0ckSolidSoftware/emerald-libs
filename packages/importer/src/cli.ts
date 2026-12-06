@@ -18,16 +18,17 @@ import {
   resolveUnifont,
 } from './minecraft/unifont.ts';
 import { SnapshotSchema } from '@r0cksolid/emerald-core';
+import { Type } from 'typebox';
 import { Value } from 'typebox/value';
-import { fetchCollections, type CollectionsSource } from './collections.ts';
-import { at } from './minecraft/download.ts';
-import {
-  CHECKOUT_SOURCES,
-  type CheckoutEntry,
-  type CheckoutSourceId,
-} from './data-sources.ts';
-import { importDirectory, type Checkout } from './import.ts';
-import { recordedPins, type OfficialPins } from './recorded-pins.ts';
+import { fetchCollections } from './collections.ts';
+import { fetchItemsResource } from './skill-actions.ts';
+import { CHECKOUT_SOURCES } from './data-sources.ts';
+import type { CheckoutEntry, CheckoutSourceId } from './data-sources.ts';
+import { isMissing } from './errors.ts';
+import { importDirectory } from './import.ts';
+import type { Checkout, ImportSources } from './import.ts';
+import { recordedPins } from './recorded-pins.ts';
+import type { OfficialPins } from './recorded-pins.ts';
 import { writeImport } from './write-import.ts';
 
 const dataDirectory = fileURLToPath(
@@ -46,21 +47,49 @@ const MINECRAFT_VERSION = '26.3';
 /** The official pack format qualified against this Minecraft release. */
 const HYPIXEL_PACK_FORMAT = 97;
 
+/** The records of the Hypixel resources that serve only their current version. */
+const CommittedRecordsSchema = Type.Object({
+  collections: SnapshotSchema.properties.collections,
+  skillActions: SnapshotSchema.properties.skillActions,
+});
+
 /**
- * The collection records the committed snapshot holds, which a recorded import reuses.
+ * Where the records of Hypixel's collections and items resources come from: the resources
+ * as served now, or, for a recorded import, the records the committed snapshot holds with
+ * the pins its meta records.
  *
- * @throws Error when the committed snapshot holds none it can use.
+ * @param recorded - The recorded inputs, for a recorded import.
+ * @throws Error when a recorded import finds no usable records in the committed snapshot.
  */
-async function committedCollections() {
-  const records = at(
-    JSON.parse(await readFile(join(dataDirectory, 'snapshot.json'), 'utf8')),
-    'collections',
+async function hypixelResources(
+  recorded: ReturnType<typeof recordedPins> | undefined,
+): Promise<Pick<ImportSources, 'collections' | 'skillActions'>> {
+  if (recorded === undefined) {
+    return {
+      collections: { kind: 'served', body: await fetchCollections() },
+      skillActions: { kind: 'served', body: await fetchItemsResource() },
+    };
+  }
+  const snapshot: unknown = JSON.parse(
+    await readFile(join(dataDirectory, 'snapshot.json'), 'utf8'),
   );
-  if (!Value.Check(SnapshotSchema.properties.collections, records))
+  if (!Value.Check(CommittedRecordsSchema, snapshot)) {
     throw new Error(
-      'The committed snapshot.json holds no usable collection records.',
+      'The committed snapshot.json holds no usable collection and skill action records.',
     );
-  return records;
+  }
+  return {
+    collections: {
+      kind: 'recorded',
+      pin: recorded.collections,
+      collections: snapshot.collections,
+    },
+    skillActions: {
+      kind: 'recorded',
+      pin: recorded.itemsResource,
+      skillActions: snapshot.skillActions,
+    },
+  };
 }
 
 /**
@@ -79,7 +108,7 @@ function git(args: readonly string[]): string {
       stdio: ['ignore', 'pipe', 'inherit'],
     }).trim();
   } catch (error) {
-    if (error instanceof Error && 'code' in error && error.code === 'ENOENT') {
+    if (isMissing(error)) {
       throw new Error('git was not found on PATH; the import needs it.', {
         cause: error,
       });
@@ -169,7 +198,8 @@ const headOf = (clone: string) => ({
  * HEAD, with the {@link latestPins}. With `recorded`, every input is the one the committed
  * meta records, each checkout source's revision included, so the import reproduces the
  * committed data; see {@link recordedPins}. Hypixel serves only its current collections
- * resource, so a recorded import reuses the committed snapshot's collection records.
+ * and items resources, so a recorded import reuses the committed snapshot's collection
+ * and skill action records.
  *
  * @param neuRepository - Where to fetch NEU from, in place of its registry repository.
  * @param recorded - Whether to reuse every input the committed meta records.
@@ -235,13 +265,7 @@ async function run(
     const pack = await acquireHypixel(pin);
     const jarLicense = minecraftLicense(jar);
     const unifontZip = await downloadUnifont(unifontPin);
-    const collections: CollectionsSource = recordedInputs
-      ? {
-          kind: 'recorded',
-          pin: recordedInputs.collections,
-          collections: await committedCollections(),
-        }
-      : { kind: 'served', body: await fetchCollections() };
+    const resources = await hypixelResources(recordedInputs);
 
     const result = await importDirectory(
       {
@@ -251,7 +275,7 @@ async function run(
           official: { pin, resources: resourceArchive([jar, pack.archive]) },
           unifont: { pin: unifontPin, bitmaps: readUnifont(unifontZip) },
         },
-        collections,
+        ...resources,
       },
       new Date().toISOString(),
     );
@@ -274,10 +298,11 @@ async function run(
       `Imported ${imported}; the clones took ${cloneSeconds.toFixed(1)} s.`,
     );
     console.log(JSON.stringify(meta.counts));
-    if (iconManifest)
+    if (iconManifest) {
       console.log(
         `Icon manifest: ${iconManifest.recipes.length} deduplicated assets; ${JSON.stringify(iconManifest.coverage)}.`,
       );
+    }
     const resolutions = Array.from(resolvedIcons.values());
     console.log(
       `Official pack ${pin.deployId}, format ${pin.packFormat}, SHA-1 ${pin.sha1}: ${resolutions.filter(({ icon }) => icon.kind === 'generated').length} generated recipes, ${resolutions.filter(({ icon }) => icon.kind === 'head').length} remote heads, ${resolutions.filter(({ fallbackReason }) => fallbackReason !== undefined).length} recorded fallbacks. Finished display descriptors use those exact mappings.`,
@@ -295,13 +320,15 @@ async function run(
     );
     // Warnings quote NEU text, so control characters are replaced before they reach
     // the terminal.
-    for (const { file, reason } of result.warnings)
-      console.warn(`Warning: ${file}: ${reason}`.replace(/\p{Cc}/gu, '?'));
+    for (const { file, reason } of result.warnings) {
+      console.warn(`Warning: ${file}: ${reason}`.replaceAll(/\p{Cc}/gu, '?'));
+    }
   } finally {
     // Checked on Windows, where Git marks its pack files read-only. The retries cover
     // a scanner that still holds a file open.
-    for (const clone of clones)
+    for (const clone of clones) {
       await rm(clone, { recursive: true, force: true, maxRetries: 3 });
+    }
   }
 }
 

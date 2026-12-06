@@ -75,6 +75,17 @@ export {
   type FamilyEvidence,
   type FamilyTag,
 } from './family.ts';
+export {
+  FORGE_SLOTS,
+  ForgeStepTimeSchema,
+  ForgeTimeSchema,
+  QUICK_FORGE_LEVELS,
+  forgeReduction,
+  forgeTime,
+  type ForgeSetup,
+  type ForgeStepTime,
+  type ForgeTime,
+} from './forge-time.ts';
 export type { Fusion, FusionKind, FusionPair, ShardOrigins } from './fusion.ts';
 // `ShardCostSchema` and shard routing stay internal: a cost is read from a plan's options.
 export { FusionOptionSchema, type FusionOption } from './fusion-routes.ts';
@@ -139,6 +150,7 @@ export {
   isLevelStyle,
   type LevelStyle,
 } from './level-style.ts';
+export { MinedBlockSchema, type MinedBlock } from './mined-blocks.ts';
 export {
   CRAFT_SLOTS,
   CompletenessSchema,
@@ -230,6 +242,14 @@ export {
   type ShardToken,
   type SkillTab,
 } from './shard.ts';
+export {
+  SkillActionSchema,
+  XP_ACTIONS,
+  XP_SKILLS,
+  type SkillAction,
+  type XpAction,
+  type XpSkill,
+} from './skill-actions.ts';
 export {
   CoverageEntrySchema,
   HypixelReleaseSchema,

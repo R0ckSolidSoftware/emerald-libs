@@ -35,7 +35,9 @@ export function dropOddsKind({
   qualifier,
   minCount,
 }: Pick<DropSource, 'chance' | 'qualifier' | 'minCount'>): DropOddsKind {
-  if (chance.kind !== 'parsed' || minCount === 0) return 'unknown';
+  if (chance.kind !== 'parsed' || minCount === 0) {
+    return 'unknown';
+  }
   return qualifier === undefined ? 'plain' : 'qualified';
 }
 

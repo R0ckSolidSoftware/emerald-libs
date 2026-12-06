@@ -101,7 +101,7 @@ test('expands grey, grey with alpha and RGB, keeping the colour under a tRNS key
   const subByte = png(
     ihdr(5, 1, 2, 0),
     chunk('tRNS', [0, 1]),
-    chunk('IDAT', deflateRows([[0, 0b00011011, 0b01000000]])),
+    chunk('IDAT', deflateRows([[0, 0b0001_1011, 0b0100_0000]])),
   );
   assert.deepEqual(
     decodePng(subByte).pixels,
@@ -126,13 +126,13 @@ test('looks up palette indices at every depth, with tRNS alpha for the first ent
       depth: 1,
       entries: 2,
       indices: [0, 1, 1, 1, 0, 0],
-      packed: [[0b01100000], [0b10000000]],
+      packed: [[0b0110_0000], [0b1000_0000]],
     },
     {
       depth: 2,
       entries: 4,
       indices: [0, 1, 2, 3, 2, 1],
-      packed: [[0b00011000], [0b11100100]],
+      packed: [[0b0001_1000], [0b1110_0100]],
     },
     {
       depth: 4,
@@ -177,12 +177,13 @@ test('refuses a zero or oversized dimension before inflating', () => {
     [4097, 4096],
     [4096, 4097],
     [2 ** 31, 2 ** 31],
-  ] as const)
+  ] as const) {
     assert.throws(
       () => decodePng(png(ihdr(width, height, 8, 6), garbage)),
       /dimensions/,
       `${width} × ${height}`,
     );
+  }
 });
 
 test('refuses short, excess or corrupt image data', () => {
@@ -206,12 +207,13 @@ test('refuses short, excess or corrupt image data', () => {
       ]),
     ),
   };
-  for (const [name, data] of Object.entries(cases))
+  for (const [name, data] of Object.entries(cases)) {
     assert.throws(
       () => decodePng(png(header, data)),
       /image data|filter/,
       name,
     );
+  }
 
   const outsidePalette = png(
     ihdr(1, 1, 8, 3),
@@ -290,12 +292,13 @@ test('reverses all five filter types', () => {
       [4, 236, 40, 5, 8],
     ],
   };
-  for (const [name, rows] of Object.entries(filtered))
+  for (const [name, rows] of Object.entries(filtered)) {
     assert.deepEqual(
       decodePng(png(ihdr(4, 2, 8, 0), chunk('IDAT', deflateRows(rows)))).pixels,
       grey(50, 60, 40, 35, 30, 70, 45, 48),
       name,
     );
+  }
 });
 
 const image = {

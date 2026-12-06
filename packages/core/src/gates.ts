@@ -1,7 +1,8 @@
 // When an Obtain way is open: the named events and mayor perks that gate it, the hand-kept
 // maps that gate ways with them, and the one rule that merges them. A listed source's own
 // gates are in its table in `sources.ts`. Nothing here computes when an event next opens.
-import { Type, type Static } from 'typebox';
+import { Type } from 'typebox';
+import type { Static } from 'typebox';
 import type { DeepReadonly } from './catalog.ts';
 import type { MobType } from './category.ts';
 import type { Recipe } from './model.ts';
@@ -356,7 +357,9 @@ export function huntGatesOf(shard: string, line?: string): EventTag[] {
  * @returns Each gate once, the offer's first.
  */
 export function offerGatesOf(recipe: DeepReadonly<Recipe>): EventTag[] {
-  if (recipe.kind !== 'npc') return [];
+  if (recipe.kind !== 'npc') {
+    return [];
+  }
   return mergeGates(
     gateIn(OFFER_TAGS.get(recipe.seller.id), recipe.output),
     gateIn(SELLER_TAGS, recipe.seller.id),

@@ -1,19 +1,21 @@
 import type { Collection } from './collections.ts';
-import { createFusion, type Fusion, type ShardOrigins } from './fusion.ts';
-import { DIGITS, type DigitGlyphs, type Glyph } from './glyphs.ts';
+import { createFusion } from './fusion.ts';
+import type { Fusion, ShardOrigins } from './fusion.ts';
+import { DIGITS } from './glyphs.ts';
+import type { DigitGlyphs, Glyph } from './glyphs.ts';
 import type { MutationRecord, Plant, PlantSite } from './greenhouse.ts';
-import { DEFAULT_LEVEL_STYLE, type LevelStyle } from './level-style.ts';
+import { DEFAULT_LEVEL_STYLE } from './level-style.ts';
+import type { LevelStyle } from './level-style.ts';
+import type { MinedBlock } from './mined-blocks.ts';
 import type { DropSource, Item, NpcRecipe, Recipe } from './model.ts';
 import type { NpcPlace } from './places.ts';
-import {
-  searchIndex,
-  searchPage,
-  type SearchFilter,
-  type SearchPage,
-} from './search.ts';
+import { searchIndex, searchPage } from './search.ts';
+import type { SearchFilter, SearchPage } from './search.ts';
 import type { Meta, Snapshot } from './snapshot.ts';
 import type { ShardRecord } from './shard.ts';
-import { codePointLabel, type StatTable } from './stats.ts';
+import type { SkillAction } from './skill-actions.ts';
+import { codePointLabel } from './stats.ts';
+import type { StatTable } from './stats.ts';
 import type { RelatedItem } from './summary.ts';
 
 /** A glyph PNG's width and height in pixels, as read from its header. */
@@ -89,6 +91,10 @@ export type ItemCatalog = {
   readonly fusionsInto: (id: string) => DeepReadonly<Fusion[]>;
   /** An item's collection, naming its skill; `undefined` for an item no collection counts. */
   readonly collectionOf: (id: string) => DeepReadonly<Collection> | undefined;
+  /** Every mined block that drops the item, in snapshot order. */
+  readonly minedBlocksOf: (id: string) => DeepReadonly<MinedBlock[]>;
+  /** Every skill action the item earns XP for, in snapshot order. */
+  readonly skillActionsOf: (id: string) => DeepReadonly<SkillAction[]>;
   /** The Greenhouse mutation with this id; `undefined` for any other item. */
   readonly mutationOf: (id: string) => DeepReadonly<MutationRecord> | undefined;
   /**
@@ -163,8 +169,11 @@ export function groupBy<Value>(
   for (const value of values) {
     for (const key of keysOf(value)) {
       const group = groups.get(key);
-      if (group) group.push(value);
-      else groups.set(key, [value]);
+      if (group) {
+        group.push(value);
+      } else {
+        groups.set(key, [value]);
+      }
     }
   }
   return groups;
@@ -188,8 +197,9 @@ function indexUnique<Source, Value>(
   const index = new Map<string, Value>();
   for (const record of records) {
     const [key, value] = entryOf(record);
-    if (index.has(key))
+    if (index.has(key)) {
       throw new Error(`The ${kind} ${key} has more than one record.`);
+    }
     index.set(key, value);
   }
   return index;
@@ -209,10 +219,11 @@ export function checkStatGlyphs({
   glyphs,
 }: Pick<Snapshot, 'stats' | 'glyphs'>): void {
   for (const [name, { glyph }] of Object.entries(stats)) {
-    if (glyph !== undefined && !Object.hasOwn(glyphs, glyph))
+    if (glyph !== undefined && !Object.hasOwn(glyphs, glyph)) {
       throw new Error(
         `The stat ${name} has glyph ${codePointLabel(glyph)}, which the glyph table lacks.`,
       );
+    }
   }
 }
 
@@ -231,10 +242,11 @@ function sizedGlyph(
   sizes: ReadonlyMap<string, GlyphSize>,
 ): Glyph {
   const size = sizes.get(assetId);
-  if (!size)
+  if (!size) {
     throw new Error(
       `The glyph ${codePointLabel(char)} has asset ${assetId}, which has no size.`,
     );
+  }
   return { assetId, ...size };
 }
 
@@ -276,6 +288,17 @@ function sizedDigits(
   ) as DigitGlyphs;
 }
 
+/** A plant or mutation record's site, without its other fields. */
+const siteOf = ({ size, surface }: PlantSite): PlantSite => ({ size, surface });
+
+/** A plant as an error message names it. */
+const plantName = (plant: DeepReadonly<Plant>) =>
+  plant.kind === 'fire' ? 'Fire' : plant.id;
+
+/** A plant's identity, which no item id can share with Fire. */
+const plantKey = (plant: DeepReadonly<Plant>) =>
+  plant.kind === 'fire' ? 'fire' : `item:${plant.id}`;
+
 /**
  * Indexes where every Greenhouse plant can stand, mutations and plant records alike, and
  * checks that every requirement names one of them, and a different one from the
@@ -290,39 +313,42 @@ function greenhouseSites({
   mutations,
   plants,
 }: Pick<Snapshot, 'mutations' | 'plants'>): ItemCatalog['plantOf'] {
-  const site = ({ size, surface }: PlantSite): PlantSite => ({ size, surface });
   const items = new Map<string, PlantSite>();
   let fire: PlantSite | undefined;
   for (const record of plants) {
-    if (record.plant.kind === 'fire') fire = site(record);
-    else items.set(record.plant.id, site(record));
+    if (record.plant.kind === 'fire') {
+      fire = siteOf(record);
+    } else {
+      items.set(record.plant.id, siteOf(record));
+    }
   }
-  for (const mutation of mutations) items.set(mutation.id, site(mutation));
+  for (const mutation of mutations) {
+    items.set(mutation.id, siteOf(mutation));
+  }
 
   const plantOf = (plant: DeepReadonly<Plant>) =>
     plant.kind === 'fire' ? fire : items.get(plant.id);
-  const nameOf = (plant: DeepReadonly<Plant>) =>
-    plant.kind === 'fire' ? 'Fire' : plant.id;
-  // A plant's identity, which no item id can share with Fire.
-  const keyOf = (plant: DeepReadonly<Plant>) =>
-    plant.kind === 'fire' ? 'fire' : `item:${plant.id}`;
   for (const mutation of mutations) {
-    if (!('requirements' in mutation)) continue;
-    const keys = mutation.requirements.map(({ plant }) => keyOf(plant));
+    if (!('requirements' in mutation)) {
+      continue;
+    }
+    const keys = mutation.requirements.map(({ plant }) => plantKey(plant));
     const missing = mutation.requirements.find(
       (requirement) => !plantOf(requirement.plant),
     )?.plant;
-    if (missing)
+    if (missing) {
       throw new Error(
-        `The mutation ${mutation.id} requires ${nameOf(missing)}, which has no plant or mutation record.`,
+        `The mutation ${mutation.id} requires ${plantName(missing)}, which has no plant or mutation record.`,
       );
+    }
     const twice = mutation.requirements.find(
-      ({ plant }, index) => keys.indexOf(keyOf(plant)) !== index,
+      ({ plant }, index) => keys.indexOf(plantKey(plant)) !== index,
     )?.plant;
-    if (twice)
+    if (twice) {
       throw new Error(
-        `The mutation ${mutation.id} requires ${nameOf(twice)} twice.`,
+        `The mutation ${mutation.id} requires ${plantName(twice)} twice.`,
       );
+    }
   }
   return plantOf;
 }
@@ -350,10 +376,11 @@ function joinDropSources(
   ]);
   return dropSources.map(({ item, mob: id, ...details }) => {
     const variant = variants.get(id);
-    if (!variant)
+    if (!variant) {
       throw new Error(
         `A drop of ${item} names the mob variant ${id}, which has no record.`,
       );
+    }
     const { requirements, islandId, ...mob } = variant;
     return {
       item,
@@ -403,7 +430,11 @@ export function createItemCatalog(
   // A set, so a recipe holding one item in several grid slots is a single use.
   const uses = groupBy(snapshot.recipes, (recipe) => {
     const ids = new Set<string>();
-    for (const cost of recipe.costs) if (cost.kind === 'item') ids.add(cost.id);
+    for (const cost of recipe.costs) {
+      if (cost.kind === 'item') {
+        ids.add(cost.id);
+      }
+    }
     return ids;
   });
   const offers = groupBy(
@@ -417,14 +448,19 @@ export function createItemCatalog(
   const dropsByMob = groupBy(drops, (source) => [source.mob.itemId]);
   const index = searchIndex(snapshot.items, levels);
   const nameCounts = new Map<string, number>();
-  for (const { displayName } of index.summaries.values())
+  for (const { displayName } of index.summaries.values()) {
     nameCounts.set(displayName, (nameCounts.get(displayName) ?? 0) + 1);
+  }
   const fusion = createFusion(snapshot.shards);
   const collections = indexUnique(
     'collection',
     snapshot.collections,
     (collection) => [collection.item, collection],
   );
+  const minedBlocks = groupBy(snapshot.minedBlocks, (block) => [block.drop]);
+  const skillActions = groupBy(snapshot.skillActions, (action) => [
+    action.item,
+  ]);
   const mutations = indexUnique('mutation', snapshot.mutations, (mutation) => [
     mutation.id,
     mutation,
@@ -453,7 +489,9 @@ export function createItemCatalog(
     dropsOf: (id) => dropsByMob.get(id) ?? [],
     summaryOf: (id) => {
       const summary = index.summaries.get(id);
-      if (!summary) return undefined;
+      if (!summary) {
+        return undefined;
+      }
       const family = index.families.get(id);
       return family ? { ...summary, family } : summary;
     },
@@ -467,6 +505,8 @@ export function createItemCatalog(
     shardOf: fusion.originsOf,
     fusionsInto: fusion.fusionsInto,
     collectionOf: (id) => collections.get(id),
+    minedBlocksOf: (id) => minedBlocks.get(id) ?? [],
+    skillActionsOf: (id) => skillActions.get(id) ?? [],
     mutationOf: (id) => mutations.get(id),
     npcOf: (id) => npcs.get(id),
     plantOf,

@@ -9,6 +9,7 @@ import { byCheckout } from './data-sources.ts';
 
 const { minecraft, hypixel } = FIXTURE_SOURCES;
 const collections = { version: '0.27.2.17', sha1: 'a'.repeat(40) };
+const itemsResource = { lastUpdated: 1_796_233_080_325, sha1: 'b'.repeat(40) };
 /** A distinct full commit ID for each checkout source. */
 const revisions = byCheckout(['id'], ({ id }) =>
   createHash('sha1').update(id).digest('hex'),
@@ -21,16 +22,18 @@ const meta = {
   hypixel,
   unifont: FIXTURE_UNIFONT,
   collections,
+  itemsResource,
   ...recordedRevisions,
 };
 const unusable = /records no usable pins/;
 
-it('uses the pins, collections resource and source revisions the committed meta records', () => {
+it('uses the pins, Hypixel resources and source revisions the committed meta records', () => {
   expect(recordedPins(meta)).toEqual({
     release: minecraft,
     hypixel,
     unifont: FIXTURE_UNIFONT,
     collections,
+    itemsResource,
     revisions,
   });
 });
@@ -39,18 +42,21 @@ it('refuses a meta without usable pins', () => {
   expect(() => recordedPins({ minecraft })).toThrow(unusable);
 });
 
-it('refuses a meta that records no Unifont or no collections resource', () => {
-  for (const field of ['unifont', 'collections'])
+it('refuses a meta that records no Unifont, collections resource or items resource', () => {
+  for (const field of ['unifont', 'collections', 'itemsResource']) {
     expect(() => recordedPins({ ...meta, [field]: undefined })).toThrow(
       unusable,
     );
+  }
 });
 
 it('refuses, for each checkout source, a meta whose revision is missing or not a full commit ID', () => {
-  for (const field of Object.keys(recordedRevisions))
+  for (const field of Object.keys(recordedRevisions)) {
     // A short ID or a branch name would import whatever it names now.
-    for (const revision of [undefined, 'ef6ee8f', 'main'])
+    for (const revision of [undefined, 'ef6ee8f', 'main']) {
       expect(() => recordedPins({ ...meta, [field]: revision })).toThrow(
         unusable,
       );
+    }
+  }
 });

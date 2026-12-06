@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 14,
+  "schemaVersion": 16,
   "items": [
     {
       "id": "TIMBER_CRATE",
@@ -1850,6 +1850,8 @@
     }
   ],
   "collections": [{ "item": "RAW_CHICKEN", "skill": "FARMING" }],
+  "minedBlocks": [],
+  "skillActions": [],
   "mutations": [
     {
       "id": "ASHWREATH",

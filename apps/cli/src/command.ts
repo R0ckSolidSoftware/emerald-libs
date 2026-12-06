@@ -2,13 +2,10 @@
 // loading the catalog, finding the item an argument names, and `--help`. A command declares
 // its argument and options once with defineCommand, and its own code only answers the request.
 import { resolve } from 'node:path';
-import { parseArgs, type ParseArgsOptionDescriptor } from 'node:util';
-import {
-  LEVEL_STYLES,
-  isLevelStyle,
-  type ItemCatalog,
-  type RelatedItem,
-} from '@r0cksolid/emerald-core';
+import { parseArgs } from 'node:util';
+import type { ParseArgsOptionDescriptor } from 'node:util';
+import { LEVEL_STYLES, isLevelStyle } from '@r0cksolid/emerald-core';
+import type { ItemCatalog, RelatedItem } from '@r0cksolid/emerald-core';
 import {
   committedDataDirectory,
   loadItemCatalog,
@@ -69,6 +66,10 @@ const SHARED_OPTIONS = {
 /** A usage error: emerald prints it with a pointer to the command's `--help` and exits 2. */
 export class UsageError extends Error {}
 
+/** A caught value's message without its stack trace, which adds only noise for a user. */
+export const messageOf = (error: unknown) =>
+  error instanceof Error ? error.message : String(error);
+
 /**
  * Parses a whole number of at least `min`, for an option such as `--limit`. A number
  * too large to hold exactly is rejected too.
@@ -78,16 +79,30 @@ export class UsageError extends Error {}
  */
 export const wholeNumber = (min: number) => (text: string) => {
   const value = Number(text);
-  if (!/^[0-9]+$/.test(text) || value < min)
+  if (!/^[0-9]+$/.test(text) || value < min) {
     throw new UsageError(
       `must be a whole number of at least ${min}, not "${text}".`,
     );
-  if (!Number.isSafeInteger(value))
+  }
+  if (!Number.isSafeInteger(value)) {
     throw new UsageError(
       `must be at most ${Number.MAX_SAFE_INTEGER.toLocaleString('en')}, not "${text}".`,
     );
+  }
   return value;
 };
+
+/** Parses a whole number within a range another module owns, such as the core's game rules. */
+export const wholeNumberIn =
+  ({ min, max }: { readonly min: number; readonly max: number }) =>
+  (text: string) => {
+    if (!/^[0-9]+$/.test(text) || Number(text) < min || Number(text) > max) {
+      throw new UsageError(
+        `must be a whole number from ${min} to ${max}, not "${text}".`,
+      );
+    }
+    return Number(text);
+  };
 
 type Values<Options> = ReturnType<
   typeof parseArgs<{ options: Options & typeof SHARED_OPTIONS }>
@@ -138,8 +153,9 @@ export type Command = {
 
 /**
  * Declares a subcommand. The returned command parses its arguments, prints `--help`,
- * loads the catalog from `--snapshot` or the committed snapshot, in the level style of
- * `--levels` or the saved setting, and then calls `run`.
+ * calls `check` if the command has one, loads the catalog from `--snapshot` or the
+ * committed snapshot, in the level style of `--levels` or the saved setting, and then
+ * calls `run`.
  *
  * @param spec - The command's name, summary, its one argument (several words when
  * `variadic`), its examples, its own options, and what it does with them.
@@ -152,6 +168,12 @@ export function defineCommand<
   readonly argument: { readonly name: string; readonly variadic?: boolean };
   readonly examples: Command['examples'];
   readonly options: Options;
+  /**
+   * Rejects a combination of options with a {@link UsageError}. It runs after each
+   * option's `parse` step and before the catalog loads, so a usage error shows even
+   * when the snapshot can't be read.
+   */
+  readonly check?: (values: ParsedValues<Options>) => void;
   readonly run: (context: Context<Options>) => Promise<void>;
 }): Command {
   const options = { ...spec.options, ...SHARED_OPTIONS };
@@ -191,9 +213,7 @@ export function defineCommand<
           allowPositionals: true,
         });
       } catch (error) {
-        throw new UsageError(
-          error instanceof Error ? error.message : String(error),
-        );
+        throw new UsageError(messageOf(error));
       }
       const { values, positionals } = parsed;
       // parseArgs' value types can't resolve while Options is generic; the shared
@@ -208,28 +228,40 @@ export function defineCommand<
         return;
       }
       const [first, ...rest] = positionals;
-      if (first === undefined)
+      if (first === undefined) {
         throw new UsageError(`missing <${spec.argument.name}>.`);
-      if (rest.length > 0 && !spec.argument.variadic)
+      }
+      if (rest.length > 0 && !spec.argument.variadic) {
         throw new UsageError(`unexpected argument "${rest[0]}".`);
-      if (shared.snapshot === '')
+      }
+      if (shared.snapshot === '') {
         throw new UsageError('--snapshot needs a directory.');
-      if (shared.levels !== undefined && !isLevelStyle(shared.levels))
+      }
+      if (shared.levels !== undefined && !isLevelStyle(shared.levels)) {
         throw new UsageError(
           `--levels must be ${LEVEL_STYLES.join(' or ')}, not "${shared.levels}".`,
         );
+      }
       const parsedValues: Record<string, unknown> = { ...values };
       for (const [name, option] of Object.entries(spec.options)) {
         const value = parsedValues[name];
-        if (!option.parse || typeof value !== 'string') continue;
+        if (!option.parse || typeof value !== 'string') {
+          continue;
+        }
         try {
           parsedValues[name] = option.parse(value);
         } catch (error) {
           // Only a bad value is the user's mistake; anything else is a bug, exit 1.
-          if (!(error instanceof UsageError)) throw error;
+          if (!(error instanceof UsageError)) {
+            throw error;
+          }
           throw new UsageError(`--${name} ${error.message}`);
         }
       }
+      // Built from `values` by each option's own parse step, which is what ParsedValues
+      // states; TypeScript can't follow that through the loop.
+      const commandValues = parsedValues as ParsedValues<Options>;
+      spec.check?.(commandValues);
 
       const directory = resolve(shared.snapshot ?? committedDataDirectory());
       // Passing --levels skips the file, so a script that pins its style can't be stopped
@@ -237,9 +269,7 @@ export function defineCommand<
       const levels = shared.levels ?? (await readSettings()).levels;
       const catalog = await loadItemCatalog(directory, null, { levels });
       await spec.run({
-        // Built from `values` by each option's own parse step, which is what
-        // ParsedValues states; TypeScript can't follow that through the loop.
-        values: parsedValues as ParsedValues<Options>,
+        values: commandValues,
         argument: positionals.join(' '),
         catalog,
         item: (query) => resolveItem(catalog, query),

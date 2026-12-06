@@ -1,4 +1,5 @@
-import { Type, type Static } from 'typebox';
+import { Type } from 'typebox';
+import type { Static } from 'typebox';
 
 /**
  * Minecraft's sixteen colour codes, the character after `§` in a formatting code, from
@@ -36,7 +37,7 @@ export const StatLookSchema = Type.Object(
      */
     glyph: Type.Optional(
       Type.String({
-        pattern: '^(?:[^\\uD800-\\uDFFF]|[\\uD800-\\uDBFF][\\uDC00-\\uDFFF])$',
+        pattern: String.raw`^(?:[^\uD800-\uDFFF]|[\uD800-\uDBFF][\uDC00-\uDFFF])$`,
       }),
     ),
     /** The colour of the stat's values in the game's stat lines. */
@@ -90,17 +91,19 @@ export function packStatSymbols(
       glyph !== undefined && isPrivateUse(glyph) ? [[name, glyph]] : [],
     ),
   );
-  if (glyphByName.size === 0) return [...lore];
+  if (glyphByName.size === 0) {
+    return [...lore];
+  }
   const names = [...glyphByName.keys()]
     .sort((a, b) => b.length - a.length)
-    .map((name) => name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+    .map((name) => name.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`));
   const pattern = new RegExp(
     `(?![\\0-\\x7F])[\\p{S}\\p{Po}]((?: ?\\n)? ?)(${names.join('|')})(?!\\p{L})`,
     'gu',
   );
   const text = lore.join('\n');
   return text
-    .replace(
+    .replaceAll(
       pattern,
       (written: string, gap: string, name: string, at: number) => {
         const opensLabelLine =
