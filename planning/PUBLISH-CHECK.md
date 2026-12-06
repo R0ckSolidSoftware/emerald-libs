@@ -38,3 +38,13 @@
 
 - [x] Release both packages as 0.2.0, not a patch, because the core's API breaks: ways gain a required `evidence` field and `isListedWay` is gone, the snapshot format moves to version 11, `ItemCatalog` gains required members, and `createItemCatalog`'s `glyphSizes` must include the digits. The v0.2.0 GitHub Release names each break and what a caller does about it.
 - [x] Release both packages as 0.3.0, not a patch, because the core's API breaks again: the snapshot format moves to version 13, `itemWays` returns one list and `listWays` is gone, `WaySchema` has one listed-source arm per Obtain group, a plan step's way is a `StepWay`, `FusionOption` gains `planned` and renames `inputAmount` to `amount`, and `ItemCatalog` gains required `npcOf` and `sharesName`. The CLI's text output changes throughout, while `--json` follows the core. The v0.3.0 GitHub Release names each change and what a caller does about it.
+- [ ] Release both packages as 0.4.0, not a patch, because the snapshot moves to NEU's mob revamp and the core's API breaks with it. Name each change and what a caller does about it in the v0.4.0 GitHub Release:
+  - The snapshot format moves to version 14. A snapshot written by 0.3.0's importer no longer loads; re-import it or load the packaged one.
+  - A drop's chance gains an `unknown` kind for a drop NEU gives no odds for, and a `raw` chance's text is never empty. A caller that switches on the kind handles the new arm.
+  - `MobKind` loses `Animal`, `Pest` and `Mythological Creature`, and gains `Creature`, `Event Monster`, `Event Creature` and `Event Sea Creature`, NEU's new suffixes. A caller that matched on a removed kind reads the mob's types instead.
+  - A mob's summary gains `mobTypes`, read from its lore: absent when the lore has no type line, empty when it says `None!`. The `Mob Type` and `Mob Types` lines are no longer stat keys.
+  - The `salts` hunting kind is gone; those lines read as `charm`.
+  - A drop source's mob gains `islandId` beside `island`. This is an addition.
+  - A Mythological mob's requirements no longer include a `<Rarity> Griffin: X%` line, because NEU no longer states it.
+  - The CLI's mob pages no longer show health, because NEU no longer states it.
+  - NEU renamed or removed item ids that a caller may have stored: most `_ANIMAL` and some `_MONSTER` mob ids became `_CREATURE` (`COW_ANIMAL` is `COW_CREATURE`), the `PEST_*_MONSTER` ids became `*_CREATURE` (`PEST_RAT_MONSTER` is `RAT_CREATURE`), `LOOTING;1`–`LOOTING;5` became `LOOTING_NEW;1`–`LOOTING_NEW;7`, and `SUNDER;1`–`SUNDER;6` are gone. A caller maps or drops the ids it stored.
