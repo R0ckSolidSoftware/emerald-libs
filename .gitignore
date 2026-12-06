@@ -1,5 +1,6 @@
-# Local agent workspace
+# Local agent workspace and Claude Code state
 /.ai/
+/.claude/
 
 # Dependencies and generated output
 node_modules/
