@@ -500,6 +500,8 @@ describe('importDirectory', () => {
         join(directory, 'constants', 'islands.json'),
         '{"area_names":{}}',
       );
+      // Nor mined blocks.
+      await mkdir(join(directory, 'mining', 'blocks'), { recursive: true });
       const noShards = await writeNoShards(join(directory, 'skyshards'));
       await writeFile(
         join(directory, 'items', 'PHONE.json'),
@@ -680,6 +682,21 @@ describe('importDirectory', () => {
       kind: 'collection',
       file: 'collections',
       reason: 'Mining collection item NEW_ORE has no item file.',
+    });
+  });
+
+  it("stores each of NEU's mining blocks with its drop and breaking power, and skips one whose drop has no item file", async () => {
+    const { snapshot, meta } = await importDirectory(sources, importedAt);
+
+    expect(snapshot.minedBlocks).toEqual([
+      { name: 'Pure Diamond', drop: 'DIAMOND', breakingPower: 3 },
+    ]);
+    expect(meta.counts.minedBlocks).toBe(1);
+    expect(meta.skipped).toContainEqual({
+      kind: 'block',
+      file: 'mining/blocks/titanium.json',
+      reason:
+        'Mined block Titanium Ore drops TITANIUM_ORE, which has no item file.',
     });
   });
 

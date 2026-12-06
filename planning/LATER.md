@@ -84,3 +84,9 @@ The Hoppity chocolate shop and the Event Silver shop have no primary source eith
 `emerald plan`'s **Gather** line summarises a material's first way in taxonomy order (`gatherText` in `apps/cli/src/format-plan.ts`), so a material that can be mined reads `Gathering: Mining` even when a mob drops it far faster. That order is honest about what the data holds, but it isn't a recommendation, and the line doesn't claim to be one; `emerald ways <name>` lists every way.
 
 **Direction:** rank only once there is a measure of which way is best, such as items per hour or coins per item, which the snapshot doesn't hold. With one, the core would order a material's ways or name its best one, and Gather would print that instead of the first.
+
+## Mushrooms have no Gathering way
+
+`RED_MUSHROOM` and `BROWN_MUSHROOM` are farmed, but `itemWays` gives neither a Gathering way, so a plan that needs them, such as `BAT;1`'s, buys them from an NPC. Hypixel's collections resource counts both under one aggregate entry, `MUSHROOM_COLLECTION`, which the importer skips because it stands for several items (see [Collections](../docs/ITEMS.md#collections)). No source maps the aggregate to its members: NEU's Garden crop milestones use one aggregate `MUSHROOM` crop too, and a sack that holds an item is no evidence that it is gathered.
+
+**Direction:** [#70](https://github.com/R0ckSolidSoftware/emerald-libs/issues/70) proposes importing the skill XP each item earns from Hypixel's items resource, for a skill XP calculator, and a rule that gives the mushrooms their Gathering way from those records.

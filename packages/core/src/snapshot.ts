@@ -3,6 +3,7 @@ import type { Static } from 'typebox';
 import { CollectionSchema } from './collections.ts';
 import { DigitTableSchema, GlyphTableSchema } from './glyphs.ts';
 import { MutationRecordSchema, PlantRecordSchema } from './greenhouse.ts';
+import { MinedBlockSchema } from './mined-blocks.ts';
 import {
   ImmutableArray,
   ItemSchema,
@@ -16,7 +17,7 @@ import { ShardRecordSchema } from './shard.ts';
 import { StatTableSchema } from './stats.ts';
 
 /** Snapshot format this build reads and writes. Bump it on any incompatible model change. */
-export const SCHEMA_VERSION = 13;
+export const SCHEMA_VERSION = 14;
 
 export const SnapshotSchema = Type.Object(
   {
@@ -35,6 +36,8 @@ export const SnapshotSchema = Type.Object(
     shards: ImmutableArray(ShardRecordSchema),
     /** One record per collection item, by skill in `SKILLS` order, then by item id. */
     collections: ImmutableArray(CollectionSchema),
+    /** One record per NEU mining block file, by the file's path. */
+    minedBlocks: ImmutableArray(MinedBlockSchema),
     /** One record per Greenhouse mutation, in the source's order. */
     mutations: ImmutableArray(MutationRecordSchema),
     /** One record per Greenhouse plant that is not a mutation, in the source's order. */
@@ -56,8 +59,9 @@ export type Snapshot = Static<typeof SnapshotSchema>;
  * than an NPC offer, `offer` one line of an NPC's shop, `ingredient` one cost of a recipe
  * that was kept without it, `drop` one line of a mob's drop table, `link` one wiki
  * link of an item, `stat` one stat line whose colour the stat table overrules, or a
- * fortune stat left without a glyph, and `collection` one item of Hypixel's collections
- * resource, whose `file` is `collections`.
+ * fortune stat left without a glyph, `collection` one item of Hypixel's collections
+ * resource, whose `file` is `collections`, and `block` one NEU mining block whose drop has
+ * no item file.
  */
 export const CoverageEntrySchema = Type.Object(
   {
@@ -70,6 +74,7 @@ export const CoverageEntrySchema = Type.Object(
       Type.Literal('drop'),
       Type.Literal('stat'),
       Type.Literal('collection'),
+      Type.Literal('block'),
     ]),
     file: Type.String(),
     reason: Type.String(),
@@ -155,6 +160,7 @@ export const MetaSchema = Type.Object(
         dropSources: Type.Integer({ minimum: 0 }),
         shards: Type.Integer({ minimum: 0 }),
         collections: Type.Integer({ minimum: 0 }),
+        minedBlocks: Type.Integer({ minimum: 0 }),
         mutations: Type.Integer({ minimum: 0 }),
         recipes: Type.Record(
           Type.Enum(RECIPE_KINDS),

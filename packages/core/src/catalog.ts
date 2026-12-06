@@ -6,6 +6,7 @@ import type { DigitGlyphs, Glyph } from './glyphs.ts';
 import type { MutationRecord, Plant, PlantSite } from './greenhouse.ts';
 import { DEFAULT_LEVEL_STYLE } from './level-style.ts';
 import type { LevelStyle } from './level-style.ts';
+import type { MinedBlock } from './mined-blocks.ts';
 import type { DropSource, Item, NpcRecipe, Recipe } from './model.ts';
 import type { NpcPlace } from './places.ts';
 import { searchIndex, searchPage } from './search.ts';
@@ -89,6 +90,8 @@ export type ItemCatalog = {
   readonly fusionsInto: (id: string) => DeepReadonly<Fusion[]>;
   /** An item's collection, naming its skill; `undefined` for an item no collection counts. */
   readonly collectionOf: (id: string) => DeepReadonly<Collection> | undefined;
+  /** Every mined block that drops the item, in snapshot order. */
+  readonly minedBlocksOf: (id: string) => DeepReadonly<MinedBlock[]>;
   /** The Greenhouse mutation with this id; `undefined` for any other item. */
   readonly mutationOf: (id: string) => DeepReadonly<MutationRecord> | undefined;
   /**
@@ -448,6 +451,7 @@ export function createItemCatalog(
     snapshot.collections,
     (collection) => [collection.item, collection],
   );
+  const minedBlocks = groupBy(snapshot.minedBlocks, (block) => [block.drop]);
   const mutations = indexUnique('mutation', snapshot.mutations, (mutation) => [
     mutation.id,
     mutation,
@@ -492,6 +496,7 @@ export function createItemCatalog(
     shardOf: fusion.originsOf,
     fusionsInto: fusion.fusionsInto,
     collectionOf: (id) => collections.get(id),
+    minedBlocksOf: (id) => minedBlocks.get(id) ?? [],
     mutationOf: (id) => mutations.get(id),
     npcOf: (id) => npcs.get(id),
     plantOf,

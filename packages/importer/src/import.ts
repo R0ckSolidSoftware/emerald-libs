@@ -38,6 +38,7 @@ import type { CollectionsSource } from './collections.ts';
 import { petLevelsOf, readPetNums } from './pets.ts';
 import { readGreenhouse } from './greenhouse.ts';
 import { readIslands, unnamedIslands } from './islands.ts';
+import { readMinedBlocks } from './mined-blocks.ts';
 import { readShards } from './shards.ts';
 import { byCheckout } from './data-sources.ts';
 import type { CheckoutSourceId } from './data-sources.ts';
@@ -70,8 +71,9 @@ export type MinecraftSource = {
  *
  * @remarks
  * From the NEU checkout it reads item files from `items/`, pet values from
- * `constants/petnums.json`, island names from `constants/islands.json`, and shard item ids
- * from `constants/attribute_shards.json`. The SkyShards checkout's shard records are
+ * `constants/petnums.json`, island names from `constants/islands.json`, shard item ids
+ * from `constants/attribute_shards.json`, and mined blocks from `mining/blocks/`, see
+ * {@link readMinedBlocks}. The SkyShards checkout's shard records are
  * checked against NEU's shard constants and items, see {@link readShards}; the
  * SkyShards-Greenhouse checkout's plants against NEU's items, see {@link readGreenhouse}.
  */
@@ -221,6 +223,8 @@ function serializeSnapshot(snapshot: Snapshot): string {
     `${recordLines(snapshot.shards)}],`,
     '"collections":[',
     `${recordLines(snapshot.collections)}],`,
+    '"minedBlocks":[',
+    `${recordLines(snapshot.minedBlocks)}],`,
     '"mutations":[',
     `${recordLines(snapshot.mutations)}],`,
     '"plants":[',
@@ -249,6 +253,7 @@ export function snapshotCounts(snapshot: Snapshot): Meta['counts'] {
     dropSources: snapshot.dropSources.length,
     shards: snapshot.shards.length,
     collections: snapshot.collections.length,
+    minedBlocks: snapshot.minedBlocks.length,
     mutations: snapshot.mutations.length,
     // Spelled out so a new recipe kind fails to compile here.
     recipes: {
@@ -399,8 +404,9 @@ export type ImportWarning = { file: string; reason: string };
  * {@link MAX_FAILED_FILE_RATIO} of them fail, when two files name the same item, when a
  * levelled book's lore breaks the layout its name is read from or holds a source line with
  * no place, when a pet's placeholder has no value in petnums or a petnums entry is used by
- * no pet, when the SkyShards or SkyShards-Greenhouse data does not match NEU, or when the collections resource is
- * unusable.
+ * no pet, when the SkyShards or SkyShards-Greenhouse data does not match NEU, when the
+ * collections resource is unusable, or when the mining blocks directory is missing or one
+ * of its files is malformed.
  */
 export async function importDirectory(
   sources: ImportSources,
@@ -492,6 +498,7 @@ export async function importDirectory(
   // never be shown. NEU's coins are the usual case: mobs drop them, and no item exists.
   const hasItemFile = (id: string) => itemIds.has(id);
   const gathered = collectionsOf(collections, hasItemFile);
+  const mined = await readMinedBlocks(neu.directory, hasItemFile);
   const orphans = parsed.flatMap(({ file, recipes, dropSources }) => [
     ...recipes
       .filter((recipe) => !hasItemFile(recipe.output))
@@ -586,6 +593,7 @@ export async function importDirectory(
     npcs: parsed.flatMap(({ npc }) => npc ?? []),
     shards,
     collections: gathered.collections,
+    minedBlocks: mined.minedBlocks,
     mutations,
     plants,
     glyphs,
@@ -605,6 +613,7 @@ export async function importDirectory(
     ...orphans,
     ...statCoverage,
     ...gathered.skipped,
+    ...mined.skipped,
   ];
   const meta = describeSnapshot(
     snapshot,

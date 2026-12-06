@@ -6,6 +6,7 @@ import type { Static, TSchema } from 'typebox';
 import { groupBy } from './catalog.ts';
 import type { DeepReadonly, ItemCatalog } from './catalog.ts';
 import { CollectionSchema } from './collections.ts';
+import { MinedBlockSchema } from './mined-blocks.ts';
 import { sortDropSources } from './drops.ts';
 import {
   dropGatesOf,
@@ -182,6 +183,7 @@ export type WayEvidence =
   | 'recipe'
   | 'drop'
   | 'collection'
+  | 'block'
   | 'hunt'
   | 'fusion'
   | 'listed';
@@ -290,6 +292,8 @@ const ActivityWaySchema = Type.Union([
   obtainWay('activities', 'treeGifts', 'drop', DropSourceSchema),
   // A collection item gathered by hand in its skill, any skill but Combat.
   obtainWay('activities', 'gathering', 'collection', CollectionSchema),
+  // A mined block that drops an item no collection counts.
+  obtainWay('activities', 'gathering', 'block', MinedBlockSchema),
   obtainWay('activities', 'mobDrops', 'drop', DropSourceSchema),
   // A listed source, at any activity `LISTED_METHODS` names.
   listedArm('activities', LISTED_METHODS.obtain.activities),
@@ -701,6 +705,23 @@ const TAXONOMY_ORDER: readonly Way['method'][] = [
 ];
 
 /**
+ * An item's Gathering ways, as {@link itemWays} states the rule: its collection, unless it
+ * is Combat's, else each mined block that drops it.
+ */
+function gatheringWays(catalog: ItemCatalog, id: string): Way[] {
+  const collection = catalog.collectionOf(id);
+  if (collection === undefined) {
+    return catalog
+      .minedBlocksOf(id)
+      .map((block) => obtain('activities', 'gathering', 'block', block));
+  }
+  if (collection.skill === 'COMBAT') {
+    return [];
+  }
+  return [obtain('activities', 'gathering', 'collection', collection)];
+}
+
+/**
  * Sorts an item's records into the taxonomy.
  *
  * @remarks
@@ -709,10 +730,12 @@ const TAXONOMY_ORDER: readonly Way['method'][] = [
  * containers, by the rules of {@link dropWay}, best odds first by {@link sortDropSources}
  * within each, except a shard's drop table that is a hunt (see {@link huntsOfDrop}). A
  * collection item gets one Gathering way holding its collection, unless the collection is
- * Combat's: its items come from killing mobs, so their drops are their ways. A shard gets its Hunting
- * ways (see {@link huntingWays}), and one Shard fusion way when it has fusing lines or any
- * origin pair. A book's listed sources (see {@link listedWays}), and a shard's from its
- * hunting lines, follow the structured ways of their method.
+ * Combat's: its items come from killing mobs, so their drops are their ways. An item no
+ * collection counts gets one Gathering way per mined block that drops it, in snapshot
+ * order; a collection item gets none, so its collection stays its only Gathering way. A
+ * shard gets its Hunting ways (see {@link huntingWays}), and one Shard fusion way when it
+ * has fusing lines or any origin pair. A book's listed sources (see {@link listedWays}),
+ * and a shard's from its hunting lines, follow the structured ways of their method.
  *
  * @param catalog - The item catalog.
  * @param id - The item's id.
@@ -732,16 +755,13 @@ export function itemWays(catalog: ItemCatalog, id: string): readonly Way[] {
     source,
     hunts: huntsOfDrop(catalog, source),
   }));
-  const collection = catalog.collectionOf(id);
 
   // The sort is stable, so the ways of one method keep the order they are listed in here.
   const ways: readonly Way[] = [
     ...sources
       .filter(({ hunts }) => hunts.length === 0)
       .map(({ source }) => dropWay(catalog, source)),
-    ...(collection && collection.skill !== 'COMBAT'
-      ? [obtain('activities', 'gathering', 'collection', collection)]
-      : []),
+    ...gatheringWays(catalog, id),
     ...huntingWays(
       catalog,
       id,
