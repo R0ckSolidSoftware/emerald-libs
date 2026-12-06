@@ -1,10 +1,8 @@
-import { Type, type Static } from 'typebox';
+import { Type } from 'typebox';
+import type { Static } from 'typebox';
 import { bookName, tagOf } from './family.ts';
-import {
-  DEFAULT_LEVEL_STYLE,
-  styledName,
-  type LevelStyle,
-} from './level-style.ts';
+import { DEFAULT_LEVEL_STYLE, styledName } from './level-style.ts';
+import type { LevelStyle } from './level-style.ts';
 import type { Item } from './model.ts';
 import type { ItemSummary } from './summary.ts';
 
@@ -130,7 +128,7 @@ export function summarize(
   style: LevelStyle = DEFAULT_LEVEL_STYLE,
 ): ItemSummary {
   const { id, rarity, icon } = item;
-  const displayName = item.displayName.replace(GAME_GLYPHS, ' ').trim();
+  const displayName = item.displayName.replaceAll(GAME_GLYPHS, ' ').trim();
   const category = itemCategory(item);
   const [, unsuffixed = displayName, suffix = ''] =
     SUFFIXED_NAMES[category]?.exec(displayName) ?? [];

@@ -2,15 +2,14 @@
 // a slayer boss's lore, and an NPC's own item, which the fixture lacks.
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import {
-  CRAFT_SLOTS,
-  createItemCatalog,
-  type Item,
-  type LevelStyle,
-  type Meta,
-  type MobVariant,
-  type Snapshot,
-  type StoredDropSource,
+import { CRAFT_SLOTS, createItemCatalog } from '@r0cksolid/emerald-core';
+import type {
+  Item,
+  LevelStyle,
+  Meta,
+  MobVariant,
+  Snapshot,
+  StoredDropSource,
 } from '@r0cksolid/emerald-core';
 
 const fixture = new URL(
@@ -56,11 +55,16 @@ const drop = (
   notes,
 });
 
-/** The fixture's records, plus a complete craft of each key from one each of its ids. */
+/** The fixture's records, plus a complete craft of each key from one each of its ids. Ids the fixture lacks get a stub item. */
 export const catalogOfCrafts = (
   crafts: ReadonlyMap<string, readonly string[]>,
 ) => {
-  const ids = new Set([...crafts.keys(), ...[...crafts.values()].flat()]);
+  const known = new Set(snapshot.items.map(({ id }) => id));
+  const ids = new Set(
+    [...crafts.keys(), ...[...crafts.values()].flat()].filter(
+      (id) => !known.has(id),
+    ),
+  );
   return createItemCatalog(
     {
       ...snapshot,

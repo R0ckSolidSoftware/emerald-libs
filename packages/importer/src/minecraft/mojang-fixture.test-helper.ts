@@ -33,7 +33,9 @@ export function mojangFetch(
   };
   return async (url) => {
     const page = served[url];
-    if (!page) throw new Error(`Unexpected request for ${url}.`);
+    if (!page) {
+      throw new Error(`Unexpected request for ${url}.`);
+    }
     return page;
   };
 }

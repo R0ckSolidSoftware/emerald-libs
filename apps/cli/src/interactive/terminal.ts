@@ -17,10 +17,10 @@ import {
   TuiAltScreen,
   visibleWidth,
   wrapTextWithAnsi,
-  type KeyId,
-  type Terminal,
 } from '@earendil-works/pi-tui';
-import { initialState, reduce, type Action } from './state.ts';
+import type { KeyId, Terminal } from '@earendil-works/pi-tui';
+import { initialState, reduce } from './state.ts';
+import type { Action } from './state.ts';
 import type { Paint } from './theme.ts';
 import { drawFrame } from './view.ts';
 
@@ -41,7 +41,9 @@ const isPrintable = (char: string) => char >= ' ' && char !== '\u007f';
  */
 function typedText(data: string): string | undefined {
   const kitty = decodeKittyPrintable(data);
-  if (kitty !== undefined) return kitty;
+  if (kitty !== undefined) {
+    return kitty;
+  }
   if (data.startsWith(`${ESC}[27;`) && data.endsWith('~')) {
     const [modifier = 0, code = 0] = data.slice(5, -1).split(';').map(Number);
     // The modifier is 1 plus flags: Shift is 1, and Caps and Num Lock (64, 128) don't
@@ -79,7 +81,9 @@ function keyAction(data: string): Action | undefined {
     [Key.ctrl('u'), { type: 'erase', what: 'all' }],
   ];
   const known = keys.find(([key]) => matchesKey(data, key));
-  if (known) return known[1];
+  if (known) {
+    return known[1];
+  }
   const text = typedText(data);
   return text === undefined ? undefined : { type: 'type', text };
 }
@@ -154,12 +158,17 @@ export function runInteractive(
     let drawnAt = { columns: terminal.columns, rows: terminal.rows };
     let done = false;
     const finish = (error?: unknown) => {
-      if (done) return;
+      if (done) {
+        return;
+      }
       done = true;
       // Leave the alternate screen without printing the last frame into the shell.
       tui.stop({ preserveScreen: true });
-      if (error === undefined) resolve();
-      else reject(error);
+      if (error === undefined) {
+        resolve();
+      } else {
+        reject(error);
+      }
     };
 
     tui.addChild({
@@ -187,12 +196,18 @@ export function runInteractive(
           if (
             terminal.columns !== drawnAt.columns ||
             terminal.rows !== drawnAt.rows
-          )
+          ) {
             state = reduce(catalog, state, { type: 'resized' });
+          }
           const action = keyAction(data);
-          if (action) state = reduce(catalog, state, action);
-          if (state.quit) finish();
-          else tui.requestRender();
+          if (action) {
+            state = reduce(catalog, state, action);
+          }
+          if (state.quit) {
+            finish();
+          } else {
+            tui.requestRender();
+          }
         } catch (error) {
           finish(error);
         }

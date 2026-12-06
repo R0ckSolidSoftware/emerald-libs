@@ -63,7 +63,9 @@ export function namerOf(catalog: NameLookups, styles: NameStyles) {
    */
   function shown(id: string, bold: boolean): string {
     const name = styles.name(nameOf(id), rarityOf(id), bold);
-    if (!catalog.sharesName(id)) return name;
+    if (!catalog.sharesName(id)) {
+      return name;
+    }
     return isPet(id) ? name + petRarity(id) : `${name}  ${styles.aside(id)}`;
   }
 

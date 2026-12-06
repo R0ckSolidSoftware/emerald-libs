@@ -5,12 +5,8 @@ import {
   committedDataDirectory,
   loadItemCatalog,
 } from '@r0cksolid/emerald-core/loader';
-import {
-  EXIT_CODES,
-  examplesHelp,
-  UsageError,
-  type Command,
-} from './command.ts';
+import { EXIT_CODES, examplesHelp, messageOf, UsageError } from './command.ts';
+import type { Command } from './command.ts';
 import { config } from './config.ts';
 import { greenhouse } from './greenhouse.ts';
 import { plan } from './plan.ts';
@@ -44,10 +40,6 @@ const usage = [
   'Exit codes:',
   ...EXIT_CODES.map((line) => `  ${line}`),
 ].join('\n');
-
-/** Shows a failure as one line: a stack trace adds only noise for a user. */
-const messageOf = (error: unknown) =>
-  error instanceof Error ? error.message : String(error);
 
 /**
  * Runs `emerald` with the arguments after the program name, printing to the console.
@@ -83,13 +75,15 @@ export async function run(argv: readonly string[]): Promise<number> {
       return 0;
     } catch (error) {
       console.error(`emerald ${command.name}: ${messageOf(error)}`);
-      if (error instanceof UsageError)
+      if (error instanceof UsageError) {
         console.error(`Run 'emerald ${command.name} --help' for its usage.`);
+      }
       return error instanceof UsageError ? 2 : 1;
     }
   }
-  if (name !== undefined)
+  if (name !== undefined) {
     console.error(`emerald: unknown command "${name}".\n`);
+  }
   console.error(usage);
   return 2;
 }

@@ -1,7 +1,8 @@
 // The Greenhouse: the Garden's grid of slots where crops spread mutations. A plant is
 // anything that occupies a slot. A mutation is a plant that spawns in an empty slot from
 // the plants around it, and a base crop is a plant the player places.
-import { Type, type Static } from 'typebox';
+import { Type } from 'typebox';
+import type { Static } from 'typebox';
 import { IdSchema } from './model.ts';
 
 /** The blocks a plant stands on. Every slot of a plant's footprint needs its surface. */

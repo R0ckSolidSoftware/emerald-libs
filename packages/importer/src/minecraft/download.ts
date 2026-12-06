@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { isMissing } from '../errors.ts';
 
 /** How long one request may take, a whole jar included, before it is abandoned. */
 const FETCH_TIMEOUT_MS = 120_000;
@@ -22,7 +23,9 @@ async function fetchOk(url: string): Promise<Response> {
   const response = await fetch(url, {
     signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
   });
-  if (!response.ok) throw new Error(`${url} answered ${response.status}.`);
+  if (!response.ok) {
+    throw new Error(`${url} answered ${response.status}.`);
+  }
   return response;
 }
 
@@ -81,8 +84,9 @@ export function sha1Of(bytes: Uint8Array): string {
  */
 export function checkSha1(bytes: Uint8Array, sha1: string, name: string): void {
   const actual = sha1Of(bytes);
-  if (actual !== sha1)
+  if (actual !== sha1) {
     throw new Error(`${name} has SHA-1 ${actual}, but ${sha1} was expected.`);
+  }
 }
 
 /** A pinned download: where it comes from, its SHA-1, and its name in the cache. */
@@ -111,19 +115,23 @@ export async function cachedDownload(
 ): Promise<Uint8Array> {
   const path = join(cache, file.name);
   const cached = await readFile(path).catch((error: unknown) => {
-    if (error instanceof Error && 'code' in error && error.code === 'ENOENT')
+    if (isMissing(error)) {
       return undefined;
+    }
     throw new Error(`Could not read ${file.name} in ${cache}.`, {
       cause: error,
     });
   });
-  if (cached && sha1Of(cached) === file.sha1) return cached;
+  if (cached && sha1Of(cached) === file.sha1) {
+    return cached;
+  }
   const bytes = await fetch(file.url);
   const actual = sha1Of(bytes);
-  if (actual !== file.sha1)
+  if (actual !== file.sha1) {
     throw new Error(
       `${file.name} from ${file.url} has SHA-1 ${actual}, but the pin names ${file.sha1}; nothing was cached in ${cache}.`,
     );
+  }
   const temporary = join(cache, `${file.name}.${randomUUID()}.tmp`);
   try {
     await mkdir(cache, { recursive: true });

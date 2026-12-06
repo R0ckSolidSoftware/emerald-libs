@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { GeometryRecipe } from '../importer/src/minecraft/recipes.ts';
-import { animationFrames, type Frames } from './image-ops.ts';
+import { animationFrames } from './image-ops.ts';
+import type { Frames } from './image-ops.ts';
 import type { DecodedImage } from './png.ts';
 import { rasterise, sinCos } from './raster.ts';
 
@@ -141,8 +142,9 @@ test('computes sine and cosine exactly at right angles and to pinned bits elsewh
     [270, -1, 0],
     [-90, -1, 0],
     [360, 0, 1],
-  ] as const)
+  ] as const) {
     assert.deepEqual(sinCos(degrees), [sin, cos], `${degrees}°`);
+  }
 
   // Within an ulp of the true values; any platform that rounds differently fails here.
   assert.deepEqual([22.5, 30, 45, 135, 225, 340].map(sinCos), [
@@ -370,8 +372,9 @@ test('judges translucency over a 4096 × 4096 sheet of one-texel frames in place
   const sheet = (rgb: number[]): DecodedImage => {
     const pixels = new Uint8Array(4096 * 4096 * 4);
     pixels.set([...rgb, 255]);
-    for (let filled = 4; filled < pixels.length; filled *= 2)
+    for (let filled = 4; filled < pixels.length; filled *= 2) {
       pixels.copyWithin(filled, 0, filled);
+    }
     pixels[pixels.length - 1] = 128;
     return { width: 4096, height: 4096, pixels };
   };

@@ -34,13 +34,16 @@ async function installPublicAssets(
       const destination = await managedPath(publicRoot, name);
       const backup = join(work, `previous-${name}`);
       const info = await lstat(destination).catch((error) => {
-        if (absent(error)) return undefined;
+        if (absent(error)) {
+          return undefined;
+        }
         throw error;
       });
-      if (info && !info.isDirectory())
+      if (info && !info.isDirectory()) {
         throw new Error(
           `Asset destination is not a directory: ${destination}.`,
         );
+      }
       const change = { destination, backup, existed: false, installed: false };
       changes.push(change);
       if (info) {
@@ -52,12 +55,15 @@ async function installPublicAssets(
     }
   } catch (error) {
     for (const change of changes.reverse()) {
-      if (change.installed)
+      if (change.installed) {
         await rename(
           change.destination,
           join(work, `failed-${basename(change.destination)}`),
         );
-      if (change.existed) await rename(change.backup, change.destination);
+      }
+      if (change.existed) {
+        await rename(change.backup, change.destination);
+      }
     }
     throw error;
   }
@@ -87,10 +93,11 @@ export async function runAssets(
   if (
     OWNED_DIRECTORIES.includes(basename(publicOut)) ||
     dirname(publicOut) === publicOut
-  )
+  ) {
     throw new Error(
       `Choose the public asset root for --out, such as public, rather than the filesystem root or a directory it owns (${OWNED_DIRECTORIES.join(', ')}).`,
     );
+  }
   const publicRoot = await managedRoot(publicOut);
   // Inside the public root, because installing renames the export and a rename can't cross
   // file systems.
@@ -129,6 +136,8 @@ export async function runAssets(
     }
     console.log(`Installed checked icons and notices in ${publicRoot}.`);
   } finally {
-    if (!preserveWork) await rm(work, { recursive: true, force: true });
+    if (!preserveWork) {
+      await rm(work, { recursive: true, force: true });
+    }
   }
 }

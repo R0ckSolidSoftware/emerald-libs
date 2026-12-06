@@ -1,4 +1,5 @@
-import { Type, type Static } from 'typebox';
+import { Type } from 'typebox';
+import type { Static } from 'typebox';
 
 /** How runes, enchanted books and minions write a level: as the game does, or in digits. */
 export const LEVEL_STYLES = ['roman', 'number'] as const;
@@ -58,7 +59,9 @@ export function fromRoman(numeral: string): number | undefined {
  * `value` is outside 1 to {@link MAX_NUMERAL}.
  */
 export function toRoman(value: number): string {
-  if (value < 1 || value > MAX_NUMERAL) return '';
+  if (value < 1 || value > MAX_NUMERAL) {
+    return '';
+  }
   let rest = value;
   return NUMERALS.map(([step, numeral]) => {
     const times = Math.floor(rest / step);

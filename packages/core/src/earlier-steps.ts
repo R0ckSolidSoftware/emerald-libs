@@ -1,6 +1,7 @@
 // The recipes one step back from an item's own, so a page plans a forge's or a Kat
 // upgrade's earlier steps from one answer.
-import { Type, type Static } from 'typebox';
+import { Type } from 'typebox';
+import type { Static } from 'typebox';
 import type { DeepReadonly, ItemCatalog } from './catalog.ts';
 import { petInputOf } from './family.ts';
 import {
@@ -8,11 +9,8 @@ import {
   ImmutableArray,
   KatRecipeSchema,
   NpcRecipeSchema,
-  type ForgeRecipe,
-  type KatRecipe,
-  type NpcRecipe,
-  type Recipe,
 } from './model.ts';
+import type { ForgeRecipe, KatRecipe, NpcRecipe, Recipe } from './model.ts';
 
 type Recipes = readonly DeepReadonly<Recipe>[];
 
@@ -91,13 +89,15 @@ export function katChainOf(
 ): KatChain {
   const petInput =
     recipe && petInputOf(recipe, (id) => catalog.summaryOf(id)?.family);
-  if (recipe === undefined || petInput === undefined)
+  if (recipe === undefined || petInput === undefined) {
     return { steps: [], offers: [] };
+  }
   const step = { recipe, petInput };
   const recipes = catalog.recipesFor(petInput);
   const lower = katChainOf(catalog, firstKatRecipe(recipes));
-  if (lower.steps.length > 0)
+  if (lower.steps.length > 0) {
     return { steps: [...lower.steps, step], offers: lower.offers };
+  }
   return {
     steps: [step],
     offers: recipes.filter(

@@ -1,22 +1,14 @@
 // An item's plan: the steps that make it, inputs first, and the materials they stop at.
 // It reads each item's ways from the ways query and does no I/O.
-import { Type, type Static } from 'typebox';
+import { Type } from 'typebox';
+import type { Static } from 'typebox';
 import type { DeepReadonly, ItemCatalog } from './catalog.ts';
 import { IdSchema, ImmutableArray, NpcRecipeSchema } from './model.ts';
 import type { Fusion } from './fusion.ts';
-import {
-  FusionOptionsSchema,
-  shardRouting,
-  type ShardChoice,
-  type ShardFusionWay,
-} from './fusion-routes.ts';
-import {
-  isOpen,
-  itemWays,
-  StepWaySchema,
-  WaySchema,
-  type Way,
-} from './ways.ts';
+import { FusionOptionsSchema, shardRouting } from './fusion-routes.ts';
+import type { ShardChoice, ShardFusionWay } from './fusion-routes.ts';
+import { isOpen, itemWays, StepWaySchema, WaySchema } from './ways.ts';
+import type { Way } from './ways.ts';
 
 /**
  * Whether an item is a currency, such as Bits, Copper, Motes or Anita's medals: NEU marks
@@ -180,10 +172,11 @@ function unpacks(catalog: ItemCatalog, way: RecipeWay): boolean {
 
 /** Throws a RangeError unless a caller's count is a whole number of at least 1. */
 function checkCount(count: number): void {
-  if (!Number.isSafeInteger(count) || count < 1)
+  if (!Number.isSafeInteger(count) || count < 1) {
     throw new RangeError(
       `The count must be a whole number of at least 1, not ${count}.`,
     );
+  }
 }
 
 /**
@@ -191,10 +184,11 @@ function checkCount(count: number): void {
  * safe-integer range, where a number can no longer hold every digit.
  */
 function exact(count: number, what: string): number {
-  if (!Number.isSafeInteger(count))
+  if (!Number.isSafeInteger(count)) {
     throw new RangeError(
       `The plan needs more ${what} than a count can hold exactly.`,
     );
+  }
   return count;
 }
 
@@ -211,14 +205,17 @@ function runCosts(catalog: ItemCatalog, { record }: RecipeWay) {
   const items = new Map<string, number>();
   const currencies = new Map<string, number>();
   let coins = 0;
-  for (const cost of record.costs)
-    if (cost.kind === 'coins') coins += cost.amount;
-    else
+  for (const cost of record.costs) {
+    if (cost.kind === 'coins') {
+      coins += cost.amount;
+    } else {
       add(
         isCurrency(catalog, cost.id) ? currencies : items,
         cost.id,
         cost.count,
       );
+    }
+  }
   return { coins, items, currencies };
 }
 
@@ -303,7 +300,9 @@ function fusionRuns(
 ): StepRuns {
   const runs = Math.ceil(needed / fusion.count);
   const perRun = new Map<string, number>();
-  for (const input of fusion.inputs) add(perRun, input.id, input.inputAmount);
+  for (const input of fusion.inputs) {
+    add(perRun, input.id, input.inputAmount);
+  }
   return {
     way,
     runs,
@@ -375,7 +374,9 @@ function purchaseOf(
         isOpen(way),
     )
     .filter(isCoinsOnly);
-  if (!first) return undefined;
+  if (!first) {
+    return undefined;
+  }
   const { record } = cheapest(catalog, [first, ...rest], count);
   return priceFor({ offer: record }, count);
 }
@@ -396,20 +397,23 @@ export function priceFor(
   count: number,
 ): Purchase {
   checkCount(count);
-  if (offer.completeness.status !== 'complete')
+  if (offer.completeness.status !== 'complete') {
     throw new Error(`The offer ${offer.id} lists only some of its costs.`);
-  if (offer.costs.some((cost) => cost.kind !== 'coins'))
+  }
+  if (offer.costs.some((cost) => cost.kind !== 'coins')) {
     throw new Error(`The offer ${offer.id} takes more than coins.`);
+  }
   const runs = runsFor(offer, count);
   const perRun = offer.costs.reduce(
     (coins, cost) => (cost.kind === 'coins' ? coins + cost.amount : coins),
     0,
   );
   const coins = perRun * runs;
-  if (!Number.isFinite(coins))
+  if (!Number.isFinite(coins)) {
     throw new RangeError(
       `Buying ${count} at ${offer.id} costs too many coins.`,
     );
+  }
   return { offer, runs, coins };
 }
 
@@ -442,8 +446,9 @@ function ruleChoice(
   item: string,
   path: ReadonlySet<string>,
 ): Choice {
-  if (isCurrency(catalog, item) || hasCollection(catalog, item))
+  if (isCurrency(catalog, item) || hasCollection(catalog, item)) {
     return { kind: 'material' };
+  }
   const eligible = waysOf(item)
     .filter(isRecipeWay)
     .filter(
@@ -469,13 +474,16 @@ function ruleChoice(
     (way) => way.branch === 'obtain' && (isOpen(way) || !alwaysOpen),
   );
   const [coinOffer, ...otherOffers] = offers.filter(isCoinsOnly);
-  if (coinOffer)
+  if (coinOffer) {
     return { kind: 'coinOffers', offers: [coinOffer, ...otherOffers] };
+  }
   const recipe =
     openRecipe ??
     recipes.find((way) => sourced(catalog, waysOf, way, () => true)) ??
     recipes[0];
-  if (recipe) return { kind: 'way', way: recipe };
+  if (recipe) {
+    return { kind: 'way', way: recipe };
+  }
   const [offer] = offers;
   return offer &&
     new Set(offers.map((each) => offerKey(catalog, each))).size === 1
@@ -513,7 +521,9 @@ function memoWays(catalog: ItemCatalog): WaysOf {
   const ways = new Map<string, readonly Way[]>();
   return (item) => {
     const known = ways.get(item);
-    if (known) return known;
+    if (known) {
+      return known;
+    }
     const answer = itemWays(catalog, item);
     ways.set(item, answer);
     return answer;
@@ -584,8 +594,9 @@ export function itemPlan(
   id: string,
   count = 1,
 ): ItemPlan {
-  if (catalog.item(id) === undefined)
+  if (catalog.item(id) === undefined) {
     throw new Error(`No item has the id ${id}.`);
+  }
   checkCount(count);
   const waysOf = memoWays(catalog);
   const shards = shardRouting(catalog, waysOf, (shard) =>
@@ -606,14 +617,22 @@ export function itemPlan(
   const visited = new Set<string>();
   const order: { item: string; choice: Choice }[] = [];
   const visit = (item: string) => {
-    if (visited.has(item)) return;
+    if (visited.has(item)) {
+      return;
+    }
     visited.add(item);
     path.add(item);
     const choice = choose(item);
-    if (choice.kind === 'way')
-      for (const input of inputIds(catalog, choice.way)) visit(input);
-    if (choice.kind === 'fusion')
-      for (const input of choice.fusion.inputs) visit(input.id);
+    if (choice.kind === 'way') {
+      for (const input of inputIds(catalog, choice.way)) {
+        visit(input);
+      }
+    }
+    if (choice.kind === 'fusion') {
+      for (const input of choice.fusion.inputs) {
+        visit(input.id);
+      }
+    }
     path.delete(item);
     order.push({ item, choice });
   };
@@ -646,7 +665,9 @@ export function itemPlan(
       continue;
     }
     const { way, ...made } = stepRuns(catalog, choice, needed);
-    for (const input of made.inputs) add(demand, input.id, input.count);
+    for (const input of made.inputs) {
+      add(demand, input.id, input.count);
+    }
     steps.unshift({
       item,
       way,
@@ -658,9 +679,14 @@ export function itemPlan(
   }
 
   const currencies = new Map<string, number>();
-  for (const step of steps)
-    for (const cost of step.currencies) add(currencies, cost.id, cost.count);
-  for (const [currency, total] of currencies) exact(total, currency);
+  for (const step of steps) {
+    for (const cost of step.currencies) {
+      add(currencies, cost.id, cost.count);
+    }
+  }
+  for (const [currency, total] of currencies) {
+    exact(total, currency);
+  }
   return {
     steps,
     materials,

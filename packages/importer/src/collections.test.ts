@@ -10,7 +10,7 @@ const body = (
   new TextEncoder().encode(
     JSON.stringify({
       success: true,
-      lastUpdated: 1793130494814,
+      lastUpdated: 1_793_130_494_814,
       version,
       collections: Object.fromEntries(
         Object.entries(collections).map(([skill, ids]) => [

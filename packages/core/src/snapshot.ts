@@ -1,4 +1,5 @@
-import { Type, type Static } from 'typebox';
+import { Type } from 'typebox';
+import type { Static } from 'typebox';
 import { CollectionSchema } from './collections.ts';
 import { DigitTableSchema, GlyphTableSchema } from './glyphs.ts';
 import { MutationRecordSchema, PlantRecordSchema } from './greenhouse.ts';
@@ -85,8 +86,7 @@ export const HypixelReleaseSchema = Type.Object(
     }),
     packFormat: Type.Integer({ minimum: 1 }),
     url: Type.String({
-      pattern:
-        '^https://resourcepacks\\.hypixel\\.net/SkyBlock/[0-9a-f-]+/[0-9]+\\.zip$',
+      pattern: String.raw`^https://resourcepacks\.hypixel\.net/SkyBlock/[0-9a-f-]+/[0-9]+\.zip$`,
     }),
     sha1: Type.String({ pattern: '^[0-9a-f]{40}$' }),
   },
@@ -128,7 +128,7 @@ export const MetaSchema = Type.Object(
       {
         version: Type.String({ minLength: 1 }),
         jarUrl: Type.String({
-          pattern: '^https://piston-data\\.mojang\\.com/',
+          pattern: String.raw`^https://piston-data\.mojang\.com/`,
         }),
         jarSha1: Type.String({ pattern: '^[0-9a-f]{40}$' }),
       },

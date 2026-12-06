@@ -12,36 +12,39 @@ import {
   SCHEMA_VERSION,
   StoredDropSourceSchema,
   unplacedSourceLines,
-  type CoverageEntry,
-  type Item,
-  type Meta,
-  type Recipe,
-  type RecipeIssue,
-  type RecipeKind,
-  type Snapshot,
-  type HypixelRelease,
+} from '@r0cksolid/emerald-core';
+import type {
+  CoverageEntry,
+  Item,
+  Meta,
+  Recipe,
+  RecipeIssue,
+  RecipeKind,
+  Snapshot,
+  HypixelRelease,
 } from '@r0cksolid/emerald-core';
 import type { MinecraftRelease } from './minecraft/jar.ts';
 import type { Resources } from './minecraft/resources.ts';
 import type { UnifontBitmaps, UnifontRelease } from './minecraft/unifont.ts';
-import { resolveIcon, type IconResolution } from './icons.ts';
-import { createManifest, RENDERER, type IconManifest } from './manifest.ts';
+import { resolveIcon } from './icons.ts';
+import type { IconResolution } from './icons.ts';
+import { createManifest, RENDERER } from './manifest.ts';
+import type { IconManifest } from './manifest.ts';
 import { digitTable, displayIcons, glyphTable } from './display-icons.ts';
 import { fontDigits, fontGlyphs } from './minecraft/glyphs.ts';
 import { misfit } from './checked.ts';
-import { collectionsOf, type CollectionsSource } from './collections.ts';
+import { collectionsOf } from './collections.ts';
+import type { CollectionsSource } from './collections.ts';
 import { petLevelsOf, readPetNums } from './pets.ts';
 import { readGreenhouse } from './greenhouse.ts';
 import { readIslands, unnamedIslands } from './islands.ts';
 import { readShards } from './shards.ts';
-import { byCheckout, type CheckoutSourceId } from './data-sources.ts';
+import { byCheckout } from './data-sources.ts';
+import type { CheckoutSourceId } from './data-sources.ts';
 import { statTable } from './stat-table.ts';
-import {
-  parseFile,
-  type NeuItemFile,
-  type ParsedFile,
-  type UnnumberedRecipe,
-} from './neu.ts';
+import { parseFile } from './neu.ts';
+import type { NeuItemFile, ParsedFile, UnnumberedRecipe } from './neu.ts';
+import { errorMessage } from './errors.ts';
 
 /** A source checkout, and the revision and commit date it holds; meta records both. */
 export type Checkout = {
@@ -136,7 +139,9 @@ function withUnknownItems(
         ]
       : [],
   );
-  if (unknown.length === 0) return recipe;
+  if (unknown.length === 0) {
+    return recipe;
+  }
   const { completeness } = recipe;
   const parsedIssues =
     completeness.status === 'incomplete' ? completeness.issues : [];
@@ -186,6 +191,10 @@ function findMisfit(parsed: ParsedFile): string | undefined {
   ].find((problem) => problem !== undefined);
 }
 
+/** Records as JSON, one per line, separated by commas. */
+const recordLines = (records: readonly unknown[]) =>
+  records.map((record) => JSON.stringify(record)).join(',\n');
+
 /**
  * Writes a snapshot with one record per line, so a data refresh is a reviewable diff
  * at close to minified size.
@@ -195,29 +204,27 @@ function findMisfit(parsed: ParsedFile): string | undefined {
  * so importing the same input gives the same text.
  */
 function serializeSnapshot(snapshot: Snapshot): string {
-  const lines = (records: readonly unknown[]) =>
-    records.map((record) => JSON.stringify(record)).join(',\n');
   return [
     `{"schemaVersion":${snapshot.schemaVersion},`,
     '"items":[',
-    `${lines(snapshot.items)}],`,
+    `${recordLines(snapshot.items)}],`,
     '"recipes":[',
-    `${lines(snapshot.recipes)}],`,
+    `${recordLines(snapshot.recipes)}],`,
     '"mobVariants":[',
-    `${lines(snapshot.mobVariants)}],`,
+    `${recordLines(snapshot.mobVariants)}],`,
     '"dropSources":[',
-    `${lines(snapshot.dropSources)}],`,
+    `${recordLines(snapshot.dropSources)}],`,
     `"islands":${JSON.stringify(snapshot.islands)},`,
     '"npcs":[',
-    `${lines(snapshot.npcs)}],`,
+    `${recordLines(snapshot.npcs)}],`,
     '"shards":[',
-    `${lines(snapshot.shards)}],`,
+    `${recordLines(snapshot.shards)}],`,
     '"collections":[',
-    `${lines(snapshot.collections)}],`,
+    `${recordLines(snapshot.collections)}],`,
     '"mutations":[',
-    `${lines(snapshot.mutations)}],`,
+    `${recordLines(snapshot.mutations)}],`,
     '"plants":[',
-    `${lines(snapshot.plants)}],`,
+    `${recordLines(snapshot.plants)}],`,
     `"glyphs":${JSON.stringify(snapshot.glyphs)},`,
     `"digits":${JSON.stringify(snapshot.digits)},`,
     `"stats":${JSON.stringify(snapshot.stats)}}`,
@@ -329,8 +336,6 @@ async function importFile(
   source: MinecraftSource,
 ): Promise<FileResult> {
   const file = `items/${name}`;
-  const message = (error: unknown) =>
-    error instanceof Error ? error.message : String(error);
 
   let json: NeuItemFile;
   try {
@@ -339,7 +344,7 @@ async function importFile(
       await readFile(join(itemsDirectory, name), 'utf8'),
     ) as NeuItemFile;
   } catch (error) {
-    return { file, failure: `Cannot be read as JSON: ${message(error)}` };
+    return { file, failure: `Cannot be read as JSON: ${errorMessage(error)}` };
   }
   try {
     const parsed = parseFile(json, { kind: 'none' });
@@ -354,7 +359,7 @@ async function importFile(
         }
       : { file, failure };
   } catch (error) {
-    return { file, failure: message(error) };
+    return { file, failure: errorMessage(error) };
   }
 }
 
@@ -563,7 +568,9 @@ export async function importDirectory(
     schemaVersion: SCHEMA_VERSION,
     items: parsed.map(({ item }) => {
       const icon = icons.get(item.id);
-      if (!icon) throw new Error(`Missing display mapping for ${item.id}.`);
+      if (!icon) {
+        throw new Error(`Missing display mapping for ${item.id}.`);
+      }
       const levels = petLevels.get(item.id);
       return { ...item, icon, ...(levels && { petLevels: levels }) };
     }),
@@ -607,7 +614,9 @@ export async function importDirectory(
     gathered.pin,
   );
   const metaProblem = misfit(MetaSchema, meta, 'Meta');
-  if (metaProblem !== undefined) throw new Error(metaProblem);
+  if (metaProblem !== undefined) {
+    throw new Error(metaProblem);
+  }
 
   return {
     snapshot,

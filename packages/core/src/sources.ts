@@ -1,8 +1,10 @@
 // The sources an enchanted book's lore names: reading its block, and the hand-kept table
 // that gives each source name its place in the taxonomy.
-import { Type, type Static } from 'typebox';
+import { Type } from 'typebox';
+import type { Static } from 'typebox';
 import { fromRoman } from './level-style.ts';
-import { perk, when, type EventTag } from './gates.ts';
+import { perk, when } from './gates.ts';
+import type { EventTag } from './gates.ts';
 import type { ListedMethod } from './ways.ts';
 
 /**
@@ -45,7 +47,9 @@ function levelsOf(fromNumeral: string, toNumeral: string) {
  */
 function sourceBlockOf(lore: readonly string[]) {
   const heading = lore.findIndex((line) => /^Sources?:$/.test(line));
-  if (heading < 0) return [];
+  if (heading < 0) {
+    return [];
+  }
   const block: { text: string; source?: SourceLine }[] = [];
   let open: ReturnType<typeof levelsOf>;
   const end = lore.indexOf('', heading);
