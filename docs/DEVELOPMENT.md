@@ -20,13 +20,18 @@ pnpm check
 
 `pnpm check` runs, in order, `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm test:textures`, `pnpm test` and `pnpm test:package`. Each also runs on its own. `pnpm format` formats sources and documentation. GitHub runs the same install and `pnpm check` on every pull request into `dev` or `main`, and on every push to `main` (`.github/workflows/checks.yml`). `dev` is the default branch that pull requests target, and its ruleset requires that check; `main` is read-only.
 
-Development needs no build step: Node runs the TypeScript sources directly, and TypeScript only checks types. Only the packed packages are built, each with tsdown and its own `tsdown.config.ts`, and `pnpm pack` in a package's directory runs its build first. `pnpm build:core` builds `@r0cksolid/emerald-core` into `packages/core/dist/`, and `pnpm build:cli` builds the `emerald` command into `apps/cli/dist/`. [Architecture](ARCHITECTURE.md#workspace-boundaries) describes what each package contains and how the repository's sources stand in for it. `pnpm typecheck` checks every TypeScript file under `apps/` and `packages/`, the texture addon's included, and the root `*.config.ts` files.
+Development needs no build step: Node runs the TypeScript sources directly, and TypeScript only checks types. Only the packed packages are built, each with tsdown and its own `tsdown.config.ts`, and `pnpm pack` in a package's directory runs its build first. `pnpm build:core` builds `@r0cksolid/emerald-core` into `packages/core/dist/`, and `pnpm build:cli` builds the `emerald` command into `apps/cli/dist/`. [Architecture](ARCHITECTURE.md#workspace-boundaries) describes what each package contains and how the repository's sources stand in for it. `pnpm typecheck` checks every TypeScript file under `apps/` and `packages/`, the texture addon's included, and the root `*.config.ts` files, then checks the core's main entry again without Node's types, as [Architecture](ARCHITECTURE.md#workspace-boundaries) explains.
 
-`pnpm test` runs Vitest over every `*.test.ts` under `apps/` and `packages/`, except the texture addon's, in a few seconds. The library's tests build small catalogs from the helpers in `packages/core/testing/`, and the loader tests read the fixture snapshot in `packages/core/testing/snapshot/`, so no test depends on generated icons.
+`pnpm test` runs Vitest over every `*.test.ts` under `apps/` and `packages/`, except the texture addon's and `apps/cli/package.test.ts`, in a few seconds. `vitest.config.ts` holds the exact globs, and the two exceptions run with `node --test`, as below. Two suffixes mark a file that differs from a plain `*.test.ts`:
+
+- `*.committed.test.ts` tests against the committed snapshot in `packages/core/data/` rather than a fixture, so a refresh can fail it.
+- `*.test-helper.ts` holds fixtures that several test files share. It is not a test, and no runner picks it up.
+
+The library's tests build small catalogs from the helpers in `packages/core/testing/`, and the loader tests read the fixture snapshot in `packages/core/testing/snapshot/`, so no test depends on generated icons.
 
 `pnpm test:package` runs `apps/cli/package.test.ts` with `node:test`, because it tests the packed packages rather than the sources. It packs `@r0cksolid/emerald-core` and `@r0cksolid/emerald-cli`, which builds both, and packs TypeBox from its installed copy. It then installs all three into a new temporary directory with `pnpm add --offline`, so it never contacts the registry. It runs pnpm through `npm_execpath`, the pinned pnpm that `pnpm test:package` itself runs on, and asserts its version; run on its own with `node --test`, the test refuses to start. The installed `emerald` must print the same `ways` and `plan` answers as the sources and reject an unknown command the same way, and its package must carry each inlined package's copyright and permission notice. A consumer that imports both of the installed core's entries must give the same answers as the sources when Node runs it, and must typecheck, where its `@ts-expect-error` lines fail the check if a declaration loses its type. The test therefore fails if the build, the `exports` swap, the packed files, the data lookup or the declarations break. It takes a few seconds and isn't part of `pnpm test`.
 
-The texture addon's tests use `node:test`, and `pnpm test:textures` runs all of them, every `packages/textures/*.test.ts`. They cover the PNG codec, the rasteriser, the image operations, generation, the build, the export, glyphs, the golden list and `runAssets`, with synthetic fixtures and no network. Only `pnpm textures` draws the real corpus; see [Generate icons](#generate-icons).
+The texture addon's tests use `node:test`. `pnpm test:textures` runs all of them, every `packages/textures/*.test.ts`; a `*.unit.test.ts` there is an older name for the same kind of test. They cover the PNG codec, the rasteriser, the image operations, generation, the build, the export, glyphs, the golden list and `runAssets`, with synthetic fixtures and no network. Only `pnpm textures` draws the real corpus; see [Generate icons](#generate-icons).
 
 ## Generate icons
 
@@ -48,7 +53,7 @@ pnpm emerald
 
 ## Release
 
-`@r0cksolid/emerald-core` and `@r0cksolid/emerald-cli` are released together, at one version, because the CLI depends on the core at exactly its own version. A release is a tag on `dev`:
+`@r0cksolid/emerald-core` and `@r0cksolid/emerald-cli` are released together, at one version, because the CLI depends on the core at exactly its own version. Each package's `engines` names a minimum Node version and no maximum, since a ceiling only blocks newer Node. Lowering that minimum later is not a breaking change, but raising it is. A release is a tag on `dev`:
 
 1. In a pull request into `dev`, set the new `version` in `packages/core/package.json` and `apps/cli/package.json`.
 2. Once it merges, tag the merge commit and push the tag:
@@ -75,7 +80,7 @@ npm publish ../release/r0cksolid-emerald-cli-<version>.tgz --access public
 
 Then push the tag as above. The Release workflow finds both versions on npm and skips them, then still publishes the icon image.
 
-Before the next release, configure a trusted publisher for each package on npmjs.com, under the package's settings: GitHub Actions, the `R0ckSolidSoftware` organisation, the `emerald-libs` repository and the `release.yml` workflow, with no environment and with `npm publish` allowed, since the workflow publishes directly rather than staging. A new configuration expires unless a publish through it succeeds within 2 days, so configure it shortly before you push the release's tag.
+npm matches a trusted publisher against the `repository` each package's `package.json` declares. Before the next release, configure a trusted publisher for each package on npmjs.com, under the package's settings: GitHub Actions, the `R0ckSolidSoftware` organisation, the `emerald-libs` repository and the `release.yml` workflow, with no environment and with `npm publish` allowed, since the workflow publishes directly rather than staging. A new configuration expires unless a publish through it succeeds within 2 days, so configure it shortly before you push the release's tag.
 
 ## Benchmark search
 

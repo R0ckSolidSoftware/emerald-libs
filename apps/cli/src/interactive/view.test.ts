@@ -339,7 +339,7 @@ it("names a shared step's whole coins on its strip, marked shared", () => {
     return lines.find((line) => line.includes(' takes ')) ?? '';
   });
   const blocks = strips.filter((strip) =>
-    strip.includes('ENCHANTED_DIAMOND_BLOCK takes'),
+    strip.includes('Enchanted Diamond Block takes'),
   );
   expect(blocks).toHaveLength(2);
   for (const strip of blocks) expect(strip).toContain('409,600 coins (shared)');

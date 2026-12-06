@@ -196,6 +196,14 @@ describe('createItemCatalog', () => {
     expect(catalog.dropSourcesFor('MISSING')).toEqual([]);
   });
 
+  it('rejects two records with one id rather than keeping the last', () => {
+    expect(() =>
+      testCatalog({
+        items: [testItem('DIAMOND', 'Diamond'), testItem('DIAMOND', 'Gem')],
+      }),
+    ).toThrow('The item DIAMOND has more than one record.');
+  });
+
   it('answers no summary for a missing id', () => {
     const catalog = testCatalog({ items: [testItem('DIAMOND', 'Diamond')] });
     expect(catalog.summaryOf('MISSING')).toBeUndefined();

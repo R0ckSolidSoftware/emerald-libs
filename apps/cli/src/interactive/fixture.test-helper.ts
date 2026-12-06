@@ -57,11 +57,16 @@ const drop = (
   notes,
 });
 
-/** The fixture's records, plus a complete craft of each key from one each of its ids. */
+/** The fixture's records, plus a complete craft of each key from one each of its ids. Ids the fixture lacks get a stub item. */
 export const catalogOfCrafts = (
   crafts: ReadonlyMap<string, readonly string[]>,
 ) => {
-  const ids = new Set([...crafts.keys(), ...[...crafts.values()].flat()]);
+  const known = new Set(snapshot.items.map(({ id }) => id));
+  const ids = new Set(
+    [...crafts.keys(), ...[...crafts.values()].flat()].filter(
+      (id) => !known.has(id),
+    ),
+  );
   return createItemCatalog(
     {
       ...snapshot,

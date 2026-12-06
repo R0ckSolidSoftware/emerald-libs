@@ -28,7 +28,7 @@ An empty file, a misspelt style, an unknown key and malformed JSON all fail with
 
 ## A paste outside the palette reads as shortcuts
 
-The interactive mode's reducer can't tell a paste from typing. The terminal adapter (`keyResult` in `apps/cli/src/interactive/terminal.ts`) recognises a bracketed paste, but emits it as the same `type` action a key does. In the palette that is right, because the text extends the query. Anywhere else, `reduce` in `apps/cli/src/interactive/state.ts` reads the text one character at a time as shortcuts, so pasting `quartz` on a quest quits on its `q`. A pasted `/quartz` does search, because the palette opened by `/` takes the rest as its query.
+The interactive mode's reducer can't tell a paste from typing. The terminal adapter (`keyAction` in `apps/cli/src/interactive/terminal.ts`) recognises a bracketed paste, but emits it as the same `type` action a key does. In the palette that is right, because the text extends the query. Anywhere else, `reduce` in `apps/cli/src/interactive/state.ts` reads the text one character at a time as shortcuts, so pasting `quartz` on a quest quits on its `q`. A pasted `/quartz` does search, because the palette opened by `/` takes the rest as its query.
 
 **Direction:** leave this alone unless a player pastes outside the palette and is caught out. Fixing it needs a new `Action`, such as `paste`, which the adapter emits for a bracketed paste and which opens the palette with the text as its query, or is ignored, instead of running shortcuts.
 
@@ -52,9 +52,9 @@ At SkyShards `ef6ee8f` and NEU `b19b032`, 109 of the 460 menu lines are still `o
 
 ## tsdown's declarations rely on a deprecated TypeScript 7.0 path
 
-`pnpm build:core` warns: "The `tsgo` generator on TypeScript 7.0 is deprecated and will be removed in the next minor. Upgrade to TypeScript 7.1 or later." tsdown is pinned to exactly `0.23.5` and TypeScript to `7.0.2`, so the build keeps working, but a tsdown upgrade on its own would stop emitting declarations.
+`pnpm build:core` warns: "The `tsgo` generator on TypeScript 7.0 is deprecated and will be removed in the next minor. Upgrade to TypeScript 7.1 or later." The root `package.json` pins tsdown and TypeScript to exact versions, so the build keeps working, but a tsdown upgrade on its own would stop emitting declarations. `.github/dependabot.yml` therefore ignores tsdown's minor and major updates.
 
-**Direction:** once a stable TypeScript 7.1 is released, upgrade tsdown and TypeScript together, not before. Then rebuild the core and check that its `dist/*.d.mts` still carry real types, not `any`.
+**Direction:** once a stable TypeScript 7.1 is released, upgrade tsdown and TypeScript together, not before, and drop the tsdown ignore from `.github/dependabot.yml`. Then rebuild the core and check that its `dist/*.d.mts` still carry real types, not `any`.
 
 ## Some ways have no source to import from
 
