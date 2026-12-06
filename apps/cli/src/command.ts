@@ -152,8 +152,9 @@ export type Command = {
 
 /**
  * Declares a subcommand. The returned command parses its arguments, prints `--help`,
- * calls `check` if the command has one, loads the catalog from `--snapshot` or the committed snapshot, in the level style of
- * `--levels` or the saved setting, and then calls `run`.
+ * calls `check` if the command has one, loads the catalog from `--snapshot` or the
+ * committed snapshot, in the level style of `--levels` or the saved setting, and then
+ * calls `run`.
  *
  * @param spec - The command's name, summary, its one argument (several words when
  * `variadic`), its examples, its own options, and what it does with them.
