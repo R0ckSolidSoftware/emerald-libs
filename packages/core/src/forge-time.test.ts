@@ -27,7 +27,8 @@ describe('forgeReduction', () => {
     [19, false, 19.5],
     [20, false, 30],
     [0, true, 25],
-    [20, true, 55],
+    [1, true, 32.875],
+    [20, true, 47.5],
   ])(
     'takes off at Quick Forge %i, Cole %s, %s percent',
     (quickForge, cole, percent) => {
@@ -56,12 +57,13 @@ describe('forgeTime', () => {
   const plan = itemPlan(catalog, 'WIDGET', 5);
 
   it('fills the slots in rounds per forge step, reduced and rounded, leaving out other stations', () => {
-    // 10 BAR runs take 4 rounds and 5 GEAR runs 2; 10.5% off: 25.06 s and 179 s.
+    // 10 BAR runs take 4 rounds and 5 GEAR runs 2; 10.5% off: 25.06 s, under a minute, to
+    // the second, and 179 s to the minute.
     expect(forgeTime(plan, { slots: 3, quickForge: 1, cole: false })).toEqual({
-      seconds: 204,
+      seconds: 205,
       steps: [
         { item: 'BAR', rounds: 4, seconds: 25 },
-        { item: 'GEAR', rounds: 2, seconds: 179 },
+        { item: 'GEAR', rounds: 2, seconds: 180 },
       ],
     });
   });

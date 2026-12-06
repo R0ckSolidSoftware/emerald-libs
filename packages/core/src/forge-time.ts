@@ -64,13 +64,22 @@ function checkWithin(
  * @remarks
  * Quick Forge at level L from 1 takes off `min(30, 10 + 0.5 × L + ⌊0.05 × L⌋ × 10)`
  * percent, so 10.5 at level 1, 19.5 at 19 and 30 at 20, and nothing at level 0 (SkyHanni's
- * `HotmData.kt` and the community wiki's Quick Forge page). Cole's Molten Forge perk adds
- * 25 percentage points, stacking additively, so the most is 55; only the community wiki's
- * The Forge page states that it stacks additively. The Gemstone Gauntlet's Kinetic
- * ability is left out, since it depends on what the player does while waiting.
+ * `HotmData.kt` and the community wiki's Quick Forge page). Cole's Molten Forge perk takes
+ * off 25 percent of what Quick Forge leaves, so the two multiply: the time kept is
+ * `(1 − quick / 100) × (1 − cole / 100)`, and the most taken off is 47.5 percent, at
+ * Quick Forge 20 with Cole. A Hypixel forum report of 29 March 2025, "Forge time reduced
+ * 47.5% instead of 55%"
+ * (https://hypixel.net/threads/forge-time-reduced-47-5-instead-of-55.5881315/), saw an
+ * 18-hour Mithril Plate take 9 h 27 min at Quick Forge 20 with Cole, which is 52.5 percent
+ * of 18 hours, and SkyBlock PV's `ForgeTimeData.kt` (github.com/meowdding/skyblock-pv)
+ * multiplies Quick Forge's factor by 0.75 for Cole. The community wiki's The Forge page
+ * says the two stack additively, to 55, which that observed time contradicts. The Gemstone
+ * Gauntlet's Kinetic ability is left out, since it depends on what the player does while
+ * waiting.
  *
  * @param setup - The Quick Forge level and whether Cole's perk is active.
- * @returns The percentage, from 0 to 55.
+ * @returns The percentage, from 0 to 47.5, not always a whole number (32.875 at Quick
+ * Forge 1 with Cole).
  * @throws RangeError for a Quick Forge level that is not a whole number within
  * {@link QUICK_FORGE_LEVELS}.
  */
@@ -86,7 +95,7 @@ export function forgeReduction({
           30,
           10 + 0.5 * quickForge + Math.floor(0.05 * quickForge) * 10,
         );
-  return quick + (cole ? 25 : 0);
+  return 100 - (100 - quick) * (cole ? 0.75 : 1);
 }
 
 /**
@@ -95,9 +104,11 @@ export function forgeReduction({
  * @remarks
  * Each forge step runs on its own: its runs fill the slots in rounds, `ceil(runs / slots)`,
  * and different items never share a round, so a load mixing items is overestimated. A
- * step's seconds are its rounds × its recipe's seconds per run, less
- * {@link forgeReduction}'s percentage, rounded to the whole second. The total is the sum of
- * the steps' seconds, so the rows add up to it. Steps at other stations are left out.
+ * step's time is its rounds × its recipe's seconds per run, less {@link forgeReduction}'s
+ * percentage. It is rounded to the nearest second while under one minute, and from one
+ * minute up to the nearest minute, so the seconds are then a multiple of 60. The total is
+ * the sum of the steps' seconds, so the rows add up to it. Steps at other stations are left
+ * out.
  *
  * @param plan - The plan, as `itemPlan` gives it.
  * @param setup - The slots, within {@link FORGE_SLOTS}, and the reductions.
@@ -111,9 +122,9 @@ export function forgeTime(plan: ItemPlan, setup: ForgeSetup): ForgeTime {
   const steps = plan.steps.flatMap(({ item, way, runs }): ForgeStepTime[] => {
     if (way.method !== 'forging') return [];
     const rounds = Math.ceil(runs / setup.slots);
-    const seconds = Math.round(
-      (rounds * way.record.durationSeconds * kept) / 100,
-    );
+    const exact = (rounds * way.record.durationSeconds * kept) / 100;
+    const seconds =
+      exact < 60 ? Math.round(exact) : Math.round(exact / 60) * 60;
     return [{ item, rounds, seconds }];
   });
   return {
