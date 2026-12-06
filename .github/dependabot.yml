@@ -26,6 +26,6 @@ updates:
       - dependency-name: '@types/node'
         update-types: [version-update:semver-major]
       # tsdown must move together with TypeScript 7.1, and its 0.x minors break; see
-      # "tsdown's declarations rely on a deprecated TypeScript 7.0 path" in planning/LATER.md.
+      # https://github.com/R0ckSolidSoftware/emerald-libs/issues/87.
       - dependency-name: tsdown
         update-types: [version-update:semver-minor, version-update:semver-major]
