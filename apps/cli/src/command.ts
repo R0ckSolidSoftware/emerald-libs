@@ -66,7 +66,7 @@ const SHARED_OPTIONS = {
 /** A usage error: emerald prints it with a pointer to the command's `--help` and exits 2. */
 export class UsageError extends Error {}
 
-/** Shows a failure as one line: a stack trace adds only noise for a user. */
+/** A caught value's message without its stack trace, which adds only noise for a user. */
 export const messageOf = (error: unknown) =>
   error instanceof Error ? error.message : String(error);
 
