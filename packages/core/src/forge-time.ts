@@ -1,6 +1,7 @@
 // How long a plan's forge steps take for a player's Forge: its slots and time reductions.
 // The plan itself models no setup, so this sits beside it and does no I/O.
-import { Type, type Static } from 'typebox';
+import { Type } from 'typebox';
+import type { Static } from 'typebox';
 import type { DeepReadonly } from './catalog.ts';
 import { IdSchema, ImmutableArray } from './model.ts';
 import type { ItemPlan } from './plan.ts';
@@ -51,10 +52,11 @@ function checkWithin(
   { min, max }: { readonly min: number; readonly max: number },
   what: string,
 ): void {
-  if (!Number.isInteger(value) || value < min || value > max)
+  if (!Number.isInteger(value) || value < min || value > max) {
     throw new RangeError(
       `${what} must be a whole number from ${min} to ${max}, not ${value}.`,
     );
+  }
 }
 
 /**
@@ -120,7 +122,9 @@ export function forgeTime(plan: ItemPlan, setup: ForgeSetup): ForgeTime {
   checkWithin(setup.slots, FORGE_SLOTS, 'The slot count');
   const kept = 100 - forgeReduction(setup);
   const steps = plan.steps.flatMap(({ item, way, runs }): ForgeStepTime[] => {
-    if (way.method !== 'forging') return [];
+    if (way.method !== 'forging') {
+      return [];
+    }
     const rounds = Math.ceil(runs / setup.slots);
     const exact = (rounds * way.record.durationSeconds * kept) / 100;
     const seconds =

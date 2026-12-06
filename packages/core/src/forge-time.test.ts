@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { testCatalog, testItem } from '../testing/catalog.ts';
 import { forgeReduction, forgeTime } from './forge-time.ts';
-import { CRAFT_SLOTS, type ForgeRecipe } from './model.ts';
+import { CRAFT_SLOTS } from './model.ts';
+import type { ForgeRecipe } from './model.ts';
 import { itemPlan } from './plan.ts';
 
 /** A complete forge of one `output` from `count` of `input`, taking `seconds` a run. */
