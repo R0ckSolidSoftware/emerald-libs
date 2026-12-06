@@ -143,7 +143,7 @@ test('the installed emerald carries the licences of the code it inlines', () => 
   assert.match(notices, /^typebox@\S+ \(MIT\)$/m);
   assert.match(notices, /^@earendil-works\/pi-tui@\S+ \(MIT\)$/m);
   // MIT requires each copyright and permission notice itself, not a mention of the licence.
-  assert.match(notices, /Copyright \(c\) 2025 Mario Zechner/);
+  assert.match(notices, /Copyright \(c\) 2026 Earendil Inc\./);
   for (const entry of notices.split(/^-{72}$/m)) {
     assert.match(entry, /Copyright/);
     assert.match(entry, /Permission is hereby granted/);
