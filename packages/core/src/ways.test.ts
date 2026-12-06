@@ -326,6 +326,44 @@ describe('itemWays on drop sources', () => {
     ]);
   });
 
+  it('gives a collection item no collection counts a Gathering way per block-breaking skill action, and other items none', () => {
+    const breaking = {
+      item: 'SPORE',
+      skill: 'FARMING',
+      action: 'BREAK_BLOCK',
+      xp: 6,
+    } as const;
+    const skillActions = [
+      breaking,
+      { ...breaking, action: 'MINION_STORAGE', xp: 0.3 },
+    ] as const;
+    const waysWith = (lore: string[], collections: readonly Collection[]) =>
+      itemWays(
+        testCatalog({
+          items: [{ ...testItem('SPORE', 'Spore'), lore }],
+          collections,
+          skillActions,
+        }),
+        'SPORE',
+      );
+    const collection = { item: 'SPORE', skill: 'FARMING' } as const;
+
+    expect(waysWith(['Collection Item'], [])).toEqual([
+      {
+        branch: 'obtain',
+        group: 'activities',
+        method: 'gathering',
+        evidence: 'skillAction',
+        record: breaking,
+        tags: [],
+      },
+    ]);
+    expect(waysWith(['A line of lore.'], [])).toEqual([]);
+    expect(waysWith(['Collection Item'], [collection])).toMatchObject([
+      { evidence: 'collection', record: collection },
+    ]);
+  });
+
   it('gives a drop matching several rules to the first, Dungeons before the rest', () => {
     const catalog = testCatalog({
       dropSources: [

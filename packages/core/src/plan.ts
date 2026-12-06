@@ -7,7 +7,13 @@ import { IdSchema, ImmutableArray, NpcRecipeSchema } from './model.ts';
 import type { Fusion } from './fusion.ts';
 import { FusionOptionsSchema, shardRouting } from './fusion-routes.ts';
 import type { ShardChoice, ShardFusionWay } from './fusion-routes.ts';
-import { isOpen, itemWays, StepWaySchema, WaySchema } from './ways.ts';
+import {
+  isGathered,
+  isOpen,
+  itemWays,
+  StepWaySchema,
+  WaySchema,
+} from './ways.ts';
 import type { Way } from './ways.ts';
 
 /**
@@ -53,7 +59,7 @@ export const PlanStepSchema = Type.Object(
 export type PlanStep = DeepReadonly<Static<typeof PlanStepSchema>>;
 
 /**
- * What buying a collection material instead would take: the NPC offer, its runs for the
+ * What buying a collected material instead would take: the NPC offer, its runs for the
  * material's count, and their coins.
  */
 export const PurchaseSchema = Type.Object(
@@ -69,8 +75,8 @@ export type Purchase = DeepReadonly<Static<typeof PurchaseSchema>>;
 /**
  * An item no step makes: how many of it the plan needs, and every way to get it. An empty
  * list means the data knows no way. A currency is a material only when it is the item
- * planned. A material with a collection carries `purchase` when an NPC sells it for coins;
- * the totals leave that price out. A shard's `fusionOptions` are its cheapest pairs.
+ * planned. A collected material (see {@link itemPlan}) carries `purchase` when an NPC sells
+ * it for coins; the totals leave that price out. A shard's `fusionOptions` are its cheapest pairs.
  */
 export const PlanMaterialSchema = Type.Object(
   {
@@ -348,15 +354,16 @@ function stepRuns(
 }
 
 /**
- * Whether an item has a collection, which makes it a raw material a player collects in
- * bulk, by hand or, for Combat's, from mobs. A listed source, such as a book's Fishing
- * line, is a chance catch and no collection, so it doesn't count.
+ * Whether an item is a raw material a player collects in bulk: it has a collection, so it
+ * is gathered by hand or, for Combat's, killed for, or it has a Gathering way of another
+ * kind ({@link isGathered}), such as a mined block or a mushroom broken for Farming XP. A
+ * listed source, such as a book's Fishing line, is a chance catch, so it doesn't count.
  */
-const hasCollection = (catalog: ItemCatalog, item: string) =>
-  catalog.collectionOf(item) !== undefined;
+const isCollected = (catalog: ItemCatalog, item: string) =>
+  catalog.collectionOf(item) !== undefined || isGathered(catalog, item);
 
 /**
- * What buying a count of a collection material instead would take: the complete,
+ * What buying a count of a collected material instead would take: the complete,
  * always-open coins-only NPC offer costing least for the count, then the first, with its
  * runs and coins; `undefined` when the material has no such offer.
  */
@@ -446,7 +453,7 @@ function ruleChoice(
   item: string,
   path: ReadonlySet<string>,
 ): Choice {
-  if (isCurrency(catalog, item) || hasCollection(catalog, item)) {
+  if (isCurrency(catalog, item) || isCollected(catalog, item)) {
     return { kind: 'material' };
   }
   const eligible = waysOf(item)
@@ -540,9 +547,10 @@ function memoWays(catalog: ItemCatalog): WaysOf {
  * as unpacking `DIAMOND_BLOCK`, and neither is a way that takes an item the plan is still
  * breaking down, a safety net for loops the first rule misses.
  *
- * An item with a collection (`collectionOf`) is always a material, even when an NPC sells
- * it or a recipe makes it, since a player collects it, by hand or, for Combat's, from mobs,
- * rather than buy it in bulk. It is priced as a purchase when an NPC sells it. Without market prices
+ * A collected item, one with a collection (`collectionOf`) or a Gathering way of another
+ * kind ({@link isGathered}), is always a material, even when an NPC sells it or a recipe
+ * makes it, since a player collects it, by hand or, for Combat's, from mobs, rather than
+ * buy it in bulk. It is priced as a purchase when an NPC sells it. Without market prices
  * the plan cannot compare a craft with a purchase, so any other item gets one way, by
  * the first of these rules that gives one, and is otherwise a material:
  * 1. A coins-only NPC offer, even where a craft's inputs cost less: the cheapest for the
@@ -652,7 +660,7 @@ export function itemPlan(
     );
     if (choice.kind === 'material') {
       const ways = waysOf(item);
-      const purchase = hasCollection(catalog, item)
+      const purchase = isCollected(catalog, item)
         ? purchaseOf(catalog, ways, needed)
         : undefined;
       materials.unshift({

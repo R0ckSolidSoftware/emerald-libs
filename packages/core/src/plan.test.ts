@@ -594,6 +594,30 @@ describe('itemPlan', () => {
       ]);
     });
 
+    it('leaves an item whose only Gathering way is a skill action a material priced as a purchase', () => {
+      const sold = npc('SPORE', [coins(12)]);
+      const gathered = testCatalog({
+        items: [
+          { ...testItem('SPORE', 'Spore'), lore: ['Collection Item'] },
+          testItem('TOP', 'Top'),
+        ],
+        recipes: [sold, craft('TOP', [['SPORE', 2]])],
+        skillActions: [
+          { item: 'SPORE', skill: 'FARMING', action: 'BREAK_BLOCK', xp: 6 },
+        ],
+      });
+      const { steps, materials } = itemPlan(gathered, 'TOP');
+      expect(steps.map((step) => step.item)).toEqual(['TOP']);
+      expect(materials).toMatchObject([
+        {
+          item: 'SPORE',
+          count: 2,
+          ways: [{ evidence: 'skillAction' }, { record: sold }],
+          purchase: { offer: sold, runs: 2, coins: 24 },
+        },
+      ]);
+    });
+
     it('prices buying a gathered material on its entry, by its cheapest always-open coins-only offer', () => {
       const stack = npc('OBSIDIAN', [coins(2000)], 'BULK_NPC', 64);
       const gated = npc('OBSIDIAN', [coins(1)], 'BINGO_NPC');

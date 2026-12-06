@@ -180,7 +180,7 @@ function forgeText(plan: ItemPlan, setup: ForgeSetup): string[] {
  * step, as `forgeTime` gives it; then
  * Needs, each step's unlock requirement once, in step order; then Gather, each material on
  * one line with its count, its name and its first way in taxonomy order, and for a
- * collection item an NPC sells, what buying it instead would cost; then the numbered
+ * collected item an NPC sells, what buying it instead would cost; then the numbered
  * Steps, inputs first, each led by its verb, a fuse step's other pairs indented under it.
  * A section with nothing in it is left out. Items are named as {@link textNamer} names
  * them.

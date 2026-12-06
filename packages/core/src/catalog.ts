@@ -13,6 +13,7 @@ import { searchIndex, searchPage } from './search.ts';
 import type { SearchFilter, SearchPage } from './search.ts';
 import type { Meta, Snapshot } from './snapshot.ts';
 import type { ShardRecord } from './shard.ts';
+import type { SkillAction } from './skill-actions.ts';
 import { codePointLabel } from './stats.ts';
 import type { StatTable } from './stats.ts';
 import type { RelatedItem } from './summary.ts';
@@ -92,6 +93,8 @@ export type ItemCatalog = {
   readonly collectionOf: (id: string) => DeepReadonly<Collection> | undefined;
   /** Every mined block that drops the item, in snapshot order. */
   readonly minedBlocksOf: (id: string) => DeepReadonly<MinedBlock[]>;
+  /** Every skill action the item earns XP for, in snapshot order. */
+  readonly skillActionsOf: (id: string) => DeepReadonly<SkillAction[]>;
   /** The Greenhouse mutation with this id; `undefined` for any other item. */
   readonly mutationOf: (id: string) => DeepReadonly<MutationRecord> | undefined;
   /**
@@ -452,6 +455,9 @@ export function createItemCatalog(
     (collection) => [collection.item, collection],
   );
   const minedBlocks = groupBy(snapshot.minedBlocks, (block) => [block.drop]);
+  const skillActions = groupBy(snapshot.skillActions, (action) => [
+    action.item,
+  ]);
   const mutations = indexUnique('mutation', snapshot.mutations, (mutation) => [
     mutation.id,
     mutation,
@@ -497,6 +503,7 @@ export function createItemCatalog(
     fusionsInto: fusion.fusionsInto,
     collectionOf: (id) => collections.get(id),
     minedBlocksOf: (id) => minedBlocks.get(id) ?? [],
+    skillActionsOf: (id) => skillActions.get(id) ?? [],
     mutationOf: (id) => mutations.get(id),
     npcOf: (id) => npcs.get(id),
     plantOf,

@@ -51,6 +51,7 @@ describe('checkDisplayIcons', () => {
       shards: [],
       collections: [],
       minedBlocks: [],
+      skillActions: [],
       mutations: [],
       plants: [],
       glyphs: {},
