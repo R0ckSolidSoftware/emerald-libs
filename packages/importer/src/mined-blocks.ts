@@ -9,6 +9,7 @@ import {
   type MinedBlock,
 } from '@r0cksolid/emerald-core';
 import { readJson } from './checked.ts';
+import { cleanName } from './formatting.ts';
 
 /** Where NEU keeps its mining block files, in subdirectories too, in a checkout. */
 const BLOCKS_DIRECTORY = 'mining/blocks';
@@ -29,8 +30,8 @@ const BlockFileSchema = Type.Object({
  *
  * @param directory - The NEU checkout.
  * @param hasItemFile - Whether an item id has an item file.
- * @returns The records whose drop has an item file, by file path, and a `block` skipped
- * entry for each other block.
+ * @returns The records whose drop has an item file, by file path, each name as plain text
+ * ({@link cleanName}), and a `block` skipped entry for each other block.
  * @throws Error when the blocks directory is missing, or a block file is not JSON or does
  * not fit {@link BlockFileSchema}, naming the file.
  */
@@ -49,11 +50,9 @@ export async function readMinedBlocks(
   const minedBlocks: MinedBlock[] = [];
   const skipped: CoverageEntry[] = [];
   for (const file of files) {
-    const { name, baseDrop, breakingPower } = await readJson(
-      directory,
-      file,
-      BlockFileSchema,
-    );
+    const block = await readJson(directory, file, BlockFileSchema);
+    const { baseDrop, breakingPower } = block;
+    const name = cleanName(block.name);
     if (hasItemFile(baseDrop))
       minedBlocks.push({ name, drop: baseDrop, breakingPower });
     else
