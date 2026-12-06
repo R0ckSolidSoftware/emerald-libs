@@ -12,7 +12,7 @@ pnpm items:import --recorded
 pnpm items:import <repository>
 ```
 
-The first clones each checkout source at its latest revision and downloads the pinned official inputs. `--recorded` re-imports from the revisions and pins the committed `snapshot.meta.json` records, so an importer change can be reviewed as a data diff. A repository argument, such as a local NEU checkout, replaces the NEU repository in either mode. [Refreshing the snapshot](../../docs/ITEMS.md#refreshing-the-snapshot) describes both modes, what a refresh rejects, how to review one, and the GitHub workflow that runs it.
+The first clones each checkout source at its latest revision and resolves the official inputs again. `--recorded` re-imports from the revisions and pins the committed `snapshot.meta.json` records, so an importer change can be reviewed as a data diff. A repository argument, such as a local NEU checkout, replaces the NEU repository in either mode. [Refreshing the snapshot](../../docs/ITEMS.md#refreshing-the-snapshot) describes both modes, what a refresh rejects, how to review one, and the GitHub workflow that runs it.
 
 ## Output
 

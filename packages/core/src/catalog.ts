@@ -370,11 +370,11 @@ function joinDropSources(
 /**
  * Indexes a snapshot once into the catalog's lookups. Reads no files: the loader calls it
  * after reading and checking them, and tests and tools call it on records in memory. It is
- * the one home of the records' cross-reference rules, since the importer's write gate
- * also runs it in memory before writing a snapshot.
+ * the one home of the records' integrity rules, unique keys and resolving cross-references,
+ * since the importer's write gate also runs it in memory before writing a snapshot.
  *
  * @param snapshot - A snapshot that has passed its schema check. Its records are trusted
- * as they are; only the cross-references below are checked.
+ * as they are; only the rules below are checked.
  * @param meta - Its provenance, likewise checked.
  * @param options - What to build it with; see {@link CatalogOptions}.
  * @returns Lookups backed by maps built during this call.
