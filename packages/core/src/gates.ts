@@ -104,8 +104,9 @@ export type EventName = (typeof EVENT_NAMES)[number];
  * festival, are not modelled.
  */
 export const EVENTS: DeepReadonly<Record<EventName, GameEvent>> = {
-  // It also opened for all of real December 2022 (patch notes 0.17,
-  // https://hypixel.net/threads/5184912/); no source states that it recurs.
+  // It also opened for all of real December in 2022 (patch notes 0.17,
+  // https://hypixel.net/threads/5184912/) and 2023 (patch notes 0.19.8,
+  // https://hypixel.net/threads/5547064/); no source states that it does every year.
   "Jerry's Workshop": {
     clock: 'skyblock',
     period: {
