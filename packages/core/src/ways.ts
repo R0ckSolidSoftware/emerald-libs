@@ -782,8 +782,8 @@ export const isGathered = (catalog: ItemCatalog, id: string): boolean =>
  * Mushroom collection for both colours: it gets one Gathering way per `BREAK_BLOCK` skill
  * action it earns XP for, in snapshot order. That action names the block broken, not the
  * item gained, so it is no evidence without the lore line. A shard gets one Critter Safari
- * way per Attribute Menu line naming the Safari (see {@link safariOf}), in menu order, its
- * Hunting ways from its other lines (see {@link huntingWays}), and one Shard fusion way
+ * way per Attribute Menu line {@link safariOf} reads, in menu order, its Hunting ways from
+ * its other lines (see {@link huntingWays}), and one Shard fusion way
  * when it has fusing lines or any origin pair. A book's listed sources (see
  * {@link listedWays}), and a shard's from its hunting lines, follow the structured ways of
  * their method.
