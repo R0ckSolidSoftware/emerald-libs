@@ -369,6 +369,16 @@ it('draws what is left of a row a tick partly covers, and a row it wholly covers
   expect(lines.some((line) => line.includes('for MID, TOP'))).toBe(true);
   // The strip under the checklist names what Shared's run left takes, not its plan's two.
   expect(lines.some((line) => line.includes('SHARED takes 1 ORE'))).toBe(true);
+  // Ticking Shared then confirms the one that was left, not the plan's two.
+  const confirmed = drawFrame(
+    crafts,
+    reduce(crafts, ticked, type('x')),
+    { width: 120, height: 40 },
+    plain,
+  ).lines;
+  expect(confirmed.some((line) => line.includes('SHARED ×1 crafted'))).toBe(
+    true,
+  );
 });
 
 it("draws a mutation's grid, its plants with their surfaces, or its special rule", () => {

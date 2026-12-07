@@ -43,21 +43,19 @@ function pageAt80x18(id: string): readonly string[] {
   return lines;
 }
 
-// Rotten Flesh's first way is a drop from Graveyard Zombie, a tag long enough that cutting
-// the panel's line from its end would lose the price.
-it("prices buying a material's count on its row", () => {
+// Rotten Flesh's first way is a drop from Graveyard Zombie, a tag long enough with its buy
+// price that at 60 columns it no longer fits beside the name.
+it("prices buying a material's count on its row, and keeps its name whole when the tag does not fit", () => {
   const quest = started([
     { type: 'type', text: 'enchanted rotten flesh' },
     { type: 'open' },
   ]);
-  const { lines } = drawFrame(
-    catalog,
-    quest,
-    { width: 120, height: 30 },
-    plain,
-  );
-  const entry = lines.find((line) => line.includes('× Rotten Flesh'));
-  expect(entry).toMatch(/ · or buy 1\.28k *$/);
+  const entry = (width: number) =>
+    drawFrame(catalog, quest, { width, height: 30 }, plain).lines.find((line) =>
+      line.includes('× Rotten'),
+    );
+  expect(entry(120)).toMatch(/× Rotten Flesh .* · or buy 1\.28k *$/);
+  expect(entry(60)).toMatch(/× Rotten Flesh *$/);
 });
 
 // The Adaptive Belt and the Starred Adaptive Belt share a name, which the namer tells
@@ -284,6 +282,27 @@ it("pages down Star Sentry's two tables in a short window without skipping the r
   expect(step(onRow1, { type: 'page', by: 1 }).screen).toMatchObject({
     cursor: 2,
   });
+});
+
+it("pages down the Terminator's checklist past the Make heading without skipping the row before it", () => {
+  const size = { width: 80, height: 15 };
+  const step = (state: State, action: Action) => {
+    const next = reduce(catalog, state, action);
+    const frame = drawFrame(catalog, next, size, plain);
+    return reduce(catalog, next, { type: 'viewed', frame });
+  };
+  const actions: Action[] = [
+    { type: 'type', text: 'terminator' },
+    { type: 'open' },
+    ...Array.from({ length: 8 }, (): Action => ({ type: 'move', by: 1 })),
+  ];
+  const onRow8 = actions.reduce(step, initialState(catalog));
+  // Soul String is the last Gather row; the blank line and heading over Make would fill
+  // the window a full page lands in, so Soul String would be drawn in neither.
+  const drawn = [onRow8, step(onRow8, { type: 'page', by: 1 })].flatMap(
+    (state) => drawFrame(catalog, state, size, plain).lines,
+  );
+  expect(drawn.some((line) => line.includes('× Soul String'))).toBe(true);
 });
 
 it('draws the frame the mode starts on whole at every height, its selected row in view', () => {

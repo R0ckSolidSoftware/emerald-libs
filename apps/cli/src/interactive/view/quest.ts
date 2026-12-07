@@ -3,7 +3,7 @@ import type { PlanStep, StepWay } from '@r0cksolid/emerald-core';
 import { durationText, firstWay, number } from '../../format-ways.ts';
 import { remaining } from '../quest.ts';
 import type { Quest, Remaining, Row } from '../quest.ts';
-import type { Flash, Screen } from '../state.ts';
+import type { Flash, PageSize, Screen } from '../state.ts';
 import { colours } from '../theme.ts';
 import { coins, region, wayTag, windowTop } from './kit.ts';
 import type { Kit } from './kit.ts';
@@ -162,7 +162,7 @@ export function questView(kit: Kit) {
       case 'accepted':
         return `${t.coins('★')} ${t.title('Quest accepted:')} ${named(flash.item)} ${t.muted(`×${number(flash.count)}`)}  ${t.subtle('· space ticks a row off')}`;
       case 'ticked': {
-        const { row } = flash;
+        const { row, count } = flash;
         const verb =
           row.kind === 'step'
             ? VERB[row.step.way.method]
@@ -170,7 +170,7 @@ export function questView(kit: Kit) {
               ? 'gathered'
               : 'saved up';
         return (
-          `${t.success('✓')} ${named(row.item)} ${t.muted(`×${number(row.count)} ${verb}`)}` +
+          `${t.success('✓')} ${named(row.item)} ${t.muted(`×${number(count)} ${verb}`)}` +
           (flash.ready
             ? `   ${t.coins('✦')} ${t.text('Everything for')} ${named(flash.ready)} ${t.text('is ready!')}`
             : '')
@@ -228,7 +228,7 @@ export function questView(kit: Kit) {
     lines: string[];
     scroll: number;
     selectedLine: number | undefined;
-    pageSize: number;
+    pageSize: PageSize;
   } {
     const { quest, done, cursor, scroll } = screen;
     const left = remaining(quest, done);
@@ -303,8 +303,13 @@ export function questView(kit: Kit) {
         row.usedBy.length > 0
           ? `for ${row.usedBy.map(nameOf).join(', ')}`
           : 'the quest';
+      // The item keeps its whole name and count; a tag too wide to sit beside it is dropped.
       body.push(
-        fill(spread(`${marker} ${item}`, `${tag} `, width), width, surface),
+        fill(
+          spread(`${marker} ${item}`, `${tag} `, width, 'right'),
+          width,
+          surface,
+        ),
         fill(`${marker}     ${t.subtle(forText)}`, width, surface),
       );
     });
@@ -326,15 +331,33 @@ export function questView(kit: Kit) {
     while (list.length < view + 1) {
       list.push(fill('', width));
     }
+    // A page moves by the rows in view, not their headings or second lines, but no further
+    // than the window it lands in can reach back: down, to the last row whose window, with
+    // its two lines below the cursor, still shows the next row below; up, to the first row
+    // whose window, with its line above the cursor, still shows the next row above. A
+    // section heading between them would otherwise leave a row drawn in neither window.
+    const shown = starts.flatMap((start, index) =>
+      start >= top && start < top + view ? [index] : [],
+    );
+    const lineBelow = starts[(shown.at(-1) ?? cursor) + 1];
+    const lineAbove = starts[(shown[0] ?? cursor) - 1];
+    const down =
+      lineBelow === undefined
+        ? shown.length
+        : starts.findLastIndex((start) => start < lineBelow + view - 2) -
+          cursor;
+    const up =
+      lineAbove === undefined
+        ? shown.length
+        : cursor - starts.findIndex((start) => start - 1 + view > lineAbove);
     return {
       lines: screenRegion.join(list),
       scroll: top,
       selectedLine,
-      // A page moves by the rows this window shows, not its headings or second lines.
-      pageSize: Math.max(
-        1,
-        starts.filter((start) => start >= top && start < top + view).length,
-      ),
+      pageSize: {
+        up: Math.max(1, Math.min(shown.length, up)),
+        down: Math.max(1, Math.min(shown.length, down)),
+      },
     };
   }
 

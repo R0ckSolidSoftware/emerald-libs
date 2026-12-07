@@ -109,7 +109,7 @@ export function drawFrame(
           width,
           height,
         );
-        return { ...quest, pageSize: evenly(quest.pageSize), dropped: 0 };
+        return { ...quest, dropped: 0 };
       }
       default:
         return pageView(kit).page(screen, width, height);

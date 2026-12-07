@@ -105,6 +105,8 @@ export type Flash =
   | {
       readonly kind: 'ticked';
       readonly row: Row;
+      /** How many of the row's item the tick got: what was left of it, or its whole count when nothing was. */
+      readonly count: number;
       /** A step that takes the row's item and now has everything it takes in hand. */
       readonly ready?: string;
     }
@@ -360,6 +362,8 @@ function tick(state: State, screen: Extract<Screen, { kind: 'quest' }>): State {
       flash: { kind: 'unticked', row },
     };
   }
+  const count =
+    remaining(screen.quest, screen.done).rest.get(row.item) || row.count;
   done.add(row.item);
   const { rest, finished } = remaining(screen.quest, done);
   const ready = screen.quest.rows.find(
@@ -381,7 +385,7 @@ function tick(state: State, screen: Extract<Screen, { kind: 'quest' }>): State {
     flash:
       finished === screen.quest.rows.length
         ? { kind: 'complete' }
-        : { kind: 'ticked', row, ...(ready && { ready }) },
+        : { kind: 'ticked', row, count, ...(ready && { ready }) },
   };
 }
 
