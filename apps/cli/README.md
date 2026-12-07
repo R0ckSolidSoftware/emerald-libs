@@ -60,26 +60,25 @@ Steps
 
 ## Interactive mode
 
-Bare `emerald` in a terminal opens an interactive mode, a quest log. A palette asks what you want to make: type a name, add `x2` for more, and press Enter. An item opens as a quest: its plan as a tree from the item down to its materials, with the coins, steps and station time left, and on a wide window a Gather panel of the materials. A gathered material shows its skill and, when an NPC sells it, what buying it instead would cost. The plan makes an item that two branches need once for both, so the tree splits each step's inputs between its branches in whole items, and the tree's counts add up to the plan's exactly; a branch another branch's runs already cover has no inputs of its own. You tick steps off as you go, and the totals drain. Every screen names items as `emerald ways` does, each in its rarity's colour.
+Bare `emerald` in a terminal opens an interactive mode, a quest log. A palette asks what you want to make: type a name, add `x2` for more, and press Enter. An item opens as a quest: its plan as a checklist, one row per item, with the coins, steps and station time left. **Gather** lists the materials and currencies, and **Make, in order** the steps, each after its inputs, with the quest's item last. Each row names the steps it is for. A gathered material shows its skill and, when an NPC sells it, the price of buying the rest. You tick rows off as you go, and the totals drain. A tick means you have that item, so what it is made from is no longer needed for it: a row that only ticked steps need reads as covered, and a row that an unticked step still needs part of shows what is left of it, such as `9,600× Enchanted Mithril of 12,192`. Ticking an item you already own, such as the Beacon III of a Beacon V quest, leaves only the upgrade from it. `remaining` in [`src/interactive/quest.ts`](src/interactive/quest.ts) owns the rule. Every screen names items as `emerald ways` does, each in its rarity's colour.
 
 Not everything is made. A mob opens a page of its drops, best odds first, and the shards hunted from it, one row per method; each of its drop tables is a variant, shown as a tab, with its level in the title and its island at the start of its Where line. An NPC opens a page of its island, with its coordinates when known, and what it sells, and an item with no known way a page of what it is used in. A Greenhouse mutation opens a page of its layout, drawn as `emerald greenhouse` draws it: the grid and the surface its own slot needs, then one row per plant with its letters, its surface and whether it is itself a mutation. Each kind of plant draws its letters in a colour of its own, in the grid and in its row. A mutation with a special rule states the rule instead. Enter on a page's row opens that item, so an input mutation opens its own layout.
 
-| Key               | Palette                             | Quest                              | Page                         |
-| ----------------- | ----------------------------------- | ---------------------------------- | ---------------------------- |
-| Typing, Backspace | Edits the query, including `q`      | Shortcuts below; `q` quits         | `q` quits                    |
-| ↑ / ↓, PgUp, PgDn | Choose a row                        | Move through the tree              | Move through the rows        |
-| ← / →             | Pick a family's variant             | Fold a branch, or step in and out  | Pick the mob's variant       |
-| Enter             | Open the row                        | Show the node's ways in an overlay | Open the row                 |
-| Space or `x`      | Types                               | Tick the node and its branch off   |                              |
-| `c` / `e`         | Type                                | Fold or unfold every branch        |                              |
-| Ctrl+K            | Start over                          | Open the palette                   | Open the palette             |
-| `/`               | Types                               | Open the palette                   | Open the palette             |
-| Esc               | Close it, or clear it with no quest | Go back, or open the palette       | Go back, or open the palette |
-| Ctrl+C            | Quit                                | Quit                               | Quit                         |
+| Key               | Palette                             | Quest                             | Page                         |
+| ----------------- | ----------------------------------- | --------------------------------- | ---------------------------- |
+| Typing, Backspace | Edits the query, including `q`      | Shortcuts below; `q` quits        | `q` quits                    |
+| ↑ / ↓, PgUp, PgDn | Choose a row                        | Move through the checklist        | Move through the rows        |
+| ← / →             | Pick a family's variant             |                                   | Pick the mob's variant       |
+| Enter             | Open the row                        | Show the row's ways in an overlay | Open the row                 |
+| Space or `x`      | Types                               | Tick the row off, or back on      |                              |
+| Ctrl+K            | Start over                          | Open the palette                  | Open the palette             |
+| `/`               | Types                               | Open the palette                  | Open the palette             |
+| Esc               | Close it, or clear it with no quest | Go back, or open the palette      | Go back, or open the palette |
+| Ctrl+C            | Quit                                | Quit                              | Quit                         |
 
 Home and End jump to the first or last row. Outside the palette, `j` / `k` and `h` / `l` also do what ↑ / ↓ and ← / → do, and `g` / `G` what Home / End do. In the palette, Ctrl+W deletes the query's last word and Ctrl+U all of it.
 
-The ways overlay opens with how many of the item the node needs and how the plan gets it. A step two branches share shows this branch's count out of the step's (`need 8 of 9`) and the plan's runs marked as shared, since you make them once. It then lists every way to get the item, a shard's fusion options, its up to three cheapest pairs, each with the shards one output costs by chance, paid and guaranteed, and the pair the plan fuses marked as planned, and what uses the item. It scrolls with ↑ / ↓, `j` / `k`, PgUp / PgDn, and Home / End or `g` / `G`; Esc, Enter or `q` closes it.
+The ways overlay opens with how many of the item the plan needs and how the plan gets it. It then lists every way to get the item, a shard's fusion options, its up to three cheapest pairs, each with the shards one output costs by chance, paid and guaranteed, and the pair the plan fuses marked as planned, and what uses the item. It scrolls with ↑ / ↓, `j` / `k`, PgUp / PgDn, and Home / End or `g` / `G`; Esc, Enter or `q` closes it.
 
 The mode runs on the alternate screen and restores the terminal when it exits, including after an error. Without a terminal on both stdin and stdout, bare `emerald` prints usage and exits 2, so a script never lands in it.
 

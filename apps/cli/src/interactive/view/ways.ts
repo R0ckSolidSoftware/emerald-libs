@@ -1,4 +1,4 @@
-// The ways overlay: every way to get a tree node's item, a shard's fusion options, and what
+// The ways overlay: every way to get a checklist row's item, a shard's fusion options, and what
 // uses it.
 import { itemWays } from '@r0cksolid/emerald-core';
 import {
@@ -7,7 +7,7 @@ import {
   number,
   waySections,
 } from '../../format-ways.ts';
-import type { Node } from '../quest.ts';
+import type { Row } from '../quest.ts';
 import { colours } from '../theme.ts';
 import { wayTag } from './kit.ts';
 import type { Kit } from './kit.ts';
@@ -17,15 +17,15 @@ export function waysView(kit: Kit) {
   const { catalog, paint, t, pad, fill, hints, buyText } = kit;
   const { nameOf, named, titled } = kit;
 
-  /** What a node is: its step's plan, a raw material and its price, or a currency. */
-  function kindText(node: Node): string {
-    switch (node.kind) {
+  /** What a row is: its step's plan, a raw material and its price, or a currency. */
+  function kindText(row: Row): string {
+    switch (row.kind) {
       case 'step':
         return t.muted(
-          `plan: ${wayTag(node.step.way, nameOf)} · ${number(node.runs)} run${node.runs === 1 ? '' : 's'}${node.shared ? ' (shared)' : ''}`,
+          `plan: ${wayTag(row.step.way, nameOf)} · ${number(row.step.runs)} run${row.step.runs === 1 ? '' : 's'}`,
         );
       case 'material':
-        return t.muted('raw material') + buyText(node, node.count);
+        return t.muted('raw material') + buyText(row, row.count);
       case 'currency':
         return t.muted('currency');
     }
@@ -37,29 +37,25 @@ export function waysView(kit: Kit) {
    * how many content lines it shows at once.
    */
   function ways(
-    node: Node,
+    row: Row,
     width: number,
     rows: number,
     scroll: number,
   ): { lines: string[]; scroll: number; pageSize: number } {
     const sections = waySections(
-      itemWays(catalog, node.item),
+      itemWays(catalog, row.item),
       { dim: t.muted, tag: t.tag },
       kit,
     );
     const uses = [
-      ...new Set(catalog.usesOf(node.item).map((recipe) => recipe.output)),
+      ...new Set(catalog.usesOf(row.item).map((recipe) => recipe.output)),
     ];
-    const step = node.kind === 'step' ? node.step : undefined;
+    const step = row.kind === 'step' ? row.step : undefined;
     const options =
-      node.kind === 'material' ? node.fusionOptions : step?.fusionOptions;
-    const need =
-      node.kind === 'step' && node.shared
-        ? `need ${number(node.count)} of ${number(node.step.count)}`
-        : `need ${number(node.count)}`;
+      row.kind === 'material' ? row.fusionOptions : step?.fusionOptions;
     // Only a material can lack a way: a currency is earned, and a step is planned by one.
     const wayLines =
-      sections.length === 0 && node.kind === 'material'
+      sections.length === 0 && row.kind === 'material'
         ? [t.danger(NO_WAY)]
         : sections.flatMap(({ heading, lines }, index) => [
             ...(index > 0 ? [''] : []),
@@ -67,8 +63,8 @@ export function waysView(kit: Kit) {
             ...lines.map((line) => `  ${t.text('•')} ${line}`),
           ]);
     const content = [
-      titled(node.item),
-      t.muted(need) + t.subtle(' · ') + kindText(node),
+      titled(row.item),
+      t.muted(`need ${number(row.count)}`) + t.subtle(' · ') + kindText(row),
       ...(step?.requirement ? [t.requirement(`⚑ ${step.requirement}`)] : []),
       ...(wayLines.length > 0 ? ['', ...wayLines] : []),
       ...(options

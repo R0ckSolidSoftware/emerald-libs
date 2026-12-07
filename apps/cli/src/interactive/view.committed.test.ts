@@ -8,7 +8,7 @@ import {
 import { expect, it } from 'vitest';
 import { pageOf, rowItems, sectionsOf } from './pages.ts';
 import { plain } from './paint.test-helper.ts';
-import { visibleRows } from './quest.ts';
+import { waysOf } from './fixture.test-helper.ts';
 import { initialState, reduce } from './state.ts';
 import type { Action, State } from './state.ts';
 import { drawFrame, MIN_SIZE } from './view.ts';
@@ -43,21 +43,19 @@ function pageAt80x18(id: string): readonly string[] {
   return lines;
 }
 
-// Rotten Flesh's first way is a drop from Graveyard Zombie, a tag long enough that cutting
-// the panel's line from its end would lose the price.
-it("keeps a Gather entry's whole price when its tag is too long for the panel", () => {
+// Rotten Flesh's first way is a drop from Graveyard Zombie, a tag long enough with its buy
+// price that at 60 columns it no longer fits beside the name.
+it("prices buying a material's count on its row, and keeps its name whole when the tag does not fit", () => {
   const quest = started([
     { type: 'type', text: 'enchanted rotten flesh' },
     { type: 'open' },
   ]);
-  const { lines } = drawFrame(
-    catalog,
-    quest,
-    { width: 120, height: 30 },
-    plain,
-  );
-  const entry = lines.find((line) => line.includes('drop · Graveyard'));
-  expect(entry).toMatch(/ · or buy 1\.28k *$/);
+  const entry = (width: number) =>
+    drawFrame(catalog, quest, { width, height: 30 }, plain).lines.find((line) =>
+      line.includes('× Rotten'),
+    );
+  expect(entry(120)).toMatch(/× Rotten Flesh .* · or buy 1\.28k *$/);
+  expect(entry(60)).toMatch(/× Rotten Flesh *$/);
 });
 
 // The Adaptive Belt and the Starred Adaptive Belt share a name, which the namer tells
@@ -72,38 +70,6 @@ it('prints the id of each palette row that shares a name once', () => {
   expect(
     lines.flatMap((line) => line.match(/\S*ADAPTIVE_BELT/g)?.join(' ') ?? []),
   ).toEqual(['ADAPTIVE_BELT', 'STARRED_ADAPTIVE_BELT']);
-});
-
-// Both of the Kindlebane Dagger's branches need Molten Powder, so they share the plan's
-// 5 runs of Amalgamated Crimsonite.
-it("shows a shared step's runs at the plan's count, marked shared, on each branch", () => {
-  const play = (from: State, actions: Action[]) =>
-    actions.reduce((state, action) => reduce(catalog, state, action), from);
-  const quest = play(initialState(catalog), [
-    { type: 'type', text: 'kindlebane dagger' },
-    { type: 'open' },
-  ]);
-  const { screen } = quest;
-  if (screen.kind !== 'quest') {
-    throw new Error(`opened a ${screen.kind}`);
-  }
-  expect(screen.quest.item).toBe('BURSTFIRE_DAGGER');
-  const lines = visibleRows(screen.quest, screen.folded).flatMap((row, at) => {
-    if (row.node.item !== 'AMALGAMATED_CRIMSONITE_NEW') {
-      return [];
-    }
-    const ways = play(quest, [{ type: 'move', by: at }, { type: 'open' }]);
-    return drawFrame(
-      catalog,
-      ways,
-      { width: 120, height: 40 },
-      plain,
-    ).lines.flatMap((line) => line.match(/need [^│]*/)?.[0].trim() ?? []);
-  });
-  expect(lines).toEqual([
-    'need 8 of 9 · plan: craft · 5 runs (shared)',
-    'need 1 of 9 · plan: craft · 5 runs (shared)',
-  ]);
 });
 
 it("draws every committed mutation's whole layout or rule and its selected row, at every height", () => {
@@ -175,12 +141,11 @@ it("draws every committed mutation's whole layout or rule and its selected row, 
 // Elizabeth sells the Lighter Blue™ Abicase for Bits alone.
 it("names a step's currency on its strip, and words the currency as one in its ways", () => {
   const name = catalog.item('ABICASE_BLUE_AQUA')?.displayName ?? '';
-  // Moving away and back clears the flash that names the accepted quest.
+  // Jumping to the quest's own step, its last row, clears the flash that names the quest.
   const opened: Action[] = [
     { type: 'type', text: name.toLowerCase() },
     { type: 'open' },
-    { type: 'move', by: 1 },
-    { type: 'move', by: -1 },
+    { type: 'jump', to: 'last' },
   ];
   const quest = started(opened);
   if (quest.screen.kind !== 'quest') {
@@ -192,7 +157,7 @@ it("names a step's currency on its strip, and words the currency as one in its w
   const strip = draw(quest).find((line) => line.includes(' takes '));
   expect(strip).toContain('17,000 Bit');
   const ways = draw(
-    started([...opened, { type: 'move', by: 1 }, { type: 'open' }]),
+    waysOf(catalog, name.toLowerCase(), (row) => row.kind === 'currency'),
   ).join('\n');
   expect(ways).toContain('need 17,000 · currency');
   expect(ways).not.toContain('raw material');
@@ -248,12 +213,11 @@ it.each([
   ],
   [
     "the Terminator's Enchanted Ender Pearl ways",
-    started([
-      { type: 'type', text: 'terminator' },
-      { type: 'open' },
-      { type: 'move', by: 6 },
-      { type: 'open' },
-    ]),
+    waysOf(
+      catalog,
+      'terminator',
+      (row) => row.item === 'ENCHANTED_ENDER_PEARL',
+    ),
     'ways',
     // The lines between the overlay's title and its rule.
     (lines: readonly string[]) =>
@@ -318,6 +282,27 @@ it("pages down Star Sentry's two tables in a short window without skipping the r
   expect(step(onRow1, { type: 'page', by: 1 }).screen).toMatchObject({
     cursor: 2,
   });
+});
+
+it("pages down the Terminator's checklist past the Make heading without skipping the row before it", () => {
+  const size = { width: 80, height: 15 };
+  const step = (state: State, action: Action) => {
+    const next = reduce(catalog, state, action);
+    const frame = drawFrame(catalog, next, size, plain);
+    return reduce(catalog, next, { type: 'viewed', frame });
+  };
+  const actions: Action[] = [
+    { type: 'type', text: 'terminator' },
+    { type: 'open' },
+    ...Array.from({ length: 8 }, (): Action => ({ type: 'move', by: 1 })),
+  ];
+  const onRow8 = actions.reduce(step, initialState(catalog));
+  // Soul String is the last Gather row; the blank line and heading over Make would fill
+  // the window a full page lands in, so Soul String would be drawn in neither.
+  const drawn = [onRow8, step(onRow8, { type: 'page', by: 1 })].flatMap(
+    (state) => drawFrame(catalog, state, size, plain).lines,
+  );
+  expect(drawn.some((line) => line.includes('× Soul String'))).toBe(true);
 });
 
 it('draws the frame the mode starts on whole at every height, its selected row in view', () => {

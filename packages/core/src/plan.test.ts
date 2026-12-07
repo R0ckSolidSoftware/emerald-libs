@@ -236,7 +236,7 @@ describe('itemPlan', () => {
     });
   });
 
-  it("scales a forge step's coins and time by its runs, and carries its requirement", () => {
+  it("scales a forge step's coins and time by its runs, and carries its requirement and yield", () => {
     const forge: ForgeRecipe = {
       kind: 'forge',
       id: 'GEAR:forge:0',
@@ -256,6 +256,7 @@ describe('itemPlan', () => {
       {
         item: 'GEAR',
         runs: 3,
+        outputCount: 2,
         inputs: [{ id: 'ORE', count: 12 }],
         coins: 3000,
         durationSeconds: 10_800,
@@ -1000,6 +1001,7 @@ describe('itemPlan', () => {
       expect(plan.steps).toMatchObject([
         {
           runs: 2,
+          outputCount: 2,
           inputs: [
             { id: a.id, count: 4 },
             { id: b.id, count: 4 },

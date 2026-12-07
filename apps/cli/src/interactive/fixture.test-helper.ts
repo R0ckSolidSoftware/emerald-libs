@@ -6,12 +6,16 @@ import { fileURLToPath } from 'node:url';
 import { CRAFT_SLOTS, createItemCatalog } from '@r0cksolid/emerald-core';
 import type {
   Item,
+  ItemCatalog,
   LevelStyle,
   Meta,
   MobVariant,
   Snapshot,
   StoredDropSource,
 } from '@r0cksolid/emerald-core';
+import type { Row } from './quest.ts';
+import { initialState, reduce } from './state.ts';
+import type { Action, State } from './state.ts';
 
 const fixture = new URL(
   '../../../../packages/core/testing/snapshot/',
@@ -143,3 +147,30 @@ export const catalogIn = (levels?: LevelStyle) =>
 
 /** The fixture catalog in the default level style. */
 export const catalog = catalogIn();
+
+/**
+ * The quest for the first search row of `query`, with the ways of its first row that `is`
+ * matches open.
+ *
+ * @throws When the search opens no quest, or no row matches.
+ */
+export function waysOf(
+  catalog: ItemCatalog,
+  query: string,
+  is: (row: Row) => boolean,
+): State {
+  const play = (from: State, actions: Action[]) =>
+    actions.reduce((state, action) => reduce(catalog, state, action), from);
+  const quest = play(initialState(catalog), [
+    { type: 'type', text: query },
+    { type: 'open' },
+  ]);
+  if (quest.screen.kind !== 'quest') {
+    throw new Error(`"${query}" opened a ${quest.screen.kind}`);
+  }
+  const by = quest.screen.quest.rows.findIndex(is);
+  if (by < 0) {
+    throw new Error(`no row of the quest for "${query}" matches`);
+  }
+  return play(quest, [{ type: 'move', by }, { type: 'open' }]);
+}

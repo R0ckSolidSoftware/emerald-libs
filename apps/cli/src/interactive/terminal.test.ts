@@ -97,11 +97,12 @@ it('types pasted text and shifted keys sent as escape sequences', async () => {
   await running;
 });
 
-it("scrolls a tree node's ways by a page, and closes them on Esc", async () => {
+it("scrolls a checklist row's ways by a page, and closes them on Esc", async () => {
   const fake = fakeTerminal(15);
   const running = runInteractive(catalog, fake.terminal);
 
-  await fake.press(...'refined diamond', '\r', '\r');
+  // G selects the quest's own step, its last row.
+  await fake.press(...'refined diamond', '\r', 'G', '\r');
   const overlay = fake.drawn();
   expect(overlay).toContain('Ways to get it');
   expect(overlay).not.toContain('Make › Forging');

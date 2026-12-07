@@ -1,3 +1,7 @@
 # Publish check
 
 Work deferred until a release of `@r0cksolid/emerald-core` and `@r0cksolid/emerald-cli`. Settle each item before the next release, and add to the list whenever something is deferred until a release. A settled item leaves the list, and any reasoning worth keeping moves to the docs or an ADR.
+
+## Releases
+
+- [ ] Release the next version as a minor, not a patch, and name in its GitHub Release that `PlanStepSchema` gains a required `outputCount`, how many of the item one run yields. 0.4.0's schemas close a plan step, so a client validating against them rejects the new `emerald plan --json` output, and the new schema rejects plan JSON saved by 0.4.0. Upgrade a validating client with the producer, and plan saved plans again rather than revalidating them.
