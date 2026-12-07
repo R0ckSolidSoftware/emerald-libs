@@ -34,7 +34,7 @@ const ItemCountSchema = Type.Object(
 /**
  * One step of a plan: the way chosen for an item, a recipe or Shard fusion way (see
  * {@link StepWaySchema}), how many of the item the plan needs, and the runs that takes,
- * each run yielding the recipe's output count. `inputs` are its
+ * each run yielding `outputCount` of it. `inputs` are its
  * item costs and `currencies` its currency costs; they, `coins` and `durationSeconds`
  * total every run, at the snapshot's base values. The requirement is the recipe's unlock
  * text. `otherWays` are the item's ways the plan did not choose, unexpanded. A shard's
@@ -46,6 +46,7 @@ export const PlanStepSchema = Type.Object(
     way: StepWaySchema,
     count: Type.Integer({ minimum: 1 }),
     runs: Type.Integer({ minimum: 1 }),
+    outputCount: Type.Integer({ minimum: 1 }),
     inputs: ImmutableArray(ItemCountSchema),
     currencies: ImmutableArray(ItemCountSchema),
     coins: Type.Number({ minimum: 0 }),
@@ -267,6 +268,7 @@ type StepRuns = Pick<
   PlanStep,
   | 'way'
   | 'runs'
+  | 'outputCount'
   | 'inputs'
   | 'currencies'
   | 'coins'
@@ -286,6 +288,7 @@ function recipeRuns(
   return {
     way,
     runs,
+    outputCount: record.outputCount,
     inputs: counted(costs.items, runs),
     currencies: counted(costs.currencies, runs),
     coins: costs.coins * runs,
@@ -312,6 +315,7 @@ function fusionRuns(
   return {
     way,
     runs,
+    outputCount: fusion.count,
     inputs: counted(perRun, runs),
     currencies: [],
     coins: 0,

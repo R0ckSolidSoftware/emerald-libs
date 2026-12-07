@@ -10,7 +10,7 @@ import type {
 import { durationText, waySource } from '../../format-ways.ts';
 import { namerOf } from '../../namer.ts';
 import type { Name } from '../../namer.ts';
-import type { Node } from '../quest.ts';
+import type { Row } from '../quest.ts';
 import { colours, themed } from '../theme.ts';
 import type { Paint, Surface, Theme } from '../theme.ts';
 
@@ -69,7 +69,7 @@ export function region(
   };
 }
 
-/** A way in a word or two, as a tree row's tag. A listed source's tag is its name. */
+/** A way in a word or two, as a checklist row's tag. A listed source's tag is its name. */
 const SHORT: Readonly<Record<Exclude<Way, ListedWay>['method'], string>> = {
   gathering: 'gather',
   mobDrops: 'drop',
@@ -243,11 +243,11 @@ export function kitOf(catalog: ItemCatalog, paint: Paint) {
    * What buying `count` of a collected material instead would cost, at the offer the plan
    * priced: ` · or buy 49.2M`.
    */
-  function buyText(node: Node, count: number): string {
-    if (node.kind !== 'material' || !node.purchase || count === 0) {
+  function buyText(row: Row, count: number): string {
+    if (row.kind !== 'material' || !row.purchase || count === 0) {
       return '';
     }
-    const { coins: price } = priceFor(node.purchase, count);
+    const { coins: price } = priceFor(row.purchase, count);
     return t.subtle(' · or buy ') + t.coins(coins(price));
   }
 

@@ -1,5 +1,11 @@
 import { expect, it, vi } from 'vitest';
-import { catalog, catalogIn, catalogOfCrafts } from './fixture.test-helper.ts';
+import {
+  catalog,
+  catalogIn,
+  catalogOfCrafts,
+  SHARD,
+  waysOf,
+} from './fixture.test-helper.ts';
 import { plain } from './paint.test-helper.ts';
 import { initialState, reduce } from './state.ts';
 import type { Action, State } from './state.ts';
@@ -20,7 +26,7 @@ const move = (by: number): Action => ({ type: 'move', by });
 const search: Action = { type: 'search' };
 const last: Action = { type: 'jump', to: 'last' };
 const right: Action = { type: 'side', by: 1 };
-/** Tiger's last variant, whose quest is the fixture's longest tree. */
+/** Tiger's last variant, whose quest is the fixture's longest checklist. */
 const longQuest = [type('tiger'), right, right, right, right, open];
 /** Nine items opened, one more than the palette keeps as recent quests. */
 const nineOpened = [
@@ -54,8 +60,8 @@ const selecting: Record<string, State> = {
 const unselected: Record<string, State> = {
   special: after([type('lonelily'), open]),
   ways: after([type('tiger'), open, open]),
-  fusion: after([type('grove shard'), open, open]),
-  waysEnd: after([type('refined diamond'), open, open, last]),
+  fusion: after([type('grove shard'), open, last, open]),
+  waysEnd: after([type('refined diamond'), open, last, open, last]),
   paletteNothing: after([type('tiger'), open, search, type('qqqzzz')]),
 };
 const screens = { ...selecting, ...unselected };
@@ -131,7 +137,11 @@ it('counts the rows of an overlay box that reach past the last line', () => {
 });
 
 it.each([
-  ['the quest tree', after([type('tiger'), open, move(1)]), 'Raw Chicken'],
+  [
+    'the quest checklist',
+    after([type('tiger'), open, move(1), move(-1)]),
+    'Raw Chicken',
+  ],
   ["a page's table", after([type('zealot'), open, move(2)]), 'Diamonite'],
   [
     'the open palette',
@@ -152,7 +162,7 @@ it.each([
     plain,
   );
   expect(dropped).toBe(0);
-  // The first line that shows the row's text, so not the strip under the tree or table.
+  // The first line that shows the row's text, so not the strip under the checklist or table.
   expect(selectedLine).toBe(lines.findIndex((line) => line.includes(text)));
 });
 
@@ -220,7 +230,7 @@ it('reports no selected line where the surface in front has none in view', () =>
 
 it('asks for a larger window below the smallest, keeping where the overlay was scrolled', () => {
   const ways = screens.ways;
-  if (ways?.ways?.node === undefined || ways.screen.kind !== 'quest') {
+  if (ways?.ways?.row === undefined || ways.screen.kind !== 'quest') {
     throw new Error('The ways overlay did not open over a quest.');
   }
   const scrolled: State = {
@@ -268,7 +278,7 @@ it("says a drop's odds are unknown when its count can be zero, on its page and i
   );
   expect(row).toContain('odds unknown');
   expect(row).not.toContain('100%');
-  const ways = drawn(after([type('diamonite'), open, open])).join('\n');
+  const ways = drawn(after([type('diamonite'), open, last, open])).join('\n');
   expect(ways).toContain('Zealot Lv 55: odds unknown, ×0–2');
   expect(ways).not.toContain('100%');
 });
@@ -304,7 +314,9 @@ it('styles way text only through its paint, even where the terminal takes colour
       tagged,
     ).lines.join('\n');
   expect(drawn(screens.waysEnd)).toContain(t.muted('Requires: HotM 2'));
-  expect(drawn(after([...longQuest, open]))).toContain(t.tag('[upgrade]'));
+  expect(drawn(after([...longQuest, last, open]))).toContain(
+    t.tag('[upgrade]'),
+  );
 });
 
 it("names a step's coins on its strip", () => {
@@ -320,36 +332,43 @@ it("names a step's coins on its strip", () => {
   expect(strip).not.toContain('takes nothing');
 });
 
-it("names a shared step's whole coins on its strip, marked shared", () => {
-  // Both branches need a block, so one step buys two and serves both.
+// Top takes Mid and Shared, and Mid takes Shared too, so ticking Mid leaves Top's part.
+it('draws what is left of a row a tick partly covers, and a row it wholly covers as covered', () => {
   const crafts = catalogOfCrafts(
     new Map([
-      ['TOP', ['LEFT', 'RIGHT']],
-      ['LEFT', ['ENCHANTED_DIAMOND_BLOCK']],
-      ['RIGHT', ['ENCHANTED_DIAMOND_BLOCK']],
+      ['TOP', ['MID', 'SHARED']],
+      ['MID', ['SHARED', 'BASE']],
+      ['SHARED', ['ORE']],
     ]),
   );
   const quest = [type('TOP'), open].reduce(
     (state, action) => reduce(crafts, state, action),
     initialState(crafts),
   );
-  const strips = [0, 1, 2, 3, 4].map((row) => {
-    const state = reduce(crafts, quest, move(row));
-    const { lines } = drawFrame(
-      crafts,
-      state,
-      { width: 120, height: 40 },
-      plain,
-    );
-    return lines.find((line) => line.includes(' takes ')) ?? '';
-  });
-  const blocks = strips.filter((strip) =>
-    strip.includes('Enchanted Diamond Block takes'),
-  );
-  expect(blocks).toHaveLength(2);
-  for (const strip of blocks) {
-    expect(strip).toContain('409,600 coins (shared)');
+  if (quest.screen.kind !== 'quest') {
+    throw new Error(`opened a ${quest.screen.kind}`);
   }
+  const { rows } = quest.screen.quest;
+  const mid = rows.findIndex((row) => row.item === 'MID');
+  const shared = rows.findIndex((row) => row.item === 'SHARED');
+  // Ticking moves the selection on, so the last move lands back on Shared.
+  const ticked = [move(mid), type('x'), move(shared - mid - 1)].reduce(
+    (state, action) => reduce(crafts, state, action),
+    quest,
+  );
+  const { lines } = drawFrame(
+    crafts,
+    ticked,
+    { width: 120, height: 40 },
+    plain,
+  );
+  const row = (item: string) =>
+    lines.find((line) => line.includes(`× ${item} `)) ?? '';
+  expect(row('SHARED')).toContain('1× SHARED of 2');
+  expect(row('BASE')).toMatch(/1× BASE .*covered/);
+  expect(lines.some((line) => line.includes('for MID, TOP'))).toBe(true);
+  // The strip under the checklist names what Shared's run left takes, not its plan's two.
+  expect(lines.some((line) => line.includes('SHARED takes 1 ORE'))).toBe(true);
 });
 
 it("draws a mutation's grid, its plants with their surfaces, or its special rule", () => {
@@ -577,7 +596,7 @@ it("lists a shard's fusion options in its ways overlay, marking the pair it fuse
     '• 5 × Fly Shard + 5 × Earthworm Shard → 2 · each costs 5 guaranteed shards · plan',
   );
   const fly = drawn(
-    after([type('grove shard'), open, { type: 'move', by: 1 }, open]),
+    waysOf(catalog, 'grove shard', (row) => row.item === SHARD),
   );
   expect(fly).toContain('Fly Shard  ATTRIBUTE_SHARD_FORTUNATE_FARMER;1');
   expect(fly).toContain(

@@ -18,7 +18,7 @@ import { waysView } from './view/ways.ts';
  * past the window's height, the lines of a page's fixed head (a Greenhouse layout) the
  * page could not fit above its selected row, and overlay lines past its last line.
  * `selectedLine` is the line holding the selected row of the surface in front: the
- * palette's entry when it is open, else the quest tree's or the page table's row. It is
+ * palette's entry when it is open, else the quest checklist's or the page table's row. It is
  * absent when that row is not in the window, when the ways overlay is open, and on a
  * surface with no selected row, such as the splash or a palette with no result.
  */
@@ -144,7 +144,7 @@ export function drawFrame(
   if (state.ways) {
     const { top, rows } = waysBox(height);
     const box = waysView(kit).ways(
-      state.ways.node,
+      state.ways.row,
       width,
       rows,
       state.ways.scroll,

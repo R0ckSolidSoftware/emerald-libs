@@ -5,8 +5,8 @@ import { itemWays } from '@r0cksolid/emerald-core';
 import type { ItemCatalog, SearchRow } from '@r0cksolid/emerald-core';
 import { pageOf, rowItems, sectionsOf } from './pages.ts';
 import type { Page } from './pages.ts';
-import { parentKey, questOf, toggle, visibleRows } from './quest.ts';
-import type { Node, Quest } from './quest.ts';
+import { questOf, remaining } from './quest.ts';
+import type { Quest, Row } from './quest.ts';
 
 /** How many search rows the palette asks for; a person narrows them by typing. */
 const SEARCH_ROWS = 40;
@@ -58,11 +58,11 @@ export type Screen =
   | {
       readonly kind: 'quest';
       readonly quest: Quest;
+      /** The items of the rows ticked off. */
       readonly done: ReadonlySet<string>;
-      readonly folded: ReadonlySet<string>;
-      /** The selected row of the visible tree. */
+      /** The selected row of the checklist. */
       readonly cursor: number;
-      /** How many rows down the tree is scrolled, as the last frame drew it. */
+      /** How many lines down the checklist is scrolled, as the last frame drew it. */
       readonly scroll: number;
     }
   | PageScreen;
@@ -75,7 +75,7 @@ export type PageSize = { readonly up: number; readonly down: number };
 
 /**
  * How far a page of each list moves, as the last frame drew it: by the rows the quest
- * tree's window holds, the table rows in a page's window (not their rules, titles or
+ * checklist's window holds, the table rows in a page's window (not their rules, titles or
  * blank lines, and never past a row the next window would not reach), the entries the
  * palette's window holds, and the ways overlay's content lines. A list the frame did
  * not draw has none.
@@ -90,7 +90,7 @@ export type PageSizes = {
  * What a drawn frame reports back: how far the screen's list and the ways overlay ended
  * up scrolled, each kept within its content, and the page size of each list it drew. The
  * screen's scroll is in the view's own unit for that list, a page's body lines or a
- * quest's tree rows, so the reducer only stores it and hands it back; the ways overlay's
+ * quest's checklist lines, so the reducer only stores it and hands it back; the ways overlay's
  * scroll is in its content lines, as its page size is, so the reducer moves it.
  */
 export type Viewed = {
@@ -104,11 +104,11 @@ export type Flash =
   | { readonly kind: 'accepted'; readonly item: string; readonly count: number }
   | {
       readonly kind: 'ticked';
-      readonly node: Node;
-      /** The parent whose inputs are now all done. */
+      readonly row: Row;
+      /** A step that takes the row's item and now has everything it takes in hand. */
       readonly ready?: string;
     }
-  | { readonly kind: 'unticked'; readonly node: Node }
+  | { readonly kind: 'unticked'; readonly row: Row }
   | { readonly kind: 'complete' };
 
 /** Everything the interactive mode shows and remembers; the reducer's only input. */
@@ -118,11 +118,11 @@ export type State = {
   readonly history: readonly Screen[];
   readonly palette?: Palette | undefined;
   /**
-   * The ways overlay: the tree node whose ways it shows, and how many lines down it is
+   * The ways overlay: the checklist row whose ways it shows, and how many lines down it is
    * scrolled. The view clamps the scroll to the overlay's length, which is layout, and the
    * clamped scroll comes back in the `viewed` action.
    */
-  readonly ways?: { readonly node: Node; readonly scroll: number } | undefined;
+  readonly ways?: { readonly row: Row; readonly scroll: number } | undefined;
   readonly flash?: Flash | undefined;
   /**
    * The page sizes the last frame reported, which PgUp and PgDn move by. Any other action
@@ -138,8 +138,7 @@ export type Action =
   /**
    * Typed or pasted text, each character going to the surface it reaches. In the palette
    * it extends the query; elsewhere a key is a shortcut: space or `x` ticks, `j` `k` `h`
-   * `l` move, `g` `G` jump to an end, `c` and `e` fold and unfold the tree, `/` searches
-   * and `q` quits.
+   * `l` move, `g` `G` jump to an end, `/` searches and `q` quits.
    */
   | { readonly type: 'type'; readonly text: string }
   /** Deletes the query's last character, its last word, or all of it. */
@@ -148,12 +147,9 @@ export type Action =
   | { readonly type: 'move'; readonly by: number }
   /** Moves the selection to the first or last row. */
   | { readonly type: 'jump'; readonly to: 'first' | 'last' }
-  /**
-   * Left or right: picks a family's variant in the palette or a mob's variant on its
-   * page, and folds or unfolds the tree.
-   */
+  /** Left or right: picks a family's variant in the palette or a mob's variant on its page. */
   | { readonly type: 'side'; readonly by: -1 | 1 }
-  /** Opens the selection: a palette row, a tree node's ways, or a page row's quest. */
+  /** Opens the selection: a palette row, a checklist row's ways, or a page row's quest. */
   | { readonly type: 'open' }
   /** Closes the overlay on top, or returns to the previous screen as it was left. */
   | { readonly type: 'back' }
@@ -231,7 +227,7 @@ function paletteFor(catalog: ItemCatalog, state: State, text: string): Palette {
   return { text, entries, selected: 0 };
 }
 
-/** The item ids a page's rows open, in row order; a quest's tree has rows of its own. */
+/** The item ids a page's rows open, in row order; a quest's checklist has rows of its own. */
 const pageItems = (screen: Screen): readonly string[] =>
   screen.kind === 'home' || screen.kind === 'quest'
     ? []
@@ -239,9 +235,7 @@ const pageItems = (screen: Screen): readonly string[] =>
 
 /** How many rows the screen's cursor moves over. */
 const rowCount = (screen: Screen) =>
-  screen.kind === 'quest'
-    ? visibleRows(screen.quest, screen.folded).length
-    : pageItems(screen).length;
+  screen.kind === 'quest' ? screen.quest.rows.length : pageItems(screen).length;
 
 const clamp = (value: number, length: number) =>
   Math.max(0, Math.min(length - 1, value));
@@ -285,7 +279,6 @@ function screenFor(catalog: ItemCatalog, id: string, count: number): Screen {
     kind: 'quest',
     quest: questOf(catalog, id, count),
     done: new Set(),
-    folded: new Set(),
     cursor: 0,
     scroll: 0,
   };
@@ -350,104 +343,46 @@ function open(
   };
 }
 
-/** Ticks the selected tree node, or unticks it, and says what that did. */
+/**
+ * Ticks the selected row, or unticks it, and says what that did. Ticking moves the
+ * selection on to the next row.
+ */
 function tick(state: State, screen: Extract<Screen, { kind: 'quest' }>): State {
-  const rows = visibleRows(screen.quest, screen.folded);
-  const node = rows[screen.cursor]?.node;
-  if (!node) {
+  const row = screen.quest.rows[screen.cursor];
+  if (!row) {
     return state;
   }
-  const done = toggle(screen.done, node);
-  if (!done.has(node.key)) {
-    const folded = new Set(screen.folded);
-    folded.delete(node.key);
+  const done = new Set(screen.done);
+  if (done.delete(row.item)) {
     return {
       ...state,
-      screen: { ...screen, done, folded },
-      flash: { kind: 'unticked', node },
+      screen: { ...screen, done },
+      flash: { kind: 'unticked', row },
     };
   }
-  // A ticked branch folds away, and the selection moves on to the next row.
-  const folded = new Set(screen.folded);
-  if (node.children.length > 0) {
-    folded.add(node.key);
-  }
-  const parent = screen.quest.nodes.find(
-    (each) => each.key === parentKey(node.key),
-  );
-  const ready =
-    parent &&
-    !done.has(parent.key) &&
-    parent.children.every((child) => done.has(child.key))
-      ? parent.item
-      : undefined;
-  const after = visibleRows(screen.quest, folded);
-  const at = after.findIndex((row) => row.node.key === node.key);
+  done.add(row.item);
+  const { rest, finished } = remaining(screen.quest, done);
+  const ready = screen.quest.rows.find(
+    (each) =>
+      each.kind === 'step' &&
+      row.usedBy.includes(each.item) &&
+      (rest.get(each.item) ?? 0) > 0 &&
+      [...each.step.inputs, ...each.step.currencies].every(
+        (part) => rest.get(part.id) === 0,
+      ),
+  )?.item;
   return {
     ...state,
-    screen: { ...screen, done, folded, cursor: clamp(at + 1, after.length) },
+    screen: {
+      ...screen,
+      done,
+      cursor: clamp(screen.cursor + 1, screen.quest.rows.length),
+    },
     flash:
-      done.size === screen.quest.nodes.length
+      finished === screen.quest.rows.length
         ? { kind: 'complete' }
-        : { kind: 'ticked', node, ...(ready && { ready }) },
+        : { kind: 'ticked', row, ...(ready && { ready }) },
   };
-}
-
-/**
- * The screen with `folded` as its folded set, its cursor kept on the node it was on, or on
- * that node's nearest ancestor when the new folds hide it.
- */
-function refold(
-  screen: Extract<Screen, { kind: 'quest' }>,
-  folded: ReadonlySet<string>,
-): Screen {
-  const rows = visibleRows(screen.quest, folded);
-  const at = (key: string | undefined): number => {
-    if (key === undefined) {
-      return 0;
-    }
-    const index = rows.findIndex((row) => row.node.key === key);
-    return index < 0 ? at(parentKey(key)) : index;
-  };
-  const selected = visibleRows(screen.quest, screen.folded)[screen.cursor];
-  return { ...screen, folded, cursor: at(selected?.node.key) };
-}
-
-/** Folds every branch below the root, keeping the selection on its top-level branch. */
-const foldAll = (screen: Extract<Screen, { kind: 'quest' }>): Screen =>
-  refold(
-    screen,
-    new Set(
-      screen.quest.nodes
-        .filter((node) => node.depth >= 1 && node.children.length > 0)
-        .map((node) => node.key),
-    ),
-  );
-
-/** Left folds a branch or steps to its parent; right unfolds it or steps into it. */
-function side(screen: Extract<Screen, { kind: 'quest' }>, by: -1 | 1): Screen {
-  const rows = visibleRows(screen.quest, screen.folded);
-  const node = rows[screen.cursor]?.node;
-  if (!node) {
-    return screen;
-  }
-  const isFolded = screen.folded.has(node.key);
-  const folded = new Set(screen.folded);
-  if (by < 0) {
-    if (node.children.length > 0 && !isFolded) {
-      folded.add(node.key);
-      return { ...screen, folded };
-    }
-    const up = rows.findIndex((row) => row.node.key === parentKey(node.key));
-    return up < 0 ? screen : { ...screen, cursor: up };
-  }
-  if (isFolded) {
-    folded.delete(node.key);
-    return { ...screen, folded };
-  }
-  return node.children.length > 0
-    ? { ...screen, cursor: screen.cursor + 1 }
-    : screen;
 }
 
 /** One key typed on a screen with no overlay open, read as a shortcut. */
@@ -471,17 +406,8 @@ function shortcut(catalog: ItemCatalog, state: State, key: string): State {
     case 'l':
       return reduceScreen(state, { type: 'side', by: 1 });
   }
-  if (screen.kind !== 'quest') {
-    return state;
-  }
-  switch (key) {
-    case ' ':
-    case 'x':
-      return tick(state, screen);
-    case 'c':
-      return { ...state, screen: foldAll(screen) };
-    case 'e':
-      return { ...state, screen: refold(screen, new Set()) };
+  if (screen.kind === 'quest' && (key === ' ' || key === 'x')) {
+    return tick(state, screen);
   }
   return state;
 }
@@ -504,9 +430,6 @@ function reduceScreen(state: State, action: SurfaceAction): State {
         screen: withCursor(screen, action.to === 'first' ? 0 : Infinity),
       };
     case 'side':
-      if (screen.kind === 'quest') {
-        return { ...state, screen: side(screen, action.by) };
-      }
       if (screen.kind === 'mob') {
         const count = screen.mob.variants.length;
         if (count < 2) {
@@ -755,9 +678,8 @@ function act(
       return shortcut(catalog, quiet, action.text);
     case 'open': {
       if (screen.kind === 'quest') {
-        const node = visibleRows(screen.quest, screen.folded)[screen.cursor]
-          ?.node;
-        return node ? { ...quiet, ways: { node, scroll: 0 } } : quiet;
+        const row = screen.quest.rows[screen.cursor];
+        return row ? { ...quiet, ways: { row, scroll: 0 } } : quiet;
       }
       const id = pageItems(screen)[screen.kind === 'home' ? 0 : screen.cursor];
       return id === undefined ? quiet : open(catalog, quiet, id, 1);

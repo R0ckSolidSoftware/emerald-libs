@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { catalog, SHARD } from './fixture.test-helper.ts';
 import { plain } from './paint.test-helper.ts';
-import { visibleRows } from './quest.ts';
 import { entryId, initialState, parseQuery, reduce } from './state.ts';
 import type { Action, PageSizes, State } from './state.ts';
 import { drawFrame } from './view.ts';
@@ -38,13 +37,6 @@ const viewed = (
     },
   };
 };
-
-/** The id of the selected tree row of a quest screen. */
-const selectedItem = (state: State) =>
-  state.screen.kind === 'quest'
-    ? visibleRows(state.screen.quest, state.screen.folded)[state.screen.cursor]
-        ?.node.item
-    : undefined;
 
 describe('the palette', () => {
   it('opens over the splash, then leads with recent quests at the count they were started with', () => {
@@ -174,40 +166,30 @@ describe('a quest', () => {
     open,
   ]);
 
-  it('ticks the selected node off, folding its branch and moving on', () => {
-    const ticked = after([type('j'), type(' ')], quest);
-    expect(ticked.screen).toMatchObject({ cursor: 2 });
-    expect(selectedItem(ticked)).toBe('ENCHANTED_RAW_CHICKEN');
+  // The checklist reads Raw Chicken, Enchanted Raw Chicken, then Tiger 0 to 4.
+  it('ticks the selected row off and moves on, naming a step it readies', () => {
+    const ticked = after([type(' ')], quest);
+    expect(ticked.screen).toMatchObject({ cursor: 1 });
     expect(ticked.flash).toMatchObject({
       kind: 'ticked',
-      node: { item: 'TIGER;3' },
+      row: { item: 'RAW_CHICKEN' },
+      ready: 'TIGER;0',
     });
-    // Ticking the last input readies the root, and then the root completes the quest.
-    const ready = after([type('x')], ticked);
-    expect(ready.flash).toMatchObject({ ready: 'TIGER;4' });
-    expect(after([type('g'), type('x')], ready).flash).toEqual({
+    // The quest's own item covers every row, so ticking it completes the quest.
+    expect(after([type('G'), type('x')], ticked).flash).toEqual({
       kind: 'complete',
     });
   });
 
-  it('folds with ←, steps to a parent, and folds every branch with c', () => {
-    const folded = after([type('j'), { type: 'side', by: -1 }], quest);
-    expect(folded.screen).toMatchObject({ cursor: 1 });
+  it('unticks a ticked row, leaving the others ticked', () => {
+    const unticked = after([type('xxk'), type('x')], quest);
+    expect(unticked.flash).toMatchObject({
+      kind: 'unticked',
+      row: { item: 'ENCHANTED_RAW_CHICKEN' },
+    });
     expect(
-      folded.screen.kind === 'quest' &&
-        visibleRows(folded.screen.quest, folded.screen.folded).length,
-    ).toBe(3);
-    expect(selectedItem(after([type('jjj'), type('c')], quest))).toBe(
-      'TIGER;3',
-    );
-  });
-
-  it('keeps the selected node when e unfolds every branch', () => {
-    const folded = after([type('c'), type('G')], quest);
-    expect(selectedItem(folded)).toBe('ENCHANTED_RAW_CHICKEN');
-    expect(selectedItem(after([type('e')], folded))).toBe(
-      'ENCHANTED_RAW_CHICKEN',
-    );
+      unticked.screen.kind === 'quest' && [...unticked.screen.done],
+    ).toEqual(['RAW_CHICKEN']);
   });
 
   it('pages by the rows the last frame showed, which keeps the flash', () => {
@@ -226,10 +208,13 @@ describe('a quest', () => {
     expect(Number.isFinite(stored)).toBe(true);
   });
 
-  it("shows the selected node's ways in an overlay that scrolls, and Enter or Esc closes", () => {
+  it("shows the selected row's ways in an overlay that scrolls, and Enter or Esc closes", () => {
     const ways = after([open], quest);
-    expect(ways.ways).toMatchObject({ node: { item: 'TIGER;4' }, scroll: 0 });
-    // Arrows and j/k scroll it, never above its top, and leave the tree as it was.
+    expect(ways.ways).toMatchObject({
+      row: { item: 'RAW_CHICKEN' },
+      scroll: 0,
+    });
+    // Arrows and j/k scroll it, never above its top, and leave the checklist as it was.
     const scrolled = after(
       [type('jj'), { type: 'move', by: 3 }, type('k')],
       ways,
