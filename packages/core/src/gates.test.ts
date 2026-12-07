@@ -45,11 +45,31 @@ it('gives the settled events their periods and the rest only a clock', () => {
       clock: 'skyblock',
       period: { kind: 'skyblockYearCycle', every: 12, phase: 11 },
     },
-    'Spooky Festival': { clock: 'skyblock' },
+    'Year of the Seal': {
+      clock: 'skyblock',
+      period: { kind: 'skyblockYearCycle', every: 12, phase: 6 },
+    },
+    'Year of the Witch': {
+      clock: 'skyblock',
+      period: { kind: 'skyblockYearCycle', every: 12, phase: 8 },
+    },
+    'Spooky Festival': {
+      clock: 'skyblock',
+      period: {
+        kind: 'skyblockWindow',
+        start: { month: 'Autumn', day: 29 },
+        end: { month: 'Autumn', day: 31 },
+      },
+    },
+    'New Year Celebration': {
+      clock: 'skyblock',
+      period: {
+        kind: 'skyblockWindow',
+        start: { month: 'Late Winter', day: 29 },
+        end: { month: 'Late Winter', day: 31 },
+      },
+    },
     'The Great Spook': { clock: 'real' },
-    'New Year Celebration': { clock: 'skyblock' },
-    'Year of the Seal': { clock: 'skyblock' },
-    'Year of the Witch': { clock: 'skyblock' },
     'Raffle of the Century': { clock: 'skyblock' },
   });
 });

@@ -69,7 +69,7 @@ export const EventPeriodSchema = Type.Union([
 export type EventPeriod = Static<typeof EventPeriodSchema>;
 
 /**
- * A named event: the clock it runs on, and its period when a primary source settles it.
+ * A named event: the clock it runs on, and its period when a cited source settles it.
  * The SkyBlock clock runs 20 real minutes per SkyBlock day; the real clock is the
  * calendar.
  */
@@ -97,10 +97,17 @@ export const EVENT_NAMES = [
 export type EventName = (typeof EVENT_NAMES)[number];
 
 /**
- * Each event's clock and period, by name. Jerry's Workshop is reported to also open all
- * of real December, but no source states it, so that is not modelled.
+ * Each event's clock and period, by name. The SkyBlock periods come from the community
+ * wiki's event pages (https://hypixelskyblock.minecraft.wiki/w/<event name>), whose
+ * `LiveCountdown` routines state each schedule as an anchor date and a cycle. A period is
+ * an event's regular schedule: runs Hypixel adds on top of it, such as a mayor's bonus
+ * festival, are not modelled.
  */
 export const EVENTS: DeepReadonly<Record<EventName, GameEvent>> = {
+  // The wiki says it also opens for all of real December every year, which patch notes
+  // confirm for 2022 (0.17, https://hypixel.net/threads/5184912/) and 2023 (0.19.8,
+  // https://hypixel.net/threads/5547064/). A period holds one clock, so the December
+  // opening is not modelled.
   "Jerry's Workshop": {
     clock: 'skyblock',
     period: {
@@ -120,17 +127,42 @@ export const EVENTS: DeepReadonly<Record<EventName, GameEvent>> = {
       timeZone: 'America/New_York',
     },
   },
+  // Each Year-of event lasts a whole SkyBlock year on a 12-year rotation (patch notes
+  // 0.21.3, https://hypixel.net/threads/5853900/). Those notes have the Seal and the Pig
+  // "alternate every six years", but the wiki's phases put them 5 and 7 years apart.
   'Year of the Pig': {
     clock: 'skyblock',
     period: { kind: 'skyblockYearCycle', every: 12, phase: 11 },
   },
-  // No primary source settles the periods of the events below.
-  'Spooky Festival': { clock: 'skyblock' },
+  'Year of the Seal': {
+    clock: 'skyblock',
+    period: { kind: 'skyblockYearCycle', every: 12, phase: 6 },
+  },
+  'Year of the Witch': {
+    clock: 'skyblock',
+    period: { kind: 'skyblockYearCycle', every: 12, phase: 8 },
+  },
+  'Spooky Festival': {
+    clock: 'skyblock',
+    period: {
+      kind: 'skyblockWindow',
+      start: { month: 'Autumn', day: 29 },
+      end: { month: 'Autumn', day: 31 },
+    },
+  },
+  'New Year Celebration': {
+    clock: 'skyblock',
+    period: {
+      kind: 'skyblockWindow',
+      start: { month: 'Late Winter', day: 29 },
+      end: { month: 'Late Winter', day: 31 },
+    },
+  },
   // Its yearly window runs from mid or late October into early November, set anew each year.
   'The Great Spook': { clock: 'real' },
-  'New Year Celebration': { clock: 'skyblock' },
-  'Year of the Seal': { clock: 'skyblock' },
-  'Year of the Witch': { clock: 'skyblock' },
+  // Held about every 100 SkyBlock years, but not on a fixed rule: the Year 300 raffle
+  // filled that year, while the Year 500 one ran about 12 real days from 2026-07-01,
+  // starting in Year 499.
   'Raffle of the Century': { clock: 'skyblock' },
 };
 
