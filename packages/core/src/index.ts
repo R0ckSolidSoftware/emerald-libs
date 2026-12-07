@@ -216,6 +216,7 @@ export {
   type PlanTotals,
   type Purchase,
 } from './plan.ts';
+export { SafariSchema, type Safari } from './safari.ts';
 export {
   SearchPageSchema,
   SearchRowSchema,

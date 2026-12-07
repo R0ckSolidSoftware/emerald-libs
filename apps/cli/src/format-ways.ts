@@ -7,6 +7,7 @@ import type {
   Hunt,
   ObtainGroup,
   Recipe,
+  Safari,
   ShardPair,
   Skill,
   TradeCost,
@@ -29,6 +30,7 @@ export const METHOD_NAMES: Readonly<Record<Way['method'], string>> = {
   gathering: 'Gathering',
   treeGifts: 'Tree gifts',
   hunting: 'Hunting',
+  critterSafari: 'Critter Safari',
   gardenVisitors: 'Garden visitors',
   experimentationTable: 'Experimentation table',
   contests: 'Contests',
@@ -180,6 +182,29 @@ export function huntParts(hunt: Hunt): { method: string; note: string } {
   }
 }
 
+/**
+ * A Critter Safari way's method and what else it says: `Critter Capsule` `Flitter · Cavern
+ * Biome`, `Floor Drop` `Icy Biome`. A line naming only the Safari says nothing more.
+ */
+function safariParts(safari: Safari): { method: string; note: string } {
+  switch (safari.kind) {
+    case 'capsule':
+      return {
+        method: 'Critter Capsule',
+        note: `${safari.critter} · ${safari.biome} Biome`,
+      };
+    case 'hideAndSeek':
+      return {
+        method: 'Hide and Seek',
+        note: `${safari.critter} · ${safari.biome} Biome`,
+      };
+    case 'floorDrop':
+      return { method: 'Floor Drop', note: `${safari.biome} Biome` };
+    case 'unstated':
+      return { method: 'Critter Safari', note: '' };
+  }
+}
+
 /** A recipe's notes after its costs: what it makes beyond one, and what it needs. */
 function recipeNotes(
   recipe: Pick<Recipe, 'outputCount' | 'unlockText' | 'completeness'>,
@@ -232,6 +257,10 @@ function wayLines(
           : [method, note].filter(Boolean).join(' · ');
       return [mob ? `${mobText(mob)}: ${text}` : text];
     }
+    case 'safari': {
+      const { method, note } = safariParts(way.record);
+      return [[method, note].filter(Boolean).join(' · ')];
+    }
     case 'recipe': {
       const { record } = way;
       const from =
@@ -265,7 +294,8 @@ function wayLines(
 /**
  * What one way is got from, as a player would go to it: the mob of a drop, the skill of a
  * collection or of a block that is broken, the block that is mined, the seller of an NPC offer, the inputs of any other
- * recipe, the mob of a hunt, else its method or its whole line, the pairs of a fusion and
+ * recipe, the mob of a hunt, else its method or its whole line, the critter of a Critter
+ * Safari way, else its biome or the Safari, the pairs of a fusion and
  * the name of a listed source. It is built from the record, never from {@link wayLines}'
  * text, so no level or island comes with it. Empty when the way names nothing, such as a
  * fusion known only by its menu lines.
@@ -290,6 +320,18 @@ export function waySource(way: Way, name: Name): string {
         return mob.displayName;
       }
       return hunt.kind === 'other' ? hunt.text : huntParts(hunt).method;
+    }
+    case 'safari': {
+      const { record } = way;
+      switch (record.kind) {
+        case 'capsule':
+        case 'hideAndSeek':
+          return record.critter;
+        case 'floorDrop':
+          return `${record.biome} Biome`;
+        case 'unstated':
+          return 'Critter Safari';
+      }
     }
     case 'recipe': {
       const { record } = way;
@@ -330,6 +372,7 @@ function listedNameOf(way: Way): string | null {
     case 'block':
     case 'skillAction':
     case 'hunt':
+    case 'safari':
     case 'fusion':
       return null;
   }

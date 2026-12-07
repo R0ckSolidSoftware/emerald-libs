@@ -28,6 +28,7 @@ import {
   huntsOfDrop,
 } from './hunting.ts';
 import type { Hunt } from './hunting.ts';
+import { SafariSchema, safariOf } from './safari.ts';
 import {
   CraftRecipeSchema,
   DropSourceSchema,
@@ -61,6 +62,7 @@ export const OBTAIN_GROUPS = {
     'fossilExcavator',
     'treeGifts',
     'hunting',
+    'critterSafari',
     'gardenVisitors',
     'experimentationTable',
     'contests',
@@ -188,6 +190,7 @@ export type WayEvidence =
   | 'block'
   | 'skillAction'
   | 'hunt'
+  | 'safari'
   | 'fusion'
   | 'listed';
 
@@ -319,6 +322,8 @@ const ActivityWaySchema = Type.Union([
       { additionalProperties: false },
     ),
   ),
+  // One way to get a shard in the Critter Safari, read from its Attribute Menu line.
+  obtainWay('activities', 'critterSafari', 'safari', SafariSchema),
 ]);
 const OfferWaySchema = obtainWay(
   'buy',
@@ -776,10 +781,12 @@ export const isGathered = (catalog: ItemCatalog, id: string): boolean =>
  * `Collection Item`, is a member of an aggregate collection, such as Hypixel's one
  * Mushroom collection for both colours: it gets one Gathering way per `BREAK_BLOCK` skill
  * action it earns XP for, in snapshot order. That action names the block broken, not the
- * item gained, so it is no evidence without the lore line. A shard gets its Hunting ways
- * (see {@link huntingWays}), and one Shard fusion way when it has fusing lines or any
- * origin pair. A book's listed sources (see {@link listedWays}), and a shard's from its
- * hunting lines, follow the structured ways of their method.
+ * item gained, so it is no evidence without the lore line. A shard gets one Critter Safari
+ * way per Attribute Menu line {@link safariOf} reads, in menu order, its Hunting ways from
+ * its other lines (see {@link huntingWays}), and one Shard fusion way
+ * when it has fusing lines or any origin pair. A book's listed sources (see
+ * {@link listedWays}), and a shard's from its hunting lines, follow the structured ways of
+ * their method.
  *
  * @param catalog - The item catalog.
  * @param id - The item's id.
@@ -799,6 +806,10 @@ export function itemWays(catalog: ItemCatalog, id: string): readonly Way[] {
     source,
     hunts: huntsOfDrop(catalog, source),
   }));
+  const menu = (origins?.shard.huntingLines ?? []).map((line) => ({
+    line,
+    safari: safariOf(line),
+  }));
 
   // The sort is stable, so the ways of one method keep the order they are listed in here.
   const ways: readonly Way[] = [
@@ -810,7 +821,10 @@ export function itemWays(catalog: ItemCatalog, id: string): readonly Way[] {
       catalog,
       id,
       sources.filter(({ hunts }) => hunts.length > 0),
-      origins?.shard.huntingLines ?? [],
+      menu.flatMap(({ line, safari }) => (safari ? [] : [line])),
+    ),
+    ...menu.flatMap(({ safari }) =>
+      safari ? [obtain('activities', 'critterSafari', 'safari', safari)] : [],
     ),
     ...catalog.recipesFor(id).map((recipe) => recipeWay(catalog, recipe)),
     ...listedWays(catalog, id),

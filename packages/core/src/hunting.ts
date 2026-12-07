@@ -8,7 +8,7 @@ import type { ListedMethod } from './ways.ts';
 
 /**
  * One way to hunt a shard. A line in none of the set wordings is `other`, kept as written,
- * since the menu also names shops, bosses and the Critter Safari in free prose.
+ * since the menu also names shops and bosses in free prose.
  */
 export const HuntSchema = Type.Union([
   // "Catch with Lasso.", "Catch with a Fishing Net."
