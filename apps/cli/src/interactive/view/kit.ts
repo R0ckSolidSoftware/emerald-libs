@@ -78,6 +78,7 @@ const SHORT: Readonly<Record<Exclude<Way, ListedWay>['method'], string>> = {
   glaciteMineshafts: 'mineshaft',
   treeGifts: 'tree gift',
   hunting: 'hunt',
+  critterSafari: 'safari',
   npcShopsAndTrades: 'buy',
   openingContainers: 'open',
   crafting: 'craft',

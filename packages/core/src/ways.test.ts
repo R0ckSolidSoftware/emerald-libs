@@ -485,6 +485,29 @@ describe('itemWays on hunting', () => {
     ]);
   });
 
+  it('makes a menu line naming the Critter Safari a Critter Safari way, not a Hunting way', () => {
+    const catalog = testCatalog({
+      items: [shard],
+      shards: [
+        {
+          ...skeletor,
+          huntingLines: [
+            'Floor Drop in Icy Biome of the Critter Safari.',
+            'Place Hunting Traps in Crypt.',
+          ],
+        },
+      ],
+    });
+    expect(
+      obtainedBy(itemWays(catalog, id), 'activities').map(
+        ({ method, record }) => ({ method, record }),
+      ),
+    ).toEqual([
+      { method: 'hunting', record: { hunt: { kind: 'trap', place: 'Crypt' } } },
+      { method: 'critterSafari', record: { kind: 'floorDrop', biome: 'Icy' } },
+    ]);
+  });
+
   it("drops a shop line that its NPC's offer repeats, and keeps it without one", () => {
     const line = "Purchased in Sanger's Shop.";
     const huntsWith = (seller: string) =>
