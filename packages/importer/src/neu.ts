@@ -3,6 +3,7 @@ import {
   RARITIES,
   completenessOf,
   mobId,
+  mobTypeLine,
 } from '@r0cksolid/emerald-core';
 import type {
   Completeness,
@@ -20,7 +21,7 @@ import type {
   StoredDropSource,
   TradeCost,
 } from '@r0cksolid/emerald-core';
-import { cleanName, stripColors } from './formatting.ts';
+import { cleanName, rarityName, stripColors } from './formatting.ts';
 
 type NeuCraftRecipe = Partial<Record<(typeof CRAFT_SLOTS)[number], string>> & {
   type?: 'crafting';
@@ -619,6 +620,57 @@ function takeCountNote(notes: readonly string[]):
 }
 
 /**
+ * The Griffin rarity each tier name prefix of a Mythological mob stands for, such as the
+ * Stalwart Harpy for a Rare Griffin. A tier with none of these prefixes is dug up by a
+ * Common Griffin, except the {@link MYTHIC_GRIFFIN_ONLY} mobs.
+ */
+const GRIFFIN_PREFIXES = [
+  ['Blessed', 'UNCOMMON'],
+  ['Stalwart', 'RARE'],
+  ['Venerable', 'EPIC'],
+  ['Exalted', 'LEGENDARY'],
+  ['Empyrean', 'MYTHIC'],
+] as const satisfies readonly (readonly [string, Rarity])[];
+
+/**
+ * The Mythological mobs whose one tier has no prefix, yet only a Mythic Griffin digs up.
+ * NEU doesn't say so; the Mythic Griffin's lore count includes them.
+ */
+const MYTHIC_GRIFFIN_ONLY = new Set([
+  'KING_MINOS_MONSTER',
+  'MANTICORE_MONSTER',
+]);
+
+/**
+ * Names the Griffin rarity that digs up one tier of a Mythological mob. NEU states it only
+ * through the tier's name: each Griffin rarity digs up its own tier of every Mythological
+ * mob it unlocks, named by the prefix {@link GRIFFIN_PREFIXES} gives that rarity, so a tier
+ * maps to exactly one rarity.
+ *
+ * @param file - The mob's file, whose lore gives its types.
+ * @param displayName - The tier's shown name, such as `Blessed Minos Hunter`.
+ * @returns A requirement line such as `Uncommon Griffin`, or `undefined` when the mob is
+ * not Mythological.
+ */
+function griffinRequirement(
+  file: NeuItemFile,
+  displayName: string,
+): string | undefined {
+  const mythological = (file.lore ?? []).some((line) =>
+    mobTypeLine(stripColors(line))?.includes('Mythological'),
+  );
+  if (!mythological) {
+    return undefined;
+  }
+  const rarity = MYTHIC_GRIFFIN_ONLY.has(file.internalname)
+    ? 'MYTHIC'
+    : (GRIFFIN_PREFIXES.find(([prefix]) =>
+        displayName.startsWith(`${prefix} `),
+      )?.[1] ?? 'COMMON');
+  return `${rarityName(rarity)} Griffin`;
+}
+
+/**
  * Parses one tier of a mob into its mob variant and a drop row per dropped item.
  *
  * @param recipe - The NEU drops entry.
@@ -637,15 +689,20 @@ function parseDrops(
   report: Report,
   warn: Warn,
 ): { variant: MobVariant; drops: StoredDropSource[] } {
+  const displayName = cleanName(
+    recipe.name ?? file.displayname ?? file.internalname,
+  );
+  const griffin = griffinRequirement(file, displayName);
   const variant = {
     id: mobId(file.internalname, tier),
     itemId: file.internalname,
-    displayName: cleanName(
-      recipe.name ?? file.displayname ?? file.internalname,
-    ),
+    displayName,
     ...(recipe.level !== undefined && { level: recipe.level }),
     ...(recipe.panorama !== undefined && { islandId: recipe.panorama }),
-    requirements: (recipe.extra ?? []).map(stripColors),
+    requirements: [
+      ...(recipe.extra ?? []).map(stripColors),
+      ...(griffin ? [griffin] : []),
+    ],
   };
 
   const drops = (recipe.drops ?? [])

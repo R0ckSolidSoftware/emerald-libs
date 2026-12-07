@@ -1174,6 +1174,33 @@ describe('importDirectory', () => {
     ]);
   });
 
+  it("names the Griffin rarity a Mythological mob's tier prefix stands for", async () => {
+    const mob = (internalname: string, names: string[]) => ({
+      [`${internalname}.json`]: JSON.stringify({
+        internalname,
+        lore: ['§7Mob Types: §2 Mythological§7, §e Humanoid'],
+        recipes: names.map((name) => ({ type: 'drops', name, drops: [] })),
+      }),
+    });
+    const { snapshot } = await importWith({
+      ...mob('MINOS_HUNTER_MONSTER', [
+        '§2Minos Hunter',
+        '§2Exalted Minos Hunter',
+      ]),
+      ...mob('KING_MINOS_MONSTER', ['§2King Minos']),
+    });
+
+    expect(
+      snapshot.mobVariants
+        .filter((variant) => /MINOS/.test(variant.id))
+        .map(({ id, requirements }) => [id, requirements]),
+    ).toEqual([
+      ['KING_MINOS_MONSTER__0', ['Mythic Griffin']],
+      ['MINOS_HUNTER_MONSTER__0', ['Common Griffin']],
+      ['MINOS_HUNTER_MONSTER__1', ['Legendary Griffin']],
+    ]);
+  });
+
   it('makes each tier of a multi-tier mob its own variant', async () => {
     const { snapshot } = await importDirectory(sources, importedAt);
 
