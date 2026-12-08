@@ -159,7 +159,7 @@ it("names a step's currency on its strip, and words the currency as one in its w
   const ways = draw(
     waysOf(catalog, name.toLowerCase(), (row) => row.kind === 'currency'),
   ).join('\n');
-  expect(ways).toContain('need 17,000 · currency');
+  expect(ways).toContain('plan needs 17,000 · currency');
   expect(ways).not.toContain('raw material');
   expect(ways).not.toContain('No known way');
 });

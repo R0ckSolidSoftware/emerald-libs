@@ -3,6 +3,7 @@
 // The frame owns the layout: it gives each screen its rows and each overlay a box, and each
 // surface draws in that room in its own module under `view/`, with the helpers of `view/kit.ts`.
 import type { ItemCatalog } from '@r0cksolid/emerald-core';
+import { remaining } from './quest.ts';
 import type { PageSize, PageSizes, State, Viewed } from './state.ts';
 import type { Paint } from './theme.ts';
 import { kitOf } from './view/kit.ts';
@@ -143,8 +144,13 @@ export function drawFrame(
   }
   if (state.ways) {
     const { top, rows } = waysBox(height);
+    const { row } = state.ways;
+    const { screen } = state;
     const box = waysView(kit).ways(
-      state.ways.row,
+      row,
+      screen.kind === 'quest'
+        ? (remaining(screen.quest, screen.done).rest.get(row.item) ?? 0)
+        : row.count,
       width,
       rows,
       state.ways.scroll,

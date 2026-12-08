@@ -17,12 +17,12 @@ export function waysView(kit: Kit) {
   const { catalog, paint, t, pad, fill, hints, buyText } = kit;
   const { nameOf, named, titled } = kit;
 
-  /** What a row is: its step's plan, a raw material and its price, or a currency. */
+  /** What a row is: its step's way and runs, a raw material and its price, or a currency. */
   function kindText(row: Row): string {
     switch (row.kind) {
       case 'step':
         return t.muted(
-          `plan: ${wayTag(row.step.way, nameOf)} · ${number(row.step.runs)} run${row.step.runs === 1 ? '' : 's'}`,
+          `${wayTag(row.step.way, nameOf)} · ${number(row.step.runs)} run${row.step.runs === 1 ? '' : 's'}`,
         );
       case 'material':
         return t.muted('raw material') + buyText(row, row.count);
@@ -34,10 +34,12 @@ export function waysView(kit: Kit) {
   /**
    * The overlay's lines, on the overlay surface, in a box of `rows` lines, scrolled down
    * `scroll` lines at most; `scroll` comes back clamped to the content, and `pageSize` is
-   * how many content lines it shows at once.
+   * how many content lines it shows at once. `left` is how many of the row's item are
+   * still to get, shown beside the plan's count once ticks have reduced it.
    */
   function ways(
     row: Row,
+    left: number,
     width: number,
     rows: number,
     scroll: number,
@@ -64,7 +66,12 @@ export function waysView(kit: Kit) {
           ]);
     const content = [
       titled(row.item),
-      t.muted(`need ${number(row.count)}`) + t.subtle(' · ') + kindText(row),
+      t.muted(`plan needs ${number(row.count)}`) +
+        (left < row.count
+          ? t.subtle(' · ') + t.text(`${number(left)} left`)
+          : '') +
+        t.subtle(' · ') +
+        kindText(row),
       ...(step?.requirement ? [t.requirement(`⚑ ${step.requirement}`)] : []),
       ...(wayLines.length > 0 ? ['', ...wayLines] : []),
       ...(options

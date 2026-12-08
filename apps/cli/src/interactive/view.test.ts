@@ -381,6 +381,48 @@ it('draws what is left of a row a tick partly covers, and a row it wholly covers
   );
 });
 
+// The same quest: ticking Mid leaves one Shared of the plan's two, and covers Base.
+it("words the ways overlay's count and the untick flash by what is left", () => {
+  const crafts = catalogOfCrafts(
+    new Map([
+      ['TOP', ['MID', 'SHARED']],
+      ['MID', ['SHARED', 'BASE']],
+      ['SHARED', ['ORE']],
+    ]),
+  );
+  const quest = [type('TOP'), open].reduce(
+    (state, action) => reduce(crafts, state, action),
+    initialState(crafts),
+  );
+  if (quest.screen.kind !== 'quest') {
+    throw new Error(`opened a ${quest.screen.kind}`);
+  }
+  const at = (item: string) =>
+    quest.screen.kind === 'quest'
+      ? quest.screen.quest.rows.findIndex((row) => row.item === item)
+      : -1;
+  const draw = (actions: Action[]) =>
+    drawFrame(
+      crafts,
+      actions.reduce((state, action) => reduce(crafts, state, action), quest),
+      { width: 120, height: 40 },
+      plain,
+    ).lines.join('\n');
+  // Ticking moves the selection on, so each later move counts from the row after.
+  const tickMid = [move(at('MID')), type('x')];
+  const onShared = [...tickMid, move(at('SHARED') - at('MID') - 1)];
+  const onBase = [...tickMid, move(at('BASE') - at('MID') - 1)];
+
+  expect(draw([...onShared, open])).toContain('plan needs 2 · 1 left · ');
+  expect(draw([move(at('SHARED')), open])).not.toContain(' left · ');
+  expect(draw([...onBase, type('x'), move(-1), type('x')])).toContain(
+    'BASE unticked, still covered',
+  );
+  expect(draw([...tickMid, move(-1), type('x')])).toContain(
+    'MID back on the list',
+  );
+});
+
 it("draws a mutation's grid, its plants with their surfaces, or its special rule", () => {
   const draw = (state: State | undefined) =>
     drawFrame(
