@@ -114,8 +114,10 @@ The taxonomy holds only methods the snapshot has data for. A method that never o
 - **Buy:** Player trades, Shen's Auction and Stonks Auction.
 - **Passive:** Minions and Composting.
 - **Open and break down:** Salvaging and the Draconic Altar.
-- **Make:** Smelting, Brewing, Anvil (book combining, which waits for a source stating which levels combine rather than being derived from book families), Runic Pedestal (rune fusion, not plannable because it can fail and still consume a rune) and Armor prestige.
+- **Make:** Brewing, Anvil (book combining: two books of one level make the next, up to the enchantment's Anvil cap, so it is derived from book families and waits only for each enchantment's cap, which the community wiki states), Runic Pedestal (rune fusion, not plannable because it can fail and still consume a rune) and Armor prestige.
 - **Change**, which keeps the item and gives it new properties, such as reforges, enchantments and stars.
+
+Smelting is dropped and waits for nothing: SkyBlock players don't use a furnace, and the Smelting Talisman, added in SkyBlock 0.28 (2026-12-08), covers smelting, so a furnace way would almost never be the one a player takes.
 
 New mechanics are classified by these rules:
 
