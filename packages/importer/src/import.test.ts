@@ -1201,6 +1201,25 @@ describe('importDirectory', () => {
     ]);
   });
 
+  it("corrects the Crypt Lurker's table NEU names after the Crypt Dreadlord, and only that one", async () => {
+    const { snapshot } = await importWith({
+      'CRYPT_LURKER_MONSTER.json': JSON.stringify({
+        internalname: 'CRYPT_LURKER_MONSTER',
+        recipes: ['§cCrypt Dreadlord', '§cElder Crypt Lurker'].map((name) => ({
+          type: 'drops',
+          name,
+          drops: [],
+        })),
+      }),
+    });
+
+    expect(
+      snapshot.mobVariants
+        .filter((variant) => variant.itemId === 'CRYPT_LURKER_MONSTER')
+        .map((variant) => variant.displayName),
+    ).toEqual(['Crypt Lurker', 'Elder Crypt Lurker']);
+  });
+
   it('makes each tier of a multi-tier mob its own variant', async () => {
     const { snapshot } = await importDirectory(sources, importedAt);
 

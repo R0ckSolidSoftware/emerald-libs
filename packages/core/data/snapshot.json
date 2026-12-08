@@ -13163,7 +13163,7 @@
 {"id":"CRICKET_CREATURE__0","itemId":"CRICKET_CREATURE","displayName":"Cricket","level":1,"islandId":"garden","requirements":[]},
 {"id":"CRYPT_DREADLORD_MONSTER__0","itemId":"CRYPT_DREADLORD_MONSTER","displayName":"Crypt Dreadlord","islandId":"dungeon","requirements":[]},
 {"id":"CRYPT_GHOUL_MONSTER__0","itemId":"CRYPT_GHOUL_MONSTER","displayName":"Crypt Ghoul","level":33,"islandId":"hub","requirements":[]},
-{"id":"CRYPT_LURKER_MONSTER__0","itemId":"CRYPT_LURKER_MONSTER","displayName":"Crypt Dreadlord","islandId":"dungeon","requirements":[]},
+{"id":"CRYPT_LURKER_MONSTER__0","itemId":"CRYPT_LURKER_MONSTER","displayName":"Crypt Lurker","islandId":"dungeon","requirements":[]},
 {"id":"CRYPT_SOULEATER_MONSTER__0","itemId":"CRYPT_SOULEATER_MONSTER","displayName":"Crypt Souleater","islandId":"dungeon","requirements":[]},
 {"id":"DASHER_SPIDER_MONSTER__0","itemId":"DASHER_SPIDER_MONSTER","displayName":"Dasher Spider","level":5,"islandId":"combat_1","requirements":[]},
 {"id":"DASHER_SPIDER_MONSTER__1","itemId":"DASHER_SPIDER_MONSTER","displayName":"Dasher Spider","level":7,"islandId":"combat_1","requirements":[]},
