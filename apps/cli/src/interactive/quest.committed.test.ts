@@ -10,18 +10,18 @@ import { expect, it } from 'vitest';
 import { questOf, remaining } from './quest.ts';
 
 const catalog = await loadItemCatalog(committedDataDirectory(), null);
-const { recipes, shards }: Snapshot = JSON.parse(
+const { recipes }: Snapshot = JSON.parse(
   await readFile(join(committedDataDirectory(), 'snapshot.json'), 'utf8'),
 );
 
 /**
- * Every committed recipe's output and every shard, each once. Most shards are only fused,
- * and no recipe records a fusion.
+ * Every committed recipe's output and every shard, each once. Recipes make few shards,
+ * since no recipe records a fusion, so the shards bring the fusion steps.
  */
 const targets = [
   ...new Set([
     ...recipes.map((recipe) => recipe.output),
-    ...shards.map((shard) => shard.id),
+    ...catalog.shards.map((shard) => shard.id),
   ]),
 ];
 
