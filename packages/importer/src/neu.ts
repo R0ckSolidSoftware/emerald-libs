@@ -671,7 +671,17 @@ function griffinRequirement(
 }
 
 /**
- * Parses one tier of a mob into its mob variant and a drop row per dropped item.
+ * Drop table names NEU gets wrong, by mob item id: the name NEU gives, and the right one.
+ * A correction applies only while NEU still gives the wrong name, so a fix upstream
+ * retires it.
+ */
+const MOB_NAME_CORRECTIONS = new Map([
+  ['CRYPT_LURKER_MONSTER', { wrong: 'Crypt Dreadlord', right: 'Crypt Lurker' }],
+]);
+
+/**
+ * Parses one tier of a mob into its mob variant and a drop row per dropped item. Its shown
+ * name is the drops entry's, unless {@link MOB_NAME_CORRECTIONS} corrects it.
  *
  * @param recipe - The NEU drops entry.
  * @param tier - The entry's position among the file's drops entries. It is always part
@@ -689,9 +699,12 @@ function parseDrops(
   report: Report,
   warn: Warn,
 ): { variant: MobVariant; drops: StoredDropSource[] } {
-  const displayName = cleanName(
+  const sourceName = cleanName(
     recipe.name ?? file.displayname ?? file.internalname,
   );
+  const correction = MOB_NAME_CORRECTIONS.get(file.internalname);
+  const displayName =
+    correction?.wrong === sourceName ? correction.right : sourceName;
   const griffin = griffinRequirement(file, displayName);
   const variant = {
     id: mobId(file.internalname, tier),
