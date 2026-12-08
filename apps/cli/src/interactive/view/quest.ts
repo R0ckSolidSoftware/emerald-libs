@@ -154,7 +154,12 @@ export function questView(kit: Kit) {
     return first ? wayTag(first, nameOf) : '';
   }
 
-  function flashText(flash: Flash | undefined, quest: Quest): string {
+  /** What the last action did, for the strip; `left` is what is left of `quest` now. */
+  function flashText(
+    flash: Flash | undefined,
+    quest: Quest,
+    left: Remaining,
+  ): string {
     if (!flash) {
       return '';
     }
@@ -177,7 +182,11 @@ export function questView(kit: Kit) {
         );
       }
       case 'unticked':
-        return `${t.warning('↺')} ${named(flash.row.item)} ${t.muted('back on the list')}`;
+        return `${t.warning('↺')} ${named(flash.row.item)} ${t.muted(
+          (left.rest.get(flash.row.item) ?? 0) > 0
+            ? 'back on the list'
+            : 'unticked, still covered',
+        )}`;
       case 'complete':
         return `${t.coins('✦ ✧ ✦')}  ${t.title('QUEST COMPLETE')}  ${t.coins('✦ ✧ ✦')}  ${named(quest.item)}`;
     }
@@ -265,7 +274,7 @@ export function questView(kit: Kit) {
 
     const selectedRow = quest.rows[cursor];
     const strip =
-      flashText(flash, quest) ||
+      flashText(flash, quest, left) ||
       (selectedRow ? rowText(selectedRow, left) : '');
     const foot = [
       t.border('─'.repeat(width)),
