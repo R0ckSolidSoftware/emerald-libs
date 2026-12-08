@@ -33,7 +33,7 @@ import type { IconManifest } from './manifest.ts';
 import { digitTable, displayIcons, glyphTable } from './display-icons.ts';
 import { fontDigits, fontGlyphs } from './minecraft/glyphs.ts';
 import { misfit } from './checked.ts';
-import { collectionsOf } from './collections.ts';
+import { COLLECTION_AGGREGATES, collectionsOf } from './collections.ts';
 import type { CollectionsSource } from './collections.ts';
 import { petLevelsOf, readPetNums } from './pets.ts';
 import { readGreenhouse } from './greenhouse.ts';
@@ -402,7 +402,8 @@ export type ImportWarning = { file: string; reason: string };
  * cannot be represented is listed in `meta.skipped`. One policy covers every way a
  * file can go wrong: it is left out whole and listed, whether it cannot be read, makes
  * its parser throw, or yields a record that does not fit the model. A fault in the
- * importer itself shows up as many failed files, which the ratio below rejects.
+ * importer itself shows up as many failed files, which the ratio below rejects. The item
+ * files of {@link COLLECTION_AGGREGATES} are left out unlisted, since they are no items.
  * Nothing is written here, so a rejected import leaves an existing snapshot untouched.
  * The same input gives the same text.
  *
@@ -435,10 +436,15 @@ export async function importDirectory(
     .sort();
   // One at a time, which keeps a checkout of thousands of files within the open-file
   // limit without a pool; the clone takes longer than these reads.
-  const results: FileResult[] = [];
+  const read: FileResult[] = [];
   for (const name of names) {
-    results.push(await importFile(itemsDirectory, name, minecraft));
+    read.push(await importFile(itemsDirectory, name, minecraft));
   }
+  // A collection aggregate's file is no item, so it is left out as if it were never read.
+  const results = read.filter(
+    (result) =>
+      !('parsed' in result && COLLECTION_AGGREGATES.has(result.parsed.item.id)),
+  );
 
   const parsed = results.flatMap((result) =>
     'parsed' in result

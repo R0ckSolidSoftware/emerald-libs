@@ -16,9 +16,10 @@ const COLLECTIONS_API =
 
 /**
  * Collection entries that stand for several items, not one: every gemstone, and both
- * mushroom colours. Each of those items has its own catalog id.
+ * mushroom colours. Each of those items has its own catalog id. NEU has an item file for
+ * each aggregate too, which the import leaves out, since no player can hold one.
  */
-const AGGREGATES: ReadonlySet<string> = new Set([
+export const COLLECTION_AGGREGATES: ReadonlySet<string> = new Set([
   'GEMSTONE_COLLECTION',
   'MUSHROOM_COLLECTION',
 ]);
@@ -104,7 +105,7 @@ export function readCollections(
       );
     }
     for (const id of Object.keys(items ?? {})) {
-      if (AGGREGATES.has(id)) {
+      if (COLLECTION_AGGREGATES.has(id)) {
         continue;
       }
       const item = id.replaceAll(':', '-');
