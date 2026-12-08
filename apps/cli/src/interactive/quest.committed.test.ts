@@ -10,17 +10,25 @@ import { expect, it } from 'vitest';
 import { questOf, remaining } from './quest.ts';
 
 const catalog = await loadItemCatalog(committedDataDirectory(), null);
-const { recipes }: Snapshot = JSON.parse(
+const { recipes, shards }: Snapshot = JSON.parse(
   await readFile(join(committedDataDirectory(), 'snapshot.json'), 'utf8'),
 );
 
-/** The output of every committed recipe, each once. */
-const outputs = [...new Set(recipes.map((recipe) => recipe.output))];
+/**
+ * Every committed recipe's output and every shard, each once. Most shards are only fused,
+ * and no recipe records a fusion.
+ */
+const targets = [
+  ...new Set([
+    ...recipes.map((recipe) => recipe.output),
+    ...shards.map((shard) => shard.id),
+  ]),
+];
 
 // Re-deriving every row from the steps' runs must land on the plan's own counts, which
 // covers recipes that make more than one a run and fusions that make two.
-it("leaves every committed item's whole plan with nothing ticked", () => {
-  const wrong = outputs.filter((id) => {
+it('leaves the whole plan of every committed recipe output and shard with nothing ticked', () => {
+  const wrong = targets.filter((id) => {
     const plan = itemPlan(catalog, id, 1);
     const quest = questOf(catalog, id, 1);
     const left = remaining(quest, new Set());
