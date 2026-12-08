@@ -1220,6 +1220,24 @@ describe('importDirectory', () => {
     ).toEqual(['Crypt Lurker', 'Elder Crypt Lurker']);
   });
 
+  it("leaves out NEU's item files for collection aggregates, which are no items", async () => {
+    const placeholder = (internalname: string, displayname: string) => ({
+      [`${internalname}.json`]: JSON.stringify({
+        internalname,
+        displayname,
+        lore: ['§f§lCOMMON'],
+      }),
+    });
+    const { snapshot } = await importWith({
+      ...placeholder('MUSHROOM_COLLECTION', '§fMushroom'),
+      ...placeholder('GEMSTONE_COLLECTION', '§9Gemstone'),
+    });
+
+    expect(
+      snapshot.items.filter((item) => item.id.endsWith('_COLLECTION')),
+    ).toEqual([]);
+  });
+
   it('makes each tier of a multi-tier mob its own variant', async () => {
     const { snapshot } = await importDirectory(sources, importedAt);
 

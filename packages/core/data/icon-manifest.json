@@ -1,6 +1,6 @@
 {
 "catalogue":{"conditions":false,"frame":0,"glint":false,"ranges":"fallback","revision":1,"selectors":"fallback"},
-"coverage":{"fallbacks":4476,"missingSources":90,"models":396,"none":90,"remoteHeads":4799,"sprites":3731},
+"coverage":{"fallbacks":4475,"missingSources":90,"models":396,"none":90,"remoteHeads":4798,"sprites":3730},
 "digits":[
 {"char":"0","id":"3d2f5ef46de8c6d7b7a654b69a99819a660113b09fc3778a6ab38ed89efd012e","recipe":{"ascent":7,"column":0,"columns":16,"height":8,"row":3,"rows":16,"texture":"minecraft:font/ascii"},"source":"minecraft"},
 {"char":"1","id":"76ebf09948ca052cf5c6cbb8075cf118de3fcc4e492702301c687d531fa572ed","recipe":{"ascent":7,"column":1,"columns":16,"height":8,"row":3,"rows":16,"texture":"minecraft:font/ascii"},"source":"minecraft"},
@@ -3332,7 +3332,6 @@
 {"fallbackReason":"Unsupported item definition minecraft:special in minecraft:player_head.","icon":{"kind":"head","skin":"43e9e9b0a9b57a47d42cb5da61e6e634bd3cd5a7ac67412542d551d945b051f7"},"id":"GELATINOUS_GLOOP"},
 {"fallbackReason":"Unsupported item definition minecraft:special in minecraft:player_head.","icon":{"kind":"head","skin":"8e42015d0bfa855f99d09af06f32790d9e39383961766d8e2c8f1604585245b9"},"id":"GEMMA_NPC"},
 {"fallbackReason":"Unsupported item definition minecraft:special in minecraft:player_head.","icon":{"kind":"head","skin":"5e0aa40856ae0b41e4c84ff656139a7ce8f43e9eb77b805c7b9c04d9d4b7ba7"},"id":"GEMSTONE_CHAMBER"},
-{"fallbackReason":"Unsupported item definition minecraft:special in minecraft:player_head.","icon":{"kind":"head","skin":"aac15f6fcf2ce963ef4ca71f1a8685adb97eb769e1d11194cbbd2e964a88978c"},"id":"GEMSTONE_COLLECTION"},
 {"fallbackReason":"Unsupported item definition minecraft:special in minecraft:player_head.","icon":{"kind":"head","skin":"3917458bb844a8b330710207f333519cb231997c6a772998fdf8eeda9b32aa7"},"id":"GEMSTONE_DIVAN"},
 {"icon":{"assetId":"d3e12966a1f2a14bdfe0073f663243eb9093411c4e0a69776e106e24dedd1951","kind":"generated","renderKind":"sprite"},"id":"GEMSTONE_DRILL_1"},
 {"icon":{"assetId":"c456dc0a5665ad66c346e4c8f7ef4ca3e81b3ffede8a0545f81747d24fd49d68","kind":"generated","renderKind":"sprite"},"id":"GEMSTONE_DRILL_2"},
@@ -5154,7 +5153,6 @@
 {"icon":{"assetId":"00c2c089e64456bd85ff7119b74fc12ed4282d7bbc376daac32be4eadc7e0bfe","kind":"generated","renderKind":"sprite"},"id":"MUSHROOM_BOOTS"},
 {"fallbackReason":"Unsupported item definition minecraft:special in minecraft:player_head.","icon":{"kind":"head","skin":"a163bc416b8e6058f92b231e9a524b7fe118eb6e7eeab4ad16d1b52a3ec04fcd"},"id":"MUSHROOM_BULL_MONSTER"},
 {"icon":{"assetId":"8637fdaf5daa4f26442cd230be39778fa11353c167300211f583289af42a0749","kind":"generated","renderKind":"sprite"},"id":"MUSHROOM_CHESTPLATE"},
-{"icon":{"assetId":"1d7caf34b4bde813fd921ef86541d27999e6d20beeb86a65422d39ea45884f50","kind":"generated","renderKind":"sprite"},"id":"MUSHROOM_COLLECTION"},
 {"icon":{"assetId":"293c6dd4e33b7c84669f1cf7efd72ddfaae9110e2be2f397ce3a1b4ac9137c98","kind":"generated","renderKind":"sprite"},"id":"MUSHROOM_COW_AXE"},
 {"fallbackReason":"Unsupported item definition minecraft:special in minecraft:player_head.","icon":{"kind":"head","skin":"a163bc416b8e6058f92b231e9a524b7fe118eb6e7eeab4ad16d1b52a3ec04fcd"},"id":"MUSHROOM_COW_CREATURE"},
 {"fallbackReason":"Unsupported item definition minecraft:special in minecraft:player_head.","icon":{"kind":"head","skin":"4a3b58341d196a9841ef1526b367209cbc9f96767c24f5f587cf413d42b74a93"},"id":"MUSHROOM_GENERATOR_1"},
