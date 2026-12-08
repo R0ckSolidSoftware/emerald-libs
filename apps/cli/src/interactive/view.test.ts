@@ -413,8 +413,10 @@ it("words the ways overlay's count and the untick flash by what is left", () => 
   const onShared = [...tickMid, move(at('SHARED') - at('MID') - 1)];
   const onBase = [...tickMid, move(at('BASE') - at('MID') - 1)];
 
-  expect(draw([...onShared, open])).toContain('plan needs 2 · 1 left · ');
-  expect(draw([move(at('SHARED')), open])).not.toContain(' left · ');
+  expect(draw([...onShared, open])).toMatch(/plan needs 2 · .* · 1 left /);
+  const unticked = draw([move(at('SHARED')), open]);
+  expect(unticked).toContain('plan needs 2 · ');
+  expect(unticked).not.toMatch(/plan needs 2 · .* left/);
   expect(draw([...onBase, type('x'), move(-1), type('x')])).toContain(
     'BASE unticked, still covered',
   );

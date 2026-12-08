@@ -67,11 +67,11 @@ export function waysView(kit: Kit) {
     const content = [
       titled(row.item),
       t.muted(`plan needs ${number(row.count)}`) +
+        t.subtle(' · ') +
+        kindText(row) +
         (left < row.count
           ? t.subtle(' · ') + t.text(`${number(left)} left`)
-          : '') +
-        t.subtle(' · ') +
-        kindText(row),
+          : ''),
       ...(step?.requirement ? [t.requirement(`⚑ ${step.requirement}`)] : []),
       ...(wayLines.length > 0 ? ['', ...wayLines] : []),
       ...(options
