@@ -17,7 +17,7 @@ const LevelSchema = Type.Integer({ minimum: 0 });
  * `totalXp[n − 1]` is the total to reach level n from 0 XP, so the cap is its length and
  * level 0 needs nothing. The totals strictly ascend, which the schema can't state: the
  * importer builds them by adding up positive steps. Past the cap, every level takes
- * `overflowXp` more, without limit.
+ * `overflowXp` more, up to the largest total a number holds exactly.
  */
 export const LevelCurveSchema = Type.Object(
   {
