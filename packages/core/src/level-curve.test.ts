@@ -44,6 +44,10 @@ describe('xpToLevel', () => {
     });
   });
 
+  it('aims at the next level when given none', () => {
+    expect(xpToLevel(curve, 100)).toMatchObject({ to: 2, xp: 25 });
+  });
+
   it('needs nothing for a level already reached', () => {
     expect(xpToLevel(curve, 235, 2).xp).toBe(0);
   });

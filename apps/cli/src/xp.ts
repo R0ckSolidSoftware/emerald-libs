@@ -34,7 +34,8 @@ export const xp = defineCommand({
   },
   examples: [
     'emerald xp catacombs --from 32 --to 40',
-    'emerald xp catacombs --xp 12345678 --to 40',
+    'emerald xp healer --from 34',
+    'emerald xp catacombs --xp 12345678',
   ],
   options: {
     json: {
@@ -45,7 +46,7 @@ export const xp = defineCommand({
       type: 'string',
       value: 'level',
       parse: wholeNumber(0),
-      description: 'The level to reach.',
+      description: 'The level to reach (default: the next one).',
     },
     // No parseArgs default, so giving it with --xp can be told apart.
     from: {
@@ -61,34 +62,29 @@ export const xp = defineCommand({
       description: 'The total XP to start from, in place of --from.',
     },
   },
-  check({ to, from, xp: total }) {
-    if (to === undefined) {
-      throw new UsageError('needs --to <level>.');
-    }
+  check({ from, xp: total }) {
     if (from !== undefined && total !== undefined) {
       throw new UsageError('takes --from or --xp, not both.');
     }
   },
   async run({ values, argument, catalog }) {
-    // check rejected a missing --to, which the option types can't know.
-    const to = values.to ?? 0;
     const curve = catalog.catacombs;
     const answer = xpToLevel(
       curve,
       values.xp ?? xpForLevel(curve, values.from ?? 0),
-      to,
+      values.to,
     );
     if (values.json) {
       console.log(JSON.stringify(answer, null, 2));
       return;
     }
-    const { from, xp } = answer;
+    const { from, to, xp } = answer;
     const progress =
       values.xp === undefined
         ? ''
-        : ` (${number(from.xpIntoLevel)} / ${number(from.xpForNextLevel)} XP)`;
+        : ` (${number(from.xpIntoLevel)} / ${number(from.xpForNextLevel)})`;
     console.log(
-      `${argument} ${from.level}${progress} → ${to}: ${number(xp)} XP`,
+      `${number(xp)} XP from ${argument} ${from.level}${progress} to ${to}`,
     );
   },
 });

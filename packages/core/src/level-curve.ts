@@ -120,18 +120,21 @@ export function levelForXp(curve: LevelCurve, xp: number): LevelProgress {
  *
  * @param curve - The curve both are on.
  * @param xp - The total XP from 0, as {@link levelForXp} takes it.
- * @param to - The level to reach, as {@link xpForLevel} takes it.
+ * @param to - The level to reach, as {@link xpForLevel} takes it; by default the level
+ * after the one the total reaches.
  * @returns Where the total stands, the level, and the XP still needed, never negative.
  * @throws RangeError as {@link levelForXp} and {@link xpForLevel} throw.
  */
 export function xpToLevel(
   curve: LevelCurve,
   xp: number,
-  to: number,
+  to?: number,
 ): XpToLevel {
+  const from = levelForXp(curve, xp);
+  const level = to ?? from.level + 1;
   return {
-    from: levelForXp(curve, xp),
-    to,
-    xp: Math.max(0, xpForLevel(curve, to) - xp),
+    from,
+    to: level,
+    xp: Math.max(0, xpForLevel(curve, level) - xp),
   };
 }

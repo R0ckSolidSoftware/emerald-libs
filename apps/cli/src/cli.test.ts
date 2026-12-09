@@ -811,7 +811,7 @@ describe('emerald xp', () => {
 
     expect(run).toMatchObject({
       status: 0,
-      stdout: 'Catacombs 32 → 40: 46,000,000 XP\n',
+      stdout: '46,000,000 XP from Catacombs 32 to 40\n',
     });
   });
 
@@ -819,7 +819,7 @@ describe('emerald xp', () => {
     const args = ['xp', 'catacombs', '--xp', '12345678', '--to', '40'];
 
     expect((await emerald(...args)).stdout).toBe(
-      'Catacombs 34 (2,386,038 / 3,300,000 XP) → 40: 39,213,962 XP\n',
+      '39,213,962 XP from Catacombs 34 (2,386,038 / 3,300,000) to 40\n',
     );
     expect(JSON.parse((await emerald(...args, '--json')).stdout)).toEqual({
       from: { level: 34, xpIntoLevel: 2_386_038, xpForNextLevel: 3_300_000 },
@@ -831,20 +831,34 @@ describe('emerald xp', () => {
   it('needs nothing for a level already reached', async () => {
     const run = await emerald('xp', 'catacombs', '--from', '40', '--to', '32');
 
-    expect(run.stdout).toBe('Catacombs 40 → 32: 0 XP\n');
+    expect(run.stdout).toBe('0 XP from Catacombs 40 to 32\n');
   });
 
-  it.each([[['--from', '1']], [['--from', '1', '--xp', '5', '--to', '3']]])(
-    'refuses %j as a usage error',
-    async (args) => {
-      expect((await emerald('xp', 'catacombs', ...args)).status).toBe(2);
-    },
-  );
+  it('refuses --from with --xp as a usage error', async () => {
+    const run = await emerald(
+      'xp',
+      'catacombs',
+      '--from',
+      '1',
+      '--xp',
+      '5',
+      '--to',
+      '3',
+    );
+
+    expect(run.status).toBe(2);
+  });
+
+  it('aims at the next level without --to', async () => {
+    expect((await emerald('xp', 'catacombs', '--xp', '12345678')).stdout).toBe(
+      '913,962 XP from Catacombs 34 (2,386,038 / 3,300,000) to 35\n',
+    );
+  });
 
   it('takes a dungeon class, which levels on the Catacombs curve', async () => {
-    const run = await emerald('xp', 'Healer', '--from', '32', '--to', '40');
+    const run = await emerald('xp', 'Healer', '--from', '34');
 
-    expect(run.stdout).toBe('Healer 32 → 40: 46,000,000 XP\n');
+    expect(run.stdout).toBe('3,300,000 XP from Healer 34 to 35\n');
   });
 
   it('names a curve it has no data for as a usage error, before loading', async () => {
