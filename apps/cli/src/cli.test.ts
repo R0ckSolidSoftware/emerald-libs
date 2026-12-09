@@ -749,6 +749,23 @@ describe('emerald slayer', () => {
     });
   });
 
+  it('aims for the highest level once it is reached', async () => {
+    const run = await emerald(
+      'slayer',
+      '--snapshot',
+      fixture,
+      'zombie',
+      '--from',
+      '9',
+    );
+
+    expect(run).toMatchObject({
+      status: 0,
+      stdout:
+        'Revenant Horror  zombie\n1,000,000 XP (Zombie Slayer 9) already reaches Zombie Slayer 9.\n',
+    });
+  });
+
   it('lists the slayers for a name that is none, and exits with code 1', async () => {
     const run = await emerald('slayer', '--snapshot', fixture, 'rev');
 

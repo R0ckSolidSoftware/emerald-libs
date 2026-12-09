@@ -34,7 +34,7 @@ describe('formatSlayer', () => {
     const goal = slayerGoal(catalog, 'vampire', { xp: 300, level: 3 });
 
     expect(formatSlayer(vampire, goal, catalog)).toBe(
-      'Riftstalker Bloodfiend  vampire\n300 XP already reaches Vampire Slayer 3.',
+      'Riftstalker Bloodfiend  vampire\n300 XP (Vampire Slayer 3) already reaches Vampire Slayer 3.',
     );
   });
 });

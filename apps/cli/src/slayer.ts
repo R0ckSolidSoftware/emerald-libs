@@ -43,8 +43,8 @@ function checkAtMost(
  * `emerald slayer <slayer>...`: prints how many bosses of each tier, and what they cost,
  * take a slayer from some XP to a level, as text or, with `--json`, exactly as the slayer
  * goal query answers. It starts from `--xp`, or from the start of the level `--from`
- * gives, and aims for `--level`, or else the level after the one it starts in. `--tier`
- * keeps one tier's row of the text.
+ * gives, and aims for `--level`, or else the level after the one it starts in, or the
+ * highest once that is reached. `--tier` keeps one tier's row of the text.
  */
 export const slayer = defineCommand({
   name: 'slayer',
@@ -78,7 +78,8 @@ export const slayer = defineCommand({
       type: 'string',
       value: 'n',
       parse: wholeNumber(1),
-      description: 'The level to reach (default: the next one).',
+      description:
+        'The level to reach (default: the next one, or the highest).',
     },
     tier: {
       type: 'string',

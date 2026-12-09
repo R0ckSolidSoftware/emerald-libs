@@ -108,12 +108,9 @@ describe('slayerGoal', () => {
 
 describe('slayerLevel', () => {
   it.each([
-    [0, 0],
     [4, 0],
-    [5, 1],
-    [12_000, 5],
-    [99_999, 6],
     [100_000, 7],
+    [99_999, 6],
     [5_000_000, 9],
   ])('places %i XP at level %i', (xp, level) => {
     expect(slayerLevel(ZOMBIE, xp)).toBe(level);

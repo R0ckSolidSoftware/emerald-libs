@@ -16,8 +16,9 @@ const slayerTitle = ({ id }: Pick<SlayerRecord, 'id'>) =>
 
 /**
  * Words a slayer goal: the boss and its slayer's id, the XP still needed for the level
- * and the level the goal starts in, then a row per tier with its XP per boss, the bosses and their cost, its numbers
- * right-aligned in columns. A goal already reached says so instead of listing tiers.
+ * and the XP it starts from, with the level that XP reaches once it reaches one, then a
+ * row per tier with its XP per boss, the bosses and their cost, its numbers right-aligned
+ * in columns. A goal already reached says so instead of listing tiers.
  *
  * @param record - The slayer's record, which names its boss.
  * @param goal - The goal, as `slayerGoal` answers it.
@@ -54,7 +55,7 @@ export function formatSlayer(
   return [
     `${style.title(record.name)}  ${record.id}`,
     goal.xpNeeded === 0
-      ? `${number(goal.xp)} XP already reaches ${target}.`
+      ? `${start} already reaches ${target}.`
       : `${number(goal.xpNeeded)} XP to ${target}, from ${start}`,
     ...(rows.length > 0 ? [''] : []),
     ...rows.map(
