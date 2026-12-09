@@ -3,13 +3,35 @@ import { UsageError, defineCommand, wholeNumber } from './command.ts';
 import { number } from './format-ways.ts';
 
 /**
- * `emerald xp <curve>`: prints the XP from a level, or from a total XP, to a level, as text
- * or, with `--json`, exactly as `xpToLevel` answers. It takes the Catacombs curve only.
+ * The names `xp` takes, by their lower case, as it prints them: Catacombs and the five
+ * dungeon classes, which all level on the Catacombs curve.
+ */
+const CURVE_NAMES = new Map(
+  ['Catacombs', 'Healer', 'Mage', 'Berserk', 'Archer', 'Tank'].map((name) => [
+    name.toLowerCase(),
+    name,
+  ]),
+);
+
+/**
+ * `emerald xp <curve>`: prints the XP from a level, or from a total XP, to a level of
+ * Catacombs or a dungeon class, as text or, with `--json`, exactly as `xpToLevel` answers.
  */
 export const xp = defineCommand({
   name: 'xp',
   summary: 'Print the XP from one Catacombs or class level to another.',
-  argument: { name: 'curve' },
+  argument: {
+    name: 'curve',
+    parse(text) {
+      const name = CURVE_NAMES.get(text.toLowerCase());
+      if (name === undefined) {
+        throw new UsageError(
+          `has no curve "${text}"; it takes catacombs, healer, mage, berserk, archer or tank.`,
+        );
+      }
+      return name;
+    },
+  },
   examples: [
     'emerald xp catacombs --from 32 --to 40',
     'emerald xp catacombs --xp 12345678 --to 40',
@@ -48,11 +70,6 @@ export const xp = defineCommand({
     }
   },
   async run({ values, argument, catalog }) {
-    if (argument.toLowerCase() !== 'catacombs') {
-      throw new UsageError(
-        `has no curve "${argument}"; the only one is catacombs, which the classes share.`,
-      );
-    }
     // check rejected a missing --to, which the option types can't know.
     const to = values.to ?? 0;
     const curve = catalog.catacombs;
@@ -70,6 +87,8 @@ export const xp = defineCommand({
       values.xp === undefined
         ? ''
         : ` (${number(from.xpIntoLevel)} / ${number(from.xpForNextLevel)} XP)`;
-    console.log(`Catacombs ${from.level}${progress} → ${to}: ${number(xp)} XP`);
+    console.log(
+      `${argument} ${from.level}${progress} → ${to}: ${number(xp)} XP`,
+    );
   },
 });

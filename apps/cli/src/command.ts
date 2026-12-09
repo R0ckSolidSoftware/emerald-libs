@@ -120,10 +120,13 @@ type ParsedValues<Options extends Record<string, OptionSpec>> = {
 };
 
 /** What a command's `run` gets: its parsed options, its argument, and the catalog. */
-type Context<Options extends Record<string, OptionSpec>> = {
+type Context<Options extends Record<string, OptionSpec>, Argument> = {
   readonly values: ParsedValues<Options>;
-  /** The command's argument; a variadic one is its words joined with spaces. */
-  readonly argument: string;
+  /**
+   * The command's argument, as its `parse` step returns it, or else as text; a variadic
+   * one is its words joined with spaces.
+   */
+  readonly argument: Argument;
   readonly catalog: ItemCatalog;
   /**
    * The item an argument names by id or name, as summaries show it, so an enchanted book
@@ -153,19 +156,30 @@ export type Command = {
 
 /**
  * Declares a subcommand. The returned command parses its arguments, prints `--help`,
- * calls `check` if the command has one, loads the catalog from `--snapshot` or the
- * committed snapshot, in the level style of `--levels` or the saved setting, and then
- * calls `run`.
+ * runs the argument's and each option's `parse` step, calls `check` if the command has
+ * one, loads the catalog from `--snapshot` or the committed snapshot, in the level style
+ * of `--levels` or the saved setting, and then calls `run`. Everything before the load
+ * rejects bad input as a usage error even when the snapshot can't be read.
  *
  * @param spec - The command's name, summary, its one argument (several words when
  * `variadic`), its examples, its own options, and what it does with them.
  */
 export function defineCommand<
   const Options extends Record<string, OptionSpec>,
+  Argument = string,
 >(spec: {
   readonly name: string;
   readonly summary: string;
-  readonly argument: { readonly name: string; readonly variadic?: boolean };
+  readonly argument: {
+    readonly name: string;
+    readonly variadic?: boolean;
+    /**
+     * Turns the argument's text into what `run` uses, such as a curve, or throws a
+     * {@link UsageError}, whose message follows the command's name. Leave it out for an
+     * argument only the catalog can read, such as an item.
+     */
+    readonly parse?: (text: string) => Argument;
+  };
   readonly examples: Command['examples'];
   readonly options: Options;
   /**
@@ -174,7 +188,7 @@ export function defineCommand<
    * when the snapshot can't be read.
    */
   readonly check?: (values: ParsedValues<Options>) => void;
-  readonly run: (context: Context<Options>) => Promise<void>;
+  readonly run: (context: Context<Options, Argument>) => Promise<void>;
 }): Command {
   const options = { ...spec.options, ...SHARED_OPTIONS };
   const usage = `Usage: emerald ${spec.name} <${spec.argument.name}>${spec.argument.variadic ? '...' : ''} [options]`;
@@ -234,6 +248,12 @@ export function defineCommand<
       if (rest.length > 0 && !spec.argument.variadic) {
         throw new UsageError(`unexpected argument "${rest[0]}".`);
       }
+      const text = positionals.join(' ');
+      // Without a parse step, Argument is its default, string, which TypeScript can't tie
+      // to the field being left out.
+      const argument = spec.argument.parse
+        ? spec.argument.parse(text)
+        : (text as Argument);
       if (shared.snapshot === '') {
         throw new UsageError('--snapshot needs a directory.');
       }
@@ -270,7 +290,7 @@ export function defineCommand<
       const catalog = await loadItemCatalog(directory, null, { levels });
       await spec.run({
         values: commandValues,
-        argument: positionals.join(' '),
+        argument,
         catalog,
         item: (query) => resolveItem(catalog, query),
       });

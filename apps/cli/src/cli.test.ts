@@ -841,8 +841,21 @@ describe('emerald xp', () => {
     },
   );
 
-  it('names a curve it has no data for as a usage error', async () => {
-    const run = await emerald('xp', 'farming', '--to', '40');
+  it('takes a dungeon class, which levels on the Catacombs curve', async () => {
+    const run = await emerald('xp', 'Healer', '--from', '32', '--to', '40');
+
+    expect(run.stdout).toBe('Healer 32 → 40: 46,000,000 XP\n');
+  });
+
+  it('names a curve it has no data for as a usage error, before loading', async () => {
+    const run = await emerald(
+      'xp',
+      'farming',
+      '--to',
+      '40',
+      '--snapshot',
+      `${fixture}missing`,
+    );
 
     expect(run.status).toBe(2);
     expect(run.stderr).toMatch(/^emerald xp: .*catacombs/);
