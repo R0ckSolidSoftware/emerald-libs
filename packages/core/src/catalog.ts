@@ -14,6 +14,7 @@ import type { SearchFilter, SearchPage } from './search.ts';
 import type { Meta, Snapshot } from './snapshot.ts';
 import type { ShardRecord } from './shard.ts';
 import type { SkillAction } from './skill-actions.ts';
+import type { SlayerRecord } from './slayer.ts';
 import { codePointLabel } from './stats.ts';
 import type { StatTable } from './stats.ts';
 import type { RelatedItem } from './summary.ts';
@@ -110,6 +111,8 @@ export type ItemCatalog = {
   readonly plantOf: (
     plant: DeepReadonly<Plant>,
   ) => DeepReadonly<PlantSite> | undefined;
+  /** Every slayer's record, in `SLAYERS` order; `slayerGoal` answers what a level takes. */
+  readonly slayers: DeepReadonly<SlayerRecord[]>;
   /**
    * One page of rows for the items whose display name or id best matches the query:
    * at most `limit` rows, best first, after skipping the best `offset` rows. Matching
@@ -510,6 +513,7 @@ export function createItemCatalog(
     mutationOf: (id) => mutations.get(id),
     npcOf: (id) => npcs.get(id),
     plantOf,
+    slayers: snapshot.slayers,
     search: (query, limit, offset, filter) =>
       searchPage(index, query, limit, offset, filter),
   };

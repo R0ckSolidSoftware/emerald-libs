@@ -1,12 +1,12 @@
 {
-  "schemaVersion": 16,
+  "schemaVersion": 17,
   "neuRevision": "78cbf5ce0a6e3d8d0d594fff44a8311c34b51b3e",
   "neuCommitDate": "2026-12-05T12:40:26Z",
   "skyshardsRevision": "37d4c92f36b57a8daf6924a00b8aeadc6b1d2150",
   "skyshardsCommitDate": "2026-11-02T16:10:55-08:00",
   "greenhouseRevision": "9ae2b9dff3c6483cd9e1b3e323568baf9f2770b6",
   "greenhouseCommitDate": "2026-12-03T12:47:58-08:00",
-  "importedAt": "2026-12-08T22:08:47.315Z",
+  "importedAt": "2026-12-09T10:35:53.495Z",
   "minecraft": {
     "version": "26.3",
     "jarUrl": "https://piston-data.mojang.com/v1/objects/e877b6a07acd633fb3bb475002175cec036e7b87/client.jar",

@@ -252,6 +252,19 @@ export {
   type XpSkill,
 } from './skill-actions.ts';
 export {
+  SLAYERS,
+  SlayerGoalSchema,
+  SlayerGoalTierSchema,
+  SlayerRecordSchema,
+  SlayerTierSchema,
+  slayerGoal,
+  type Slayer,
+  type SlayerGoal,
+  type SlayerGoalTier,
+  type SlayerRecord,
+  type SlayerTier,
+} from './slayer.ts';
+export {
   CoverageEntrySchema,
   HypixelReleaseSchema,
   MetaSchema,

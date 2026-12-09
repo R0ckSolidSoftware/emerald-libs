@@ -54,6 +54,7 @@ describe('checkDisplayIcons', () => {
       skillActions: [],
       mutations: [],
       plants: [],
+      slayers: [],
       glyphs: {},
       digits: { ...digits, '7': digits['1'] },
       stats: {},

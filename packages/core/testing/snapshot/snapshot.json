@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 16,
+  "schemaVersion": 17,
   "items": [
     {
       "id": "TIMBER_CRATE",
@@ -1959,6 +1959,17 @@
       "plant": { "kind": "item", "id": "DOUBLE_PLANT" },
       "size": 1,
       "surface": "farmland"
+    }
+  ],
+  "slayers": [
+    {
+      "id": "zombie",
+      "name": "Revenant Horror",
+      "levels": [5, 15, 200, 1000, 5000, 20000, 100000, 400000, 1000000],
+      "tiers": [
+        { "tier": 1, "xp": 5, "cost": { "kind": "coins", "amount": 2000 } },
+        { "tier": 2, "xp": 25, "cost": { "kind": "coins", "amount": 7500 } }
+      ]
     }
   ],
   "glyphs": {
