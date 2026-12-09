@@ -43,7 +43,7 @@ export const SnapshotSchema = Type.Object(
     minedBlocks: ImmutableArray(MinedBlockSchema),
     /** One record per item, skill and action Hypixel's items resource awards XP for, by item id, then skill and action in `XP_SKILLS` and `XP_ACTIONS` order. */
     skillActions: ImmutableArray(SkillActionSchema),
-    /** The XP each Catacombs level takes, which the five dungeon classes level on too. */
+    /** The XP each Catacombs level takes; see docs/ITEMS.md, "Catacombs levels". */
     catacombs: LevelCurveSchema,
     /** One record per Greenhouse mutation, in the source's order. */
     mutations: ImmutableArray(MutationRecordSchema),

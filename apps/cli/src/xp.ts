@@ -1,12 +1,10 @@
-import { levelForXp, xpForLevel } from '@r0cksolid/emerald-core';
+import { xpForLevel, xpToLevel } from '@r0cksolid/emerald-core';
 import { UsageError, defineCommand, wholeNumber } from './command.ts';
 import { number } from './format-ways.ts';
 
 /**
  * `emerald xp <curve>`: prints the XP from a level, or from a total XP, to a level, as text
- * or, with `--json`, as `{ from, to, xp }`: `from` is where the start stands as `levelForXp`
- * answers it, and `xp` is what reaching `to` still takes, 0 once it is reached. Catacombs
- * is the only curve; the five dungeon classes level on it too.
+ * or, with `--json`, exactly as `xpToLevel` answers. It takes the Catacombs curve only.
  */
 export const xp = defineCommand({
   name: 'xp',
@@ -58,19 +56,20 @@ export const xp = defineCommand({
     // check rejected a missing --to, which the option types can't know.
     const to = values.to ?? 0;
     const curve = catalog.catacombs;
-    const start = values.xp ?? xpForLevel(curve, values.from ?? 0);
-    const from = levelForXp(curve, start);
-    const needed = Math.max(0, xpForLevel(curve, to) - start);
+    const answer = xpToLevel(
+      curve,
+      values.xp ?? xpForLevel(curve, values.from ?? 0),
+      to,
+    );
     if (values.json) {
-      console.log(JSON.stringify({ from, to, xp: needed }, null, 2));
+      console.log(JSON.stringify(answer, null, 2));
       return;
     }
+    const { from, xp } = answer;
     const progress =
       values.xp === undefined
         ? ''
         : ` (${number(from.xpIntoLevel)} / ${number(from.xpForNextLevel)} XP)`;
-    console.log(
-      `Catacombs ${from.level}${progress} → ${to}: ${number(needed)} XP`,
-    );
+    console.log(`Catacombs ${from.level}${progress} → ${to}: ${number(xp)} XP`);
   },
 });

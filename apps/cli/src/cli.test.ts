@@ -828,6 +828,19 @@ describe('emerald xp', () => {
     });
   });
 
+  it('needs nothing for a level already reached', async () => {
+    const run = await emerald('xp', 'catacombs', '--from', '40', '--to', '32');
+
+    expect(run.stdout).toBe('Catacombs 40 → 32: 0 XP\n');
+  });
+
+  it.each([[['--from', '1']], [['--from', '1', '--xp', '5', '--to', '3']]])(
+    'refuses %j as a usage error',
+    async (args) => {
+      expect((await emerald('xp', 'catacombs', ...args)).status).toBe(2);
+    },
+  );
+
   it('names a curve it has no data for as a usage error', async () => {
     const run = await emerald('xp', 'farming', '--to', '40');
 

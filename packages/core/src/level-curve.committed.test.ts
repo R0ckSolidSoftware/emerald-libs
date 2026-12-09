@@ -1,6 +1,7 @@
 // The Catacombs curve comes from a hand-kept NEU file, so the committed snapshot is checked
-// against the totals SkyCrypt's backend levels Catacombs and the classes with. When a
-// refresh fails here, find out whether the game changed its curve before changing these.
+// against the totals SkyCrypt's backend levels Catacombs and the classes with, its
+// `DUNGEONEERING_XP` at https://github.com/SkyCryptWebsite/SkyCrypt-Backend/blob/be5fef387ce73e706a102931482320613d087ada/src/constants/leveling.go#L35.
+// When a refresh fails here, find out whether the game changed its curve before changing these.
 import { fileURLToPath } from 'node:url';
 import { expect, it } from 'vitest';
 import { levelForXp, xpForLevel } from './level-curve.ts';

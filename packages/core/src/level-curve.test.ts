@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { levelForXp, xpForLevel } from './level-curve.ts';
+import { levelForXp, xpForLevel, xpToLevel } from './level-curve.ts';
 
 /** Catacombs' first three levels, capped at 3, then 1,000 XP a level. */
 const curve = { totalXp: [50, 125, 235], overflowXp: 1000 };
@@ -32,5 +32,25 @@ describe('levelForXp', () => {
 
   it.each([-1, Number.NaN, Number.POSITIVE_INFINITY])('rejects %s XP', (xp) => {
     expect(() => levelForXp(curve, xp)).toThrow(RangeError);
+  });
+});
+
+describe('xpToLevel', () => {
+  it('answers what a total still needs for a level, past the cap too', () => {
+    expect(xpToLevel(curve, 100, 4)).toEqual({
+      from: { level: 1, xpIntoLevel: 50, xpForNextLevel: 75 },
+      to: 4,
+      xp: 1135,
+    });
+  });
+
+  it('needs nothing for a level already reached', () => {
+    expect(xpToLevel(curve, 235, 2).xp).toBe(0);
+  });
+
+  it('rejects a level whose total XP is past exact counting', () => {
+    expect(() => xpToLevel(curve, 0, Number.MAX_SAFE_INTEGER)).toThrow(
+      RangeError,
+    );
   });
 });

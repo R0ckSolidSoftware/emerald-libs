@@ -54,10 +54,7 @@ export type ItemCatalog = {
   readonly digits: DeepReadonly<DigitGlyphs> | undefined;
   /** Each stat's glyph and colour, by name; see `StatTableSchema`. */
   readonly stats: DeepReadonly<StatTable>;
-  /**
-   * The Catacombs level curve, which the five dungeon classes level on too; see
-   * `xpForLevel` and `levelForXp`.
-   */
+  /** The Catacombs level curve, for `xpForLevel`, `levelForXp` and `xpToLevel`. */
   readonly catacombs: LevelCurve;
   /** The item with this id. */
   readonly item: (id: string) => DeepReadonly<Item> | undefined;
