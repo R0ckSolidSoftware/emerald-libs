@@ -4,6 +4,7 @@ import type { Fusion, ShardOrigins } from './fusion.ts';
 import { DIGITS } from './glyphs.ts';
 import type { DigitGlyphs, Glyph } from './glyphs.ts';
 import type { MutationRecord, Plant, PlantSite } from './greenhouse.ts';
+import { checkLevelCurve } from './level-curve.ts';
 import type { LevelCurve } from './level-curve.ts';
 import { DEFAULT_LEVEL_STYLE } from './level-style.ts';
 import type { LevelStyle } from './level-style.ts';
@@ -54,7 +55,7 @@ export type ItemCatalog = {
   readonly digits: DeepReadonly<DigitGlyphs> | undefined;
   /** Each stat's glyph and colour, by name; see `StatTableSchema`. */
   readonly stats: DeepReadonly<StatTable>;
-  /** The Catacombs level curve, for `xpForLevel`, `levelForXp` and `xpToLevel`. */
+  /** The Catacombs level curve, for `xpForLevel`, `levelForXp` and `levelGoal`. */
   readonly catacombs: LevelCurve;
   /** The item with this id. */
   readonly item: (id: string) => DeepReadonly<Item> | undefined;
@@ -420,8 +421,8 @@ function joinDropSources(
  * with more than one record, a family whose members fall in different categories,
  * a drop row whose mob variant has no record, or a Greenhouse mutation with a requirement
  * on a plant that has no plant or mutation record, or on a plant another of its
- * requirements names, or a slayer with more than one record or one that breaks a rule
- * `checkSlayers` names.
+ * requirements names, a slayer with more than one record or one that breaks a rule
+ * `checkSlayers` names, or a Catacombs curve whose totals don't rise.
  */
 export function createItemCatalog(
   snapshot: Snapshot,
@@ -430,6 +431,7 @@ export function createItemCatalog(
 ): ItemCatalog {
   checkStatGlyphs(snapshot);
   checkSlayers(snapshot.slayers);
+  checkLevelCurve('Catacombs', snapshot.catacombs);
   // Built only for its check that no slayer has two records.
   indexUnique('slayer', snapshot.slayers, (slayer) => [slayer.id, slayer]);
   const glyphs = glyphSizes ? sizedGlyphs(snapshot.glyphs, glyphSizes) : {};

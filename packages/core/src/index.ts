@@ -144,14 +144,14 @@ export {
 } from './icon-path.ts';
 export {
   LevelCurveSchema,
+  LevelGoalSchema,
   LevelProgressSchema,
-  XpToLevelSchema,
   levelForXp,
+  levelGoal,
   xpForLevel,
-  xpToLevel,
   type LevelCurve,
+  type LevelGoal,
   type LevelProgress,
-  type XpToLevel,
 } from './level-curve.ts';
 // `styledName` stays internal: a catalog's answers already carry styled names.
 export {

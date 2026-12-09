@@ -1,4 +1,4 @@
-import { xpForLevel, xpToLevel } from '@r0cksolid/emerald-core';
+import { levelGoal, xpForLevel } from '@r0cksolid/emerald-core';
 import { UsageError, defineCommand, wholeNumber } from './command.ts';
 import { number } from './format-ways.ts';
 
@@ -14,12 +14,14 @@ const CURVE_NAMES = new Map(
 );
 
 /**
- * `emerald xp <curve>`: prints the XP from a level, or from a total XP, to a level of
- * Catacombs or a dungeon class, as text or, with `--json`, exactly as `xpToLevel` answers.
+ * `emerald xp <curve>`: prints the XP that takes Catacombs or a dungeon class from some XP
+ * to a level, worded as `emerald slayer` words a goal, or, with `--json`, exactly as the
+ * level goal query answers. It starts from `--xp`, or from the start of the level `--from`
+ * gives, and aims for `--level`, or else the level after the one it starts in.
  */
 export const xp = defineCommand({
   name: 'xp',
-  summary: 'Print the XP from one Catacombs or class level to another.',
+  summary: 'Count the XP to reach a Catacombs or class level.',
   argument: {
     name: 'curve',
     parse(text) {
@@ -33,58 +35,62 @@ export const xp = defineCommand({
     },
   },
   examples: [
-    'emerald xp catacombs --from 32 --to 40',
     'emerald xp healer --from 34',
     'emerald xp catacombs --xp 12345678',
+    'emerald xp catacombs --from 32 --level 40',
   ],
   options: {
     json: {
       type: 'boolean',
-      description: 'Print the answer as JSON.',
+      description: "Print the level goal query's answer as JSON.",
     },
-    to: {
+    // No parseArgs defaults for these: --level's depends on where the goal starts, and
+    // --xp and --from must be told apart from not being given.
+    xp: {
       type: 'string',
-      value: 'level',
+      value: 'n',
       parse: wholeNumber(0),
-      description: 'The level to reach (default: the next one).',
+      description: 'The XP already earned (default: 0).',
     },
-    // No parseArgs default, so giving it with --xp can be told apart.
     from: {
       type: 'string',
       value: 'level',
       parse: wholeNumber(0),
-      description: 'The level to start from (default: 0).',
+      description: 'Start from the start of this level, in place of --xp.',
     },
-    xp: {
+    level: {
       type: 'string',
-      value: 'total',
+      value: 'n',
       parse: wholeNumber(0),
-      description: 'The total XP to start from, in place of --from.',
+      description: 'The level to reach (default: the next one).',
     },
   },
-  check({ from, xp: total }) {
-    if (from !== undefined && total !== undefined) {
-      throw new UsageError('takes --from or --xp, not both.');
+  check({ xp: earned, from }) {
+    if (earned !== undefined && from !== undefined) {
+      throw new UsageError(
+        '--from and --xp both say where to start; give one.',
+      );
     }
   },
   async run({ values, argument, catalog }) {
     const curve = catalog.catacombs;
-    const answer = xpToLevel(
-      curve,
-      values.xp ?? xpForLevel(curve, values.from ?? 0),
-      values.to,
-    );
+    const goal = levelGoal(curve, {
+      xp: values.xp ?? xpForLevel(curve, values.from ?? 0),
+      level: values.level,
+    });
     if (values.json) {
-      console.log(JSON.stringify(answer, null, 2));
+      console.log(JSON.stringify(goal, null, 2));
       return;
     }
-    const { from, to, xp } = answer;
-    const progress =
-      values.xp === undefined
-        ? ''
-        : ` (${number(from.xpIntoLevel)} / ${number(from.xpForNextLevel)})`;
+    const target = `${argument} ${goal.level}`;
+    const start =
+      goal.start.level === 0
+        ? `${number(goal.xp)} XP`
+        : `${number(goal.xp)} XP (${argument} ${goal.start.level})`;
     console.log(
-      `${number(xp)} XP from ${argument} ${from.level}${progress} to ${to}`,
+      goal.xpNeeded === 0
+        ? `${start} already reaches ${target}.`
+        : `${number(goal.xpNeeded)} XP to ${target}, from ${start}`,
     );
   },
 });

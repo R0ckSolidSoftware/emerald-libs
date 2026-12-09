@@ -2,6 +2,7 @@
 import { Type } from 'typebox';
 import type { Static } from 'typebox';
 import type { DeepReadonly, ItemCatalog } from './catalog.ts';
+import { levelsRise } from './level-curve.ts';
 import { CostSchema, ImmutableArray } from './model.ts';
 import type { Cost } from './model.ts';
 
@@ -83,11 +84,7 @@ export function checkSlayers(
   records: readonly DeepReadonly<SlayerRecord>[],
 ): void {
   for (const { id, levels, tiers } of records) {
-    // Totals are at least 1, so the first is above the 0 before it.
-    const rising =
-      levels.length > 0 &&
-      levels.every((total, index) => total > (levels[index - 1] ?? 0));
-    if (!rising) {
+    if (!levelsRise(levels)) {
       throw new Error(
         `The ${id} slayer's level totals must rise from at least 1, not: ${levels.join(', ')}.`,
       );

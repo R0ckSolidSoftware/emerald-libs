@@ -10,18 +10,18 @@ const XpSchema = Type.Integer({ minimum: 1 });
 const LevelSchema = Type.Integer({ minimum: 0 });
 
 /**
- * A level curve: the total XP to reach each level up to its cap, then the XP each level
- * past the cap takes.
+ * A level curve: the total XP each level needs up to its cap, level 1 first, as a slayer
+ * record's `levels` holds them, then the XP each level past the cap takes.
  *
  * @remarks
- * `totalXp[n − 1]` is the total to reach level n from 0 XP, so the cap is its length and
- * level 0 needs nothing. The totals strictly ascend, which the schema can't state: the
- * importer builds them by adding up positive steps. Past the cap, every level takes
- * `overflowXp` more, up to the largest total a number holds exactly.
+ * `levels[n − 1]` is the total to reach level n from 0 XP, so the cap is its length and
+ * level 0 needs nothing. The totals rise, which the schema can't state and
+ * {@link checkLevelCurve} checks. Past the cap, every level takes `overflowXp` more, up to
+ * the largest total a number holds exactly.
  */
 export const LevelCurveSchema = Type.Object(
   {
-    totalXp: Type.Immutable(Type.Array(XpSchema, { minItems: 1 })),
+    levels: Type.Immutable(Type.Array(XpSchema, { minItems: 1 })),
     overflowXp: XpSchema,
   },
   { additionalProperties: false },
@@ -41,17 +41,44 @@ export const LevelProgressSchema = Type.Object(
 );
 export type LevelProgress = DeepReadonly<Static<typeof LevelProgressSchema>>;
 
-/** What a total XP still needs for a level: where it stands, the level, and the XP. */
-export const XpToLevelSchema = Type.Object(
+/**
+ * What it takes to reach a level from some XP, shaped as a slayer goal is: the XP given,
+ * the level, the XP still needed, and where the XP given stands.
+ */
+export const LevelGoalSchema = Type.Object(
   {
-    from: LevelProgressSchema,
-    to: LevelSchema,
-    /** The XP still needed, 0 once `to` is reached. */
     xp: Type.Number({ minimum: 0 }),
+    level: LevelSchema,
+    /** The XP still needed, 0 once `level` is reached. */
+    xpNeeded: Type.Number({ minimum: 0 }),
+    start: LevelProgressSchema,
   },
   { additionalProperties: false },
 );
-export type XpToLevel = DeepReadonly<Static<typeof XpToLevelSchema>>;
+export type LevelGoal = DeepReadonly<Static<typeof LevelGoalSchema>>;
+
+/**
+ * Whether level totals rise from at least 1, as a curve's and a slayer's must for their
+ * queries to read them.
+ */
+export const levelsRise = (levels: readonly number[]): boolean =>
+  levels.length > 0 &&
+  levels.every((total, index) => total > (levels[index - 1] ?? 0));
+
+/**
+ * Checks the rule a level curve must keep, which its schema can't state: totals that rise.
+ *
+ * @param name - Names the curve in the error, such as `Catacombs`.
+ * @param curve - The curve.
+ * @throws Error naming the curve and its totals when they don't rise.
+ */
+export function checkLevelCurve(name: string, { levels }: LevelCurve): void {
+  if (!levelsRise(levels)) {
+    throw new Error(
+      `The ${name} curve's level totals must rise from at least 1, not: ${levels.join(', ')}.`,
+    );
+  }
+}
 
 /**
  * Calculates the total XP to reach a level from 0 XP.
@@ -68,11 +95,11 @@ export function xpForLevel(curve: LevelCurve, level: number): number {
       `A level must be a whole number from 0, not ${level}.`,
     );
   }
-  const { totalXp, overflowXp } = curve;
-  const cap = totalXp.length;
+  const { levels, overflowXp } = curve;
+  const cap = levels.length;
   if (level <= cap) {
     // Level 0 reads index −1, which holds nothing.
-    return totalXp[level - 1] ?? 0;
+    return levels[level - 1] ?? 0;
   }
   const total = xpForLevel(curve, cap) + (level - cap) * overflowXp;
   if (!Number.isSafeInteger(total)) {
@@ -98,10 +125,10 @@ export function levelForXp(curve: LevelCurve, xp: number): LevelProgress {
   if (!Number.isFinite(xp) || xp < 0) {
     throw new RangeError(`XP must be a finite number from 0, not ${xp}.`);
   }
-  const { totalXp, overflowXp } = curve;
-  const cap = totalXp.length;
+  const { levels, overflowXp } = curve;
+  const cap = levels.length;
   // The first level the XP falls short of is the next one, so its index is the level reached.
-  const below = totalXp.findIndex((total) => total > xp);
+  const below = levels.findIndex((total) => total > xp);
   const level =
     below === -1
       ? cap + Math.floor((xp - xpForLevel(curve, cap)) / overflowXp)
@@ -115,26 +142,26 @@ export function levelForXp(curve: LevelCurve, xp: number): LevelProgress {
 }
 
 /**
- * Calculates what a total XP still needs to reach a level: the XP from one level to
- * another when the total is a level's own, from {@link xpForLevel}.
+ * Calculates what it takes to reach a level from some XP, as `slayerGoal` does for a
+ * slayer: the XP from one level to another when the XP is a level's own total, from
+ * {@link xpForLevel}.
  *
  * @param curve - The curve both are on.
- * @param xp - The total XP from 0, as {@link levelForXp} takes it.
- * @param to - The level to reach, as {@link xpForLevel} takes it; by default the level
- * after the one the total reaches.
- * @returns Where the total stands, the level, and the XP still needed, never negative.
+ * @param goal - The XP already earned, as {@link levelForXp} takes it, and the level to
+ * reach, as {@link xpForLevel} takes it; by default the level after the one the XP reaches.
+ * @returns The XP and level, the XP still needed, never negative, and where the XP stands.
  * @throws RangeError as {@link levelForXp} and {@link xpForLevel} throw.
  */
-export function xpToLevel(
+export function levelGoal(
   curve: LevelCurve,
-  xp: number,
-  to?: number,
-): XpToLevel {
-  const from = levelForXp(curve, xp);
-  const level = to ?? from.level + 1;
+  goal: { readonly xp: number; readonly level?: number | undefined },
+): LevelGoal {
+  const start = levelForXp(curve, goal.xp);
+  const level = goal.level ?? start.level + 1;
   return {
-    from,
-    to: level,
-    xp: Math.max(0, xpForLevel(curve, level) - xp),
+    xp: goal.xp,
+    level,
+    xpNeeded: Math.max(0, xpForLevel(curve, level) - goal.xp),
+    start,
   };
 }

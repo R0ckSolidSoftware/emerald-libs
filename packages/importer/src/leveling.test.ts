@@ -30,7 +30,7 @@ async function readWith(steps: readonly number[], cap: number) {
 describe('readCatacombs', () => {
   it('totals the steps up to the cap, and keeps one step past it', async () => {
     await expect(readWith([50, 75, 110, 1000, 1000], 3)).resolves.toEqual({
-      totalXp: [50, 125, 235],
+      levels: [50, 125, 235],
       overflowXp: 1000,
     });
   });

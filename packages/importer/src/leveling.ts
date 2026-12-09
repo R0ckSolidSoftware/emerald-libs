@@ -50,7 +50,7 @@ export async function readCatacombs(
   }
   let total = 0;
   return {
-    totalXp: steps.slice(0, cap).map((step) => (total += step)),
+    levels: steps.slice(0, cap).map((step) => (total += step)),
     overflowXp,
   };
 }

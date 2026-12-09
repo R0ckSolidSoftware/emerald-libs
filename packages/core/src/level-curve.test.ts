@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { levelForXp, xpForLevel, xpToLevel } from './level-curve.ts';
+import { testCatalog } from '../testing/catalog.ts';
+import { levelForXp, levelGoal, xpForLevel } from './level-curve.ts';
 
 /** Catacombs' first three levels, capped at 3, then 1,000 XP a level. */
-const curve = { totalXp: [50, 125, 235], overflowXp: 1000 };
+const curve = { levels: [50, 125, 235], overflowXp: 1000 };
 
 describe('xpForLevel', () => {
   it.each([
@@ -35,26 +36,43 @@ describe('levelForXp', () => {
   });
 });
 
-describe('xpToLevel', () => {
-  it('answers what a total still needs for a level, past the cap too', () => {
-    expect(xpToLevel(curve, 100, 4)).toEqual({
-      from: { level: 1, xpIntoLevel: 50, xpForNextLevel: 75 },
-      to: 4,
-      xp: 1135,
+describe('levelGoal', () => {
+  it('answers what some XP still needs for a level, past the cap too', () => {
+    expect(levelGoal(curve, { xp: 100, level: 4 })).toEqual({
+      xp: 100,
+      level: 4,
+      xpNeeded: 1135,
+      start: { level: 1, xpIntoLevel: 50, xpForNextLevel: 75 },
     });
   });
 
   it('aims at the next level when given none', () => {
-    expect(xpToLevel(curve, 100)).toMatchObject({ to: 2, xp: 25 });
+    expect(levelGoal(curve, { xp: 100 })).toMatchObject({
+      level: 2,
+      xpNeeded: 25,
+    });
   });
 
   it('needs nothing for a level already reached', () => {
-    expect(xpToLevel(curve, 235, 2).xp).toBe(0);
+    expect(levelGoal(curve, { xp: 235, level: 2 }).xpNeeded).toBe(0);
   });
 
   it('rejects a level whose total XP is past exact counting', () => {
-    expect(() => xpToLevel(curve, 0, Number.MAX_SAFE_INTEGER)).toThrow(
-      RangeError,
-    );
+    expect(() =>
+      levelGoal(curve, { xp: 0, level: Number.MAX_SAFE_INTEGER }),
+    ).toThrow(RangeError);
   });
+});
+
+describe('the catalog', () => {
+  it.each([[[50, 40]], [[50, 50]]])(
+    'refuses a curve whose totals %j do not rise',
+    (levels) => {
+      expect(() =>
+        testCatalog({ catacombs: { levels, overflowXp: 10 } }),
+      ).toThrow(
+        `The Catacombs curve's level totals must rise from at least 1, not: ${levels.join(', ')}.`,
+      );
+    },
+  );
 });
