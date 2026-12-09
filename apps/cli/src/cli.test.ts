@@ -805,6 +805,37 @@ describe('emerald slayer', () => {
   });
 });
 
+describe('emerald xp', () => {
+  it('prints the XP from one level to another', async () => {
+    const run = await emerald('xp', 'catacombs', '--from', '32', '--to', '40');
+
+    expect(run).toMatchObject({
+      status: 0,
+      stdout: 'Catacombs 32 → 40: 46,000,000 XP\n',
+    });
+  });
+
+  it('starts from a total XP, as text or JSON', async () => {
+    const args = ['xp', 'catacombs', '--xp', '12345678', '--to', '40'];
+
+    expect((await emerald(...args)).stdout).toBe(
+      'Catacombs 34 (2,386,038 / 3,300,000 XP) → 40: 39,213,962 XP\n',
+    );
+    expect(JSON.parse((await emerald(...args, '--json')).stdout)).toEqual({
+      from: { level: 34, xpIntoLevel: 2_386_038, xpForNextLevel: 3_300_000 },
+      to: 40,
+      xp: 39_213_962,
+    });
+  });
+
+  it('names a curve it has no data for as a usage error', async () => {
+    const run = await emerald('xp', 'farming', '--to', '40');
+
+    expect(run.status).toBe(2);
+    expect(run.stderr).toMatch(/^emerald xp: .*catacombs/);
+  });
+});
+
 describe('emerald', () => {
   /** The command lines under a help text's `Examples:` heading. */
   const examplesIn = (help: string) =>
@@ -819,6 +850,7 @@ describe('emerald', () => {
     'plan',
     'greenhouse',
     'slayer',
+    'xp',
     'config',
   ];
 
