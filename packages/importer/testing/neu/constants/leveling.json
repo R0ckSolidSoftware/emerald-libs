@@ -1,0 +1,30 @@
+{
+  "slayer_xp": {
+    "zombie": [5, 15, 200, 1000, 5000, 20000, 100000, 400000, 1000000],
+    "spider": [5, 15, 200, 1000, 5000, 20000, 100000, 400000, 1000000],
+    "wolf": [10, 30, 250, 1500, 5000, 20000, 100000, 400000, 1000000],
+    "enderman": [10, 30, 250, 1500, 5000, 20000, 100000, 400000, 1000000],
+    "blaze": [10, 30, 250, 1500, 5000, 20000, 100000, 400000, 1000000],
+    "vampire": [20, 75, 240, 840, 2400]
+  },
+  "slayer_boss_xp": [5, 25, 100, 500, 1500],
+  "slayer_boss_xp_type": {
+    "vampire": [10, 25, 60, 120, 150]
+  },
+  "slayer_to_highest_tier": {
+    "zombie": 5,
+    "spider": 5,
+    "wolf": 4,
+    "enderman": 4,
+    "blaze": 4,
+    "vampire": 5
+  },
+  "fancy_name_to_slayer": {
+    "Revenant Horror": "zombie",
+    "Tarantula Broodfather": "spider",
+    "Sven Packmaster": "wolf",
+    "Voidgloom Seraph": "enderman",
+    "Inferno Demonlord": "blaze",
+    "Riftstalker Bloodfiend": "vampire"
+  }
+}

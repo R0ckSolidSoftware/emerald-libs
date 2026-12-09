@@ -520,6 +520,13 @@ describe('importDirectory', () => {
         join(directory, 'constants', 'islands.json'),
         '{"area_names":{}}',
       );
+      // Every checkout has every slayer, so the fixture's stand in.
+      for (const file of ['leveling.json', 'misc.json']) {
+        await cp(
+          join(fixture, 'constants', file),
+          join(directory, 'constants', file),
+        );
+      }
       // Nor mined blocks.
       await mkdir(join(directory, 'mining', 'blocks'), { recursive: true });
       const noShards = await writeNoShards(join(directory, 'skyshards'));
@@ -685,6 +692,19 @@ describe('importDirectory', () => {
       greenhouseCommitDate: sources['skyshards-greenhouse'].commitDate,
       counts: { mutations: 5 },
     });
+  });
+
+  it('stores a slayer record per slayer', async () => {
+    const { snapshot } = await importDirectory(sources, importedAt);
+
+    expect(snapshot.slayers.map(({ id }) => id)).toEqual([
+      'zombie',
+      'spider',
+      'wolf',
+      'enderman',
+      'blaze',
+      'vampire',
+    ]);
   });
 
   it("stores Hypixel's collection items, and the resource's version and SHA-1 in the meta", async () => {

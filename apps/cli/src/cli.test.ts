@@ -10,7 +10,12 @@ import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { format } from 'node:util';
-import { greenhouseLayout, itemPlan, itemWays } from '@r0cksolid/emerald-core';
+import {
+  greenhouseLayout,
+  itemPlan,
+  itemWays,
+  slayerGoal,
+} from '@r0cksolid/emerald-core';
 import { loadItemCatalog } from '@r0cksolid/emerald-core/loader';
 import { afterAll, describe, expect, it, vi } from 'vitest';
 import { fusionOptionLines } from './format-ways.ts';
@@ -675,6 +680,131 @@ describe('emerald greenhouse', () => {
   });
 });
 
+describe('emerald slayer', () => {
+  it("prints the slayer goal query's answer exactly with --json, to the level after the XP's by default", async () => {
+    const catalog = await loadItemCatalog(fixture, null);
+    const run = await emerald(
+      'slayer',
+      '--json',
+      '--snapshot',
+      fixture,
+      'zombie',
+      '--xp',
+      '12000',
+    );
+
+    expect(run.status).toBe(0);
+    expect(JSON.parse(run.stdout)).toEqual(
+      slayerGoal(catalog, 'zombie', { xp: 12_000, level: 6 }),
+    );
+  });
+
+  it("takes the boss's name, and prints a row per tier from the XP given", async () => {
+    const run = await emerald(
+      'slayer',
+      '--snapshot',
+      fixture,
+      'Revenant',
+      'horror',
+      '--xp',
+      '100',
+      '--level',
+      '4',
+    );
+
+    expect(run).toMatchObject({
+      status: 0,
+      stdout: [
+        'Revenant Horror  zombie',
+        '900 XP to Zombie Slayer 4, from 100 XP (Zombie Slayer 2)',
+        '',
+        '  Tier 1   5 XP  180 bosses  360,000 coins',
+        '  Tier 2  25 XP   36 bosses  270,000 coins',
+        '',
+      ].join('\n'),
+    });
+  });
+
+  it('counts from the start of a level given with --from, and prints only the tier --tier names', async () => {
+    const run = await emerald(
+      'slayer',
+      '--snapshot',
+      fixture,
+      'zombie',
+      '--from',
+      '6',
+      '--tier',
+      '2',
+    );
+
+    expect(run).toMatchObject({
+      status: 0,
+      stdout: [
+        'Revenant Horror  zombie',
+        '80,000 XP to Zombie Slayer 7, from 20,000 XP (Zombie Slayer 6)',
+        '',
+        '  Tier 2  25 XP  3,200 bosses  24,000,000 coins',
+        '',
+      ].join('\n'),
+    });
+  });
+
+  it('aims for the highest level once it is reached', async () => {
+    const run = await emerald(
+      'slayer',
+      '--snapshot',
+      fixture,
+      'zombie',
+      '--from',
+      '9',
+    );
+
+    expect(run).toMatchObject({
+      status: 0,
+      stdout:
+        'Revenant Horror  zombie\n1,000,000 XP (Zombie Slayer 9) already reaches Zombie Slayer 9.\n',
+    });
+  });
+
+  it('lists the slayers for a name that is none, and exits with code 1', async () => {
+    const run = await emerald('slayer', '--snapshot', fixture, 'rev');
+
+    expect(run).toMatchObject({
+      status: 1,
+      stderr:
+        'emerald slayer: no slayer is named "rev". The slayers are:\n  Revenant Horror  zombie\n',
+    });
+  });
+
+  it.each([
+    [
+      ['--level', '10'],
+      '--level must be at most 9 for Revenant Horror, not 10.',
+    ],
+    [['--from', '10'], '--from must be at most 9 for Revenant Horror, not 10.'],
+    [['--tier', '3'], '--tier must be at most 2 for Revenant Horror, not 3.'],
+    [
+      ['--from', '6', '--xp', '12000'],
+      '--from and --xp both say where to start; give one.',
+    ],
+    [
+      ['--tier', '2', '--json'],
+      '--tier applies to text output; the JSON answer lists every tier.',
+    ],
+  ])('rejects %j as a usage error', async (options, message) => {
+    const run = await emerald(
+      'slayer',
+      '--snapshot',
+      fixture,
+      'zombie',
+      ...options,
+    );
+
+    expect(run.status).toBe(2);
+    expect(run.stderr.split('\n')[0]).toBe(`emerald slayer: ${message}`);
+  });
+});
+
 describe('emerald', () => {
   /** The command lines under a help text's `Examples:` heading. */
   const examplesIn = (help: string) =>
@@ -683,7 +813,14 @@ describe('emerald', () => {
       .filter((block) => block.startsWith('Examples:\n'))
       .flatMap((block) => block.split('\n').slice(1))
       .map((line) => line.trim());
-  const COMMAND_NAMES = ['search', 'ways', 'plan', 'greenhouse', 'config'];
+  const COMMAND_NAMES = [
+    'search',
+    'ways',
+    'plan',
+    'greenhouse',
+    'slayer',
+    'config',
+  ];
 
   it("lists its commands, then each command's first example, then the exit codes", async () => {
     const run = await emerald('--help');

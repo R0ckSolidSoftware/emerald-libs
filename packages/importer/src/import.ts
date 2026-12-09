@@ -40,6 +40,7 @@ import { readGreenhouse } from './greenhouse.ts';
 import { readIslands, unnamedIslands } from './islands.ts';
 import { readMinedBlocks } from './mined-blocks.ts';
 import { readShards } from './shards.ts';
+import { readSlayers } from './slayers.ts';
 import { skillActionsOf } from './skill-actions.ts';
 import type { SkillActionsSource } from './skill-actions.ts';
 import { byCheckout } from './data-sources.ts';
@@ -74,8 +75,9 @@ export type MinecraftSource = {
  * @remarks
  * From the NEU checkout it reads item files from `items/`, pet values from
  * `constants/petnums.json`, island names from `constants/islands.json`, shard item ids
- * from `constants/attribute_shards.json`, and mined blocks from `mining/blocks/`, see
- * {@link readMinedBlocks}. The SkyShards checkout's shard records are
+ * from `constants/attribute_shards.json`, slayers from `constants/leveling.json` and
+ * `constants/misc.json`, see {@link readSlayers}, and mined blocks from `mining/blocks/`,
+ * see {@link readMinedBlocks}. The SkyShards checkout's shard records are
  * checked against NEU's shard constants and items, see {@link readShards}; the
  * SkyShards-Greenhouse checkout's plants against NEU's items, see {@link readGreenhouse}.
  */
@@ -237,6 +239,8 @@ function serializeSnapshot(snapshot: Snapshot): string {
     `${recordLines(snapshot.mutations)}],`,
     '"plants":[',
     `${recordLines(snapshot.plants)}],`,
+    '"slayers":[',
+    `${recordLines(snapshot.slayers)}],`,
     `"glyphs":${JSON.stringify(snapshot.glyphs)},`,
     `"digits":${JSON.stringify(snapshot.digits)},`,
     `"stats":${JSON.stringify(snapshot.stats)}}`,
@@ -414,7 +418,8 @@ export type ImportWarning = { file: string; reason: string };
  * {@link MAX_FAILED_FILE_RATIO} of them fail, when two files name the same item, when a
  * levelled book's lore breaks the layout its name is read from or holds a source line with
  * no place, when a pet's placeholder has no value in petnums or a petnums entry is used by
- * no pet, when the SkyShards or SkyShards-Greenhouse data does not match NEU, when the
+ * no pet, when NEU's slayer constants break a rule {@link readSlayers} names, when the
+ * SkyShards or SkyShards-Greenhouse data does not match NEU, when the
  * collections or items resource is unusable, or when the mining blocks directory is
  * missing or one of its files is malformed.
  */
@@ -505,6 +510,7 @@ export async function importDirectory(
     new Map(parsed.map(({ item }) => [item.id, item.lore])),
   );
   const islands = await readIslands(neu.directory);
+  const slayers = await readSlayers(neu.directory, itemIds);
   const petLevels = petLevelsOf(
     parsed.map(({ item }) => item),
     await readPetNums(neu.directory),
@@ -614,6 +620,7 @@ export async function importDirectory(
     skillActions: experience.skillActions,
     mutations,
     plants,
+    slayers,
     glyphs,
     digits: digitTable(iconManifest),
     stats,

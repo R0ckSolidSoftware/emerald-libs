@@ -120,6 +120,7 @@ export function testCatalog(
       skillActions: [],
       mutations: [],
       plants: [],
+      slayers: [],
       glyphs: {},
       digits: DIGIT_TABLE,
       stats: {},

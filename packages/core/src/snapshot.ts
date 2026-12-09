@@ -14,11 +14,12 @@ import {
 } from './model.ts';
 import { IslandTableSchema, NpcRecordSchema } from './places.ts';
 import { ShardRecordSchema } from './shard.ts';
+import { SlayerRecordSchema } from './slayer.ts';
 import { SkillActionSchema } from './skill-actions.ts';
 import { StatTableSchema } from './stats.ts';
 
 /** Snapshot format this build reads and writes. Bump it on any incompatible model change. */
-export const SCHEMA_VERSION = 16;
+export const SCHEMA_VERSION = 17;
 
 export const SnapshotSchema = Type.Object(
   {
@@ -45,6 +46,8 @@ export const SnapshotSchema = Type.Object(
     mutations: ImmutableArray(MutationRecordSchema),
     /** One record per Greenhouse plant that is not a mutation, in the source's order. */
     plants: ImmutableArray(PlantRecordSchema),
+    /** One record per slayer, in `SLAYERS` order. */
+    slayers: ImmutableArray(SlayerRecordSchema),
     glyphs: GlyphTableSchema,
     /** The digits a stack count is drawn with, apart from the glyphs of item text. */
     digits: DigitTableSchema,
