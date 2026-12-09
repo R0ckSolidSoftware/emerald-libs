@@ -11,6 +11,7 @@ A library of Hypixel SkyBlock items, with a snapshot of the game's data built in
 - **Greenhouse layouts.** `greenhouseLayout(catalog, id)` answers how to spawn a Greenhouse mutation: the plants to place around it on the 10x10 grid, each with its surface, or the special rule of a mutation that doesn't spawn from neighbours.
 - **Slayer goals.** `slayerGoal(catalog, slayer, { xp, level })` answers how many bosses of each tier take a slayer from some XP to a level, such as Zombie Slayer 7, and what starting them costs, and `slayerLevel(record, xp)` the level some XP reaches. Each slayer's record gives its levels and tiers, for a client to draw its controls.
 - **Item details.** `itemDetails` reads lore into a type, stats, tags, and blocks of abilities, stat lists and text. `itemGlyphs` picks the game-font glyphs a page needs to draw it, and `petValueAt` fills in a pet's values at a level.
+- **Catacombs and class levels.** `xpForLevel(catalog.catacombs, level)` answers the total XP to reach a Catacombs level, which the five dungeon classes level on too, and `levelForXp(catalog.catacombs, xp)` the level a total XP reaches and the progress into the next.
 
 The records and answers have TypeBox JSON Schemas beside their types, such as `ItemPlanSchema`, `WaySchema` and `SearchPageSchema`, for checking them or describing them in an API contract.
 

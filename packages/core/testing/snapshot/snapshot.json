@@ -1852,6 +1852,7 @@
   "collections": [{ "item": "RAW_CHICKEN", "skill": "FARMING" }],
   "minedBlocks": [],
   "skillActions": [],
+  "catacombs": { "totalXp": [50, 125, 235], "overflowXp": 200000000 },
   "mutations": [
     {
       "id": "ASHWREATH",

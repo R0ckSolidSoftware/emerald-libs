@@ -520,7 +520,7 @@ describe('importDirectory', () => {
         join(directory, 'constants', 'islands.json'),
         '{"area_names":{}}',
       );
-      // Every checkout has every slayer, so the fixture's stand in.
+      // Every checkout has every slayer and the Catacombs curve, so the fixture's stand in.
       for (const file of ['leveling.json', 'misc.json']) {
         await cp(
           join(fixture, 'constants', file),

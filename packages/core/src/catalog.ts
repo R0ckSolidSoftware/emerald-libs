@@ -4,6 +4,7 @@ import type { Fusion, ShardOrigins } from './fusion.ts';
 import { DIGITS } from './glyphs.ts';
 import type { DigitGlyphs, Glyph } from './glyphs.ts';
 import type { MutationRecord, Plant, PlantSite } from './greenhouse.ts';
+import type { LevelCurve } from './level-curve.ts';
 import { DEFAULT_LEVEL_STYLE } from './level-style.ts';
 import type { LevelStyle } from './level-style.ts';
 import type { MinedBlock } from './mined-blocks.ts';
@@ -53,6 +54,11 @@ export type ItemCatalog = {
   readonly digits: DeepReadonly<DigitGlyphs> | undefined;
   /** Each stat's glyph and colour, by name; see `StatTableSchema`. */
   readonly stats: DeepReadonly<StatTable>;
+  /**
+   * The Catacombs level curve, which the five dungeon classes level on too; see
+   * `xpForLevel` and `levelForXp`.
+   */
+  readonly catacombs: LevelCurve;
   /** The item with this id. */
   readonly item: (id: string) => DeepReadonly<Item> | undefined;
   /** Every recipe that produces the item, in snapshot order. */
@@ -489,6 +495,7 @@ export function createItemCatalog(
     glyphs,
     digits,
     stats: snapshot.stats,
+    catacombs: snapshot.catacombs,
     item: (id) => items.get(id),
     recipesFor: (id) => recipes.get(id) ?? [],
     usesOf: (id) => uses.get(id) ?? [],
