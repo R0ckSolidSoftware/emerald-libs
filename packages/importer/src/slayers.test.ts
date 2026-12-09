@@ -29,7 +29,7 @@ async function readWith(rewrite: (leveling: Leveling) => void) {
     );
     rewrite(leveling);
     await writeFile(join(directory, LEVELING), JSON.stringify(leveling));
-    return await readSlayers(directory);
+    return await readSlayers(directory, new Set());
   } finally {
     await rm(directory, { recursive: true });
   }
@@ -37,7 +37,7 @@ async function readWith(rewrite: (leveling: Leveling) => void) {
 
 describe('readSlayers', () => {
   it("reads each slayer's name, levels and tiers, with Blaze's own coins and the Rift's boss in Motes", async () => {
-    const slayers = await readSlayers(neu);
+    const slayers = await readSlayers(neu, new Set());
 
     expect(slayers.map(({ id, name }) => [id, name])).toEqual([
       ['zombie', 'Revenant Horror'],
@@ -70,7 +70,7 @@ describe('readSlayers', () => {
   });
 
   it("corrects Tarantula's first two level totals while NEU gives Revenant's, and only then", async () => {
-    const [, spider] = await readSlayers(neu);
+    const [, spider] = await readSlayers(neu, new Set());
     expect(spider?.levels.slice(0, 3)).toEqual([10, 25, 200]);
 
     const [, longer] = await readWith((leveling) => {
@@ -82,6 +82,17 @@ describe('readSlayers', () => {
       leveling.slayer_xp.spider[0] = 7;
     });
     expect(fixed?.levels.slice(0, 3)).toEqual([7, 15, 200]);
+  });
+
+  it("takes a slayer's highest tier from NEU's boss item files when they go past its constants", async () => {
+    const svens = [1, 2, 3, 4, 5].map((tier) => `SVEN_PACKMASTER_${tier}_BOSS`);
+    const [, , wolf] = await readSlayers(neu, new Set(svens));
+
+    expect(wolf?.tiers.at(-1)).toEqual({
+      tier: 5,
+      xp: 1500,
+      cost: { kind: 'coins', amount: 100_000 },
+    });
   });
 
   describe('rejects the import', () => {

@@ -66,6 +66,20 @@ const OWN_COSTS: Partial<Record<Slayer, readonly Cost[]>> = {
   vampire: [2000, 4000, 5000, 7000, 10_000].map(motes),
 };
 
+/**
+ * Counts the tiers of a boss NEU has item files for, from Tier 1 up: each file's id is the
+ * boss's shown name in capitals with underscores, then the tier, such as
+ * `SVEN_PACKMASTER_5_BOSS`.
+ */
+function bossFileTiers(name: string, itemIds: ReadonlySet<string>): number {
+  const prefix = name.toUpperCase().replaceAll(' ', '_');
+  let tiers = 0;
+  while (itemIds.has(`${prefix}_${tiers + 1}_BOSS`)) {
+    tiers += 1;
+  }
+  return tiers;
+}
+
 const isSlayer = (key: string): key is Slayer =>
   (SLAYERS as readonly string[]).includes(key);
 
@@ -73,12 +87,15 @@ const isSlayer = (key: string): key is Slayer =>
  * Reads every slayer's record from NEU's constants.
  *
  * @remarks
- * A slayer's tiers run from 1 to its highest tier, each with the XP a kill gives, from the
+ * A slayer's tiers run from 1 to its highest tier, the higher of NEU's stated highest tier
+ * and the tiers {@link bossFileTiers} finds, since NEU can add a boss's file before it
+ * updates its constants. Each tier has the XP a kill gives, from the
  * slayer's own list when NEU has one and the shared list otherwise, and its cost, from
  * {@link OWN_COSTS} when it lists the slayer and NEU's coins otherwise. Its level totals
  * are NEU's, unless {@link LEVEL_CORRECTIONS} corrects them.
  *
  * @param directory - The NEU checkout.
+ * @param itemIds - The id of every item file the import read, which includes each boss's.
  * @returns One record per slayer, in `SLAYERS` order.
  * @throws Error when a file is missing or doesn't fit the shape read, when NEU's levels,
  * highest tiers or boss names name a slayer `SLAYERS` doesn't list, when NEU lacks one it
@@ -86,7 +103,10 @@ const isSlayer = (key: string): key is Slayer =>
  * two, when its level totals don't rise, or when its boss XP or cost list is shorter than
  * its highest tier.
  */
-export async function readSlayers(directory: string): Promise<SlayerRecord[]> {
+export async function readSlayers(
+  directory: string,
+  itemIds: ReadonlySet<string>,
+): Promise<SlayerRecord[]> {
   const leveling = await readJson(directory, LEVELING_FILE, LevelingSchema);
   const { slayer_cost: coinCosts } = await readJson(
     directory,
@@ -105,8 +125,8 @@ export async function readSlayers(directory: string): Promise<SlayerRecord[]> {
   }
   return SLAYERS.map((slayer): SlayerRecord => {
     const levels = leveling.slayer_xp[slayer];
-    const highestTier = leveling.slayer_to_highest_tier[slayer];
-    if (levels === undefined || highestTier === undefined) {
+    const statedTier = leveling.slayer_to_highest_tier[slayer];
+    if (levels === undefined || statedTier === undefined) {
       throw new Error(
         `${LEVELING_FILE} gives no levels or highest tier for slayer ${slayer}.`,
       );
@@ -126,6 +146,7 @@ export async function readSlayers(directory: string): Promise<SlayerRecord[]> {
         `${LEVELING_FILE} gives slayer ${slayer} level totals that don't rise: ${levels.join(', ')}.`,
       );
     }
+    const highestTier = Math.max(statedTier, bossFileTiers(name, itemIds));
     const bossXp =
       leveling.slayer_boss_xp_type[slayer] ?? leveling.slayer_boss_xp;
     const costs = OWN_COSTS[slayer] ?? coinCosts.map(coins);

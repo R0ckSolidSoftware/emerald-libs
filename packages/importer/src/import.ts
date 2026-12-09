@@ -510,7 +510,7 @@ export async function importDirectory(
     new Map(parsed.map(({ item }) => [item.id, item.lore])),
   );
   const islands = await readIslands(neu.directory);
-  const slayers = await readSlayers(neu.directory);
+  const slayers = await readSlayers(neu.directory, itemIds);
   const petLevels = petLevelsOf(
     parsed.map(({ item }) => item),
     await readPetNums(neu.directory),
