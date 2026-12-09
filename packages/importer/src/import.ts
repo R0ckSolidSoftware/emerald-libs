@@ -38,6 +38,7 @@ import type { CollectionsSource } from './collections.ts';
 import { petLevelsOf, readPetNums } from './pets.ts';
 import { readGreenhouse } from './greenhouse.ts';
 import { readIslands, unnamedIslands } from './islands.ts';
+import { readCatacombs } from './leveling.ts';
 import { readMinedBlocks } from './mined-blocks.ts';
 import { readShards } from './shards.ts';
 import { readSlayers } from './slayers.ts';
@@ -76,8 +77,9 @@ export type MinecraftSource = {
  * From the NEU checkout it reads item files from `items/`, pet values from
  * `constants/petnums.json`, island names from `constants/islands.json`, shard item ids
  * from `constants/attribute_shards.json`, slayers from `constants/leveling.json` and
- * `constants/misc.json`, see {@link readSlayers}, and mined blocks from `mining/blocks/`,
- * see {@link readMinedBlocks}. The SkyShards checkout's shard records are
+ * `constants/misc.json`, see {@link readSlayers}, the Catacombs level curve from
+ * `constants/leveling.json`, and mined blocks from `mining/blocks/`, see
+ * {@link readMinedBlocks}. The SkyShards checkout's shard records are
  * checked against NEU's shard constants and items, see {@link readShards}; the
  * SkyShards-Greenhouse checkout's plants against NEU's items, see {@link readGreenhouse}.
  */
@@ -235,6 +237,7 @@ function serializeSnapshot(snapshot: Snapshot): string {
     `${recordLines(snapshot.minedBlocks)}],`,
     '"skillActions":[',
     `${recordLines(snapshot.skillActions)}],`,
+    `"catacombs":${JSON.stringify(snapshot.catacombs)},`,
     '"mutations":[',
     `${recordLines(snapshot.mutations)}],`,
     '"plants":[',
@@ -511,6 +514,7 @@ export async function importDirectory(
   );
   const islands = await readIslands(neu.directory);
   const slayers = await readSlayers(neu.directory, itemIds);
+  const catacombs = await readCatacombs(neu.directory);
   const petLevels = petLevelsOf(
     parsed.map(({ item }) => item),
     await readPetNums(neu.directory),
@@ -618,6 +622,7 @@ export async function importDirectory(
     collections: gathered.collections,
     minedBlocks: mined.minedBlocks,
     skillActions: experience.skillActions,
+    catacombs,
     mutations,
     plants,
     slayers,

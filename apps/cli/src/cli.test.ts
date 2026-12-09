@@ -805,6 +805,89 @@ describe('emerald slayer', () => {
   });
 });
 
+describe('emerald xp', () => {
+  it('counts from the start of a level given with --from to --level', async () => {
+    const run = await emerald(
+      'xp',
+      'catacombs',
+      '--from',
+      '32',
+      '--level',
+      '40',
+    );
+
+    expect(run).toMatchObject({
+      status: 0,
+      stdout:
+        '46,000,000 XP to Catacombs 40, from 5,559,640 XP (Catacombs 32)\n',
+    });
+  });
+
+  it("starts from the XP given, and prints the level goal query's answer with --json", async () => {
+    const args = ['xp', 'catacombs', '--xp', '12345678', '--level', '40'];
+
+    expect((await emerald(...args)).stdout).toBe(
+      '39,213,962 XP to Catacombs 40, from 12,345,678 XP (Catacombs 34)\n',
+    );
+    expect(JSON.parse((await emerald(...args, '--json')).stdout)).toEqual({
+      xp: 12_345_678,
+      level: 40,
+      xpNeeded: 39_213_962,
+      start: { level: 34, xpIntoLevel: 2_386_038, xpForNextLevel: 3_300_000 },
+    });
+  });
+
+  it('says when the level is already reached', async () => {
+    const run = await emerald(
+      'xp',
+      'catacombs',
+      '--from',
+      '40',
+      '--level',
+      '32',
+    );
+
+    expect(run.stdout).toBe(
+      '51,559,640 XP (Catacombs 40) already reaches Catacombs 32.\n',
+    );
+  });
+
+  it('aims for the next level without --level', async () => {
+    expect((await emerald('xp', 'catacombs', '--xp', '12345678')).stdout).toBe(
+      '913,962 XP to Catacombs 35, from 12,345,678 XP (Catacombs 34)\n',
+    );
+  });
+
+  it('takes a dungeon class, which levels on the Catacombs curve', async () => {
+    const run = await emerald('xp', 'Healer', '--from', '34');
+
+    expect(run.stdout).toBe(
+      '3,300,000 XP to Healer 35, from 9,959,640 XP (Healer 34)\n',
+    );
+  });
+
+  it('refuses --from with --xp as a usage error', async () => {
+    const run = await emerald('xp', 'catacombs', '--from', '1', '--xp', '5');
+
+    expect(run.status).toBe(2);
+    expect(run.stderr.split('\n')[0]).toBe(
+      'emerald xp: --from and --xp both say where to start; give one.',
+    );
+  });
+
+  it('names a curve it has no data for as a usage error, before loading', async () => {
+    const run = await emerald(
+      'xp',
+      'farming',
+      '--snapshot',
+      `${fixture}missing`,
+    );
+
+    expect(run.status).toBe(2);
+    expect(run.stderr).toMatch(/^emerald xp: .*catacombs/);
+  });
+});
+
 describe('emerald', () => {
   /** The command lines under a help text's `Examples:` heading. */
   const examplesIn = (help: string) =>
@@ -819,6 +902,7 @@ describe('emerald', () => {
     'plan',
     'greenhouse',
     'slayer',
+    'xp',
     'config',
   ];
 

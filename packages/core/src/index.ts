@@ -142,6 +142,17 @@ export {
   MODEL_SIZES,
   type ModelSize,
 } from './icon-path.ts';
+export {
+  LevelCurveSchema,
+  LevelGoalSchema,
+  LevelProgressSchema,
+  levelForXp,
+  levelGoal,
+  xpForLevel,
+  type LevelCurve,
+  type LevelGoal,
+  type LevelProgress,
+} from './level-curve.ts';
 // `styledName` stays internal: a catalog's answers already carry styled names.
 export {
   DEFAULT_LEVEL_STYLE,

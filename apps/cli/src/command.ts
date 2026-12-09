@@ -122,7 +122,10 @@ type ParsedValues<Options extends Record<string, OptionSpec>> = {
 /** What a command's `run` gets: its parsed options, its argument, and the catalog. */
 type Context<Options extends Record<string, OptionSpec>> = {
   readonly values: ParsedValues<Options>;
-  /** The command's argument; a variadic one is its words joined with spaces. */
+  /**
+   * The command's argument, as its `parse` step returns it, or else as given; a variadic
+   * one is its words joined with spaces.
+   */
   readonly argument: string;
   readonly catalog: ItemCatalog;
   /**
@@ -153,9 +156,10 @@ export type Command = {
 
 /**
  * Declares a subcommand. The returned command parses its arguments, prints `--help`,
- * calls `check` if the command has one, loads the catalog from `--snapshot` or the
- * committed snapshot, in the level style of `--levels` or the saved setting, and then
- * calls `run`.
+ * runs the argument's and each option's `parse` step, calls `check` if the command has
+ * one, loads the catalog from `--snapshot` or the committed snapshot, in the level style
+ * of `--levels` or the saved setting, and then calls `run`. Everything before the load
+ * rejects bad input as a usage error even when the snapshot can't be read.
  *
  * @param spec - The command's name, summary, its one argument (several words when
  * `variadic`), its examples, its own options, and what it does with them.
@@ -165,7 +169,17 @@ export function defineCommand<
 >(spec: {
   readonly name: string;
   readonly summary: string;
-  readonly argument: { readonly name: string; readonly variadic?: boolean };
+  readonly argument: {
+    readonly name: string;
+    readonly variadic?: boolean;
+    /**
+     * Checks the argument before the catalog loads, and returns it as `run` takes it,
+     * such as a curve's shown name, or throws a {@link UsageError}, whose message follows
+     * the command's name. Leave it out for an argument only the catalog can read, such as
+     * an item.
+     */
+    readonly parse?: (text: string) => string;
+  };
   readonly examples: Command['examples'];
   readonly options: Options;
   /**
@@ -234,6 +248,8 @@ export function defineCommand<
       if (rest.length > 0 && !spec.argument.variadic) {
         throw new UsageError(`unexpected argument "${rest[0]}".`);
       }
+      const text = positionals.join(' ');
+      const argument = spec.argument.parse?.(text) ?? text;
       if (shared.snapshot === '') {
         throw new UsageError('--snapshot needs a directory.');
       }
@@ -270,7 +286,7 @@ export function defineCommand<
       const catalog = await loadItemCatalog(directory, null, { levels });
       await spec.run({
         values: commandValues,
-        argument: positionals.join(' '),
+        argument,
         catalog,
         item: (query) => resolveItem(catalog, query),
       });

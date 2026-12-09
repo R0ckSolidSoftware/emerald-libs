@@ -14,9 +14,10 @@ import { search } from './search.ts';
 import { slayer } from './slayer.ts';
 import { readSettings } from './settings.ts';
 import { ways } from './ways.ts';
+import { xp } from './xp.ts';
 
 const COMMANDS: ReadonlyMap<string, Command> = new Map(
-  [search, ways, plan, greenhouse, slayer, config].map((command) => [
+  [search, ways, plan, greenhouse, slayer, xp, config].map((command) => [
     command.name,
     command,
   ]),

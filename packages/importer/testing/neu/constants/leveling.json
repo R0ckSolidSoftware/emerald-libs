@@ -26,5 +26,7 @@
     "Voidgloom Seraph": "enderman",
     "Inferno Demonlord": "blaze",
     "Riftstalker Bloodfiend": "vampire"
-  }
+  },
+  "catacombs": [50, 75, 110, 200000000, 200000000],
+  "leveling_caps": { "catacombs": 3 }
 }
