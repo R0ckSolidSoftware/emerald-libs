@@ -25,6 +25,18 @@ it('takes 3 Tier 4 Inferno Demonlords, at 150,000 coins each, to reach Blaze Sla
   expect(goal.tiers[3]?.cost).toEqual({ kind: 'coins', amount: 450_000 });
 });
 
+// The Rift's boss has its own XP list in NEU; without it, the import would fall back to
+// the shared list, ten times higher at Tier 5.
+it('takes 16 Tier 5 Riftstalker Bloodfiends, at 150 XP and 10,000 Motes each, to reach Vampire Slayer 5', () => {
+  const goal = slayerGoal(catalog, 'vampire', { xp: 0, level: 5 });
+  expect(goal.tiers[4]).toEqual({
+    tier: 5,
+    xp: 150,
+    bosses: 16,
+    cost: { kind: 'item', id: 'SKYBLOCK_MOTE', count: 160_000 },
+  });
+});
+
 it("names an item for every slayer's cost", () => {
   const ids = catalog.slayers.flatMap(({ tiers }) =>
     tiers.flatMap(({ cost }) => (cost.kind === 'item' ? [cost.id] : [])),
