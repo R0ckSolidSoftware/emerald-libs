@@ -36,7 +36,8 @@ export function formatSlayer(
   const rows = goal.tiers.map((tier) => [
     `Tier ${tier.tier}`,
     `${number(tier.xp)} XP`,
-    `${number(tier.bosses)} ${tier.bosses === 1 ? 'boss' : 'bosses'}`,
+    // The noun is padded so a count lines up with the counts of "bosses" above it.
+    `${number(tier.bosses)} ${(tier.bosses === 1 ? 'boss' : 'bosses').padEnd(6)}`,
     costText(tier.cost),
   ]);
   const widths = rows.reduce(

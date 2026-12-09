@@ -20,6 +20,11 @@ it('takes 200 Tier 4 Revenant Horrors and 10,000,000 coins to reach Zombie Slaye
   });
 });
 
+it('takes 3 Tier 4 Inferno Demonlords, at 150,000 coins each, to reach Blaze Slayer 4', () => {
+  const goal = slayerGoal(catalog, 'blaze', { xp: 0, level: 4 });
+  expect(goal.tiers[3]?.cost).toEqual({ kind: 'coins', amount: 450_000 });
+});
+
 it("names an item for every slayer's cost", () => {
   const ids = catalog.slayers.flatMap(({ tiers }) =>
     tiers.flatMap(({ cost }) => (cost.kind === 'item' ? [cost.id] : [])),

@@ -36,7 +36,7 @@ async function readWith(rewrite: (leveling: Leveling) => void) {
 }
 
 describe('readSlayers', () => {
-  it("reads each slayer's name, levels and tiers, costing the Rift's boss in Motes", async () => {
+  it("reads each slayer's name, levels and tiers, with Blaze's own coins and the Rift's boss in Motes", async () => {
     const slayers = await readSlayers(neu);
 
     expect(slayers.map(({ id, name }) => [id, name])).toEqual([
@@ -58,6 +58,10 @@ describe('readSlayers', () => {
         { tier: 4, xp: 500, cost: { kind: 'coins', amount: 50_000 } },
       ],
     });
+    expect(slayers[4]?.tiers[0]?.cost).toEqual({
+      kind: 'coins',
+      amount: 10_000,
+    });
     expect(slayers[5]?.tiers[4]).toEqual({
       tier: 5,
       xp: 150,
@@ -68,6 +72,11 @@ describe('readSlayers', () => {
   it("corrects Tarantula's first two level totals while NEU gives Revenant's, and only then", async () => {
     const [, spider] = await readSlayers(neu);
     expect(spider?.levels.slice(0, 3)).toEqual([10, 25, 200]);
+
+    const [, longer] = await readWith((leveling) => {
+      leveling.slayer_xp.spider.push(2_000_000);
+    });
+    expect(longer?.levels.slice(0, 3)).toEqual([10, 25, 200]);
 
     const [, fixed] = await readWith((leveling) => {
       leveling.slayer_xp.spider[0] = 7;
@@ -91,7 +100,9 @@ describe('readSlayers', () => {
         readWith((leveling) => {
           leveling.slayer_xp.zombie[1] = 5;
         }),
-      ).rejects.toThrow('gives slayer zombie level totals that don');
+      ).rejects.toThrow(
+        `${LEVELING} gives slayer zombie level totals that don't rise: 5, 5, 200, 1000, 5000, 20000, 100000, 400000, 1000000.`,
+      );
     });
 
     it('when a tier has no boss XP', async () => {

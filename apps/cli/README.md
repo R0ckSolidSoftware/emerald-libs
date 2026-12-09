@@ -1,6 +1,6 @@
 # @r0cksolid/emerald-cli
 
-The `emerald` command answers how to get a Hypixel SkyBlock item from a terminal: it finds items, lists every way to get one, plans the steps, materials and totals to make it, and shows the Greenhouse layout that spawns a mutation. It reads the item snapshot that ships with `@r0cksolid/emerald-core` and needs no network access.
+The `emerald` command answers how to get a Hypixel SkyBlock item from a terminal: it finds items, lists every way to get one, plans the steps, materials and totals to make it, shows the Greenhouse layout that spawns a mutation, and counts the bosses and cost to reach a slayer level. It reads the item snapshot that ships with `@r0cksolid/emerald-core` and needs no network access.
 
 ## Install
 

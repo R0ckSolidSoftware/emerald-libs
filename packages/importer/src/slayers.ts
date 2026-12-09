@@ -8,15 +8,16 @@ const LEVELING_FILE = 'constants/leveling.json';
 /** Where NEU states what starting a boss costs, by tier. */
 const MISC_FILE = 'constants/misc.json';
 
-const XpListSchema = Type.Array(Type.Integer({ minimum: 1 }));
+/** A list of positive whole numbers, such as XP or coin amounts. */
+const PositiveIntegersSchema = Type.Array(Type.Integer({ minimum: 1 }));
 
 /** The part of NEU's leveling file the importer reads, each keyed by slayer. */
 const LevelingSchema = Type.Object({
   /** The total XP each level needs, level 1 first. */
-  slayer_xp: Type.Record(Type.String(), XpListSchema),
+  slayer_xp: Type.Record(Type.String(), PositiveIntegersSchema),
   /** The XP a kill gives, tier 1 first, for every slayer `slayer_boss_xp_type` doesn't list. */
-  slayer_boss_xp: XpListSchema,
-  slayer_boss_xp_type: Type.Record(Type.String(), XpListSchema),
+  slayer_boss_xp: PositiveIntegersSchema,
+  slayer_boss_xp_type: Type.Record(Type.String(), PositiveIntegersSchema),
   slayer_to_highest_tier: Type.Record(
     Type.String(),
     Type.Integer({ minimum: 1 }),
@@ -26,12 +27,12 @@ const LevelingSchema = Type.Object({
 });
 
 /** The part of NEU's misc file the importer reads: the coins to start a boss, tier 1 first. */
-const MiscSchema = Type.Object({ slayer_cost: XpListSchema });
+const MiscSchema = Type.Object({ slayer_cost: PositiveIntegersSchema });
 
 /**
- * Level totals NEU gets wrong, by slayer: the totals NEU gives, and the right ones. A
- * correction applies only while NEU still gives the wrong totals, so a fix upstream
- * retires it.
+ * Level totals NEU gets wrong, by slayer: the first totals NEU gives, and the right ones.
+ * A correction replaces those totals only while NEU's list still starts with the wrong
+ * ones, so a fix upstream retires it, and a change to any later total leaves it applying.
  *
  * @remarks
  * NEU gives Tarantula Broodfather the Revenant Horror's first two totals, 5 and 15. The
@@ -41,24 +42,28 @@ const MiscSchema = Type.Object({ slayer_cost: XpListSchema });
 const LEVEL_CORRECTIONS: ReadonlyMap<
   Slayer,
   { readonly wrong: readonly number[]; readonly right: readonly number[] }
-> = new Map([
-  [
-    'spider',
-    {
-      wrong: [5, 15, 200, 1000, 5000, 20_000, 100_000, 400_000, 1_000_000],
-      right: [10, 25, 200, 1000, 5000, 20_000, 100_000, 400_000, 1_000_000],
-    },
-  ],
-]);
+> = new Map([['spider', { wrong: [5, 15], right: [10, 25] }]]);
+
+const coins = (amount: number): Cost => ({ kind: 'coins', amount });
+const motes = (count: number): Cost => ({
+  kind: 'item',
+  id: 'SKYBLOCK_MOTE',
+  count,
+});
 
 /**
- * What starting a boss costs in Motes, tier 1 first, for a slayer whose boss is in the
- * Rift, where coins aren't spent. NEU's costs are coins, so it has none of these. They
- * come from the community wiki's Riftstalker Bloodfiend page
- * (https://hypixelskyblock.minecraft.wiki/w/Riftstalker_Bloodfiend).
+ * What starting a boss costs, tier 1 first, for a slayer whose costs NEU gets wrong. NEU
+ * gives one list of coins for every slayer, which is right for the others but not these:
+ *
+ * - Inferno Demonlord costs more coins, as the community wiki's Inferno Demonlord page
+ *   (https://hypixelskyblock.minecraft.wiki/w/Inferno_Demonlord) gives them.
+ * - Riftstalker Bloodfiend's boss is in the Rift, where coins aren't spent, so it costs
+ *   Motes, as the wiki's Riftstalker Bloodfiend page
+ *   (https://hypixelskyblock.minecraft.wiki/w/Riftstalker_Bloodfiend) gives them.
  */
-const MOTE_COSTS: Partial<Record<Slayer, readonly number[]>> = {
-  vampire: [2000, 4000, 5000, 7000, 10_000],
+const OWN_COSTS: Partial<Record<Slayer, readonly Cost[]>> = {
+  blaze: [10_000, 25_000, 60_000, 150_000].map(coins),
+  vampire: [2000, 4000, 5000, 7000, 10_000].map(motes),
 };
 
 const isSlayer = (key: string): key is Slayer =>
@@ -69,14 +74,15 @@ const isSlayer = (key: string): key is Slayer =>
  *
  * @remarks
  * A slayer's tiers run from 1 to its highest tier, each with the XP a kill gives, from the
- * slayer's own list when NEU has one and the shared list otherwise, and its cost, in Motes
- * from {@link MOTE_COSTS} or else in coins. Its level totals are NEU's, unless
- * {@link LEVEL_CORRECTIONS} corrects them.
+ * slayer's own list when NEU has one and the shared list otherwise, and its cost, from
+ * {@link OWN_COSTS} when it lists the slayer and NEU's coins otherwise. Its level totals
+ * are NEU's, unless {@link LEVEL_CORRECTIONS} corrects them.
  *
  * @param directory - The NEU checkout.
  * @returns One record per slayer, in `SLAYERS` order.
- * @throws Error when a file is missing or doesn't fit the shape read, when NEU names a
- * slayer `SLAYERS` doesn't list or lacks one it does, when a slayer has no boss name or
+ * @throws Error when a file is missing or doesn't fit the shape read, when NEU's levels,
+ * highest tiers or boss names name a slayer `SLAYERS` doesn't list, when NEU lacks one it
+ * does, when a slayer has no boss name or
  * two, when its level totals don't rise, or when its boss XP or cost list is shorter than
  * its highest tier.
  */
@@ -87,7 +93,11 @@ export async function readSlayers(directory: string): Promise<SlayerRecord[]> {
     MISC_FILE,
     MiscSchema,
   );
-  const unknown = Object.keys(leveling.slayer_xp).find((key) => !isSlayer(key));
+  const unknown = [
+    ...Object.keys(leveling.slayer_xp),
+    ...Object.keys(leveling.slayer_to_highest_tier),
+    ...Object.values(leveling.fancy_name_to_slayer),
+  ].find((key) => !isSlayer(key));
   if (unknown !== undefined) {
     throw new Error(
       `${LEVELING_FILE} gives slayer ${unknown}, which SLAYERS in packages/core/src/slayer.ts doesn't list.`,
@@ -118,16 +128,10 @@ export async function readSlayers(directory: string): Promise<SlayerRecord[]> {
     }
     const bossXp =
       leveling.slayer_boss_xp_type[slayer] ?? leveling.slayer_boss_xp;
-    const motes = MOTE_COSTS[slayer];
+    const costs = OWN_COSTS[slayer] ?? coinCosts.map(coins);
     const tiers = bossXp.slice(0, highestTier).flatMap((xp, index) => {
-      const amount = (motes ?? coinCosts)[index];
-      if (amount === undefined) {
-        return [];
-      }
-      const cost: Cost = motes
-        ? { kind: 'item', id: 'SKYBLOCK_MOTE', count: amount }
-        : { kind: 'coins', amount };
-      return [{ tier: index + 1, xp, cost }];
+      const cost = costs[index];
+      return cost ? [{ tier: index + 1, xp, cost }] : [];
     });
     if (tiers.length < highestTier) {
       throw new Error(
@@ -135,15 +139,11 @@ export async function readSlayers(directory: string): Promise<SlayerRecord[]> {
       );
     }
     const correction = LEVEL_CORRECTIONS.get(slayer);
-    return {
-      id: slayer,
-      name,
-      levels: [
-        ...(correction?.wrong.join() === levels.join()
-          ? correction.right
-          : levels),
-      ],
-      tiers,
-    };
+    const corrected =
+      correction &&
+      correction.wrong.every((total, index) => levels[index] === total)
+        ? [...correction.right, ...levels.slice(correction.wrong.length)]
+        : levels;
+    return { id: slayer, name, levels: corrected, tiers };
   });
 }

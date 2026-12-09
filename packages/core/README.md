@@ -71,7 +71,7 @@ Node 26 or later (`"engines": { "node": ">=26" }`).
 
 ## Data sources and credits
 
-The snapshot is derived from these sources. `snapshot.meta.json` pins each one: the commits of NEU, SkyShards and SkyShards-Greenhouse, the version or URL and the SHA-1 of the others, and `data/` keeps each source's original notice beside the snapshot.
+The snapshot is derived from these sources. `snapshot.meta.json` pins each one but the wiki, whose few figures are held in the importer's code: the commits of NEU, SkyShards and SkyShards-Greenhouse, the version or URL and the SHA-1 of the others, and `data/` keeps each source's original notice beside the snapshot.
 
 - **NotEnoughUpdates-REPO (NEU)**, MIT licence, copyright Moulberry; notice in `data/LICENSE`. NEU gives the item records, their names and lore, recipes, NPC offers and trades, mob drops, and pets' values at each level.
 - **SkyShards**, MIT licence, copyright Campion; notice in `data/LICENSE.skyshards`. SkyShards gives the attribute shards' fusion facts and their Attribute Menu text.
@@ -79,6 +79,7 @@ The snapshot is derived from these sources. `snapshot.meta.json` pins each one: 
 - **Hypixel's SkyBlock resource pack**, under its own licence; notice in `data/LICENSE.hypixel`. Item icons and the pack's stat, skill and mob symbols are drawn from it. The snapshot records only the pack's URL and SHA-1, content hashes that name the generated images, and the private-use code points of its symbols.
 - **Hypixel's collections resource**, `https://api.hypixel.net/v2/resources/skyblock/collections`, from Hypixel's public API. It gives the collection items and the skill each counts toward, which is how a plan knows an item is collected rather than made or bought. It comes with no licence notice, so it is credited here.
 - **Hypixel's items resource**, `https://api.hypixel.net/v2/resources/skyblock/items`, from Hypixel's public API. It gives the skill XP an item earns for each action, such as breaking its block, which is how a member of an aggregate collection, such as either mushroom, is known to be gathered. It comes with no licence notice, so it is credited here.
+- **The Hypixel SkyBlock Wiki**, `https://hypixelskyblock.minecraft.wiki`, edited by its community. Where NEU's slayer constants differ from the game, it gives the figures the importer uses instead: Tarantula Broodfather's first two level totals, and Inferno Demonlord's and Riftstalker Bloodfiend's costs. The importer holds those few numbers, each beside a link to its page, so no revision of the wiki is pinned, and the snapshot holds no text from it.
 - **Minecraft**, by Mojang Studios, under the Minecraft EULA and the Microsoft Services Agreement; notice in `data/LICENSE.minecraft`. Icons are drawn from a pinned client jar's models and textures, and some game-font symbols from its font sheets. The snapshot records only the release, the jar's URL and SHA-1, and image content hashes. Player heads are named by the skin hash Minecraft's texture server uses.
 - **GNU Unifont**, the game font's fallback as Minecraft ships it, under the SIL Open Font License 1.1 or the GNU GPL version 2 or later with the font embedding exception; notice in `data/LICENSE.unifont`. Symbols that neither the pack nor Minecraft's sheets draw come from it. The snapshot records only its asset index pin and hashes.
 
