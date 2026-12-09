@@ -1,0 +1,58 @@
+import type {
+  Cost,
+  DeepReadonly,
+  ItemCatalog,
+  SlayerGoal,
+  SlayerRecord,
+} from '@r0cksolid/emerald-core';
+import { number } from './format-ways.ts';
+import { textNamer } from './namer.ts';
+import * as style from './style.ts';
+
+/** A slayer as the game's requirements name it, such as `Zombie Slayer`. */
+const slayerTitle = ({ id }: Pick<SlayerRecord, 'id'>) =>
+  `${id.charAt(0).toUpperCase()}${id.slice(1)} Slayer`;
+
+/**
+ * Words a slayer goal: the boss and its slayer's id, the XP still needed for the level,
+ * then a row per tier with its XP per boss, the bosses and their cost, its numbers
+ * right-aligned in columns. A goal already reached says so instead of listing tiers.
+ *
+ * @param record - The slayer's record, which names its boss.
+ * @param goal - The goal, as `slayerGoal` answers it.
+ * @param catalog - Names the item a cost is paid in, such as Motes.
+ */
+export function formatSlayer(
+  record: DeepReadonly<SlayerRecord>,
+  goal: SlayerGoal,
+  catalog: ItemCatalog,
+): string {
+  const { named } = textNamer(catalog);
+  const target = `${slayerTitle(record)} ${goal.level}`;
+  const costText = (cost: DeepReadonly<Cost>) =>
+    cost.kind === 'coins'
+      ? `${number(cost.amount)} coins`
+      : `${number(cost.count)} × ${named(cost.id)}`;
+  const rows = goal.tiers.map((tier) => [
+    `Tier ${tier.tier}`,
+    `${number(tier.xp)} XP`,
+    `${number(tier.bosses)} ${tier.bosses === 1 ? 'boss' : 'bosses'}`,
+    costText(tier.cost),
+  ]);
+  const widths = rows.reduce(
+    (most, row) =>
+      most.map((width, index) => Math.max(width, row[index]?.length ?? 0)),
+    [0, 0, 0, 0],
+  );
+  return [
+    `${style.title(record.name)}  ${record.id}`,
+    goal.xpNeeded === 0
+      ? `${number(goal.xp)} XP already reaches ${target}.`
+      : `${number(goal.xpNeeded)} XP to ${target}, from ${number(goal.xp)} XP`,
+    ...(rows.length > 0 ? [''] : []),
+    ...rows.map(
+      (row) =>
+        `  ${row.map((cell, index) => cell.padStart(widths[index] ?? 0)).join('  ')}`,
+    ),
+  ].join('\n');
+}

@@ -10,7 +10,12 @@ import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { format } from 'node:util';
-import { greenhouseLayout, itemPlan, itemWays } from '@r0cksolid/emerald-core';
+import {
+  greenhouseLayout,
+  itemPlan,
+  itemWays,
+  slayerGoal,
+} from '@r0cksolid/emerald-core';
 import { loadItemCatalog } from '@r0cksolid/emerald-core/loader';
 import { afterAll, describe, expect, it, vi } from 'vitest';
 import { fusionOptionLines } from './format-ways.ts';
@@ -675,6 +680,76 @@ describe('emerald greenhouse', () => {
   });
 });
 
+describe('emerald slayer', () => {
+  it("prints the slayer goal query's answer exactly with --json, to the slayer's highest level by default", async () => {
+    const catalog = await loadItemCatalog(fixture, null);
+    const run = await emerald(
+      'slayer',
+      '--json',
+      '--snapshot',
+      fixture,
+      'zombie',
+    );
+
+    expect(run.status).toBe(0);
+    expect(JSON.parse(run.stdout)).toEqual(
+      slayerGoal(catalog, 'zombie', { xp: 0, level: 9 }),
+    );
+  });
+
+  it("takes the boss's name, and prints a row per tier from the XP given", async () => {
+    const run = await emerald(
+      'slayer',
+      '--snapshot',
+      fixture,
+      'Revenant',
+      'horror',
+      '--xp',
+      '100',
+      '--level',
+      '4',
+    );
+
+    expect(run).toMatchObject({
+      status: 0,
+      stdout: [
+        'Revenant Horror  zombie',
+        '900 XP to Zombie Slayer 4, from 100 XP',
+        '',
+        '  Tier 1   5 XP  180 bosses  360,000 coins',
+        '  Tier 2  25 XP   36 bosses  270,000 coins',
+        '',
+      ].join('\n'),
+    });
+  });
+
+  it('lists the slayers for a name that is none, and exits with code 1', async () => {
+    const run = await emerald('slayer', '--snapshot', fixture, 'rev');
+
+    expect(run).toMatchObject({
+      status: 1,
+      stderr:
+        'emerald slayer: no slayer is named "rev". The slayers are:\n  Revenant Horror  zombie\n',
+    });
+  });
+
+  it("rejects a level past the slayer's highest as a usage error", async () => {
+    const run = await emerald(
+      'slayer',
+      '--snapshot',
+      fixture,
+      'zombie',
+      '--level',
+      '10',
+    );
+
+    expect(run.status).toBe(2);
+    expect(run.stderr).toMatch(
+      /^emerald slayer: --level must be at most 9 for Revenant Horror, not 10\./,
+    );
+  });
+});
+
 describe('emerald', () => {
   /** The command lines under a help text's `Examples:` heading. */
   const examplesIn = (help: string) =>
@@ -683,7 +758,14 @@ describe('emerald', () => {
       .filter((block) => block.startsWith('Examples:\n'))
       .flatMap((block) => block.split('\n').slice(1))
       .map((line) => line.trim());
-  const COMMAND_NAMES = ['search', 'ways', 'plan', 'greenhouse', 'config'];
+  const COMMAND_NAMES = [
+    'search',
+    'ways',
+    'plan',
+    'greenhouse',
+    'slayer',
+    'config',
+  ];
 
   it("lists its commands, then each command's first example, then the exit codes", async () => {
     const run = await emerald('--help');
