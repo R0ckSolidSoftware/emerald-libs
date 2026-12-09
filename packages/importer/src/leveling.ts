@@ -23,7 +23,8 @@ const LevelingSchema = Type.Object({
  * @remarks
  * NEU lists the XP each level takes, past the cap too: at revision 78cbf5c, 50 levels and
  * then 151 steps of 200,000,000. The curve keeps the running totals up to the cap and the
- * step past it once, since levels past the cap go on without limit.
+ * step past it once, since NEU's list of levels past the cap just stops: the curve sets
+ * no cap of its own, and how far it can count is the core's `xpForLevel`'s to say.
  *
  * @param directory - The NEU checkout.
  * @returns The curve, as the snapshot's `catacombs` holds it.

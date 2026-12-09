@@ -3,8 +3,8 @@ import { Type } from 'typebox';
 import type { Static } from 'typebox';
 import type { DeepReadonly } from './catalog.ts';
 
-/** A positive whole amount of XP. */
-const XpSchema = Type.Integer({ minimum: 1 });
+/** A positive whole amount of XP, small enough to count exactly. */
+const XpSchema = Type.Integer({ minimum: 1, maximum: Number.MAX_SAFE_INTEGER });
 
 /** A whole level, from 0. */
 const LevelSchema = Type.Integer({ minimum: 0 });
@@ -66,16 +66,24 @@ export const levelsRise = (levels: readonly number[]): boolean =>
   levels.every((total, index) => total > (levels[index - 1] ?? 0));
 
 /**
- * Checks the rule a level curve must keep, which its schema can't state: totals that rise.
+ * Checks the rules a level curve must keep for its queries to answer exactly: totals that
+ * rise, which its schema can't state, and that stay at most `Number.MAX_SAFE_INTEGER`,
+ * which a curve built in memory never had checked against its schema.
  *
  * @param name - Names the curve in the error, such as `Catacombs`.
  * @param curve - The curve.
- * @throws Error naming the curve and its totals when they don't rise.
+ * @throws Error naming the curve and its totals when they break a rule.
  */
 export function checkLevelCurve(name: string, { levels }: LevelCurve): void {
   if (!levelsRise(levels)) {
     throw new Error(
       `The ${name} curve's level totals must rise from at least 1, not: ${levels.join(', ')}.`,
+    );
+  }
+  // Rising totals are all below the last.
+  if (!Number.isSafeInteger(levels.at(-1))) {
+    throw new Error(
+      `The ${name} curve's level totals must be at most ${Number.MAX_SAFE_INTEGER}, not: ${levels.join(', ')}.`,
     );
   }
 }

@@ -120,13 +120,13 @@ type ParsedValues<Options extends Record<string, OptionSpec>> = {
 };
 
 /** What a command's `run` gets: its parsed options, its argument, and the catalog. */
-type Context<Options extends Record<string, OptionSpec>, Argument> = {
+type Context<Options extends Record<string, OptionSpec>> = {
   readonly values: ParsedValues<Options>;
   /**
-   * The command's argument, as its `parse` step returns it, or else as text; a variadic
+   * The command's argument, as its `parse` step returns it, or else as given; a variadic
    * one is its words joined with spaces.
    */
-  readonly argument: Argument;
+  readonly argument: string;
   readonly catalog: ItemCatalog;
   /**
    * The item an argument names by id or name, as summaries show it, so an enchanted book
@@ -166,7 +166,6 @@ export type Command = {
  */
 export function defineCommand<
   const Options extends Record<string, OptionSpec>,
-  Argument = string,
 >(spec: {
   readonly name: string;
   readonly summary: string;
@@ -174,11 +173,12 @@ export function defineCommand<
     readonly name: string;
     readonly variadic?: boolean;
     /**
-     * Turns the argument's text into what `run` uses, such as a curve, or throws a
-     * {@link UsageError}, whose message follows the command's name. Leave it out for an
-     * argument only the catalog can read, such as an item.
+     * Checks the argument before the catalog loads, and returns it as `run` takes it,
+     * such as a curve's shown name, or throws a {@link UsageError}, whose message follows
+     * the command's name. Leave it out for an argument only the catalog can read, such as
+     * an item.
      */
-    readonly parse?: (text: string) => Argument;
+    readonly parse?: (text: string) => string;
   };
   readonly examples: Command['examples'];
   readonly options: Options;
@@ -188,7 +188,7 @@ export function defineCommand<
    * when the snapshot can't be read.
    */
   readonly check?: (values: ParsedValues<Options>) => void;
-  readonly run: (context: Context<Options, Argument>) => Promise<void>;
+  readonly run: (context: Context<Options>) => Promise<void>;
 }): Command {
   const options = { ...spec.options, ...SHARED_OPTIONS };
   const usage = `Usage: emerald ${spec.name} <${spec.argument.name}>${spec.argument.variadic ? '...' : ''} [options]`;
@@ -249,11 +249,7 @@ export function defineCommand<
         throw new UsageError(`unexpected argument "${rest[0]}".`);
       }
       const text = positionals.join(' ');
-      // Without a parse step, Argument is its default, string, which TypeScript can't tie
-      // to the field being left out.
-      const argument = spec.argument.parse
-        ? spec.argument.parse(text)
-        : (text as Argument);
+      const argument = spec.argument.parse?.(text) ?? text;
       if (shared.snapshot === '') {
         throw new UsageError('--snapshot needs a directory.');
       }

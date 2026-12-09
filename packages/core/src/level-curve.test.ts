@@ -75,4 +75,12 @@ describe('the catalog', () => {
       );
     },
   );
+
+  it('refuses a total past exact counting', () => {
+    expect(() =>
+      testCatalog({ catacombs: { levels: [50, 2 ** 53], overflowXp: 10 } }),
+    ).toThrow(
+      "The Catacombs curve's level totals must be at most 9007199254740991, not: 50, 9007199254740992.",
+    );
+  });
 });
