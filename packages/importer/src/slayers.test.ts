@@ -12,6 +12,7 @@ const LEVELING = 'constants/leveling.json';
 type Leveling = {
   slayer_xp: { spider: number[]; zombie: number[]; [slayer: string]: number[] };
   slayer_to_highest_tier: Record<string, number>;
+  slayer_boss_xp_type: Record<string, number[]>;
 };
 
 /**
@@ -84,9 +85,12 @@ describe('readSlayers', () => {
     expect(fixed?.levels.slice(0, 3)).toEqual([7, 15, 200]);
   });
 
-  it("takes a slayer's highest tier from NEU's boss item files when they go past its constants", async () => {
-    const svens = [1, 2, 3, 4, 5].map((tier) => `SVEN_PACKMASTER_${tier}_BOSS`);
-    const [, , wolf] = await readSlayers(neu, new Set(svens));
+  it("takes a slayer's highest tier from NEU's highest boss item file when it goes past its constants", async () => {
+    // Only Tier V's file: the import can leave out a lower tier's file it can't read.
+    const [, , wolf] = await readSlayers(
+      neu,
+      new Set(['SVEN_PACKMASTER_5_BOSS']),
+    );
 
     expect(wolf?.tiers.at(-1)).toEqual({
       tier: 5,
@@ -106,13 +110,13 @@ describe('readSlayers', () => {
       );
     });
 
-    it('when a level total does not rise', async () => {
+    it('when a boss XP list names a slayer SLAYERS does not list', async () => {
       await expect(
         readWith((leveling) => {
-          leveling.slayer_xp.zombie[1] = 5;
+          leveling.slayer_boss_xp_type.vampier = [1, 2];
         }),
       ).rejects.toThrow(
-        `${LEVELING} gives slayer zombie level totals that don't rise: 5, 5, 200, 1000, 5000, 20000, 100000, 400000, 1000000.`,
+        `${LEVELING} gives slayer vampier, which SLAYERS in packages/core/src/slayer.ts doesn't list.`,
       );
     });
 

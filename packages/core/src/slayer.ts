@@ -72,6 +72,38 @@ export const SlayerGoalSchema = Type.Object(
 export type SlayerGoal = DeepReadonly<Static<typeof SlayerGoalSchema>>;
 
 /**
+ * Checks the rules slayer records must keep for their queries to read them, which their
+ * schema can't state: at least one level, level totals that rise, and at least one tier,
+ * numbered from 1 in order.
+ *
+ * @param records - The snapshot's slayer records.
+ * @throws Error naming the first slayer that breaks a rule, and its totals or tiers.
+ */
+export function checkSlayers(
+  records: readonly DeepReadonly<SlayerRecord>[],
+): void {
+  for (const { id, levels, tiers } of records) {
+    // Totals are at least 1, so the first is above the 0 before it.
+    const rising =
+      levels.length > 0 &&
+      levels.every((total, index) => total > (levels[index - 1] ?? 0));
+    if (!rising) {
+      throw new Error(
+        `The ${id} slayer's level totals must rise from at least 1, not: ${levels.join(', ')}.`,
+      );
+    }
+    if (
+      tiers.length === 0 ||
+      !tiers.every(({ tier }, index) => tier === index + 1)
+    ) {
+      throw new Error(
+        `The ${id} slayer's tiers must be numbered from 1 in order, not: ${tiers.map(({ tier }) => tier).join(', ')}.`,
+      );
+    }
+  }
+}
+
+/**
  * Finds the level a slayer's XP reaches: the highest level whose total it meets, or 0
  * below level 1.
  *

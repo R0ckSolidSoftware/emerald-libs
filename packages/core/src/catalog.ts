@@ -14,6 +14,7 @@ import type { SearchFilter, SearchPage } from './search.ts';
 import type { Meta, Snapshot } from './snapshot.ts';
 import type { ShardRecord } from './shard.ts';
 import type { SkillAction } from './skill-actions.ts';
+import { checkSlayers } from './slayer.ts';
 import type { SlayerRecord } from './slayer.ts';
 import { codePointLabel } from './stats.ts';
 import type { StatTable } from './stats.ts';
@@ -416,7 +417,8 @@ function joinDropSources(
  * with more than one record, a family whose members fall in different categories,
  * a drop row whose mob variant has no record, or a Greenhouse mutation with a requirement
  * on a plant that has no plant or mutation record, or on a plant another of its
- * requirements names.
+ * requirements names, or a slayer with more than one record or one that breaks a rule
+ * `checkSlayers` names.
  */
 export function createItemCatalog(
   snapshot: Snapshot,
@@ -424,6 +426,9 @@ export function createItemCatalog(
   { glyphSizes, levels = DEFAULT_LEVEL_STYLE }: CatalogOptions = {},
 ): ItemCatalog {
   checkStatGlyphs(snapshot);
+  checkSlayers(snapshot.slayers);
+  // Built only for its check that no slayer has two records.
+  indexUnique('slayer', snapshot.slayers, (slayer) => [slayer.id, slayer]);
   const glyphs = glyphSizes ? sizedGlyphs(snapshot.glyphs, glyphSizes) : {};
   const digits = glyphSizes
     ? sizedDigits(snapshot.digits, glyphSizes)

@@ -116,3 +116,32 @@ describe('slayerLevel', () => {
     expect(slayerLevel(ZOMBIE, xp)).toBe(level);
   });
 });
+
+describe('the slayer records a catalog accepts', () => {
+  it.each([
+    [
+      { ...ZOMBIE, levels: [10, 5] },
+      "The zombie slayer's level totals must rise from at least 1, not: 10, 5.",
+    ],
+    [
+      { ...ZOMBIE, levels: [] },
+      "The zombie slayer's level totals must rise from at least 1, not: .",
+    ],
+    [
+      { ...ZOMBIE, tiers: ZOMBIE.tiers.slice(1) },
+      "The zombie slayer's tiers must be numbered from 1 in order, not: 2, 3, 4, 5.",
+    ],
+    [
+      { ...ZOMBIE, tiers: [] },
+      "The zombie slayer's tiers must be numbered from 1 in order, not: .",
+    ],
+  ])('rejects %#', (record, message) => {
+    expect(() => testCatalog({ slayers: [record] })).toThrow(message);
+  });
+
+  it('rejects two records of one slayer', () => {
+    expect(() => testCatalog({ slayers: [ZOMBIE, ZOMBIE] })).toThrow(
+      'The slayer zombie has more than one record.',
+    );
+  });
+});

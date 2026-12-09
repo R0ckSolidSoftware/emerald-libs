@@ -67,17 +67,24 @@ const OWN_COSTS: Partial<Record<Slayer, readonly Cost[]>> = {
 };
 
 /**
- * Counts the tiers of a boss NEU has item files for, from Tier 1 up: each file's id is the
- * boss's shown name in capitals with underscores, then the tier, such as
- * `SVEN_PACKMASTER_5_BOSS`.
+ * Finds the highest tier of a boss NEU has an item file for, or 0 with none: each file's
+ * id is the boss's shown name in capitals with underscores, then the tier, such as
+ * `SVEN_PACKMASTER_5_BOSS`. A lower tier's file need not be there, since the import can
+ * leave out a file it can't read.
  */
-function bossFileTiers(name: string, itemIds: ReadonlySet<string>): number {
-  const prefix = name.toUpperCase().replaceAll(' ', '_');
-  let tiers = 0;
-  while (itemIds.has(`${prefix}_${tiers + 1}_BOSS`)) {
-    tiers += 1;
-  }
-  return tiers;
+function highestBossFileTier(
+  name: string,
+  itemIds: ReadonlySet<string>,
+): number {
+  const prefix = `${name.toUpperCase().replaceAll(' ', '_')}_`;
+  const tiers = [...itemIds].flatMap((id) => {
+    const tier =
+      id.startsWith(prefix) && id.endsWith('_BOSS')
+        ? Number(id.slice(prefix.length, -'_BOSS'.length))
+        : Number.NaN;
+    return Number.isInteger(tier) && tier > 0 ? [tier] : [];
+  });
+  return Math.max(0, ...tiers);
 }
 
 const isSlayer = (key: string): key is Slayer =>
@@ -88,20 +95,20 @@ const isSlayer = (key: string): key is Slayer =>
  *
  * @remarks
  * A slayer's tiers run from 1 to its highest tier, the higher of NEU's stated highest tier
- * and the tiers {@link bossFileTiers} finds, since NEU can add a boss's file before it
+ * and the one {@link highestBossFileTier} finds, since NEU can add a boss's file before it
  * updates its constants. Each tier has the XP a kill gives, from the
  * slayer's own list when NEU has one and the shared list otherwise, and its cost, from
  * {@link OWN_COSTS} when it lists the slayer and NEU's coins otherwise. Its level totals
- * are NEU's, unless {@link LEVEL_CORRECTIONS} corrects them.
+ * are NEU's, unless {@link LEVEL_CORRECTIONS} corrects them. Whether the totals rise is the
+ * catalog's rule, which the write gate checks on the corrected records.
  *
  * @param directory - The NEU checkout.
  * @param itemIds - The id of every item file the import read, which includes each boss's.
  * @returns One record per slayer, in `SLAYERS` order.
  * @throws Error when a file is missing or doesn't fit the shape read, when NEU's levels,
- * highest tiers or boss names name a slayer `SLAYERS` doesn't list, when NEU lacks one it
- * does, when a slayer has no boss name or
- * two, when its level totals don't rise, or when its boss XP or cost list is shorter than
- * its highest tier.
+ * highest tiers, boss XP lists or boss names name a slayer `SLAYERS` doesn't list, when NEU
+ * lacks one it does, when a slayer has no boss name or two, or when its boss XP or cost
+ * list is shorter than its highest tier.
  */
 export async function readSlayers(
   directory: string,
@@ -116,6 +123,7 @@ export async function readSlayers(
   const unknown = [
     ...Object.keys(leveling.slayer_xp),
     ...Object.keys(leveling.slayer_to_highest_tier),
+    ...Object.keys(leveling.slayer_boss_xp_type),
     ...Object.values(leveling.fancy_name_to_slayer),
   ].find((key) => !isSlayer(key));
   if (unknown !== undefined) {
@@ -140,13 +148,10 @@ export async function readSlayers(
         `${LEVELING_FILE} gives slayer ${slayer} ${names.length} boss names, not one.`,
       );
     }
-    // Totals are at least 1, so the first is above the 0 before it.
-    if (!levels.every((total, index) => total > (levels[index - 1] ?? 0))) {
-      throw new Error(
-        `${LEVELING_FILE} gives slayer ${slayer} level totals that don't rise: ${levels.join(', ')}.`,
-      );
-    }
-    const highestTier = Math.max(statedTier, bossFileTiers(name, itemIds));
+    const highestTier = Math.max(
+      statedTier,
+      highestBossFileTier(name, itemIds),
+    );
     const bossXp =
       leveling.slayer_boss_xp_type[slayer] ?? leveling.slayer_boss_xp;
     const costs = OWN_COSTS[slayer] ?? coinCosts.map(coins);
