@@ -71,6 +71,19 @@ export const SlayerGoalSchema = Type.Object(
 );
 export type SlayerGoal = DeepReadonly<Static<typeof SlayerGoalSchema>>;
 
+/**
+ * Finds the level a slayer's XP reaches: the highest level whose total it meets, or 0
+ * below level 1.
+ *
+ * @param record - The slayer's record.
+ * @param xp - The slayer XP earned.
+ * @returns The level, from 0 to the slayer's highest.
+ */
+export const slayerLevel = (
+  { levels }: Pick<DeepReadonly<SlayerRecord>, 'levels'>,
+  xp: number,
+): number => levels.filter((total) => total <= xp).length;
+
 /** A cost `times` over: the same coins or item, `times` as much of it. */
 const costTimes = (cost: DeepReadonly<Cost>, times: number): Cost =>
   cost.kind === 'coins'

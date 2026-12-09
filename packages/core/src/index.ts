@@ -258,6 +258,7 @@ export {
   SlayerRecordSchema,
   SlayerTierSchema,
   slayerGoal,
+  slayerLevel,
   type Slayer,
   type SlayerGoal,
   type SlayerGoalTier,

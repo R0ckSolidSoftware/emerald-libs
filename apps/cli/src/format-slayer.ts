@@ -5,6 +5,7 @@ import type {
   SlayerGoal,
   SlayerRecord,
 } from '@r0cksolid/emerald-core';
+import { slayerLevel } from '@r0cksolid/emerald-core';
 import { number } from './format-ways.ts';
 import { textNamer } from './namer.ts';
 import * as style from './style.ts';
@@ -14,8 +15,8 @@ const slayerTitle = ({ id }: Pick<SlayerRecord, 'id'>) =>
   `${id.charAt(0).toUpperCase()}${id.slice(1)} Slayer`;
 
 /**
- * Words a slayer goal: the boss and its slayer's id, the XP still needed for the level,
- * then a row per tier with its XP per boss, the bosses and their cost, its numbers
+ * Words a slayer goal: the boss and its slayer's id, the XP still needed for the level
+ * and the level the goal starts in, then a row per tier with its XP per boss, the bosses and their cost, its numbers
  * right-aligned in columns. A goal already reached says so instead of listing tiers.
  *
  * @param record - The slayer's record, which names its boss.
@@ -29,6 +30,11 @@ export function formatSlayer(
 ): string {
   const { named } = textNamer(catalog);
   const target = `${slayerTitle(record)} ${goal.level}`;
+  const current = slayerLevel(record, goal.xp);
+  const start =
+    current === 0
+      ? `${number(goal.xp)} XP`
+      : `${number(goal.xp)} XP (${slayerTitle(record)} ${current})`;
   const costText = (cost: DeepReadonly<Cost>) =>
     cost.kind === 'coins'
       ? `${number(cost.amount)} coins`
@@ -49,7 +55,7 @@ export function formatSlayer(
     `${style.title(record.name)}  ${record.id}`,
     goal.xpNeeded === 0
       ? `${number(goal.xp)} XP already reaches ${target}.`
-      : `${number(goal.xpNeeded)} XP to ${target}, from ${number(goal.xp)} XP`,
+      : `${number(goal.xpNeeded)} XP to ${target}, from ${start}`,
     ...(rows.length > 0 ? [''] : []),
     ...rows.map(
       (row) =>

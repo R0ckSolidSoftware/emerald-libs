@@ -681,7 +681,7 @@ describe('emerald greenhouse', () => {
 });
 
 describe('emerald slayer', () => {
-  it("prints the slayer goal query's answer exactly with --json, to the slayer's highest level by default", async () => {
+  it("prints the slayer goal query's answer exactly with --json, to the level after the XP's by default", async () => {
     const catalog = await loadItemCatalog(fixture, null);
     const run = await emerald(
       'slayer',
@@ -689,11 +689,13 @@ describe('emerald slayer', () => {
       '--snapshot',
       fixture,
       'zombie',
+      '--xp',
+      '12000',
     );
 
     expect(run.status).toBe(0);
     expect(JSON.parse(run.stdout)).toEqual(
-      slayerGoal(catalog, 'zombie', { xp: 0, level: 9 }),
+      slayerGoal(catalog, 'zombie', { xp: 12_000, level: 6 }),
     );
   });
 
@@ -714,10 +716,34 @@ describe('emerald slayer', () => {
       status: 0,
       stdout: [
         'Revenant Horror  zombie',
-        '900 XP to Zombie Slayer 4, from 100 XP',
+        '900 XP to Zombie Slayer 4, from 100 XP (Zombie Slayer 2)',
         '',
         '  Tier 1   5 XP  180 bosses  360,000 coins',
         '  Tier 2  25 XP   36 bosses  270,000 coins',
+        '',
+      ].join('\n'),
+    });
+  });
+
+  it('counts from the start of a level given with --from, and prints only the tier --tier names', async () => {
+    const run = await emerald(
+      'slayer',
+      '--snapshot',
+      fixture,
+      'zombie',
+      '--from',
+      '6',
+      '--tier',
+      '2',
+    );
+
+    expect(run).toMatchObject({
+      status: 0,
+      stdout: [
+        'Revenant Horror  zombie',
+        '80,000 XP to Zombie Slayer 7, from 20,000 XP (Zombie Slayer 6)',
+        '',
+        '  Tier 2  25 XP  3,200 bosses  24,000,000 coins',
         '',
       ].join('\n'),
     });
@@ -733,20 +759,32 @@ describe('emerald slayer', () => {
     });
   });
 
-  it("rejects a level past the slayer's highest as a usage error", async () => {
+  it.each([
+    [
+      ['--level', '10'],
+      '--level must be at most 9 for Revenant Horror, not 10.',
+    ],
+    [['--from', '10'], '--from must be at most 9 for Revenant Horror, not 10.'],
+    [['--tier', '3'], '--tier must be at most 2 for Revenant Horror, not 3.'],
+    [
+      ['--from', '6', '--xp', '12000'],
+      '--from and --xp both say where to start; give one.',
+    ],
+    [
+      ['--tier', '2', '--json'],
+      '--tier applies to text output; the JSON answer lists every tier.',
+    ],
+  ])('rejects %j as a usage error', async (options, message) => {
     const run = await emerald(
       'slayer',
       '--snapshot',
       fixture,
       'zombie',
-      '--level',
-      '10',
+      ...options,
     );
 
     expect(run.status).toBe(2);
-    expect(run.stderr).toMatch(
-      /^emerald slayer: --level must be at most 9 for Revenant Horror, not 10\./,
-    );
+    expect(run.stderr.split('\n')[0]).toBe(`emerald slayer: ${message}`);
   });
 });
 

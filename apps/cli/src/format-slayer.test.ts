@@ -19,7 +19,7 @@ describe('formatSlayer', () => {
     expect(formatSlayer(vampire, goal, catalog)).toBe(
       [
         'Riftstalker Bloodfiend  vampire',
-        '140 XP to Vampire Slayer 3, from 100 XP',
+        '140 XP to Vampire Slayer 3, from 100 XP (Vampire Slayer 2)',
         '',
         '  Tier 1   10 XP  14 bosses  28,000 × Mote',
         '  Tier 2   25 XP   6 bosses  24,000 × Mote',

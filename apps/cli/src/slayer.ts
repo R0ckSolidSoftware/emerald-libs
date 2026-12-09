@@ -1,4 +1,4 @@
-import { slayerGoal } from '@r0cksolid/emerald-core';
+import { slayerGoal, slayerLevel } from '@r0cksolid/emerald-core';
 import type { ItemCatalog } from '@r0cksolid/emerald-core';
 import { UsageError, defineCommand, wholeNumber } from './command.ts';
 import { formatSlayer } from './format-slayer.ts';
@@ -25,53 +25,101 @@ function findSlayer(catalog: ItemCatalog, query: string) {
   return record;
 }
 
+/** Throws a usage error unless an option's value is at most `highest` for this slayer. */
+function checkAtMost(
+  option: string,
+  value: number | undefined,
+  highest: number,
+  name: string,
+) {
+  if (value !== undefined && value > highest) {
+    throw new UsageError(
+      `--${option} must be at most ${highest} for ${name}, not ${value}.`,
+    );
+  }
+}
+
 /**
  * `emerald slayer <slayer>...`: prints how many bosses of each tier, and what they cost,
  * take a slayer from some XP to a level, as text or, with `--json`, exactly as the slayer
- * goal query answers.
+ * goal query answers. It starts from `--xp`, or from the start of the level `--from`
+ * gives, and aims for `--level`, or else the level after the one it starts in. `--tier`
+ * keeps one tier's row of the text.
  */
 export const slayer = defineCommand({
   name: 'slayer',
   summary: 'Count the bosses and cost to reach a slayer level.',
   argument: { name: 'slayer', variadic: true },
   examples: [
-    'emerald slayer zombie --level 7',
-    'emerald slayer sven packmaster --xp 12000',
+    'emerald slayer zombie --xp 12000',
+    'emerald slayer sven packmaster --from 6 --tier 3',
+    'emerald slayer zombie --level 9',
   ],
   options: {
     json: {
       type: 'boolean',
       description: "Print the slayer goal query's answer as JSON.",
     },
-    // No parseArgs default: the highest level depends on the slayer.
+    // No parseArgs defaults for these: --level's depends on where the goal starts, and
+    // --xp and --from must be told apart from not being given.
+    xp: {
+      type: 'string',
+      value: 'n',
+      parse: wholeNumber(0),
+      description: 'The slayer XP already earned (default: 0).',
+    },
+    from: {
+      type: 'string',
+      value: 'level',
+      parse: wholeNumber(0),
+      description: 'Start from the start of this level, in place of --xp.',
+    },
     level: {
       type: 'string',
       value: 'n',
       parse: wholeNumber(1),
-      description: "The level to reach (default: the slayer's highest).",
+      description: 'The level to reach (default: the next one).',
     },
-    xp: {
+    tier: {
       type: 'string',
       value: 'n',
-      default: '0',
-      parse: wholeNumber(0),
-      description: 'The slayer XP already earned.',
+      parse: wholeNumber(1),
+      description: "Print only this tier's row.",
     },
+  },
+  check({ xp, from, tier, json }) {
+    if (xp !== undefined && from !== undefined) {
+      throw new UsageError(
+        '--from and --xp both say where to start; give one.',
+      );
+    }
+    if (tier !== undefined && json) {
+      throw new UsageError(
+        '--tier applies to text output; the JSON answer lists every tier.',
+      );
+    }
   },
   async run({ values, argument, catalog }) {
     const record = findSlayer(catalog, argument);
-    const highest = record.levels.length;
-    const level = values.level ?? highest;
-    if (level > highest) {
-      throw new UsageError(
-        `--level must be at most ${highest} for ${record.name}, not ${level}.`,
-      );
+    const { levels, tiers, name } = record;
+    checkAtMost('from', values.from, levels.length, name);
+    checkAtMost('level', values.level, levels.length, name);
+    checkAtMost('tier', values.tier, tiers.length, name);
+    // Level 0 has no total of its own: it starts at 0 XP.
+    const xp =
+      values.from === undefined
+        ? (values.xp ?? 0)
+        : (levels[values.from - 1] ?? 0);
+    const level =
+      values.level ?? Math.min(slayerLevel(record, xp) + 1, levels.length);
+    const answer = slayerGoal(catalog, record.id, { xp, level });
+    if (values.json) {
+      console.log(JSON.stringify(answer, null, 2));
+      return;
     }
-    const answer = slayerGoal(catalog, record.id, { xp: values.xp, level });
-    console.log(
-      values.json
-        ? JSON.stringify(answer, null, 2)
-        : formatSlayer(record, answer, catalog),
+    const shown = answer.tiers.filter(
+      ({ tier }) => values.tier === undefined || tier === values.tier,
     );
+    console.log(formatSlayer(record, { ...answer, tiers: shown }, catalog));
   },
 });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { testCatalog } from '../testing/catalog.ts';
-import { slayerGoal } from './slayer.ts';
+import { slayerGoal, slayerLevel } from './slayer.ts';
 import type { SlayerRecord } from './slayer.ts';
 
 const coins = (amount: number) => ({ kind: 'coins' as const, amount });
@@ -103,5 +103,19 @@ describe('slayerGoal', () => {
     expect(() => slayerGoal(catalog, 'wolf', { xp: 0, level: 1 })).toThrow(
       'The snapshot has no wolf slayer.',
     );
+  });
+});
+
+describe('slayerLevel', () => {
+  it.each([
+    [0, 0],
+    [4, 0],
+    [5, 1],
+    [12_000, 5],
+    [99_999, 6],
+    [100_000, 7],
+    [5_000_000, 9],
+  ])('places %i XP at level %i', (xp, level) => {
+    expect(slayerLevel(ZOMBIE, xp)).toBe(level);
   });
 });
