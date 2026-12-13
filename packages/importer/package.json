@@ -4,7 +4,7 @@
   "type": "module",
   "dependencies": {
     "@r0cksolid/emerald-core": "workspace:*",
-    "fflate": "0.8.3",
-    "typebox": "1.4.7"
+    "fflate": "0.8.4",
+    "typebox": "1.4.8"
   }
 }
