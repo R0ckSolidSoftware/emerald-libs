@@ -4,7 +4,7 @@ How to set up a checkout, verify a change, generate the item icons, and benchmar
 
 ## Set up
 
-Use Node.js 26.12.1 (recorded in `.node-version`) and pnpm 12.7.0. Install dependencies with:
+Use Node.js 26.12.1 (recorded in `.node-version`) and pnpm 12.30.1. Install dependencies with:
 
 ```sh
 pnpm install --frozen-lockfile
@@ -41,7 +41,7 @@ pnpm textures
 
 `pnpm textures` draws every item icon and glyph from the committed icon manifest and installs the PNGs under `public/`. It needs nothing beyond the setup above. Nothing in `pnpm check` or the benchmark needs these icons, so run it when you need the PNGs, such as after a source refresh. [Asset generation](ICONS.md#asset-generation) describes its flags and what it reads and installs, [Revisions and the golden list](ICONS.md#revisions-and-the-golden-list) says when to re-record the golden list with it, and [the texture addon's README](../packages/textures/README.md) describes the code behind it.
 
-GitHub runs the export in the Icons workflow, `.github/workflows/icons.yml`. A passing run means that every platform the workflow lists drew each icon and glyph with exactly the pixels the golden list records. Every workflow installs pnpm with `scripts/install-pnpm.mjs`, which downloads the official pnpm 12.7.0 release for Linux x64, Linux arm64 or Windows x64 and checks it against the SHA-256 GitHub publishes for it.
+GitHub runs the export in the Icons workflow, `.github/workflows/icons.yml`. A passing run means that every platform the workflow lists drew each icon and glyph with exactly the pixels the golden list records. Every workflow installs pnpm with `scripts/install-pnpm.mjs`, which downloads the official pnpm 12.30.1 release for Linux x64, Linux arm64 or Windows x64 and checks it against the SHA-256 GitHub publishes for it.
 
 ## Use the emerald CLI
 

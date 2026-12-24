@@ -8,19 +8,19 @@ import { join, resolve } from 'node:path';
 // `node scripts/install-pnpm.mjs <directory>`, then puts the directory on PATH. The Corepack
 // bundled with the pinned Node can't launch pnpm's native releases. Each asset is pinned by
 // the SHA-256 GitHub publishes for it.
-const version = '12.7.0';
+const version = '12.30.1';
 const releases = {
   'linux-x64': {
     asset: 'pnpm-linux-x64.tar.gz',
-    sha256: '68190c7d289efecd66ff088c93b9c5ec361989e8194239e004bd905403d3d3e5',
+    sha256: '49bb526fbc273538be733746d044ac016f20b12c74bf57dd35f5296c433ca2c2',
   },
   'linux-arm64': {
     asset: 'pnpm-linux-arm64.tar.gz',
-    sha256: 'db39a3fc7969dcf3398ebf2f2090c62ba732e5a9887b96147a97134a1a779088',
+    sha256: '678a1e17b3c7e2c47222b6b0c64e461bac9aa5a392c093fe86842591a9c48322',
   },
   'win32-x64': {
     asset: 'pnpm-win32-x64.zip',
-    sha256: '40b9a24d55c7e839aa5fc8e814e995a1eb1778fc65f2f19cfa1c6f573a926944',
+    sha256: '90e7697be80a6ccc0d34cdd5cf69594060979a920553e4e0f8459edb44cd05ac',
   },
 };
 const release = releases[`${process.platform}-${process.arch}`];
