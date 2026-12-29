@@ -217,7 +217,9 @@ const isWebAddress = (link: string): boolean =>
   WEB_PROTOCOLS.has(URL.parse(link)?.protocol ?? '');
 
 /**
- * Minecraft colour of a rarity line, for lines whose keyword is not a rarity.
+ * The rarity a Minecraft colour stands for, for text whose keyword is not a rarity. Dark red
+ * (`4`) is left out: it writes ULTIMATE and ADMIN lines, whose keywords say so, but also the
+ * names of mobs, which have no rarity.
  *
  * @remarks
  * A map, because the key is text from a NEU file and an object would also answer
@@ -232,7 +234,6 @@ const COLOR_TO_RARITY = new Map<string, Rarity>([
   ['d', 'MYTHIC'],
   ['b', 'DIVINE'],
   ['c', 'SPECIAL'],
-  ['4', 'ADMIN'],
 ]);
 
 /**

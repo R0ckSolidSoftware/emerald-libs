@@ -1178,6 +1178,11 @@ describe('importDirectory', () => {
         displayname: '§bBits',
         lore: ['§c§l§ka§r §c§lVERY SPECIAL §c§l§ka'],
       }),
+      'ALPHA_MINIBOSS.json': JSON.stringify({
+        internalname: 'ALPHA_MINIBOSS',
+        displayname: '§4Sven Alpha §7(§c§lMINIBOSS§7)',
+        lore: ['§7Spawns from slain §aWolves§7.'],
+      }),
     });
     const item = (id: string) => snapshot.items.find((item) => item.id === id);
 
@@ -1187,6 +1192,8 @@ describe('importDirectory', () => {
       rarity: 'VERY_SPECIAL',
       lore: ['VERY SPECIAL'],
     });
+    // A dark red name is a mob's, which has no rarity.
+    expect(item('ALPHA_MINIBOSS')?.rarity).toBe('UNKNOWN');
   });
 
   it('removes obfuscated decoration around item, mob and seller names, and keeps obfuscated text anywhere else', async () => {
