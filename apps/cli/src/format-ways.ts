@@ -80,6 +80,18 @@ export type WayStyles = {
   readonly tag: (text: string) => string;
 };
 
+/**
+ * Something a line names that has a screen of its own: an item, an NPC, or a mob with the
+ * drop table the line is about.
+ */
+export type Target = { readonly id: string; readonly table?: string };
+
+/** A line of way text, and what it names, in the order it names it. */
+export type Line = {
+  readonly text: string;
+  readonly targets: readonly Target[];
+};
+
 /** Item costs by item, summed across grid slots, then coins, such as `2 × Diamond, 500 coins`. */
 function costsText(
   costs: readonly (Cost | CraftCost | TradeCost)[],
@@ -227,30 +239,58 @@ function recipeNotes(
 const slot = (amount: number, id: string, name: Name) =>
   `${number(amount)} × ${name(id)}`;
 
-/** A way as text lines: what it takes, then its tags on the first line. */
+const mobTarget = (mob: DropSource['mob']): Target => ({
+  id: mob.itemId,
+  table: mob.id,
+});
+
+/** A fusion pair as a line: what `kind` of fusion it is, then its two shards. */
+const pairLine = (
+  kind: string,
+  [origin, partner]: ShardPair,
+  name: Name,
+): Line => ({
+  text: `${kind}: ${slot(origin.amount, origin.id, name)} + ${slot(partner.amount, partner.id, name)}`,
+  targets: [{ id: origin.id }, { id: partner.id }],
+});
+
+/** A line that names nothing with a screen of its own. */
+const plainLine = (text: string): Line => ({ text, targets: [] });
+
+/** A way as lines: what it takes, the first line without its tags. */
 function wayLines(
   way: Way,
   styles: WayStyles,
   names: WayNamer,
-): readonly string[] {
+): readonly Line[] {
   const name = names.named;
   switch (way.evidence) {
     case 'listed':
-      return [way.record.name];
+      return [plainLine(way.record.name)];
     case 'collection':
-      return [`${SKILL_NAMES[way.record.skill]} collection`];
+      return [plainLine(`${SKILL_NAMES[way.record.skill]} collection`)];
     case 'block': {
       const { name: block, breakingPower } = way.record;
       return [
-        `Mine ${block} · ${styles.dim(`Breaking Power ${breakingPower}`)}`,
+        plainLine(
+          `Mine ${block} · ${styles.dim(`Breaking Power ${breakingPower}`)}`,
+        ),
       ];
     }
     case 'skillAction':
       return [
-        `Break ${name(way.record.item)} · ${styles.dim(SKILL_NAMES[way.record.skill])}`,
+        {
+          text: `Break ${name(way.record.item)} · ${styles.dim(SKILL_NAMES[way.record.skill])}`,
+          targets: [{ id: way.record.item }],
+        },
       ];
     case 'drop':
-      return [dropText(way.record, styles)];
+      return [
+        {
+          text: dropText(way.record, styles),
+          targets: [mobTarget(way.record.mob)],
+        },
+      ];
     case 'hunt': {
       // A method a mob's drop table names leads with the mob, as a drop does.
       const { hunt, mob } = way.record;
@@ -259,11 +299,15 @@ function wayLines(
         hunt.kind === 'other'
           ? hunt.text
           : [method, note].filter(Boolean).join(' · ');
-      return [mob ? `${mobText(mob)}: ${text}` : text];
+      return [
+        mob
+          ? { text: `${mobText(mob)}: ${text}`, targets: [mobTarget(mob)] }
+          : plainLine(text),
+      ];
     }
     case 'safari': {
       const { method, note } = safariParts(way.record);
-      return [[method, note].filter(Boolean).join(' · ')];
+      return [plainLine([method, note].filter(Boolean).join(' · '))];
     }
     case 'recipe': {
       const { record } = way;
@@ -278,20 +322,27 @@ function wayLines(
           ? ` · ${durationText(record.durationSeconds)}`
           : '';
       return [
-        `${from}${costsText(record.costs, name)}${duration}${recipeNotes(record, styles)}`,
+        {
+          text: `${from}${costsText(record.costs, name)}${duration}${recipeNotes(record, styles)}`,
+          targets: [
+            ...(record.kind === 'npc' ? [{ id: record.seller.id }] : []),
+            ...record.costs.flatMap((cost) =>
+              'id' in cost ? [{ id: cost.id }] : [],
+            ),
+          ],
+        },
       ];
     }
-    case 'fusion': {
-      const pair = ([origin, partner]: ShardPair) =>
-        `${slot(origin.amount, origin.id, name)} + ${slot(partner.amount, partner.id, name)}`;
+    case 'fusion':
       return [
-        ...way.record.fusingLines,
-        ...way.record.idOrigins.map((each) => `ID fusion: ${pair(each)}`),
-        ...way.record.chameleonOrigins.map(
-          (each) => `Chameleon fusion: ${pair(each)}`,
+        ...way.record.fusingLines.map(plainLine),
+        ...way.record.idOrigins.map((pair) =>
+          pairLine('ID fusion', pair, name),
+        ),
+        ...way.record.chameleonOrigins.map((pair) =>
+          pairLine('Chameleon fusion', pair, name),
         ),
       ];
-    }
   }
 }
 
@@ -408,8 +459,8 @@ export function tagsText(way: Way, styles: WayStyles): string {
  * Sorts ways into sections, one per method that has ways, each headed such as
  * `Buy › NPC shops and trades`. Each way starts on its own line, with its tags; a fusion's
  * lines and pairs continue on the lines below it. A way that reads exactly like another in
- * its section, such as one offer from two NPCs of one name, is printed once. Callers lay
- * the sections out.
+ * its section, such as one offer from two NPCs of one name, is printed once, and leads to
+ * what the first of them names. Callers lay the sections out.
  *
  * @param ways - The ways, in taxonomy order, as `itemWays` answers them.
  * @param styles - How notes and tags are styled.
@@ -419,8 +470,8 @@ export function waySections(
   ways: readonly Way[],
   styles: WayStyles,
   names: WayNamer,
-): readonly { heading: string; lines: string[] }[] {
-  const sections: { heading: string; lines: string[] }[] = [];
+): readonly { readonly heading: string; readonly lines: readonly Line[] }[] {
+  const sections: { heading: string; lines: Line[] }[] = [];
   // The ways the last section prints, as text.
   let printed = new Set<string>();
   for (const way of ways) {
@@ -432,9 +483,12 @@ export function waySections(
       sections.push(section);
       printed = new Set();
     }
-    const [first = '', ...rest] = wayLines(way, styles, names);
-    const lines = [`${first}${tagsText(way, styles)}`, ...rest];
-    const text = lines.join('\n');
+    const [first = plainLine(''), ...rest] = wayLines(way, styles, names);
+    const lines = [
+      { ...first, text: `${first.text}${tagsText(way, styles)}` },
+      ...rest,
+    ];
+    const text = lines.map((line) => line.text).join('\n');
     if (printed.has(text)) {
       continue;
     }
@@ -457,7 +511,7 @@ const oneDecimal = (value: number) =>
 export function fusionOptionLines(
   options: readonly FusionOption[],
   name: Name,
-): string[] {
+): Line[] {
   return options.map(({ inputs, outputCount, cost, planned }) => {
     const pair = inputs
       .map(({ id, amount }) => slot(amount, id, name))
@@ -470,7 +524,10 @@ export function fusionOptionLines(
         : []),
     ].join(' + ');
     const mark = planned ? ' · planned' : '';
-    return `${pair} → ${number(outputCount)} · each costs ${costs} shards${mark}`;
+    return {
+      text: `${pair} → ${number(outputCount)} · each costs ${costs} shards${mark}`,
+      targets: inputs.map(({ id }) => ({ id })),
+    };
   });
 }
 
@@ -499,7 +556,7 @@ export function formatWays(
     ...sections.flatMap(({ heading, lines }) => [
       '',
       style.heading(heading),
-      ...lines.map((line) => `  ${line}`),
+      ...lines.map(({ text }) => `  ${text}`),
     ]),
   ].join('\n');
 }

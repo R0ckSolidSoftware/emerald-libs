@@ -567,7 +567,9 @@ describe('emerald plan', () => {
       cost: { chance: 2.25, paid: 1, guaranteed: 10 / 3 },
       planned: false,
     } as const;
-    expect(fusionOptionLines([option], (id) => id)).toEqual([
+    expect(
+      fusionOptionLines([option], (id) => id).map(({ text }) => text),
+    ).toEqual([
       '2 × A + 5 × B → 1 · each costs 2.3 chance + 1 paid + 3.3 guaranteed shards',
     ]);
   });
@@ -584,7 +586,10 @@ describe('emerald plan', () => {
         planned,
       }) as const;
     expect(
-      fusionOptionLines([option('A', false), option('B', true)], (id) => id),
+      fusionOptionLines(
+        [option('A', false), option('B', true)],
+        (id) => id,
+      ).map(({ text }) => text),
     ).toEqual([
       '2 × A + 2 × A → 1 · each costs 4 guaranteed shards',
       '2 × B + 2 × B → 1 · each costs 4 guaranteed shards · planned',

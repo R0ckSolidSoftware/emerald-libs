@@ -213,20 +213,6 @@ it.each([
     (lines: readonly string[]) =>
       lines.filter((line) => /[☐☒◐]/.test(line)).length,
   ],
-  [
-    "the Terminator's Enchanted Ender Pearl ways",
-    waysOf(
-      catalog,
-      'terminator',
-      (row) => row.item === 'ENCHANTED_ENDER_PEARL',
-    ),
-    'ways',
-    // The lines between the overlay's title and its rule.
-    (lines: readonly string[]) =>
-      lines.findIndex((line) => /├─+┤/.test(line)) -
-      lines.findIndex((line) => line.includes('Ways to get it')) -
-      1,
-  ],
 ] as const)(
   'reports the page size of %s as the rows it shows, at two heights',
   (_, state, list, rowsOnScreen) => {

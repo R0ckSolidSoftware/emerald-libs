@@ -3,12 +3,14 @@
 // keys, so the behaviour is tested directly and survives a change of terminal library.
 import { itemWays } from '@r0cksolid/emerald-core';
 import type { ItemCatalog, SearchRow } from '@r0cksolid/emerald-core';
+import type { Target } from '../format-ways.ts';
 import { pageOf, rowItems, sectionsOf } from './pages.ts';
 import type { Page } from './pages.ts';
-import { findOpened, inProgress, MAX_COUNT, remember } from './opened.ts';
+import { findOpened, MAX_COUNT, remember, resumedCount } from './opened.ts';
 import type { Opened } from './opened.ts';
 import { questOf, remaining } from './quest.ts';
 import type { Quest, Row } from './quest.ts';
+import { rowTargets } from './ways.ts';
 
 /** How many search rows the palette asks for; a person narrows them by typing. */
 const SEARCH_ROWS = 40;
@@ -51,7 +53,18 @@ export type PageScreen = Page & {
   readonly scroll: number;
 };
 
-/** What fills the window under the palette and the ways overlay. */
+/** The ways overlay over a quest: the ways of one of its checklist's rows. */
+export type Ways = {
+  readonly row: Row;
+  /** The selected row of the overlay, one of {@link rowTargets}. */
+  readonly cursor: number;
+  /** Which of the things the selected row names Enter opens. */
+  readonly pick: number;
+  /** How many lines down it is scrolled, as the last frame drew it. */
+  readonly scroll: number;
+};
+
+/** What fills the window under the palette. */
 export type Screen =
   /** Nothing opened yet: the palette sits over a splash. */
   | { readonly kind: 'home' }
@@ -63,8 +76,15 @@ export type Screen =
       readonly cursor: number;
       /** How many lines down the checklist is scrolled, as the last frame drew it. */
       readonly scroll: number;
+      readonly ways?: Ways | undefined;
     }
   | PageScreen;
+
+type QuestScreen = Extract<Screen, { readonly kind: 'quest' }>;
+
+/** The ways overlay over a screen, if one is open. */
+export const waysOn = (screen: Screen): Ways | undefined =>
+  screen.kind === 'quest' ? screen.ways : undefined;
 
 /**
  * How many cursor rows one page moves up and down. Both are the rows the window holds,
@@ -76,21 +96,31 @@ export type PageSize = { readonly up: number; readonly down: number };
  * How far a page of each list moves, as the last frame drew it: by the rows the quest
  * checklist's window holds, the table rows in a page's window (not their rules, titles or
  * blank lines, and never past a row the next window would not reach), the entries the
- * palette's window holds, and the ways overlay's content lines. A list the frame did
- * not draw has none.
+ * palette's window holds, and the ways overlay's rows that a window's worth of lines
+ * reaches. A list the frame did not draw has none.
  */
 export type PageSizes = {
   readonly screen: PageSize | undefined;
   readonly palette: PageSize | undefined;
-  readonly ways: PageSize | undefined;
+  readonly ways:
+    | (PageSize & {
+        /**
+         * How many lines of the selected row, with the headings that lead up to it, are out
+         * of the window each way. A move towards them scrolls by lines instead of rows, and
+         * the page size that way is then the window's lines.
+         */
+        readonly hidden: PageSize;
+      })
+    | undefined;
 };
 
 /**
  * What a drawn frame reports back: how far the screen's list and the ways overlay ended
  * up scrolled, each kept within its content, and the page size of each list it drew. The
  * screen's scroll is in the view's own unit for that list, a page's body lines or a
- * quest's checklist lines, so the reducer only stores it and hands it back; the ways overlay's
- * scroll is in its content lines, as its page size is, so the reducer moves it.
+ * quest's checklist lines, so the reducer only stores it and hands it back. The ways
+ * overlay's is in its content lines, which the reducer moves only through a row taller than
+ * the window.
  */
 export type Viewed = {
   readonly scroll: number;
@@ -124,17 +154,11 @@ export type Flash =
 export type State = {
   readonly screen: Screen;
   /**
-   * The screens Esc goes back to, latest last, each with its cursor and scroll as they were
-   * left. A quest's ticks are not among them, so every copy of one shows the same.
+   * The screens Esc goes back to, latest last, each with its cursor, scroll and ways overlay
+   * as they were left. A quest's ticks are not among them, so every copy of one shows the same.
    */
   readonly history: readonly Screen[];
   readonly palette?: Palette | undefined;
-  /**
-   * The ways overlay: the checklist row whose ways it shows, and how many lines down it is
-   * scrolled. The view clamps the scroll to the overlay's length, which is layout, and the
-   * clamped scroll comes back in the `viewed` action.
-   */
-  readonly ways?: { readonly row: Row; readonly scroll: number } | undefined;
   readonly flash?: Flash | undefined;
   /**
    * The page sizes the last frame reported, which PgUp and PgDn move by. Any other action
@@ -162,9 +186,15 @@ export type Action =
   | { readonly type: 'move'; readonly by: number }
   /** Moves the selection to the first or last row. */
   | { readonly type: 'jump'; readonly to: 'first' | 'last' }
-  /** Left or right: picks a family's variant in the palette or a mob's variant on its page. */
+  /**
+   * Left or right: picks a family's variant in the palette, a mob's variant on its page, or
+   * one of the things a row of the ways overlay names.
+   */
   | { readonly type: 'side'; readonly by: -1 | 1 }
-  /** Opens the selection: a palette row, a checklist row's ways, or a page row's quest. */
+  /**
+   * Opens the selection: a palette row, a checklist row's ways, or what a row of a page or of
+   * the ways overlay names.
+   */
   | { readonly type: 'open' }
   /** Closes the overlay on top, or returns to the previous screen as it was left. */
   | { readonly type: 'back' }
@@ -310,11 +340,15 @@ export function destinationOf(catalog: ItemCatalog, id: string): Destination {
 export const doneOf = (state: State, quest: Quest): ReadonlySet<string> =>
   findOpened(state.opened, quest.item, quest.count)?.done ?? new Set();
 
-/** The screen an item opens, as {@link destinationOf} decides. */
-function screenFor(catalog: ItemCatalog, id: string, count: number): Screen {
+/** The screen a target opens, as {@link destinationOf} decides. */
+function screenFor(
+  catalog: ItemCatalog,
+  { id, table }: Target,
+  count: number,
+): Screen {
   const destination = destinationOf(catalog, id);
   if (destination !== 'quest') {
-    return { ...pageOf(catalog, destination, id), cursor: 0, scroll: 0 };
+    return { ...pageOf(catalog, destination, id, table), cursor: 0, scroll: 0 };
   }
   return {
     kind: 'quest',
@@ -343,24 +377,24 @@ export function entryChoice(
     destination === 'quest'
       ? ((entry.kind === 'item' ? entry.recent : undefined) ??
         parseQuery(palette.text).count ??
-        opened.find((each) => each.id === id && inProgress(each))?.count ??
-        1)
+        resumedCount(opened, id))
       : 1;
   const done = findOpened(opened, id, count)?.done ?? new Set();
   return { id, destination, count, done };
 }
 
 /**
- * Opens an item over the current screen, which Esc then returns to. A quest opened before
+ * Opens a target over the current screen, which Esc then returns to. A quest opened before
  * at this count resumes, less any tick whose item its plan no longer gets.
  */
 function open(
   catalog: ItemCatalog,
   state: State,
-  id: string,
-  count: number,
+  target: Target,
+  count = resumedCount(state.opened, target.id),
 ): State {
-  const screen = screenFor(catalog, id, count);
+  const { id } = target;
+  const screen = screenFor(catalog, target, count);
   const items =
     screen.kind === 'quest' ? screen.quest.rows.map((row) => row.item) : [];
   const before = findOpened(state.opened, id, count)?.done;
@@ -398,7 +432,7 @@ const withDone = (
  * Ticks the selected row, or unticks it, and says what that did. Ticking moves the
  * selection on to the next row.
  */
-function tick(state: State, screen: Extract<Screen, { kind: 'quest' }>): State {
+function tick(state: State, screen: QuestScreen): State {
   const row = screen.quest.rows[screen.cursor];
   if (!row) {
     return state;
@@ -590,7 +624,7 @@ function reducePalette(
         return state;
       }
       const { id, count } = entryChoice(catalog, state.opened, palette, entry);
-      return open(catalog, state, id, count);
+      return open(catalog, state, { id }, count);
     }
     case 'back':
       // Over the splash, the palette is all there is, so Esc only clears it.
@@ -610,32 +644,68 @@ const WAYS_KEYS: Readonly<Record<string, SurfaceAction>> = {
   k: { type: 'move', by: -1 },
   g: { type: 'jump', to: 'first' },
   G: { type: 'jump', to: 'last' },
+  h: { type: 'side', by: -1 },
+  l: { type: 'side', by: 1 },
   q: { type: 'back' },
 };
 
-/** Applies an action while the ways overlay is open: it scrolls, and closes. */
-function reduceWays(state: State, action: SurfaceAction): State {
-  const { ways } = state;
-  if (!ways) {
-    return state;
-  }
-  const scrolled = (scroll: number): State => ({
-    ...state,
-    ways: { ...ways, scroll: Math.max(0, scroll) },
-  });
+/** The state with a quest screen's ways overlay replaced, or closed. */
+const withWays = (
+  state: State,
+  screen: QuestScreen,
+  ways: Ways | undefined,
+): State => ({ ...state, screen: { ...screen, ways } });
+
+/**
+ * Applies an action while the ways overlay is open. It moves over the overlay's rows,
+ * scrolling first through what the window leaves out of the selected one, picks among the
+ * things a row names, opens the picked one, and closes.
+ */
+function reduceWays(
+  catalog: ItemCatalog,
+  state: State,
+  screen: QuestScreen,
+  ways: Ways,
+  action: SurfaceAction,
+): State {
+  const rows = rowTargets(catalog, ways.row);
+  const targets = rows[ways.cursor] ?? [];
   switch (action.type) {
     case 'type': {
       const keyed = WAYS_KEYS[action.text];
-      return keyed ? reduceWays(state, keyed) : state;
+      return keyed ? reduceWays(catalog, state, screen, ways, keyed) : state;
     }
-    case 'move':
-      return scrolled(ways.scroll + action.by);
-    case 'jump':
-      // The view clamps the end to the overlay's last page.
-      return scrolled(action.to === 'first' ? 0 : Infinity);
+    case 'move': {
+      const { by } = action;
+      const hidden = state.pageSizes?.ways?.hidden[by > 0 ? 'down' : 'up'];
+      if (hidden) {
+        // The view keeps the scroll within the row.
+        const scroll = Math.max(0, ways.scroll + by);
+        return withWays(state, screen, { ...ways, scroll });
+      }
+      const cursor = clamp(ways.cursor + by, rows.length);
+      return cursor === ways.cursor
+        ? state
+        : withWays(state, screen, { ...ways, cursor, pick: 0 });
+    }
+    case 'jump': {
+      // Scrolled past either end, so a row taller than the window shows that end of it.
+      const [cursor, scroll] =
+        action.to === 'first'
+          ? [0, 0]
+          : [clamp(Infinity, rows.length), Infinity];
+      return withWays(state, screen, { ...ways, cursor, pick: 0, scroll });
+    }
+    case 'side': {
+      const pick = clamp(ways.pick + action.by, targets.length);
+      return withWays(state, screen, { ...ways, pick });
+    }
+    case 'open': {
+      const target = targets[ways.pick];
+      return target ? open(catalog, state, target) : state;
+    }
     case 'back':
-    case 'open':
-      return { ...state, ways: undefined };
+      return withWays(state, screen, undefined);
     default:
       return state;
   }
@@ -643,14 +713,18 @@ function reduceWays(state: State, action: SurfaceAction): State {
 
 /** Stores what a frame reported: its lists' scrolls, and their page sizes. */
 function viewed(state: State, frame: Viewed): State {
-  const { screen, ways } = state;
-  return {
-    ...state,
-    screen:
-      screen.kind === 'home' ? screen : { ...screen, scroll: frame.scroll },
-    ways: ways && { ...ways, scroll: frame.waysScroll },
-    pageSizes: frame.pageSizes,
-  };
+  const { screen } = state;
+  const { scroll, waysScroll, pageSizes } = frame;
+  switch (screen.kind) {
+    case 'home':
+      return { ...state, pageSizes };
+    case 'quest': {
+      const ways = screen.ways && { ...screen.ways, scroll: waysScroll };
+      return { ...state, screen: { ...screen, scroll, ways }, pageSizes };
+    }
+    default:
+      return { ...state, screen: { ...screen, scroll }, pageSizes };
+  }
 }
 
 /**
@@ -715,7 +789,8 @@ function act(
   action: Exclude<Action, Report>,
 ): State {
   if (action.type === 'page') {
-    const list = state.palette ? 'palette' : state.ways ? 'ways' : 'screen';
+    const front = waysOn(state.screen) ? 'ways' : 'screen';
+    const list = state.palette ? 'palette' : front;
     const size = state.pageSizes?.[list]?.[action.by > 0 ? 'down' : 'up'];
     return reduce(catalog, state, {
       type: 'move',
@@ -726,9 +801,10 @@ function act(
     return { ...state, quit: true };
   }
   if (action.type === 'search') {
+    const { screen } = state;
     return {
       ...state,
-      ways: undefined,
+      screen: screen.kind === 'quest' ? { ...screen, ways: undefined } : screen,
       flash: undefined,
       palette: paletteFor(catalog, state, ''),
     };
@@ -742,8 +818,8 @@ function act(
       return typeKeys(catalog, state, keys);
     }
   }
-  if (state.ways) {
-    return reduceWays(state, action);
+  if (state.screen.kind === 'quest' && state.screen.ways) {
+    return reduceWays(catalog, state, state.screen, state.screen.ways, action);
   }
   // Any key clears the flash; an action that has news sets a new one.
   const quiet: State = { ...state, flash: undefined };
@@ -767,10 +843,12 @@ function act(
     case 'open': {
       if (screen.kind === 'quest') {
         const row = screen.quest.rows[screen.cursor];
-        return row ? { ...quiet, ways: { row, scroll: 0 } } : quiet;
+        return row
+          ? withWays(quiet, screen, { row, cursor: 0, pick: 0, scroll: 0 })
+          : quiet;
       }
       const id = pageItems(screen)[screen.kind === 'home' ? 0 : screen.cursor];
-      return id === undefined ? quiet : open(catalog, quiet, id, 1);
+      return id === undefined ? quiet : open(catalog, quiet, { id });
     }
     case 'back': {
       const previous = quiet.history.at(-1);

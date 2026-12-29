@@ -120,7 +120,7 @@ function otherPairLines(step: PlanStep, name: Name, indent: string): string[] {
   }
   const others = (step.fusionOptions ?? []).filter(({ planned }) => !planned);
   return fusionOptionLines(others, name).map(
-    (line) => `${indent}${style.dim('or')} ${line}`,
+    ({ text }) => `${indent}${style.dim('or')} ${text}`,
   );
 }
 

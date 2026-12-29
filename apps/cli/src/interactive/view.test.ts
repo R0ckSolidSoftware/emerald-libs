@@ -55,13 +55,13 @@ const selecting: Record<string, State> = {
   paletteMany: after([type('tiger'), open, search, type('a')]),
   paletteLastRow: after([type('tiger'), open, search, type('a'), last]),
   paletteRecent: after([...nineOpened, search]),
-};
-/** States with none: a page with no table, the ways overlay, a search that finds nothing. */
-const unselected: Record<string, State> = {
-  special: after([type('lonelily'), open]),
   ways: after([type('tiger'), open, open]),
   fusion: after([type('grove shard'), open, last, open]),
   waysEnd: after([type('refined diamond'), open, last, open, last]),
+};
+/** States with none: a page with no table, a search that finds nothing. */
+const unselected: Record<string, State> = {
+  special: after([type('lonelily'), open]),
   paletteNothing: after([type('tiger'), open, search, type('qqqzzz')]),
 };
 const screens = { ...selecting, ...unselected };
@@ -144,6 +144,11 @@ it.each([
   ],
   ["a page's table", after([type('zealot'), open, move(2)]), 'Diamonite'],
   [
+    'the ways overlay',
+    after([type('emerald'), open, open, move(1)]),
+    'Zealot (Special)',
+  ],
+  [
     'the open palette',
     after([
       type('tiger'),
@@ -196,11 +201,6 @@ it('reports no selected line where the surface in front has none in view', () =>
   const quest = after([type('tiger'), open]);
   const cases: [string, State, { width: number; height: number }][] = [
     [
-      'the ways overlay',
-      after([type('tiger'), open, open]),
-      { width: 80, height: 24 },
-    ],
-    [
       'a palette with no result',
       reduce(
         catalog,
@@ -229,14 +229,14 @@ it('reports no selected line where the surface in front has none in view', () =>
 });
 
 it('asks for a larger window below the smallest, keeping where the overlay was scrolled', () => {
-  const ways = screens.ways;
-  if (ways?.ways?.row === undefined || ways.screen.kind !== 'quest') {
+  const { screen } = screens.ways ?? initialState(catalog);
+  if (screen.kind !== 'quest' || !screen.ways) {
     throw new Error('The ways overlay did not open over a quest.');
   }
   const scrolled: State = {
-    ...ways,
-    screen: { ...ways.screen, scroll: 5 },
-    ways: { ...ways.ways, scroll: 3 },
+    ...initialState(catalog),
+    palette: undefined,
+    screen: { ...screen, scroll: 5, ways: { ...screen.ways, scroll: 3 } },
   };
   for (const [columns, rows] of [
     [6, 24],

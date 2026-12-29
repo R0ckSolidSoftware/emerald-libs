@@ -22,6 +22,10 @@ export type Opened = {
 export const inProgress = ({ id, done }: Opened) =>
   done.size > 0 && !done.has(id);
 
+/** The count an item opens at when none is asked for: its latest quest in progress's, else one. */
+export const resumedCount = (opened: readonly Opened[], id: string) =>
+  opened.find((each) => each.id === id && inProgress(each))?.count ?? 1;
+
 /** The entry for a count of an item, if it was opened. */
 export const findOpened = (
   opened: readonly Opened[],

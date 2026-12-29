@@ -23,6 +23,8 @@ export type MobHunt = { readonly item: string; readonly hunt: Hunt };
 
 /** One of a mob's variants, such as Zealot (Enderchest): its tab label, drops and hunts. */
 export type MobVariant = {
+  /** Its drop table, as a way line's target names it. */
+  readonly table: string;
   readonly label: string;
   readonly level: number | undefined;
   /** The island NEU shows it on, by name, when the data has one. */
@@ -141,6 +143,7 @@ export function mobOf(catalog: ItemCatalog, id: string): Mob {
     variants: mobs.map((mob, index) => {
       const drops = tables.filter((drop) => drop.mob.id === mob.id);
       return {
+        table: mob.id,
         label: labels[index] ?? mob.id,
         level: mob.level,
         island: mob.island,
@@ -208,15 +211,19 @@ export type Page =
   | { readonly kind: 'noWay'; readonly page: NoWay }
   | { readonly kind: 'greenhouse'; readonly greenhouse: Greenhouse };
 
-/** An item's page of the given kind, a mob's on its first variant. */
+/** An item's page of the given kind, a mob's on the variant of `table`, or else its first. */
 export function pageOf(
   catalog: ItemCatalog,
   kind: Page['kind'],
   id: string,
+  table?: string,
 ): Page {
   switch (kind) {
-    case 'mob':
-      return { kind, mob: mobOf(catalog, id), variant: 0 };
+    case 'mob': {
+      const mob = mobOf(catalog, id);
+      const variant = mob.variants.findIndex((each) => each.table === table);
+      return { kind, mob, variant: Math.max(0, variant) };
+    }
     case 'npc':
       return { kind, npc: npcOf(catalog, id) };
     case 'noWay':

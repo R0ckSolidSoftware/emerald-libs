@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { catalog, SHARD } from './fixture.test-helper.ts';
+import { catalog, SHARD, waysOf } from './fixture.test-helper.ts';
 import { plain } from './paint.test-helper.ts';
-import { doneOf, entryId, initialState, parseQuery, reduce } from './state.ts';
+import {
+  doneOf,
+  entryId,
+  initialState,
+  parseQuery,
+  reduce,
+  waysOn,
+} from './state.ts';
 import type { Action, PageSizes, State } from './state.ts';
 import { drawFrame } from './view.ts';
 
@@ -32,7 +39,7 @@ const viewed = (
       pageSizes: {
         screen: each('screen'),
         palette: each('palette'),
-        ways: each('ways'),
+        ways: undefined,
       },
     },
   };
@@ -205,34 +212,6 @@ describe('a quest', () => {
     expect(after([pageDown], shown).screen).toMatchObject({ cursor: 3 });
   });
 
-  it('pages the ways overlay by its page size, and stores the end the frame clamped', () => {
-    const ways = after([open, viewed(0, { ways: 5 }), pageDown], quest);
-    expect(ways.ways?.scroll).toBe(5);
-    const end = after([type('G')], ways);
-    const frame = drawFrame(catalog, end, { width: 80, height: 15 }, plain);
-    const stored = after([{ type: 'viewed', frame }], end).ways?.scroll;
-    expect(stored).toBe(frame.waysScroll);
-    expect(Number.isFinite(stored)).toBe(true);
-  });
-
-  it("shows the selected row's ways in an overlay that scrolls, and Enter or Esc closes", () => {
-    const ways = after([open], quest);
-    expect(ways.ways).toMatchObject({
-      row: { item: 'RAW_CHICKEN' },
-      scroll: 0,
-    });
-    // Arrows and j/k scroll it, never above its top, and leave the checklist as it was.
-    const scrolled = after(
-      [type('jj'), { type: 'move', by: 3 }, type('k')],
-      ways,
-    );
-    expect(scrolled.ways?.scroll).toBe(4);
-    expect(scrolled.screen).toBe(ways.screen);
-    expect(after([type('g'), type('k')], scrolled).ways?.scroll).toBe(0);
-    expect(after([back], ways).ways).toBeUndefined();
-    expect(after([open], ways).ways).toBeUndefined();
-  });
-
   it('opens the palette on Esc with nothing behind it, and quits on q', () => {
     expect(after([back], quest).palette?.text).toBe('');
     expect(after([type('q')], quest).quit).toBe(true);
@@ -329,6 +308,96 @@ describe('a quest opened before', () => {
       'REFINED_DIAMOND',
       'GONE',
     ]);
+  });
+});
+
+describe('the ways overlay', () => {
+  const pick: Action = { type: 'side', by: 1 };
+  /** The ways of the quest's own item, its last row. */
+  const own = (query: string) =>
+    waysOf(catalog, query, (row) => row.usedBy.length === 0);
+
+  it('opens the mob a row names on the drop table it names, and Esc returns to that row', () => {
+    // Emerald drops from Zealot, then from Zealot (Special).
+    const ways = after([type('j')], own('emerald'));
+    const mob = after([open], ways);
+    expect(mob.screen).toMatchObject({
+      kind: 'mob',
+      mob: { id: 'ZEALOT_MONSTER' },
+      variant: 1,
+    });
+    expect(after([back], mob).screen).toEqual(ways.screen);
+    expect(waysOn(after([back, back], mob).screen)).toBeUndefined();
+  });
+
+  it('picks among the things a row names, first again on another row', () => {
+    // A fusion option names two shards.
+    const second = after([type('j'), pick, pick], own('grove shard'));
+    expect(waysOn(second.screen)).toMatchObject({ cursor: 1, pick: 1 });
+    const opened = after([open], second);
+    expect(opened.history).toEqual([second.screen]);
+    expect(opened.opened[0]?.id).toBe('ATTRIBUTE_SHARD_INFILTRATION;1');
+    expect(waysOn(after([type('j')], second).screen)).toMatchObject({
+      cursor: 2,
+      pick: 0,
+    });
+  });
+
+  it('stays open on Enter over a row that leads nowhere', () => {
+    // Refined Diamond's first way is a drop from a mob with no page in the fixture.
+    const ways = own('refined diamond');
+    expect(after([open], ways)).toEqual(ways);
+  });
+
+  it('resumes the quest in progress of an item a row names', () => {
+    const ticked = after([type('diamonite x2'), open, type('x')]);
+    const used = after(
+      [{ type: 'search' }, type('emerald'), open, open, type('G'), open],
+      ticked,
+    );
+    expect(used.screen).toMatchObject({
+      quest: { item: 'DIAMONITE', count: 2 },
+    });
+  });
+
+  it('draws every line of its content on the way down and back, by rows and by pages', () => {
+    const size = { width: 40, height: 15 };
+    const step = (state: State, action: Action) => {
+      const next = reduce(catalog, state, action);
+      const frame = drawFrame(catalog, next, size, plain);
+      return reduce(catalog, next, { type: 'viewed', frame });
+    };
+    // Lines the title border says are in view, such as ` 3–9 of 18 `.
+    const range = (state: State) =>
+      drawFrame(catalog, state, size, plain)
+        .lines.join('')
+        .match(/ (\d+)–(\d+) of (\d+) /)
+        ?.slice(1)
+        .map(Number) ?? [0, 0, 0];
+    // Long lines, such as Refined Diamond's, make rows of uneven heights.
+    for (const query of ['refined diamond', 'grove shard', 'emerald']) {
+      const start = step(own(query), { type: 'jump', to: 'first' });
+      for (const forward of [{ type: 'move', by: 1 }, pageDown] as const) {
+        const backward: Action = { ...forward, by: -1 };
+        let state = start;
+        for (const action of [forward, backward]) {
+          const seen = new Set<number>();
+          let total = 0;
+          for (let key = 0; key < 60; key += 1) {
+            const [first = 0, last = 0, of = 0] = range(state);
+            for (let line = first; line <= last; line += 1) {
+              seen.add(line);
+            }
+            total = of;
+            state = step(state, action);
+          }
+          expect(total, query).toBeGreaterThan(7);
+          expect(seen.size, `${query} by ${action.type} ${action.by}`).toBe(
+            total,
+          );
+        }
+      }
+    }
   });
 });
 
