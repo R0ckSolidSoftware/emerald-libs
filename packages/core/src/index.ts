@@ -10,6 +10,7 @@ export {
 } from './catalog.ts';
 // `itemCategory` and `summarize` stay internal: a catalog's summaries carry the category.
 export {
+  isStarred,
   ITEM_CATEGORIES,
   ItemCategorySchema,
   MOB_KINDS,

@@ -249,3 +249,10 @@ export function summarize(
     ...(mobTypes && { mobTypes }),
   };
 }
+
+/**
+ * Whether an id is a starred item's, such as `STARRED_TERMINATOR`. It is made from the
+ * unstarred item, `TERMINATOR`, and shows the same name, so a plain name means the
+ * unstarred one: search ranks it first, and a lookup by name should pick it.
+ */
+export const isStarred = (id: string) => id.startsWith('STARRED_');

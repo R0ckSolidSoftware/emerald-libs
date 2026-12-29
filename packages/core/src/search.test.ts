@@ -222,6 +222,15 @@ describe('search ranking', () => {
     ).toEqual(['SHEEP_A', 'SHEEP;0', 'SHEEP;1']);
   });
 
+  it('puts an unstarred item before its starred version', () => {
+    expect(
+      ids('terminator', [
+        item('STARRED_TERMINATOR', '\uE068 Terminator'),
+        item('TERMINATOR', 'Terminator'),
+      ]),
+    ).toEqual(['TERMINATOR', 'STARRED_TERMINATOR']);
+  });
+
   it('ranks an id match by its closeness, not below every display-name match', () => {
     // "Speaker" matches only through its id, one edit away; "Notablick" matches by
     // name, two edits away. The id costs only a tie-break, never a whole edit.

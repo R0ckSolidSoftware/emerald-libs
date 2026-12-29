@@ -292,6 +292,15 @@ describe('naming an item', () => {
     );
   });
 
+  it('takes a name an item shares with its starred version as the unstarred one', async () => {
+    expect(title(await emerald('ways', 'adaptive belt'))).toBe(
+      'Adaptive Belt  ADAPTIVE_BELT',
+    );
+    expect(
+      title(await emerald('ways', 'Adaptive Belt  STARRED_ADAPTIVE_BELT')),
+    ).toBe('Adaptive Belt  STARRED_ADAPTIVE_BELT');
+  });
+
   it('takes a shared name followed by its id, as the commands print it', async () => {
     expect(title(await emerald('ways', 'Adaptive Belt  ADAPTIVE_BELT'))).toBe(
       'Adaptive Belt  ADAPTIVE_BELT',
