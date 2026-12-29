@@ -61,6 +61,14 @@ const GROUP_NAMES: Readonly<Record<ObtainGroup, string>> = {
 /** A count or amount with thousands separators, such as `1,024`. */
 export const number = (value: number) => value.toLocaleString('en');
 
+/** The noun for an amount: plural unless the amount is one, such as `steps`. */
+export const nounFor = (amount: number, noun: string) =>
+  amount === 1 ? noun : `${noun}s`;
+
+/** An amount and its {@link nounFor}, such as `19 steps`. */
+export const plural = (amount: number, noun: string) =>
+  `${number(amount)} ${nounFor(amount, noun)}`;
+
 /** How way lines name things: an item, and an NPC offer's seller where it stands. */
 export type WayNamer = Pick<Namer, 'named' | 'seller'>;
 
@@ -105,7 +113,7 @@ function costsText(
         ? `${number(count)} × ${name(id)}`
         : `${number(count)}–${number(maxCount)} × ${name(id)}`,
     ),
-    ...(coins > 0 ? [`${number(coins)} coins`] : []),
+    ...(coins > 0 ? [plural(coins, 'coin')] : []),
   ].join(', ');
 }
 
@@ -209,18 +217,16 @@ function safariParts(safari: Safari): { method: string; note: string } {
   }
 }
 
-/** A recipe's notes after its costs: what it makes beyond one, and what it needs. */
+/** A recipe's notes for after its costs: what it makes beyond one, and what it needs. */
 function recipeNotes(
   recipe: Pick<Recipe, 'outputCount' | 'unlockText' | 'completeness'>,
   styles: WayStyles,
-): string {
+): string[] {
   return [
     ...(recipe.outputCount > 1 ? [`makes ${recipe.outputCount}`] : []),
     ...(recipe.unlockText ? [recipe.unlockText] : []),
     ...(recipe.completeness.status === 'incomplete' ? ['incomplete'] : []),
-  ]
-    .map((note) => ` · ${styles.dim(note)}`)
-    .join('');
+  ].map((note) => styles.dim(note));
 }
 
 /** One slot of a shard fusion: its amount and shard, such as `5 × Fly Shard`. */
@@ -275,11 +281,14 @@ function wayLines(
             : '';
       const duration =
         record.kind === 'forge' || record.kind === 'kat'
-          ? ` · ${durationText(record.durationSeconds)}`
+          ? durationText(record.durationSeconds)
           : '';
-      return [
-        `${from}${costsText(record, name)}${duration}${recipeNotes(record, styles)}`,
+      const parts = [
+        costsText(record, name),
+        duration,
+        ...recipeNotes(record, styles),
       ];
+      return [`${from}${parts.filter(Boolean).join(' · ')}`];
     }
     case 'fusion': {
       const pair = ([origin, partner]: ShardPair) =>

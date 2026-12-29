@@ -60,6 +60,18 @@ it("prices buying a material's count on its row, and keeps its name whole when t
 
 // The Adaptive Belt and the Starred Adaptive Belt share a name, which the namer tells
 // apart by id; the selected row's id must not be added a second time.
+it('writes one of a thing as one, on a quest and on an NPC page', () => {
+  const quest = drawFrame(
+    catalog,
+    started([{ type: 'type', text: 'refined diamond' }, { type: 'open' }]),
+    { width: 120, height: 40 },
+    plain,
+  ).lines.join('\n');
+  expect(quest).toMatch(/◇ 1 material /);
+  // The Mining Merchant sells a Stick for one coin.
+  expect(pageAt80x18('MINING_MERCHANT_NPC').join('\n')).toMatch(/ 1 coin\s/);
+});
+
 it('prints the id of each palette row that shares a name once', () => {
   const { lines } = drawFrame(
     catalog,

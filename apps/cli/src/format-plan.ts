@@ -14,6 +14,7 @@ import {
   fusionOptionLines,
   METHOD_NAMES,
   number,
+  plural,
   tagsText,
   waySource,
 } from './format-ways.ts';
@@ -99,7 +100,7 @@ function takesText(step: PlanStep, name: Name): string {
     : [...inputs, ...currencies].map(({ id, count }) =>
         counted(count, id, name),
       );
-  const costs = [...items, ...(coins > 0 ? [`${number(coins)} coins`] : [])];
+  const costs = [...items, ...(coins > 0 ? [plural(coins, 'coin')] : [])];
   return [
     ` ← ${costs.join(', ') || 'free'}`,
     ...(durationSeconds > 0 ? [` · ${durationText(durationSeconds)}`] : []),
@@ -124,10 +125,6 @@ function otherPairLines(step: PlanStep, name: Name, indent: string): string[] {
   );
 }
 
-/** A count and its noun, plural unless the count is one, such as `19 steps`. */
-const plural = (amount: number, noun: string) =>
-  `${number(amount)} ${noun}${amount === 1 ? '' : 's'}`;
-
 /** The text's width as a terminal shows it, colour codes left out. */
 const shownWidth = (text: string) => stripVTControlCharacters(text).length;
 
@@ -143,7 +140,7 @@ function gatherLines(materials: readonly PlanMaterial[], name: Name): string[] {
   return rows.map(({ count, name: shown, material }) => {
     const bought = material.purchase;
     const buy = bought
-      ? ` · ${style.dim(`or buy for ${number(bought.coins)} coins from ${bought.offer.seller.displayName}`)}`
+      ? ` · ${style.dim(`or buy for ${plural(bought.coins, 'coin')} from ${bought.offer.seller.displayName}`)}`
       : '';
     const pad = ' '.repeat(nameWidth - shownWidth(shown));
     return `  ${count.padStart(countWidth)}  ${shown}${pad}  ${gatherText(material.ways, name)}${buy}`;
@@ -209,7 +206,7 @@ export function formatPlan(
     ...(forge ? forgeText(plan, forge) : []),
   ].join(', ');
   const costs = [
-    ...(totals.coins > 0 ? [`${number(totals.coins)} coins`] : []),
+    ...(totals.coins > 0 ? [plural(totals.coins, 'coin')] : []),
     ...totals.currencies.map((each) => counted(each.count, each.id, name)),
     ...(times ? [times] : []),
   ];

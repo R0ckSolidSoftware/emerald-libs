@@ -129,6 +129,15 @@ describe('emerald ways', () => {
     );
   });
 
+  it('writes one coin as one, in the ways and the plan', async () => {
+    expect((await emerald('ways', 'STICK')).stdout).toContain(
+      '  Mining Merchant · Hub: 1 coin\n',
+    );
+    const plan = (await emerald('plan', 'STICK')).stdout;
+    expect(plan).toContain('1 coin · 1 step');
+    expect(plan).toContain('from Mining Merchant ← 1 coin\n');
+  });
+
   it('names the items in its costs, and prints a way that reads like another once', async () => {
     expect((await emerald('ways', 'ENCHANTED_LAPIS_LAZULI')).stdout).toContain(
       '  160 × Lapis Lazuli · Requires: Lapis Lazuli II\n',

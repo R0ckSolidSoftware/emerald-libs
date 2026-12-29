@@ -12,7 +12,7 @@ import {
   ruleSentence,
   surfaceText,
 } from '../../format-greenhouse.ts';
-import { huntParts, number } from '../../format-ways.ts';
+import { huntParts, nounFor, number } from '../../format-ways.ts';
 import { noteText, rowItems, sectionsOf } from '../pages.ts';
 import type { Page, Section } from '../pages.ts';
 import type { PageScreen, PageSize } from '../state.ts';
@@ -94,7 +94,7 @@ export function pageView(kit: Kit) {
     const known = offer.costs
       .map((each) =>
         each.kind === 'coins'
-          ? t.coins(`${coins(each.amount)} coins`)
+          ? t.coins(`${coins(each.amount)} ${nounFor(each.amount, 'coin')}`)
           : `${t.text(`${number(each.count)} ×`)} ${named(each.id)}`,
       )
       .join(t.subtle(', '));

@@ -1,6 +1,12 @@
 // The quest log's home splash and its quest screen: the checklist and the strip under it.
 import type { PlanStep, StepWay } from '@r0cksolid/emerald-core';
-import { durationText, firstWay, number } from '../../format-ways.ts';
+import {
+  durationText,
+  firstWay,
+  nounFor,
+  number,
+  plural,
+} from '../../format-ways.ts';
 import { remaining } from '../quest.ts';
 import type { Quest, Remaining, Row } from '../quest.ts';
 import type { Flash, PageSize, Screen } from '../state.ts';
@@ -206,9 +212,7 @@ export function questView(kit: Kit) {
           (part) =>
             `${t.text(number((part.count / step.runs) * runs))} ${named(part.id)}`,
         ),
-        ...(spend > 0
-          ? [t.coins(`${number(spend)} coin${spend === 1 ? '' : 's'}`)]
-          : []),
+        ...(spend > 0 ? [t.coins(plural(spend, 'coin'))] : []),
       ].join(t.subtle(', '));
       const text =
         runs === 0
@@ -220,7 +224,7 @@ export function questView(kit: Kit) {
       return `${named(row.item)} ${t.subtle('a currency cost')}`;
     }
     const ways = row.ways.length;
-    return `${named(row.item)} ${t.subtle(`raw material · ${ways} way${ways === 1 ? '' : 's'} to get it`)}${buyText(row, left.rest.get(row.item) ?? 0)}${t.subtle(' · ⏎ to see them')}`;
+    return `${named(row.item)} ${t.subtle(`raw material · ${plural(ways, 'way')} to get it`)}${buyText(row, left.rest.get(row.item) ?? 0)}${t.subtle(' · ⏎ to see them')}`;
   }
 
   /**
@@ -255,7 +259,7 @@ export function questView(kit: Kit) {
       ? t.coins('█'.repeat(barWidth))
       : t.success('█'.repeat(filled)) + t.subtle('░'.repeat(barWidth - filled));
     head.push(
-      `  ${bar}  ${t.title(`${Math.floor(progress * 100)}%`)}  ${t.muted(`${left.finished}/${total} objectives`)}`,
+      `  ${bar}  ${t.title(`${Math.floor(progress * 100)}%`)}  ${t.muted(`${left.finished}/${total} ${nounFor(total, 'objective')}`)}`,
     );
     const dot = t.subtle('  ·  ');
     // Coins and station time are the snapshot's base values: pet and upgrade reductions
@@ -263,9 +267,9 @@ export function questView(kit: Kit) {
     head.push(
       complete
         ? `  ${t.coins('✦')} ${t.title('Quest complete!')} ${t.text('Your')} ${named(quest.item)} ${t.text('is ready.')} ${t.muted('Ctrl+K for the next one.')}`
-        : `  ${t.coins('◎')} ${left.coins > 0 ? `${t.coins(coins(left.coins))} ${t.muted('base coins left')}` : t.muted('no coins needed')}` +
-            `${dot}${t.text('▣')} ${t.title(String(left.steps))} ${t.muted('steps')}` +
-            `${dot}${t.text('◇')} ${t.title(String(left.materials))} ${t.muted('materials')}` +
+        : `  ${t.coins('◎')} ${left.coins > 0 ? `${t.coins(coins(left.coins))} ${t.muted(`base ${nounFor(left.coins, 'coin')} left`)}` : t.muted('no coins needed')}` +
+            `${dot}${t.text('▣')} ${t.title(String(left.steps))} ${t.muted(nounFor(left.steps, 'step'))}` +
+            `${dot}${t.text('◇')} ${t.title(String(left.materials))} ${t.muted(nounFor(left.materials, 'material'))}` +
             (left.seconds > 0
               ? `${dot}${t.text('◷')} ${t.title(durationText(left.seconds))} ${t.muted('base station time')}`
               : ''),

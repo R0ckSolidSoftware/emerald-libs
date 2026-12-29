@@ -5,6 +5,7 @@ import {
   fusionOptionLines,
   NO_WAY,
   number,
+  plural,
   waySections,
 } from '../../format-ways.ts';
 import type { Row } from '../quest.ts';
@@ -22,7 +23,7 @@ export function waysView(kit: Kit) {
     switch (row.kind) {
       case 'step':
         return t.muted(
-          `${wayTag(row.step.way, nameOf)} · ${number(row.step.runs)} run${row.step.runs === 1 ? '' : 's'}`,
+          `${wayTag(row.step.way, nameOf)} · ${plural(row.step.runs, 'run')}`,
         );
       case 'material':
         return t.muted('raw material') + buyText(row, row.count);
