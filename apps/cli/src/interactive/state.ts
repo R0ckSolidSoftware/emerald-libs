@@ -1,12 +1,17 @@
 // The interactive mode's pure reducer: all of its behaviour, over the catalog and with no
 // terminal. The adapter draws a State and turns keys into Actions; nothing here draws or reads
 // keys, so the behaviour is tested directly and survives a change of terminal library.
-import { itemWays } from '@r0cksolid/emerald-core';
 import type { ItemCatalog, SearchRow } from '@r0cksolid/emerald-core';
 import type { Target } from '../format-ways.ts';
-import { pageOf, rowItems, sectionsOf } from './pages.ts';
-import type { Page } from './pages.ts';
-import { findOpened, MAX_COUNT, remember, resumedCount } from './opened.ts';
+import { destinationOf, pageOf, rowItems, sectionsOf } from './pages.ts';
+import type { Destination, Page } from './pages.ts';
+import {
+  findOpened,
+  listed,
+  MAX_COUNT,
+  remember,
+  resumedCount,
+} from './opened.ts';
 import type { Opened } from './opened.ts';
 import { questOf, remaining } from './quest.ts';
 import type { Quest, Row } from './quest.ts';
@@ -131,8 +136,8 @@ export type Viewed = {
 /** What the last action did, shown until the next one. */
 export type Flash =
   | {
-      /** A quest opened with nothing ticked, or one resumed with its ticks. */
-      readonly kind: 'accepted' | 'resumed';
+      /** A quest was opened: resumed, when it has ticks. */
+      readonly kind: 'opened';
       readonly item: string;
       readonly count: number;
     }
@@ -213,16 +218,18 @@ export type Action =
    * page sizes no longer hold, though the next frame has not reported new ones.
    */
   | { readonly type: 'resized' }
-  /** What the store holds now, which another window may have changed. */
-  | { readonly type: 'loaded'; readonly opened: readonly Opened[] }
-  /** Whether quests are being saved: why not, or undefined when they are. */
-  | { readonly type: 'warned'; readonly warning: string | undefined };
+  /**
+   * What the store holds after the last action, with what other windows did, and why quests
+   * are not being saved, when they are not.
+   */
+  | {
+      readonly type: 'kept';
+      readonly opened: readonly Opened[];
+      readonly warning: string | undefined;
+    };
 
 /** The actions the adapter reports, which leave everything but what they carry as it was. */
-type Report = Extract<
-  Action,
-  { readonly type: 'viewed' | 'resized' | 'loaded' | 'warned' }
->;
+type Report = Extract<Action, { readonly type: 'viewed' | 'resized' | 'kept' }>;
 
 /**
  * The actions each surface handles: `reduce` turns a page into a move, and handles
@@ -270,7 +277,7 @@ function paletteFor(catalog: ItemCatalog, state: State, text: string): Palette {
     return { text, entries: search(query, SEARCH_ROWS), selected: 0 };
   }
   // A saved quest whose item another snapshot dropped stays saved, but can't be opened.
-  const before = state.opened.filter(({ id }) => catalog.summaryOf(id));
+  const before = listed(state.opened.filter(({ id }) => catalog.summaryOf(id)));
   const suggested = SUGGESTIONS.flatMap((words) => search(words, 1)).filter(
     (entry, index, all) => {
       const id = entryId(entry);
@@ -313,27 +320,6 @@ function withCursor(screen: Screen, cursor: number): Screen {
     return screen;
   }
   return { ...screen, cursor: clamp(cursor, rowCount(screen)) };
-}
-
-/** Where Enter on an item leads: its mob, NPC or Greenhouse page, a no-way page, or its quest. */
-export type Destination = Page['kind'] | 'quest';
-
-/**
- * Where Enter on an item leads, which the reducer opens and the palette's hint names. A
- * Greenhouse mutation's way is its layout, so it is never a no-way item.
- */
-export function destinationOf(catalog: ItemCatalog, id: string): Destination {
-  const category = catalog.summaryOf(id)?.category;
-  if (category === 'mob' || category === 'npc') {
-    return category;
-  }
-  if (catalog.mutationOf(id)) {
-    return 'greenhouse';
-  }
-  if (itemWays(catalog, id).length === 0) {
-    return 'noWay';
-  }
-  return 'quest';
 }
 
 /** The items ticked off a quest; none when it was dropped from what was opened. */
@@ -410,7 +396,7 @@ function open(
     quit: false,
     ...(screen.kind === 'quest' && {
       flash: {
-        kind: done.size > 0 ? 'resumed' : 'accepted',
+        kind: 'opened',
         item: id,
         count,
       },
@@ -468,26 +454,28 @@ function tick(state: State, screen: QuestScreen): State {
   };
 }
 
+/** The keys that move the selection as an arrow, Home or End does, on every surface but the palette. */
+const MOVES: Readonly<Record<string, SurfaceAction>> = {
+  j: { type: 'move', by: 1 },
+  k: { type: 'move', by: -1 },
+  g: { type: 'jump', to: 'first' },
+  G: { type: 'jump', to: 'last' },
+  h: { type: 'side', by: -1 },
+  l: { type: 'side', by: 1 },
+};
+
 /** One key typed on a screen with no overlay open, read as a shortcut. */
 function shortcut(catalog: ItemCatalog, state: State, key: string): State {
   const { screen } = state;
+  const move = MOVES[key];
+  if (move) {
+    return reduceScreen(state, move);
+  }
   switch (key) {
     case 'q':
       return { ...state, quit: true };
     case '/':
       return reduce(catalog, state, { type: 'search' });
-    case 'j':
-      return reduceScreen(state, { type: 'move', by: 1 });
-    case 'k':
-      return reduceScreen(state, { type: 'move', by: -1 });
-    case 'g':
-      return reduceScreen(state, { type: 'jump', to: 'first' });
-    case 'G':
-      return reduceScreen(state, { type: 'jump', to: 'last' });
-    case 'h':
-      return reduceScreen(state, { type: 'side', by: -1 });
-    case 'l':
-      return reduceScreen(state, { type: 'side', by: 1 });
   }
   if (screen.kind !== 'quest') {
     return state;
@@ -638,17 +626,6 @@ function reducePalette(
   }
 }
 
-/** The keys the ways overlay reads, as the actions they stand for. */
-const WAYS_KEYS: Readonly<Record<string, SurfaceAction>> = {
-  j: { type: 'move', by: 1 },
-  k: { type: 'move', by: -1 },
-  g: { type: 'jump', to: 'first' },
-  G: { type: 'jump', to: 'last' },
-  h: { type: 'side', by: -1 },
-  l: { type: 'side', by: 1 },
-  q: { type: 'back' },
-};
-
 /** The state with a quest screen's ways overlay replaced, or closed. */
 const withWays = (
   state: State,
@@ -672,7 +649,8 @@ function reduceWays(
   const targets = rows[ways.cursor] ?? [];
   switch (action.type) {
     case 'type': {
-      const keyed = WAYS_KEYS[action.text];
+      const keyed: SurfaceAction | undefined =
+        action.text === 'q' ? { type: 'back' } : MOVES[action.text];
       return keyed ? reduceWays(catalog, state, screen, ways, keyed) : state;
     }
     case 'move': {
@@ -773,10 +751,15 @@ export function reduce(
       return viewed(state, action.frame);
     case 'resized':
       return { ...state, pageSizes: undefined };
-    case 'loaded':
-      return { ...state, opened: action.opened };
-    case 'warned':
-      return { ...state, warning: action.warning };
+    case 'kept': {
+      const { opened, warning } = action;
+      const next = { ...state, opened, warning };
+      // A palette the player has not touched lists what other windows opened too.
+      const { palette } = state;
+      return palette?.text === '' && palette.selected === 0
+        ? { ...next, palette: paletteFor(catalog, next, '') }
+        : next;
+    }
   }
   const next = act(catalog, state, action);
   return next.pageSizes ? { ...next, pageSizes: undefined } : next;

@@ -1,0 +1,93 @@
+// Decides when what the player opened is read from its QuestStore and saved to it. It knows
+// nothing of the terminal, so it stays when the terminal library changes.
+import { findOpened, remember } from './opened.ts';
+import type { Opened } from './opened.ts';
+import type { QuestStore } from './quest-file.ts';
+
+/** What one action did to one quest or page: opened it, if nothing else, and its ticks. */
+type Edit = {
+  readonly id: string;
+  readonly count: number;
+  readonly added: readonly string[];
+  readonly removed: readonly string[];
+};
+
+/** What there is to show after an action, and why it isn't saved, if it isn't. */
+export type Kept = {
+  readonly opened: readonly Opened[];
+  readonly failure?: {
+    /** A few words for the screen. */
+    readonly warning: string;
+    readonly error: unknown;
+  };
+};
+
+/** What changed between two lists, the latest change last. */
+const editsOf = (
+  before: readonly Opened[],
+  after: readonly Opened[],
+): readonly Edit[] =>
+  after
+    .filter((entry) => !before.includes(entry))
+    .map(({ id, count, done }) => {
+      const ticked = findOpened(before, id, count)?.done ?? new Set<string>();
+      return {
+        id,
+        count,
+        added: [...done].filter((item) => !ticked.has(item)),
+        removed: [...ticked].filter((item) => !done.has(item)),
+      };
+    })
+    .reverse();
+
+/** The list with an edit made to it, whatever else its quest has ticked. */
+function replay(
+  opened: readonly Opened[],
+  { id, count, added, removed }: Edit,
+): readonly Opened[] {
+  const done = new Set(findOpened(opened, id, count)?.done);
+  added.forEach((item) => done.add(item));
+  removed.forEach((item) => done.delete(item));
+  return remember(opened, { id, count, done });
+}
+
+/**
+ * Keeps what the player opens in a store that other windows share. Call the function it
+ * returns after every action, with the list before and after it, and show the list it
+ * answers.
+ *
+ * Only what the action changed is saved, made to what the store holds at that moment, so no
+ * window undoes another's ticks. A change that can't be saved, because the store can't be
+ * read or written, is kept and saved by a later call. A store that can't be read is never
+ * saved over.
+ */
+export function questKeeper(store: QuestStore) {
+  let unsaved: readonly Edit[] = [];
+  return (before: readonly Opened[], after: readonly Opened[]): Kept => {
+    unsaved = [...unsaved, ...editsOf(before, after)];
+    let held;
+    try {
+      held = store.read();
+    } catch (error) {
+      return {
+        opened: after,
+        failure: { warning: "not saved: quests can't be read", error },
+      };
+    }
+    // With nothing stored, or no longer, this window's own list is all there is.
+    const opened = held ? unsaved.reduce(replay, held) : after;
+    if (unsaved.length === 0) {
+      return { opened };
+    }
+    try {
+      store.save(opened);
+      unsaved = [];
+      return { opened };
+    } catch (error) {
+      return {
+        opened,
+        failure: { warning: "not saved: quests can't be written", error },
+      };
+    }
+  };
+}

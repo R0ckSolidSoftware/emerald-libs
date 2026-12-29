@@ -181,15 +181,16 @@ export function questView(kit: Kit) {
       return '';
     }
     switch (flash.kind) {
-      case 'resumed':
+      case 'opened':
+        if (ticked === 0) {
+          return `${t.coins('★')} ${t.title('Quest accepted:')} ${named(flash.item)} ${t.muted(`×${number(flash.count)}`)}  ${t.subtle('· space ticks a row off')}`;
+        }
         return `${t.coins('★')} ${t.title('Quest resumed:')} ${named(flash.item)} ${t.muted(`×${number(flash.count)} · ${left.finished}/${quest.rows.length}`)}`;
       case 'startOver':
         // Cut to fit the smallest window, where the hints below leave Enter as `ways`.
         return `${t.title('Start over?')} ${t.text('⏎')} ${t.muted(`unticks ${ticked} · esc cancels`)}`;
       case 'startedOver':
         return `${t.warning('↺')} ${t.title('Started over:')} ${named(quest.item)} ${t.muted(`×${number(quest.count)}`)}`;
-      case 'accepted':
-        return `${t.coins('★')} ${t.title('Quest accepted:')} ${named(flash.item)} ${t.muted(`×${number(flash.count)}`)}  ${t.subtle('· space ticks a row off')}`;
       case 'ticked': {
         const { row, count } = flash;
         const verb =
@@ -232,7 +233,7 @@ export function questView(kit: Kit) {
             `${t.text(number((part.count / step.runs) * runs))} ${named(part.id)}`,
         ),
         ...(spend > 0
-          ? [t.coins(`${number(spend)} coin${spend === 1 ? '' : 's'}`)]
+          ? [t.coins(`${number(spend)} ${nounFor(spend, 'coin')}`)]
           : []),
       ].join(t.subtle(', '));
       const text =

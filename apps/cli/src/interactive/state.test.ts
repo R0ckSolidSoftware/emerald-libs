@@ -114,7 +114,7 @@ describe('the palette', () => {
     const state = after([type('refined diamond x3'), open]);
     expect(state.screen).toMatchObject({ quest: { count: 3 } });
     expect(state.flash).toEqual({
-      kind: 'accepted',
+      kind: 'opened',
       item: 'REFINED_DIAMOND',
       count: 3,
     });
@@ -249,7 +249,6 @@ describe('a quest opened before', () => {
     expect(first).toHaveLength(1);
     const resumed = after([search, open], ticked);
     expect(ticks(resumed)).toEqual(first);
-    expect(resumed.flash).toMatchObject({ kind: 'resumed' });
     const further = after([type('jx')], resumed);
     expect(ticks(further)).toHaveLength(2);
     expect(ticks(after([back], further))).toEqual(ticks(further));
@@ -283,17 +282,29 @@ describe('a quest opened before', () => {
     expect(after([type('r')], restarted).flash).toBeUndefined();
   });
 
-  it('stays listed while in progress, however many are opened after it', () => {
-    const later = after(
-      Array.from({ length: 12 }, (_, index) => [
-        search,
-        type(`refined diamond x${index + 2}`),
-        open,
-      ]).flat(),
-      ticked,
+  /** Twelve more opened after a quest, without ticking them. */
+  const twelve = Array.from({ length: 12 }, (_, index) => [
+    search,
+    type(`refined diamond x${index + 2}`),
+    open,
+  ]).flat();
+
+  it('stays listed while in progress, with the latest eight of the rest', () => {
+    const before = after([...twelve, search], ticked).palette?.entries.filter(
+      (entry) => entry.kind === 'item' && entry.recent !== undefined,
     );
-    expect(later.opened).toHaveLength(9);
-    expect(later.opened.at(-1)).toMatchObject({ count: 1 });
+    expect(before).toHaveLength(9);
+    expect(before?.at(-1)).toMatchObject({ recent: 1 });
+  });
+
+  it('is still complete when Esc comes back to it, however many were opened since', () => {
+    const complete = after([type('Gx')], ticked);
+    const returned = after(
+      twelve.filter((_, index) => index % 3 === 0).map(() => back),
+      after(twelve, complete),
+    );
+    expect(returned.screen).toMatchObject({ quest: { count: 1 } });
+    expect(ticks(returned)).toEqual(ticks(complete));
   });
 
   it('drops a saved tick whose item left the plan, and lists no item the catalog lacks', () => {

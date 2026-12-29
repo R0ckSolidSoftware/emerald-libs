@@ -1,7 +1,7 @@
 // The interactive mode's terminal adapter, and the only module that imports the
 // TUI library (see ADR 0002): it turns keys into the reducer's actions, implements the
 // view's Paint, draws the view's frames, handing what each reports back to the reducer, and
-// keeps what the player opened in a QuestStore.
+// hands what the player opened to the keeper that saves it.
 import type { ItemCatalog } from '@r0cksolid/emerald-core';
 import {
   backgroundAnsi,
@@ -21,6 +21,8 @@ import {
 } from '@earendil-works/pi-tui';
 import type { KeyId, Terminal } from '@earendil-works/pi-tui';
 import type { QuestStore } from './quest-file.ts';
+import { questKeeper } from './quest-keeper.ts';
+import type { Kept } from './quest-keeper.ts';
 import { initialState, reduce } from './state.ts';
 import type { Action, State } from './state.ts';
 import type { Paint } from './theme.ts';
@@ -139,10 +141,8 @@ function terminalPaint(): Paint {
  * Runs the interactive mode until the user quits, on the alternate screen, and always
  * hands the terminal back: on quitting, and on an error, which it then rethrows.
  *
- * It reads the store before every key and saves after each one that changed what was
- * opened, so two windows each build on what the other saved. A store that can't be read is
- * never saved over, and what a failed save left out is saved by a later key. Either shows a
- * warning while it lasts, and stops nothing.
+ * What the player opens is kept after every key, as {@link questKeeper} describes. While it
+ * can't be, the screen says so, and nothing stops.
  *
  * @param catalog - The item catalog to browse.
  * @param store - Keeps what the player opened between runs.
@@ -160,53 +160,17 @@ export function runInteractive(
   const paint = terminalPaint();
   return new Promise((resolve, reject) => {
     const tui = new TuiAltScreen(terminal);
-    let failure:
-      | { readonly on: 'read' | 'save'; readonly error: unknown }
-      | undefined;
-    /** What the store holds, if it can be read and holds anything. */
-    const read = () => {
-      try {
-        const opened = store.read();
-        failure = undefined;
-        return opened;
-      } catch (error) {
-        failure = { on: 'read', error };
-        return undefined;
-      }
-    };
-    const warn = (current: State) =>
-      reduce(catalog, current, {
-        type: 'warned',
-        warning:
-          failure &&
-          `not saved: quests can't be ${failure.on === 'read' ? 'read' : 'written'}`,
+    const keep = questKeeper(store);
+    // The state is changed only by the reducer: by each key's action, by what each frame
+    // reports, and by what the keeper answers.
+    const settle = (next: State, { opened, failure }: Kept) =>
+      reduce(catalog, next, {
+        type: 'kept',
+        opened,
+        warning: failure?.warning,
       });
-    // Changed only by the reducer: by each key's action, by what each frame reports, and by
-    // what the store holds.
-    let state = initialState(catalog, read());
-    /** What the store last held, by reference: anything else in the state is unsaved. */
-    let stored = state.opened;
-    state = warn(state);
-    const load = () => {
-      // After a failed save, the state is ahead of the store.
-      const opened = failure?.on === 'save' ? undefined : read();
-      if (opened) {
-        state = reduce(catalog, state, { type: 'loaded', opened });
-        stored = opened;
-      }
-    };
-    const save = () => {
-      if (failure?.on !== 'read' && state.opened !== stored) {
-        try {
-          store.save(state.opened);
-          stored = state.opened;
-          failure = undefined;
-        } catch (error) {
-          failure = { on: 'save', error };
-        }
-      }
-      state = warn(state);
-    };
+    let kept = keep([], []);
+    let state = settle(initialState(catalog, kept.opened), kept);
     // The terminal's size when the last frame was drawn, so a key read after a resize but
     // before its redraw can tell the reducer that frame's page sizes no longer hold.
     let drawnAt = { columns: terminal.columns, rows: terminal.rows };
@@ -219,7 +183,7 @@ export function runInteractive(
       // Leave the alternate screen without printing the last frame into the shell.
       tui.stop({ preserveScreen: true });
       if (error === undefined) {
-        resolve(failure && { unsaved: failure.error });
+        resolve(kept.failure && { unsaved: kept.failure.error });
       } else {
         reject(error);
       }
@@ -255,9 +219,9 @@ export function runInteractive(
           }
           const action = keyAction(data);
           if (action) {
-            load();
-            state = reduce(catalog, state, action);
-            save();
+            const next = reduce(catalog, state, action);
+            kept = keep(state.opened, next.opened);
+            state = settle(next, kept);
           }
           if (state.quit) {
             finish();

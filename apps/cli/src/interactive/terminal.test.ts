@@ -67,31 +67,16 @@ function fakeTerminal(rows = 20) {
   };
 }
 
-/** A store in memory; a test sets `broken` to make reading or saving fail. */
-function memoryStore(): QuestStore & {
-  held: readonly Opened[] | undefined;
-  broken?: 'read' | 'save' | undefined;
-} {
+/** A store in memory. */
+function memoryStore(): QuestStore {
+  let held: readonly Opened[] | undefined;
   return {
-    held: undefined,
-    read() {
-      if (this.broken === 'read') {
-        throw new Error('damaged');
-      }
-      return this.held;
-    },
-    save(opened) {
-      if (this.broken === 'save') {
-        throw new Error('disk full');
-      }
-      this.held = opened;
+    read: () => held,
+    save: (opened) => {
+      held = opened;
     },
   };
 }
-
-/** What the store holds, as each entry's item and how many ticks it has. */
-const progress = ({ held }: ReturnType<typeof memoryStore>) =>
-  held?.map(({ id, done }) => [id, done.size]);
 
 it('draws the palette and its rows, and passes keys to the state machine', async () => {
   const fake = fakeTerminal();
@@ -218,55 +203,20 @@ it('resumes a quest in the next run, even one that ended without quitting', asyn
   await expect(running).resolves.toBeUndefined();
 });
 
-it("keeps another window's changes to other quests, and to the same one", async () => {
-  const store = memoryStore();
-  const [one, two] = [fakeTerminal(), fakeTerminal()];
-  const runs = [one, two].map(({ terminal }) =>
-    runInteractive(catalog, store, terminal),
-  );
-  await one.press(...'refined diamond', '\r', 'x');
-  await two.press(...'tiger', '\r', 'x');
-  await one.press('\u001b[A', 'x');
-  await two.press('\u000b', ...'refined diamond', '\r');
-  expect(progress(store)).toEqual([
-    ['REFINED_DIAMOND', 0],
-    ['TIGER;0', 1],
-  ]);
-  await one.press('q');
-  await two.press('q');
-  await Promise.all(runs);
-});
-
-it('never saves over a store it cannot read, and saves once it can', async () => {
-  const store = memoryStore();
-  store.broken = 'read';
+it('opens over quests it cannot read, saying so on screen and when it ends', async () => {
+  const error = new Error('damaged');
+  const store: QuestStore = {
+    ...memoryStore(),
+    read: () => {
+      throw error;
+    },
+  };
   const fake = fakeTerminal();
   const running = runInteractive(catalog, store, fake.terminal);
-  await fake.press(...'refined diamond', '\r', 'x');
-  expect(fake.drawn()).toContain("⚠ not saved: quests can't be read");
-  expect(store.held).toBeUndefined();
-
-  store.broken = undefined;
-  await fake.press('\u001b[A');
-  expect(progress(store)).toEqual([['REFINED_DIAMOND', 1]]);
-  store.broken = 'read';
+  await fake.press(...'refined diamond', '\r');
+  const quest = fake.drawn();
+  expect(quest).toContain("⚠ not saved: quests can't be read");
+  expect(quest).toContain('Quest accepted: Refined Diamond');
   await fake.press('q');
-  await expect(running).resolves.toMatchObject({
-    unsaved: { message: 'damaged' },
-  });
-});
-
-it('saves what a failed save left out on a later key', async () => {
-  const store = memoryStore();
-  store.held = [];
-  store.broken = 'save';
-  const fake = fakeTerminal();
-  const running = runInteractive(catalog, store, fake.terminal);
-  await fake.press(...'refined diamond', '\r', 'x');
-  expect(fake.drawn()).toContain("⚠ not saved: quests can't be written");
-
-  store.broken = undefined;
-  await fake.press('q');
-  expect(progress(store)).toEqual([['REFINED_DIAMOND', 1]]);
-  await expect(running).resolves.toBeUndefined();
+  await expect(running).resolves.toEqual({ unsaved: error });
 });

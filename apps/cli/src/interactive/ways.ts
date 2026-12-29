@@ -6,6 +6,7 @@ import type { ItemCatalog } from '@r0cksolid/emerald-core';
 import { fusionOptionLines, NO_WAY, waySections } from '../format-ways.ts';
 import type { Line, Target, WayNamer, WayStyles } from '../format-ways.ts';
 import { namerOf } from '../namer.ts';
+import { destinationOf } from './pages.ts';
 import type { Row } from './quest.ts';
 
 /** How many of the items a row's item is used in the overlay names. */
@@ -20,7 +21,9 @@ export type WaysSection = {
 
 /**
  * The overlay's sections, in the order its cursor moves through their rows. A row leads
- * nowhere when it names nothing, such as a collection, or only the item the overlay is of.
+ * nowhere when it names nothing, such as a collection, or only the item the overlay is of,
+ * or when its drop table is neither a mob's nor an item with a way, such as Lapis Corpse,
+ * whose page would say only that.
  *
  * @param row - The checklist row whose ways these are.
  * @param styles - How notes and tags are styled.
@@ -76,9 +79,10 @@ export function waysSectionsOf(
   ];
   const opens = (targets: readonly Target[]) =>
     targets.filter(
-      ({ id }, index) =>
+      ({ id, table }, index) =>
         id !== row.item &&
         catalog.summaryOf(id) !== undefined &&
+        (table === undefined || destinationOf(catalog, id) !== 'noWay') &&
         targets.findIndex((each) => each.id === id) === index,
     );
   return sections.map((section) => ({

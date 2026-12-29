@@ -2,6 +2,7 @@
 import {
   greenhouseLayout,
   huntsOfDrop,
+  itemWays,
   mobTypeLine,
   sortDropSources,
 } from '@r0cksolid/emerald-core';
@@ -210,6 +211,27 @@ export type Page =
   | { readonly kind: 'npc'; readonly npc: Npc }
   | { readonly kind: 'noWay'; readonly page: NoWay }
   | { readonly kind: 'greenhouse'; readonly greenhouse: Greenhouse };
+
+/** Where Enter on an item leads: its mob, NPC or Greenhouse page, a no-way page, or its quest. */
+export type Destination = Page['kind'] | 'quest';
+
+/**
+ * Where Enter on an item leads, which the reducer opens and the palette's hint names. A
+ * Greenhouse mutation's way is its layout, so it is never a no-way item.
+ */
+export function destinationOf(catalog: ItemCatalog, id: string): Destination {
+  const category = catalog.summaryOf(id)?.category;
+  if (category === 'mob' || category === 'npc') {
+    return category;
+  }
+  if (catalog.mutationOf(id)) {
+    return 'greenhouse';
+  }
+  if (itemWays(catalog, id).length === 0) {
+    return 'noWay';
+  }
+  return 'quest';
+}
 
 /** An item's page of the given kind, a mob's on the variant of `table`, or else its first. */
 export function pageOf(
