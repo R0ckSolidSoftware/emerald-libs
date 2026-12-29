@@ -254,7 +254,11 @@ it('asks for a larger window below the smallest, keeping where the overlay was s
   }
   expect(
     drawFrame(catalog, scrolled, { width: 80, height: 14 }, plain).lines[0],
-  ).toContain('Make the window at least 40 × 15.');
+  ).toContain('40 × 15 is the smallest window.');
+  // The size stays readable where the line is cut.
+  expect(
+    drawFrame(catalog, scrolled, { width: 12, height: 5 }, plain).lines[0],
+  ).toContain('40 × 15');
 });
 
 it('marks an incomplete NPC offer rather than pricing it as complete', () => {
