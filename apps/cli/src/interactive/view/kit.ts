@@ -131,8 +131,11 @@ export function wayTag(way: Way, name: Name): string {
   return `${SHORT[way.method]} · ${waySource(way, name)}`;
 }
 
-/** The drawing helpers every surface shares, bound to a catalog and a Paint. */
-export function kitOf(catalog: ItemCatalog, paint: Paint) {
+/**
+ * The drawing helpers every surface shares, bound to a catalog and a Paint, and to a
+ * warning for every screen's title line, when there is one.
+ */
+export function kitOf(catalog: ItemCatalog, paint: Paint, warning?: string) {
   const t: Theme = themed(paint);
 
   /** Cuts or pads a line to exactly `width` columns. */
@@ -220,6 +223,11 @@ export function kitOf(catalog: ItemCatalog, paint: Paint) {
 
   // Names in their rarity's colour, with what tells them apart subtle.
   const namer = namerOf(catalog, { name: t.rarity, aside: t.subtle });
+  // The same names without styles, for text that takes one style whole.
+  const { named: plainName } = namerOf(catalog, {
+    name: (text) => text,
+    aside: (text) => text,
+  });
 
   /** What an item is, for a palette row: `item`, `mob`, `mob · sea creature`, `NPC` … */
   function kindOf(id: string): string {
@@ -235,9 +243,10 @@ export function kitOf(catalog: ItemCatalog, paint: Paint) {
     return KIND[summary.category] + mob;
   }
 
-  /** The title line every screen starts with. */
+  /** The title line every screen starts with, and the warning. */
   function header(): string {
-    return ` ${t.heading('◆ QUEST LOG')}  ${t.subtle('emerald')}`;
+    const title = ` ${t.heading('◆ QUEST LOG')}  ${t.subtle('emerald')}`;
+    return warning ? `${title}  ${t.warning(`⚠ ${warning}`)}` : title;
   }
 
   /**
@@ -264,6 +273,7 @@ export function kitOf(catalog: ItemCatalog, paint: Paint) {
     hints,
     over,
     ...namer,
+    plainName,
     kindOf,
     header,
     buyText,

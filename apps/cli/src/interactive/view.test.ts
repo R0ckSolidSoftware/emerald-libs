@@ -55,13 +55,13 @@ const selecting: Record<string, State> = {
   paletteMany: after([type('tiger'), open, search, type('a')]),
   paletteLastRow: after([type('tiger'), open, search, type('a'), last]),
   paletteRecent: after([...nineOpened, search]),
-};
-/** States with none: a page with no table, the ways overlay, a search that finds nothing. */
-const unselected: Record<string, State> = {
-  special: after([type('lonelily'), open]),
   ways: after([type('tiger'), open, open]),
   fusion: after([type('grove shard'), open, last, open]),
   waysEnd: after([type('refined diamond'), open, last, open, last]),
+};
+/** States with none: a page with no table, a search that finds nothing. */
+const unselected: Record<string, State> = {
+  special: after([type('lonelily'), open]),
   paletteNothing: after([type('tiger'), open, search, type('qqqzzz')]),
 };
 const screens = { ...selecting, ...unselected };
@@ -144,6 +144,11 @@ it.each([
   ],
   ["a page's table", after([type('zealot'), open, move(2)]), 'Diamonite'],
   [
+    'the ways overlay',
+    after([type('emerald'), open, open, move(1)]),
+    'Zealot (Special)',
+  ],
+  [
     'the open palette',
     after([
       type('tiger'),
@@ -196,11 +201,6 @@ it('reports no selected line where the surface in front has none in view', () =>
   const quest = after([type('tiger'), open]);
   const cases: [string, State, { width: number; height: number }][] = [
     [
-      'the ways overlay',
-      after([type('tiger'), open, open]),
-      { width: 80, height: 24 },
-    ],
-    [
       'a palette with no result',
       reduce(
         catalog,
@@ -229,14 +229,14 @@ it('reports no selected line where the surface in front has none in view', () =>
 });
 
 it('asks for a larger window below the smallest, keeping where the overlay was scrolled', () => {
-  const ways = screens.ways;
-  if (ways?.ways?.row === undefined || ways.screen.kind !== 'quest') {
+  const { screen } = screens.ways ?? initialState(catalog);
+  if (screen.kind !== 'quest' || !screen.ways) {
     throw new Error('The ways overlay did not open over a quest.');
   }
   const scrolled: State = {
-    ...ways,
-    screen: { ...ways.screen, scroll: 5 },
-    ways: { ...ways.ways, scroll: 3 },
+    ...initialState(catalog),
+    palette: undefined,
+    screen: { ...screen, scroll: 5, ways: { ...screen.ways, scroll: 3 } },
   };
   for (const [columns, rows] of [
     [6, 24],
@@ -512,7 +512,8 @@ it.each([
   "names the screen Enter opens in the palette's hint: %s",
   (query, screen, label) => {
     const typed = after([type(query)]);
-    expect(paletteText(typed)).toContain(`⏎  ${label}`);
+    // The palette's own hint, and the start screen's under it.
+    expect(paletteText(typed).split(`⏎  ${label}`)).toHaveLength(3);
     expect(reduce(catalog, typed, open).screen.kind).toBe(screen);
   },
 );
@@ -568,16 +569,36 @@ it("names, on every page row's strip, the item Enter opens from it", () => {
 it('keeps a count typed after an item for a quest only', () => {
   const mutation = after([type('ashwreath x2')]);
   expect(paletteText(mutation)).not.toContain('×2');
-  expect(reduce(catalog, mutation, open).recent).toEqual([
+  expect(reduce(catalog, mutation, open).opened).toMatchObject([
     { id: 'ASHWREATH', count: 1 },
   ]);
   expect(paletteText(after([type('refined diamond x2')]))).toContain(
     'start quest ×2',
   );
+  // Only the selected row repeats the typed count.
+  expect(paletteText(after([type('diamond x2')]))).toMatch(
+    /│ {3}\S.* {2}item │/,
+  );
   // A recent quest reopens at the count it was started with.
   expect(
     paletteText(after([type('refined diamond x2'), open, search])),
   ).toContain('start quest ×2');
+});
+
+it("shows a quest's progress on its palette row, and that Enter resumes it", () => {
+  const ticked = [type('tiger x2'), right, open, type('x'), search];
+  for (const again of [ticked, [...ticked, type('tiger'), right]]) {
+    const text = paletteText(after(again));
+    expect(text).toMatch(/Tiger .*×2 1\/3 pet/);
+    expect(text).toContain('resume quest ×2');
+  }
+});
+
+it('fits the question that starts a quest over in the smallest window', () => {
+  const asked = after([...longQuest, type('xr')]);
+  const { lines } = drawFrame(catalog, asked, MIN_SIZE, plain);
+  expect(lines.at(-2)?.trim()).toBe('Start over? It unticks 1 row.');
+  expect(lines.at(-1)?.trim()).toBe('⏎  start over   esc  cancel');
 });
 
 it("keeps a mutation's whole layout or rule in a short window, whose tables are short", () => {
@@ -661,6 +682,39 @@ it("lists a shard's fusion options in its ways overlay, marking the pair it fuse
     '• 2 × Grove Shard + 2 × Grove Shard → 1 · each costs 20 guaranteed shards',
   );
   expect(fly).not.toContain('· plan');
+});
+
+it('names a pet with its rarity where it is what a row is for, and on a ticked or covered row', () => {
+  const drawn = (state: State) =>
+    drawFrame(catalog, state, { width: 120, height: 40 }, plain).lines.map(
+      (line) => line.trim(),
+    );
+  const quest = after(longQuest);
+  expect(drawn(quest)).toContain('for Tiger · Uncommon');
+  // The quest's own item covers every other row.
+  const done = drawn(
+    [last, type('x')].reduce(
+      (state, action) => reduce(catalog, state, action),
+      quest,
+    ),
+  );
+  expect(done.some((line) => line.includes('✓ 1× Tiger · Epic'))).toBe(true);
+  expect(done.some((line) => line.includes('☒ 1× Tiger · Legendary'))).toBe(
+    true,
+  );
+});
+
+it('counts one step and one material as one', () => {
+  const crafts = catalogOfCrafts(new Map([['TOP', ['ORE']]]));
+  const quest = [type('TOP'), open].reduce(
+    (state, action) => reduce(crafts, state, action),
+    initialState(crafts),
+  );
+  const { lines } = drawFrame(crafts, quest, { width: 120, height: 40 }, plain);
+  const text = lines.join('\n');
+  expect(text).toMatch(/▣ 1 step {2}·/);
+  expect(text).toMatch(/◇ 1 material /);
+  expect(text).toContain('0/2 objectives');
 });
 
 it('labels the quest totals as base values', () => {

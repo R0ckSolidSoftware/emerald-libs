@@ -56,7 +56,7 @@ describe('formatGreenhouse', () => {
 
     expect(text).toContain('  A B');
     // The catalog has no item `fire`, so the item is named by its id.
-    expect(text).toContain('  A  fire  fire · on netherrack');
+    expect(text).toContain('  A  fire · on netherrack');
     expect(text).toContain('  B  Fire · on netherrack');
   });
 });

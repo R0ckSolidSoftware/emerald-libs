@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { catalog, SHARD } from './fixture.test-helper.ts';
+import { catalog, SHARD, waysOf } from './fixture.test-helper.ts';
 import { plain } from './paint.test-helper.ts';
-import { entryId, initialState, parseQuery, reduce } from './state.ts';
+import {
+  doneOf,
+  entryId,
+  initialState,
+  parseQuery,
+  reduce,
+  waysOn,
+} from './state.ts';
 import type { Action, PageSizes, State } from './state.ts';
 import { drawFrame } from './view.ts';
 
@@ -32,11 +39,17 @@ const viewed = (
       pageSizes: {
         screen: each('screen'),
         palette: each('palette'),
-        ways: each('ways'),
+        ways: undefined,
       },
     },
   };
 };
+
+/** The items ticked on the quest on screen. */
+const ticks = (state: State) =>
+  state.screen.kind === 'quest'
+    ? [...doneOf(state, state.screen.quest)]
+    : undefined;
 
 describe('the palette', () => {
   it('opens over the splash, then leads with recent quests at the count they were started with', () => {
@@ -93,12 +106,15 @@ describe('the palette', () => {
       query: 'terminator',
       count: 2,
     });
-    expect(parseQuery('tiger ×0')).toEqual({ query: 'tiger ×0', count: 1 });
+    expect(parseQuery('tiger ×0')).toEqual({
+      query: 'tiger ×0',
+      count: undefined,
+    });
 
     const state = after([type('refined diamond x3'), open]);
     expect(state.screen).toMatchObject({ quest: { count: 3 } });
     expect(state.flash).toEqual({
-      kind: 'accepted',
+      kind: 'opened',
       item: 'REFINED_DIAMOND',
       count: 3,
     });
@@ -187,43 +203,13 @@ describe('a quest', () => {
       kind: 'unticked',
       row: { item: 'ENCHANTED_RAW_CHICKEN' },
     });
-    expect(
-      unticked.screen.kind === 'quest' && [...unticked.screen.done],
-    ).toEqual(['RAW_CHICKEN']);
+    expect(ticks(unticked)).toEqual(['RAW_CHICKEN']);
   });
 
   it('pages by the rows the last frame showed, which keeps the flash', () => {
     const shown = after([viewed(0, { screen: 3 })], quest);
     expect(shown.flash).toEqual(quest.flash);
     expect(after([pageDown], shown).screen).toMatchObject({ cursor: 3 });
-  });
-
-  it('pages the ways overlay by its page size, and stores the end the frame clamped', () => {
-    const ways = after([open, viewed(0, { ways: 5 }), pageDown], quest);
-    expect(ways.ways?.scroll).toBe(5);
-    const end = after([type('G')], ways);
-    const frame = drawFrame(catalog, end, { width: 80, height: 15 }, plain);
-    const stored = after([{ type: 'viewed', frame }], end).ways?.scroll;
-    expect(stored).toBe(frame.waysScroll);
-    expect(Number.isFinite(stored)).toBe(true);
-  });
-
-  it("shows the selected row's ways in an overlay that scrolls, and Enter or Esc closes", () => {
-    const ways = after([open], quest);
-    expect(ways.ways).toMatchObject({
-      row: { item: 'RAW_CHICKEN' },
-      scroll: 0,
-    });
-    // Arrows and j/k scroll it, never above its top, and leave the checklist as it was.
-    const scrolled = after(
-      [type('jj'), { type: 'move', by: 3 }, type('k')],
-      ways,
-    );
-    expect(scrolled.ways?.scroll).toBe(4);
-    expect(scrolled.screen).toBe(ways.screen);
-    expect(after([type('g'), type('k')], scrolled).ways?.scroll).toBe(0);
-    expect(after([back], ways).ways).toBeUndefined();
-    expect(after([open], ways).ways).toBeUndefined();
   });
 
   it('opens the palette on Esc with nothing behind it, and quits on q', () => {
@@ -251,6 +237,182 @@ describe('a quest', () => {
     expect(after([type(`${unbound}/quartz`)], quest).palette?.text).toBe(
       'quartz',
     );
+  });
+});
+
+describe('a quest opened before', () => {
+  const search: Action = { type: 'search' };
+  const ticked = after([type('refined diamond'), open, type('x')]);
+  const first = ticks(ticked) ?? [];
+
+  it('resumes with its ticks, which its older copy behind Esc shares', () => {
+    expect(first).toHaveLength(1);
+    const resumed = after([search, open], ticked);
+    expect(ticks(resumed)).toEqual(first);
+    const further = after([type('jx')], resumed);
+    expect(ticks(further)).toHaveLength(2);
+    expect(ticks(after([back], further))).toEqual(ticks(further));
+  });
+
+  it('is apart from the same item at another count, and a bare name resumes the one in progress', () => {
+    const untouched = after([search, type('refined diamond x2'), open], ticked);
+    expect(ticks(untouched)).toEqual([]);
+    const twice = after([type('x')], untouched);
+    const once = after([search, type('refined diamond x1'), open], twice);
+    expect(once.screen).toMatchObject({ quest: { count: 1 } });
+    expect(ticks(once)).toEqual(first);
+    // The ×3 opened last has no ticks, so the latest in progress is the ×2.
+    const third = after([search, type('refined diamond x3'), open], twice);
+    expect(
+      after([search, type('refined diamond'), open], third).screen,
+    ).toMatchObject({ quest: { count: 2 } });
+  });
+
+  it('starts over only when Enter follows r', () => {
+    const asked = after([type('r')], ticked);
+    expect(ticks(asked)).toEqual(first);
+    // Esc cancels and does nothing else; the palette and any other key cancel too.
+    expect(after([back], asked)).toEqual({ ...ticked, flash: undefined });
+    for (const cancel of [[back], [search, back], [type('j')]]) {
+      expect(ticks(after([...cancel, open], asked))).toEqual(first);
+    }
+    const restarted = after([open], asked);
+    expect(ticks(restarted)).toEqual([]);
+    // With nothing ticked there is nothing to ask.
+    expect(after([type('r')], restarted).flash).toBeUndefined();
+  });
+
+  /** That many more opened after a quest, without ticking them. */
+  const opening = (length: number) =>
+    Array.from({ length }, (_, index) => [
+      search,
+      type(`refined diamond x${index + 2}`),
+      open,
+    ]).flat();
+
+  it('stays listed while in progress, with the latest eight of the rest', () => {
+    const before = after(
+      [...opening(12), search],
+      ticked,
+    ).palette?.entries.filter(
+      (entry) => entry.kind === 'item' && entry.recent !== undefined,
+    );
+    expect(before).toHaveLength(9);
+    expect(before?.at(-1)).toMatchObject({ recent: 1 });
+  });
+
+  it('is still complete when Esc comes back to it, however many were opened since', () => {
+    const complete = after([type('Gx')], ticked);
+    const returned = after(
+      Array.from({ length: 150 }, () => back),
+      after(opening(150), complete),
+    );
+    expect(returned.screen).toMatchObject({ quest: { count: 1 } });
+    expect(ticks(returned)).toEqual(ticks(complete));
+  });
+
+  it('drops a saved tick whose item left the plan, and lists no item the catalog lacks', () => {
+    const start = initialState(catalog, [
+      { id: 'GONE', count: 1, done: new Set(['GONE_TOO']) },
+      { id: 'REFINED_DIAMOND', count: 1, done: new Set(['GONE', ...first]) },
+    ]);
+    expect(start.palette?.entries[0]).toMatchObject({ id: 'REFINED_DIAMOND' });
+    const resumed = after([open], start);
+    expect(ticks(resumed)).toEqual(first);
+    expect(resumed.opened.map(({ id }) => id)).toEqual([
+      'REFINED_DIAMOND',
+      'GONE',
+    ]);
+  });
+});
+
+describe('the ways overlay', () => {
+  const pick: Action = { type: 'side', by: 1 };
+  /** The ways of the quest's own item, its last row. */
+  const own = (query: string) =>
+    waysOf(catalog, query, (row) => row.usedBy.length === 0);
+
+  it('opens the mob a row names on the drop table it names, and Esc returns to that row', () => {
+    // Emerald drops from Zealot, then from Zealot (Special).
+    const ways = after([type('j')], own('emerald'));
+    const mob = after([open], ways);
+    expect(mob.screen).toMatchObject({
+      kind: 'mob',
+      mob: { id: 'ZEALOT_MONSTER' },
+      variant: 1,
+    });
+    expect(after([back], mob).screen).toEqual(ways.screen);
+    expect(waysOn(after([back, back], mob).screen)).toBeUndefined();
+  });
+
+  it('picks among the things a row names, first again on another row', () => {
+    // A fusion option names two shards.
+    const second = after([type('j'), pick, pick], own('grove shard'));
+    expect(waysOn(second.screen)).toMatchObject({ cursor: 1, pick: 1 });
+    const opened = after([open], second);
+    expect(opened.history).toEqual([second.screen]);
+    expect(opened.opened[0]?.id).toBe('ATTRIBUTE_SHARD_INFILTRATION;1');
+    expect(waysOn(after([type('j')], second).screen)).toMatchObject({
+      cursor: 2,
+      pick: 0,
+    });
+  });
+
+  it('stays open on Enter over a row that leads nowhere', () => {
+    // Refined Diamond's first way is a drop from a mob with no page in the fixture.
+    const ways = own('refined diamond');
+    expect(after([open], ways)).toEqual(ways);
+  });
+
+  it('resumes the quest in progress of an item a row names', () => {
+    const ticked = after([type('diamonite x2'), open, type('x')]);
+    const used = after(
+      [{ type: 'search' }, type('emerald'), open, open, type('G'), open],
+      ticked,
+    );
+    expect(used.screen).toMatchObject({
+      quest: { item: 'DIAMONITE', count: 2 },
+    });
+  });
+
+  it('draws every line of its content on the way down and back, by rows and by pages', () => {
+    const size = { width: 40, height: 15 };
+    const step = (state: State, action: Action) => {
+      const next = reduce(catalog, state, action);
+      const frame = drawFrame(catalog, next, size, plain);
+      return reduce(catalog, next, { type: 'viewed', frame });
+    };
+    // Lines the title border says are in view, such as ` 3–9 of 18 `.
+    const range = (state: State) =>
+      drawFrame(catalog, state, size, plain)
+        .lines.join('')
+        .match(/ (\d+)–(\d+) of (\d+) /)
+        ?.slice(1)
+        .map(Number) ?? [0, 0, 0];
+    // Long lines, such as Refined Diamond's, make rows of uneven heights.
+    for (const query of ['refined diamond', 'grove shard', 'emerald']) {
+      const start = step(own(query), { type: 'jump', to: 'first' });
+      for (const forward of [{ type: 'move', by: 1 }, pageDown] as const) {
+        const backward: Action = { ...forward, by: -1 };
+        let state = start;
+        for (const action of [forward, backward]) {
+          const seen = new Set<number>();
+          let total = 0;
+          for (let key = 0; key < 60; key += 1) {
+            const [first = 0, last = 0, of = 0] = range(state);
+            for (let line = first; line <= last; line += 1) {
+              seen.add(line);
+            }
+            total = of;
+            state = step(state, action);
+          }
+          expect(total, query).toBeGreaterThan(7);
+          expect(seen.size, `${query} by ${action.type} ${action.by}`).toBe(
+            total,
+          );
+        }
+      }
+    }
   });
 });
 

@@ -92,6 +92,16 @@ export const wholeNumber = (min: number) => (text: string) => {
   return value;
 };
 
+/**
+ * Parses an XP total, a whole number of at least 0, plain or with commas between groups of
+ * three digits as the commands print it, such as `12,345,678`. A misplaced comma is
+ * rejected, so a typo is not read as another number.
+ */
+export const xpAmount = (text: string) =>
+  wholeNumber(0)(
+    /^\d{1,3}(,\d{3})+$/.test(text) ? text.replaceAll(',', '') : text,
+  );
+
 /** Parses a whole number within a range another module owns, such as the core's game rules. */
 export const wholeNumberIn =
   ({ min, max }: { readonly min: number; readonly max: number }) =>

@@ -1,6 +1,7 @@
 // The interactive mode's terminal adapter, and the only module that imports the
 // TUI library (see ADR 0002): it turns keys into the reducer's actions, implements the
-// view's Paint, and draws the view's frames, handing what each reports back to the reducer.
+// view's Paint, draws the view's frames, handing what each reports back to the reducer, and
+// hands what the player opened to the keeper that saves it.
 import type { ItemCatalog } from '@r0cksolid/emerald-core';
 import {
   backgroundAnsi,
@@ -14,13 +15,17 @@ import {
   ProcessTerminal,
   styleText,
   truncateToWidth,
+  TUI_KEYBINDINGS,
   TuiAltScreen,
   visibleWidth,
   wrapTextWithAnsi,
 } from '@earendil-works/pi-tui';
 import type { KeyId, Terminal } from '@earendil-works/pi-tui';
+import type { QuestStore } from './quest-file.ts';
+import { questKeeper } from './quest-keeper.ts';
+import type { Kept } from './quest-keeper.ts';
 import { initialState, reduce } from './state.ts';
-import type { Action } from './state.ts';
+import type { Action, State } from './state.ts';
 import type { Paint } from './theme.ts';
 import { drawFrame } from './view.ts';
 
@@ -54,14 +59,14 @@ function typedText(data: string): string | undefined {
   return [...data].every(isPrintable) ? data : undefined;
 }
 
-/** The action a key stands for, if any. */
-function keyAction(data: string): Action | undefined {
+/** The action a key stands for. */
+function keyAction(data: string): Action {
   if (data.startsWith(PASTE_START)) {
     // A paste arrives bracketed; it types its printable characters, newlines dropped.
     const text = [...data.slice(PASTE_START.length).replace(PASTE_END, '')]
       .filter(isPrintable)
       .join('');
-    return text ? { type: 'type', text } : undefined;
+    return text ? { type: 'type', text } : { type: 'unbound' };
   }
   const keys: readonly (readonly [KeyId, Action])[] = [
     [Key.ctrl('c'), { type: 'quit' }],
@@ -85,20 +90,17 @@ function keyAction(data: string): Action | undefined {
     return known[1];
   }
   const text = typedText(data);
-  return text === undefined ? undefined : { type: 'type', text };
+  return text === undefined ? { type: 'unbound' } : { type: 'type', text };
 }
 
 /**
  * The alternate screen's own viewport keys. Its renderer handles them before any
- * component sees a key, so they are released for the interactive mode to use.
+ * component sees a key, so all are released: the interactive mode uses some, and any other
+ * must still reach it to cancel a pending question.
  */
-const RELEASED_KEYS = [
-  'tui.altScreen.pageUp',
-  'tui.altScreen.pageDown',
-  'tui.altScreen.previousPrompt',
-  'tui.altScreen.nextPrompt',
-  'tui.altScreen.search',
-];
+const RELEASED_KEYS = Object.keys(TUI_KEYBINDINGS).filter((id) =>
+  id.startsWith('tui.altScreen.'),
+);
 
 /** The view's Paint, drawn with pi-tui in the colours the terminal supports. */
 function terminalPaint(): Paint {
@@ -137,22 +139,36 @@ function terminalPaint(): Paint {
  * Runs the interactive mode until the user quits, on the alternate screen, and always
  * hands the terminal back: on quitting, and on an error, which it then rethrows.
  *
+ * What the player opens is kept after every key, as {@link questKeeper} describes. While it
+ * can't be, the screen says so, and nothing stops.
+ *
  * @param catalog - The item catalog to browse.
+ * @param store - Keeps what the player opened between runs.
  * @param terminal - The terminal to draw on; a test passes a fake one.
- * @returns When the user quits.
+ * @returns When the user quits: what kept the last changes from being saved, if anything.
  */
 export function runInteractive(
   catalog: ItemCatalog,
+  store: QuestStore,
   terminal: Terminal = new ProcessTerminal(),
-): Promise<void> {
+): Promise<{ readonly unsaved: unknown } | undefined> {
   getKeybindings().setUserBindings(
     Object.fromEntries(RELEASED_KEYS.map((id) => [id, []])),
   );
   const paint = terminalPaint();
   return new Promise((resolve, reject) => {
     const tui = new TuiAltScreen(terminal);
-    // Changed only by the reducer: by each key's action, and by what each frame reports.
-    let state = initialState(catalog);
+    const keep = questKeeper(store);
+    // The state is changed only by the reducer: by each key's action, by what each frame
+    // reports, and by what the keeper answers.
+    const settle = (next: State, { opened, failure }: Kept) =>
+      reduce(catalog, next, {
+        type: 'kept',
+        opened,
+        warning: failure?.warning,
+      });
+    let kept = keep([], []);
+    let state = settle(initialState(catalog, kept.opened), kept);
     // The terminal's size when the last frame was drawn, so a key read after a resize but
     // before its redraw can tell the reducer that frame's page sizes no longer hold.
     let drawnAt = { columns: terminal.columns, rows: terminal.rows };
@@ -165,7 +181,7 @@ export function runInteractive(
       // Leave the alternate screen without printing the last frame into the shell.
       tui.stop({ preserveScreen: true });
       if (error === undefined) {
-        resolve();
+        resolve(kept.failure && { unsaved: kept.failure.error });
       } else {
         reject(error);
       }
@@ -199,10 +215,9 @@ export function runInteractive(
           ) {
             state = reduce(catalog, state, { type: 'resized' });
           }
-          const action = keyAction(data);
-          if (action) {
-            state = reduce(catalog, state, action);
-          }
+          const next = reduce(catalog, state, keyAction(data));
+          kept = keep(state.opened, next.opened);
+          state = settle(next, kept);
           if (state.quit) {
             finish();
           } else {

@@ -1,6 +1,6 @@
 import { slayerGoal, slayerLevel } from '@r0cksolid/emerald-core';
 import type { ItemCatalog } from '@r0cksolid/emerald-core';
-import { UsageError, defineCommand, wholeNumber } from './command.ts';
+import { UsageError, defineCommand, wholeNumber, xpAmount } from './command.ts';
 import { formatSlayer } from './format-slayer.ts';
 
 /**
@@ -65,7 +65,7 @@ export const slayer = defineCommand({
     xp: {
       type: 'string',
       value: 'n',
-      parse: wholeNumber(0),
+      parse: xpAmount,
       description: 'The slayer XP already earned (default: 0).',
     },
     from: {

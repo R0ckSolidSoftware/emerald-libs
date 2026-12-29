@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { itemWays } from '@r0cksolid/emerald-core';
 import type { Snapshot } from '@r0cksolid/emerald-core';
 import {
   committedDataDirectory,
@@ -7,6 +8,7 @@ import {
 } from '@r0cksolid/emerald-core/loader';
 import { expect, it } from 'vitest';
 import { mobOf } from './pages.ts';
+import { rowTargets } from './ways.ts';
 
 const catalog = await loadItemCatalog(committedDataDirectory(), null);
 const { mobVariants }: Snapshot = JSON.parse(
@@ -35,4 +37,22 @@ it('reads every hunting note on the committed mobs as one known method', () => {
         /(Catch with|Traps|Charm|Salts)/.test(hunt.text),
     ),
   ).toEqual([]);
+});
+
+// NEU keeps corpses and gifts as mobs' drop tables. A gift is an item with ways of its own; a
+// corpse has a page that would say only that no way to get it is known.
+it("leads the ways overlay's rows to a gift's quest, but not to a corpse", () => {
+  const targets = (item: string) =>
+    rowTargets(catalog, { kind: 'currency', item, count: 1, usedBy: [] })
+      .flat()
+      .map(({ id }) => id);
+  expect(targets('BATTLE_DISC')).toContain('RED_GIFT');
+  expect(
+    itemWays(catalog, 'AQUAMARINE_CRYSTAL').some(
+      (way) =>
+        way.evidence === 'drop' &&
+        way.record.mob.itemId === 'SKYBLOCK_CORPSE_UMBER',
+    ),
+  ).toBe(true);
+  expect(targets('AQUAMARINE_CRYSTAL')).not.toContain('SKYBLOCK_CORPSE_UMBER');
 });

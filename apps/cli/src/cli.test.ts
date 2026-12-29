@@ -19,6 +19,7 @@ import {
 } from '@r0cksolid/emerald-core';
 import { loadItemCatalog } from '@r0cksolid/emerald-core/loader';
 import { afterAll, describe, expect, it, vi } from 'vitest';
+import manifest from '../package.json' with { type: 'json' };
 import { fusionOptionLines } from './format-ways.ts';
 import { run as runEmerald } from './run.ts';
 
@@ -610,7 +611,9 @@ describe('emerald plan', () => {
       cost: { chance: 2.25, paid: 1, guaranteed: 10 / 3 },
       planned: false,
     } as const;
-    expect(fusionOptionLines([option], (id) => id)).toEqual([
+    expect(
+      fusionOptionLines([option], (id) => id).map(({ text }) => text),
+    ).toEqual([
       '2 × A + 5 × B → 1 · each costs 2.3 chance + 1 paid + 3.3 guaranteed shards',
     ]);
   });
@@ -627,7 +630,10 @@ describe('emerald plan', () => {
         planned,
       }) as const;
     expect(
-      fusionOptionLines([option('A', false), option('B', true)], (id) => id),
+      fusionOptionLines(
+        [option('A', false), option('B', true)],
+        (id) => id,
+      ).map(({ text }) => text),
     ).toEqual([
       '2 × A + 2 × A → 1 · each costs 4 guaranteed shards',
       '2 × B + 2 × B → 1 · each costs 4 guaranteed shards · planned',
@@ -910,6 +916,19 @@ describe('emerald xp', () => {
     );
   });
 
+  it('takes --xp with commas between groups of three, as emerald slayer does, and no others', async () => {
+    const grouped = await emerald('xp', 'catacombs', '--xp', '12,345,678');
+    const slayer = await emerald('slayer', 'zombie', '--xp', '12,000');
+    const misplaced = await emerald('xp', 'catacombs', '--xp', '1,00');
+
+    expect(grouped.stdout).toContain('from 12,345,678 XP (Catacombs 34)');
+    expect(slayer.stdout).toContain('from 12,000 XP (Zombie Slayer 5)');
+    expect(misplaced.status).toBe(2);
+    expect(misplaced.stderr.split('\n')[0]).toBe(
+      'emerald xp: --xp must be a whole number of at least 0, not "1,00".',
+    );
+  });
+
   it('refuses --from with --xp as a usage error', async () => {
     const run = await emerald('xp', 'catacombs', '--from', '1', '--xp', '5');
 
@@ -966,6 +985,15 @@ describe('emerald', () => {
       run.stdout.indexOf('Examples:'),
     );
     expect(run.stdout).toMatch(/Exit codes:(\n {2}[0-2] .*)+\n$/);
+  });
+
+  it("prints the package's version with --version, which --help lists", async () => {
+    expect(await emerald('--version')).toEqual({
+      status: 0,
+      stdout: `${manifest.version}\n`,
+      stderr: '',
+    });
+    expect((await emerald('--help')).stdout).toContain('--version');
   });
 
   it("lists a command's examples, options and exit codes with --help", async () => {

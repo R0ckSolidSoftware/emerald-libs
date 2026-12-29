@@ -5,6 +5,7 @@ import {
   committedDataDirectory,
   loadItemCatalog,
 } from '@r0cksolid/emerald-core/loader';
+import manifest from '../package.json' with { type: 'json' };
 import { EXIT_CODES, examplesHelp, messageOf, UsageError } from './command.ts';
 import type { Command } from './command.ts';
 import { config } from './config.ts';
@@ -34,6 +35,10 @@ const usage = [
     ({ name, summary }) => `  ${name.padEnd(nameWidth)}${summary}`,
   ),
   '',
+  'Options:',
+  `  ${'--version'.padEnd(nameWidth)}Print the installed version.`,
+  `  ${'-h, --help'.padEnd(nameWidth)}Show this help.`,
+  '',
   ...examplesHelp([...COMMANDS.values()].map(({ examples }) => examples[0])),
   '',
   'Run emerald with no command in a terminal to browse items interactively.',
@@ -60,7 +65,13 @@ export async function run(argv: readonly string[]): Promise<number> {
       });
       // Loaded only here, so a subcommand never loads the terminal library.
       const { runInteractive } = await import('./interactive/terminal.ts');
-      await runInteractive(catalog);
+      const { questFile } = await import('./interactive/quest-file.ts');
+      const result = await runInteractive(catalog, questFile);
+      if (result) {
+        console.error(
+          `emerald: your quests were not saved. ${messageOf(result.unsaved)}`,
+        );
+      }
       return 0;
     } catch (error) {
       console.error(`emerald: ${messageOf(error)}`);
@@ -69,6 +80,10 @@ export async function run(argv: readonly string[]): Promise<number> {
   }
   if (name === '--help' || name === '-h') {
     console.log(usage);
+    return 0;
+  }
+  if (name === '--version') {
+    console.log(manifest.version);
     return 0;
   }
   if (command) {

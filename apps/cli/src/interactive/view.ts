@@ -4,11 +4,12 @@
 // surface draws in that room in its own module under `view/`, with the helpers of `view/kit.ts`.
 import type { ItemCatalog } from '@r0cksolid/emerald-core';
 import { remaining } from './quest.ts';
+import { doneOf, waysOn } from './state.ts';
 import type { PageSize, PageSizes, State, Viewed } from './state.ts';
 import type { Paint } from './theme.ts';
 import { kitOf } from './view/kit.ts';
 import { pageView } from './view/page.ts';
-import { paletteView } from './view/palette.ts';
+import { enterHint, paletteView } from './view/palette.ts';
 import { questView } from './view/quest.ts';
 import { waysView } from './view/ways.ts';
 
@@ -18,10 +19,10 @@ import { waysView } from './view/ways.ts';
  * the page size of each list. `dropped` counts the rows that did not fit: screen lines
  * past the window's height, the lines of a page's fixed head (a Greenhouse layout) the
  * page could not fit above its selected row, and overlay lines past its last line.
- * `selectedLine` is the line holding the selected row of the surface in front: the
- * palette's entry when it is open, else the quest checklist's or the page table's row. It is
- * absent when that row is not in the window, when the ways overlay is open, and on a
- * surface with no selected row, such as the splash or a palette with no result.
+ * `selectedLine` is the first line of the selected row of the surface in front: the
+ * palette's entry, else the ways overlay's row, else the quest checklist's or the page
+ * table's. It is absent when that line is not in the window, and on a surface with no
+ * selected row, such as the splash or a palette with no result.
  */
 export type Frame = Viewed & {
   readonly lines: readonly string[];
@@ -50,8 +51,10 @@ export const MIN_SIZE = { width: 40, height: 15 } as const;
 /**
  * Draws one frame of a state. At every size from {@link MIN_SIZE} up, the frame drops
  * nothing it was given, and when the surface in front has a selected row, it draws that
- * row: `dropped` is 0 and `selectedLine` is set. Only a Greenhouse layout taller than any
- * committed one can break this, and the frame then counts its lost lines in `dropped`.
+ * row: `dropped` is 0 and `selectedLine` is set. Two things can break this: a Greenhouse
+ * layout taller than any committed one, whose lost lines the frame counts in `dropped`, and
+ * a row of the ways overlay that is taller than its window with the headings over it, which
+ * scrolls through its lines, so its first one can be out of view.
  * A window smaller than {@link MIN_SIZE}
  * shows only a line asking for a larger one, drops nothing and selects no line, and keeps
  * every scroll position, so nothing is lost while the window is small. The screen's list
@@ -70,8 +73,9 @@ export function drawFrame(
   paint: Paint,
 ): Frame {
   const { width, height } = size;
-  const kit = kitOf(catalog, paint);
+  const kit = kitOf(catalog, paint, state.warning);
   const { screen } = state;
+  const open = waysOn(screen);
   if (width < MIN_SIZE.width || height < MIN_SIZE.height) {
     return {
       lines: Array.from({ length: height }, (_, index) =>
@@ -85,7 +89,7 @@ export function drawFrame(
         ),
       ),
       scroll: screen.kind === 'home' ? 0 : screen.scroll,
-      waysScroll: state.ways?.scroll ?? 0,
+      waysScroll: open?.scroll ?? 0,
       dropped: 0,
       selectedLine: undefined,
       pageSizes: { screen: undefined, palette: undefined, ways: undefined },
@@ -96,7 +100,11 @@ export function drawFrame(
     switch (screen.kind) {
       case 'home':
         return {
-          lines: questView(kit).splash(width, height),
+          lines: questView(kit).splash(
+            width,
+            height,
+            enterHint(catalog, state),
+          ),
           scroll: 0,
           selectedLine: undefined,
           pageSize: undefined,
@@ -105,6 +113,7 @@ export function drawFrame(
       case 'quest': {
         const quest = questView(kit).quest(
           screen,
+          doneOf(state, screen.quest),
           state.flash,
           state.history.length > 0,
           width,
@@ -142,25 +151,23 @@ export function drawFrame(
     );
     pageSizes = { ...pageSizes, palette: evenly(box.pageSize) };
   }
-  if (state.ways) {
+  if (screen.kind === 'quest' && open) {
     const { top, rows } = waysBox(height);
-    const { row } = state.ways;
-    const { screen } = state;
+    const { rest } = remaining(screen.quest, doneOf(state, screen.quest));
     const box = waysView(kit).ways(
-      row,
-      screen.kind === 'quest'
-        ? (remaining(screen.quest, screen.done).rest.get(row.item) ?? 0)
-        : row.count,
+      open,
+      rest.get(open.row.item) ?? 0,
       width,
       rows,
-      state.ways.scroll,
     );
     waysScroll = box.scroll;
     const laid = kit.over(lines, box.lines, top, width);
     lines = laid.lines;
     dropped += laid.dropped;
-    selectedLine = undefined;
-    pageSizes = { ...pageSizes, ways: evenly(box.pageSize) };
+    selectedLine = kept(
+      box.selectedLine === undefined ? undefined : top + box.selectedLine,
+    );
+    pageSizes = { ...pageSizes, ways: box.pageSize };
   }
   return {
     lines,

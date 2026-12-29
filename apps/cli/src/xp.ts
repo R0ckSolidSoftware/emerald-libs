@@ -1,5 +1,5 @@
 import { levelGoal, xpForLevel } from '@r0cksolid/emerald-core';
-import { UsageError, defineCommand, wholeNumber } from './command.ts';
+import { UsageError, defineCommand, wholeNumber, xpAmount } from './command.ts';
 import { number } from './format-ways.ts';
 
 /**
@@ -52,7 +52,7 @@ export const xp = defineCommand({
     xp: {
       type: 'string',
       value: 'n',
-      parse: wholeNumber(0),
+      parse: xpAmount,
       description: 'The XP already earned (default: 0).',
     },
     from: {

@@ -3,6 +3,8 @@ import { stripVTControlCharacters } from 'node:util';
 import type { Terminal } from '@earendil-works/pi-tui';
 import { loadItemCatalog } from '@r0cksolid/emerald-core/loader';
 import { expect, it } from 'vitest';
+import type { Opened } from './opened.ts';
+import type { QuestStore } from './quest-file.ts';
 import { runInteractive } from './terminal.ts';
 
 const fixture = fileURLToPath(
@@ -65,9 +67,20 @@ function fakeTerminal(rows = 20) {
   };
 }
 
+/** A store in memory. */
+function memoryStore(): QuestStore {
+  let held: readonly Opened[] | undefined;
+  return {
+    read: () => held,
+    save: (opened) => {
+      held = opened;
+    },
+  };
+}
+
 it('draws the palette and its rows, and passes keys to the state machine', async () => {
   const fake = fakeTerminal();
-  const running = runInteractive(catalog, fake.terminal);
+  const running = runInteractive(catalog, memoryStore(), fake.terminal);
 
   await fake.press(...'tiger');
   const search = fake.drawn();
@@ -87,7 +100,7 @@ it('draws the palette and its rows, and passes keys to the state machine', async
 
 it('types pasted text and shifted keys sent as escape sequences', async () => {
   const fake = fakeTerminal();
-  const running = runInteractive(catalog, fake.terminal);
+  const running = runInteractive(catalog, memoryStore(), fake.terminal);
 
   // A bracketed paste, then Shift+E as modifyOtherKeys sends it.
   await fake.press('\u001b[200~tig\u001b[201~', '\u001b[27;2;69~');
@@ -99,14 +112,14 @@ it('types pasted text and shifted keys sent as escape sequences', async () => {
 
 it("scrolls a checklist row's ways by a page, and closes them on Esc", async () => {
   const fake = fakeTerminal(15);
-  const running = runInteractive(catalog, fake.terminal);
+  const running = runInteractive(catalog, memoryStore(), fake.terminal);
 
   // G selects the quest's own step, its last row.
   await fake.press(...'refined diamond', '\r', 'G', '\r');
   const overlay = fake.drawn();
   expect(overlay).toContain('Ways to get it');
   expect(overlay).not.toContain('Make › Forging');
-  await fake.press(...Array(4).fill('\u001b[6~'));
+  await fake.press(...Array(2).fill('\u001b[6~'));
   expect(fake.drawn()).toContain('Make › Forging');
 
   await fake.press('\u001b');
@@ -119,7 +132,7 @@ it('pages one entry when a key arrives after a resize but before its redraw', as
   // Both palettes are drawn at 40 lines, then shrunk; only the key after the resize differs.
   const opened = async (key: string) => {
     const fake = fakeTerminal(40);
-    const running = runInteractive(catalog, fake.terminal);
+    const running = runInteractive(catalog, memoryStore(), fake.terminal);
     await fake.press(...'a');
     fake.resize(15);
     await fake.press(key, '\r');
@@ -143,9 +156,9 @@ it('hands the terminal back with its cursor shown when drawing fails', async () 
   };
   const fake = fakeTerminal();
   // Expected before any key, so the failure is never an unhandled rejection.
-  const failed = expect(runInteractive(failing, fake.terminal)).rejects.toThrow(
-    'broken record',
-  );
+  const failed = expect(
+    runInteractive(failing, memoryStore(), fake.terminal),
+  ).rejects.toThrow('broken record');
 
   // → picks Tiger's last variant, which the palette then draws.
   await fake.press(...'tiger', ...Array(4).fill('\u001b[C'));
@@ -168,9 +181,59 @@ it('hands the terminal back when starting fails', async () => {
     },
   };
 
-  await expect(runInteractive(catalog, terminal)).rejects.toThrow(
-    'no raw mode',
-  );
+  await expect(
+    runInteractive(catalog, memoryStore(), terminal),
+  ).rejects.toThrow('no raw mode');
   expect(stopped).toBe(true);
   expect(fake.raw()).toContain('\u001b[?1049l');
+});
+
+it('resumes a quest in the next run, even one that ended without quitting', async () => {
+  const store = memoryStore();
+  const first = fakeTerminal();
+  // Never quit, as when its window is closed.
+  void runInteractive(catalog, store, first.terminal);
+  await first.press(...'refined diamond', '\r', 'x');
+
+  const second = fakeTerminal();
+  const running = runInteractive(catalog, store, second.terminal);
+  await second.press('\r');
+  expect(second.drawn()).toMatch(/Quest resumed: Refined Diamond ×1 · 1\/2/);
+  await second.press('q');
+  await expect(running).resolves.toBeUndefined();
+});
+
+it.each([
+  ['Tab', '\t'],
+  ['Ctrl+Home, which the terminal library has a use for', '\u001b[1;5H'],
+  ['Ctrl+End, which it has too', '\u001b[1;5F'],
+])('keeps the ticks when r is followed by %s, then Enter', async (_, key) => {
+  const store = memoryStore();
+  const fake = fakeTerminal();
+  const running = runInteractive(catalog, store, fake.terminal);
+  await fake.press(...'refined diamond', '\r', 'x', 'r');
+  expect(fake.drawn()).toContain('Start over?');
+  // Enter opens the row's ways again.
+  await fake.press(key, '\r');
+  expect(store.read()?.[0]?.done.size).toBe(1);
+  await fake.press('\u001b', 'q');
+  await running;
+});
+
+it('opens over quests it cannot read, saying so on screen and when it ends', async () => {
+  const error = new Error('damaged');
+  const store: QuestStore = {
+    ...memoryStore(),
+    read: () => {
+      throw error;
+    },
+  };
+  const fake = fakeTerminal();
+  const running = runInteractive(catalog, store, fake.terminal);
+  await fake.press(...'refined diamond', '\r');
+  const quest = fake.drawn();
+  expect(quest).toContain("⚠ not saved: quests can't be read");
+  expect(quest).toContain('Quest accepted: Refined Diamond');
+  await fake.press('q');
+  await expect(running).resolves.toEqual({ unsaved: error });
 });
