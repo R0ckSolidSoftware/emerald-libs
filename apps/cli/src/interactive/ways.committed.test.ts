@@ -69,14 +69,24 @@ it.each([
   expect(row?.ids).toEqual(ids);
 });
 
-it('leads nowhere from a name that two NPCs share', async () => {
+it.each([
+  ['alone', ['Rusty (NPC)']],
+  // The search reads all three alike, and can rank the other spelling first.
+  ['beside another spelling', ['rusty (NPC)', 'Rusty (NPC)']],
+])('leads nowhere from a name that two NPCs share, %s', async (_, names) => {
   const read = async (name: string) =>
     JSON.parse(await readFile(join(committedDataDirectory(), name), 'utf8'));
   const snapshot: Snapshot = await read('snapshot.json');
   const meta: Meta = await read('snapshot.meta.json');
   const twins = snapshot.items
     .filter(({ id }) => id === 'RUSTY_NPC')
-    .map((rusty) => ({ ...rusty, id: 'OTHER_RUSTY_NPC' }));
+    .flatMap((rusty) =>
+      names.map((displayName, index) => ({
+        ...rusty,
+        id: `A${index}_RUSTY_NPC`,
+        displayName,
+      })),
+    );
   const shared = createItemCatalog(
     { ...snapshot, items: [...snapshot.items, ...twins] },
     meta,

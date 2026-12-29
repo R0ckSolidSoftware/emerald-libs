@@ -29,9 +29,10 @@ function whoIs(catalog: ItemCatalog, name: string): string | undefined {
     const boss = name.toUpperCase().replaceAll(' ', '_');
     return `${boss}_${slayer.tiers.length}_BOSS`;
   }
-  // A search ranks exact matches first, so the best two tell one apart from several.
+  // The search reads names that differ only in case alike, so no cut-off is sure to keep
+  // every exact match.
   const [only, ...others] = catalog
-    .search(name, 2, 0, { categories: ['mob', 'npc'] })
+    .search(name, Infinity, 0, { categories: ['mob', 'npc'] })
     .rows.flatMap((row) =>
       row.kind === 'item' && row.item.displayName === name ? [row.item.id] : [],
     );
