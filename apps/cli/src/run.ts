@@ -5,6 +5,7 @@ import {
   committedDataDirectory,
   loadItemCatalog,
 } from '@r0cksolid/emerald-core/loader';
+import manifest from '../package.json' with { type: 'json' };
 import { EXIT_CODES, examplesHelp, messageOf, UsageError } from './command.ts';
 import type { Command } from './command.ts';
 import { config } from './config.ts';
@@ -33,6 +34,10 @@ const usage = [
   ...[...COMMANDS.values()].map(
     ({ name, summary }) => `  ${name.padEnd(nameWidth)}${summary}`,
   ),
+  '',
+  'Options:',
+  `  ${'--version'.padEnd(nameWidth)}Print the installed version.`,
+  `  ${'-h, --help'.padEnd(nameWidth)}Show this help.`,
   '',
   ...examplesHelp([...COMMANDS.values()].map(({ examples }) => examples[0])),
   '',
@@ -69,6 +74,10 @@ export async function run(argv: readonly string[]): Promise<number> {
   }
   if (name === '--help' || name === '-h') {
     console.log(usage);
+    return 0;
+  }
+  if (name === '--version') {
+    console.log(manifest.version);
     return 0;
   }
   if (command) {

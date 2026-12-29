@@ -132,6 +132,13 @@ test('the installed emerald rejects an unknown command as the sources do', () =>
   assert.equal(actual.stderr, expected.stderr);
 });
 
+test('the installed emerald prints the version it was packed at', () => {
+  const { version } = JSON.parse(
+    readFileSync(join(repository, 'apps/cli/package.json'), 'utf8'),
+  );
+  assert.equal(installed('--version').stdout, `${version}\n`);
+});
+
 test('the installed emerald carries the licences of the code it inlines', () => {
   const notices = readFileSync(
     join(
