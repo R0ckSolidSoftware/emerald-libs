@@ -350,21 +350,9 @@ function screenFor(
   };
 }
 
-/**
- * A quest opened before, less any tick whose item its plan no longer gets, as after a data
- * update. A page has no ticks.
- */
-function withinPlan(catalog: ItemCatalog, opened: Opened): Opened {
-  const { id, count, done } = opened;
-  if (done.size === 0) {
-    return opened;
-  }
-  const items =
-    destinationOf(catalog, id) === 'quest'
-      ? questOf(catalog, id, count).rows.map((row) => row.item)
-      : [];
-  return { ...opened, done: new Set(items.filter((item) => done.has(item))) };
-}
+/** The ticks whose item a quest still gets; a data update can take a ticked item out of its plan. */
+const planned = ({ rows }: Quest, done: ReadonlySet<string>) =>
+  new Set(rows.map((row) => row.item).filter((item) => done.has(item)));
 
 /** The count an item opens at when none is asked for: its latest quest in progress's, else one. */
 const resumedCount = (
@@ -372,8 +360,13 @@ const resumedCount = (
   opened: readonly Opened[],
   id: string,
 ) =>
-  opened.find((each) => each.id === id && inProgress(withinPlan(catalog, each)))
-    ?.count ?? 1;
+  opened.find(
+    (each) =>
+      each.id === id &&
+      inProgress(each) &&
+      destinationOf(catalog, id) === 'quest' &&
+      planned(questOf(catalog, id, each.count), each.done).size > 0,
+  )?.count ?? 1;
 
 /**
  * What Enter on a palette row opens, read alike by the reducer and the palette's rows and
@@ -412,8 +405,10 @@ function open(
 ): State {
   const { id } = target;
   const screen = screenFor(catalog, target, count);
-  const before = findOpened(state.opened, id, count);
-  const done = before ? withinPlan(catalog, before).done : new Set<string>();
+  const done =
+    screen.kind === 'quest'
+      ? planned(screen.quest, doneOf(state, screen.quest))
+      : new Set<string>();
   return {
     screen,
     history:

@@ -290,9 +290,14 @@ describe('a quest opened before', () => {
       count: 2,
       done: new Set(['GONE']),
     };
-    const start = initialState(catalog, [outdated, ...ticked.opened]);
+    const current = {
+      id: 'REFINED_DIAMOND',
+      count: 3,
+      done: new Set(first),
+    };
+    const start = initialState(catalog, [outdated, current]);
     const resumed = after([type('refined diamond'), open], start);
-    expect(resumed.screen).toMatchObject({ quest: { count: 1 } });
+    expect(resumed.screen).toMatchObject({ quest: { count: 3 } });
     expect(ticks(resumed)).toEqual(first);
     expect(
       after([type('refined diamond x2'), open], start).screen,
@@ -300,7 +305,7 @@ describe('a quest opened before', () => {
     // Zealot's second drop is a Refined Diamond.
     const dropped = after([type('zealot'), open, type('j')], start);
     expect(after([open], dropped).screen).toMatchObject({
-      quest: { item: 'REFINED_DIAMOND', count: 1 },
+      quest: { item: 'REFINED_DIAMOND', count: 3 },
     });
   });
 
