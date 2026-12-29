@@ -27,7 +27,7 @@ import type { Kept } from './quest-keeper.ts';
 import { initialState, reduce } from './state.ts';
 import type { Action, State } from './state.ts';
 import type { Paint } from './theme.ts';
-import { drawFrame } from './view.ts';
+import { drawFrame, isTooSmall } from './view.ts';
 
 const ESC = '\u001b';
 const RESET = `${ESC}[0m`;
@@ -169,9 +169,9 @@ export function runInteractive(
       });
     let kept = keep([], []);
     let state = settle(initialState(catalog, kept.opened), kept);
-    // The terminal's size when the last frame was drawn, so a key read after a resize but
-    // before its redraw can tell the reducer that frame's page sizes no longer hold.
-    let drawnAt = { columns: terminal.columns, rows: terminal.rows };
+    // The terminal's size when the last frame was drawn, none yet, so a key read after a
+    // resize but before its redraw can tell the reducer that frame no longer holds.
+    let drawnAt = { columns: 0, rows: 0 };
     let done = false;
     const finish = (error?: unknown) => {
       if (done) {
@@ -213,7 +213,13 @@ export function runInteractive(
             terminal.columns !== drawnAt.columns ||
             terminal.rows !== drawnAt.rows
           ) {
-            state = reduce(catalog, state, { type: 'resized' });
+            state = reduce(catalog, state, {
+              type: 'resized',
+              tooSmall: isTooSmall({
+                width: terminal.columns,
+                height: terminal.rows,
+              }),
+            });
           }
           const next = reduce(catalog, state, keyAction(data));
           kept = keep(state.opened, next.opened);

@@ -36,6 +36,7 @@ const viewed = (
     frame: {
       scroll,
       waysScroll: 0,
+      tooSmall: false,
       pageSizes: {
         screen: each('screen'),
         palette: each('palette'),
@@ -147,6 +148,7 @@ describe('the palette', () => {
       frame: {
         scroll: 0,
         waysScroll: 0,
+        tooSmall: false,
         pageSizes: {
           screen: undefined,
           palette: { up: 3, down: 1 },

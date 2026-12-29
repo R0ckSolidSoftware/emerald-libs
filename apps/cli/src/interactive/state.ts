@@ -125,11 +125,12 @@ export type PageSizes = {
  * screen's scroll is in the view's own unit for that list, a page's body lines or a
  * quest's checklist lines, so the reducer only stores it and hands it back. The ways
  * overlay's is in its content lines, which the reducer moves only through a row taller than
- * the window.
+ * the window. `tooSmall` says the window had no room for the screen, so none of it was drawn.
  */
 export type Viewed = {
   readonly scroll: number;
   readonly waysScroll: number;
+  readonly tooSmall: boolean;
   readonly pageSizes: PageSizes;
 };
 
@@ -170,6 +171,8 @@ export type State = {
    * clears them, since they describe the frame before it; the next frame reports new ones.
    */
   readonly pageSizes?: PageSizes | undefined;
+  /** Whether the window is too small to show anything, so that only quitting works. */
+  readonly tooSmall?: boolean | undefined;
   /** What was opened, latest first, with each quest's ticks. */
   readonly opened: readonly Opened[];
   /** Why quests are not being saved, while they are not, in a few words. */
@@ -217,9 +220,10 @@ export type Action =
   | { readonly type: 'viewed'; readonly frame: Viewed }
   /**
    * What the terminal reports when its size changed since the last frame: that frame's
-   * page sizes no longer hold, though the next frame has not reported new ones.
+   * page sizes no longer hold, though the next frame has not reported new ones, and the
+   * window may now be too small, or no longer be.
    */
-  | { readonly type: 'resized' }
+  | { readonly type: 'resized'; readonly tooSmall: boolean }
   /**
    * What the store holds after the last action, with what other windows did, and why quests
    * are not being saved, when they are not.
@@ -714,8 +718,20 @@ function reduceWays(
   }
 }
 
+/**
+ * The state in a window that is too small to show it, or no longer is. A pending question goes
+ * once it can't be seen, so it isn't answered unread when the window grows.
+ */
+const sized = (state: State, tooSmall: boolean): State => ({
+  ...state,
+  tooSmall,
+  flash:
+    tooSmall && state.flash?.kind === 'startOver' ? undefined : state.flash,
+});
+
 /** Stores what a frame reported: its lists' scrolls, and their page sizes. */
-function viewed(state: State, frame: Viewed): State {
+function viewed(before: State, frame: Viewed): State {
+  const state = sized(before, frame.tooSmall);
   const { screen } = state;
   const { scroll, waysScroll, pageSizes } = frame;
   switch (screen.kind) {
@@ -759,7 +775,8 @@ function typeKeys(
  * moves the surface in front by the page size the frame drawn since the last action
  * reported for it, or by one row when none has, as when keys arrive faster than frames
  * or the terminal was resized since. What the adapter reports changes nothing else, so it
- * keeps the flash.
+ * keeps the flash. While the window is too small to show anything, an action only quits, if
+ * it would have, and a pending question is dropped.
  *
  * @param catalog - The item catalog the screens read.
  * @param state - The state before the action.
@@ -775,7 +792,7 @@ export function reduce(
     case 'viewed':
       return viewed(state, action.frame);
     case 'resized':
-      return { ...state, pageSizes: undefined };
+      return { ...sized(state, action.tooSmall), pageSizes: undefined };
     case 'kept': {
       const { opened, warning } = action;
       const next = { ...state, opened, warning };
@@ -791,6 +808,9 @@ export function reduce(
         : state;
   }
   const next = act(catalog, state, action);
+  if (state.tooSmall) {
+    return next.quit ? { ...state, quit: true } : state;
+  }
   return next.pageSizes ? { ...next, pageSizes: undefined } : next;
 }
 

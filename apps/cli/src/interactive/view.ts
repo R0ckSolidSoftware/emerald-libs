@@ -48,6 +48,13 @@ const waysBox = (height: number): Box => ({ top: 2, rows: height - 4 });
 /** The smallest window the screens and overlays are laid out for. */
 export const MIN_SIZE = { width: 40, height: 15 } as const;
 
+/** A window's size in columns and lines. */
+type Size = { readonly width: number; readonly height: number };
+
+/** Whether a window is smaller than {@link MIN_SIZE}, so a frame shows only that. */
+export const isTooSmall = ({ width, height }: Size) =>
+  width < MIN_SIZE.width || height < MIN_SIZE.height;
+
 /**
  * Draws one frame of a state. At every size from {@link MIN_SIZE} up, the frame drops
  * nothing it was given, and when the surface in front has a selected row, it draws that
@@ -69,14 +76,14 @@ export const MIN_SIZE = { width: 40, height: 15 } as const;
 export function drawFrame(
   catalog: ItemCatalog,
   state: State,
-  size: { readonly width: number; readonly height: number },
+  size: Size,
   paint: Paint,
 ): Frame {
   const { width, height } = size;
   const kit = kitOf(catalog, paint, state.warning);
   const { screen } = state;
   const open = waysOn(screen);
-  if (width < MIN_SIZE.width || height < MIN_SIZE.height) {
+  if (isTooSmall(size)) {
     return {
       lines: Array.from({ length: height }, (_, index) =>
         kit.fill(
@@ -90,6 +97,7 @@ export function drawFrame(
       ),
       scroll: screen.kind === 'home' ? 0 : screen.scroll,
       waysScroll: open?.scroll ?? 0,
+      tooSmall: true,
       dropped: 0,
       selectedLine: undefined,
       pageSizes: { screen: undefined, palette: undefined, ways: undefined },
@@ -173,6 +181,7 @@ export function drawFrame(
     lines,
     scroll: drawn.scroll,
     waysScroll,
+    tooSmall: false,
     dropped,
     selectedLine,
     pageSizes,
