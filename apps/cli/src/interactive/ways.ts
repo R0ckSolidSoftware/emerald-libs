@@ -37,6 +37,7 @@ function whoIs(
 ): string | undefined {
   const slayer = catalog.slayers.find((each) => each.name === name);
   if (slayer) {
+    // As NEU writes a boss's id, such as `VOIDGLOOM_SERAPH_4_BOSS`.
     const boss = name.toUpperCase().replaceAll(' ', '_');
     return `${boss}_${slayer.tiers.length}_BOSS`;
   }
