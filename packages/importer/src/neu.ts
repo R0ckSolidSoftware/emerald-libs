@@ -723,6 +723,28 @@ const MOB_NAME_CORRECTIONS = new Map([
   ],
 ]);
 
+/**
+ * Item titles NEU gets wrong, corrected as {@link MOB_NAME_CORRECTIONS} corrects drop table
+ * names. The Follower Soul's was copied from the Primal Soul, a different mob; its own drop
+ * table and wiki link name it right.
+ */
+const ITEM_NAME_CORRECTIONS = new Map([
+  [
+    'FOLLOWER_SOUL_MINIBOSS',
+    { wrong: 'Primal Soul (MINIBOSS)', right: 'Follower Soul (MINIBOSS)' },
+  ],
+]);
+
+/** The name corrected for its item id, when `corrections` lists the id with that name. */
+function corrected(
+  corrections: ReadonlyMap<string, { wrong: string; right: string }>,
+  id: string,
+  name: string,
+): string {
+  const correction = corrections.get(id);
+  return correction?.wrong === name ? correction.right : name;
+}
+
 /** A mob kind ending a name, such as ` (Sea Creature)`, which the mob's item already states. */
 const KIND_SUFFIX = new RegExp(`\\s*\\((?:${MOB_KINDS.join('|')})\\)$`, 'i');
 
@@ -752,9 +774,11 @@ function parseDrops(
   )
     .trim()
     .replace(KIND_SUFFIX, '');
-  const correction = MOB_NAME_CORRECTIONS.get(file.internalname);
-  const displayName =
-    correction?.wrong === sourceName ? correction.right : sourceName;
+  const displayName = corrected(
+    MOB_NAME_CORRECTIONS,
+    file.internalname,
+    sourceName,
+  );
   const griffin = griffinRequirement(file, displayName);
   const variant = {
     id: mobId(file.internalname, tier),
@@ -924,7 +948,11 @@ export function parseFile(json: NeuItemFile, icon: Icon): ParsedFile {
 
   // A pet's name starts with a level placeholder; rarity is its own field. A pet is
   // recognized only when that placeholder and its NBT agree.
-  const plainName = stripDecoration(rawName);
+  const plainName = corrected(
+    ITEM_NAME_CORRECTIONS,
+    json.internalname,
+    stripDecoration(rawName),
+  );
   const hasPetName = PET_LEVEL_PREFIX.test(plainName);
   const pet = hasPetName ? petInfoOf(json.nbttag ?? '') : undefined;
   const loreRarity = deriveRarity(lore, rawName);

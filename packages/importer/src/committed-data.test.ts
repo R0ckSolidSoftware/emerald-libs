@@ -105,8 +105,6 @@ const KNOWN_NAMES: Readonly<Record<string, readonly string[]>> = {
   BAYOU_SLUDGE_SC: ['Bayou Sludgling'],
   BUNBUN_CREATURE: ['BunBun'],
   ENDERMAN_PRIVATE_ISLAND_MONSTER: ['Enderman'],
-  // NEU titles the item after the Primal Soul, a different mob.
-  FOLLOWER_SOUL_MINIBOSS: ['Follower Soul'],
   GORF_SC: ['Gorf'],
   HIVETHIEF_MONSTER: ['Hive Thief'],
   MAGMA_CUBE_MONSTER: ['Pack Magma Cube'],
