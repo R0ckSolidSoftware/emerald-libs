@@ -368,7 +368,9 @@ describe('itemDetails', () => {
     ['EPIC DUNGEON SWORD', 'Dungeon Sword'],
     ['LEGENDARY MOUNT', 'Mount'],
     ['VERY SPECIAL HATCESSORY', 'Hatcessory'],
+    ['ULTIMATE COSMETIC', 'Cosmetic'],
     ['RARE', ''],
+    ['ADMIN', ''],
   ])('takes the type from a closing rarity line %s', (line, type) => {
     const details = unstyled({ lore: ['A line of lore.', '', line] });
     expect(details.type).toBe(type);

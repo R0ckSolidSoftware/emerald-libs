@@ -75,6 +75,15 @@ const NeuSchema = Type.Object({
 /** Where the shard constants live in a NEU checkout. */
 const NEU_FILE = 'constants/attribute_shards.json';
 
+/**
+ * Menu titles SkyShards gets wrong, by shard code: the title it gives, and the right one.
+ * A correction applies only while SkyShards still gives the wrong title, so a fix upstream
+ * retires it. SkyBlock 0.28 renamed the Garden's Copper to Brass, which NEU follows.
+ */
+const TITLE_CORRECTIONS = new Map([
+  ['R43', { wrong: 'Visitor Copper', right: 'Visitor Brass' }],
+]);
+
 /** A shard code: the rarity's letter, then the number. */
 const CODE = /^([CUREL])([1-9][0-9]*)$/;
 /** A recipe token that names a shard by its SkyShards `name`, such as "Bunbun Shard". */
@@ -131,10 +140,11 @@ const isFusingLine = (line: string) => line.startsWith('Fusing');
  * the fusion engine's results depend on the whole set of shards.
  * @returns The records, lowest rarity first, then lower number.
  * @throws Error when a file is missing or misshapen. Otherwise the error names the shard,
- * when the files hold different codes, a name, code or item id appears twice, a title
- * differs from NEU's ability name, a shard's item is not in the import, a record does
- * not fit the model, a recipe mixes `&` and `|` or has a token that resolves to nothing,
- * a recipe and the "Fusing" lines disagree, or a recipe type is set without a recipe.
+ * when the files hold different codes, a name, code or item id appears twice, a title,
+ * once {@link TITLE_CORRECTIONS} corrects it, differs from NEU's ability name, a shard's
+ * item is not in the import, a record does not fit the model, a recipe mixes `&` and `|`
+ * or has a token that resolves to nothing, a recipe and the "Fusing" lines disagree, or a
+ * recipe type is set without a recipe.
  */
 export async function readShards(
   skyshardsDirectory: string,
@@ -248,9 +258,14 @@ export async function readShards(
     const [, letter, number] = CODE.exec(code) ?? [];
     const menu = descByCode.get(code);
     const fromNeu = neuByCode.get(code);
-    if (menu?.title !== fromNeu?.abilityName) {
+    const correction = TITLE_CORRECTIONS.get(code);
+    const title =
+      correction !== undefined && menu?.title === correction.wrong
+        ? correction.right
+        : menu?.title;
+    if (title !== fromNeu?.abilityName) {
       throw new Error(
-        `${label} has the title "${menu?.title}", but NEU names its ability "${fromNeu?.abilityName}".`,
+        `${label} has the title "${title}", but NEU names its ability "${fromNeu?.abilityName}".`,
       );
     }
     if (fromNeu && !itemIds.has(fromNeu.internalName)) {

@@ -115,7 +115,9 @@ const UPGRADE_ITEMS = [
   "Forest's Favor",
   'Gold Bottle Cap',
   'Golden Bounty',
+  'Nature Spirit',
   'Octopus Tendril',
+  'Pointy Eye',
   'Prickly Creeper',
   'Severed Hand',
   'Severed Pincer',
@@ -140,6 +142,9 @@ export const SOURCE_PLACES: ReadonlyMap<string, SourcePlace> = new Map([
   ],
   ['Beetle Pest', at('mobDrops', ['BEETLE_CREATURE'])],
   ['Lunar Moth Pest', at('mobDrops', ['LUNAR_MOTH_CREATURE'])],
+  ['Barbarian Duke X', at('mobDrops', ['BARBARIAN_DUKE_X_MINIBOSS'])],
+  ['Mage Outlaw', at('mobDrops', ['MAGE_OUTLAW_MINIBOSS'])],
+  ['End Stone Protector', at('mobDrops', ['END_STONE_PROTECTOR_BOSS'])],
   // The event carries its own gate, so the row stays gated in a catalog without the mob.
   [
     'Mythological Event',
@@ -161,7 +166,11 @@ export const SOURCE_PLACES: ReadonlyMap<string, SourcePlace> = new Map([
   ],
   [
     'Sven Packmaster',
-    at('slayers', ['SVEN_PACKMASTER_3_BOSS', 'SVEN_PACKMASTER_4_BOSS']),
+    at('slayers', [
+      'SVEN_PACKMASTER_3_BOSS',
+      'SVEN_PACKMASTER_4_BOSS',
+      'SVEN_PACKMASTER_5_BOSS',
+    ]),
   ],
   ['Inferno Demonlord', at('slayers', ['INFERNO_DEMONLORD_4_BOSS'])],
   [
@@ -185,8 +194,6 @@ export const SOURCE_PLACES: ReadonlyMap<string, SourcePlace> = new Map([
       'BAYOU_SLUDGE_SC',
       'CARROT_KING_SC',
       'CATFISH_SC',
-      'DEEP_SEA_PROTECTOR_SC',
-      'GUARDIAN_DEFENDER_SC',
       'MAGMA_PILLAR_SC',
       'PYROCLASTIC_WORM_SC',
       'REINDRAKE_SC',
@@ -236,6 +243,8 @@ export const SOURCE_PLACES: ReadonlyMap<string, SourcePlace> = new Map([
   ['Community Shop', npc('ELIZABETH_NPC')],
   ['Grand Bakery', npc('FEAST_BAKER_SCOTT_NPC')],
   ['Season of Jerry', npc('EINARY_NPC')],
+  // Archie sells for Safari Essence.
+  ['Safari Essence Shop', npc('ARCHIE_NPC')],
   ['Regalia Room', at('npcShopsAndTrades')],
   // The Mirrorverse's NPC sells the bundle these books come in.
   ['Rift Mirrorverse', at('npcShopsAndTrades')],
@@ -251,6 +260,7 @@ export const SOURCE_PLACES: ReadonlyMap<string, SourcePlace> = new Map([
   ['Hemovibe Collection', at('crafting')],
   ['Cocoa Beans Collection', at('crafting')],
   ['Ice Collection', at('crafting')],
+  ['Pufferfish Collection', at('crafting')],
   ['Enchantment Table', at('enchantmentTable')],
   ...UPGRADE_ITEMS.map((name): [string, SourcePlace] => [
     name,

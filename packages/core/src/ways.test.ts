@@ -402,16 +402,16 @@ describe('itemWays on hunting', () => {
           ...drop,
           chance: { kind: 'parsed', percent: 100 },
           notes: [
-            ' - Catch with Pocket Black Hole.',
-            ' - Charm Skeletor.',
+            'Catch with Pocket Black Hole.',
+            'Charm Skeletor.',
             // A fusion, which the shard's fusing lines state, and a way in that is no
             // way to hunt this mob.
-            ' - Fusing Lapis Skeleton Shard with Rare or higher.',
-            ' - Obtained from Pandas on Galatea.',
+            'Fusing Lapis Skeleton Shard with Rare or higher.',
+            'Obtained from Pandas on Galatea.',
           ],
         },
         // The same mob's other table names a method again, which is kept once.
-        { ...rareDrop, notes: [' - Catch with Pocket Black Hole.'] },
+        { ...rareDrop, notes: ['Catch with Pocket Black Hole.'] },
         // A slayer boss drops the shard outright, so that stays a drop.
         {
           ...drop,
@@ -443,11 +443,29 @@ describe('itemWays on hunting', () => {
     ]);
   });
 
+  it("leaves out a menu line that a drop's note already says", () => {
+    const line = 'Hunted in the Moonglade Marsh.';
+    const catalog = testCatalog({
+      items: [shard],
+      dropSources: [{ ...drop, notes: [line] }],
+      shards: [{ ...skeletor, huntingLines: [line, 'Hunted in the Hub.'] }],
+    });
+
+    expect(
+      obtainedBy(itemWays(catalog, id), 'activities').map((way) =>
+        way.method === 'hunting' ? way.record : way.method,
+      ),
+    ).toEqual([
+      'mobDrops',
+      { hunt: { kind: 'other', text: 'Hunted in the Hub.' } },
+    ]);
+  });
+
   const huntTags = (catalog: ItemCatalog) =>
     obtainedBy(itemWays(catalog, id), 'activities').map((way) => way.tags);
 
   it('gates a hunt merged from twins by every twin', () => {
-    const catch_ = ' - Catch with Pocket Black Hole.';
+    const catch_ = 'Catch with Pocket Black Hole.';
     const catalog = testCatalog({
       items: [shard],
       dropSources: [
@@ -470,11 +488,11 @@ describe('itemWays on hunting', () => {
     const catalog = testCatalog({
       items: [shard],
       dropSources: [
-        { ...drop, notes: [` - ${trap}`] },
+        { ...drop, notes: [trap] },
         {
           ...drop,
           mob: { id: 'FOLF__0', itemId: 'FOLF', displayName: 'Folf' },
-          notes: [` - ${trap}`],
+          notes: [trap],
         },
       ],
       shards: [{ ...skeletor, huntingLines: [trap] }],

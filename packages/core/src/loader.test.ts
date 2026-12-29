@@ -290,7 +290,7 @@ describe('committed snapshot', () => {
   const committed = fileURLToPath(new URL('../data/', import.meta.url));
 
   // Only facts that a data refresh keeps: an emerald is crafted from its block and
-  // traded for by villagers. The snapshot's own glyph table is not empty, so an empty
+  // traded for by villagers, whatever else NEU adds. The snapshot's own glyph table is not empty, so an empty
   // catalog table shows no glyph was read. Reading the full snapshot takes seconds, more
   // under a full parallel test run.
   it('loads without generated images and answers lookups', async () => {
@@ -300,9 +300,9 @@ describe('committed snapshot', () => {
     expect(data.meta.neuRevision).toMatch(/^[0-9a-f]{40}$/);
     expect(data.meta.counts.items).toBeGreaterThan(0);
     expect(data.item('EMERALD')).toMatchObject({ displayName: 'Emerald' });
-    expect(
-      new Set(data.recipesFor('EMERALD').map((recipe) => recipe.kind)),
-    ).toEqual(new Set(['craft', 'trade']));
+    expect(data.recipesFor('EMERALD').map((recipe) => recipe.kind)).toEqual(
+      expect.arrayContaining(['craft', 'trade']),
+    );
   }, 20_000);
 
   // The loader trusts the files, so a model change without a new import fails here.

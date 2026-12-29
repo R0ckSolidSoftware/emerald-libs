@@ -63,6 +63,14 @@ describe('itemCategory', () => {
       item('BARRY_MAYOR_MONSTER', 'Barry (Retired Mayor)'),
       'npc',
     ],
+    [
+      'disgraced mayor',
+      item(
+        'SCORPIUS_SPECIAL_MAYOR_MONSTER',
+        'Scorpius (Disgraced Special Mayor)',
+      ),
+      'npc',
+    ],
     ['sea creature', item('AGARIMOO_SC', 'Agarimoo (Sea Creature)'), 'mob'],
     ['boss', item('BROODMOTHER_BOSS', 'Broodmother (Boss)'), 'mob'],
     ['creature', item('FLY_CREATURE', 'Fly (Creature)'), 'mob'],

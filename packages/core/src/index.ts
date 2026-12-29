@@ -8,8 +8,11 @@ export {
   type GlyphSize,
   type ItemCatalog,
 } from './catalog.ts';
-// `itemCategory` and `summarize` stay internal: a catalog's summaries carry the category.
+// `summarize` stays internal: a catalog's summaries carry the category. `itemCategory` is for
+// code with no catalog, such as the importer.
 export {
+  isStarred,
+  itemCategory,
   ITEM_CATEGORIES,
   ItemCategorySchema,
   MOB_KINDS,

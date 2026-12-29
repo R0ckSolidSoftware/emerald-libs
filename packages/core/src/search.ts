@@ -1,6 +1,6 @@
 import { Type } from 'typebox';
 import type { Static } from 'typebox';
-import { summarize } from './category.ts';
+import { isStarred, summarize } from './category.ts';
 import type { ItemCategory } from './category.ts';
 import { familyTags, parseVariantWord } from './family.ts';
 import type { FamilyTag, VariantWord } from './family.ts';
@@ -444,8 +444,9 @@ type Ranked = { entry: Searchable; score: number };
  * @remarks
  * The strongest of the source display name, shown display name (see `summarize`) and id
  * matches counts. An id match ranks just below the same match on a display name, never
- * below a weaker kind of match. Equal scores order by shown display name and then id,
- * under a pinned locale so the order does not depend on the host.
+ * below a weaker kind of match. Equal scores order by shown display name, then an
+ * unstarred item before its starred version, see {@link isStarred}, then id, under a
+ * pinned locale so the order does not depend on the host.
  *
  * Misspellings and scattered letters count only when no entry holds the query as
  * written. Otherwise they bury good matches under unrelated words: "mayor" would find
@@ -485,6 +486,7 @@ function rankMatches(entries: readonly Searchable[], query: string): Ranked[] {
         b.entry.summary.displayName,
         'en',
       ) ||
+      Number(isStarred(a.entry.item.id)) - Number(isStarred(b.entry.item.id)) ||
       a.entry.item.id.localeCompare(b.entry.item.id, 'en'),
   );
 }

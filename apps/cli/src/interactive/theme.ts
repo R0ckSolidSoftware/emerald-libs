@@ -95,6 +95,7 @@ const RARITY: Readonly<Record<Rarity, Colour>> = {
   DIVINE: game.aqua,
   SPECIAL: game.red,
   VERY_SPECIAL: game.red,
+  ULTIMATE: game.darkRed,
   ADMIN: game.darkRed,
   UNKNOWN: game.gray,
 };
