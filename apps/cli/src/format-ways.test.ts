@@ -1,5 +1,6 @@
+import type { Way } from '@r0cksolid/emerald-core';
 import { expect, it } from 'vitest';
-import { plural } from './format-ways.ts';
+import { plural, waySections } from './format-ways.ts';
 
 it.each([
   [1, '1 coin'],
@@ -14,4 +15,33 @@ it.each([
   [Number.MAX_SAFE_INTEGER, '9,007,199,254,740,991 coins'],
 ])('writes %d with the noun its text calls for', (amount, text) => {
   expect(plural(amount, 'coin')).toBe(text);
+});
+
+it('prints ways that read alike once, however their parts are styled', () => {
+  const drop = (notes: string[]): Way => ({
+    branch: 'obtain',
+    group: 'activities',
+    method: 'mobDrops',
+    evidence: 'drop',
+    tags: [],
+    record: {
+      item: 'DIAMOND',
+      mob: { id: 'A__0', itemId: 'A', displayName: 'A' },
+      mobRequirements: [],
+      minCount: 1,
+      maxCount: 1,
+      chance: { kind: 'parsed', percent: 5 },
+      notes,
+    },
+  });
+  const name = (id: string) => id;
+  // One note that reads as the other drop's two.
+  const [section] = waySections(
+    [drop(['By day · Rare']), drop(['By day', 'Rare'])],
+    { dim: (text) => `<${text}>`, tag: name },
+    { nameOf: name, named: name, seller: ({ id }) => id },
+  );
+  expect(section?.lines.map(({ text }) => text)).toEqual([
+    'A: 5%, ×1 · <By day · Rare>',
+  ]);
 });
