@@ -4,6 +4,7 @@
 // surface draws in that room in its own module under `view/`, with the helpers of `view/kit.ts`.
 import type { ItemCatalog } from '@r0cksolid/emerald-core';
 import { remaining } from './quest.ts';
+import { doneOf } from './state.ts';
 import type { PageSize, PageSizes, State, Viewed } from './state.ts';
 import type { Paint } from './theme.ts';
 import { kitOf } from './view/kit.ts';
@@ -70,7 +71,7 @@ export function drawFrame(
   paint: Paint,
 ): Frame {
   const { width, height } = size;
-  const kit = kitOf(catalog, paint);
+  const kit = kitOf(catalog, paint, state.warning);
   const { screen } = state;
   if (width < MIN_SIZE.width || height < MIN_SIZE.height) {
     return {
@@ -99,7 +100,7 @@ export function drawFrame(
           lines: questView(kit).splash(
             width,
             height,
-            state.palette && enterHint(catalog, state.palette),
+            enterHint(catalog, state),
           ),
           scroll: 0,
           selectedLine: undefined,
@@ -109,6 +110,7 @@ export function drawFrame(
       case 'quest': {
         const quest = questView(kit).quest(
           screen,
+          doneOf(state, screen.quest),
           state.flash,
           state.history.length > 0,
           width,
@@ -153,7 +155,9 @@ export function drawFrame(
     const box = waysView(kit).ways(
       row,
       screen.kind === 'quest'
-        ? (remaining(screen.quest, screen.done).rest.get(row.item) ?? 0)
+        ? (remaining(screen.quest, doneOf(state, screen.quest)).rest.get(
+            row.item,
+          ) ?? 0)
         : row.count,
       width,
       rows,

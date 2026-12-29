@@ -1,23 +1,41 @@
 // The palette: a search box over the screen, its results and what Enter on one does.
 import { familyVariants } from '@r0cksolid/emerald-core';
 import type { ItemCatalog } from '@r0cksolid/emerald-core';
-import { destinationOf, entryId, paletteChoice, parseQuery } from '../state.ts';
-import type { Entry, Palette, State } from '../state.ts';
+import { number } from '../../format-ways.ts';
+import { questOf, remaining } from '../quest.ts';
+import { entryChoice, parseQuery } from '../state.ts';
+import type { Entry, State } from '../state.ts';
 import { rarityName } from '../../namer.ts';
 import { colours } from '../theme.ts';
 import { region } from './kit.ts';
 import type { Kit } from './kit.ts';
 
-/** What Enter does in a palette, naming the screen it opens; undefined when no row matches. */
+/** How far the quest a row resumes has come, such as `3/28`; empty when it starts one. */
+function progressText(
+  catalog: ItemCatalog,
+  { id, destination, count, done }: ReturnType<typeof entryChoice>,
+): string {
+  if (destination !== 'quest' || done.size === 0) {
+    return '';
+  }
+  const quest = questOf(catalog, id, count);
+  const { finished } = remaining(quest, done);
+  return finished > 0 ? `${finished}/${quest.rows.length}` : '';
+}
+
+/**
+ * What Enter does in a state's palette, naming the screen it opens; undefined when no
+ * palette is open or no row matches.
+ */
 export function enterHint(
   catalog: ItemCatalog,
-  palette: Palette,
+  { palette, opened }: State,
 ): string | undefined {
-  const choice = paletteChoice(catalog, palette);
-  if (!choice) {
+  const entry = palette?.entries[palette.selected];
+  if (!palette || !entry) {
     return undefined;
   }
-  const { count } = choice;
+  const choice = entryChoice(catalog, opened, palette, entry);
   switch (choice.destination) {
     case 'mob':
       return 'open mob';
@@ -27,8 +45,10 @@ export function enterHint(
       return 'open mutation';
     case 'noWay':
       return 'open item';
-    case 'quest':
-      return count > 1 ? `start quest ×${count}` : 'start quest';
+    case 'quest': {
+      const verb = progressText(catalog, choice) ? 'resume' : 'start';
+      return `${verb} quest${choice.count > 1 ? ` ×${choice.count}` : ''}`;
+    }
   }
 }
 
@@ -88,8 +108,7 @@ export function paletteView(kit: Kit) {
     const line = (left: string, right: string) =>
       fill(t.border(left + '─'.repeat(inner) + right), boxWidth, on);
     const { query } = parseQuery(open.text);
-    const count = paletteChoice(catalog, open)?.count ?? 1;
-    const enter = enterHint(catalog, open);
+    const enter = enterHint(catalog, state);
     const typed = open.text
       ? t.title(open.text) + band(' ', colours.accent, on)
       : band(' ', colours.accent, on) +
@@ -137,7 +156,7 @@ export function paletteView(kit: Kit) {
     if (!query.trim()) {
       lines.push(
         edge(
-          `  ${t.subtle(state.recent.length > 0 ? 'Recent and popular quests' : 'Popular quests')}`,
+          `  ${t.subtle(state.opened.length > 0 ? 'Recent and popular quests' : 'Popular quests')}`,
         ),
       );
     }
@@ -156,19 +175,26 @@ export function paletteView(kit: Kit) {
     entries.slice(firstShown, firstShown + room).forEach((entry, offset) => {
       const index = firstShown + offset;
       const isSelected = index === selected;
-      const id = entryId(entry);
+      const choice = entryChoice(catalog, state.opened, open, entry);
+      const { id, count } = choice;
       // The namer tells apart rows that share a name; the selected row adds its id.
       const nameItem = isSelected ? titled : named;
       const name =
         entry.kind === 'item'
           ? nameItem(id)
           : familyText(entry, entry.members[0]?.family.base ?? '', isSelected);
-      const noWay =
-        entry.kind === 'item' && destinationOf(catalog, id) === 'noWay';
+      const noWay = entry.kind === 'item' && choice.destination === 'noWay';
+      const progress = progressText(catalog, choice);
+      // A typed count is the same on every row, so only the selected one shows it. One a
+      // row brings of its own, from a quest opened before, always shows.
+      const own = query.trim() === '' || progress !== '';
+      const times =
+        count > 1 && (own || isSelected)
+          ? (own ? t.subtle : t.accent)(`×${number(count)} `)
+          : '';
       const kind =
-        (entry.kind === 'item' && entry.recent !== undefined && entry.recent > 1
-          ? t.subtle(`×${entry.recent} `)
-          : '') +
+        times +
+        (progress ? `${t.success(progress)} ` : '') +
         (noWay ? t.subtle('no way · ') : '') +
         t.muted(kindOf(id));
       if (isSelected) {
@@ -176,8 +202,7 @@ export function paletteView(kit: Kit) {
       }
       const text = spread(
         ` ${isSelected ? t.accent('▸') : ' '} ${name}`,
-        // A recent row, shown when nothing is typed, already shows its count.
-        `${isSelected && query.trim() && count > 1 ? t.accent(`×${count}  `) : ''}${kind} `,
+        `${kind} `,
         inner,
       );
       lines.push(

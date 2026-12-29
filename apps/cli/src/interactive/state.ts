@@ -5,14 +5,14 @@ import { itemWays } from '@r0cksolid/emerald-core';
 import type { ItemCatalog, SearchRow } from '@r0cksolid/emerald-core';
 import { pageOf, rowItems, sectionsOf } from './pages.ts';
 import type { Page } from './pages.ts';
+import { findOpened, inProgress, MAX_COUNT, remember } from './opened.ts';
+import type { Opened } from './opened.ts';
 import { questOf, remaining } from './quest.ts';
 import type { Quest, Row } from './quest.ts';
 
 /** How many search rows the palette asks for; a person narrows them by typing. */
 const SEARCH_ROWS = 40;
-/** How many recent quests the palette keeps. */
-const RECENT = 8;
-/** What the palette suggests before anything is typed, after the recent quests. */
+/** What the palette suggests before anything is typed, after what was opened before. */
 const SUGGESTIONS = [
   'terminator',
   'hyperion',
@@ -25,7 +25,7 @@ type Member = Extract<SearchRow, { kind: 'family' }>['members'][number];
 
 /**
  * A palette row: one item, mob or NPC, or a family whose variant ←/→ picks. `recent` is
- * the count a recent quest was started with.
+ * the count of one opened before, listed when nothing is typed.
  */
 export type Entry =
   | { readonly kind: 'item'; readonly id: string; readonly recent?: number }
@@ -57,9 +57,8 @@ export type Screen =
   | { readonly kind: 'home' }
   | {
       readonly kind: 'quest';
+      /** What it gets; {@link doneOf} answers its ticks. */
       readonly quest: Quest;
-      /** The items of the rows ticked off. */
-      readonly done: ReadonlySet<string>;
       /** The selected row of the checklist. */
       readonly cursor: number;
       /** How many lines down the checklist is scrolled, as the last frame drew it. */
@@ -101,7 +100,12 @@ export type Viewed = {
 
 /** What the last action did, shown until the next one. */
 export type Flash =
-  | { readonly kind: 'accepted'; readonly item: string; readonly count: number }
+  | {
+      /** A quest opened with nothing ticked, or one resumed with its ticks. */
+      readonly kind: 'accepted' | 'resumed';
+      readonly item: string;
+      readonly count: number;
+    }
   | {
       readonly kind: 'ticked';
       readonly row: Row;
@@ -111,12 +115,18 @@ export type Flash =
       readonly ready?: string;
     }
   | { readonly kind: 'unticked'; readonly row: Row }
-  | { readonly kind: 'complete' };
+  | { readonly kind: 'complete' }
+  /** Not news but a question: Enter starts the quest over, and any other key does not. */
+  | { readonly kind: 'startOver' }
+  | { readonly kind: 'startedOver' };
 
 /** Everything the interactive mode shows and remembers; the reducer's only input. */
 export type State = {
   readonly screen: Screen;
-  /** The screens Esc goes back to, latest last, each as it was left. */
+  /**
+   * The screens Esc goes back to, latest last, each with its cursor and scroll as they were
+   * left. A quest's ticks are not among them, so every copy of one shows the same.
+   */
   readonly history: readonly Screen[];
   readonly palette?: Palette | undefined;
   /**
@@ -131,7 +141,10 @@ export type State = {
    * clears them, since they describe the frame before it; the next frame reports new ones.
    */
   readonly pageSizes?: PageSizes | undefined;
-  readonly recent: readonly { readonly id: string; readonly count: number }[];
+  /** What was opened, latest first, with each quest's ticks. */
+  readonly opened: readonly Opened[];
+  /** Why quests are not being saved, while they are not, in a few words. */
+  readonly warning?: string | undefined;
   readonly quit: boolean;
 };
 
@@ -140,7 +153,7 @@ export type Action =
   /**
    * Typed or pasted text, each character going to the surface it reaches. In the palette
    * it extends the query; elsewhere a key is a shortcut: space or `x` ticks, `j` `k` `h`
-   * `l` move, `g` `G` jump to an end, `/` searches and `q` quits.
+   * `l` move, `g` `G` jump to an end, `r` asks to start over, `/` searches and `q` quits.
    */
   | { readonly type: 'type'; readonly text: string }
   /** Deletes the query's last character, its last word, or all of it. */
@@ -169,27 +182,37 @@ export type Action =
    * What the terminal reports when its size changed since the last frame: that frame's
    * page sizes no longer hold, though the next frame has not reported new ones.
    */
-  | { readonly type: 'resized' };
+  | { readonly type: 'resized' }
+  /** What the store holds now, which another window may have changed. */
+  | { readonly type: 'loaded'; readonly opened: readonly Opened[] }
+  /** Whether quests are being saved: why not, or undefined when they are. */
+  | { readonly type: 'warned'; readonly warning: string | undefined };
 
-/**
- * The actions each surface handles: `reduce` turns a page into a move, and handles `viewed`
- * and `resized` itself.
- */
-type SurfaceAction = Exclude<
+/** The actions the adapter reports, which leave everything but what they carry as it was. */
+type Report = Extract<
   Action,
-  { readonly type: 'page' | 'viewed' | 'resized' }
+  { readonly type: 'viewed' | 'resized' | 'loaded' | 'warned' }
 >;
 
-/** `terminator x2` or `terminator ×2`: the query and how many to plan for. */
+/**
+ * The actions each surface handles: `reduce` turns a page into a move, and handles
+ * the adapter's reports itself.
+ */
+type SurfaceAction = Exclude<Action, Report | { readonly type: 'page' }>;
+
+/**
+ * `terminator x2` or `terminator ×2`: the query and how many to plan for, undefined when
+ * none is typed.
+ */
 export function parseQuery(text: string): {
   readonly query: string;
-  readonly count: number;
+  readonly count: number | undefined;
 } {
   const match = /^(.*\S)\s+[x×*]\s*(\d+)\s*$/i.exec(text);
   const count = Number(match?.[2]);
-  return match && count >= 1 && count <= 1_000_000
+  return match && count >= 1 && count <= MAX_COUNT
     ? { query: match[1] ?? text, count }
-    : { query: text, count: 1 };
+    : { query: text, count: undefined };
 }
 
 /** The item id a palette row opens. */
@@ -213,20 +236,32 @@ function paletteFor(catalog: ItemCatalog, state: State, text: string): Palette {
   const { query } = parseQuery(text);
   const search = (words: string, limit: number) =>
     catalog.search(words, limit, 0).rows.map(toEntry);
-  const entries = query.trim()
-    ? search(query, SEARCH_ROWS)
-    : [
-        ...state.recent.map(({ id, count }): Entry => ({
-          kind: 'item',
-          id,
-          recent: count,
-        })),
-        ...SUGGESTIONS.flatMap((words) => search(words, 1)),
-      ].filter(
-        (entry, index, all) =>
-          all.findIndex((each) => entryId(each) === entryId(entry)) === index,
+  if (query.trim()) {
+    return { text, entries: search(query, SEARCH_ROWS), selected: 0 };
+  }
+  // A saved quest whose item another snapshot dropped stays saved, but can't be opened.
+  const before = state.opened.filter(({ id }) => catalog.summaryOf(id));
+  const suggested = SUGGESTIONS.flatMap((words) => search(words, 1)).filter(
+    (entry, index, all) => {
+      const id = entryId(entry);
+      return (
+        !before.some((each) => each.id === id) &&
+        all.findIndex((each) => entryId(each) === id) === index
       );
-  return { text, entries, selected: 0 };
+    },
+  );
+  return {
+    text,
+    entries: [
+      ...before.map(({ id, count }): Entry => ({
+        kind: 'item',
+        id,
+        recent: count,
+      })),
+      ...suggested,
+    ],
+    selected: 0,
+  };
 }
 
 /** The item ids a page's rows open, in row order; a quest's checklist has rows of its own. */
@@ -271,6 +306,10 @@ export function destinationOf(catalog: ItemCatalog, id: string): Destination {
   return 'quest';
 }
 
+/** The items ticked off a quest; none when it was dropped from what was opened. */
+export const doneOf = (state: State, quest: Quest): ReadonlySet<string> =>
+  findOpened(state.opened, quest.item, quest.count)?.done ?? new Set();
+
 /** The screen an item opens, as {@link destinationOf} decides. */
 function screenFor(catalog: ItemCatalog, id: string, count: number): Screen {
   const destination = destinationOf(catalog, id);
@@ -280,47 +319,41 @@ function screenFor(catalog: ItemCatalog, id: string, count: number): Screen {
   return {
     kind: 'quest',
     quest: questOf(catalog, id, count),
-    done: new Set(),
     cursor: 0,
     scroll: 0,
   };
 }
 
 /**
- * What Enter on the palette opens, read alike by the reducer and the palette's hint: the
- * selected row's item, where it leads, and the count to open it at. Only a quest takes a
- * count: a recent quest's when nothing is typed, otherwise the one typed after the name.
- * Undefined when no row matches.
+ * What Enter on a palette row opens, read alike by the reducer and the palette's rows and
+ * hint: the row's item, where it leads, the count to open it at, and the ticks a quest
+ * resumes with. Only a quest takes a count: its own when it was opened before and nothing
+ * is typed, else the one typed after the name, else that of the item's latest quest in
+ * progress, else one.
  */
-export function paletteChoice(
+export function entryChoice(
   catalog: ItemCatalog,
+  opened: readonly Opened[],
   palette: Palette,
-):
-  | {
-      readonly id: string;
-      readonly destination: Destination;
-      readonly count: number;
-    }
-  | undefined {
-  const entry = palette.entries[palette.selected];
-  if (!entry) {
-    return undefined;
-  }
+  entry: Entry,
+): Opened & { readonly destination: Destination } {
   const id = entryId(entry);
   const destination = destinationOf(catalog, id);
-  if (destination !== 'quest') {
-    return { id, destination, count: 1 };
-  }
-  const typed = palette.text.trim() !== '';
-  const recent = entry.kind === 'item' && !typed ? entry.recent : undefined;
-  return {
-    id,
-    destination,
-    count: recent ?? parseQuery(palette.text).count,
-  };
+  const count =
+    destination === 'quest'
+      ? ((entry.kind === 'item' ? entry.recent : undefined) ??
+        parseQuery(palette.text).count ??
+        opened.find((each) => each.id === id && inProgress(each))?.count ??
+        1)
+      : 1;
+  const done = findOpened(opened, id, count)?.done ?? new Set();
+  return { id, destination, count, done };
 }
 
-/** Opens an item over the current screen, which Esc then returns to. */
+/**
+ * Opens an item over the current screen, which Esc then returns to. A quest opened before
+ * at this count resumes, less any tick whose item its plan no longer gets.
+ */
 function open(
   catalog: ItemCatalog,
   state: State,
@@ -328,22 +361,38 @@ function open(
   count: number,
 ): State {
   const screen = screenFor(catalog, id, count);
+  const items =
+    screen.kind === 'quest' ? screen.quest.rows.map((row) => row.item) : [];
+  const before = findOpened(state.opened, id, count)?.done;
+  const done = new Set(items.filter((item) => before?.has(item)));
   return {
     screen,
     history:
       state.screen.kind === 'home'
         ? state.history
         : [...state.history, state.screen],
-    recent: [
-      { id, count },
-      ...state.recent.filter((each) => each.id !== id),
-    ].slice(0, RECENT),
+    opened: remember(state.opened, { id, count, done }),
+    warning: state.warning,
     quit: false,
     ...(screen.kind === 'quest' && {
-      flash: { kind: 'accepted', item: id, count },
+      flash: {
+        kind: done.size > 0 ? 'resumed' : 'accepted',
+        item: id,
+        count,
+      },
     }),
   };
 }
+
+/** The state with a quest's ticks replaced. */
+const withDone = (
+  state: State,
+  { item, count }: Quest,
+  done: ReadonlySet<string>,
+): State => ({
+  ...state,
+  opened: remember(state.opened, { id: item, count, done }),
+});
 
 /**
  * Ticks the selected row, or unticks it, and says what that did. Ticking moves the
@@ -354,19 +403,19 @@ function tick(state: State, screen: Extract<Screen, { kind: 'quest' }>): State {
   if (!row) {
     return state;
   }
-  const done = new Set(screen.done);
+  const { quest } = screen;
+  const before = doneOf(state, quest);
+  const done = new Set(before);
   if (done.delete(row.item)) {
     return {
-      ...state,
-      screen: { ...screen, done },
+      ...withDone(state, quest, done),
       flash: { kind: 'unticked', row },
     };
   }
-  const count =
-    remaining(screen.quest, screen.done).rest.get(row.item) || row.count;
+  const count = remaining(quest, before).rest.get(row.item) || row.count;
   done.add(row.item);
-  const { rest, finished } = remaining(screen.quest, done);
-  const ready = screen.quest.rows.find(
+  const { rest, finished } = remaining(quest, done);
+  const ready = quest.rows.find(
     (each) =>
       each.kind === 'step' &&
       row.usedBy.includes(each.item) &&
@@ -376,14 +425,10 @@ function tick(state: State, screen: Extract<Screen, { kind: 'quest' }>): State {
       ),
   )?.item;
   return {
-    ...state,
-    screen: {
-      ...screen,
-      done,
-      cursor: clamp(screen.cursor + 1, screen.quest.rows.length),
-    },
+    ...withDone(state, quest, done),
+    screen: withCursor(screen, screen.cursor + 1),
     flash:
-      finished === screen.quest.rows.length
+      finished === quest.rows.length
         ? { kind: 'complete' }
         : { kind: 'ticked', row, count, ...(ready && { ready }) },
   };
@@ -410,10 +455,20 @@ function shortcut(catalog: ItemCatalog, state: State, key: string): State {
     case 'l':
       return reduceScreen(state, { type: 'side', by: 1 });
   }
-  if (screen.kind === 'quest' && (key === ' ' || key === 'x')) {
-    return tick(state, screen);
+  if (screen.kind !== 'quest') {
+    return state;
   }
-  return state;
+  switch (key) {
+    case ' ':
+    case 'x':
+      return tick(state, screen);
+    case 'r':
+      return doneOf(state, screen.quest).size > 0
+        ? { ...state, flash: { kind: 'startOver' } }
+        : state;
+    default:
+      return state;
+  }
 }
 
 /** The actions that act on the screen, with no overlay open. */
@@ -454,12 +509,20 @@ function reduceScreen(state: State, action: SurfaceAction): State {
   }
 }
 
-/** Where the interactive mode starts: the palette, empty, over the splash. */
-export function initialState(catalog: ItemCatalog): State {
+/**
+ * Where the interactive mode starts: the palette, empty, over the splash.
+ *
+ * @param catalog - The item catalog the screens read.
+ * @param opened - What earlier runs opened, latest first.
+ */
+export function initialState(
+  catalog: ItemCatalog,
+  opened: readonly Opened[] = [],
+): State {
   const state: State = {
     screen: { kind: 'home' },
     history: [],
-    recent: [],
+    opened,
     quit: false,
   };
   return { ...state, palette: paletteFor(catalog, state, '') };
@@ -523,8 +586,11 @@ function reducePalette(
       return { ...state, palette: { ...palette, entries } };
     }
     case 'open': {
-      const choice = paletteChoice(catalog, palette);
-      return choice ? open(catalog, state, choice.id, choice.count) : state;
+      if (!entry) {
+        return state;
+      }
+      const { id, count } = entryChoice(catalog, state.opened, palette, entry);
+      return open(catalog, state, id, count);
     }
     case 'back':
       // Over the splash, the palette is all there is, so Esc only clears it.
@@ -615,8 +681,8 @@ function typeKeys(
  * a key that opens or closes a surface sends the rest to the surface it reaches. A page
  * moves the surface in front by the page size the frame drawn since the last action
  * reported for it, or by one row when none has, as when keys arrive faster than frames
- * or the terminal was resized since;
- * a `viewed` action changes nothing else, so it keeps the flash.
+ * or the terminal was resized since. What the adapter reports changes nothing else, so it
+ * keeps the flash.
  *
  * @param catalog - The item catalog the screens read.
  * @param state - The state before the action.
@@ -628,11 +694,15 @@ export function reduce(
   state: State,
   action: Action,
 ): State {
-  if (action.type === 'viewed') {
-    return viewed(state, action.frame);
-  }
-  if (action.type === 'resized') {
-    return { ...state, pageSizes: undefined };
+  switch (action.type) {
+    case 'viewed':
+      return viewed(state, action.frame);
+    case 'resized':
+      return { ...state, pageSizes: undefined };
+    case 'loaded':
+      return { ...state, opened: action.opened };
+    case 'warned':
+      return { ...state, warning: action.warning };
   }
   const next = act(catalog, state, action);
   return next.pageSizes ? { ...next, pageSizes: undefined } : next;
@@ -642,7 +712,7 @@ export function reduce(
 function act(
   catalog: ItemCatalog,
   state: State,
-  action: Exclude<Action, { readonly type: 'viewed' | 'resized' }>,
+  action: Exclude<Action, Report>,
 ): State {
   if (action.type === 'page') {
     const list = state.palette ? 'palette' : state.ways ? 'ways' : 'screen';
@@ -659,6 +729,7 @@ function act(
     return {
       ...state,
       ways: undefined,
+      flash: undefined,
       palette: paletteFor(catalog, state, ''),
     };
   }
@@ -677,6 +748,19 @@ function act(
   // Any key clears the flash; an action that has news sets a new one.
   const quiet: State = { ...state, flash: undefined };
   const { screen } = quiet;
+  if (state.flash?.kind === 'startOver' && screen.kind === 'quest') {
+    // The question takes Enter and Esc; any other key drops it and does what it always does.
+    if (action.type === 'open') {
+      return {
+        ...withDone(quiet, screen.quest, new Set()),
+        screen: withCursor(screen, 0),
+        flash: { kind: 'startedOver' },
+      };
+    }
+    if (action.type === 'back') {
+      return quiet;
+    }
+  }
   switch (action.type) {
     case 'type':
       return shortcut(catalog, quiet, action.text);

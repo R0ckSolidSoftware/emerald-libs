@@ -565,16 +565,35 @@ it("names, on every page row's strip, the item Enter opens from it", () => {
 it('keeps a count typed after an item for a quest only', () => {
   const mutation = after([type('ashwreath x2')]);
   expect(paletteText(mutation)).not.toContain('×2');
-  expect(reduce(catalog, mutation, open).recent).toEqual([
+  expect(reduce(catalog, mutation, open).opened).toMatchObject([
     { id: 'ASHWREATH', count: 1 },
   ]);
   expect(paletteText(after([type('refined diamond x2')]))).toContain(
     'start quest ×2',
   );
+  // Only the selected row repeats the typed count.
+  expect(paletteText(after([type('diamond x2')]))).toMatch(
+    /│ {3}\S.* {2}item │/,
+  );
   // A recent quest reopens at the count it was started with.
   expect(
     paletteText(after([type('refined diamond x2'), open, search])),
   ).toContain('start quest ×2');
+});
+
+it("shows a quest's progress on its palette row, and that Enter resumes it", () => {
+  const ticked = [type('tiger x2'), right, open, type('x'), search];
+  for (const again of [ticked, [...ticked, type('tiger'), right]]) {
+    const text = paletteText(after(again));
+    expect(text).toMatch(/Tiger .*×2 1\/3 pet/);
+    expect(text).toContain('resume quest ×2');
+  }
+});
+
+it('fits the question that starts a quest over in the smallest window', () => {
+  const asked = after([...longQuest, type('xr')]);
+  const { lines } = drawFrame(catalog, asked, MIN_SIZE, plain);
+  expect(lines.at(-2)?.trim()).toBe('Start over? ⏎ unticks 1 · esc cancels');
 });
 
 it("keeps a mutation's whole layout or rule in a short window, whose tables are short", () => {

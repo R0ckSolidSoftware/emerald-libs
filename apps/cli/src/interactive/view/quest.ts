@@ -167,16 +167,27 @@ export function questView(kit: Kit) {
     return first ? wayTag(first, nameOf) : '';
   }
 
-  /** What the last action did, for the strip; `left` is what is left of `quest` now. */
+  /**
+   * What the last action did or asks, for the strip; `left` is what is left of `quest` now,
+   * and `ticked` how many of its rows are ticked.
+   */
   function flashText(
     flash: Flash | undefined,
     quest: Quest,
     left: Remaining,
+    ticked: number,
   ): string {
     if (!flash) {
       return '';
     }
     switch (flash.kind) {
+      case 'resumed':
+        return `${t.coins('★')} ${t.title('Quest resumed:')} ${named(flash.item)} ${t.muted(`×${number(flash.count)} · ${left.finished}/${quest.rows.length}`)}`;
+      case 'startOver':
+        // Cut to fit the smallest window, where the hints below leave Enter as `ways`.
+        return `${t.title('Start over?')} ${t.text('⏎')} ${t.muted(`unticks ${ticked} · esc cancels`)}`;
+      case 'startedOver':
+        return `${t.warning('↺')} ${t.title('Started over:')} ${named(quest.item)} ${t.muted(`×${number(quest.count)}`)}`;
       case 'accepted':
         return `${t.coins('★')} ${t.title('Quest accepted:')} ${named(flash.item)} ${t.muted(`×${number(flash.count)}`)}  ${t.subtle('· space ticks a row off')}`;
       case 'ticked': {
@@ -272,11 +283,13 @@ export function questView(kit: Kit) {
   }
 
   /**
-   * The quest screen, scrolled from the screen's scroll to keep the cursor's row in view;
-   * `selectedLine` is the first line of that row in `lines`, when it is drawn.
+   * The quest screen with the items in `done` ticked, scrolled from the screen's scroll to
+   * keep the cursor's row in view; `selectedLine` is the first line of that row in `lines`,
+   * when it is drawn.
    */
   function quest(
     screen: Extract<Screen, { kind: 'quest' }>,
+    done: ReadonlySet<string>,
     flash: Flash | undefined,
     canGoBack: boolean,
     width: number,
@@ -287,7 +300,7 @@ export function questView(kit: Kit) {
     selectedLine: number | undefined;
     pageSize: PageSize;
   } {
-    const { quest, done, cursor, scroll } = screen;
+    const { quest, cursor, scroll } = screen;
     const left = remaining(quest, done);
     const total = quest.rows.length;
     const complete = left.finished === total;
@@ -322,7 +335,7 @@ export function questView(kit: Kit) {
 
     const selectedRow = quest.rows[cursor];
     const strip =
-      flashText(flash, quest, left) ||
+      flashText(flash, quest, left, done.size) ||
       (selectedRow ? rowText(selectedRow, left) : '');
     const foot = [
       t.border('─'.repeat(width)),
@@ -335,6 +348,7 @@ export function questView(kit: Kit) {
           ['^K', 'new quest'],
           ...(canGoBack ? [['esc', 'back'] as const] : []),
           ['q', 'quit'],
+          ...(done.size > 0 ? [['r', 'start over'] as const] : []),
         ],
         width,
       ),

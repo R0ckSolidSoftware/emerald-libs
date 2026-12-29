@@ -65,7 +65,13 @@ export async function run(argv: readonly string[]): Promise<number> {
       });
       // Loaded only here, so a subcommand never loads the terminal library.
       const { runInteractive } = await import('./interactive/terminal.ts');
-      await runInteractive(catalog);
+      const { questFile } = await import('./interactive/quest-file.ts');
+      const result = await runInteractive(catalog, questFile);
+      if (result) {
+        console.error(
+          `emerald: your quests were not saved. ${messageOf(result.unsaved)}`,
+        );
+      }
       return 0;
     } catch (error) {
       console.error(`emerald: ${messageOf(error)}`);

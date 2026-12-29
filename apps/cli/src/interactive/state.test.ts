@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { catalog, SHARD } from './fixture.test-helper.ts';
 import { plain } from './paint.test-helper.ts';
-import { entryId, initialState, parseQuery, reduce } from './state.ts';
+import { doneOf, entryId, initialState, parseQuery, reduce } from './state.ts';
 import type { Action, PageSizes, State } from './state.ts';
 import { drawFrame } from './view.ts';
 
@@ -37,6 +37,12 @@ const viewed = (
     },
   };
 };
+
+/** The items ticked on the quest on screen. */
+const ticks = (state: State) =>
+  state.screen.kind === 'quest'
+    ? [...doneOf(state, state.screen.quest)]
+    : undefined;
 
 describe('the palette', () => {
   it('opens over the splash, then leads with recent quests at the count they were started with', () => {
@@ -93,7 +99,10 @@ describe('the palette', () => {
       query: 'terminator',
       count: 2,
     });
-    expect(parseQuery('tiger ×0')).toEqual({ query: 'tiger ×0', count: 1 });
+    expect(parseQuery('tiger ×0')).toEqual({
+      query: 'tiger ×0',
+      count: undefined,
+    });
 
     const state = after([type('refined diamond x3'), open]);
     expect(state.screen).toMatchObject({ quest: { count: 3 } });
@@ -187,9 +196,7 @@ describe('a quest', () => {
       kind: 'unticked',
       row: { item: 'ENCHANTED_RAW_CHICKEN' },
     });
-    expect(
-      unticked.screen.kind === 'quest' && [...unticked.screen.done],
-    ).toEqual(['RAW_CHICKEN']);
+    expect(ticks(unticked)).toEqual(['RAW_CHICKEN']);
   });
 
   it('pages by the rows the last frame showed, which keeps the flash', () => {
@@ -251,6 +258,77 @@ describe('a quest', () => {
     expect(after([type(`${unbound}/quartz`)], quest).palette?.text).toBe(
       'quartz',
     );
+  });
+});
+
+describe('a quest opened before', () => {
+  const search: Action = { type: 'search' };
+  const ticked = after([type('refined diamond'), open, type('x')]);
+  const first = ticks(ticked) ?? [];
+
+  it('resumes with its ticks, which its older copy behind Esc shares', () => {
+    expect(first).toHaveLength(1);
+    const resumed = after([search, open], ticked);
+    expect(ticks(resumed)).toEqual(first);
+    expect(resumed.flash).toMatchObject({ kind: 'resumed' });
+    const further = after([type('jx')], resumed);
+    expect(ticks(further)).toHaveLength(2);
+    expect(ticks(after([back], further))).toEqual(ticks(further));
+  });
+
+  it('is apart from the same item at another count, and a bare name resumes the one in progress', () => {
+    const untouched = after([search, type('refined diamond x2'), open], ticked);
+    expect(ticks(untouched)).toEqual([]);
+    const twice = after([type('x')], untouched);
+    const once = after([search, type('refined diamond x1'), open], twice);
+    expect(once.screen).toMatchObject({ quest: { count: 1 } });
+    expect(ticks(once)).toEqual(first);
+    // The ×3 opened last has no ticks, so the latest in progress is the ×2.
+    const third = after([search, type('refined diamond x3'), open], twice);
+    expect(
+      after([search, type('refined diamond'), open], third).screen,
+    ).toMatchObject({ quest: { count: 2 } });
+  });
+
+  it('starts over only when Enter follows r', () => {
+    const asked = after([type('r')], ticked);
+    expect(ticks(asked)).toEqual(first);
+    // Esc cancels and does nothing else; the palette and any other key cancel too.
+    expect(after([back], asked)).toEqual({ ...ticked, flash: undefined });
+    for (const cancel of [[back], [search, back], [type('j')]]) {
+      expect(ticks(after([...cancel, open], asked))).toEqual(first);
+    }
+    const restarted = after([open], asked);
+    expect(ticks(restarted)).toEqual([]);
+    // With nothing ticked there is nothing to ask.
+    expect(after([type('r')], restarted).flash).toBeUndefined();
+  });
+
+  it('stays listed while in progress, however many are opened after it', () => {
+    const later = after(
+      Array.from({ length: 12 }, (_, index) => [
+        search,
+        type(`refined diamond x${index + 2}`),
+        open,
+      ]).flat(),
+      ticked,
+    );
+    expect(later.opened).toHaveLength(9);
+    expect(later.opened.at(-1)).toMatchObject({ count: 1 });
+  });
+
+  it('drops a saved tick whose item left the plan, and lists no item the catalog lacks', () => {
+    const start = initialState(catalog, [
+      { id: 'GONE', count: 1, done: new Set(['GONE_TOO']) },
+      { id: 'REFINED_DIAMOND', count: 1, done: new Set(['GONE', ...first]) },
+    ]);
+    expect(start.palette?.entries[0]).toMatchObject({ id: 'REFINED_DIAMOND' });
+    const resumed = after([open], start);
+    expect(ticks(resumed)).toEqual(first);
+    expect(resumed.opened.map(({ id }) => id)).toEqual([
+      'REFINED_DIAMOND',
+      'GONE',
+    ]);
   });
 });
 
