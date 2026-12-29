@@ -22,13 +22,14 @@ export type Kept = {
   };
 };
 
-/** What changed between two lists, the latest change last. */
-const editsOf = (
+/** What changed between two lists, the latest change last. An entry that changed is a new object. */
+function editsOf(
   before: readonly Opened[],
   after: readonly Opened[],
-): readonly Edit[] =>
-  after
-    .filter((entry) => !before.includes(entry))
+): readonly Edit[] {
+  const unchanged = new Set(before);
+  return after
+    .filter((entry) => !unchanged.has(entry))
     .map(({ id, count, done }) => {
       const ticked = findOpened(before, id, count)?.done ?? new Set<string>();
       return {
@@ -39,6 +40,7 @@ const editsOf = (
       };
     })
     .reverse();
+}
 
 /** The list with an edit made to it, whatever else its quest has ticked. */
 function replay(
@@ -56,10 +58,11 @@ function replay(
  * returns after every action, with the list before and after it, and show the list it
  * answers.
  *
- * Only what the action changed is saved, made to what the store holds at that moment, so no
- * window undoes another's ticks. A change that can't be saved, because the store can't be
- * read or written, is kept and saved by a later call. A store that can't be read is never
- * saved over.
+ * Only what the action changed is saved, made to what the store holds at that moment, so a
+ * window keeps the ticks another saved before it. Nothing locks the store: of two saves
+ * within the same few milliseconds, which takes a key in both windows at once, the later one
+ * wins. A change that can't be saved, because the store can't be read or written, is kept and
+ * saved by a later call. A store that can't be read is never saved over.
  */
 export function questKeeper(store: QuestStore) {
   let unsaved: readonly Edit[] = [];

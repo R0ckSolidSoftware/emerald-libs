@@ -4,12 +4,6 @@
 /** How many of the entries not in progress the palette lists. */
 const LISTED = 8;
 
-/**
- * How many of them are remembered: enough that Esc comes back to a complete quest with its
- * ticks, and few enough that the list doesn't grow for ever.
- */
-const REMEMBERED = 100;
-
 /** The most of an item one quest can make. */
 export const MAX_COUNT = 1_000_000;
 
@@ -39,18 +33,23 @@ export const findOpened = (
   count: number,
 ) => opened.find((each) => each.id === id && each.count === count);
 
-/** Every quest in progress and the latest `rest` of the others, in the list's order. */
-function latest(opened: readonly Opened[], rest: number): readonly Opened[] {
-  const kept = new Set(
-    opened.filter((each) => !inProgress(each)).slice(0, rest),
-  );
-  return opened.filter((each) => inProgress(each) || kept.has(each));
+/** Every entry that `always` holds for and the latest few of the others, in the list's order. */
+function latest(
+  opened: readonly Opened[],
+  always: (each: Opened) => boolean,
+): readonly Opened[] {
+  const kept = new Set(opened.filter((each) => !always(each)).slice(0, LISTED));
+  return opened.filter((each) => always(each) || kept.has(each));
 }
 
-/** What the palette lists of what was opened. */
-export const listed = (opened: readonly Opened[]) => latest(opened, LISTED);
+/** What the palette lists of what was opened: every quest in progress, and the latest others. */
+export const listed = (opened: readonly Opened[]) => latest(opened, inProgress);
 
-/** Puts an entry first, in place of the one for the same item and count. */
+/**
+ * Puts an entry first, in place of the one for the same item and count. One with ticks is
+ * never forgotten, complete or not, so Esc always comes back to them; the oldest without any
+ * are. The entry must be a new object, which is how a questKeeper sees that it changed.
+ */
 export function remember(
   opened: readonly Opened[],
   entry: Opened,
@@ -58,6 +57,6 @@ export function remember(
   const replaced = findOpened(opened, entry.id, entry.count);
   return latest(
     [entry, ...opened.filter((each) => each !== replaced)],
-    REMEMBERED,
+    ({ done }) => done.size > 0,
   );
 }

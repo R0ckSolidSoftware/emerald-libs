@@ -282,15 +282,19 @@ describe('a quest opened before', () => {
     expect(after([type('r')], restarted).flash).toBeUndefined();
   });
 
-  /** Twelve more opened after a quest, without ticking them. */
-  const twelve = Array.from({ length: 12 }, (_, index) => [
-    search,
-    type(`refined diamond x${index + 2}`),
-    open,
-  ]).flat();
+  /** That many more opened after a quest, without ticking them. */
+  const opening = (length: number) =>
+    Array.from({ length }, (_, index) => [
+      search,
+      type(`refined diamond x${index + 2}`),
+      open,
+    ]).flat();
 
   it('stays listed while in progress, with the latest eight of the rest', () => {
-    const before = after([...twelve, search], ticked).palette?.entries.filter(
+    const before = after(
+      [...opening(12), search],
+      ticked,
+    ).palette?.entries.filter(
       (entry) => entry.kind === 'item' && entry.recent !== undefined,
     );
     expect(before).toHaveLength(9);
@@ -300,8 +304,8 @@ describe('a quest opened before', () => {
   it('is still complete when Esc comes back to it, however many were opened since', () => {
     const complete = after([type('Gx')], ticked);
     const returned = after(
-      twelve.filter((_, index) => index % 3 === 0).map(() => back),
-      after(twelve, complete),
+      Array.from({ length: 150 }, () => back),
+      after(opening(150), complete),
     );
     expect(returned.screen).toMatchObject({ quest: { count: 1 } });
     expect(ticks(returned)).toEqual(ticks(complete));
