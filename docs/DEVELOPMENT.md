@@ -63,6 +63,8 @@ pnpm emerald
    git push origin v0.2.0
    ```
 
+   Only a repository admin can create, move or delete a `v*` tag, because pushing one publishes to npm.
+
 The Release workflow (`.github/workflows/release.yml`) is the only workflow a tag starts. It first checks the tag, and publishes nothing unless the tag is a plain version such as `v0.2.0`, is on `dev`, and matches both packages' versions. A job without publishing rights then runs `pnpm check` and packs both packages with pnpm, and a separate job, which installs nothing and runs no repository code, publishes the tarballs with npm, the core first. Only that job can mint an npm token, so no dependency's install script or test runs where it could publish. Packing with pnpm matters: only pnpm swaps in `publishConfig.exports` and rewrites the CLI's `workspace:*` dependency, so running `npm publish` in a package's directory would ship `exports` that name the `.ts` sources. A version already on npm is skipped, so rerunning the workflow finishes a release that failed partway. npm authenticates the workflow through trusted publishing, with no stored token. The repository is private, so npm attaches no provenance. A release also publishes the icon image, which [The icon image](ICONS.md#the-icon-image) describes.
 
 ### First release and trusted publishing
