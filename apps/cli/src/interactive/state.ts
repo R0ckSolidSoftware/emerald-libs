@@ -7,10 +7,10 @@ import { destinationOf, pageOf, rowItems, sectionsOf } from './pages.ts';
 import type { Destination, Page } from './pages.ts';
 import {
   findOpened,
+  inProgress,
   listed,
   MAX_COUNT,
   remember,
-  resumedCount,
 } from './opened.ts';
 import type { Opened } from './opened.ts';
 import { questOf, remaining } from './quest.ts';
@@ -347,6 +347,31 @@ function screenFor(
 }
 
 /**
+ * A quest opened before, less any tick whose item its plan no longer gets, as after a data
+ * update. A page has no ticks.
+ */
+function withinPlan(catalog: ItemCatalog, opened: Opened): Opened {
+  const { id, count, done } = opened;
+  if (done.size === 0) {
+    return opened;
+  }
+  const items =
+    destinationOf(catalog, id) === 'quest'
+      ? questOf(catalog, id, count).rows.map((row) => row.item)
+      : [];
+  return { ...opened, done: new Set(items.filter((item) => done.has(item))) };
+}
+
+/** The count an item opens at when none is asked for: its latest quest in progress's, else one. */
+const resumedCount = (
+  catalog: ItemCatalog,
+  opened: readonly Opened[],
+  id: string,
+) =>
+  opened.find((each) => each.id === id && inProgress(withinPlan(catalog, each)))
+    ?.count ?? 1;
+
+/**
  * What Enter on a palette row opens, read alike by the reducer and the palette's rows and
  * hint: the row's item, where it leads, the count to open it at, and the ticks a quest
  * resumes with. Only a quest takes a count: its own when it was opened before and nothing
@@ -365,7 +390,7 @@ export function entryChoice(
     destination === 'quest'
       ? ((entry.kind === 'item' ? entry.recent : undefined) ??
         parseQuery(palette.text).count ??
-        resumedCount(opened, id))
+        resumedCount(catalog, opened, id))
       : 1;
   const done = findOpened(opened, id, count)?.done ?? new Set();
   return { id, destination, count, done };
@@ -379,14 +404,12 @@ function open(
   catalog: ItemCatalog,
   state: State,
   target: Target,
-  count = resumedCount(state.opened, target.id),
+  count = resumedCount(catalog, state.opened, target.id),
 ): State {
   const { id } = target;
   const screen = screenFor(catalog, target, count);
-  const items =
-    screen.kind === 'quest' ? screen.quest.rows.map((row) => row.item) : [];
-  const before = findOpened(state.opened, id, count)?.done;
-  const done = new Set(items.filter((item) => before?.has(item)));
+  const before = findOpened(state.opened, id, count);
+  const done = before ? withinPlan(catalog, before).done : new Set<string>();
   return {
     screen,
     history:

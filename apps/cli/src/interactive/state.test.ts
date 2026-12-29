@@ -282,6 +282,26 @@ describe('a quest opened before', () => {
     expect(after([type('r')], restarted).flash).toBeUndefined();
   });
 
+  it('resumes the count with ticks still in its plan, unless another is typed', () => {
+    const outdated = {
+      id: 'REFINED_DIAMOND',
+      count: 2,
+      done: new Set(['GONE']),
+    };
+    const start = initialState(catalog, [outdated, ...ticked.opened]);
+    const resumed = after([type('refined diamond'), open], start);
+    expect(resumed.screen).toMatchObject({ quest: { count: 1 } });
+    expect(ticks(resumed)).toEqual(first);
+    expect(
+      after([type('refined diamond x2'), open], start).screen,
+    ).toMatchObject({ quest: { count: 2 } });
+    // Zealot's second drop is a Refined Diamond.
+    const dropped = after([type('zealot'), open, type('j')], start);
+    expect(after([open], dropped).screen).toMatchObject({
+      quest: { item: 'REFINED_DIAMOND', count: 1 },
+    });
+  });
+
   /** That many more opened after a quest, without ticking them. */
   const opening = (length: number) =>
     Array.from({ length }, (_, index) => [
