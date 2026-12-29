@@ -169,9 +169,10 @@ export function runInteractive(
       });
     let kept = keep([], []);
     let state = settle(initialState(catalog, kept.opened), kept);
-    // The terminal's size when the last frame was drawn, none yet, so a key read after a
-    // resize but before its redraw can tell the reducer that frame no longer holds.
-    let drawnAt = { columns: 0, rows: 0 };
+    // The size the reducer last heard of, from a frame or a key, and none yet. A key read
+    // after a resize but before its redraw tells the reducer first, so it is never judged by
+    // a size the window no longer has.
+    let known = { columns: 0, rows: 0 };
     let done = false;
     const finish = (error?: unknown) => {
       if (done) {
@@ -190,7 +191,7 @@ export function runInteractive(
     tui.addChild({
       render(width) {
         try {
-          drawnAt = { columns: terminal.columns, rows: terminal.rows };
+          known = { columns: terminal.columns, rows: terminal.rows };
           const frame = drawFrame(
             catalog,
             state,
@@ -209,16 +210,12 @@ export function runInteractive(
       },
       handleInput(data) {
         try {
-          if (
-            terminal.columns !== drawnAt.columns ||
-            terminal.rows !== drawnAt.rows
-          ) {
+          const { columns, rows } = terminal;
+          if (columns !== known.columns || rows !== known.rows) {
+            known = { columns, rows };
             state = reduce(catalog, state, {
               type: 'resized',
-              tooSmall: isTooSmall({
-                width: terminal.columns,
-                height: terminal.rows,
-              }),
+              tooSmall: isTooSmall({ width: columns, height: rows }),
             });
           }
           const next = reduce(catalog, state, keyAction(data));

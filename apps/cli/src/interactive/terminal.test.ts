@@ -54,6 +54,8 @@ function fakeTerminal(rows = 20) {
       }
       await settle();
     },
+    /** Presses a key without waiting for the frame it leads to. */
+    pressNow: (key: string) => press(key),
     /** Changes the terminal's height, as a resize does, without drawing. */
     resize: (height: number) => {
       rows = height;
@@ -240,7 +242,8 @@ it("says whose ticks remain when another window ticked before a quest's start ov
   const text = one.drawn();
   expect(text).toContain('Another window ticked 1 row.');
   expect(text).not.toContain('Started over');
-  expect(store.read()?.[0]?.done.size).toBe(1);
+  // The other window's tick, not the one this window undid.
+  expect([...(store.read()?.[0]?.done ?? [])]).toEqual(['REFINED_DIAMOND']);
   // With nothing ticked since, starting over says so.
   await one.press('r', '\r');
   expect(one.drawn()).toContain('Started over: Refined Diamond');
@@ -281,6 +284,24 @@ it('changes no quest while the window is too small to show it, and still quits',
   await fake.press('xq');
   await expect(running).resolves.toBeUndefined();
   expect(ticked()).toBe(1);
+});
+
+it('drops the question when the window shrinks back to a size it was drawn at', async () => {
+  const store = memoryStore();
+  const fake = fakeTerminal();
+  const running = runInteractive(catalog, store, fake.terminal);
+  await fake.press(...'refined diamond', '\r', 'x');
+  fake.resize(14);
+  await fake.redraw();
+
+  // Neither resize is drawn before the key after it.
+  fake.resize(20);
+  fake.pressNow('r');
+  fake.resize(14);
+  await fake.press('\r');
+  expect(store.read()?.[0]?.done.size).toBe(1);
+  await fake.press('\u0003');
+  await running;
 });
 
 it('opens nothing in a window that starts too small', async () => {
