@@ -443,6 +443,24 @@ describe('itemWays on hunting', () => {
     ]);
   });
 
+  it("leaves out a menu line that a drop's note already says", () => {
+    const line = 'Hunted in the Moonglade Marsh.';
+    const catalog = testCatalog({
+      items: [shard],
+      dropSources: [{ ...drop, notes: [line] }],
+      shards: [{ ...skeletor, huntingLines: [line, 'Hunted in the Hub.'] }],
+    });
+
+    expect(
+      obtainedBy(itemWays(catalog, id), 'activities').map((way) =>
+        way.method === 'hunting' ? way.record : way.method,
+      ),
+    ).toEqual([
+      'mobDrops',
+      { hunt: { kind: 'other', text: 'Hunted in the Hub.' } },
+    ]);
+  });
+
   const huntTags = (catalog: ItemCatalog) =>
     obtainedBy(itemWays(catalog, id), 'activities').map((way) => way.tags);
 
