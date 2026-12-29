@@ -21,7 +21,7 @@ const LevelingSchema = Type.Object({
  * Reads the Catacombs level curve.
  *
  * @remarks
- * NEU lists the XP each level takes, past the cap too: at revision 78cbf5c, 50 levels and
+ * NEU lists the XP each level takes, past the cap too: at revision ac01500, 50 levels and
  * then 151 steps of 200,000,000. The curve keeps the running totals up to the cap and the
  * step past it once, since NEU's list of levels past the cap just stops: the curve sets
  * no cap of its own, and how far it can count is the core's `xpForLevel`'s to say.

@@ -122,7 +122,7 @@ describe('emerald ways', () => {
 
   it('names the items in its costs, and prints a way that reads like another once', async () => {
     expect((await emerald('ways', 'ENCHANTED_LAPIS_LAZULI')).stdout).toContain(
-      '  160 × Lapis Lazuli · Requires: Lapis Lazuli IV\n',
+      '  160 × Lapis Lazuli · Requires: Lapis Lazuli II\n',
     );
     // ANGLER_BELT is sold by two Fishing Merchants for the same price.
     for (const id of ['ANGLER_BELT', 'ENDER_PEARL']) {
@@ -282,9 +282,9 @@ describe('naming an item', () => {
   });
 
   it('takes a pet as the commands print it, though other items share its bare name', async () => {
-    // A family search for `golem epic` also finds Glacite and Mithril Golem.
-    expect(title(await emerald('ways', 'golem', '·', 'epic'))).toBe(
-      'Golem · Epic  GOLEM;3',
+    // A family search for `wolf epic` also finds Grandma Wolf.
+    expect(title(await emerald('ways', 'wolf', '·', 'epic'))).toBe(
+      'Wolf · Epic  WOLF;3',
     );
     // The mob BAT_MONSTER is Uncommon too, but only a pet prints its rarity.
     expect(title(await emerald('ways', 'Bat · Uncommon'))).toBe(

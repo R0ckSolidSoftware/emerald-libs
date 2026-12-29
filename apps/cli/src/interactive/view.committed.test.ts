@@ -416,14 +416,14 @@ it("drops a mob's id before cutting its title, and keeps it when there is room",
 });
 
 // Sanger's NEU file gives an island and no coordinates; the Combat Merchant's
-// (`ADVENTURER_NPC`) gives both.
+// (`COMBAT_MERCHANT_NPC`) gives both.
 it("names an NPC's island before its lore, and its coordinates when the data has them", () => {
   const island = (id: string) =>
     pageAt80x18(id)
       .find((line) => line.includes('Island'))
       ?.trim();
   expect(island('SANGER_NPC')).toBe('Island  Torrhus Canyon');
-  expect(island('ADVENTURER_NPC')).toBe('Island  Hub · -50, 69, -67');
+  expect(island('COMBAT_MERCHANT_NPC')).toBe('Island  Hub · -50, 69, -67');
 });
 
 it("names a seller's island in the ways overlay as `emerald ways` does", () => {

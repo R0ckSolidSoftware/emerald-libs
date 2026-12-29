@@ -1207,15 +1207,17 @@ describe('importDirectory', () => {
         '§2Minos Hunter',
         '§2Exalted Minos Hunter',
       ]),
-      ...mob('KING_MINOS_MONSTER', ['§2King Minos']),
+      ...mob('KING_MINOS_MONSTER', ['§2Empyrean King Minos']),
+      ...mob('MANTICORE_MONSTER', ['§2Manticore']),
     });
 
     expect(
       snapshot.mobVariants
-        .filter((variant) => /MINOS/.test(variant.id))
+        .filter((variant) => /MINOS|MANTICORE/.test(variant.id))
         .map(({ id, requirements }) => [id, requirements]),
     ).toEqual([
       ['KING_MINOS_MONSTER__0', ['Mythic Griffin']],
+      ['MANTICORE_MONSTER__0', ['Mythic Griffin']],
       ['MINOS_HUNTER_MONSTER__0', ['Common Griffin']],
       ['MINOS_HUNTER_MONSTER__1', ['Legendary Griffin']],
     ]);

@@ -233,12 +233,12 @@ describe('menu lines that are not hunting on the committed snapshot', () => {
     }
   });
 
-  // Seven slayer bosses drop it; NEU added Sven Packmaster IV to the six it had before.
+  // Eight slayer bosses drop it, Sven Packmaster V the latest.
   it('drops the slayer line beside the Slayers drops it describes', () => {
     const id = shard('SLAYER_DISCOUNT');
     expect(
       itemWays(catalog, id).filter((way) => way.method === 'slayers'),
-    ).toHaveLength(7);
+    ).toHaveLength(8);
     expect(huntsOf(id)).toEqual([]);
   });
 
@@ -320,7 +320,7 @@ describe('listed sources on the committed snapshot', () => {
     ['TELEKINESIS;1', ['Rusty', 'Enchantment Table']],
     ['SHARPNESS;5', ['Enchantment Table']],
     ['SHARPNESS;6', ['Experiments', 'Bazaar', 'Dark Auction']],
-    ['SHARPNESS;7', ['Experiments', 'Bazaar', 'Scorpius']],
+    ['SHARPNESS;7', ['Experiments', 'Bazaar']],
   ])('lists the sources of %s', (id, names) => {
     expect(listedOf(id).map((way) => way.record.name)).toEqual(names);
   });
@@ -334,7 +334,9 @@ describe('listed sources on the committed snapshot', () => {
   });
 
   it('gates a Scorpius book by Darker Auctions', () => {
-    const scorpius = listedOf('SHARPNESS;7').at(-1);
+    const scorpius = listedOf('POWER;7').find(
+      (way) => way.record.name === 'Scorpius',
+    );
     expect(scorpius?.tags).toEqual([
       { kind: 'mayorPerk', perk: 'Darker Auctions' },
     ]);

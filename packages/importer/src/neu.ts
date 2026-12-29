@@ -636,10 +636,7 @@ const GRIFFIN_PREFIXES = [
  * The Mythological mobs whose one tier has no prefix, yet only a Mythic Griffin digs up.
  * NEU doesn't say so; the Mythic Griffin's lore count includes them.
  */
-const MYTHIC_GRIFFIN_ONLY = new Set([
-  'KING_MINOS_MONSTER',
-  'MANTICORE_MONSTER',
-]);
+const MYTHIC_GRIFFIN_ONLY = new Set(['MANTICORE_MONSTER']);
 
 /**
  * Names the Griffin rarity that digs up one tier of a Mythological mob. NEU states it only

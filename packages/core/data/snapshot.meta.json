@@ -1,12 +1,12 @@
 {
   "schemaVersion": 17,
-  "neuRevision": "78cbf5ce0a6e3d8d0d594fff44a8311c34b51b3e",
-  "neuCommitDate": "2026-12-05T12:40:26Z",
-  "skyshardsRevision": "37d4c92f36b57a8daf6924a00b8aeadc6b1d2150",
-  "skyshardsCommitDate": "2026-11-02T16:10:55-08:00",
-  "greenhouseRevision": "9ae2b9dff3c6483cd9e1b3e323568baf9f2770b6",
-  "greenhouseCommitDate": "2026-12-03T12:47:58-08:00",
-  "importedAt": "2026-12-09T12:36:46.912Z",
+  "neuRevision": "ac01500ee3e51691b5de136768edfd2aa11437b4",
+  "neuCommitDate": "2026-12-29T01:44:29Z",
+  "skyshardsRevision": "de569c9ad9b6d4a2ff8de90ecebbf986ad9254bd",
+  "skyshardsCommitDate": "2026-12-26T23:49:57-08:00",
+  "greenhouseRevision": "8b0535c140baa25b0b33c57807426e254008a6a8",
+  "greenhouseCommitDate": "2026-12-08T16:07:04-08:00",
+  "importedAt": "2026-12-29T17:24:16.244Z",
   "minecraft": {
     "version": "26.3",
     "jarUrl": "https://piston-data.mojang.com/v1/objects/e877b6a07acd633fb3bb475002175cec036e7b87/client.jar",
@@ -14,43 +14,43 @@
   },
   "unifont": {
     "assetIndexId": "34",
-    "assetIndexSha1": "5f17bbc481450244cde803db58ecfc9c7fae2bc1",
+    "assetIndexSha1": "c6e3361423de4b9b3b35cef61806a8f7f59dd4a7",
     "sha1": "ccd5ac4767ce0a9c71d1dd62f2dc25449789b5dd"
   },
   "hypixel": {
-    "deployId": "9a70b2bd-a2d8-45ac-a5d0-bb54d3b191ce",
+    "deployId": "aab88e79-2cb6-4636-951e-57962f18f90f",
     "packFormat": 97,
-    "url": "https://resourcepacks.hypixel.net/SkyBlock/9a70b2bd-a2d8-45ac-a5d0-bb54d3b191ce/97.zip",
-    "sha1": "0d096b1ad9ca9700a7cf7c90ec43f55b9617d517"
+    "url": "https://resourcepacks.hypixel.net/SkyBlock/aab88e79-2cb6-4636-951e-57962f18f90f/97.zip",
+    "sha1": "a4ce9986302cbfdcc2be73c05392a3643b76f3b7"
   },
   "collections": {
-    "version": "0.27.3.24",
-    "sha1": "8b0710465fb9a923f901c5693476057b0eb872be"
+    "version": "0.28.0.15",
+    "sha1": "9f9961bf4bf13dd5baf0b6bc6de7fdcadcac3251"
   },
   "itemsResource": {
-    "lastUpdated": 1796233080325,
-    "sha1": "4223830eb4ae07896412494273e481f25b90b5ff"
+    "lastUpdated": 1797634028559,
+    "sha1": "cde06944ace6a36726dec2924472b08c51c87416"
   },
   "counts": {
-    "items": 9014,
-    "dropSources": 2921,
-    "shards": 325,
-    "collections": 88,
+    "items": 9379,
+    "dropSources": 2952,
+    "shards": 326,
+    "collections": 89,
     "minedBlocks": 28,
-    "skillActions": 435,
+    "skillActions": 450,
     "mutations": 40,
     "recipes": {
-      "craft": 2566,
+      "craft": 2762,
       "forge": 124,
-      "kat": 217,
-      "npc": 1088,
-      "trade": 78
+      "kat": 244,
+      "npc": 1112,
+      "trade": 77
     },
-    "incompleteRecipes": 0,
+    "incompleteRecipes": 2,
     "icons": {
-      "generated": 4126,
-      "head": 4798,
-      "none": 90
+      "generated": 4329,
+      "head": 4962,
+      "none": 88
     }
   },
   "skipped": [
@@ -60,9 +60,19 @@
       "reason": "Wiki link is not a web address: §aUsed to test /neuec"
     },
     {
+      "kind": "ingredient",
+      "file": "items/MINING_MERCHANT_NPC.json",
+      "reason": "Coin amount is not a positive number: SKYBLOCK_COIN:0.0"
+    },
+    {
       "kind": "link",
       "file": "items/POTION_SLOWNESS;8.json",
       "reason": "Wiki link is not a web address: viewpotion"
+    },
+    {
+      "kind": "ingredient",
+      "file": "items/THOMAS_PICKSON_JR_NPC.json",
+      "reason": "Coin amount is not a positive number: SKYBLOCK_COIN:0.0"
     },
     {
       "kind": "drop",

@@ -137,7 +137,7 @@ New mechanics are classified by these rules:
 
 - A distinct activity with its own loot table gets its own method. Anything else folds into Mob drops, Hunting or NPC shops and trades.
 - Make produces a new catalog id, where each tier and level is its own id. An item is its catalog id, as in the snapshot, because game ids would collapse every pet into `PET` and every levelled book into `ENCHANTED_BOOK`. That is why Kat upgrades and book combining are Make. Change keeps the id.
-- Currencies such as Bits, Copper, Gems, Chocolate, Motes and medals are costs at a shop, not ways to get an item.
+- Currencies such as Bits, Brass, Gems, Chocolate, Motes and medals are costs at a shop, not ways to get an item.
 - Collections, skills and commissions are unlock requirements, not ways. A collection outside Combat is still the evidence that its item is gathered by hand, and that is a Gathering way.
 
 ### Earlier steps
@@ -184,7 +184,7 @@ A search groups the matching members of one family into one row, placed where th
 
 ## Pet values
 
-Pet lore is a template: the Rare Armadillo reads "Defense: +{DEFENSE}" and "Every {0} seconds". The values come from NEU's `constants/petnums.json`, because the item records hold only the placeholders; it falls under the same MIT licence as the rest of the repository. For each pet and rarity it gives every placeholder's value at level 1 and at level 100: a named placeholder such as `{DEFENSE}` is a key of `statNums`, and a numbered one such as `{0}` an index into `otherNums`. An entry with `stats_levelling_curve: "101:200:1"` (at NEU `78cbf5c`, the Legendary Golden, Jade and Rose Dragon) stands for levels 101 to 200 instead, and the pet has none of those values below level 101.
+Pet lore is a template: the Rare Armadillo reads "Defense: +{DEFENSE}" and "Every {0} seconds". The values come from NEU's `constants/petnums.json`, because the item records hold only the placeholders; it falls under the same MIT licence as the rest of the repository. For each pet and rarity it gives every placeholder's value at level 1 and at level 100: a named placeholder such as `{DEFENSE}` is a key of `statNums`, and a numbered one such as `{0}` an index into `otherNums`. An entry with `stats_levelling_curve: "101:200:1"` (at NEU `ac01500`, the Legendary Golden, Jade and Rose Dragon) stands for levels 101 to 200 instead, and the pet has none of those values below level 101.
 
 The importer reads a pet's petnums name and rarity from its id: `ARMADILLO;2` is `ARMADILLO` at `RARE`, the suffix counting from 0 for Common through 5 for Mythic to 7 for Special and 8 for Very Special, as the Phoenix has. Every item whose display name or lore holds a placeholder other than `{LVL}` gets `petLevels`: `{ min, max, values }`, where `min` and `max` are the level range, 1 to 100 or the curve's, and `values` maps each placeholder's name without braces (`DEFENSE`, `0`) to `{ atMin, atMax }`, its values at both ends. Only the placeholders the item uses are stored, and the lore keeps them as written. The import is rejected, naming the item, when one of its placeholders has no value in its pet's entry at its rarity, and, naming the pet and rarity, when a petnums entry is used by no item or has a levelling curve of another shape. Both checks catch the item records and petnums drifting apart, which would otherwise show raw placeholders or drop values silently.
 

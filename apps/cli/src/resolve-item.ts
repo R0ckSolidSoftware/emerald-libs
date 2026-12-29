@@ -94,7 +94,7 @@ function withId(
  * 1. an id, written exactly, alone (`CARROT`) or after its item's shown name, as the namer
  *    prints an item whose name another item shares (`Adaptive Belt  ADAPTIVE_BELT`);
  * 2. a pet's shown name, then ` · ` and its rarity, as the namer prints a pet whose name
- *    another item shares (`Golem · Epic`), each part ignoring case as rule 3 does. Several
+ *    another item shares (`Wolf · Epic`), each part ignoring case as rule 3 does. Several
  *    pets of that name and rarity fail;
  * 3. a shown name, in the catalog's level style, ignoring case, apostrophes, and how words
  *    are separated (`sharpness vii`, `divans drill`). A starred item gives way to the
