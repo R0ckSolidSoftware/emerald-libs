@@ -38,7 +38,7 @@ export const placed = (name: string, island: string | undefined) =>
 /**
  * Binds the naming helpers to a catalog and styles. `named` is how text names an item, and
  * `bolded` is the same in bold, heading a page; `titled` heads a screen or an answer with
- * the item, its id always after it. `seller` names an NPC offer's seller where it stands.
+ * the item, its id after it. `seller` names an NPC offer's seller where it stands.
  *
  * @param catalog - Where names, rarities and shared names come from, and where an NPC
  * stands.
@@ -69,10 +69,14 @@ export function namerOf(catalog: NameLookups, styles: NameStyles) {
     return isPet(id) ? name + petRarity(id) : `${name}  ${styles.aside(id)}`;
   }
 
-  /** An item as a title: its shown name in bold, a shared pet name's rarity, then its id. */
+  /**
+   * An item as a title: its shown name in bold, a shared pet name's rarity, then its id
+   * unless the name is the same, such as TNT's.
+   */
   function titled(id: string): string {
     const rarity = isPet(id) && catalog.sharesName(id) ? petRarity(id) : '';
-    return `${styles.name(nameOf(id), rarityOf(id), true)}${rarity}  ${styles.aside(id)}`;
+    const aside = nameOf(id) === id ? '' : `  ${styles.aside(id)}`;
+    return `${styles.name(nameOf(id), rarityOf(id), true)}${rarity}${aside}`;
   }
 
   return {

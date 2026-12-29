@@ -19,3 +19,14 @@ it('tells apart an item whose shown name another item shares, a pet by its rarit
   );
   expect(named('HYPERION')).toBe('Hyperion');
 });
+
+it('titles an item with its id, once when the two are the same', async () => {
+  const catalog = await loadItemCatalog(committedDataDirectory(), null);
+  const { titled } = namerOf(catalog, {
+    name: (text) => text,
+    aside: (text) => text,
+  });
+
+  expect(titled('HYPERION')).toBe('Hyperion  HYPERION');
+  expect(titled('TNT')).toBe('TNT');
+});
