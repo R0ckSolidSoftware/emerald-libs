@@ -7,6 +7,7 @@ import {
   loadItemCatalog,
 } from '@r0cksolid/emerald-core/loader';
 import { expect, it } from 'vitest';
+import { number } from '../format-ways.ts';
 import { questOf, remaining } from './quest.ts';
 
 const catalog = await loadItemCatalog(committedDataDirectory(), null);
@@ -34,7 +35,8 @@ it('leaves the whole plan of every committed recipe output and shard with nothin
     const left = remaining(quest, new Set());
     return (
       quest.rows.some(({ item, count }) => left.rest.get(item) !== count) ||
-      left.coins !== Math.round(plan.totals.coins) ||
+      // As printed, since the two add their fractions up in another order.
+      number(left.coins) !== number(plan.totals.coins) ||
       left.seconds !== plan.totals.durationSeconds ||
       left.steps !== plan.steps.length
     );

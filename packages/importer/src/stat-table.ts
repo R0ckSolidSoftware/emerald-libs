@@ -12,7 +12,7 @@ import type {
   StatLook,
   StatTable,
 } from '@r0cksolid/emerald-core';
-import { stripColors } from './formatting.ts';
+import { stripDecoration } from './formatting.ts';
 
 /**
  * The fortune families: each crop, tree, metal or block whose "<member> Fortune" stat
@@ -87,7 +87,7 @@ export type StatTableResult = {
  * gets no glyph, so a new crop or metal shows up on the next import.
  *
  * A stat's raw line is found again by its plain text, which relies on three invariants:
- * - `Item.lore` is {@link stripColors} of the raw lines, so a raw line, stripped and
+ * - `Item.lore` is {@link stripDecoration} of the raw lines, so a raw line, stripped and
  *   trimmed, is the line {@link itemDetails} read;
  * - `<label>: <value>` rebuilds that line, so a stat read another way, such as
  *   `Breaking Power 7`, finds no line and takes no colour from it;
@@ -168,7 +168,7 @@ function statLines(sources: readonly StatSource[]): {
         firstFile.set(name, file);
       }
       const line = rawLore.find(
-        (raw) => stripColors(raw).trim() === `${label}: ${value}`,
+        (raw) => stripDecoration(raw).trim() === `${label}: ${value}`,
       );
       const code = line === undefined ? undefined : lineColour(line, name);
       if (code === undefined) {

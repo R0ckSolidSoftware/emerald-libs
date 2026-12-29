@@ -43,7 +43,7 @@ export type Hunt = Static<typeof HuntSchema>;
  * A trailing `(Guaranteed Drop)`, which NEU adds to some Charm lines, is left out with
  * the full stop before it, since no source says what it means.
  *
- * @param line - One method's line, without NEU's leading ` - `.
+ * @param line - One method's line: a menu line or a drop's note.
  * @returns The method it names, or `other` holding the line as written.
  */
 export function huntOf(line: string): Hunt {
@@ -137,6 +137,7 @@ export const HUNT_LINE_SOURCES: ReadonlyMap<string, HuntLineSources> = new Map([
         'TARANTULA_BROODFATHER_4_BOSS',
         'TARANTULA_BROODFATHER_5_BOSS',
         'SVEN_PACKMASTER_4_BOSS',
+        'SVEN_PACKMASTER_5_BOSS',
         'VOIDGLOOM_SERAPH_4_BOSS',
         'INFERNO_DEMONLORD_4_BOSS',
       ],
@@ -150,26 +151,6 @@ export const HUNT_LINE_SOURCES: ReadonlyMap<string, HuntLineSources> = new Map([
   ['Found in Helix Tree Gifts.', listed(HELIX)],
   ['Found in Fig and Mangrove Tree Gifts.', listed(FIG, MANGROVE)],
 ]);
-
-/**
- * The methods a drop's notes name, in their order. A note starts with ` - `, and NEU
- * wraps a long one onto lines without it, which are joined back before reading.
- *
- * @param notes - A drop source's notes.
- */
-export function huntsInNotes(notes: readonly string[]): readonly Hunt[] {
-  const joined = notes.reduce<string[]>((all, line) => {
-    const last = all.at(-1);
-    const text = line.replace(/^\s*-\s*/, '').trim();
-    if (/^\s*-\s/.test(line) || last === undefined) {
-      all.push(text);
-    } else {
-      all[all.length - 1] = `${last} ${text}`;
-    }
-    return all;
-  }, []);
-  return joined.map((note) => huntOf(note));
-}
 
 /**
  * What a drop's notes say about hunting its shard, when it is a hunt rather than a drop: an
@@ -188,8 +169,10 @@ export function huntsOfDrop(
   if (catalog.summaryOf(source.item)?.category !== 'shard') {
     return [];
   }
-  const hunts = huntsInNotes(source.notes).filter(
-    (hunt) => !(hunt.kind === 'other' && hunt.text.startsWith('Fusing')),
-  );
+  const hunts = source.notes
+    .map(huntOf)
+    .filter(
+      (hunt) => !(hunt.kind === 'other' && hunt.text.startsWith('Fusing')),
+    );
   return hunts.some((hunt) => hunt.kind !== 'other') ? hunts : [];
 }

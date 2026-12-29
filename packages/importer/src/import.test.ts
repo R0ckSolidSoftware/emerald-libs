@@ -1038,10 +1038,35 @@ describe('importDirectory', () => {
     ]);
   });
 
+  it("reads a mayor's place, whatever the id, and not a mob's", async () => {
+    const place = { island: 'hub', x: -8, y: 45, z: -115 };
+    const { snapshot } = await importWith({
+      'SCORPIUS_SPECIAL_MAYOR_MONSTER.json': JSON.stringify({
+        internalname: 'SCORPIUS_SPECIAL_MAYOR_MONSTER',
+        displayname: '§9Scorpius (Disgraced Special Mayor)',
+        ...place,
+      }),
+      'BLADESOUL_MINIBOSS.json': JSON.stringify({
+        internalname: 'BLADESOUL_MINIBOSS',
+        displayname: '§8§lBladesoul §r§7(§c§lMINIBOSS§r§7)',
+        ...place,
+      }),
+    });
+    const ids = snapshot.npcs.map(({ id }) => id);
+
+    expect(ids).not.toContain('BLADESOUL_MINIBOSS');
+    expect(snapshot.npcs).toContainEqual({
+      id: 'SCORPIUS_SPECIAL_MAYOR_MONSTER',
+      islandId: 'hub',
+      coordinates: { x: -8, y: 45, z: -115 },
+    });
+  });
+
   it('keeps an island id islands.json does not name, and warns', async () => {
     const { snapshot, warnings } = await importWith({
       'LOST_NPC.json': JSON.stringify({
         internalname: 'LOST_NPC',
+        displayname: '§fLost (NPC)',
         island: 'nowhere',
       }),
       'LOST_MONSTER.json': JSON.stringify({
@@ -1123,6 +1148,79 @@ describe('importDirectory', () => {
     ]);
   });
 
+  it("joins a drop's dashed notes where NEU wraps them, and leaves other notes as they are", async () => {
+    const { snapshot } = await importWith({
+      'ZOMBIE_MONSTER.json': JSON.stringify({
+        internalname: 'ZOMBIE_MONSTER',
+        recipes: [
+          {
+            type: 'drops',
+            drops: [
+              {
+                id: 'DIAMOND',
+                extra: [
+                  '§7 - Charm §cZombie Soldier§7, §cZombie§7.',
+                  '§cCommander§7, or §cZombie Lord§7.',
+                  '§7- Place Traps in §9Murkwater Depths§7.',
+                  '§7(Underwater).',
+                  '§7 - Kill §cFly§7 while',
+                  '§7using Salts.',
+                ],
+              },
+              {
+                id: 'EMERALD',
+                extra: ['§7Found in: Chest', '§7Chest Price: 5 coins'],
+              },
+            ],
+          },
+        ],
+      }),
+    });
+
+    expect(
+      snapshot.dropSources
+        .filter(({ mob }) => mob === 'ZOMBIE_MONSTER__0')
+        .map(({ notes }) => notes),
+    ).toEqual([
+      [
+        'Charm Zombie Soldier, Zombie Commander, or Zombie Lord.',
+        'Place Traps in Murkwater Depths. (Underwater).',
+        'Kill Fly while using Salts.',
+      ],
+      ['Found in: Chest', 'Chest Price: 5 coins'],
+    ]);
+  });
+
+  it("reads a rarity line's keyword before any colour", async () => {
+    const { snapshot } = await importWith({
+      'CROWN.json': JSON.stringify({
+        internalname: 'CROWN',
+        displayname: '§4Crown',
+        lore: ['§4§lULTIMATE COSMETIC'],
+      }),
+      'BIT.json': JSON.stringify({
+        internalname: 'BIT',
+        displayname: '§bBits',
+        lore: ['§c§l§ka§r §c§lVERY SPECIAL §c§l§ka'],
+      }),
+      'ALPHA_MINIBOSS.json': JSON.stringify({
+        internalname: 'ALPHA_MINIBOSS',
+        displayname: '§4Sven Alpha §7(§c§lMINIBOSS§7)',
+        lore: ['§7Spawns from slain §aWolves§7.'],
+      }),
+    });
+    const item = (id: string) => snapshot.items.find((item) => item.id === id);
+
+    expect(item('CROWN')?.rarity).toBe('ULTIMATE');
+    // Obfuscated decoration around the line is no part of it.
+    expect(item('BIT')).toMatchObject({
+      rarity: 'VERY_SPECIAL',
+      lore: ['VERY SPECIAL'],
+    });
+    // A dark red name is a mob's, which has no rarity.
+    expect(item('ALPHA_MINIBOSS')?.rarity).toBe('UNKNOWN');
+  });
+
   it('removes obfuscated decoration around item, mob and seller names, and keeps obfuscated text anywhere else', async () => {
     const outlaw = '§5§k§lM§5§lMage Outlaw§k§lM';
     const { snapshot } = await importWith({
@@ -1194,6 +1292,44 @@ describe('importDirectory', () => {
     ]);
   });
 
+  it('keeps a recipe NEU lists twice once, and recipes that differ apart', async () => {
+    const { snapshot } = await importWith({
+      'BLADE.json': JSON.stringify({
+        internalname: 'BLADE',
+        recipe: { A1: 'DIAMOND:2' },
+        recipes: [
+          { type: 'crafting', A1: 'DIAMOND:2', count: 1 },
+          { type: 'crafting', A1: 'DIAMOND:3', count: 1 },
+        ],
+      }),
+      'SELLER_NPC.json': JSON.stringify({
+        internalname: 'SELLER_NPC',
+        recipes: [
+          ['SKYBLOCK_COIN:20000', 'BLADE:1'],
+          ['SKYBLOCK_COIN:20000.0', 'BLADE'],
+          ['SKYBLOCK_COIN:10000', 'BLADE'],
+        ].map(([cost, result]) => ({ type: 'npc_shop', cost: [cost], result })),
+      }),
+    });
+
+    expect(
+      snapshot.recipes
+        .filter(({ output }) => output === 'BLADE')
+        .map(({ id, costs }) => [id, costs]),
+    ).toEqual([
+      [
+        'BLADE:craft:0',
+        [{ kind: 'item', id: 'DIAMOND', count: 2, slot: 'A1' }],
+      ],
+      [
+        'BLADE:craft:1',
+        [{ kind: 'item', id: 'DIAMOND', count: 3, slot: 'A1' }],
+      ],
+      ['BLADE:npc:0', [{ kind: 'coins', amount: 10_000 }]],
+      ['BLADE:npc:1', [{ kind: 'coins', amount: 20_000 }]],
+    ]);
+  });
+
   it("names the Griffin rarity a Mythological mob's tier prefix stands for", async () => {
     const mob = (internalname: string, names: string[]) => ({
       [`${internalname}.json`]: JSON.stringify({
@@ -1207,18 +1343,46 @@ describe('importDirectory', () => {
         '§2Minos Hunter',
         '§2Exalted Minos Hunter',
       ]),
-      ...mob('KING_MINOS_MONSTER', ['§2King Minos']),
+      ...mob('KING_MINOS_MONSTER', ['§2Empyrean King Minos']),
+      ...mob('MANTICORE_MONSTER', ['§2Manticore']),
     });
 
     expect(
       snapshot.mobVariants
-        .filter((variant) => /MINOS/.test(variant.id))
+        .filter((variant) => /MINOS|MANTICORE/.test(variant.id))
         .map(({ id, requirements }) => [id, requirements]),
     ).toEqual([
       ['KING_MINOS_MONSTER__0', ['Mythic Griffin']],
+      ['MANTICORE_MONSTER__0', ['Mythic Griffin']],
       ['MINOS_HUNTER_MONSTER__0', ['Common Griffin']],
       ['MINOS_HUNTER_MONSTER__1', ['Legendary Griffin']],
     ]);
+  });
+
+  it('reads an offer for zero coins as free, and an amount that only parses as zero as invalid', async () => {
+    const amounts = ['0.0', '0', '', ' ', '-1', '-1e-999', '1e-999'];
+    const { snapshot } = await importWith({
+      'PAT_NPC.json': JSON.stringify({
+        internalname: 'PAT_NPC',
+        // A count of its own keeps each offer distinct, and its place in the list known.
+        recipes: amounts.map((amount, index) => ({
+          type: 'npc_shop',
+          cost: [`SKYBLOCK_COIN:${amount}`],
+          result: `DIAMOND:${index + 1}`,
+        })),
+      }),
+    });
+
+    const offers = snapshot.recipes.filter(
+      (recipe) => recipe.kind === 'npc' && recipe.seller.id === 'PAT_NPC',
+    );
+    expect(offers.map(({ costs }) => costs)).toEqual(amounts.map(() => []));
+    expect(
+      offers
+        .filter(({ completeness }) => completeness.status === 'complete')
+        .map(({ outputCount }) => amounts[outputCount - 1])
+        .toSorted(),
+    ).toEqual(['0', '0.0']);
   });
 
   it("corrects the Crypt Lurker's table NEU names after the Crypt Dreadlord, and only that one", async () => {
@@ -1238,6 +1402,25 @@ describe('importDirectory', () => {
         .filter((variant) => variant.itemId === 'CRYPT_LURKER_MONSTER')
         .map((variant) => variant.displayName),
     ).toEqual(['Crypt Lurker', 'Elder Crypt Lurker']);
+  });
+
+  it("trims a mob variant's name and drops the mob kind that ends it, but no other suffix", async () => {
+    const { snapshot } = await importWith({
+      'SURFER_SC.json': JSON.stringify({
+        internalname: 'SURFER_SC',
+        recipes: [
+          '§4§lSurfer ',
+          '§cSurfer §7(§3Sea Creature§7)',
+          '§cSurfer (Master Mode)',
+        ].map((name) => ({ type: 'drops', name, drops: [] })),
+      }),
+    });
+
+    expect(
+      snapshot.mobVariants
+        .filter((variant) => variant.itemId === 'SURFER_SC')
+        .map((variant) => variant.displayName),
+    ).toEqual(['Surfer', 'Surfer', 'Surfer (Master Mode)']);
   });
 
   it("leaves out NEU's item files for collection aggregates, which are no items", async () => {
@@ -1334,7 +1517,7 @@ describe('importDirectory', () => {
           },
           { type: 'trade', cost: 'SKYBLOCK_COIN:3', result: 'ODDITY' },
           { type: 'trade', result: 'ODDITY' },
-          { type: 'trade', cost: '', result: 'ODDITY' },
+          { type: 'trade', cost: '', result: 'ODDITY:2' },
           {
             type: 'npc_shop',
             cost: ['DIAMOND:1', 'SKYBLOCK_COIN:-2'],
@@ -1459,7 +1642,7 @@ describe('importDirectory', () => {
       {
         kind: 'ingredient',
         file: 'items/ODDITY.json',
-        reason: 'Coin amount is not a positive number: SKYBLOCK_COIN:-2',
+        reason: 'Coin amount is not zero or more: SKYBLOCK_COIN:-2',
       },
       {
         kind: 'recipe',

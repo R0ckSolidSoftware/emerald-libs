@@ -234,11 +234,11 @@ export function itemDetails(
  *
  * @remarks
  * The rarities are written as the game writes them, with a space in `VERY SPECIAL`, so
- * they are listed here rather than taken from `RARITIES`. `ADMIN` and `UNKNOWN` are left
- * out: no lore closes with either.
+ * they are listed here rather than taken from `RARITIES`. `UNKNOWN` is left out: no lore
+ * closes with it.
  */
 const RARITY_LINE =
-  /^(?:VERY SPECIAL|COMMON|UNCOMMON|RARE|EPIC|LEGENDARY|MYTHIC|DIVINE|SPECIAL)(?: (.*))?$/;
+  /^(?:VERY SPECIAL|COMMON|UNCOMMON|RARE|EPIC|LEGENDARY|MYTHIC|DIVINE|SPECIAL|ULTIMATE|ADMIN)(?: (.*))?$/;
 
 /**
  * Takes the closing rarity line off the lore, reading the type from it.

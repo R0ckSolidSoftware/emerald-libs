@@ -78,7 +78,7 @@ export function drawFrame(
         kit.fill(
           index === 0
             ? kit.t.muted(
-                `Make the window at least ${MIN_SIZE.width} × ${MIN_SIZE.height}.`,
+                `${MIN_SIZE.width} × ${MIN_SIZE.height} is the smallest window.`,
               )
             : '',
           width,

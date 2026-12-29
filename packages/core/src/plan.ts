@@ -17,7 +17,7 @@ import {
 import type { Way } from './ways.ts';
 
 /**
- * Whether an item is a currency, such as Bits, Copper, Motes or Anita's medals: NEU marks
+ * Whether an item is a currency, such as Bits, Brass, Motes or Anita's medals: NEU marks
  * its currency placeholders with the lore line `Used for NEU NPC-Shops`. A shop takes a
  * currency as an item cost, but it is a cost, never planned, which also keeps the
  * exchanges between Anita's medals out of every plan.

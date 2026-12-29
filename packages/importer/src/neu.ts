@@ -1,7 +1,9 @@
 import {
   CRAFT_SLOTS,
+  MOB_KINDS,
   RARITIES,
   completenessOf,
+  itemCategory,
   mobId,
   mobTypeLine,
 } from '@r0cksolid/emerald-core';
@@ -21,7 +23,7 @@ import type {
   StoredDropSource,
   TradeCost,
 } from '@r0cksolid/emerald-core';
-import { cleanName, rarityName, stripColors } from './formatting.ts';
+import { stripDecoration, rarityName, stripColors } from './formatting.ts';
 
 type NeuCraftRecipe = Partial<Record<(typeof CRAFT_SLOTS)[number], string>> & {
   type?: 'crafting';
@@ -201,6 +203,9 @@ function collectIssues(report: Report): Issues {
 /** NEU's name for coins where an item id is expected. No such item exists. */
 const COIN_ID = 'SKYBLOCK_COIN';
 
+/** Zero as NEU writes a coin amount, such as `0` or `0.0`. */
+const ZERO = /^0+(?:\.0+)?$/;
+
 const PET_LEVEL_PREFIX = /^\[Lvl \{LVL\}\]\s+/i;
 
 const WEB_PROTOCOLS = new Set(['http:', 'https:']);
@@ -216,7 +221,9 @@ const isWebAddress = (link: string): boolean =>
   WEB_PROTOCOLS.has(URL.parse(link)?.protocol ?? '');
 
 /**
- * Minecraft colour of a rarity line, for lines whose keyword is not a rarity.
+ * The rarity a Minecraft colour stands for, for text whose keyword is not a rarity. Dark red
+ * (`4`) is left out: it writes ULTIMATE and ADMIN lines, whose keywords say so, but also the
+ * names of mobs, which have no rarity.
  *
  * @remarks
  * A map, because the key is text from a NEU file and an object would also answer
@@ -231,7 +238,6 @@ const COLOR_TO_RARITY = new Map<string, Rarity>([
   ['d', 'MYTHIC'],
   ['b', 'DIVINE'],
   ['c', 'SPECIAL'],
-  ['4', 'ADMIN'],
 ]);
 
 /**
@@ -245,7 +251,7 @@ const COLOR_TO_RARITY = new Map<string, Rarity>([
  */
 function deriveRarity(lore: readonly string[], displayName: string): Rarity {
   const lastLine = lore.findLast((line) => line.trim().length > 0) ?? '';
-  const words = stripColors(lastLine).trim().split(/\s+/);
+  const words = stripDecoration(lastLine).trim().split(/\s+/);
   // Lore names a rarity as the model does, except for the space in VERY SPECIAL.
   const pair = words.slice(0, 2).join('_');
   const byKeyword = RARITIES.find(
@@ -284,7 +290,8 @@ function parseCounted(
 }
 
 /**
- * Parses an ingredient into a cost. {@link COIN_ID} becomes a coin amount.
+ * Parses an ingredient into a cost. {@link COIN_ID} becomes a coin amount, which is zero
+ * only when NEU writes a zero, as for a free offer.
  *
  * @param value - The NEU ingredient text, `ID:COUNT` or a bare `ID`.
  * @param issues - Receives the text when it cannot be represented.
@@ -298,15 +305,13 @@ function parseCost(
 ): Cost | undefined {
   if (value === COIN_ID || value.startsWith(`${COIN_ID}:`)) {
     // A bare id means one, as it does for items.
-    const amount = Number(value.slice(COIN_ID.length + 1) || 1);
-    if (Number.isFinite(amount) && amount > 0) {
+    const text = value === COIN_ID ? '1' : value.slice(COIN_ID.length + 1);
+    const amount = Number(text);
+    // `Number` also gives zero for a blank text and for an amount too small to hold.
+    if (Number.isFinite(amount) && (amount > 0 || ZERO.test(text))) {
       return { kind: 'coins', amount };
     }
-    issues.invalid(
-      value,
-      `Coin amount is not a positive number: ${value}`,
-      slot,
-    );
+    issues.invalid(value, `Coin amount is not zero or more: ${value}`, slot);
     return undefined;
   }
   const counted = parseCounted(value);
@@ -322,14 +327,17 @@ function parseCost(
 }
 
 /**
- * Parses several ingredients, leaving out the ones that cannot be represented.
+ * Parses several ingredients, leaving out the ones that cannot be represented, and zero
+ * coins, which are no cost: an offer for only those is complete without costs.
  *
  * @param values - The NEU ingredient texts.
- * @param issues - Receives each one left out.
+ * @param issues - Receives each one that cannot be represented.
  * @returns The costs in source order.
  */
 function parseCosts(values: readonly string[], issues: Issues): Cost[] {
-  return values.flatMap((value) => parseCost(value, issues) ?? []);
+  return values
+    .flatMap((value) => parseCost(value, issues) ?? [])
+    .filter((cost) => cost.kind === 'item' || cost.amount > 0);
 }
 
 /**
@@ -528,10 +536,9 @@ function parseNpcOffer(
     outputCount: result.count,
     seller: {
       id: file.internalname,
-      displayName: cleanName(file.displayname ?? file.internalname).replace(
-        /\s+\(NPC\)$/i,
-        '',
-      ),
+      displayName: stripDecoration(
+        file.displayname ?? file.internalname,
+      ).replace(/\s+\(NPC\)$/i, ''),
     },
     completeness: issues.completeness(),
     costs,
@@ -619,6 +626,33 @@ function takeCountNote(notes: readonly string[]):
   return undefined;
 }
 
+/** The dash that starts a note of a list, such as ` - Catch with Lasso.` */
+const LIST_DASH = /^\s*-\s*/;
+
+/**
+ * Reads a drop's notes, one per entry. NEU writes a shard's as a dashed list and wraps a
+ * long entry onto lines without a dash, which are joined back here, and the dashes dropped.
+ * A line without one continues its sentence, so a full stop before it, as in `Zombie.` then
+ * `Commander, or Zombie Lord.`, is a slip and goes, unless a parenthesis such as
+ * `(Underwater)` follows. Notes that are no list stay as they are.
+ *
+ * @param notes - The drop's notes without formatting codes.
+ */
+function joinedNotes(notes: readonly string[]): readonly string[] {
+  if (!notes.some((note) => LIST_DASH.test(note))) {
+    return notes;
+  }
+  return notes.reduce<string[]>((entries, line) => {
+    const last = entries.at(-1);
+    const text = line.replace(LIST_DASH, '').trim();
+    if (last === undefined || LIST_DASH.test(line)) {
+      return [...entries, text];
+    }
+    const start = text.startsWith('(') ? last : last.replace(/\.$/, '');
+    return [...entries.slice(0, -1), `${start} ${text}`];
+  }, []);
+}
+
 /**
  * The Griffin rarity each tier name prefix of a Mythological mob stands for, such as the
  * Stalwart Harpy for a Rare Griffin. A tier with none of these prefixes is dug up by a
@@ -636,10 +670,7 @@ const GRIFFIN_PREFIXES = [
  * The Mythological mobs whose one tier has no prefix, yet only a Mythic Griffin digs up.
  * NEU doesn't say so; the Mythic Griffin's lore count includes them.
  */
-const MYTHIC_GRIFFIN_ONLY = new Set([
-  'KING_MINOS_MONSTER',
-  'MANTICORE_MONSTER',
-]);
+const MYTHIC_GRIFFIN_ONLY = new Set(['MANTICORE_MONSTER']);
 
 /**
  * Names the Griffin rarity that digs up one tier of a Mythological mob. NEU states it only
@@ -676,12 +707,57 @@ function griffinRequirement(
  * retires it.
  */
 const MOB_NAME_CORRECTIONS = new Map([
+  // Named after another mob that has its own item.
   ['CRYPT_LURKER_MONSTER', { wrong: 'Crypt Dreadlord', right: 'Crypt Lurker' }],
+  ['GLACITE_CAVER_MONSTER', { wrong: 'Glacite Mage', right: 'Glacite Caver' }],
+  // Misspelt, where the mob's item has it right.
+  [
+    'ANGRY_ARCHEOLOGIST_MINIBOSS',
+    { wrong: 'Angry Archeologist', right: 'Angry Archaeologist' },
+  ],
+  ['AUTONULL_MONSTER', { wrong: 'dAutonull', right: 'Autonull' }],
+  ['SPIDER_JOCKEY_MONSTER', { wrong: 'Spider Jokey', right: 'Spider Jockey' }],
+  [
+    'VOIDLING_RADICAL_MINIBOSS',
+    { wrong: 'Voidgloom Radical', right: 'Voidling Radical' },
+  ],
+  // The game shows these as their items do.
+  ['FIREFOX_CREATURE', { wrong: 'Fox', right: 'Firefox' }],
+  [
+    'FROZEN_ADVENTURER_MINIBOSS',
+    { wrong: 'Frozen Lost Adventurer', right: 'Frozen Adventurer' },
+  ],
 ]);
 
 /**
+ * Item titles NEU gets wrong, corrected as {@link MOB_NAME_CORRECTIONS} corrects drop table
+ * names. The Follower Soul's was copied from the Primal Soul, a different mob; its own drop
+ * table and wiki link name it right.
+ */
+const ITEM_NAME_CORRECTIONS = new Map([
+  [
+    'FOLLOWER_SOUL_MINIBOSS',
+    { wrong: 'Primal Soul (MINIBOSS)', right: 'Follower Soul (MINIBOSS)' },
+  ],
+]);
+
+/** The name corrected for its item id, when `corrections` lists the id with that name. */
+function corrected(
+  corrections: ReadonlyMap<string, { wrong: string; right: string }>,
+  id: string,
+  name: string,
+): string {
+  const correction = corrections.get(id);
+  return correction?.wrong === name ? correction.right : name;
+}
+
+/** A mob kind ending a name, such as ` (Sea Creature)`, which the mob's item already states. */
+const KIND_SUFFIX = new RegExp(`\\s*\\((?:${MOB_KINDS.join('|')})\\)$`, 'i');
+
+/**
  * Parses one tier of a mob into its mob variant and a drop row per dropped item. Its shown
- * name is the drops entry's, unless {@link MOB_NAME_CORRECTIONS} corrects it.
+ * name is the drops entry's, trimmed and without a {@link KIND_SUFFIX}, unless
+ * {@link MOB_NAME_CORRECTIONS} corrects it.
  *
  * @param recipe - The NEU drops entry.
  * @param tier - The entry's position among the file's drops entries. It is always part
@@ -699,12 +775,16 @@ function parseDrops(
   report: Report,
   warn: Warn,
 ): { variant: MobVariant; drops: StoredDropSource[] } {
-  const sourceName = cleanName(
+  const sourceName = stripDecoration(
     recipe.name ?? file.displayname ?? file.internalname,
+  )
+    .trim()
+    .replace(KIND_SUFFIX, '');
+  const displayName = corrected(
+    MOB_NAME_CORRECTIONS,
+    file.internalname,
+    sourceName,
   );
-  const correction = MOB_NAME_CORRECTIONS.get(file.internalname);
-  const displayName =
-    correction?.wrong === sourceName ? correction.right : sourceName;
   const griffin = griffinRequirement(file, displayName);
   const variant = {
     id: mobId(file.internalname, tier),
@@ -751,7 +831,7 @@ function parseDrops(
           mob: variant.id,
           ...(fromNote?.counts ?? fromId),
           ...parseChance(stripColors(drop.chance ?? '').trim()),
-          notes: fromNote?.rest ?? notes,
+          notes: joinedNotes(fromNote?.rest ?? notes),
         },
       ];
     });
@@ -759,21 +839,23 @@ function parseDrops(
 }
 
 /**
- * Reads where an NPC stands. Only an NPC's file, named `*_NPC`, is read: a mob's island is
- * its drops entries' `panorama`, so the few mob files that give an island too are not.
+ * Reads where an NPC stands. Only the file of an item the core categorises as an NPC is
+ * read, whatever its id, since NEU files a mayor among the monsters. A mob's island is its
+ * drops entries' `panorama`, so the few mob files that give an island too are not read.
  *
  * @param file - An item file.
+ * @param item - The item it gives.
  * @returns The NPC's island, with its coordinates when the file gives all three, or
- * `undefined` when the file is no NPC's or gives no island.
+ * `undefined` when the item is no NPC or the file gives no island.
  */
-function npcOf(file: NeuItemFile): NpcRecord | undefined {
-  const { internalname: id, island: islandId, x, y, z } = file;
-  if (!id.endsWith('_NPC') || islandId === undefined) {
+function npcOf(file: NeuItemFile, item: Item): NpcRecord | undefined {
+  const { island: islandId, x, y, z } = file;
+  if (islandId === undefined || itemCategory(item) !== 'npc') {
     return undefined;
   }
   const placed =
     typeof x === 'number' && typeof y === 'number' && typeof z === 'number';
-  return { id, islandId, ...(placed && { coordinates: { x, y, z } }) };
+  return { id: item.id, islandId, ...(placed && { coordinates: { x, y, z } }) };
 }
 
 /**
@@ -874,11 +956,34 @@ export function parseFile(json: NeuItemFile, icon: Icon): ParsedFile {
 
   // A pet's name starts with a level placeholder; rarity is its own field. A pet is
   // recognized only when that placeholder and its NBT agree.
-  const plainName = cleanName(rawName);
+  const plainName = corrected(
+    ITEM_NAME_CORRECTIONS,
+    json.internalname,
+    stripDecoration(rawName),
+  );
   const hasPetName = PET_LEVEL_PREFIX.test(plainName);
   const pet = hasPetName ? petInfoOf(json.nbttag ?? '') : undefined;
   const loreRarity = deriveRarity(lore, rawName);
-  const npc = npcOf(json);
+  const item: Item = {
+    id: json.internalname,
+    displayName: plainName.replace(PET_LEVEL_PREFIX, ''),
+    // Some pets' lore names no rarity; their NBT still does.
+    rarity: loreRarity === 'UNKNOWN' ? (pet?.tier ?? loreRarity) : loreRarity,
+    lore: lore.map(stripDecoration),
+    wikiLinks: (json.info ?? []).filter((link) => {
+      if (isWebAddress(link)) {
+        return true;
+      }
+      // An empty entry is NEU's way of listing no link; nothing is left out.
+      if (link !== '') {
+        report('link', `Wiki link is not a web address: ${link}`);
+      }
+      return false;
+    }),
+    icon,
+    ...(pet && { petType: pet.type }),
+  };
+  const npc = npcOf(json, item);
 
   return {
     recipes,
@@ -887,24 +992,6 @@ export function parseFile(json: NeuItemFile, icon: Icon): ParsedFile {
     ...(npc && { npc }),
     skipped,
     warnings,
-    item: {
-      id: json.internalname,
-      displayName: plainName.replace(PET_LEVEL_PREFIX, ''),
-      // Some pets' lore names no rarity; their NBT still does.
-      rarity: loreRarity === 'UNKNOWN' ? (pet?.tier ?? loreRarity) : loreRarity,
-      lore: lore.map(stripColors),
-      wikiLinks: (json.info ?? []).filter((link) => {
-        if (isWebAddress(link)) {
-          return true;
-        }
-        // An empty entry is NEU's way of listing no link; nothing is left out.
-        if (link !== '') {
-          report('link', `Wiki link is not a web address: ${link}`);
-        }
-        return false;
-      }),
-      icon,
-      ...(pet && { petType: pet.type }),
-    },
+    item,
   };
 }

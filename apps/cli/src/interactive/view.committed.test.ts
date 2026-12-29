@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import type { Snapshot } from '@r0cksolid/emerald-core';
+import { createItemCatalog } from '@r0cksolid/emerald-core';
+import type { Meta, Snapshot } from '@r0cksolid/emerald-core';
 import {
   committedDataDirectory,
   loadItemCatalog,
@@ -70,6 +71,76 @@ it('prints the id of each palette row that shares a name once', () => {
   expect(
     lines.flatMap((line) => line.match(/\S*ADAPTIVE_BELT/g)?.join(' ') ?? []),
   ).toEqual(['ADAPTIVE_BELT', 'STARRED_ADAPTIVE_BELT']);
+});
+
+it('writes one of a thing as one, on a quest and on an NPC page', () => {
+  const quest = (text: string) =>
+    drawFrame(
+      catalog,
+      started([{ type: 'type', text }, { type: 'open' }]),
+      { width: 120, height: 40 },
+      plain,
+    ).lines.join('\n');
+  expect(quest('refined diamond')).toContain('◇ 1 material ');
+  expect(quest('STICK')).toContain('▣ 1 step ');
+  // The Mining Merchant sells a Stick for one coin.
+  expect(pageAt80x18('MINING_MERCHANT_NPC').join('\n')).toMatch(/ 1 coin\s/);
+});
+
+it('prints a fractional price whole on a quest and on an NPC page', async () => {
+  const meta: Meta = JSON.parse(
+    await readFile(
+      join(committedDataDirectory(), 'snapshot.meta.json'),
+      'utf8',
+    ),
+  );
+  const priced = createItemCatalog(
+    {
+      ...snapshot,
+      recipes: snapshot.recipes.map((recipe) =>
+        recipe.kind === 'npc' && recipe.output === 'STICK'
+          ? { ...recipe, costs: [{ kind: 'coins', amount: 1.00000000001 }] }
+          : recipe,
+      ),
+    },
+    meta,
+  );
+  // Moving the cursor clears what opening the quest says on the strip.
+  const actions = (text: string): Action[] => [
+    { type: 'type', text },
+    { type: 'open' },
+    { type: 'move', by: 1 },
+    { type: 'move', by: -1 },
+  ];
+  const drawn = (text: string) =>
+    drawFrame(
+      priced,
+      actions(text).reduce(
+        (state, action) => reduce(priced, state, action),
+        initialState(priced),
+      ),
+      { width: 120, height: 40 },
+      plain,
+    ).lines.join('\n');
+  const quest = drawn('STICK');
+  expect(quest).toContain('◎ 1.00000000001 base coins left');
+  expect(quest).toContain('takes 1.00000000001 coins');
+  expect(drawn('MINING_MERCHANT_NPC')).toContain('1.00000000001 coins');
+});
+
+it("prints an item page's id once, whether or not the item shares its name", () => {
+  const title = (id: string) =>
+    drawFrame(
+      catalog,
+      started([{ type: 'type', text: id }, { type: 'open' }]),
+      { width: 80, height: 18 },
+      plain,
+    ).lines[2] ?? '';
+  // Another item is named Enchanted Clock, so the title itself holds the id.
+  expect(catalog.sharesName('ENCHANTED_CLOCK')).toBe(true);
+  expect(title('ENCHANTED_CLOCK').split('ENCHANTED_CLOCK')).toHaveLength(2);
+  expect(catalog.sharesName('AGATHA_COUPON')).toBe(false);
+  expect(title('AGATHA_COUPON').split('AGATHA_COUPON')).toHaveLength(2);
 });
 
 it("draws every committed mutation's whole layout or rule and its selected row, at every height", () => {
@@ -416,14 +487,14 @@ it("drops a mob's id before cutting its title, and keeps it when there is room",
 });
 
 // Sanger's NEU file gives an island and no coordinates; the Combat Merchant's
-// (`ADVENTURER_NPC`) gives both.
+// (`COMBAT_MERCHANT_NPC`) gives both.
 it("names an NPC's island before its lore, and its coordinates when the data has them", () => {
   const island = (id: string) =>
     pageAt80x18(id)
       .find((line) => line.includes('Island'))
       ?.trim();
   expect(island('SANGER_NPC')).toBe('Island  Torrhus Canyon');
-  expect(island('ADVENTURER_NPC')).toBe('Island  Hub · -50, 69, -67');
+  expect(island('COMBAT_MERCHANT_NPC')).toBe('Island  Hub · -50, 69, -67');
 });
 
 it("names a seller's island in the ways overlay as `emerald ways` does", () => {

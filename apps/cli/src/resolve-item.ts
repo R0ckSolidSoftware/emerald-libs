@@ -1,3 +1,4 @@
+import { isStarred } from '@r0cksolid/emerald-core';
 import type {
   ItemCatalog,
   ItemSummary,
@@ -93,10 +94,11 @@ function withId(
  * 1. an id, written exactly, alone (`CARROT`) or after its item's shown name, as the namer
  *    prints an item whose name another item shares (`Adaptive Belt  ADAPTIVE_BELT`);
  * 2. a pet's shown name, then ` · ` and its rarity, as the namer prints a pet whose name
- *    another item shares (`Golem · Epic`), each part ignoring case as rule 3 does. Several
+ *    another item shares (`Wolf · Epic`), each part ignoring case as rule 3 does. Several
  *    pets of that name and rarity fail;
  * 3. a shown name, in the catalog's level style, ignoring case, apostrophes, and how words
- *    are separated (`sharpness vii`, `divans drill`). Several items of that name fail;
+ *    are separated (`sharpness vii`, `divans drill`). A starred item gives way to the
+ *    unstarred one it is made from (`terminator`). Several other items of that name fail;
  * 4. an id, ignoring case (`hyperion`);
  * 5. the one family member the catalog's search targets, which takes the start of a
  *    family's name and a variant word (`sharp 7`, `bat leg`). Several targets fail.
@@ -130,10 +132,14 @@ export function resolveItem(
   const matches = rows.flatMap(itemsIn);
   const name = folded(words);
   const id = words.toLowerCase();
+  const named = matches.filter(
+    ({ displayName }) => folded(displayName) === name,
+  );
+  const unstarred = named.filter((item) => !isStarred(item.id));
   // Rules 2 to 5, in order.
   const rules = [
     label,
-    matches.filter(({ displayName }) => folded(displayName) === name),
+    unstarred.length > 0 ? unstarred : named,
     matches.filter((item) => item.id.toLowerCase() === id),
     rows.flatMap((row) =>
       row.kind === 'family' && row.target !== undefined
