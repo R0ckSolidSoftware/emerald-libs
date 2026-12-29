@@ -62,11 +62,11 @@ export const isTooSmall = ({ width, height }: Size) =>
  * layout taller than any committed one, whose lost lines the frame counts in `dropped`, and
  * a row of the ways overlay that is taller than its window with the headings over it, which
  * scrolls through its lines, so its first one can be out of view.
- * A window smaller than {@link MIN_SIZE}
- * shows only a line asking for a larger one, drops nothing and selects no line, and keeps
- * every scroll position, so nothing is lost while the window is small. The screen's list
- * starts at its screen's `scroll`, moved as little as it can be to keep the selection in
- * view, and the frame returns where it ended up.
+ * A window smaller than {@link MIN_SIZE} shows only the size it needs and the key that
+ * always quits, drops nothing and selects no line, and keeps every scroll position, so
+ * nothing is lost while the window is small. The screen's list starts at its screen's
+ * `scroll`, moved as little as it can be to keep the selection in view, and the frame
+ * returns where it ended up.
  *
  * @param catalog - The item catalog, for names, ways and plans.
  * @param state - The state to draw.
@@ -84,16 +84,13 @@ export function drawFrame(
   const { screen } = state;
   const open = waysOn(screen);
   if (isTooSmall(size)) {
+    const notice = [
+      `${MIN_SIZE.width} × ${MIN_SIZE.height} is the smallest window.`,
+      'Ctrl+C quits.',
+    ];
     return {
       lines: Array.from({ length: height }, (_, index) =>
-        kit.fill(
-          index === 0
-            ? kit.t.muted(
-                `${MIN_SIZE.width} × ${MIN_SIZE.height} is the smallest window.`,
-              )
-            : '',
-          width,
-        ),
+        kit.fill(kit.t.muted(notice[index] ?? ''), width),
       ),
       scroll: screen.kind === 'home' ? 0 : screen.scroll,
       waysScroll: open?.scroll ?? 0,
