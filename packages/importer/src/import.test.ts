@@ -1123,6 +1123,20 @@ describe('importDirectory', () => {
     ]);
   });
 
+  it("reads a rarity line's keyword before any colour", async () => {
+    const { snapshot } = await importWith({
+      'CROWN.json': JSON.stringify({
+        internalname: 'CROWN',
+        displayname: '§4Crown',
+        lore: ['§4§lULTIMATE COSMETIC'],
+      }),
+    });
+
+    expect(snapshot.items.find(({ id }) => id === 'CROWN')?.rarity).toBe(
+      'ULTIMATE',
+    );
+  });
+
   it('removes obfuscated decoration around item, mob and seller names, and keeps obfuscated text anywhere else', async () => {
     const outlaw = '§5§k§lM§5§lMage Outlaw§k§lM';
     const { snapshot } = await importWith({

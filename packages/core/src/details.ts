@@ -238,7 +238,7 @@ export function itemDetails(
  * out: no lore closes with either.
  */
 const RARITY_LINE =
-  /^(?:VERY SPECIAL|COMMON|UNCOMMON|RARE|EPIC|LEGENDARY|MYTHIC|DIVINE|SPECIAL)(?: (.*))?$/;
+  /^(?:VERY SPECIAL|COMMON|UNCOMMON|RARE|EPIC|LEGENDARY|MYTHIC|DIVINE|SPECIAL|ULTIMATE)(?: (.*))?$/;
 
 /**
  * Takes the closing rarity line off the lore, reading the type from it.
