@@ -35,7 +35,12 @@ export function waysSectionsOf(
   styles: WayStyles,
   names: WayNamer,
 ): readonly WaysSection[] {
-  const ways = waySections(itemWays(catalog, row.item), styles, names);
+  const ways = waySections(
+    itemWays(catalog, row.item),
+    styles,
+    names,
+    catalog.shardOf(row.item)?.shard.recipe,
+  );
   const options =
     row.kind === 'material'
       ? row.fusionOptions

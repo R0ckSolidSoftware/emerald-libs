@@ -7,6 +7,7 @@ import type {
   Recipe,
   Safari,
   ShardPair,
+  ShardRecipe,
   Skill,
   Way,
   XpSkill,
@@ -77,7 +78,7 @@ export const plural = (amount: number, noun: string) =>
   `${number(amount)} ${nounFor(amount, noun)}`;
 
 /** How way lines name things: an item, and an NPC offer's seller where it stands. */
-export type WayNamer = Pick<Namer, 'named' | 'seller'>;
+export type WayNamer = Pick<Namer, 'nameOf' | 'named' | 'seller'>;
 
 /**
  * How way text styles its secondary notes and its tags. The commands pass the terminal's
@@ -267,6 +268,34 @@ const pairLine = (
   targets: [{ id: origin.id }, { id: partner.id }],
 });
 
+/** The shards a menu line of this Special recipe names, in the line's order. */
+function shardsIn(
+  line: string,
+  recipe: ShardRecipe | undefined,
+  { nameOf }: WayNamer,
+): readonly Target[] {
+  const named = (recipe?.inputs ?? [])
+    .flatMap(({ tokens }) => tokens)
+    .flatMap((token) =>
+      token.kind === 'shard'
+        ? // A list of shards says the word once, such as `Firefox and Firefly Shards`.
+          [{ id: token.id, name: nameOf(token.id).replace(/ Shard$/, '') }]
+        : [],
+    )
+    .toSorted((a, b) => b.name.length - a.name.length);
+  // Each name found is blanked out, longest first, so Moray Eel is not read as Eel too.
+  let rest = line;
+  return named
+    .map(({ id, name }) => {
+      const at = rest.indexOf(name);
+      rest = rest.replace(name, ' '.repeat(name.length));
+      return { id, at };
+    })
+    .filter(({ at }) => at >= 0)
+    .toSorted((a, b) => a.at - b.at)
+    .map(({ id }) => ({ id }));
+}
+
 /** A line that names nothing with a screen of its own. */
 const plainLine = (text: string): Line => ({ text, targets: [] });
 
@@ -275,6 +304,7 @@ function wayLines(
   way: Way,
   styles: WayStyles,
   names: WayNamer,
+  special: ShardRecipe | undefined,
 ): readonly Line[] {
   const name = names.named;
   switch (way.evidence) {
@@ -353,7 +383,10 @@ function wayLines(
     }
     case 'fusion':
       return [
-        ...way.record.fusingLines.map(plainLine),
+        ...way.record.fusingLines.map((text) => ({
+          text,
+          targets: shardsIn(text, special, names),
+        })),
         ...way.record.idOrigins.map((pair) =>
           pairLine('ID fusion', pair, name),
         ),
@@ -483,11 +516,14 @@ export function tagsText(way: Way, styles: WayStyles): string {
  * @param ways - The ways, in taxonomy order, as `itemWays` answers them.
  * @param styles - How notes and tags are styled.
  * @param names - How items and an NPC offer's seller are named; see {@link WayNamer}.
+ * @param special - The item's Special recipe, for the shards its menu lines name; a caller
+ * that reads only the text needs none.
  */
 export function waySections(
   ways: readonly Way[],
   styles: WayStyles,
   names: WayNamer,
+  special?: ShardRecipe,
 ): readonly { readonly heading: string; readonly lines: readonly Line[] }[] {
   const sections: { heading: string; lines: Line[] }[] = [];
   // The ways the last section prints, as text.
@@ -501,7 +537,12 @@ export function waySections(
       sections.push(section);
       printed = new Set();
     }
-    const [first = plainLine(''), ...rest] = wayLines(way, styles, names);
+    const [first = plainLine(''), ...rest] = wayLines(
+      way,
+      styles,
+      names,
+      special,
+    );
     const lines = [
       { ...first, text: `${first.text}${tagsText(way, styles)}` },
       ...rest,
