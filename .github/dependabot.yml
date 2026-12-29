@@ -25,7 +25,3 @@ updates:
       # Node's types follow the Node major in .node-version, which is a deliberate upgrade.
       - dependency-name: '@types/node'
         update-types: [version-update:semver-major]
-      # tsdown must move together with TypeScript 7.1, and its 0.x minors break; see
-      # https://github.com/R0ckSolidSoftware/emerald-libs/issues/87.
-      - dependency-name: tsdown
-        update-types: [version-update:semver-minor, version-update:semver-major]
