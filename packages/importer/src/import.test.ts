@@ -1334,31 +1334,30 @@ describe('importDirectory', () => {
     ]);
   });
 
-  it('reads an offer for zero coins as free, and an unreadable amount as invalid', async () => {
+  it('reads an offer for zero coins as free, and an amount that only parses as zero as invalid', async () => {
+    const amounts = ['0.0', '0', '', ' ', '-1', '-1e-999', '1e-999'];
     const { snapshot } = await importWith({
       'PAT_NPC.json': JSON.stringify({
         internalname: 'PAT_NPC',
-        recipes: [
-          { type: 'npc_shop', cost: ['SKYBLOCK_COIN:0.0'], result: 'DIAMOND' },
-          { type: 'npc_shop', cost: ['SKYBLOCK_COIN: '], result: 'EMERALD' },
-        ],
+        // A count of its own keeps each offer distinct, and its place in the list known.
+        recipes: amounts.map((amount, index) => ({
+          type: 'npc_shop',
+          cost: [`SKYBLOCK_COIN:${amount}`],
+          result: `DIAMOND:${index + 1}`,
+        })),
       }),
     });
 
+    const offers = snapshot.recipes.filter(
+      (recipe) => recipe.kind === 'npc' && recipe.seller.id === 'PAT_NPC',
+    );
+    expect(offers.map(({ costs }) => costs)).toEqual(amounts.map(() => []));
     expect(
-      snapshot.recipes
-        .filter(
-          (recipe) => recipe.kind === 'npc' && recipe.seller.id === 'PAT_NPC',
-        )
-        .map(({ output, costs, completeness }) => [
-          output,
-          costs,
-          completeness.status,
-        ]),
-    ).toEqual([
-      ['DIAMOND', [], 'complete'],
-      ['EMERALD', [], 'incomplete'],
-    ]);
+      offers
+        .filter(({ completeness }) => completeness.status === 'complete')
+        .map(({ outputCount }) => amounts[outputCount - 1])
+        .toSorted(),
+    ).toEqual(['0', '0.0']);
   });
 
   it("corrects the Crypt Lurker's table NEU names after the Crypt Dreadlord, and only that one", async () => {

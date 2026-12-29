@@ -202,6 +202,9 @@ function collectIssues(report: Report): Issues {
 /** NEU's name for coins where an item id is expected. No such item exists. */
 const COIN_ID = 'SKYBLOCK_COIN';
 
+/** Zero as NEU writes a coin amount, such as `0` or `0.0`. */
+const ZERO = /^0+(?:\.0+)?$/;
+
 const PET_LEVEL_PREFIX = /^\[Lvl \{LVL\}\]\s+/i;
 
 const WEB_PROTOCOLS = new Set(['http:', 'https:']);
@@ -287,7 +290,7 @@ function parseCounted(
 
 /**
  * Parses an ingredient into a cost. {@link COIN_ID} becomes a coin amount, which is zero
- * when NEU gives a free offer.
+ * only when NEU writes a zero, as for a free offer.
  *
  * @param value - The NEU ingredient text, `ID:COUNT` or a bare `ID`.
  * @param issues - Receives the text when it cannot be represented.
@@ -300,10 +303,11 @@ function parseCost(
   slot?: CraftSlot,
 ): Cost | undefined {
   if (value === COIN_ID || value.startsWith(`${COIN_ID}:`)) {
-    // A bare id means one, as it does for items. A blank amount is unreadable, not zero.
-    const text = value.slice(COIN_ID.length + 1) || '1';
-    const amount = text.trim() === '' ? Number.NaN : Number(text);
-    if (Number.isFinite(amount) && amount >= 0) {
+    // A bare id means one, as it does for items.
+    const text = value === COIN_ID ? '1' : value.slice(COIN_ID.length + 1);
+    const amount = Number(text);
+    // `Number` also gives zero for a blank text and for an amount too small to hold.
+    if (Number.isFinite(amount) && (amount > 0 || ZERO.test(text))) {
       return { kind: 'coins', amount };
     }
     issues.invalid(value, `Coin amount is not zero or more: ${value}`, slot);
