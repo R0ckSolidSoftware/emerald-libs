@@ -58,14 +58,14 @@ function typedText(data: string): string | undefined {
   return [...data].every(isPrintable) ? data : undefined;
 }
 
-/** The action a key stands for, if any. */
-function keyAction(data: string): Action | undefined {
+/** The action a key stands for. */
+function keyAction(data: string): Action {
   if (data.startsWith(PASTE_START)) {
     // A paste arrives bracketed; it types its printable characters, newlines dropped.
     const text = [...data.slice(PASTE_START.length).replace(PASTE_END, '')]
       .filter(isPrintable)
       .join('');
-    return text ? { type: 'type', text } : undefined;
+    return text ? { type: 'type', text } : { type: 'unbound' };
   }
   const keys: readonly (readonly [KeyId, Action])[] = [
     [Key.ctrl('c'), { type: 'quit' }],
@@ -89,7 +89,7 @@ function keyAction(data: string): Action | undefined {
     return known[1];
   }
   const text = typedText(data);
-  return text === undefined ? undefined : { type: 'type', text };
+  return text === undefined ? { type: 'unbound' } : { type: 'type', text };
 }
 
 /**
@@ -217,12 +217,9 @@ export function runInteractive(
           ) {
             state = reduce(catalog, state, { type: 'resized' });
           }
-          const action = keyAction(data);
-          if (action) {
-            const next = reduce(catalog, state, action);
-            kept = keep(state.opened, next.opened);
-            state = settle(next, kept);
-          }
+          const next = reduce(catalog, state, keyAction(data));
+          kept = keep(state.opened, next.opened);
+          state = settle(next, kept);
           if (state.quit) {
             finish();
           } else {

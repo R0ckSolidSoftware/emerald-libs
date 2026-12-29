@@ -203,6 +203,19 @@ it('resumes a quest in the next run, even one that ended without quitting', asyn
   await expect(running).resolves.toBeUndefined();
 });
 
+it('keeps the ticks when a key that does nothing else comes between r and Enter', async () => {
+  const store = memoryStore();
+  const fake = fakeTerminal();
+  const running = runInteractive(catalog, store, fake.terminal);
+  await fake.press(...'refined diamond', '\r', 'x', 'r');
+  expect(fake.drawn()).toContain('Start over?');
+  // Tab, then Enter, which opens the row's ways again.
+  await fake.press('\t', '\r');
+  expect(store.read()?.[0]?.done.size).toBe(1);
+  await fake.press('\u001b', 'q');
+  await running;
+});
+
 it('opens over quests it cannot read, saying so on screen and when it ends', async () => {
   const error = new Error('damaged');
   const store: QuestStore = {

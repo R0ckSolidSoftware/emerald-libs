@@ -597,7 +597,8 @@ it("shows a quest's progress on its palette row, and that Enter resumes it", () 
 it('fits the question that starts a quest over in the smallest window', () => {
   const asked = after([...longQuest, type('xr')]);
   const { lines } = drawFrame(catalog, asked, MIN_SIZE, plain);
-  expect(lines.at(-2)?.trim()).toBe('Start over? ⏎ unticks 1 · esc cancels');
+  expect(lines.at(-2)?.trim()).toBe('Start over? It unticks 1 row.');
+  expect(lines.at(-1)?.trim()).toBe('⏎  start over   esc  cancel');
 });
 
 it("keeps a mutation's whole layout or rule in a short window, whose tables are short", () => {
@@ -703,7 +704,7 @@ it('names a pet with its rarity where it is what a row is for, and on a ticked o
   );
 });
 
-it('counts one step, material and objective as one', () => {
+it('counts one step and one material as one', () => {
   const crafts = catalogOfCrafts(new Map([['TOP', ['ORE']]]));
   const quest = [type('TOP'), open].reduce(
     (state, action) => reduce(crafts, state, action),

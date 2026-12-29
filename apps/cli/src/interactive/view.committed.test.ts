@@ -387,6 +387,12 @@ it('draws the frame the mode starts on whole at every height, its selected row i
 });
 
 // The Terminator is its quest's last row, and its step takes five inputs.
+it('counts the one objective of a quest with one row as one', () => {
+  const quest = started([{ type: 'type', text: 'tnt' }, { type: 'open' }]);
+  const { lines } = drawFrame(catalog, quest, { width: 80, height: 24 }, plain);
+  expect(lines.join('\n')).toMatch(/0\/1 objective(?!s)/);
+});
+
 it("keeps the selected step's requirement whole in the narrowest window", () => {
   const quest = started([
     { type: 'type', text: 'terminator' },

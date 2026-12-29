@@ -206,6 +206,8 @@ export type Action =
   /** Opens the palette, empty. */
   | { readonly type: 'search' }
   | { readonly type: 'quit' }
+  /** A key that does nothing of its own, such as Tab, so it only cancels a pending question. */
+  | { readonly type: 'unbound' }
   /** PgUp or PgDn: moves the surface in front by the page size the last frame reported. */
   | { readonly type: 'page'; readonly by: -1 | 1 }
   /**
@@ -231,11 +233,11 @@ export type Action =
 /** The actions the adapter reports, which leave everything but what they carry as it was. */
 type Report = Extract<Action, { readonly type: 'viewed' | 'resized' | 'kept' }>;
 
-/**
- * The actions each surface handles: `reduce` turns a page into a move, and handles
- * the adapter's reports itself.
- */
-type SurfaceAction = Exclude<Action, Report | { readonly type: 'page' }>;
+/** What the user did that `reduce` leaves to {@link act}. */
+type UserAction = Exclude<Action, Report | { readonly type: 'unbound' }>;
+
+/** The actions each surface handles: `act` turns a page into a move first. */
+type SurfaceAction = Exclude<UserAction, { readonly type: 'page' }>;
 
 /**
  * `terminator x2` or `terminator ×2`: the query and how many to plan for, undefined when
@@ -760,17 +762,17 @@ export function reduce(
         ? { ...next, palette: paletteFor(catalog, next, '') }
         : next;
     }
+    case 'unbound':
+      return state.flash?.kind === 'startOver'
+        ? { ...state, flash: undefined }
+        : state;
   }
   const next = act(catalog, state, action);
   return next.pageSizes ? { ...next, pageSizes: undefined } : next;
 }
 
 /** Applies a user's action, as {@link reduce} describes. */
-function act(
-  catalog: ItemCatalog,
-  state: State,
-  action: Exclude<Action, Report>,
-): State {
+function act(catalog: ItemCatalog, state: State, action: UserAction): State {
   if (action.type === 'page') {
     const front = waysOn(state.screen) ? 'ways' : 'screen';
     const list = state.palette ? 'palette' : front;

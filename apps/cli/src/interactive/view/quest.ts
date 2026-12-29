@@ -193,8 +193,7 @@ export function questView(kit: Kit) {
         }
         return `${t.coins('★')} ${t.title('Quest resumed:')} ${named(flash.item)} ${t.muted(`×${number(flash.count)} · ${left.finished}/${quest.rows.length}`)}`;
       case 'startOver':
-        // Cut to fit the smallest window, where the hints below leave Enter as `ways`.
-        return `${t.title('Start over?')} ${t.text('⏎')} ${t.muted(`unticks ${ticked} · esc cancels`)}`;
+        return `${t.title('Start over?')} ${t.muted(`It unticks ${plural(ticked, 'row')}.`)}`;
       case 'startedOver':
         return `${t.warning('↺')} ${t.title('Started over:')} ${named(quest.item)} ${t.muted(`×${number(quest.count)}`)}`;
       case 'ticked': {
@@ -346,15 +345,20 @@ export function questView(kit: Kit) {
       t.border('─'.repeat(width)),
       `  ${strip}`,
       hints(
-        [
-          ['↑↓', 'move'],
-          ['space', 'tick'],
-          ['⏎', 'ways'],
-          ['^K', 'new quest'],
-          ...(canGoBack ? [['esc', 'back'] as const] : []),
-          ['q', 'quit'],
-          ...(done.size > 0 ? [['r', 'start over'] as const] : []),
-        ],
+        flash?.kind === 'startOver'
+          ? [
+              ['⏎', 'start over'],
+              ['esc', 'cancel'],
+            ]
+          : [
+              ['↑↓', 'move'],
+              ['space', 'tick'],
+              ['⏎', 'ways'],
+              ['^K', 'new quest'],
+              ...(canGoBack ? [['esc', 'back'] as const] : []),
+              ['q', 'quit'],
+              ...(done.size > 0 ? [['r', 'start over'] as const] : []),
+            ],
         width,
       ),
     ];
