@@ -22,7 +22,7 @@ import type {
   StoredDropSource,
   TradeCost,
 } from '@r0cksolid/emerald-core';
-import { cleanName, rarityName, stripColors } from './formatting.ts';
+import { stripDecoration, rarityName, stripColors } from './formatting.ts';
 
 type NeuCraftRecipe = Partial<Record<(typeof CRAFT_SLOTS)[number], string>> & {
   type?: 'crafting';
@@ -246,7 +246,7 @@ const COLOR_TO_RARITY = new Map<string, Rarity>([
  */
 function deriveRarity(lore: readonly string[], displayName: string): Rarity {
   const lastLine = lore.findLast((line) => line.trim().length > 0) ?? '';
-  const words = stripColors(lastLine).trim().split(/\s+/);
+  const words = stripDecoration(lastLine).trim().split(/\s+/);
   // Lore names a rarity as the model does, except for the space in VERY SPECIAL.
   const pair = words.slice(0, 2).join('_');
   const byKeyword = RARITIES.find(
@@ -529,10 +529,9 @@ function parseNpcOffer(
     outputCount: result.count,
     seller: {
       id: file.internalname,
-      displayName: cleanName(file.displayname ?? file.internalname).replace(
-        /\s+\(NPC\)$/i,
-        '',
-      ),
+      displayName: stripDecoration(
+        file.displayname ?? file.internalname,
+      ).replace(/\s+\(NPC\)$/i, ''),
     },
     completeness: issues.completeness(),
     costs,
@@ -720,7 +719,7 @@ function parseDrops(
   report: Report,
   warn: Warn,
 ): { variant: MobVariant; drops: StoredDropSource[] } {
-  const sourceName = cleanName(
+  const sourceName = stripDecoration(
     recipe.name ?? file.displayname ?? file.internalname,
   )
     .trim()
@@ -897,7 +896,7 @@ export function parseFile(json: NeuItemFile, icon: Icon): ParsedFile {
 
   // A pet's name starts with a level placeholder; rarity is its own field. A pet is
   // recognized only when that placeholder and its NBT agree.
-  const plainName = cleanName(rawName);
+  const plainName = stripDecoration(rawName);
   const hasPetName = PET_LEVEL_PREFIX.test(plainName);
   const pet = hasPetName ? petInfoOf(json.nbttag ?? '') : undefined;
   const loreRarity = deriveRarity(lore, rawName);
@@ -915,7 +914,7 @@ export function parseFile(json: NeuItemFile, icon: Icon): ParsedFile {
       displayName: plainName.replace(PET_LEVEL_PREFIX, ''),
       // Some pets' lore names no rarity; their NBT still does.
       rarity: loreRarity === 'UNKNOWN' ? (pet?.tier ?? loreRarity) : loreRarity,
-      lore: lore.map(stripColors),
+      lore: lore.map(stripDecoration),
       wikiLinks: (json.info ?? []).filter((link) => {
         if (isWebAddress(link)) {
           return true;

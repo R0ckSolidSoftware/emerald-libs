@@ -20,20 +20,21 @@ export function stripColors(text: string): string {
 }
 
 /**
- * Turns a name into plain text, without the obfuscated decoration some names wear.
- * Names use this; every other text uses {@link stripColors}, which keeps obfuscated
- * text.
+ * Turns a name or a lore line into plain text, without the obfuscated decoration some
+ * wear. Every other text uses {@link stripColors}, which keeps obfuscated text.
  *
  * @remarks
- * `§k` obfuscates text until a colour code or `§r` resets the formatting. A name that
- * starts and ends with obfuscated text, with visible text between, is decorated:
- * `§5§k§lM§5§lMage Outlaw§k§lM` reads `Mage Outlaw`. Any other obfuscated text is part
- * of the name, as in `§cSpooky Pie (Year §k69§c)` or `§f§kObfuscated-1 §8§lBRONZE`.
+ * `§k` obfuscates text until a colour code or `§r` resets the formatting. Text that
+ * starts and ends obfuscated, with visible text between, is decorated:
+ * `§5§k§lM§5§lMage Outlaw§k§lM` reads `Mage Outlaw`, and `§c§l§ka§r §c§lSPECIAL §c§l§ka`
+ * reads `SPECIAL`, without the spaces that set the decoration off. Any other obfuscated
+ * text is part of the text, as in `§cSpooky Pie (Year §k69§c)` or
+ * `§f§kObfuscated-1 §8§lBRONZE`.
  *
- * @param text - A name as NEU stores it.
- * @returns The plain name.
+ * @param text - A name or a lore line as NEU stores it.
+ * @returns The plain text.
  */
-export function cleanName(text: string): string {
+export function stripDecoration(text: string): string {
   let obfuscated = false;
   const runs: { text: string; obfuscated: boolean }[] = [];
   for (const [index, part] of text.split(COLOR_CODE_SPLIT).entries()) {
@@ -61,9 +62,9 @@ export function cleanName(text: string): string {
     runs[0]?.obfuscated &&
     runs.at(-1)?.obfuscated &&
     inner.some((run) => !run.obfuscated && stripColors(run.text).trim() !== '');
-  return stripColors(
-    (decorated ? inner : runs).map((run) => run.text).join(''),
-  );
+  const plain = (kept: typeof runs) =>
+    stripColors(kept.map((run) => run.text).join(''));
+  return decorated ? plain(inner).trim() : plain(runs);
 }
 
 /** A rarity as lore and SkyShards write it, such as `Common` for `COMMON`. */

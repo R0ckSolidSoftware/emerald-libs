@@ -1130,11 +1130,20 @@ describe('importDirectory', () => {
         displayname: '§4Crown',
         lore: ['§4§lULTIMATE COSMETIC'],
       }),
+      'BIT.json': JSON.stringify({
+        internalname: 'BIT',
+        displayname: '§bBits',
+        lore: ['§c§l§ka§r §c§lVERY SPECIAL §c§l§ka'],
+      }),
     });
+    const item = (id: string) => snapshot.items.find((item) => item.id === id);
 
-    expect(snapshot.items.find(({ id }) => id === 'CROWN')?.rarity).toBe(
-      'ULTIMATE',
-    );
+    expect(item('CROWN')?.rarity).toBe('ULTIMATE');
+    // Obfuscated decoration around the line is no part of it.
+    expect(item('BIT')).toMatchObject({
+      rarity: 'VERY_SPECIAL',
+      lore: ['VERY SPECIAL'],
+    });
   });
 
   it('removes obfuscated decoration around item, mob and seller names, and keeps obfuscated text anywhere else', async () => {
