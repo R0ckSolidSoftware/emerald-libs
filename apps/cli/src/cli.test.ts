@@ -1,5 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import {
+  cpSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -127,6 +128,22 @@ describe('emerald ways', () => {
     expect((await emerald('plan', 'SPARE_WOOD_PICKAXE')).stdout).toContain(
       '1. Buy 1 Spare Wooden Pickaxe from Mining Merchant ← free',
     );
+  });
+
+  it('prints an incomplete offer without a known cost as incomplete, not free', async () => {
+    const directory = join(temporary, 'costless');
+    cpSync(fixture, directory, { recursive: true });
+    const path = join(directory, 'snapshot.json');
+    const snapshot = JSON.parse(readFileSync(path, 'utf8'));
+    const offer = snapshot.recipes.find(
+      ({ id }: { id: string }) => id === 'DIAMONITE:npc:0',
+    );
+    offer.costs = [];
+    offer.completeness.issues = [{ kind: 'missing-cost' }];
+    writeFileSync(path, JSON.stringify(snapshot));
+
+    const run = await emerald('ways', '--snapshot', directory, 'DIAMONITE');
+    expect(run.stdout).toMatch(/^ {2}Mine Merchant[^:]*: incomplete$/m);
   });
 
   it('writes one coin as one, in the ways and the plan', async () => {
