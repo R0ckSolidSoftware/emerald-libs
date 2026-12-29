@@ -1,3 +1,7 @@
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { createItemCatalog } from '@r0cksolid/emerald-core';
+import type { Meta, Snapshot } from '@r0cksolid/emerald-core';
 import {
   committedDataDirectory,
   loadItemCatalog,
@@ -13,12 +17,12 @@ const catalog = await loadItemCatalog(committedDataDirectory(), null);
 const plain = (text: string) => text;
 
 /** The overlay's rows for an item, each with the ids it leads to. */
-const rowsOf = (item: string) =>
+const rowsOf = (item: string, from = catalog) =>
   waysSectionsOf(
-    catalog,
+    from,
     { kind: 'currency', item, count: 1, usedBy: [] },
     { dim: plain, tag: plain },
-    namerOf(catalog, { name: plain, aside: plain }),
+    namerOf(from, { name: plain, aside: plain }),
   )
     .flatMap(({ rows }) => rows)
     .map(({ text, targets }) => ({ text, ids: targets.map(({ id }) => id) }));
@@ -63,6 +67,24 @@ it.each([
     ({ text }) => text.replace(/ \[.*$/, '') === says,
   );
   expect(row?.ids).toEqual(ids);
+});
+
+it('leads nowhere from a name that two NPCs share', async () => {
+  const read = async (name: string) =>
+    JSON.parse(await readFile(join(committedDataDirectory(), name), 'utf8'));
+  const snapshot: Snapshot = await read('snapshot.json');
+  const meta: Meta = await read('snapshot.meta.json');
+  const twins = snapshot.items
+    .filter(({ id }) => id === 'RUSTY_NPC')
+    .map((rusty) => ({ ...rusty, id: 'OTHER_RUSTY_NPC' }));
+  const shared = createItemCatalog(
+    { ...snapshot, items: [...snapshot.items, ...twins] },
+    meta,
+  );
+  const row = rowsOf('TELEKINESIS;1', shared).find(
+    ({ text }) => text === 'Rusty',
+  );
+  expect(row?.ids).toEqual([]);
 });
 
 it("names an item that would open an empty mob page, but doesn't lead to it", () => {

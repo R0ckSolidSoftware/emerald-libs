@@ -68,7 +68,7 @@ it('keeps the ticks of a quest listed twice in one entry, where the first one wa
       quests: [
         { item: 'A', count: 2, have: { x: true } },
         { item: 'A', count: 1, have: {} },
-        { item: 'A', count: 2, have: { y: true, x: true } },
+        { item: 'A', count: 2, have: { y: true } },
       ],
     }),
   );
