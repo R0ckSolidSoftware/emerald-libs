@@ -219,7 +219,7 @@ export type Action =
    */
   | { readonly type: 'viewed'; readonly frame: Viewed }
   /**
-   * What the terminal reports when its size changed since the last frame or key: the frame's
+   * What the terminal reports as soon as its size changes, before the redraw: the last frame's
    * page sizes no longer hold, though the next frame has not reported new ones, and the
    * window may now be too small, or no longer be.
    */

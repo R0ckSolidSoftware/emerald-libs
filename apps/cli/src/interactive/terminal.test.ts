@@ -60,6 +60,11 @@ function fakeTerminal(rows = 20) {
     resize: (height: number) => {
       rows = height;
     },
+    /** Changes the terminal's height and says so, as a real resize does, before a redraw. */
+    resizeAndTell: (height: number) => {
+      rows = height;
+      redraw();
+    },
     /** Draws at the terminal's height, as a resize does next. */
     redraw: async () => {
       redraw();
@@ -298,6 +303,19 @@ it('drops the question when the window shrinks back to a size it was drawn at', 
   fake.resize(20);
   fake.pressNow('r');
   fake.resize(14);
+  await fake.press('\r');
+  expect(store.read()?.[0]?.done.size).toBe(1);
+  await fake.press('\u0003');
+  await running;
+});
+
+it('drops the question when the window shrinks and grows back before a redraw', async () => {
+  const store = memoryStore();
+  const fake = fakeTerminal();
+  const running = runInteractive(catalog, store, fake.terminal);
+  await fake.press(...'refined diamond', '\r', 'x', 'r');
+  fake.resizeAndTell(14);
+  fake.resizeAndTell(20);
   await fake.press('\r');
   expect(store.read()?.[0]?.done.size).toBe(1);
   await fake.press('\u0003');

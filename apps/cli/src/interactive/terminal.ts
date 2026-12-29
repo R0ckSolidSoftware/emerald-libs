@@ -169,10 +169,26 @@ export function runInteractive(
       });
     let kept = keep([], []);
     let state = settle(initialState(catalog, kept.opened), kept);
-    // The size the reducer last heard of, from a frame or a key, and none yet. A key read
-    // after a resize but before its redraw tells the reducer first, so it is never judged by
-    // a size the window no longer has.
+    // The size the reducer last heard of, none yet. Every resize, key and frame tells it a new
+    // one first, so nothing is judged by a size the window no longer has.
     let known = { columns: 0, rows: 0 };
+    const tellSize = () => {
+      const { columns, rows } = terminal;
+      if (columns !== known.columns || rows !== known.rows) {
+        known = { columns, rows };
+        state = reduce(catalog, state, {
+          type: 'resized',
+          tooSmall: isTooSmall({ width: columns, height: rows }),
+        });
+      }
+    };
+    // The library asks for a redraw on every resize but draws several as one, so a size the
+    // window had only in between is seen here and nowhere else.
+    const requestRender = tui.requestRender.bind(tui);
+    tui.requestRender = (force) => {
+      tellSize();
+      requestRender(force);
+    };
     let done = false;
     const finish = (error?: unknown) => {
       if (done) {
@@ -191,7 +207,7 @@ export function runInteractive(
     tui.addChild({
       render(width) {
         try {
-          known = { columns: terminal.columns, rows: terminal.rows };
+          tellSize();
           const frame = drawFrame(
             catalog,
             state,
@@ -210,14 +226,7 @@ export function runInteractive(
       },
       handleInput(data) {
         try {
-          const { columns, rows } = terminal;
-          if (columns !== known.columns || rows !== known.rows) {
-            known = { columns, rows };
-            state = reduce(catalog, state, {
-              type: 'resized',
-              tooSmall: isTooSmall({ width: columns, height: rows }),
-            });
-          }
+          tellSize();
           const next = reduce(catalog, state, keyAction(data));
           kept = keep(state.opened, next.opened);
           state = settle(next, kept);
