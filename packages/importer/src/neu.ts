@@ -1,5 +1,6 @@
 import {
   CRAFT_SLOTS,
+  MOB_KINDS,
   RARITIES,
   completenessOf,
   mobId,
@@ -673,12 +674,35 @@ function griffinRequirement(
  * retires it.
  */
 const MOB_NAME_CORRECTIONS = new Map([
+  // Named after another mob that has its own item.
   ['CRYPT_LURKER_MONSTER', { wrong: 'Crypt Dreadlord', right: 'Crypt Lurker' }],
+  ['GLACITE_CAVER_MONSTER', { wrong: 'Glacite Mage', right: 'Glacite Caver' }],
+  // Misspelt, where the mob's item has it right.
+  [
+    'ANGRY_ARCHEOLOGIST_MINIBOSS',
+    { wrong: 'Angry Archeologist', right: 'Angry Archaeologist' },
+  ],
+  ['AUTONULL_MONSTER', { wrong: 'dAutonull', right: 'Autonull' }],
+  ['SPIDER_JOCKEY_MONSTER', { wrong: 'Spider Jokey', right: 'Spider Jockey' }],
+  [
+    'VOIDLING_RADICAL_MINIBOSS',
+    { wrong: 'Voidgloom Radical', right: 'Voidling Radical' },
+  ],
+  // The game shows these as their items do.
+  ['FIREFOX_CREATURE', { wrong: 'Fox', right: 'Firefox' }],
+  [
+    'FROZEN_ADVENTURER_MINIBOSS',
+    { wrong: 'Frozen Lost Adventurer', right: 'Frozen Adventurer' },
+  ],
 ]);
+
+/** A mob kind ending a name, such as ` (Sea Creature)`, which the mob's item already states. */
+const KIND_SUFFIX = new RegExp(`\\s*\\((?:${MOB_KINDS.join('|')})\\)$`, 'i');
 
 /**
  * Parses one tier of a mob into its mob variant and a drop row per dropped item. Its shown
- * name is the drops entry's, unless {@link MOB_NAME_CORRECTIONS} corrects it.
+ * name is the drops entry's, trimmed and without a {@link KIND_SUFFIX}, unless
+ * {@link MOB_NAME_CORRECTIONS} corrects it.
  *
  * @param recipe - The NEU drops entry.
  * @param tier - The entry's position among the file's drops entries. It is always part
@@ -698,7 +722,9 @@ function parseDrops(
 ): { variant: MobVariant; drops: StoredDropSource[] } {
   const sourceName = cleanName(
     recipe.name ?? file.displayname ?? file.internalname,
-  );
+  )
+    .trim()
+    .replace(KIND_SUFFIX, '');
   const correction = MOB_NAME_CORRECTIONS.get(file.internalname);
   const displayName =
     correction?.wrong === sourceName ? correction.right : sourceName;

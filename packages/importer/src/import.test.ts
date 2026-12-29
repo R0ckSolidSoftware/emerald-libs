@@ -1280,6 +1280,25 @@ describe('importDirectory', () => {
     ).toEqual(['Crypt Lurker', 'Elder Crypt Lurker']);
   });
 
+  it("trims a mob variant's name and drops the mob kind that ends it, but no other suffix", async () => {
+    const { snapshot } = await importWith({
+      'SURFER_SC.json': JSON.stringify({
+        internalname: 'SURFER_SC',
+        recipes: [
+          '§4§lSurfer ',
+          '§cSurfer §7(§3Sea Creature§7)',
+          '§cSurfer (Master Mode)',
+        ].map((name) => ({ type: 'drops', name, drops: [] })),
+      }),
+    });
+
+    expect(
+      snapshot.mobVariants
+        .filter((variant) => variant.itemId === 'SURFER_SC')
+        .map((variant) => variant.displayName),
+    ).toEqual(['Surfer', 'Surfer', 'Surfer (Master Mode)']);
+  });
+
   it("leaves out NEU's item files for collection aggregates, which are no items", async () => {
     const placeholder = (internalname: string, displayname: string) => ({
       [`${internalname}.json`]: JSON.stringify({

@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { expect, it } from 'vitest';
-import type { Snapshot } from '@r0cksolid/emerald-core';
+import { createItemCatalog } from '@r0cksolid/emerald-core';
+import type { Meta, Snapshot } from '@r0cksolid/emerald-core';
 import { rarityName } from './formatting.ts';
 import { ICON_MANIFEST_FILE } from './manifest.ts';
 import { checkImportRecords } from './write-import.ts';
@@ -67,4 +68,58 @@ it('holds no two recipes that are equal apart from their id', async () => {
     return first === undefined ? [] : [[first, id]];
   });
   expect(repeats).toEqual([]);
+});
+
+/** What a mob's shown name may gain in a variant's: its Griffin tier, or Master Mode. */
+const TIER_PREFIX = /^(?:Blessed|Stalwart|Venerable|Exalted|Empyrean) /;
+const MASTER_MODE = / \(Master Mode\)$/;
+
+/**
+ * The other variant names that rightly differ from their mob's item, by item id. Before
+ * adding one, check it in the game or on the community wiki: a name NEU gets wrong belongs
+ * in `MOB_NAME_CORRECTIONS` in `neu.ts` instead.
+ */
+const KNOWN_NAMES: Readonly<Record<string, readonly string[]>> = {
+  BAYOU_SLUDGE_SC: ['Bayou Sludgling'],
+  BUNBUN_CREATURE: ['BunBun'],
+  ENDERMAN_PRIVATE_ISLAND_MONSTER: ['Enderman'],
+  // NEU titles the item after the Primal Soul, a different mob.
+  FOLLOWER_SOUL_MINIBOSS: ['Follower Soul'],
+  GORF_SC: ['Gorf'],
+  HIVETHIEF_MONSTER: ['Hive Thief'],
+  MAGMA_CUBE_MONSTER: ['Pack Magma Cube'],
+  MAGMA_SLUG_SC: ['Baby Magma Slug'],
+  MITHRIL_GRUBBER_SC: [
+    'Medium Mithril Grubber',
+    'Large Mithril Grubber',
+    'Bloated Mithril Grubber',
+  ],
+  MOCHIBEAR_PANDA_CREATURE: ['Mochibear'],
+  RAIN_SLIME_MONSTER: ['Slimey Slime'],
+  SIAMESE_LYNXES_MONSTER: ['Siamese Lynx'],
+  SKYBLOCK_FIG_TREE_GIFTS: ['Fig Tree Gift'],
+  SKYBLOCK_HELIX_TREE_GIFTS: ['Helix Tree Gift'],
+  SKYBLOCK_MANGROVE_TREE_GIFTS: ['Mangrove Tree Gift'],
+  UNDEAD_MONSTER: ['Undead (early floors)', 'Undead (later floors)'],
+  WETWING_SC: ['Wet Wing'],
+};
+
+// NEU writes a drop table's name by hand, apart from its mob's item, so a new typo there
+// fails here instead of shipping.
+it("names every mob variant as its mob's item does, or as a name known to be right", async () => {
+  const snapshot = (await readData('snapshot.json')) as Snapshot;
+  const catalog = createItemCatalog(
+    snapshot,
+    (await readData('snapshot.meta.json')) as Meta,
+  );
+  const unknown = snapshot.mobVariants.filter(({ itemId, displayName }) => {
+    const name = displayName.replace(TIER_PREFIX, '').replace(MASTER_MODE, '');
+    return (
+      name !== catalog.summaryOf(itemId)?.displayName &&
+      !KNOWN_NAMES[itemId]?.includes(name)
+    );
+  });
+  expect(
+    unknown.map(({ itemId, displayName }) => `${itemId}: ${displayName}`),
+  ).toEqual([]);
 });
