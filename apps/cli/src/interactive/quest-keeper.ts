@@ -56,13 +56,14 @@ function replay(
 /**
  * Keeps what the player opens in a store that other windows share. Call the function it
  * returns after every action, with the list before and after it, and show the list it
- * answers.
+ * answers, which is the next action's list before. An entry the action left alone must stay
+ * the same object: a new one counts as opened again.
  *
  * Only what the action changed is saved, made to what the store holds at that moment, so a
- * window keeps the ticks another saved before it. Nothing locks the store: of two saves
- * within the same few milliseconds, which takes a key in both windows at once, the later one
- * wins. A change that can't be saved, because the store can't be read or written, is kept and
- * saved by a later call. A store that can't be read is never saved over.
+ * window keeps the ticks another saved before it. Nothing locks the store: when two windows
+ * both read it before either has saved, the later save replaces what the earlier one changed.
+ * A change that can't be saved, because the store can't be read or written, is kept and saved
+ * by a later call. A store that can't be read is never saved over.
  */
 export function questKeeper(store: QuestStore) {
   let unsaved: readonly Edit[] = [];
