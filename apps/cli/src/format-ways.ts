@@ -58,12 +58,16 @@ const GROUP_NAMES: Readonly<Record<ObtainGroup, string>> = {
   openAndBreakDown: 'Open and break down',
 };
 
-/** A count or amount with thousands separators, such as `1,024`. */
-export const number = (value: number) => value.toLocaleString('en');
+/**
+ * A count or amount with thousands separators, such as `1,024`. A price can be a fraction,
+ * such as `4.5`; ten decimals show it whole without the noise of adding fractions up.
+ */
+export const number = (value: number) =>
+  value.toLocaleString('en', { maximumFractionDigits: 10 });
 
-/** The noun for an amount: plural unless the amount is one, such as `steps`. */
+/** The noun for an amount: plural unless the amount prints as one, such as `steps`. */
 export const nounFor = (amount: number, noun: string) =>
-  amount === 1 ? noun : `${noun}s`;
+  number(amount) === '1' ? noun : `${noun}s`;
 
 /** An amount and its {@link nounFor}, such as `19 steps`. */
 export const plural = (amount: number, noun: string) =>
