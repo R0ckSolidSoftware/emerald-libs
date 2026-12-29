@@ -120,6 +120,15 @@ describe('emerald ways', () => {
     expect(await title('plan')).toBe('Life Steal III  LIFE_STEAL;3');
   });
 
+  it("prints an NPC's offer without a cost as free, in its ways and its plan", async () => {
+    expect((await emerald('ways', 'SPARE_WOOD_PICKAXE')).stdout).toContain(
+      '  Mining Merchant · Hub: free\n',
+    );
+    expect((await emerald('plan', 'SPARE_WOOD_PICKAXE')).stdout).toContain(
+      '1. Buy 1 Spare Wooden Pickaxe from Mining Merchant ← free',
+    );
+  });
+
   it('names the items in its costs, and prints a way that reads like another once', async () => {
     expect((await emerald('ways', 'ENCHANTED_LAPIS_LAZULI')).stdout).toContain(
       '  160 × Lapis Lazuli · Requires: Lapis Lazuli II\n',

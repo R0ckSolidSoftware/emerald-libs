@@ -1,7 +1,5 @@
 import { dropOddsKind } from '@r0cksolid/emerald-core';
 import type {
-  Cost,
-  CraftCost,
   DropSource,
   FusionOption,
   Hunt,
@@ -10,7 +8,6 @@ import type {
   Safari,
   ShardPair,
   Skill,
-  TradeCost,
   Way,
   XpSkill,
 } from '@r0cksolid/emerald-core';
@@ -76,11 +73,18 @@ export type WayStyles = {
   readonly tag: (text: string) => string;
 };
 
-/** Item costs by item, summed across grid slots, then coins, such as `2 × Diamond, 500 coins`. */
+/**
+ * A recipe's item costs by item, summed across grid slots, then coins, such as `2 × Diamond,
+ * 500 coins`, or `free` without any. An incomplete recipe's costs are partial, so it is
+ * never `free`.
+ */
 function costsText(
-  costs: readonly (Cost | CraftCost | TradeCost)[],
+  { costs, completeness }: Pick<Recipe, 'costs' | 'completeness'>,
   name: Name,
 ): string {
+  if (costs.length === 0 && completeness.status === 'complete') {
+    return 'free';
+  }
   const items = new Map<string, { count: number; maxCount: number }>();
   let coins = 0;
   for (const cost of costs) {
@@ -274,7 +278,7 @@ function wayLines(
           ? ` · ${durationText(record.durationSeconds)}`
           : '';
       return [
-        `${from}${costsText(record.costs, name)}${duration}${recipeNotes(record, styles)}`,
+        `${from}${costsText(record, name)}${duration}${recipeNotes(record, styles)}`,
       ];
     }
     case 'fusion': {

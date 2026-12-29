@@ -1334,6 +1334,33 @@ describe('importDirectory', () => {
     ]);
   });
 
+  it('reads an offer for zero coins as free, and an unreadable amount as invalid', async () => {
+    const { snapshot } = await importWith({
+      'PAT_NPC.json': JSON.stringify({
+        internalname: 'PAT_NPC',
+        recipes: [
+          { type: 'npc_shop', cost: ['SKYBLOCK_COIN:0.0'], result: 'DIAMOND' },
+          { type: 'npc_shop', cost: ['SKYBLOCK_COIN: '], result: 'EMERALD' },
+        ],
+      }),
+    });
+
+    expect(
+      snapshot.recipes
+        .filter(
+          (recipe) => recipe.kind === 'npc' && recipe.seller.id === 'PAT_NPC',
+        )
+        .map(({ output, costs, completeness }) => [
+          output,
+          costs,
+          completeness.status,
+        ]),
+    ).toEqual([
+      ['DIAMOND', [], 'complete'],
+      ['EMERALD', [], 'incomplete'],
+    ]);
+  });
+
   it("corrects the Crypt Lurker's table NEU names after the Crypt Dreadlord, and only that one", async () => {
     const { snapshot } = await importWith({
       'CRYPT_LURKER_MONSTER.json': JSON.stringify({
@@ -1591,7 +1618,7 @@ describe('importDirectory', () => {
       {
         kind: 'ingredient',
         file: 'items/ODDITY.json',
-        reason: 'Coin amount is not a positive number: SKYBLOCK_COIN:-2',
+        reason: 'Coin amount is not zero or more: SKYBLOCK_COIN:-2',
       },
       {
         kind: 'recipe',

@@ -6,7 +6,7 @@
   "skyshardsCommitDate": "2026-12-26T23:49:57-08:00",
   "greenhouseRevision": "8b0535c140baa25b0b33c57807426e254008a6a8",
   "greenhouseCommitDate": "2026-12-08T16:07:04-08:00",
-  "importedAt": "2026-12-29T17:50:49.682Z",
+  "importedAt": "2026-12-29T17:52:11.682Z",
   "minecraft": {
     "version": "26.3",
     "jarUrl": "https://piston-data.mojang.com/v1/objects/e877b6a07acd633fb3bb475002175cec036e7b87/client.jar",
@@ -46,7 +46,7 @@
       "npc": 1109,
       "trade": 77
     },
-    "incompleteRecipes": 2,
+    "incompleteRecipes": 0,
     "icons": {
       "generated": 4327,
       "head": 4960,
@@ -55,19 +55,9 @@
   },
   "skipped": [
     {
-      "kind": "ingredient",
-      "file": "items/MINING_MERCHANT_NPC.json",
-      "reason": "Coin amount is not a positive number: SKYBLOCK_COIN:0.0"
-    },
-    {
       "kind": "link",
       "file": "items/POTION_SLOWNESS;8.json",
       "reason": "Wiki link is not a web address: viewpotion"
-    },
-    {
-      "kind": "ingredient",
-      "file": "items/THOMAS_PICKSON_JR_NPC.json",
-      "reason": "Coin amount is not a positive number: SKYBLOCK_COIN:0.0"
     },
     {
       "kind": "drop",

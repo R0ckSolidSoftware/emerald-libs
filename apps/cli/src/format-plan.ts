@@ -84,7 +84,8 @@ const runsText = ({ runs, count }: PlanStep) =>
 /**
  * What a step takes over all its runs, such as ` ← 1 Tiger · Common, 15,000 coins · 1d`.
  * Costs are joined by commas, since a pet's name holds a `·`; a fuse step takes its pair,
- * joined by `+`, as the planned fusion option names it.
+ * joined by `+`, as the planned fusion option names it. A plan's steps have all their costs
+ * listed, so one with none, an NPC's free offer, is ` ← free`.
  */
 function takesText(step: PlanStep, name: Name): string {
   const { inputs, currencies, coins, durationSeconds, runs } = step;
@@ -100,7 +101,7 @@ function takesText(step: PlanStep, name: Name): string {
       );
   const costs = [...items, ...(coins > 0 ? [`${number(coins)} coins`] : [])];
   return [
-    ...(costs.length > 0 ? [` ← ${costs.join(', ')}`] : []),
+    ` ← ${costs.join(', ') || 'free'}`,
     ...(durationSeconds > 0 ? [` · ${durationText(durationSeconds)}`] : []),
   ].join('');
 }

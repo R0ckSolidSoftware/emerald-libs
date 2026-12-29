@@ -286,7 +286,8 @@ function parseCounted(
 }
 
 /**
- * Parses an ingredient into a cost. {@link COIN_ID} becomes a coin amount.
+ * Parses an ingredient into a cost. {@link COIN_ID} becomes a coin amount, which is zero
+ * when NEU gives a free offer.
  *
  * @param value - The NEU ingredient text, `ID:COUNT` or a bare `ID`.
  * @param issues - Receives the text when it cannot be represented.
@@ -299,16 +300,13 @@ function parseCost(
   slot?: CraftSlot,
 ): Cost | undefined {
   if (value === COIN_ID || value.startsWith(`${COIN_ID}:`)) {
-    // A bare id means one, as it does for items.
-    const amount = Number(value.slice(COIN_ID.length + 1) || 1);
-    if (Number.isFinite(amount) && amount > 0) {
+    // A bare id means one, as it does for items. A blank amount is unreadable, not zero.
+    const text = value.slice(COIN_ID.length + 1) || '1';
+    const amount = text.trim() === '' ? Number.NaN : Number(text);
+    if (Number.isFinite(amount) && amount >= 0) {
       return { kind: 'coins', amount };
     }
-    issues.invalid(
-      value,
-      `Coin amount is not a positive number: ${value}`,
-      slot,
-    );
+    issues.invalid(value, `Coin amount is not zero or more: ${value}`, slot);
     return undefined;
   }
   const counted = parseCounted(value);
@@ -324,14 +322,17 @@ function parseCost(
 }
 
 /**
- * Parses several ingredients, leaving out the ones that cannot be represented.
+ * Parses several ingredients, leaving out the ones that cannot be represented, and zero
+ * coins, which are no cost: an offer for only those is complete without costs.
  *
  * @param values - The NEU ingredient texts.
- * @param issues - Receives each one left out.
+ * @param issues - Receives each one that cannot be represented.
  * @returns The costs in source order.
  */
 function parseCosts(values: readonly string[], issues: Issues): Cost[] {
-  return values.flatMap((value) => parseCost(value, issues) ?? []);
+  return values
+    .flatMap((value) => parseCost(value, issues) ?? [])
+    .filter((cost) => cost.kind === 'item' || cost.amount > 0);
 }
 
 /**
