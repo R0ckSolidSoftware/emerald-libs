@@ -508,7 +508,8 @@ it.each([
   "names the screen Enter opens in the palette's hint: %s",
   (query, screen, label) => {
     const typed = after([type(query)]);
-    expect(paletteText(typed)).toContain(`⏎  ${label}`);
+    // The palette's own hint, and the start screen's under it.
+    expect(paletteText(typed).split(`⏎  ${label}`)).toHaveLength(3);
     expect(reduce(catalog, typed, open).screen.kind).toBe(screen);
   },
 );
@@ -657,6 +658,39 @@ it("lists a shard's fusion options in its ways overlay, marking the pair it fuse
     '• 2 × Grove Shard + 2 × Grove Shard → 1 · each costs 20 guaranteed shards',
   );
   expect(fly).not.toContain('· plan');
+});
+
+it('names a pet with its rarity where it is what a row is for, and on a ticked or covered row', () => {
+  const drawn = (state: State) =>
+    drawFrame(catalog, state, { width: 120, height: 40 }, plain).lines.map(
+      (line) => line.trim(),
+    );
+  const quest = after(longQuest);
+  expect(drawn(quest)).toContain('for Tiger · Uncommon');
+  // The quest's own item covers every other row.
+  const done = drawn(
+    [last, type('x')].reduce(
+      (state, action) => reduce(catalog, state, action),
+      quest,
+    ),
+  );
+  expect(done.some((line) => line.includes('✓ 1× Tiger · Epic'))).toBe(true);
+  expect(done.some((line) => line.includes('☒ 1× Tiger · Legendary'))).toBe(
+    true,
+  );
+});
+
+it('counts one step, material and objective as one', () => {
+  const crafts = catalogOfCrafts(new Map([['TOP', ['ORE']]]));
+  const quest = [type('TOP'), open].reduce(
+    (state, action) => reduce(crafts, state, action),
+    initialState(crafts),
+  );
+  const { lines } = drawFrame(crafts, quest, { width: 120, height: 40 }, plain);
+  const text = lines.join('\n');
+  expect(text).toMatch(/▣ 1 step {2}·/);
+  expect(text).toMatch(/◇ 1 material /);
+  expect(text).toContain('0/2 objectives');
 });
 
 it('labels the quest totals as base values', () => {

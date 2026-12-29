@@ -220,6 +220,11 @@ export function kitOf(catalog: ItemCatalog, paint: Paint) {
 
   // Names in their rarity's colour, with what tells them apart subtle.
   const namer = namerOf(catalog, { name: t.rarity, aside: t.subtle });
+  // The same names without styles, for text that takes one style whole.
+  const { named: plainName } = namerOf(catalog, {
+    name: (text) => text,
+    aside: (text) => text,
+  });
 
   /** What an item is, for a palette row: `item`, `mob`, `mob · sea creature`, `NPC` … */
   function kindOf(id: string): string {
@@ -264,6 +269,7 @@ export function kitOf(catalog: ItemCatalog, paint: Paint) {
     hints,
     over,
     ...namer,
+    plainName,
     kindOf,
     header,
     buyText,

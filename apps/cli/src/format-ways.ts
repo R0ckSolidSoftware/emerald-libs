@@ -64,6 +64,10 @@ const GROUP_NAMES: Readonly<Record<ObtainGroup, string>> = {
 /** A count or amount with thousands separators, such as `1,024`. */
 export const number = (value: number) => value.toLocaleString('en');
 
+/** A noun as a count of it takes it: plural unless the count is one. */
+export const nounFor = (amount: number, noun: string) =>
+  amount === 1 ? noun : `${noun}s`;
+
 /** How way lines name things: an item, and an NPC offer's seller where it stands. */
 export type WayNamer = Pick<Namer, 'named' | 'seller'>;
 

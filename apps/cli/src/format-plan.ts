@@ -13,6 +13,7 @@ import {
   firstWay,
   fusionOptionLines,
   METHOD_NAMES,
+  nounFor,
   number,
   tagsText,
   waySource,
@@ -123,9 +124,9 @@ function otherPairLines(step: PlanStep, name: Name, indent: string): string[] {
   );
 }
 
-/** A count and its noun, plural unless the count is one, such as `19 steps`. */
+/** A count and its noun, such as `19 steps`. */
 const plural = (amount: number, noun: string) =>
-  `${number(amount)} ${noun}${amount === 1 ? '' : 's'}`;
+  `${number(amount)} ${nounFor(amount, noun)}`;
 
 /** The text's width as a terminal shows it, colour codes left out. */
 const shownWidth = (text: string) => stripVTControlCharacters(text).length;
@@ -150,8 +151,17 @@ function gatherLines(materials: readonly PlanMaterial[], name: Name): string[] {
 }
 
 /** A requirement without the `Requires` its text opens with, as Needs lists it. */
-const needed = (requirement: string) =>
+export const needed = (requirement: string) =>
   requirement.replace(/^Requires:?\s*/, '');
+
+/** What a plan's steps need unlocked, as Needs lists it: each requirement once, in step order. */
+export const needsOf = (steps: readonly PlanStep[]): readonly string[] => [
+  ...new Set(
+    steps.flatMap((step) =>
+      step.requirement ? [needed(step.requirement)] : [],
+    ),
+  ),
+];
 
 /**
  * The forge time of a plan's forge steps for a setup, such as `11d 9h forge time (7 slots,
@@ -222,13 +232,7 @@ export function formatPlan(
     `${summary}${costs.length > 0 ? `  ${style.dim('(base values)')}` : ''}`,
   ];
 
-  const needs = [
-    ...new Set(
-      steps.flatMap((step) =>
-        step.requirement ? [needed(step.requirement)] : [],
-      ),
-    ),
-  ];
+  const needs = needsOf(steps);
   if (needs.length > 0) {
     lines.push('', style.heading('Needs'), `  ${needs.join(' · ')}`);
   }

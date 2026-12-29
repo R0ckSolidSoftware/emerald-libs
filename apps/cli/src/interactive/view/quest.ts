@@ -1,6 +1,7 @@
 // The quest log's home splash and its quest screen: the checklist and the strip under it.
 import type { PlanStep, StepWay } from '@r0cksolid/emerald-core';
-import { durationText, firstWay, number } from '../../format-ways.ts';
+import { needed, needsOf } from '../../format-plan.ts';
+import { durationText, firstWay, nounFor, number } from '../../format-ways.ts';
 import { remaining } from '../quest.ts';
 import type { Quest, Remaining, Row } from '../quest.ts';
 import type { Flash, PageSize, Screen } from '../state.ts';
@@ -26,6 +27,9 @@ function headingAt(rows: readonly Row[], index: number): string | undefined {
   return index === 0 ? 'Gather' : undefined;
 }
 
+/** Requirements on one line under Needs. */
+const needsLine = (needs: readonly string[]) => needs.join(' · ');
+
 /** The coins `runs` runs of a step cost. */
 const coinsFor = (step: PlanStep, runs: number) =>
   Math.round((step.coins / step.runs) * runs);
@@ -33,6 +37,7 @@ const coinsFor = (step: PlanStep, runs: number) =>
 /** The home splash and the quest screen, drawn with a kit. */
 export function questView(kit: Kit) {
   const {
+    paint,
     t,
     pad,
     fill,
@@ -40,14 +45,22 @@ export function questView(kit: Kit) {
     rule,
     hints,
     nameOf,
+    plainName,
     named,
     titled,
     header,
     buyText,
   } = kit;
 
-  /** The home splash, `rows` lines: the title, and the steps of a quest above the key hints. */
-  function splash(width: number, rows: number): string[] {
+  /**
+   * The home splash, `rows` lines: the title, and the steps of a quest above the key
+   * hints. `enter` is what Enter does in the palette over it, if anything.
+   */
+  function splash(
+    width: number,
+    rows: number,
+    enter: string | undefined,
+  ): string[] {
     const steps = [
       ['①', 'Name it', 'any item, ×N for more'],
       ['②', 'Work the list', 'materials, then each step'],
@@ -71,7 +84,7 @@ export function questView(kit: Kit) {
         [
           ['type', 'search'],
           ['↑↓', 'choose'],
-          ['⏎', 'start quest'],
+          ...(enter ? [['⏎', enter] as const] : []),
           ['^C', 'quit'],
         ],
         width,
@@ -123,13 +136,13 @@ export function questView(kit: Kit) {
     const rest = left.rest.get(row.item) ?? 0;
     if (ticked) {
       return {
-        item: `${t.success('☒')} ${t.subtle(`${number(row.count)}×`)} ${t.struck(nameOf(row.item))}`,
+        item: `${t.success('☒')} ${t.subtle(`${number(row.count)}×`)} ${t.struck(plainName(row.item))}`,
         tag: t.success('✓ ') + t.subtle(plainTag(row)),
       };
     }
     if (rest === 0) {
       return {
-        item: `${t.success('✓')} ${t.subtle(`${number(row.count)}×`)} ${t.subtle(nameOf(row.item))}`,
+        item: `${t.success('✓')} ${t.subtle(`${number(row.count)}×`)} ${t.subtle(plainName(row.item))}`,
         tag: t.subtle('covered'),
       };
     }
@@ -193,8 +206,9 @@ export function questView(kit: Kit) {
   }
 
   /**
-   * What the selected row takes or is, for the strip under the checklist: a step's runs
-   * left take its inputs, then its currencies, then its coins, as the plan lists its costs.
+   * What the selected row takes or is, for the strip under the checklist: a step's
+   * requirement, then what its runs left take: its inputs, its currencies, then its coins,
+   * as the plan lists its costs. The requirement leads, since a long list is cut short.
    */
   function rowText(row: Row, left: Remaining): string {
     if (row.kind === 'step') {
@@ -214,13 +228,47 @@ export function questView(kit: Kit) {
         runs === 0
           ? t.subtle('needs nothing more')
           : `${t.subtle('takes')} ${takes || t.subtle('nothing')}`;
-      return `${named(row.item)} ${text}${step.requirement ? `  ${t.requirement(`⚑ ${step.requirement}`)}` : ''}`;
+      const need = step.requirement
+        ? `${t.requirement(`⚑ ${needed(step.requirement)}`)}  `
+        : '';
+      return `${named(row.item)} ${need}${text}`;
     }
     if (row.kind === 'currency') {
       return `${named(row.item)} ${t.subtle('a currency cost')}`;
     }
     const ways = row.ways.length;
-    return `${named(row.item)} ${t.subtle(`raw material · ${ways} way${ways === 1 ? '' : 's'} to get it`)}${buyText(row, left.rest.get(row.item) ?? 0)}${t.subtle(' · ⏎ to see them')}`;
+    return `${named(row.item)} ${t.subtle(`raw material · ${ways} ${nounFor(ways, 'way')} to get it`)}${buyText(row, left.rest.get(row.item) ?? 0)}${t.subtle(' · ⏎ to see them')}`;
+  }
+
+  /**
+   * What the quest's steps need unlocked, at most `room` lines of `width` columns, each
+   * requirement kept whole. When they don't all fit, the last line ends `+N more`.
+   */
+  function needsLines(quest: Quest, width: number, room: number): string[] {
+    const needs = needsOf(
+      quest.rows.flatMap((row) => (row.kind === 'step' ? [row.step] : [])),
+    );
+    const fits = (parts: readonly string[]) =>
+      paint.width(needsLine(parts)) <= width;
+    const packed: string[][] = [];
+    for (const need of needs) {
+      const line = packed.at(-1);
+      if (line && fits([...line, need])) {
+        line.push(need);
+      } else {
+        packed.push([need]);
+      }
+    }
+    const shown = packed.slice(0, Math.max(0, room));
+    const last = shown.at(-1);
+    if (last && shown.length < packed.length) {
+      const more = () => `+${needs.length - shown.flat().length} more`;
+      while (last.length > 0 && !fits([...last, more()])) {
+        last.pop();
+      }
+      last.push(more());
+    }
+    return shown.map(needsLine);
   }
 
   /**
@@ -255,7 +303,7 @@ export function questView(kit: Kit) {
       ? t.coins('█'.repeat(barWidth))
       : t.success('█'.repeat(filled)) + t.subtle('░'.repeat(barWidth - filled));
     head.push(
-      `  ${bar}  ${t.title(`${Math.floor(progress * 100)}%`)}  ${t.muted(`${left.finished}/${total} objectives`)}`,
+      `  ${bar}  ${t.title(`${Math.floor(progress * 100)}%`)}  ${t.muted(`${left.finished}/${total} ${nounFor(total, 'objective')}`)}`,
     );
     const dot = t.subtle('  ·  ');
     // Coins and station time are the snapshot's base values: pet and upgrade reductions
@@ -264,8 +312,8 @@ export function questView(kit: Kit) {
       complete
         ? `  ${t.coins('✦')} ${t.title('Quest complete!')} ${t.text('Your')} ${named(quest.item)} ${t.text('is ready.')} ${t.muted('Ctrl+K for the next one.')}`
         : `  ${t.coins('◎')} ${left.coins > 0 ? `${t.coins(coins(left.coins))} ${t.muted('base coins left')}` : t.muted('no coins needed')}` +
-            `${dot}${t.text('▣')} ${t.title(String(left.steps))} ${t.muted('steps')}` +
-            `${dot}${t.text('◇')} ${t.title(String(left.materials))} ${t.muted('materials')}` +
+            `${dot}${t.text('▣')} ${t.title(String(left.steps))} ${t.muted(nounFor(left.steps, 'step'))}` +
+            `${dot}${t.text('◇')} ${t.title(String(left.materials))} ${t.muted(nounFor(left.materials, 'material'))}` +
             (left.seconds > 0
               ? `${dot}${t.text('◷')} ${t.title(durationText(left.seconds))} ${t.muted('base station time')}`
               : ''),
@@ -292,14 +340,32 @@ export function questView(kit: Kit) {
       ),
     ];
 
+    const screenRegion = region(rows, head, foot);
+    // The checklist's rule takes one of the body's rows.
+    const view = Math.max(1, screenRegion.bodyRows - 1);
+    // Needs can't be selected, so it takes only the lines the window has to spare while the
+    // first row is selected: all but the two headings, the blank line between them, the
+    // row's two lines and the one below it.
+    const needs = needsLines(quest, width - 5, view - 6);
+    const body =
+      needs.length > 0
+        ? [
+            fill(`  ${t.heading('Needs')}`, width),
+            ...needs.map((line, index) =>
+              fill(
+                `  ${t.requirement(`${index === 0 ? '⚑' : ' '} ${line}`)}`,
+                width,
+              ),
+            ),
+          ]
+        : [];
     // Every row is two lines, its item then what it is for, under its section's heading.
-    const body: string[] = [];
     const starts: number[] = [];
     quest.rows.forEach((row, index) => {
       const heading = headingAt(quest.rows, index);
       if (heading) {
         body.push(
-          ...(index > 0 ? [fill('', width)] : []),
+          ...(body.length > 0 ? [fill('', width)] : []),
           fill(`  ${t.heading(heading)}`, width),
         );
       }
@@ -310,7 +376,7 @@ export function questView(kit: Kit) {
       const { item, tag } = rowParts(row, left, done.has(row.item));
       const forText =
         row.usedBy.length > 0
-          ? `for ${row.usedBy.map(nameOf).join(', ')}`
+          ? `for ${row.usedBy.map(plainName).join(', ')}`
           : 'the quest';
       // The item keeps its whole name and count; a tag too wide to sit beside it is dropped.
       body.push(
@@ -323,12 +389,11 @@ export function questView(kit: Kit) {
       );
     });
 
-    const screenRegion = region(rows, head, foot);
-    // The checklist's rule takes one of the body's rows.
-    const view = Math.max(1, screenRegion.bodyRows - 1);
-    // The selected row's two lines stay in view, with a line above and below them.
+    // The selected row's two lines stay in view, with a line above and below them; the first
+    // row brings everything above it, which no other row would show.
     const at = starts[cursor] ?? 0;
-    const top = windowTop(scroll, at, view, body.length, 1, 2);
+    const above = cursor === 0 ? at : 1;
+    const top = windowTop(scroll, at, view, body.length, above, 2);
     const selectedLine =
       selectedRow && at >= top && at < top + view
         ? head.length + 1 + at - top
@@ -343,8 +408,9 @@ export function questView(kit: Kit) {
     // A page moves by the rows in view, not their headings or second lines, but no further
     // than the window it lands in can reach back: down, to the last row whose window, with
     // its two lines below the cursor, still shows the next row below; up, to the first row
-    // whose window, with its line above the cursor, still shows the next row above. A
-    // section heading between them would otherwise leave a row drawn in neither window.
+    // whose window, from its line above the cursor or from the top for the first row, still
+    // shows the next row above. A section heading between them would otherwise leave a row
+    // drawn in neither window.
     const shown = starts.flatMap((start, index) =>
       start >= top && start < top + view ? [index] : [],
     );
@@ -358,7 +424,10 @@ export function questView(kit: Kit) {
     const up =
       lineAbove === undefined
         ? shown.length
-        : cursor - starts.findIndex((start) => start - 1 + view > lineAbove);
+        : cursor -
+          starts.findIndex(
+            (start, index) => (index === 0 ? 0 : start - 1) + view > lineAbove,
+          );
     return {
       lines: screenRegion.join(list),
       scroll: top,

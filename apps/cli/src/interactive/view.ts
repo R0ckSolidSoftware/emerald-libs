@@ -8,7 +8,7 @@ import type { PageSize, PageSizes, State, Viewed } from './state.ts';
 import type { Paint } from './theme.ts';
 import { kitOf } from './view/kit.ts';
 import { pageView } from './view/page.ts';
-import { paletteView } from './view/palette.ts';
+import { enterHint, paletteView } from './view/palette.ts';
 import { questView } from './view/quest.ts';
 import { waysView } from './view/ways.ts';
 
@@ -96,7 +96,11 @@ export function drawFrame(
     switch (screen.kind) {
       case 'home':
         return {
-          lines: questView(kit).splash(width, height),
+          lines: questView(kit).splash(
+            width,
+            height,
+            state.palette && enterHint(catalog, state.palette),
+          ),
           scroll: 0,
           selectedLine: undefined,
           pageSize: undefined,

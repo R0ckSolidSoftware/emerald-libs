@@ -4,6 +4,7 @@ import { itemWays } from '@r0cksolid/emerald-core';
 import {
   fusionOptionLines,
   NO_WAY,
+  nounFor,
   number,
   waySections,
 } from '../../format-ways.ts';
@@ -22,7 +23,7 @@ export function waysView(kit: Kit) {
     switch (row.kind) {
       case 'step':
         return t.muted(
-          `${wayTag(row.step.way, nameOf)} · ${number(row.step.runs)} run${row.step.runs === 1 ? '' : 's'}`,
+          `${wayTag(row.step.way, nameOf)} · ${number(row.step.runs)} ${nounFor(row.step.runs, 'run')}`,
         );
       case 'material':
         return t.muted('raw material') + buyText(row, row.count);

@@ -1,15 +1,24 @@
 // The palette: a search box over the screen, its results and what Enter on one does.
 import { familyVariants } from '@r0cksolid/emerald-core';
+import type { ItemCatalog } from '@r0cksolid/emerald-core';
 import { destinationOf, entryId, paletteChoice, parseQuery } from '../state.ts';
-import type { Destination, Entry, State } from '../state.ts';
+import type { Entry, Palette, State } from '../state.ts';
 import { rarityName } from '../../namer.ts';
 import { colours } from '../theme.ts';
 import { region } from './kit.ts';
 import type { Kit } from './kit.ts';
 
-/** What Enter on a palette row does, naming the screen it opens. */
-function enterHint(destination: Destination, count: number): string {
-  switch (destination) {
+/** What Enter does in a palette, naming the screen it opens; undefined when no row matches. */
+export function enterHint(
+  catalog: ItemCatalog,
+  palette: Palette,
+): string | undefined {
+  const choice = paletteChoice(catalog, palette);
+  if (!choice) {
+    return undefined;
+  }
+  const { count } = choice;
+  switch (choice.destination) {
     case 'mob':
       return 'open mob';
     case 'npc':
@@ -79,8 +88,8 @@ export function paletteView(kit: Kit) {
     const line = (left: string, right: string) =>
       fill(t.border(left + '─'.repeat(inner) + right), boxWidth, on);
     const { query } = parseQuery(open.text);
-    const choice = paletteChoice(catalog, open);
-    const count = choice?.count ?? 1;
+    const count = paletteChoice(catalog, open)?.count ?? 1;
+    const enter = enterHint(catalog, open);
     const typed = open.text
       ? t.title(open.text) + band(' ', colours.accent, on)
       : band(' ', colours.accent, on) +
@@ -105,9 +114,7 @@ export function paletteView(kit: Kit) {
       edge(
         hints(
           [
-            ...(choice
-              ? [['⏎', enterHint(choice.destination, count)] as const]
-              : []),
+            ...(enter ? [['⏎', enter] as const] : []),
             ['↑↓', 'choose'],
             entries[selected]?.kind === 'family'
               ? ['←→', 'variant']

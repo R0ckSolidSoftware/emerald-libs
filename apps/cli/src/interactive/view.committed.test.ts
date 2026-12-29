@@ -1,11 +1,13 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { itemPlan } from '@r0cksolid/emerald-core';
 import type { Snapshot } from '@r0cksolid/emerald-core';
 import {
   committedDataDirectory,
   loadItemCatalog,
 } from '@r0cksolid/emerald-core/loader';
 import { expect, it } from 'vitest';
+import { needsOf } from '../format-plan.ts';
 import { pageOf, rowItems, sectionsOf } from './pages.ts';
 import { plain } from './paint.test-helper.ts';
 import { waysOf } from './fixture.test-helper.ts';
@@ -326,6 +328,61 @@ it('draws the frame the mode starts on whole at every height, its selected row i
     );
   });
   expect(wrong).toEqual([]);
+});
+
+// The Terminator is its quest's last row, and its step takes five inputs.
+it("puts the selected step's requirement before what it takes", () => {
+  const quest = started([
+    { type: 'type', text: 'terminator' },
+    { type: 'open' },
+    { type: 'jump', to: 'last' },
+  ]);
+  const strip = drawFrame(catalog, quest, { width: 80, height: 24 }, plain)
+    .lines.at(-2)
+    ?.trimEnd();
+  expect(strip).toMatch(/^ {2}Terminator ⚑ Enderman Slayer 7 {2}takes 8 /);
+});
+
+it("lists the quest's needs over Gather as far as the window holds them, back in view on the first row", () => {
+  const step = (height: number) => (state: State, action: Action) => {
+    const next = reduce(catalog, state, action);
+    const frame = drawFrame(catalog, next, { width: 80, height }, plain);
+    return reduce(catalog, next, { type: 'viewed', frame });
+  };
+  /** The lines between the checklist's rule and its Gather heading. */
+  const needs = (height: number, actions: readonly Action[] = []) => {
+    const opened: Action[] = [
+      { type: 'type', text: 'terminator' },
+      { type: 'open' },
+      ...actions,
+    ];
+    const state = opened.reduce(step(height), initialState(catalog));
+    const lines = drawFrame(
+      catalog,
+      state,
+      { width: 80, height },
+      plain,
+    ).lines.map((line) => line.trim());
+    return lines.slice(
+      lines.findIndex((line) => line.startsWith('──')) + 1,
+      lines.indexOf('Gather'),
+    );
+  };
+  const plan = itemPlan(catalog, 'TERMINATOR');
+  const whole = needs(40);
+  expect(whole[0]).toBe('Needs');
+  expect(whole.slice(1, -1).join(' · ').replace('⚑ ', '')).toBe(
+    needsOf(plan.steps).join(' · '),
+  );
+  // Down to the end by pages and back, the first row brings the section with it.
+  const page = (by: 1 | -1): Action[] =>
+    Array.from({ length: 8 }, () => ({ type: 'page', by }));
+  expect(needs(40, [...page(1), ...page(-1)])).toEqual(whole);
+  // One line fits at 17, none at the smallest height.
+  const [heading, only, ...rest] = needs(17);
+  expect([heading, rest]).toEqual(['Needs', ['']]);
+  expect(only).toMatch(/^⚑ .* · \+\d+ more$/);
+  expect(needs(MIN_SIZE.height)).toEqual([]);
 });
 
 /** The first line of a mob page's Where fact, without its label. */
