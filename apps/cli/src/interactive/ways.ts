@@ -20,10 +20,46 @@ export type WaysSection = {
 };
 
 /**
+ * The id of the one mob or NPC that goes by a name. A slayer boss, whose tiers each have a
+ * page, is its highest tier: that one drops the most, and no way says which tier it means.
+ */
+function whoIs(catalog: ItemCatalog, name: string): string | undefined {
+  const slayer = catalog.slayers.find((each) => each.name === name);
+  if (slayer) {
+    const boss = name.toUpperCase().replaceAll(' ', '_');
+    return `${boss}_${slayer.tiers.length}_BOSS`;
+  }
+  // A search ranks exact matches first, so the best two tell one apart from several.
+  const [only, ...others] = catalog
+    .search(name, 2, 0, { categories: ['mob', 'npc'] })
+    .rows.flatMap((row) =>
+      row.kind === 'item' && row.item.displayName === name ? [row.item.id] : [],
+    );
+  return others.length === 0 ? only : undefined;
+}
+
+/**
+ * Whether what a row names has a page or quest worth opening: not a mob without drops, such
+ * as Enigma Soul, nor a drop table that is an item with no way, such as Lapis Corpse.
+ */
+function leads(catalog: ItemCatalog, { id, table }: Target): boolean {
+  if (catalog.summaryOf(id) === undefined) {
+    return false;
+  }
+  switch (destinationOf(catalog, id)) {
+    case 'mob':
+      return catalog.dropsOf(id).length > 0;
+    case 'noWay':
+      return table === undefined;
+    default:
+      return true;
+  }
+}
+
+/**
  * The overlay's sections, in the order its cursor moves through their rows. A row leads
  * nowhere when it names nothing, such as a collection, or only the item the overlay is of,
- * or when its drop table is neither a mob's nor an item with a way, such as Lapis Corpse,
- * whose page would say only that.
+ * or something whose page would say only that nothing is known.
  *
  * @param row - The checklist row whose ways these are.
  * @param styles - How notes and tags are styled.
@@ -35,12 +71,10 @@ export function waysSectionsOf(
   styles: WayStyles,
   names: WayNamer,
 ): readonly WaysSection[] {
-  const ways = waySections(
-    itemWays(catalog, row.item),
-    styles,
-    names,
-    catalog.shardOf(row.item)?.shard.recipe,
-  );
+  const ways = waySections(itemWays(catalog, row.item), styles, names, {
+    special: catalog.shardOf(row.item)?.shard.recipe,
+    whoIs: (name) => whoIs(catalog, name),
+  });
   const options =
     row.kind === 'material'
       ? row.fusionOptions
@@ -84,11 +118,11 @@ export function waysSectionsOf(
   ];
   const opens = (targets: readonly Target[]) =>
     targets.filter(
-      ({ id, table }, index) =>
-        id !== row.item &&
-        catalog.summaryOf(id) !== undefined &&
-        (table === undefined || destinationOf(catalog, id) !== 'noWay') &&
-        targets.findIndex((each) => each.id === id) === index,
+      (target, index) =>
+        target.id !== row.item &&
+        leads(catalog, target) &&
+        // A fusion can take two of one shard.
+        targets.findIndex((each) => each.id === target.id) === index,
     );
   return sections.map((section) => ({
     ...section,

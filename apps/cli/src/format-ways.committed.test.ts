@@ -72,7 +72,7 @@ it('gives the menu lines of a Special recipe every shard they name, in order', (
       itemWays(catalog, id).filter(({ evidence }) => evidence === 'fusion'),
       { dim: plain, tag: () => '' },
       names,
-      shard?.recipe,
+      { special: shard?.recipe, whoIs: () => undefined },
     )
       .flatMap(({ lines }) => lines)
       .filter(({ text }) => text.startsWith('Fusing '));
