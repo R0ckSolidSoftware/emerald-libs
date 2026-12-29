@@ -50,15 +50,15 @@ Anything else exits 1 and lists, by name and id, up to five items the argument c
 16h station time · 3 steps · 1 material  (base values)
 
 Needs
-  Diamond IV · Diamond VIII · HotM 2
+  Diamond III · Diamond VII · HotM 2
 
 Gather
   102,400  Diamond  Gathering: Mining
   Every way to get one: emerald ways <name>
 
 Steps
-  1. Craft 640 Enchanted Diamond ← 102,400 Diamond  Requires: Diamond IV
-  2. Craft 4 Enchanted Diamond Block ← 640 Enchanted Diamond  Requires: Diamond VIII
+  1. Craft 640 Enchanted Diamond ← 102,400 Diamond  Requires: Diamond III
+  2. Craft 4 Enchanted Diamond Block ← 640 Enchanted Diamond  Requires: Diamond VII
   3. Forge 2 Refined Diamond ← 4 Enchanted Diamond Block · 16h  Requires: HotM 2
 ```
 
