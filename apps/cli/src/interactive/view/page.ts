@@ -412,11 +412,15 @@ export function pageView(kit: Kit) {
     const layout = layoutOf(screen);
     const sections = sectionsOf(screen);
     const tables = sections.map((section) => tableOf(section, layout.id));
+    // A title already holds the id of an item that shares its name.
+    const aside = layout.title.includes(layout.id)
+      ? ''
+      : `${t.subtle(layout.id)} `;
     const head = [
       header(),
       '',
       // What a player reads about the item outranks its internal id.
-      spread(`  ${layout.title}`, `${t.subtle(layout.id)} `, width, 'right'),
+      spread(`  ${layout.title}`, aside, width, 'right'),
     ];
     if (layout.tabs) {
       const { labels, index } = layout.tabs;

@@ -60,18 +60,6 @@ it("prices buying a material's count on its row, and keeps its name whole when t
 
 // The Adaptive Belt and the Starred Adaptive Belt share a name, which the namer tells
 // apart by id; the selected row's id must not be added a second time.
-it('writes one of a thing as one, on a quest and on an NPC page', () => {
-  const quest = drawFrame(
-    catalog,
-    started([{ type: 'type', text: 'refined diamond' }, { type: 'open' }]),
-    { width: 120, height: 40 },
-    plain,
-  ).lines.join('\n');
-  expect(quest).toMatch(/◇ 1 material /);
-  // The Mining Merchant sells a Stick for one coin.
-  expect(pageAt80x18('MINING_MERCHANT_NPC').join('\n')).toMatch(/ 1 coin\s/);
-});
-
 it('prints the id of each palette row that shares a name once', () => {
   const { lines } = drawFrame(
     catalog,
@@ -82,6 +70,35 @@ it('prints the id of each palette row that shares a name once', () => {
   expect(
     lines.flatMap((line) => line.match(/\S*ADAPTIVE_BELT/g)?.join(' ') ?? []),
   ).toEqual(['ADAPTIVE_BELT', 'STARRED_ADAPTIVE_BELT']);
+});
+
+it('writes one of a thing as one, on a quest and on an NPC page', () => {
+  const quest = (text: string) =>
+    drawFrame(
+      catalog,
+      started([{ type: 'type', text }, { type: 'open' }]),
+      { width: 120, height: 40 },
+      plain,
+    ).lines.join('\n');
+  expect(quest('refined diamond')).toContain('◇ 1 material ');
+  expect(quest('STICK')).toContain('▣ 1 step ');
+  // The Mining Merchant sells a Stick for one coin.
+  expect(pageAt80x18('MINING_MERCHANT_NPC').join('\n')).toMatch(/ 1 coin\s/);
+});
+
+it("prints an item page's id once, whether or not the item shares its name", () => {
+  const title = (id: string) =>
+    drawFrame(
+      catalog,
+      started([{ type: 'type', text: id }, { type: 'open' }]),
+      { width: 80, height: 18 },
+      plain,
+    ).lines[2] ?? '';
+  // Another item is named Enchanted Clock, so the title itself holds the id.
+  expect(catalog.sharesName('ENCHANTED_CLOCK')).toBe(true);
+  expect(title('ENCHANTED_CLOCK').split('ENCHANTED_CLOCK')).toHaveLength(2);
+  expect(catalog.sharesName('AGATHA_COUPON')).toBe(false);
+  expect(title('AGATHA_COUPON').split('AGATHA_COUPON')).toHaveLength(2);
 });
 
 it("draws every committed mutation's whole layout or rule and its selected row, at every height", () => {
