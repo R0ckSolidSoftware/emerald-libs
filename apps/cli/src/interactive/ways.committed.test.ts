@@ -6,7 +6,7 @@ import {
   committedDataDirectory,
   loadItemCatalog,
 } from '@r0cksolid/emerald-core/loader';
-import { expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { namerOf } from '../namer.ts';
 import { waysOf } from './fixture.test-helper.ts';
 import { reduce, waysOn } from './state.ts';
@@ -69,32 +69,49 @@ it.each([
   expect(row?.ids).toEqual(ids);
 });
 
-it.each([
-  ['alone', ['Rusty (NPC)']],
-  // The search reads all three alike, and can rank the other spelling first.
-  ['beside another spelling', ['rusty (NPC)', 'Rusty (NPC)']],
-])('leads nowhere from a name that two NPCs share, %s', async (_, names) => {
-  const read = async (name: string) =>
-    JSON.parse(await readFile(join(committedDataDirectory(), name), 'utf8'));
-  const snapshot: Snapshot = await read('snapshot.json');
-  const meta: Meta = await read('snapshot.meta.json');
-  const twins = snapshot.items
-    .filter(({ id }) => id === 'RUSTY_NPC')
-    .flatMap((rusty) =>
-      names.map((displayName, index) => ({
-        ...rusty,
-        id: `A${index}_RUSTY_NPC`,
-        displayName,
-      })),
+describe('a name that others share', () => {
+  /** The ids a row leads to once the snapshot also holds an NPC of each name. */
+  const idsAmong = async (item: string, says: string, names: string[]) => {
+    const read = async (name: string) =>
+      JSON.parse(await readFile(join(committedDataDirectory(), name), 'utf8'));
+    const snapshot: Snapshot = await read('snapshot.json');
+    const meta: Meta = await read('snapshot.meta.json');
+    const others = snapshot.items
+      .filter(({ id }) => id === 'RUSTY_NPC')
+      .flatMap((rusty) =>
+        names.map((name, index) => ({
+          ...rusty,
+          id: `A${index}_OTHER_NPC`,
+          displayName: `${name} (NPC)`,
+        })),
+      );
+    const shared = createItemCatalog(
+      { ...snapshot, items: [...snapshot.items, ...others] },
+      meta,
     );
-  const shared = createItemCatalog(
-    { ...snapshot, items: [...snapshot.items, ...twins] },
-    meta,
-  );
-  const row = rowsOf('TELEKINESIS;1', shared).find(
-    ({ text }) => text === 'Rusty',
-  );
-  expect(row?.ids).toEqual([]);
+    return rowsOf(item, shared).find(({ text }) => text === says)?.ids;
+  };
+
+  it.each([
+    ['alone', ['Rusty']],
+    // The search reads all three alike, and can rank the other spelling first.
+    ['beside another spelling', ['rusty', 'Rusty']],
+  ])('leads nowhere when two NPCs share it, %s', async (_, names) => {
+    expect(await idsAmong('TELEKINESIS;1', 'Rusty', names)).toEqual([]);
+  });
+
+  it('leads a Charm hunt to a mob, never to an NPC of the same name', async () => {
+    expect(
+      await idsAmong('ATTRIBUTE_SHARD_WITCHS_FORTUNE;1', 'Charm · Sea Witch', [
+        'Sea Witch',
+      ]),
+    ).toEqual(['SEA_WITCH_SC']);
+    expect(
+      await idsAmong('ATTRIBUTE_SHARD_MANA_REGENERATION;1', 'Charm · Atom', [
+        'Atom',
+      ]),
+    ).toEqual([]);
+  });
 });
 
 it("names an item that would open an empty mob page, but doesn't lead to it", () => {

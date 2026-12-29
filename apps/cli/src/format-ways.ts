@@ -104,6 +104,9 @@ export type Line = {
 /** A line that names nothing with a screen of its own. */
 const plainLine = (text: string): Line => ({ text, targets: [] });
 
+/** Who a name in prose can be: a source can be a seller too, but only mobs are hunted. */
+export type Among = readonly ('mob' | 'npc')[];
+
 /**
  * What finds the things a line names in prose alone, such as the seller `Rusty`, whose way
  * holds no id. A caller that reads only the text needs none.
@@ -111,8 +114,11 @@ const plainLine = (text: string): Line => ({ text, targets: [] });
 export type ProseLookups = {
   /** The item's Special recipe, for the shards its menu lines name. */
   readonly special: ShardRecipe | undefined;
-  /** The id of the one mob or NPC that goes by a name; undefined for none, or several. */
-  readonly whoIs: (name: string) => string | undefined;
+  /**
+   * The id of the one mob, or mob or NPC, that goes by a name; undefined for none, or
+   * several.
+   */
+  readonly whoIs: (name: string, among: Among) => string | undefined;
 };
 
 /**
@@ -316,10 +322,11 @@ function shardsIn(
 /** Who a phrase names, one or a list, such as `Chillblade and Chillshot` or `A, B, or C`. */
 const whoIn = (
   phrase: string,
+  among: Among,
   lookups: ProseLookups | undefined,
 ): readonly Target[] =>
   phrase.split(/,? (?:and|or) |, /).flatMap((name) => {
-    const id = lookups?.whoIs(name);
+    const id = lookups?.whoIs(name, among);
     return id === undefined ? [] : [{ id }];
   });
 
@@ -336,7 +343,7 @@ function wayLines(
       return [
         {
           text: way.record.name,
-          targets: whoIn(way.record.name, lookups),
+          targets: whoIn(way.record.name, ['mob', 'npc'], lookups),
         },
       ];
     case 'collection':
@@ -376,7 +383,8 @@ function wayLines(
           ? { text: `${mobText(mob)}: ${text}`, targets: [mobTarget(mob)] }
           : {
               text,
-              targets: hunt.kind === 'charm' ? whoIn(hunt.mobs, lookups) : [],
+              targets:
+                hunt.kind === 'charm' ? whoIn(hunt.mobs, ['mob'], lookups) : [],
             },
       ];
     }

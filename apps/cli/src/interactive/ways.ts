@@ -4,7 +4,13 @@
 import { itemWays } from '@r0cksolid/emerald-core';
 import type { ItemCatalog } from '@r0cksolid/emerald-core';
 import { fusionOptionLines, NO_WAY, waySections } from '../format-ways.ts';
-import type { Line, Target, WayNamer, WayStyles } from '../format-ways.ts';
+import type {
+  Among,
+  Line,
+  Target,
+  WayNamer,
+  WayStyles,
+} from '../format-ways.ts';
 import { namerOf } from '../namer.ts';
 import { destinationOf } from './pages.ts';
 import type { Row } from './quest.ts';
@@ -20,10 +26,15 @@ export type WaysSection = {
 };
 
 /**
- * The id of the one mob or NPC that goes by a name. A slayer boss, whose tiers each have a
- * page, is its highest tier: that one drops the most, and no way says which tier it means.
+ * The id of the only one `among` these that goes by a name. A slayer boss, whose tiers each
+ * have a page, is its highest tier: that one drops the most, and no way says which tier it
+ * means.
  */
-function whoIs(catalog: ItemCatalog, name: string): string | undefined {
+function whoIs(
+  catalog: ItemCatalog,
+  name: string,
+  among: Among,
+): string | undefined {
   const slayer = catalog.slayers.find((each) => each.name === name);
   if (slayer) {
     const boss = name.toUpperCase().replaceAll(' ', '_');
@@ -32,7 +43,7 @@ function whoIs(catalog: ItemCatalog, name: string): string | undefined {
   // The search reads names that differ only in case alike, so no cut-off is sure to keep
   // every exact match.
   const [only, ...others] = catalog
-    .search(name, Infinity, 0, { categories: ['mob', 'npc'] })
+    .search(name, Infinity, 0, { categories: among })
     .rows.flatMap((row) =>
       row.kind === 'item' && row.item.displayName === name ? [row.item.id] : [],
     );
@@ -74,7 +85,7 @@ export function waysSectionsOf(
 ): readonly WaysSection[] {
   const ways = waySections(itemWays(catalog, row.item), styles, names, {
     special: catalog.shardOf(row.item)?.shard.recipe,
-    whoIs: (name) => whoIs(catalog, name),
+    whoIs: (name, among) => whoIs(catalog, name, among),
   });
   const options =
     row.kind === 'material'
