@@ -220,6 +220,28 @@ it.each([
   await running;
 });
 
+it("says whose ticks remain when another window ticked before a quest's start over", async () => {
+  const store = memoryStore();
+  const [one, two] = [fakeTerminal(), fakeTerminal()];
+  const running = [one, two].map(({ terminal }) =>
+    runInteractive(catalog, store, terminal),
+  );
+  await one.press(...'refined diamond', '\r', 'x', 'r');
+  await two.press(...'refined diamond', '\r', 'j', 'x');
+  one.drawn();
+  await one.press('\r');
+  const text = one.drawn();
+  expect(text).toContain('Another window ticked 1 row.');
+  expect(text).not.toContain('Started over');
+  expect(store.read()?.[0]?.done.size).toBe(1);
+  // With nothing ticked since, starting over says so.
+  await one.press('r', '\r');
+  expect(one.drawn()).toContain('Started over: Refined Diamond');
+  await one.press('q');
+  await two.press('q');
+  await Promise.all(running);
+});
+
 it('opens over quests it cannot read, saying so on screen and when it ends', async () => {
   const error = new Error('damaged');
   const store: QuestStore = {
