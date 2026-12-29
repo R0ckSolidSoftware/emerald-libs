@@ -1123,6 +1123,49 @@ describe('importDirectory', () => {
     ]);
   });
 
+  it("joins a drop's dashed notes where NEU wraps them, and leaves other notes as they are", async () => {
+    const { snapshot } = await importWith({
+      'ZOMBIE_MONSTER.json': JSON.stringify({
+        internalname: 'ZOMBIE_MONSTER',
+        recipes: [
+          {
+            type: 'drops',
+            drops: [
+              {
+                id: 'DIAMOND',
+                extra: [
+                  '§7 - Charm §cZombie Soldier§7, §cZombie§7.',
+                  '§cCommander§7, or §cZombie Lord§7.',
+                  '§7- Place Traps in §9Murkwater Depths§7.',
+                  '§7(Underwater).',
+                  '§7 - Kill §cFly§7 while',
+                  '§7using Salts.',
+                ],
+              },
+              {
+                id: 'EMERALD',
+                extra: ['§7Found in: Chest', '§7Chest Price: 5 coins'],
+              },
+            ],
+          },
+        ],
+      }),
+    });
+
+    expect(
+      snapshot.dropSources
+        .filter(({ mob }) => mob === 'ZOMBIE_MONSTER__0')
+        .map(({ notes }) => notes),
+    ).toEqual([
+      [
+        'Charm Zombie Soldier, Zombie Commander, or Zombie Lord.',
+        'Place Traps in Murkwater Depths. (Underwater).',
+        'Kill Fly while using Salts.',
+      ],
+      ['Found in: Chest', 'Chest Price: 5 coins'],
+    ]);
+  });
+
   it("reads a rarity line's keyword before any colour", async () => {
     const { snapshot } = await importWith({
       'CROWN.json': JSON.stringify({

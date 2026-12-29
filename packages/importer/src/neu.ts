@@ -619,6 +619,33 @@ function takeCountNote(notes: readonly string[]):
   return undefined;
 }
 
+/** The dash that starts a note of a list, such as ` - Catch with Lasso.` */
+const LIST_DASH = /^\s*-\s*/;
+
+/**
+ * Reads a drop's notes, one per entry. NEU writes a shard's as a dashed list and wraps a
+ * long entry onto lines without a dash, which are joined back here, and the dashes dropped.
+ * A line without one continues its sentence, so a full stop before it, as in `Zombie.` then
+ * `Commander, or Zombie Lord.`, is a slip and goes, unless a parenthesis such as
+ * `(Underwater)` follows. Notes that are no list stay as they are.
+ *
+ * @param notes - The drop's notes without formatting codes.
+ */
+function joinedNotes(notes: readonly string[]): readonly string[] {
+  if (!notes.some((note) => LIST_DASH.test(note))) {
+    return notes;
+  }
+  return notes.reduce<string[]>((entries, line) => {
+    const last = entries.at(-1);
+    const text = line.replace(LIST_DASH, '').trim();
+    if (last === undefined || LIST_DASH.test(line)) {
+      return [...entries, text];
+    }
+    const start = text.startsWith('(') ? last : last.replace(/\.$/, '');
+    return [...entries.slice(0, -1), `${start} ${text}`];
+  }, []);
+}
+
 /**
  * The Griffin rarity each tier name prefix of a Mythological mob stands for, such as the
  * Stalwart Harpy for a Rare Griffin. A tier with none of these prefixes is dug up by a
@@ -773,7 +800,7 @@ function parseDrops(
           mob: variant.id,
           ...(fromNote?.counts ?? fromId),
           ...parseChance(stripColors(drop.chance ?? '').trim()),
-          notes: fromNote?.rest ?? notes,
+          notes: joinedNotes(fromNote?.rest ?? notes),
         },
       ];
     });

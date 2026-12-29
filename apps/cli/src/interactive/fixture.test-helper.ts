@@ -133,10 +133,10 @@ export const catalogIn = (levels?: LevelStyle) =>
         { ...drop(0, 'DIAMONITE', 100), minCount: 0, maxCount: 2 },
         // Beside its methods, a hunted table's notes can word a fusion or another way in.
         drop(0, SHARD, 100, [
-          ' - Catch with Pocket Black Hole.',
-          ' - Kill Zealot while using Salts.',
-          ' - Fusing Zealot Shard with Ender Category.',
-          ' - Obtained from Pandas on Galatea.',
+          'Catch with Pocket Black Hole.',
+          'Kill Zealot while using Salts.',
+          'Fusing Zealot Shard with Ender Category.',
+          'Obtained from Pandas on Galatea.',
         ]),
         drop(1, 'EMERALD', 100),
       ],
