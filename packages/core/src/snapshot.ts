@@ -20,7 +20,7 @@ import { SkillActionSchema } from './skill-actions.ts';
 import { StatTableSchema } from './stats.ts';
 
 /** Snapshot format this build reads and writes. Bump it on any incompatible model change. */
-export const SCHEMA_VERSION = 17;
+export const SCHEMA_VERSION = 18;
 
 export const SnapshotSchema = Type.Object(
   {
