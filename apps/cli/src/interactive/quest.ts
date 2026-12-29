@@ -157,7 +157,7 @@ export function remaining(quest: Quest, done: ReadonlySet<string>): Remaining {
   return {
     rest,
     runs,
-    coins: Math.round(coins),
+    coins,
     seconds: Math.round(seconds),
     steps: open.filter((row) => row.kind === 'step').length,
     materials: open.filter((row) => row.kind !== 'step').length,

@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import type { Snapshot } from '@r0cksolid/emerald-core';
+import { createItemCatalog } from '@r0cksolid/emerald-core';
+import type { Meta, Snapshot } from '@r0cksolid/emerald-core';
 import {
   committedDataDirectory,
   loadItemCatalog,
@@ -84,6 +85,47 @@ it('writes one of a thing as one, on a quest and on an NPC page', () => {
   expect(quest('STICK')).toContain('▣ 1 step ');
   // The Mining Merchant sells a Stick for one coin.
   expect(pageAt80x18('MINING_MERCHANT_NPC').join('\n')).toMatch(/ 1 coin\s/);
+});
+
+it('prints a fractional price whole on a quest and on an NPC page', async () => {
+  const meta: Meta = JSON.parse(
+    await readFile(
+      join(committedDataDirectory(), 'snapshot.meta.json'),
+      'utf8',
+    ),
+  );
+  const priced = createItemCatalog(
+    {
+      ...snapshot,
+      recipes: snapshot.recipes.map((recipe) =>
+        recipe.kind === 'npc' && recipe.output === 'STICK'
+          ? { ...recipe, costs: [{ kind: 'coins', amount: 1.00000000001 }] }
+          : recipe,
+      ),
+    },
+    meta,
+  );
+  // Moving the cursor clears what opening the quest says on the strip.
+  const actions = (text: string): Action[] => [
+    { type: 'type', text },
+    { type: 'open' },
+    { type: 'move', by: 1 },
+    { type: 'move', by: -1 },
+  ];
+  const drawn = (text: string) =>
+    drawFrame(
+      priced,
+      actions(text).reduce(
+        (state, action) => reduce(priced, state, action),
+        initialState(priced),
+      ),
+      { width: 120, height: 40 },
+      plain,
+    ).lines.join('\n');
+  const quest = drawn('STICK');
+  expect(quest).toContain('◎ 1.00000000001 base coins left');
+  expect(quest).toContain('takes 1.00000000001 coins');
+  expect(drawn('MINING_MERCHANT_NPC')).toContain('1.00000000001 coins');
 });
 
 it("prints an item page's id once, whether or not the item shares its name", () => {

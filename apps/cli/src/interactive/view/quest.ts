@@ -34,7 +34,7 @@ function headingAt(rows: readonly Row[], index: number): string | undefined {
 
 /** The coins `runs` runs of a step cost. */
 const coinsFor = (step: PlanStep, runs: number) =>
-  Math.round((step.coins / step.runs) * runs);
+  (step.coins / step.runs) * runs;
 
 /** The home splash and the quest screen, drawn with a kit. */
 export function questView(kit: Kit) {
