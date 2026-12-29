@@ -1194,6 +1194,44 @@ describe('importDirectory', () => {
     ]);
   });
 
+  it('keeps a recipe NEU lists twice once, and recipes that differ apart', async () => {
+    const { snapshot } = await importWith({
+      'BLADE.json': JSON.stringify({
+        internalname: 'BLADE',
+        recipe: { A1: 'DIAMOND:2' },
+        recipes: [
+          { type: 'crafting', A1: 'DIAMOND:2', count: 1 },
+          { type: 'crafting', A1: 'DIAMOND:3', count: 1 },
+        ],
+      }),
+      'SELLER_NPC.json': JSON.stringify({
+        internalname: 'SELLER_NPC',
+        recipes: [
+          ['SKYBLOCK_COIN:20000', 'BLADE:1'],
+          ['SKYBLOCK_COIN:20000.0', 'BLADE'],
+          ['SKYBLOCK_COIN:10000', 'BLADE'],
+        ].map(([cost, result]) => ({ type: 'npc_shop', cost: [cost], result })),
+      }),
+    });
+
+    expect(
+      snapshot.recipes
+        .filter(({ output }) => output === 'BLADE')
+        .map(({ id, costs }) => [id, costs]),
+    ).toEqual([
+      [
+        'BLADE:craft:0',
+        [{ kind: 'item', id: 'DIAMOND', count: 2, slot: 'A1' }],
+      ],
+      [
+        'BLADE:craft:1',
+        [{ kind: 'item', id: 'DIAMOND', count: 3, slot: 'A1' }],
+      ],
+      ['BLADE:npc:0', [{ kind: 'coins', amount: 10_000 }]],
+      ['BLADE:npc:1', [{ kind: 'coins', amount: 20_000 }]],
+    ]);
+  });
+
   it("names the Griffin rarity a Mythological mob's tier prefix stands for", async () => {
     const mob = (internalname: string, names: string[]) => ({
       [`${internalname}.json`]: JSON.stringify({
@@ -1336,7 +1374,7 @@ describe('importDirectory', () => {
           },
           { type: 'trade', cost: 'SKYBLOCK_COIN:3', result: 'ODDITY' },
           { type: 'trade', result: 'ODDITY' },
-          { type: 'trade', cost: '', result: 'ODDITY' },
+          { type: 'trade', cost: '', result: 'ODDITY:2' },
           {
             type: 'npc_shop',
             cost: ['DIAMOND:1', 'SKYBLOCK_COIN:-2'],

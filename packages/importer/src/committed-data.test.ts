@@ -56,3 +56,15 @@ it("names one tier of as many mobs per Griffin rarity as the Griffin's lore coun
     ),
   );
 });
+
+it('holds no two recipes that are equal apart from their id', async () => {
+  const { recipes } = (await readData('snapshot.json')) as Snapshot;
+  const seen = new Map<string, string>();
+  const repeats = recipes.flatMap(({ id, ...recipe }) => {
+    const text = JSON.stringify(recipe);
+    const first = seen.get(text);
+    seen.set(text, first ?? id);
+    return first === undefined ? [] : [[first, id]];
+  });
+  expect(repeats).toEqual([]);
+});

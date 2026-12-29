@@ -164,6 +164,21 @@ function withUnknownItems(
 }
 
 /**
+ * Drops each recipe equal to an earlier one, which NEU gives by listing it twice: in a file's
+ * `recipe` and its `recipes`, or as offers that write one count two ways (`X` and `X:1`).
+ * Parsing gives equal counts one form and every record one key order, so equal recipes have
+ * equal JSON.
+ */
+function withoutRepeats(
+  recipes: readonly UnnumberedRecipe[],
+): UnnumberedRecipe[] {
+  const byText = new Map(
+    recipes.map((recipe) => [JSON.stringify(recipe), recipe]),
+  );
+  return [...byText.values()];
+}
+
+/**
  * Checks everything one file contributes, so nothing invalid is ever written.
  *
  * @remarks
@@ -405,8 +420,8 @@ export type ImportWarning = { file: string; reason: string };
  * Imports a NEU repository checkout into a snapshot and its meta.
  *
  * @remarks
- * It records facts and selects nothing: every recipe and offer is kept, and whatever
- * cannot be represented is listed in `meta.skipped`. One policy covers every way a
+ * It records facts and selects nothing: every recipe and offer is kept, once if NEU
+ * repeats it, and whatever cannot be represented is listed in `meta.skipped`. One policy covers every way a
  * file can go wrong: it is left out whole and listed, whether it cannot be read, makes
  * its parser throw, or yields a record that does not fit the model. A fault in the
  * importer itself shows up as many failed files, which the ratio below rejects. The item
@@ -550,10 +565,12 @@ export async function importDirectory(
         reason: `Drop is of an item that has no item file: ${source.item}`,
       })),
   ]);
-  const unnumbered = parsed
-    .flatMap((file) => file.recipes)
-    .filter((recipe) => hasItemFile(recipe.output))
-    .map((recipe) => withUnknownItems(recipe, hasItemFile));
+  const unnumbered = withoutRepeats(
+    parsed
+      .flatMap((file) => file.recipes)
+      .filter((recipe) => hasItemFile(recipe.output))
+      .map((recipe) => withUnknownItems(recipe, hasItemFile)),
+  );
 
   // Offers for one output come from many seller files, so file order cannot number
   // them. Sorting by seller and then cost keeps an offer's ordinal until that output's
