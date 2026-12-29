@@ -119,7 +119,7 @@ it("scrolls a checklist row's ways by a page, and closes them on Esc", async () 
   const overlay = fake.drawn();
   expect(overlay).toContain('Ways to get it');
   expect(overlay).not.toContain('Make › Forging');
-  await fake.press(...Array(4).fill('\u001b[6~'));
+  await fake.press(...Array(2).fill('\u001b[6~'));
   expect(fake.drawn()).toContain('Make › Forging');
 
   await fake.press('\u001b');
@@ -203,14 +203,18 @@ it('resumes a quest in the next run, even one that ended without quitting', asyn
   await expect(running).resolves.toBeUndefined();
 });
 
-it('keeps the ticks when a key that does nothing else comes between r and Enter', async () => {
+it.each([
+  ['Tab', '\t'],
+  ['Ctrl+Home, which the terminal library has a use for', '\u001b[1;5H'],
+  ['Ctrl+End, which it has too', '\u001b[1;5F'],
+])('keeps the ticks when r is followed by %s, then Enter', async (_, key) => {
   const store = memoryStore();
   const fake = fakeTerminal();
   const running = runInteractive(catalog, store, fake.terminal);
   await fake.press(...'refined diamond', '\r', 'x', 'r');
   expect(fake.drawn()).toContain('Start over?');
-  // Tab, then Enter, which opens the row's ways again.
-  await fake.press('\t', '\r');
+  // Enter opens the row's ways again.
+  await fake.press(key, '\r');
   expect(store.read()?.[0]?.done.size).toBe(1);
   await fake.press('\u001b', 'q');
   await running;

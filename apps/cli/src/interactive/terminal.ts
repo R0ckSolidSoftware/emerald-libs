@@ -15,6 +15,7 @@ import {
   ProcessTerminal,
   styleText,
   truncateToWidth,
+  TUI_KEYBINDINGS,
   TuiAltScreen,
   visibleWidth,
   wrapTextWithAnsi,
@@ -94,15 +95,12 @@ function keyAction(data: string): Action {
 
 /**
  * The alternate screen's own viewport keys. Its renderer handles them before any
- * component sees a key, so they are released for the interactive mode to use.
+ * component sees a key, so all are released: the interactive mode uses some, and any other
+ * must still reach it to cancel a pending question.
  */
-const RELEASED_KEYS = [
-  'tui.altScreen.pageUp',
-  'tui.altScreen.pageDown',
-  'tui.altScreen.previousPrompt',
-  'tui.altScreen.nextPrompt',
-  'tui.altScreen.search',
-];
+const RELEASED_KEYS = Object.keys(TUI_KEYBINDINGS).filter((id) =>
+  id.startsWith('tui.altScreen.'),
+);
 
 /** The view's Paint, drawn with pi-tui in the colours the terminal supports. */
 function terminalPaint(): Paint {
