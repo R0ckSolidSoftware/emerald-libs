@@ -17626,6 +17626,7 @@
 {"id":"SAWYER_NPC","islandId":"foraging_2","coordinates":{"x":-692,"y":121,"z":81}},
 {"id":"SCOOP_NPC","islandId":"hub","coordinates":{"x":-54,"y":169,"z":70}},
 {"id":"SCORPIUS_LAWYER_NPC","islandId":"hub","coordinates":{"x":-12,"y":45,"z":-105}},
+{"id":"SCORPIUS_SPECIAL_MAYOR_MONSTER","islandId":"hub","coordinates":{"x":-8,"y":45,"z":-115}},
 {"id":"SCOUT_PLINIUS_NPC","islandId":"mining_3","coordinates":{"x":10,"y":121,"z":245}},
 {"id":"SCOUT_SCARDIUS_NPC","islandId":"mining_3","coordinates":{"x":-17,"y":121,"z":232}},
 {"id":"SCRAPIN_SALLY_NPC","islandId":"mining_1","coordinates":{"x":8,"y":103,"z":-313}},

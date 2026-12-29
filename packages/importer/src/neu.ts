@@ -3,6 +3,7 @@ import {
   MOB_KINDS,
   RARITIES,
   completenessOf,
+  itemCategory,
   mobId,
   mobTypeLine,
 } from '@r0cksolid/emerald-core';
@@ -838,21 +839,23 @@ function parseDrops(
 }
 
 /**
- * Reads where an NPC stands. Only an NPC's file, named `*_NPC`, is read: a mob's island is
- * its drops entries' `panorama`, so the few mob files that give an island too are not.
+ * Reads where an NPC stands. Only the file of an item the core categorises as an NPC is
+ * read, whatever its id, since NEU files a mayor among the monsters. A mob's island is its
+ * drops entries' `panorama`, so the few mob files that give an island too are not read.
  *
  * @param file - An item file.
+ * @param item - The item it gives.
  * @returns The NPC's island, with its coordinates when the file gives all three, or
- * `undefined` when the file is no NPC's or gives no island.
+ * `undefined` when the item is no NPC or the file gives no island.
  */
-function npcOf(file: NeuItemFile): NpcRecord | undefined {
-  const { internalname: id, island: islandId, x, y, z } = file;
-  if (!id.endsWith('_NPC') || islandId === undefined) {
+function npcOf(file: NeuItemFile, item: Item): NpcRecord | undefined {
+  const { island: islandId, x, y, z } = file;
+  if (islandId === undefined || itemCategory(item) !== 'npc') {
     return undefined;
   }
   const placed =
     typeof x === 'number' && typeof y === 'number' && typeof z === 'number';
-  return { id, islandId, ...(placed && { coordinates: { x, y, z } }) };
+  return { id: item.id, islandId, ...(placed && { coordinates: { x, y, z } }) };
 }
 
 /**
@@ -961,7 +964,26 @@ export function parseFile(json: NeuItemFile, icon: Icon): ParsedFile {
   const hasPetName = PET_LEVEL_PREFIX.test(plainName);
   const pet = hasPetName ? petInfoOf(json.nbttag ?? '') : undefined;
   const loreRarity = deriveRarity(lore, rawName);
-  const npc = npcOf(json);
+  const item: Item = {
+    id: json.internalname,
+    displayName: plainName.replace(PET_LEVEL_PREFIX, ''),
+    // Some pets' lore names no rarity; their NBT still does.
+    rarity: loreRarity === 'UNKNOWN' ? (pet?.tier ?? loreRarity) : loreRarity,
+    lore: lore.map(stripDecoration),
+    wikiLinks: (json.info ?? []).filter((link) => {
+      if (isWebAddress(link)) {
+        return true;
+      }
+      // An empty entry is NEU's way of listing no link; nothing is left out.
+      if (link !== '') {
+        report('link', `Wiki link is not a web address: ${link}`);
+      }
+      return false;
+    }),
+    icon,
+    ...(pet && { petType: pet.type }),
+  };
+  const npc = npcOf(json, item);
 
   return {
     recipes,
@@ -970,24 +992,6 @@ export function parseFile(json: NeuItemFile, icon: Icon): ParsedFile {
     ...(npc && { npc }),
     skipped,
     warnings,
-    item: {
-      id: json.internalname,
-      displayName: plainName.replace(PET_LEVEL_PREFIX, ''),
-      // Some pets' lore names no rarity; their NBT still does.
-      rarity: loreRarity === 'UNKNOWN' ? (pet?.tier ?? loreRarity) : loreRarity,
-      lore: lore.map(stripDecoration),
-      wikiLinks: (json.info ?? []).filter((link) => {
-        if (isWebAddress(link)) {
-          return true;
-        }
-        // An empty entry is NEU's way of listing no link; nothing is left out.
-        if (link !== '') {
-          report('link', `Wiki link is not a web address: ${link}`);
-        }
-        return false;
-      }),
-      icon,
-      ...(pet && { petType: pet.type }),
-    },
+    item,
   };
 }

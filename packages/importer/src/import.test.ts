@@ -1038,10 +1038,35 @@ describe('importDirectory', () => {
     ]);
   });
 
+  it("reads a mayor's place, whatever the id, and not a mob's", async () => {
+    const place = { island: 'hub', x: -8, y: 45, z: -115 };
+    const { snapshot } = await importWith({
+      'SCORPIUS_SPECIAL_MAYOR_MONSTER.json': JSON.stringify({
+        internalname: 'SCORPIUS_SPECIAL_MAYOR_MONSTER',
+        displayname: '§9Scorpius (Disgraced Special Mayor)',
+        ...place,
+      }),
+      'BLADESOUL_MINIBOSS.json': JSON.stringify({
+        internalname: 'BLADESOUL_MINIBOSS',
+        displayname: '§8§lBladesoul §r§7(§c§lMINIBOSS§r§7)',
+        ...place,
+      }),
+    });
+    const ids = snapshot.npcs.map(({ id }) => id);
+
+    expect(ids).not.toContain('BLADESOUL_MINIBOSS');
+    expect(snapshot.npcs).toContainEqual({
+      id: 'SCORPIUS_SPECIAL_MAYOR_MONSTER',
+      islandId: 'hub',
+      coordinates: { x: -8, y: 45, z: -115 },
+    });
+  });
+
   it('keeps an island id islands.json does not name, and warns', async () => {
     const { snapshot, warnings } = await importWith({
       'LOST_NPC.json': JSON.stringify({
         internalname: 'LOST_NPC',
+        displayname: '§fLost (NPC)',
         island: 'nowhere',
       }),
       'LOST_MONSTER.json': JSON.stringify({

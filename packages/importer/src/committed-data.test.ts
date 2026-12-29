@@ -78,6 +78,10 @@ it('holds no GUI button or test entry, and files every mayor under NPCs', async 
     category: 'npc',
     badge: 'mayor',
   });
+  expect(catalog.npcOf('SCORPIUS_SPECIAL_MAYOR_MONSTER')).toEqual({
+    island: 'Hub',
+    coordinates: { x: -8, y: 45, z: -115 },
+  });
 });
 
 it('holds no two recipes that are equal apart from their id', async () => {
