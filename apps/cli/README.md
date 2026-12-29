@@ -34,8 +34,8 @@ emerald config levels number
 `ways`, `plan` and `greenhouse` take an item by its id or its name, as several words without quotes. The argument names the item of the first of these rules that matches any:
 
 1. an item's id, written exactly, such as `CARROT`, alone or after its shown name, as the commands print an item whose name another item shares, such as `Adaptive Belt  ADAPTIVE_BELT`;
-2. a pet as the commands print it when another item shares its name: its shown name, a `·` and its rarity, with or without capitals, such as `golem · epic` for the Epic Golem;
-3. a shown name, written in the level style the command uses, with or without capitals, apostrophes and hyphens, such as `aspect of the end`, `sharpness vii` or `divans drill`. A name several items have, such as `melon`, names none of them;
+2. a pet as the commands print it when another item shares its name: its shown name, a `·` and its rarity, with or without capitals, such as `wolf · epic` for the Epic Wolf;
+3. a shown name, written in the level style the command uses, with or without capitals, apostrophes and hyphens, such as `aspect of the end`, `sharpness vii` or `divans drill`. A name several items have, such as `melon`, names none of them, except that a name an item shares only with its starred version names the unstarred one: `adaptive belt` is `ADAPTIVE_BELT`, not `STARRED_ADAPTIVE_BELT`;
 4. an item's id with or without capitals, such as `hyperion` for `HYPERION`;
 5. a pet, minion or enchanted book family and one variant word, as `emerald search` marks with `>`, such as `sharp 7` for Sharpness VII or `bat leg` for the Legendary Bat. A query whose words fit two families, such as `fire 2`, names neither.
 
@@ -50,15 +50,15 @@ Anything else exits 1 and lists, by name and id, up to five items the argument c
 16h station time · 3 steps · 1 material  (base values)
 
 Needs
-  Diamond IV · Diamond VIII · HotM 2
+  Diamond III · Diamond VII · HotM 2
 
 Gather
   102,400  Diamond  Gathering: Mining
   Every way to get one: emerald ways <name>
 
 Steps
-  1. Craft 640 Enchanted Diamond ← 102,400 Diamond  Requires: Diamond IV
-  2. Craft 4 Enchanted Diamond Block ← 640 Enchanted Diamond  Requires: Diamond VIII
+  1. Craft 640 Enchanted Diamond ← 102,400 Diamond  Requires: Diamond III
+  2. Craft 4 Enchanted Diamond Block ← 640 Enchanted Diamond  Requires: Diamond VII
   3. Forge 2 Refined Diamond ← 4 Enchanted Diamond Block · 16h  Requires: HotM 2
 ```
 

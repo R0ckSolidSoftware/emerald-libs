@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { stripColors } from './formatting.ts';
+import { stripDecoration } from './formatting.ts';
 import { statTable } from './stat-table.ts';
 import type { StatSource } from './stat-table.ts';
 
@@ -11,7 +11,7 @@ import type { StatSource } from './stat-table.ts';
  * @returns The source, its parsed lore stripped as the import strips it.
  */
 function source(file: string, rawLore: string[]): StatSource {
-  return { file, item: { lore: rawLore.map(stripColors) }, rawLore };
+  return { file, item: { lore: rawLore.map(stripDecoration) }, rawLore };
 }
 
 /** A glyph table drawing the font symbols these tests use, as Minecraft's font does. */

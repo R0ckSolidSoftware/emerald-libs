@@ -1,7 +1,5 @@
 import { dropOddsKind } from '@r0cksolid/emerald-core';
 import type {
-  Cost,
-  CraftCost,
   DropSource,
   FusionOption,
   Hunt,
@@ -10,7 +8,6 @@ import type {
   Safari,
   ShardPair,
   Skill,
-  TradeCost,
   Way,
   XpSkill,
 } from '@r0cksolid/emerald-core';
@@ -61,12 +58,23 @@ const GROUP_NAMES: Readonly<Record<ObtainGroup, string>> = {
   openAndBreakDown: 'Open and break down',
 };
 
-/** A count or amount with thousands separators, such as `1,024`. */
-export const number = (value: number) => value.toLocaleString('en');
+/**
+ * A count or amount with thousands separators, such as `1,024`. A price can be a fraction,
+ * such as `4.5`; 15 digits show it whole without the noise of adding fractions up.
+ */
+export const number = (value: number) =>
+  value.toLocaleString(
+    'en',
+    Number.isInteger(value) ? {} : { maximumSignificantDigits: 15 },
+  );
 
-/** A noun as a count of it takes it: plural unless the count is one. */
+/** The noun for an amount: plural unless the amount prints as one, such as `steps`. */
 export const nounFor = (amount: number, noun: string) =>
-  amount === 1 ? noun : `${noun}s`;
+  number(amount) === '1' ? noun : `${noun}s`;
+
+/** An amount and its {@link nounFor}, such as `19 steps`. */
+export const plural = (amount: number, noun: string) =>
+  `${number(amount)} ${nounFor(amount, noun)}`;
 
 /** How way lines name things: an item, and an NPC offer's seller where it stands. */
 export type WayNamer = Pick<Namer, 'named' | 'seller'>;
@@ -92,11 +100,18 @@ export type Line = {
   readonly targets: readonly Target[];
 };
 
-/** Item costs by item, summed across grid slots, then coins, such as `2 × Diamond, 500 coins`. */
+/**
+ * A recipe's item costs by item, summed across grid slots, then coins, such as `2 × Diamond,
+ * 500 coins`, or `free` without any. An incomplete recipe's costs are partial, so it is
+ * never `free`.
+ */
 function costsText(
-  costs: readonly (Cost | CraftCost | TradeCost)[],
+  { costs, completeness }: Pick<Recipe, 'costs' | 'completeness'>,
   name: Name,
 ): string {
+  if (costs.length === 0 && completeness.status === 'complete') {
+    return 'free';
+  }
   const items = new Map<string, { count: number; maxCount: number }>();
   let coins = 0;
   for (const cost of costs) {
@@ -117,7 +132,7 @@ function costsText(
         ? `${number(count)} × ${name(id)}`
         : `${number(count)}–${number(maxCount)} × ${name(id)}`,
     ),
-    ...(coins > 0 ? [`${number(coins)} coins`] : []),
+    ...(coins > 0 ? [plural(coins, 'coin')] : []),
   ].join(', ');
 }
 
@@ -221,18 +236,16 @@ function safariParts(safari: Safari): { method: string; note: string } {
   }
 }
 
-/** A recipe's notes after its costs: what it makes beyond one, and what it needs. */
+/** A recipe's notes for after its costs: what it makes beyond one, and what it needs. */
 function recipeNotes(
   recipe: Pick<Recipe, 'outputCount' | 'unlockText' | 'completeness'>,
   styles: WayStyles,
-): string {
+): string[] {
   return [
     ...(recipe.outputCount > 1 ? [`makes ${recipe.outputCount}`] : []),
     ...(recipe.unlockText ? [recipe.unlockText] : []),
     ...(recipe.completeness.status === 'incomplete' ? ['incomplete'] : []),
-  ]
-    .map((note) => ` · ${styles.dim(note)}`)
-    .join('');
+  ].map((note) => styles.dim(note));
 }
 
 /** One slot of a shard fusion: its amount and shard, such as `5 × Fly Shard`. */
@@ -319,11 +332,16 @@ function wayLines(
             : '';
       const duration =
         record.kind === 'forge' || record.kind === 'kat'
-          ? ` · ${durationText(record.durationSeconds)}`
+          ? durationText(record.durationSeconds)
           : '';
+      const parts = [
+        costsText(record, name),
+        duration,
+        ...recipeNotes(record, styles),
+      ];
       return [
         {
-          text: `${from}${costsText(record.costs, name)}${duration}${recipeNotes(record, styles)}`,
+          text: `${from}${parts.filter(Boolean).join(' · ')}`,
           targets: [
             ...(record.kind === 'npc' ? [{ id: record.seller.id }] : []),
             ...record.costs.flatMap((cost) =>

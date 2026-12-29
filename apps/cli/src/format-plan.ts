@@ -13,8 +13,8 @@ import {
   firstWay,
   fusionOptionLines,
   METHOD_NAMES,
-  nounFor,
   number,
+  plural,
   tagsText,
   waySource,
 } from './format-ways.ts';
@@ -85,7 +85,8 @@ const runsText = ({ runs, count }: PlanStep) =>
 /**
  * What a step takes over all its runs, such as ` ← 1 Tiger · Common, 15,000 coins · 1d`.
  * Costs are joined by commas, since a pet's name holds a `·`; a fuse step takes its pair,
- * joined by `+`, as the planned fusion option names it.
+ * joined by `+`, as the planned fusion option names it. A plan's steps have all their costs
+ * listed, so one with none, an NPC's free offer, is ` ← free`.
  */
 function takesText(step: PlanStep, name: Name): string {
   const { inputs, currencies, coins, durationSeconds, runs } = step;
@@ -99,9 +100,9 @@ function takesText(step: PlanStep, name: Name): string {
     : [...inputs, ...currencies].map(({ id, count }) =>
         counted(count, id, name),
       );
-  const costs = [...items, ...(coins > 0 ? [`${number(coins)} coins`] : [])];
+  const costs = [...items, ...(coins > 0 ? [plural(coins, 'coin')] : [])];
   return [
-    ...(costs.length > 0 ? [` ← ${costs.join(', ')}`] : []),
+    ` ← ${costs.join(', ') || 'free'}`,
     ...(durationSeconds > 0 ? [` · ${durationText(durationSeconds)}`] : []),
   ].join('');
 }
@@ -124,10 +125,6 @@ function otherPairLines(step: PlanStep, name: Name, indent: string): string[] {
   );
 }
 
-/** A count and its noun, such as `19 steps`. */
-const plural = (amount: number, noun: string) =>
-  `${number(amount)} ${nounFor(amount, noun)}`;
-
 /** The text's width as a terminal shows it, colour codes left out. */
 const shownWidth = (text: string) => stripVTControlCharacters(text).length;
 
@@ -143,7 +140,7 @@ function gatherLines(materials: readonly PlanMaterial[], name: Name): string[] {
   return rows.map(({ count, name: shown, material }) => {
     const bought = material.purchase;
     const buy = bought
-      ? ` · ${style.dim(`or buy for ${number(bought.coins)} coins from ${bought.offer.seller.displayName}`)}`
+      ? ` · ${style.dim(`or buy for ${plural(bought.coins, 'coin')} from ${bought.offer.seller.displayName}`)}`
       : '';
     const pad = ' '.repeat(nameWidth - shownWidth(shown));
     return `  ${count.padStart(countWidth)}  ${shown}${pad}  ${gatherText(material.ways, name)}${buy}`;
@@ -218,7 +215,7 @@ export function formatPlan(
     ...(forge ? forgeText(plan, forge) : []),
   ].join(', ');
   const costs = [
-    ...(totals.coins > 0 ? [`${number(totals.coins)} coins`] : []),
+    ...(totals.coins > 0 ? [plural(totals.coins, 'coin')] : []),
     ...totals.currencies.map((each) => counted(each.count, each.id, name)),
     ...(times ? [times] : []),
   ];

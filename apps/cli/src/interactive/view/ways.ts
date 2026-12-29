@@ -1,6 +1,6 @@
 // The ways overlay: every way to get a checklist row's item, a shard's fusion options, and what
 // uses it.
-import { nounFor, number } from '../../format-ways.ts';
+import { number, plural } from '../../format-ways.ts';
 import type { Target } from '../../format-ways.ts';
 import type { Row } from '../quest.ts';
 import type { PageSizes, Ways } from '../state.ts';
@@ -67,7 +67,7 @@ export function waysView(kit: Kit) {
     switch (row.kind) {
       case 'step':
         return t.muted(
-          `${wayTag(row.step.way, nameOf)} · ${number(row.step.runs)} ${nounFor(row.step.runs, 'run')}`,
+          `${wayTag(row.step.way, nameOf)} · ${plural(row.step.runs, 'run')}`,
         );
       case 'material':
         return t.muted('raw material') + buyText(row, row.count);

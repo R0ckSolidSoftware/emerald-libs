@@ -1,7 +1,13 @@
 // The quest log's home splash and its quest screen: the checklist and the strip under it.
 import type { PlanStep, StepWay } from '@r0cksolid/emerald-core';
 import { needed, needsOf } from '../../format-plan.ts';
-import { durationText, firstWay, nounFor, number } from '../../format-ways.ts';
+import {
+  durationText,
+  firstWay,
+  nounFor,
+  number,
+  plural,
+} from '../../format-ways.ts';
 import { remaining } from '../quest.ts';
 import type { Quest, Remaining, Row } from '../quest.ts';
 import type { Flash, PageSize, Screen } from '../state.ts';
@@ -32,7 +38,7 @@ const needsLine = (needs: readonly string[]) => needs.join(' · ');
 
 /** The coins `runs` runs of a step cost. */
 const coinsFor = (step: PlanStep, runs: number) =>
-  Math.round((step.coins / step.runs) * runs);
+  (step.coins / step.runs) * runs;
 
 /** The home splash and the quest screen, drawn with a kit. */
 export function questView(kit: Kit) {
@@ -220,7 +226,7 @@ export function questView(kit: Kit) {
   /**
    * What the selected row takes or is, for the strip under the checklist: a step's
    * requirement, then what its runs left take: its inputs, its currencies, then its coins,
-   * as the plan lists its costs. The requirement leads, since a long list is cut short.
+   * as the plan lists its costs. The requirement leads, since a long line is cut short.
    */
   function rowText(row: Row, left: Remaining): string {
     if (row.kind === 'step') {
@@ -232,9 +238,7 @@ export function questView(kit: Kit) {
           (part) =>
             `${t.text(number((part.count / step.runs) * runs))} ${named(part.id)}`,
         ),
-        ...(spend > 0
-          ? [t.coins(`${number(spend)} ${nounFor(spend, 'coin')}`)]
-          : []),
+        ...(spend > 0 ? [t.coins(plural(spend, 'coin'))] : []),
       ].join(t.subtle(', '));
       const text =
         runs === 0
@@ -243,13 +247,13 @@ export function questView(kit: Kit) {
       const need = step.requirement
         ? `${t.requirement(`⚑ ${needed(step.requirement)}`)}  `
         : '';
-      return `${named(row.item)} ${need}${text}`;
+      return `${need}${named(row.item)} ${text}`;
     }
     if (row.kind === 'currency') {
       return `${named(row.item)} ${t.subtle('a currency cost')}`;
     }
     const ways = row.ways.length;
-    return `${named(row.item)} ${t.subtle(`raw material · ${ways} ${nounFor(ways, 'way')} to get it`)}${buyText(row, left.rest.get(row.item) ?? 0)}${t.subtle(' · ⏎ to see them')}`;
+    return `${named(row.item)} ${t.subtle(`raw material · ${plural(ways, 'way')} to get it`)}${buyText(row, left.rest.get(row.item) ?? 0)}${t.subtle(' · ⏎ to see them')}`;
   }
 
   /**
@@ -325,7 +329,7 @@ export function questView(kit: Kit) {
     head.push(
       complete
         ? `  ${t.coins('✦')} ${t.title('Quest complete!')} ${t.text('Your')} ${named(quest.item)} ${t.text('is ready.')} ${t.muted('Ctrl+K for the next one.')}`
-        : `  ${t.coins('◎')} ${left.coins > 0 ? `${t.coins(coins(left.coins))} ${t.muted('base coins left')}` : t.muted('no coins needed')}` +
+        : `  ${t.coins('◎')} ${left.coins > 0 ? `${t.coins(coins(left.coins))} ${t.muted(`base ${nounFor(left.coins, 'coin')} left`)}` : t.muted('no coins needed')}` +
             `${dot}${t.text('▣')} ${t.title(String(left.steps))} ${t.muted(nounFor(left.steps, 'step'))}` +
             `${dot}${t.text('◇')} ${t.title(String(left.materials))} ${t.muted(nounFor(left.materials, 'material'))}` +
             (left.seconds > 0

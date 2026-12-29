@@ -14,6 +14,7 @@ export const RARITIES = [
   'DIVINE',
   'SPECIAL',
   'VERY_SPECIAL',
+  'ULTIMATE',
   'ADMIN',
   'UNKNOWN',
 ] as const;

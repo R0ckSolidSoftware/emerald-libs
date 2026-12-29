@@ -783,8 +783,8 @@ export const isGathered = (catalog: ItemCatalog, id: string): boolean =>
  * action it earns XP for, in snapshot order. That action names the block broken, not the
  * item gained, so it is no evidence without the lore line. A shard gets one Critter Safari
  * way per Attribute Menu line {@link safariOf} reads, in menu order, its Hunting ways from
- * its other lines (see {@link huntingWays}), and one Shard fusion way
- * when it has fusing lines or any origin pair. A book's listed sources (see
+ * its other lines (see {@link huntingWays}), without a line one of its drops has as a note,
+ * and one Shard fusion way when it has fusing lines or any origin pair. A book's listed sources (see
  * {@link listedWays}), and a shard's from its hunting lines, follow the structured ways of
  * their method.
  *
@@ -810,18 +810,20 @@ export function itemWays(catalog: ItemCatalog, id: string): readonly Way[] {
     line,
     safari: safariOf(line),
   }));
+  const drops = sources.filter(({ hunts }) => hunts.length === 0);
+  const dropNotes = new Set(drops.flatMap(({ source }) => source.notes));
 
   // The sort is stable, so the ways of one method keep the order they are listed in here.
   const ways: readonly Way[] = [
-    ...sources
-      .filter(({ hunts }) => hunts.length === 0)
-      .map(({ source }) => dropWay(catalog, source)),
+    ...drops.map(({ source }) => dropWay(catalog, source)),
     ...gatheringWays(catalog, id),
     ...huntingWays(
       catalog,
       id,
       sources.filter(({ hunts }) => hunts.length > 0),
-      menu.flatMap(({ line, safari }) => (safari ? [] : [line])),
+      menu.flatMap(({ line, safari }) =>
+        safari || dropNotes.has(line) ? [] : [line],
+      ),
     ),
     ...menu.flatMap(({ safari }) =>
       safari ? [obtain('activities', 'critterSafari', 'safari', safari)] : [],

@@ -7,17 +7,17 @@ import type {
   ListedWay,
   Way,
 } from '@r0cksolid/emerald-core';
-import { durationText, waySource } from '../../format-ways.ts';
+import { durationText, number, waySource } from '../../format-ways.ts';
 import { namerOf } from '../../namer.ts';
 import type { Name } from '../../namer.ts';
 import type { Row } from '../quest.ts';
 import { colours, themed } from '../theme.ts';
 import type { Paint, Surface, Theme } from '../theme.ts';
 
-/** Coins as players write them: `850`, `1.2k`, `49.2M`, `1.5B`. */
+/** Coins as players write them: `4.5`, `850`, `1.2k`, `49.2M`, `1.5B`. */
 export function coins(value: number): string {
   if (value < 1000) {
-    return `${value}`;
+    return number(value);
   }
   const [divisor, unit] =
     value >= 1e9 ? [1e9, 'B'] : value >= 1e6 ? [1e6, 'M'] : [1e3, 'k'];

@@ -6,7 +6,7 @@ import type {
   SlayerRecord,
 } from '@r0cksolid/emerald-core';
 import { slayerLevel } from '@r0cksolid/emerald-core';
-import { number } from './format-ways.ts';
+import { number, plural } from './format-ways.ts';
 import { textNamer } from './namer.ts';
 import * as style from './style.ts';
 
@@ -38,7 +38,7 @@ export function formatSlayer(
       : `${number(goal.xp)} XP (${slayerTitle(record)} ${current})`;
   const costText = (cost: DeepReadonly<Cost>) =>
     cost.kind === 'coins'
-      ? `${number(cost.amount)} coins`
+      ? plural(cost.amount, 'coin')
       : `${number(cost.count)} × ${named(cost.id)}`;
   const rows = goal.tiers.map((tier) => [
     `Tier ${tier.tier}`,
