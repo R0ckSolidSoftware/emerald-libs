@@ -1,6 +1,7 @@
 // Where the interactive mode keeps what the player opened between runs: `quests.json`, beside
 // the settings. It is a file of its own, so a damaged one never stops a command that reads
 // the settings.
+import { isUtf8 } from 'node:buffer';
 import {
   mkdirSync,
   readFileSync,
@@ -21,7 +22,7 @@ import type { Opened } from './opened.ts';
  */
 export type QuestStore = {
   /**
-   * What was last saved; undefined when nothing was.
+   * What was last saved, each item and count once; undefined when nothing was.
    *
    * @throws Error naming what could not be read.
    */
@@ -50,30 +51,39 @@ const QuestsSchema = Type.Object(
 /** Where the quests are saved. */
 export const questFilePath = () => configPath('quests.json');
 
-/** The user's own quests, in {@link questFilePath}. */
+/**
+ * The user's own quests, in {@link questFilePath}. A file edited by hand can list an item and
+ * count twice, which reads as one quest with the ticks of both.
+ */
 export const questFile: QuestStore = {
   read() {
     const path = questFilePath();
-    let text;
+    let bytes;
     try {
-      text = readFileSync(path, 'utf8');
+      bytes = readFileSync(path);
     } catch (error) {
       if (isMissing(error)) {
         return undefined;
       }
       throw new Error(`${path} can't be read: ${messageOf(error)}`);
     }
-    const saved = parseJson(QuestsSchema, text);
+    // Decoding replaces a byte that isn't UTF-8, which would turn a tick into another item's.
+    const saved = isUtf8(bytes)
+      ? parseJson(QuestsSchema, bytes.toString('utf8'))
+      : undefined;
     if (!saved) {
       throw new Error(
         `${path} holds no quests this version can read. Fix, move or delete it.`,
       );
     }
-    return saved.quests.map(({ item, count, have }) => ({
-      id: item,
-      count,
-      done: new Set(Object.keys(have)),
-    }));
+    const quests = new Map<string, Opened & { readonly done: Set<string> }>();
+    for (const { item, count, have } of saved.quests) {
+      const key = `${count} ${item}`;
+      const quest = quests.get(key) ?? { id: item, count, done: new Set() };
+      Object.keys(have).forEach((ticked) => quest.done.add(ticked));
+      quests.set(key, quest);
+    }
+    return [...quests.values()];
   },
   save(opened) {
     const path = questFilePath();
