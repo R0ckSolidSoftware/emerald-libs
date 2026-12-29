@@ -58,6 +58,28 @@ it("names one tier of as many mobs per Griffin rarity as the Griffin's lore coun
   );
 });
 
+// NEU keeps an item file for each of these, and no player can hold one. A mayor's file is an
+// NPC's, whatever its suffix says of the mayor.
+it('holds no GUI button or test entry, and files every mayor under NPCs', async () => {
+  const catalog = createItemCatalog(
+    (await readData('snapshot.json')) as Snapshot,
+    (await readData('snapshot.meta.json')) as Meta,
+  );
+  expect(
+    [
+      'SKYBLOCK_MENU',
+      'SWAPPABLE_PREVIEW',
+      'TEST_BUCKET_PLEASE_IGNORE',
+      'MAXED_ENCHANT_BOOK',
+    ].filter((id) => catalog.item(id)),
+  ).toEqual([]);
+  expect(catalog.summaryOf('SCORPIUS_SPECIAL_MAYOR_MONSTER')).toMatchObject({
+    displayName: 'Scorpius',
+    category: 'npc',
+    badge: 'mayor',
+  });
+});
+
 it('holds no two recipes that are equal apart from their id', async () => {
   const { recipes } = (await readData('snapshot.json')) as Snapshot;
   const seen = new Map<string, string>();

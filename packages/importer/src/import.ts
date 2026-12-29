@@ -340,6 +340,21 @@ function describeSnapshot(
   };
 }
 
+/**
+ * NEU item files that are no items: two of its GUI's buttons and two test entries. No
+ * player can hold one, and nothing gives or uses it.
+ */
+const NON_ITEMS: ReadonlySet<string> = new Set([
+  'MAXED_ENCHANT_BOOK',
+  'SKYBLOCK_MENU',
+  'SWAPPABLE_PREVIEW',
+  'TEST_BUCKET_PLEASE_IGNORE',
+]);
+
+/** Whether a file stands for no item: one of {@link NON_ITEMS} or a collection aggregate. */
+const isNoItem = (id: string) =>
+  NON_ITEMS.has(id) || COLLECTION_AGGREGATES.has(id);
+
 /** Above this share of failed item files, the importer or the checkout is broken. */
 const MAX_FAILED_FILE_RATIO = 0.1;
 
@@ -425,7 +440,8 @@ export type ImportWarning = { file: string; reason: string };
  * file can go wrong: it is left out whole and listed, whether it cannot be read, makes
  * its parser throw, or yields a record that does not fit the model. A fault in the
  * importer itself shows up as many failed files, which the ratio below rejects. The item
- * files of {@link COLLECTION_AGGREGATES} are left out unlisted, since they are no items.
+ * files of {@link COLLECTION_AGGREGATES} and {@link NON_ITEMS} are left out unlisted, since
+ * they are no items.
  * Nothing is written here, so a rejected import leaves an existing snapshot untouched.
  * The same input gives the same text.
  *
@@ -463,10 +479,9 @@ export async function importDirectory(
   for (const name of names) {
     read.push(await importFile(itemsDirectory, name, minecraft));
   }
-  // A collection aggregate's file is no item, so it is left out as if it were never read.
+  // A file that is no item is left out as if it were never read.
   const results = read.filter(
-    (result) =>
-      !('parsed' in result && COLLECTION_AGGREGATES.has(result.parsed.item.id)),
+    (result) => !('parsed' in result && isNoItem(result.parsed.item.id)),
   );
 
   const parsed = results.flatMap((result) =>

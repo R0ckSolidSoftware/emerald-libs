@@ -6,7 +6,7 @@
   "skyshardsCommitDate": "2026-12-26T23:49:57-08:00",
   "greenhouseRevision": "8b0535c140baa25b0b33c57807426e254008a6a8",
   "greenhouseCommitDate": "2026-12-08T16:07:04-08:00",
-  "importedAt": "2026-12-29T17:28:30.397Z",
+  "importedAt": "2026-12-29T17:29:33.836Z",
   "minecraft": {
     "version": "26.3",
     "jarUrl": "https://piston-data.mojang.com/v1/objects/e877b6a07acd633fb3bb475002175cec036e7b87/client.jar",
@@ -32,7 +32,7 @@
     "sha1": "cde06944ace6a36726dec2924472b08c51c87416"
   },
   "counts": {
-    "items": 9379,
+    "items": 9375,
     "dropSources": 2952,
     "shards": 326,
     "collections": 89,
@@ -48,17 +48,12 @@
     },
     "incompleteRecipes": 2,
     "icons": {
-      "generated": 4329,
-      "head": 4962,
+      "generated": 4327,
+      "head": 4960,
       "none": 88
     }
   },
   "skipped": [
-    {
-      "kind": "link",
-      "file": "items/MAXED_ENCHANT_BOOK.json",
-      "reason": "Wiki link is not a web address: §aUsed to test /neuec"
-    },
     {
       "kind": "ingredient",
       "file": "items/MINING_MERCHANT_NPC.json",

@@ -24,8 +24,11 @@ export const ITEM_CATEGORIES = [
 export const ItemCategorySchema = Type.Enum(ITEM_CATEGORIES);
 export type ItemCategory = Static<typeof ItemCategorySchema>;
 
-/** An NPC's name: the shown name, then the suffix that marks it, such as `Aatrox (Mayor)`. */
-const NPC_NAME = /^(.+) \((NPC|Rift NPC|Mayor|Retired Mayor)\)$/;
+/**
+ * An NPC's name: the shown name, then the suffix that marks it, such as `Aatrox (Mayor)`. A
+ * mayor's can say more, as in `Barry (Retired Mayor)`.
+ */
+const NPC_NAME = /^(.+) \((NPC|Rift NPC|(?:[^()]+ )?Mayor)\)$/;
 /**
  * Every kind of mob a mob's name can mark it as, such as Miniboss, in the casing shown. NEU
  * writes some in capitals (`Ashfang (MINIBOSS)`) and one without the space before it
