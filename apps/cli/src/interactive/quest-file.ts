@@ -35,8 +35,8 @@ export type QuestStore = {
 /**
  * `have` maps each ticked item to `true`, as many as the quest needs, and `counts` each item
  * to how many the player entered. `xp` maps each slayer, Catacombs and class to the total XP
- * entered. `counts` and `xp` are left out while there are none, since CLI 0.5.0 reads no file
- * that has either.
+ * entered. `xp` is always saved, even empty, so that CLI 0.5.0 refuses the file: it would
+ * clear ticks of the quests it has no plan for. Its own files have none.
  */
 const QuestsSchema = Type.Object(
   {
@@ -125,10 +125,7 @@ export const questFile: QuestStore = {
       have: Object.fromEntries([...done].map((each) => [each, true])),
       ...(counts.size > 0 && { counts: Object.fromEntries(counts) }),
     }));
-    const content = {
-      quests,
-      ...(xp.size > 0 && { xp: Object.fromEntries(xp) }),
-    };
+    const content = { quests, xp: Object.fromEntries(xp) };
     mkdirSync(dirname(path), { recursive: true });
     // Renaming a finished file into place means a reader, or a crash, never meets half of one.
     const temporary = `${path}.${process.pid}.tmp`;

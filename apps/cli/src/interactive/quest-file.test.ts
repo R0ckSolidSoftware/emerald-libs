@@ -50,8 +50,8 @@ it('reads back what it saved over an earlier list, and nothing before the first 
   expect(readdirSync(dirname(questFilePath()))).toEqual(['quests.json']);
 });
 
-// CLI 0.5.0 refuses a file with anything more in it, so one without counts or XP stays as it was.
-it('reads the file CLI 0.5.0 wrote, and writes the same without counts or XP', () => {
+// CLI 0.5.0 reads no file with an `xp`, and would clear ticks of the quests it has no plan for.
+it('reads the file CLI 0.5.0 wrote, and saves one with an `xp` even when there is none', () => {
   const saved = `{
   "quests": [
     {
@@ -84,7 +84,10 @@ it('reads the file CLI 0.5.0 wrote, and writes the same without counts or XP', (
     xp: new Map(),
   });
   questFile.save(read ?? NOTHING_SAVED);
-  expect(readFileSync(questFilePath(), 'utf8')).toBe(saved);
+  expect(JSON.parse(readFileSync(questFilePath(), 'utf8'))).toEqual({
+    ...JSON.parse(saved),
+    xp: {},
+  });
 });
 
 it('reads a file saved with a byte order mark', () => {
