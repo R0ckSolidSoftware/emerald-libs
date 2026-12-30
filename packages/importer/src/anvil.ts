@@ -33,15 +33,37 @@ const COMBINING_LINE = /^(?!\{\{history\b)(?=.*\banvil\b).*\bcombin/i;
 const CAP_SENTENCE =
   /\{\{(?:Item\|Enchanted Book\|enchant ?= ?|Ench\|book=1\|)(?<name>[^{}|]+?)(?: (?<from>[IVX]+)(?:-(?<last>[IVX]+))?)?\}\} (?:can|could) be combined [io]n an (?:\{\{Item\|Anvil\}\}|\[\[Anvil\]\]),? up to \{\{Ench\|(?<capped>[^{}|]+) (?<to>[IVX]+)\}\}/;
 
+/** The enchantments whose pages share one sentence, which calls each `Turbo-Crop`. */
+const TURBO_CROPS: ReadonlySet<string> = new Set([
+  'Turbo-Cacti',
+  'Turbo-Cane',
+  'Turbo-Carrot',
+  'Turbo-Cocoa',
+  'Turbo-Melon',
+  'Turbo-Moonflower',
+  'Turbo-Mushrooms',
+  'Turbo-Potato',
+  'Turbo-Pumpkin',
+  'Turbo-Rose',
+  'Turbo-Sunflower',
+  'Turbo-Warts',
+  'Turbo-Wheat',
+]);
+
 /**
  * Reads the levels an enchantment's page says combine, from level I unless it names a
  * lowest one.
  *
+ * @param page - The enchantment's page.
+ * @param enchantment - Its in-game name, which the sentence must give.
  * @returns The levels, or `undefined` when the page doesn't speak of combining.
  * @throws Error naming a page that isn't an enchantment's, or one whose words on combining
- * aren't one sentence of the known wording that agrees with itself.
+ * aren't one sentence of the known wording about this enchantment.
  */
-function capOf({ title, text }: WikiPage): Range | undefined {
+function capOf(
+  { title, text }: WikiPage,
+  enchantment: string,
+): Range | undefined {
   if (!ENCHANTMENT_PAGE.test(text)) {
     throw new Error(`The wiki page ${title} is not an enchantment's.`);
   }
@@ -53,11 +75,13 @@ function capOf({ title, text }: WikiPage): Range | undefined {
   }
   const { name, from, last, capped, to } =
     CAP_SENTENCE.exec(line)?.groups ?? {};
+  const known = TURBO_CROPS.has(enchantment) ? 'Turbo-Crop' : enchantment;
   const lowest = fromRoman(from ?? 'I');
   const cap = fromRoman(to ?? '');
   if (
     others.length > 0 ||
-    name !== capped ||
+    name !== known ||
+    capped !== known ||
     !lowest ||
     !cap ||
     lowest >= cap ||
@@ -147,10 +171,11 @@ export async function readAnvil(
   );
   const read = families.map(([enchantment, books], index) => {
     const page = pages[index];
-    if (!page) {
+    const [first] = books;
+    if (!page || !first) {
       throw new Error(`No wiki page was read for ${enchantment}.`);
     }
-    const cap = capOf(page);
+    const cap = capOf(page, first.name);
     const tableMax = tableMaxOf(books);
     if (!cap && tableMax === 0) {
       throw new Error(

@@ -74,6 +74,7 @@ it("takes the Enchantment Table's highest level when the page states no cap, and
 it.each([
   '{{Ench|Growth}} books combine in the [[Anvil]] until level V.',
   '{{Item|Enchanted Book|enchant=Growth}} can be combined on an {{Item|Anvil}} up to {{Ench|Protection V}}.',
+  '{{Item|Enchanted Book|enchant=Protection}} can be combined on an {{Item|Anvil}} up to {{Ench|Protection V}}.',
 ])('fails on words about combining it does not know: %s', async (text) => {
   await expect(read(books('GROWTH', 5, table), text)).rejects.toThrow(
     "doesn't state its Anvil cap",
