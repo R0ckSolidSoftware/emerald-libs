@@ -38,23 +38,14 @@ declare const EMERALD_DATA: { snapshot: string; meta: string };
 
 /** Reuses the build's checks only for the exact bytes it validated, wherever they are installed. */
 async function readSnapshot(directory: string) {
-  // Start both reads before parsing. Report failures in file order as before.
-  const [data, metadata] = await Promise.allSettled([
-    readFile(join(directory, 'snapshot.json')),
-    readFile(join(directory, 'snapshot.meta.json')),
-  ]);
-  if (data.status === 'rejected') {
-    throw data.reason;
-  }
-  const snapshot = parseVersioned(data.value.toString(), 'snapshot.json');
-  if (metadata.status === 'rejected') {
-    throw metadata.reason;
-  }
-  const meta = parseVersioned(metadata.value.toString(), 'snapshot.meta.json');
+  const data = await readFile(join(directory, 'snapshot.json'));
+  const snapshot = parseVersioned(data.toString(), 'snapshot.json');
+  const metadata = await readFile(join(directory, 'snapshot.meta.json'));
+  const meta = parseVersioned(metadata.toString(), 'snapshot.meta.json');
   if (
     typeof EMERALD_DATA === 'object' &&
-    hash('sha256', data.value) === EMERALD_DATA.snapshot &&
-    hash('sha256', metadata.value) === EMERALD_DATA.meta
+    hash('sha256', data) === EMERALD_DATA.snapshot &&
+    hash('sha256', metadata) === EMERALD_DATA.meta
   ) {
     // Both files match the pair that passed checkRecords in the build.
     return {
