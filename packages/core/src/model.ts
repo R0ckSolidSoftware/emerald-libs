@@ -1,5 +1,5 @@
 // The records a snapshot holds. An incompatible change here needs a `SCHEMA_VERSION` bump
-// in `snapshot.ts`.
+// in `snapshot-file.ts`.
 import { Type } from 'typebox';
 import type { Static, TSchema } from 'typebox';
 import { PetLevelsSchema } from './pet.ts';

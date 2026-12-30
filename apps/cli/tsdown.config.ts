@@ -1,5 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { snapshotDefines } from '../../snapshot.config.ts';
 import { defineConfig } from 'tsdown';
 import type { TsdownPlugin } from 'tsdown';
 
@@ -84,6 +85,7 @@ const thirdPartyNotices: TsdownPlugin = {
 // native helper is left behind: the bundle can't locate it, so pi-tui falls back to plain
 // key handling, which the interactive mode's keys rely on anyway.
 export default defineConfig({
+  define: snapshotDefines,
   entry: ['src/main.ts'],
   format: 'esm',
   platform: 'node',

@@ -192,6 +192,31 @@ test("the installed core's JavaScript answers as the sources do", async () => {
   assert.deepEqual(JSON.parse(output), JSON.parse(JSON.stringify(expected)));
 });
 
+test('the installed loader checks either file when its contents change', () => {
+  writeFileSync(
+    join(consumer, 'validation.mjs'),
+    [
+      "import assert from 'node:assert/strict';",
+      "import { readFile, writeFile } from 'node:fs/promises';",
+      "import { join } from 'node:path';",
+      "import { committedDataDirectory, loadItemCatalog } from '@r0cksolid/emerald-core/loader';",
+      "const names = ['snapshot.json', 'snapshot.meta.json'];",
+      'for (const name of names) {',
+      '  const original = await readFile(join(committedDataDirectory(), name));',
+      '  await writeFile(name, original);',
+      '}',
+      'for (const name of names) {',
+      '  const original = await readFile(name);',
+      '  const { schemaVersion } = JSON.parse(original);',
+      '  await writeFile(name, JSON.stringify({ schemaVersion }));',
+      "  await assert.rejects(loadItemCatalog('.', null), { message: 'Invalid item-catalog records in ' + name + '.' });",
+      '  await writeFile(name, original);',
+      '}',
+    ].join('\n'),
+  );
+  succeed(process.execPath, ['validation.mjs'], consumer);
+});
+
 test("the installed core's declarations keep their real types", () => {
   writeFileSync(
     join(consumer, 'tsconfig.json'),

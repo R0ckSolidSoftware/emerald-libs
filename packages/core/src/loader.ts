@@ -1,7 +1,7 @@
+import { hash } from 'node:crypto';
 import { lstat, readFile, realpath } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { Compile } from 'typebox/compile';
 import { checkStatGlyphs, createItemCatalog } from './catalog.ts';
 import type { CatalogOptions, GlyphSize, ItemCatalog } from './catalog.ts';
 import {
@@ -9,7 +9,8 @@ import {
   generatedIconFile,
   MODEL_SIZES,
 } from './icon-path.ts';
-import { MetaSchema, SCHEMA_VERSION, SnapshotSchema } from './snapshot.ts';
+import type { Meta, Snapshot } from './snapshot.ts';
+import { parseVersioned } from './snapshot-file.ts';
 
 /**
  * Finds the committed snapshot's directory, `data/` in the `@r0cksolid/emerald-core`
@@ -32,47 +33,29 @@ export function committedDataDirectory(): string {
   );
 }
 
-// Compiled once: `Value.Check` interprets the schema on every call, which took about
-// 300 ms on the committed snapshot against 13 ms compiled.
-const snapshotCheck = Compile(SnapshotSchema);
-const metaCheck = Compile(MetaSchema);
+// Both builds set this on import.meta. From source there are no prevalidated files.
+const committed = (
+  import.meta as ImportMeta & {
+    emerald?: { snapshot: string; meta: string };
+  }
+).emerald;
 
-/**
- * Parses one snapshot file and checks its schema version. Nothing else is checked.
- *
- * @param directory - The snapshot directory.
- * @param name - The file to read from it.
- * @returns The parsed content, known only to carry this build's schema version.
- * @throws Error naming the file when it cannot be parsed, or when its `schemaVersion` is not
- * {@link SCHEMA_VERSION}.
- */
-async function readVersioned(
-  directory: string,
-  name: string,
-): Promise<unknown> {
-  const text = await readFile(join(directory, name), 'utf8');
-  let content: unknown;
-  try {
-    content = JSON.parse(text);
-  } catch (error) {
-    // A bare SyntaxError does not say which of the two files is broken.
-    throw new Error(
-      `Item-catalog file ${name} could not be parsed: ${String(error)}`,
-      { cause: error },
-    );
+/** Reuses the build's checks only for the exact bytes it validated, wherever they are installed. */
+async function readSnapshot(directory: string) {
+  const data = await readFile(join(directory, 'snapshot.json'));
+  const snapshot = parseVersioned(data.toString(), 'snapshot.json');
+  const metadata = await readFile(join(directory, 'snapshot.meta.json'));
+  const meta = parseVersioned(metadata.toString(), 'snapshot.meta.json');
+  if (
+    committed !== undefined &&
+    hash('sha256', data) === committed.snapshot &&
+    hash('sha256', metadata) === committed.meta
+  ) {
+    // Both files match the pair that passed checkRecords in the build.
+    return { snapshot: snapshot as Snapshot, meta: meta as Meta };
   }
-  const version =
-    typeof content === 'object' &&
-    content !== null &&
-    'schemaVersion' in content
-      ? content.schemaVersion
-      : undefined;
-  if (version !== SCHEMA_VERSION) {
-    throw new Error(
-      `Unsupported item-catalog schema version ${String(version)} in ${name}; this build reads version ${SCHEMA_VERSION}.`,
-    );
-  }
-  return content;
+  const { checkRecords } = await import('./validate.ts');
+  return checkRecords(snapshot, meta);
 }
 
 /** The eight bytes every PNG starts with. */
@@ -106,7 +89,8 @@ async function glyphSize(directory: string, file: string): Promise<GlyphSize> {
  * Reads `snapshot.json` and `snapshot.meta.json` and indexes them once.
  *
  * @remarks
- * Records, including each stat glyph's entry in the glyph table, are always checked
+ * The package build validates both files. A change to either runs the same schema checks
+ * here, as does loading from the sources. Stat glyphs are checked against the glyph table
  * before any image is read and before indexing. With a generated-image directory, every
  * unique generated PNG reference, icons, glyphs and digits alike, is checked too, and each
  * glyph's and digit's size is read from its PNG's header, so a page can lay it out before
@@ -122,7 +106,7 @@ async function glyphSize(directory: string, file: string): Promise<GlyphSize> {
  * generated images.
  * @returns Lookups backed by maps built during this call.
  * @throws The file system's error when either file cannot be read. Error naming the file
- * when it cannot be parsed, its `schemaVersion` is not {@link SCHEMA_VERSION}, or its
+ * when it cannot be parsed, its `schemaVersion` is not `SCHEMA_VERSION`, or its
  * records are malformed. Any error {@link createItemCatalog} throws. With a generated-image
  * directory, also Error when the directory or a PNG the snapshot names is missing, not a
  * directory or regular file, or reached through a symlink or junction, with the reason
@@ -133,14 +117,7 @@ export async function loadItemCatalog(
   generatedDirectory: string | null,
   options: Pick<CatalogOptions, 'levels'> = {},
 ): Promise<ItemCatalog> {
-  const snapshot = await readVersioned(directory, 'snapshot.json');
-  const meta = await readVersioned(directory, 'snapshot.meta.json');
-  if (!snapshotCheck.Check(snapshot)) {
-    throw new Error('Invalid item-catalog records in snapshot.json.');
-  }
-  if (!metaCheck.Check(meta)) {
-    throw new Error('Invalid item-catalog records in snapshot.meta.json.');
-  }
+  const { snapshot, meta } = await readSnapshot(directory);
   checkStatGlyphs(snapshot);
   if (generatedDirectory === null) {
     return createItemCatalog(snapshot, meta, options);

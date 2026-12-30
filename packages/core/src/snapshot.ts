@@ -17,10 +17,10 @@ import { IslandTableSchema, NpcRecordSchema } from './places.ts';
 import { ShardRecordSchema } from './shard.ts';
 import { SlayerRecordSchema } from './slayer.ts';
 import { SkillActionSchema } from './skill-actions.ts';
+import { SCHEMA_VERSION } from './snapshot-file.ts';
 import { StatTableSchema } from './stats.ts';
 
-/** Snapshot format this build reads and writes. Bump it on any incompatible model change. */
-export const SCHEMA_VERSION = 18;
+export { SCHEMA_VERSION } from './snapshot-file.ts';
 
 export const SnapshotSchema = Type.Object(
   {
