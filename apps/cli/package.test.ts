@@ -125,6 +125,39 @@ test('the installed emerald answers as the sources do', () => {
   }
 });
 
+test('the installed emerald answers with a saved setting and an edited snapshot', () => {
+  const snapshot = join(
+    consumer,
+    'node_modules/@r0cksolid/emerald-core/data/snapshot.json',
+  );
+  const shipped = readFileSync(snapshot, 'utf8');
+  // Removed before it is written, since pnpm may link an installed file to its shared store.
+  const replace = (text: string) => {
+    rmSync(snapshot, { force: true });
+    writeFileSync(snapshot, text);
+  };
+  const answer = (...args: string[]) => {
+    const { status, stdout, stderr } = installed(...args);
+    assert.equal(status, 0, String(stderr));
+    return String(stdout);
+  };
+  try {
+    answer('config', 'levels', 'number');
+    assert.match(answer('ways', 'SHARPNESS;7'), /^Sharpness 7 /);
+    // A changed snapshot is validated, which loads a chunk no other command here does.
+    replace(
+      shipped.replace(
+        '"displayName":"Refined Diamond"',
+        '"displayName":"Edited Diamond"',
+      ),
+    );
+    assert.match(answer('ways', 'REFINED_DIAMOND'), /^Edited Diamond /);
+  } finally {
+    replace(shipped);
+    rmSync(env.XDG_CONFIG_HOME, { recursive: true, force: true });
+  }
+});
+
 test('the installed emerald rejects an unknown command as the sources do', () => {
   const expected = fromSource('bogus');
   const actual = installed('bogus');
@@ -233,6 +266,8 @@ test('the installed loader validates only a snapshot that changed', () => {
       '// What the build derived is only a shortcut: damaged or missing, the snapshot it checked still answers.',
       "const prepared = join(committedDataDirectory(), '../dist/prepared.json');",
       'const derived = await readFile(prepared);',
+      '// Removed before it is written, since pnpm may link an installed file to its shared store.',
+      'await rm(prepared);',
       "await writeFile(prepared, derived.toString().replace('Sharpness', 'Bluntness'));",
       'assert.deepEqual(answersOf(await load()), answers);',
       'await rm(prepared);',
