@@ -31,8 +31,8 @@ The parts are:
 
 - the recipes of kind "anvil", from each enchantment's page, which says up to which level
   its books combine;
-- the recipes of kind "brew", from Module:Potion/Data and the brewing rule of
-  Module:Potion;
+- the recipes of kind "brew", from Module:Potion/Data, the brewing rule of
+  Module:Potion and the page Awkward Potion;
 - the records under "chestLoot", from the loot pages of the Catacombs' floors
   and Kuudra/Loot;
 - the "health" of the mob variants, from the tables mob_variants and mob_stats, in which

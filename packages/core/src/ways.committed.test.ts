@@ -549,7 +549,7 @@ describe('Brewing on the committed snapshot', () => {
   it('brews these potions at these levels', () => {
     const levels: Record<string, string> = {};
     for (const { id } of items) {
-      const [name = '', level] = id.split(';');
+      const [name = '', level = ''] = id.split(';');
       if (itemWays(catalog, id).some((way) => way.method === 'brewing')) {
         levels[name] = `${levels[name] ?? ''}${level}`;
       }
@@ -560,6 +560,7 @@ describe('Brewing on the committed snapshot', () => {
         "POTION_ADRENALINE": "12345678",
         "POTION_AGILITY": "1234",
         "POTION_ARCHERY": "1234",
+        "POTION_AWKWARD": "",
         "POTION_BLINDNESS": "123",
         "POTION_BURNING": "1234",
         "POTION_COLD_RESISTANCE": "1234",
@@ -593,6 +594,21 @@ describe('Brewing on the committed snapshot', () => {
         "POTION_WOUNDED": "1234",
       }
     `);
+  });
+
+  it('brews the Awkward Potion most potions start from out of Water Bottles', () => {
+    expect(itemWays(catalog, 'POTION_AWKWARD')).toMatchObject([
+      {
+        method: 'brewing',
+        record: {
+          outputCount: 3,
+          costs: [
+            { id: 'POTION', count: 3 },
+            { id: 'NETHER_STALK', count: 1 },
+          ],
+        },
+      },
+    ]);
   });
 
   it('brews POTION_SPEED;6 from the level its last ingredient gives', () => {

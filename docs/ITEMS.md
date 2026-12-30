@@ -42,9 +42,9 @@ Combining costs only the two books, neither coins nor XP.
 
 ### Brewing potions
 
-NEU and Hypixel's API have no brewing recipes, and SkyBlock's differ from Minecraft's: it needs no Blaze Powder and has its own ingredients and levels. The wiki keeps them in one Lua module, `Module:Potion/Data`, which gives each potion the ingredient of some of its levels; `Module:Potion` works out the others. The importer stores each level brewing can make as a recipe of kind `brew`. One ingredient brews a full Brewing Stand, so a recipe takes three base potions and one ingredient and gives three potions. `brewOf` in [`packages/importer/src/brewing.ts`](../packages/importer/src/brewing.ts) owns the rule for each level.
+NEU and Hypixel's API have no brewing recipes, and SkyBlock's differ from Minecraft's: it needs no Blaze Powder and has its own ingredients and levels. The wiki keeps them in one Lua module, `Module:Potion/Data`, which gives each potion the ingredient of some of its levels; `Module:Potion` works out the others. The module only names the Awkward Potion, the base of most of them, so its recipe comes from the page `Awkward Potion`, which states it in one sentence. The importer stores each level brewing can make as a recipe of kind `brew`. One ingredient brews a full Brewing Stand, so a recipe takes three base potions and one ingredient and gives three potions. `brewOf` in [`packages/importer/src/brewing.ts`](../packages/importer/src/brewing.ts) owns the rule for each level.
 
-An entry the importer doesn't fully understand fails the import, as does a potion or ingredient that isn't exactly one item, so no recipe is lost unseen. The module names the Awkward Potion only as a base and doesn't say how to brew it, so a plan for most potions leaves Awkward Potions to gather.
+An entry the importer doesn't fully understand fails the import, as does a potion or ingredient that isn't exactly one item, so no recipe is lost unseen.
 
 ### Chest loot
 

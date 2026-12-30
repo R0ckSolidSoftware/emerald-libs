@@ -6,7 +6,7 @@
   "skyshardsCommitDate": "2026-12-26T23:49:57-08:00",
   "greenhouseRevision": "8b0535c140baa25b0b33c57807426e254008a6a8",
   "greenhouseCommitDate": "2026-12-08T16:07:04-08:00",
-  "importedAt": "2026-12-30T10:55:40.832Z",
+  "importedAt": "2026-12-30T11:04:37.211Z",
   "minecraft": {
     "version": "26.3",
     "jarUrl": "https://piston-data.mojang.com/v1/objects/e877b6a07acd633fb3bb475002175cec036e7b87/client.jar",
@@ -34,6 +34,7 @@
   "wiki": {
     "pages": {
       "Angler": 901191,
+      "Awkward Potion": 894457,
       "Bane of Arthropods": 899442,
       "Bank (Enchantment)": 873076,
       "Big Brain": 894301,
@@ -209,7 +210,7 @@
       "forge": 124,
       "kat": 244,
       "anvil": 498,
-      "brew": 179,
+      "brew": 180,
       "npc": 1109,
       "trade": 77
     },

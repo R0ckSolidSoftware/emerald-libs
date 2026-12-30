@@ -20,6 +20,7 @@ const items = [
   ...potions('Speed', 'POTION_SPEED', ['I', 'II', 'III', 'IV', 'V', 'VI']),
   ...potions('Slowness', 'POTION_SLOWNESS', ['I', 'II']),
   ...potions('True Resistance', 'POTION_TRUE_DEFENSE', ['I']),
+  item('NETHER_STALK', 'Nether Wart'),
   item('SUGAR', 'Sugar'),
   item('EYE', 'Fermented Spider Eye'),
   item('CACTUS', 'Cactus', ['Brewing Ingredient']),
@@ -33,12 +34,18 @@ const potion = (id: string, maxLevel: number, ingredients: string) =>
   `{ maxLevel = ${maxLevel}, color = 'Blue', ttColor = '9', id = '${id}', ingredients = ${ingredients} }`;
 const speed = potion('SPEED', 6, "{ [1]='Sugar', ['6text']='[[Trinity]]' }");
 
-/** Each recipe as its output and what one brew takes. */
-const read = async (entries: string) =>
+const AWKWARD = 'It is made by adding [[Nether Wart]] to [[Water Bottle]]s.';
+
+/** Each recipe as its output and what one brew takes, the Awkward Potion's first. */
+const read = async (entries: string, awkward = AWKWARD) =>
   (
-    await readBrewing(items, async ([[title = ''] = []]) => [
-      { title, revision: 1, text: `return { ${entries} }` },
-    ])
+    await readBrewing(items, async (requests) =>
+      requests.map(([title = '']) => ({
+        title,
+        revision: 1,
+        text: title === 'Awkward Potion' ? awkward : `return { ${entries} }`,
+      })),
+    )
   ).map(({ output, costs }) => [
     output,
     ...costs.map(({ id, count }) => `${count} ${id}`),
@@ -46,6 +53,7 @@ const read = async (entries: string) =>
 
 it("brews each level by the wiki module's rule, up to three above an ingredient", async () => {
   expect(await read(`['Speed'] = ${speed}`)).toEqual([
+    ['POTION_AWKWARD', '3 POTION', '1 NETHER_STALK'],
     ['POTION_SPEED;1', '3 POTION_AWKWARD', '1 SUGAR'],
     ['POTION_SPEED;2', '3 POTION_SPEED;1', '1 GLOWSTONE_DUST'],
     ['POTION_SPEED;3', '3 POTION_SPEED;1', '1 ENCHANTED_GLOWSTONE_DUST'],
@@ -60,7 +68,7 @@ it('brews from another base, at each level when the module says so', async () =>
     "{ [1]='Fermented Spider Eye', basePotion='Speed Potion', basePotionUsedForLevel=true }",
   );
   expect(
-    (await read(`['Speed'] = ${speed}, ['Slowness'] = ${slowness}`)).slice(4),
+    (await read(`['Speed'] = ${speed}, ['Slowness'] = ${slowness}`)).slice(5),
   ).toEqual([
     ['POTION_SLOWNESS;1', '3 POTION_SPEED;1', '1 EYE'],
     ['POTION_SLOWNESS;2', '3 POTION_SPEED;2', '1 EYE'],
@@ -73,7 +81,7 @@ it('joins by name where the id differs, and tells the two Cactus items apart', a
     1,
     "{ [1]='Cactus', basePotion='Water Bottle' }",
   );
-  expect(await read(`['True Resistance'] = ${resistance}`)).toEqual([
+  expect((await read(`['True Resistance'] = ${resistance}`)).slice(1)).toEqual([
     ['POTION_TRUE_DEFENSE;1', '3 POTION', '1 CACTUS'],
   ]);
 });
@@ -101,4 +109,10 @@ it.each([
   ],
 ])('fails on %s', async (_, entry, message) => {
   await expect(read(`['Haste'] = ${entry}`)).rejects.toThrow(message);
+});
+
+it("fails when the Awkward Potion's page words its brewing another way", async () => {
+  await expect(read('', 'Brew it from [[Nether Wart]].')).rejects.toThrow(
+    "Awkward Potion doesn't say in the known wording",
+  );
 });

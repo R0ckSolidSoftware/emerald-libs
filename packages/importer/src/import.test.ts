@@ -223,6 +223,9 @@ const wikiWith =
       if (title === 'Module:Potion/Data') {
         return 'return {}';
       }
+      if (title === 'Awkward Potion') {
+        return `It is made by adding [[${loot}]] to [[Water Bottle]]s.`;
+      }
       if (title === 'Kuudra/Loot') {
         return kuudraPage(loot);
       }

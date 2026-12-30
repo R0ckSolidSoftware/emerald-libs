@@ -1,5 +1,5 @@
-// Potion brewing, which only the wiki's potion module states: each potion's ingredients by
-// level.
+// Potion brewing, which only the wiki states: its potion module gives each potion's
+// ingredients by level, and a page of its own the Awkward Potion most of them start from.
 import { Type } from 'typebox';
 import type { Static } from 'typebox';
 import { Value } from 'typebox/value';
@@ -11,6 +11,9 @@ import type { WikiReader } from './wiki.ts';
 
 /** The wiki page that holds every potion, as a Lua module. */
 const POTIONS_MODULE = 'Module:Potion/Data';
+
+/** The base of most potions, which the module only names. Its page says how it is brewed. */
+const AWKWARD_POTION = 'Awkward Potion';
 
 /**
  * What the import reads of a potion. No other field is let in, so a renamed one can't
@@ -65,6 +68,25 @@ const PLAIN_BASES: ReadonlyMap<string, string> = new Map([
 /** The potions one ingredient brews at once: a full Brewing Stand. */
 const STAND = 3;
 
+/** A recipe of a full Brewing Stand, by item ids. */
+const brewed = ({
+  output,
+  base,
+  ingredient,
+}: Readonly<Record<'output' | 'base' | 'ingredient', string>>): Omit<
+  BrewRecipe,
+  'id'
+> => ({
+  kind: 'brew',
+  output,
+  outputCount: STAND,
+  completeness: completenessOf([]),
+  costs: [
+    { kind: 'item', id: base, count: STAND },
+    { kind: 'item', id: ingredient, count: 1 },
+  ],
+});
+
 /** What one brew takes, by name, without the word "Potion". */
 type Brew = {
   readonly base: string;
@@ -89,7 +111,7 @@ function brewOf(
   level: number,
 ): Brew | undefined {
   const {
-    basePotion = 'Awkward Potion',
+    basePotion = AWKWARD_POTION,
     basePotionUsedForLevel,
     ...rest
   } = ingredients;
@@ -116,23 +138,57 @@ function brewOf(
   return raiser && { base: name, baseLevel: from, ingredient: raiser };
 }
 
+/** The id of the one item among those a name fits, or throws naming it. */
+function onlyItem(name: string, among: readonly Item[]): string {
+  const [item, ...others] = among;
+  if (!item || others.length > 0) {
+    throw new Error(
+      `The wiki's brewing names ${name}, which ${among.length} items are.`,
+    );
+  }
+  return item.id;
+}
+
 /**
- * Gives each potion the recipe that brews it, from the wiki's `Module:Potion/Data`. One
- * ingredient brews a full Brewing Stand, so a recipe takes three base potions and gives
- * three.
+ * Reads what brews the Awkward Potion from its page's one sentence on it: `It is made by
+ * adding [[Nether Wart]] to [[Water Bottle]]s.`
+ *
+ * @throws Error when the page has no such sentence.
+ */
+function awkwardBrewOf(text: string): Omit<Brew, 'baseLevel'> {
+  const [, ingredient, base] =
+    /^It is made by adding \[\[([^\]|]+)\]\] to \[\[([^\]|]+)\]\]s\.$/m.exec(
+      text,
+    ) ?? [];
+  if (ingredient === undefined || base === undefined) {
+    throw new Error(
+      `The wiki page ${AWKWARD_POTION} doesn't say in the known wording what brews it.`,
+    );
+  }
+  return { base, ingredient };
+}
+
+/**
+ * Gives each potion the recipe that brews it, from the wiki's `Module:Potion/Data`, and the
+ * Awkward Potion its own, from its page. One ingredient brews a full Brewing Stand, so a
+ * recipe takes three base potions and gives three.
  *
  * @param items - Every item of the import.
- * @param wiki - Reads the module.
- * @returns The recipes, in the module's order, then by level.
- * @throws Error when the module holds anything but the known fields, or a potion or
- * ingredient that isn't exactly one item.
+ * @param wiki - Reads the module and the page.
+ * @returns The recipes: the Awkward Potion's, then the module's in its order and by level.
+ * @throws Error when the module holds anything but the known fields, when the page words the
+ * brewing another way, or when either names a potion or ingredient that isn't exactly one
+ * item.
  */
 export async function readBrewing(
   items: readonly Item[],
   wiki: WikiReader,
 ): Promise<Omit<BrewRecipe, 'id'>[]> {
-  const [page] = await wiki([[POTIONS_MODULE]]);
-  const potions = readLuaTable(page?.text ?? '');
+  const [module, awkwardPage] = await wiki([
+    [POTIONS_MODULE],
+    [AWKWARD_POTION],
+  ]);
+  const potions = readLuaTable(module?.text ?? '');
   if (!Value.Check(PotionsSchema, potions)) {
     throw new Error(
       misfit(PotionsSchema, potions, `The wiki page ${POTIONS_MODULE}`),
@@ -142,15 +198,6 @@ export async function readBrewing(
   const ids = new Set(items.map(({ id }) => id));
   const named = (name: string) =>
     items.filter(({ displayName }) => displayName === name);
-  const onlyItem = (name: string, among: readonly Item[]): string => {
-    const [item, ...others] = among;
-    if (!item || others.length > 0) {
-      throw new Error(
-        `The wiki page ${POTIONS_MODULE} names ${name}, which ${among.length} items are.`,
-      );
-    }
-    return item.id;
-  };
   const ingredientId = (name: string) => {
     const found = named(name);
     // Cactus is also a builder's block, which no potion takes.
@@ -168,6 +215,9 @@ export async function readBrewing(
     return ids.has(id) ? id : onlyItem(title, named(title));
   };
 
+  const baseId = (name: string, level: number) =>
+    PLAIN_BASES.get(name) ?? potionId(name, level);
+
   const recipesOf = (
     name: string,
     { maxLevel, ingredients = {} }: Potion,
@@ -178,25 +228,25 @@ export async function readBrewing(
         if (!brew) {
           return [];
         }
-        const base =
-          PLAIN_BASES.get(brew.base) ?? potionId(brew.base, brew.baseLevel);
-        const ingredient = ingredientId(brew.ingredient);
         return [
-          {
-            kind: 'brew',
+          brewed({
             output: potionId(name, level),
-            outputCount: STAND,
-            completeness: completenessOf([]),
-            costs: [
-              { kind: 'item', id: base, count: STAND },
-              { kind: 'item', id: ingredient, count: 1 },
-            ],
-          },
+            base: baseId(brew.base, brew.baseLevel),
+            ingredient: ingredientId(brew.ingredient),
+          }),
         ];
       },
     );
 
-  return Object.entries(potions).flatMap(([name, potion]) =>
-    recipesOf(name, potion),
-  );
+  const awkward = awkwardBrewOf(awkwardPage?.text ?? '');
+  return [
+    brewed({
+      output: baseId('Awkward', 1),
+      base: baseId(awkward.base, 1),
+      ingredient: ingredientId(awkward.ingredient),
+    }),
+    ...Object.entries(potions).flatMap(([name, potion]) =>
+      recipesOf(name, potion),
+    ),
+  ];
 }
