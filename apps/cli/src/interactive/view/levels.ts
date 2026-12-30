@@ -52,16 +52,23 @@ export function levelsView(kit: Kit) {
     value: number | undefined,
     isBase: boolean,
     style: (text: string) => string,
+    format: (value: number) => string,
   ): string {
     if (value === undefined) {
       return t.subtle('–');
     }
-    return isBase ? t.subtle(`~${number(value)}`) : style(number(value));
+    return isBase ? t.subtle(`~${format(value)}`) : style(format(value));
   }
 
   /** A value ←/→ changes. */
   const picked = (value: string) =>
     `${t.accent('‹')} ${t.title(value)} ${t.accent('›')}`;
+
+  /** The first of `lines`, which say ever less, that fits in `width`, or the last. */
+  const fitting = (lines: readonly string[], width: number) =>
+    lines.reduce((chosen, line) =>
+      paint.width(chosen) <= width ? chosen : line,
+    );
 
   /**
    * The first of `starts` that leaves room in `width` for how much XP is left after it, with
@@ -76,9 +83,7 @@ export function levelsView(kit: Kit) {
     const lines = amounts.flatMap((line) =>
       [' XP left', ' left'].map((unit) => line + t.muted(unit)),
     );
-    return (
-      lines.find((line) => paint.width(line) <= width) ?? amounts.at(-1) ?? ''
-    );
+    return fitting([...lines, ...amounts.slice(-1)], width);
   }
 
   /** A table's column titles, and its rows' cells. */
@@ -88,12 +93,11 @@ export function levelsView(kit: Kit) {
   };
 
   /**
-   * A table's lines: the column titles, then a row each, the numbers right-aligned. `short`,
-   * which says the same in less room, takes its place where it doesn't fit.
+   * A table's lines: the column titles, then a row each, the numbers right-aligned. Of
+   * `tables`, which say the same in ever less room, the first that fits is drawn, or the last.
    */
   function tableLines(
-    table: Table,
-    short: Table,
+    tables: readonly Table[],
     selected: number | undefined,
     width: number,
   ): string[] {
@@ -105,8 +109,9 @@ export function levelsView(kit: Kit) {
       const content = widths.reduce((sum, each) => sum + each, 3);
       return { lines, widths, spare: (width - content) / (titles.length - 1) };
     };
-    const full = sized(table);
-    const { lines, widths, spare } = full.spare >= 2 ? full : sized(short);
+    const { lines, widths, spare } = tables
+      .map(sized)
+      .reduce((chosen, each) => (chosen.spare >= 2 ? chosen : each));
     const gap = ' '.repeat(Math.max(2, Math.min(4, Math.floor(spare))));
     return lines.map((cells, index) => {
       const line = cells
@@ -137,8 +142,10 @@ export function levelsView(kit: Kit) {
         : t.text(costText(cost, kit.named)),
     ]);
     return tableLines(
-      { titles: ['Tier', 'XP each', 'Bosses', 'Cost'], rows },
-      { titles: ['Tier', 'XP', 'Bosses', 'Cost'], rows },
+      [
+        { titles: ['Tier', 'XP each', 'Bosses', 'Cost'], rows },
+        { titles: ['Tier', 'XP', 'Bosses', 'Cost'], rows },
+      ],
       cursor,
       width,
     );
@@ -156,19 +163,32 @@ export function levelsView(kit: Kit) {
       return [];
     }
     const selected = cursor - CURVE_ROWS.length;
-    const table = (label: 'name' | 'id'): Table => ({
+    const table = (
+      label: 'name' | 'id',
+      format: (value: number) => string,
+    ): Table => ({
       titles: ['Floor', 'XP a run', 'Runs'],
       rows: floors.map(({ floor, xp, runs, isBase }, index) => [
         t.text(floor[label]),
         field && index === selected
           ? typed(field, colours.selection)
-          : amount(xp, isBase, t.muted),
-        amount(runs, isBase, t.title),
+          : amount(xp, isBase, t.muted, format),
+        amount(runs, isBase, t.title, format),
       ]),
     });
+    const bare = table('id', String);
+    const withoutRuns = {
+      titles: bare.titles.slice(0, -1),
+      rows: bare.rows.map((cells) => cells.slice(0, -1)),
+    };
     return tableLines(
-      table('name'),
-      table('id'),
+      [
+        table('name', number),
+        table('id', number),
+        bare,
+        // Only a long number being typed needs this: it is read whole before its runs are.
+        ...(field ? [withoutRuns] : []),
+      ],
       selected < 0 ? undefined : selected,
       width,
     );
@@ -196,11 +216,20 @@ export function levelsView(kit: Kit) {
     const have = `${total}${t.text(' XP')}`;
     const line = (label: string, text: string) =>
       `  ${t.muted(label.padEnd(8))}  ${text}`;
-    const current = (level: number) => t.text(`Level ${level}`);
+    /** The player's XP and level, the XP over `room` columns. A long number may stand alone. */
+    const haveLine = (level: number, room: number) =>
+      fitting(
+        [
+          line('You have', `${pad(have, room)}  ${t.text(`Level ${level}`)}`),
+          line('You have', have),
+          line('You have', total),
+        ],
+        width,
+      );
     if (goal.tiers.length === 0) {
       return {
         lines: [
-          line('You have', `${have}  ${current(goal.level)}`),
+          haveLine(goal.level, paint.width(have)),
           line('Reach', t.success(`Level ${goal.level} is the highest`)),
         ],
         selected: undefined,
@@ -210,10 +239,7 @@ export function levelsView(kit: Kit) {
     const reach = picked(`Level ${goal.level}`);
     const room = Math.max(paint.width(have), paint.width(reach));
     const head = [
-      line(
-        'You have',
-        `${pad(have, room)}  ${current(slayerLevel(slayer, xp))}`,
-      ),
+      haveLine(slayerLevel(slayer, xp), room),
       withLeft(
         // Level with the line above, unless a long number being typed there leaves no room.
         [pad(reach, room), reach].map((each) => line('Reach', `${each}  `)),
@@ -249,8 +275,12 @@ export function levelsView(kit: Kit) {
       const label = `${mark}  ${t.muted(LABELS[row].padEnd(10))}  `;
       const texts = {
         level: () => label + (typing ?? picked(number(start.level))),
-        xp: () =>
-          `${label}${typing ?? t.text(number(start.xpIntoLevel))}${t.muted(` / ${number(start.xpForNextLevel)}`)}`,
+        xp: () => {
+          const into = label + (typing ?? t.text(number(start.xpIntoLevel)));
+          const whole = into + t.muted(` / ${number(start.xpForNextLevel)}`);
+          // A long number being typed leaves no room for what the level takes.
+          return fitting([whole, into], width);
+        },
         // What is left is to the level saved, not the one being typed.
         reach: () =>
           typing

@@ -9,6 +9,7 @@ import { MAX_XP } from './levels.ts';
 import { plain } from './paint.test-helper.ts';
 import { entryId, initialState, reduce } from './state.ts';
 import type { Action, State } from './state.ts';
+import type { Paint } from './theme.ts';
 import { drawFrame, MIN_SIZE } from './view.ts';
 
 const catalog = await loadItemCatalog(committedDataDirectory(), null);
@@ -315,6 +316,49 @@ it('shortens the floor names when long numbers need their room', () => {
   const far = after([move(-14), type('50'), open, move(14)], onFloor(13));
   const frame = drawn(after([type('1'), open], far), MIN_SIZE);
   expect(frame.lines.join('\n')).toMatch(/▌ {2}M7 +1 +569,183,900 *$/m);
+});
+
+it('cuts no number in the smallest window, typed or saved', () => {
+  /** Cuts as the terminal's paint does, with a mark. */
+  const marked: Paint = {
+    ...plain,
+    truncate: (text, columns) =>
+      plain.width(text) > columns
+        ? `${plain.truncate(text, columns - 1)}…`
+        : text,
+    line: (text, columns, surface) =>
+      plain.line(marked.truncate(text, columns), columns, surface),
+  };
+  const longest = '999999999999.999999';
+  /** The Catacombs page at level 49 with this XP typed into it. */
+  const intoLevel = (typed: string) =>
+    page('catacombs', move(-1), type('49'), open, move(1), type(typed));
+  /** The Catacombs page with this goal and XP a run typed for Floor I, from no XP. */
+  const floorI = (goal: string, typed: string) =>
+    page('catacombs', move(1), type(goal), open, move(1), type(typed));
+  const states = {
+    'XP into a level': intoLevel('10000000'),
+    'the longest XP into a level': intoLevel(longest),
+    'the XP of a run': floorI('50', '1000000.000001'),
+    'the longest XP of a run': floorI('999999', longest),
+    'a saved XP of a run': after([open], floorI('548', '1000000000000')),
+    // Floor II at 1 XP a run takes a run for every XP left, below Floor I's 13 digits.
+    'the most runs beside the most XP': after(
+      [open, move(1), type('1'), open],
+      floorI('999999', '1000000000000'),
+    ),
+    "a slayer's XP": page('wolf', type(longest)),
+    "a slayer's saved XP": page('wolf', type('1000000000000'), open),
+  };
+  for (const [name, state] of Object.entries(states)) {
+    const { lines } = drawFrame(catalog, state, MIN_SIZE, marked);
+    expect
+      .soft(
+        lines.filter((line) => line.includes('…')),
+        name,
+      )
+      .toEqual([]);
+  }
 });
 
 it('keeps the total within what can be saved when another window changes the level first', () => {
