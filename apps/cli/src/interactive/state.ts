@@ -7,12 +7,11 @@ import { destinationOf, pageOf, rowItems, sectionsOf } from './pages.ts';
 import type { Destination, Page } from './pages.ts';
 import {
   bossOn,
-  levelPageNamed,
+  enter,
+  fieldMax,
+  levelPagesFor,
   levelRows,
-  MAX_XP,
   sideways,
-  typedFrom,
-  typing,
   xpOn,
 } from './levels.ts';
 import type { LevelPage, LevelScreen } from './levels.ts';
@@ -58,7 +57,7 @@ type ItemEntry =
       readonly selected: number;
     };
 
-/** A palette row: one of the catalog's, or the page of what the query names that levels. */
+/** A palette row: one of the catalog's, or the page of what the query finds that levels. */
 export type Entry =
   | ItemEntry
   | { readonly kind: 'levels'; readonly page: LevelPage };
@@ -213,8 +212,8 @@ export type Action =
    * Typed or pasted text, each character going to the surface it reaches. In the palette
    * it extends the query; elsewhere a key is a shortcut: space or `x` ticks, `j` `k` `h`
    * `l` move, `g` `G` jump to an end, `r` asks to start over, `/` searches and `q` quits.
-   * On a quest a digit opens the selected row's number field, and on a level page the XP's,
-   * which takes text from then on.
+   * On a quest or a level page a digit opens the selected row's number field, or on a slayer's
+   * page the XP's, which takes text from then on.
    */
   | { readonly type: 'type'; readonly text: string }
   /** Deletes the last character, the last word, or all of a query or number field. */
@@ -315,16 +314,22 @@ const toEntry = (row: SearchRow): ItemEntry =>
       };
 
 function paletteFor(catalog: ItemCatalog, state: State, text: string): Palette {
-  const { query } = parseQuery(text);
+  const { query, count } = parseQuery(text);
   const search = (words: string, limit: number) =>
     catalog.search(words, limit, 0).rows.map(toEntry);
   if (query.trim()) {
-    const page = levelPageNamed(catalog, text);
+    const rows = search(query, SEARCH_ROWS);
+    // A count is of something to make, which a level page is not.
+    const pages = count === undefined ? levelPagesFor(catalog, query) : [];
+    const pagesUnder = (above: number) =>
+      pages
+        .filter((found) => found.above === above)
+        .map(({ page }) => ({ kind: 'levels' as const, page }));
     return {
       text,
       entries: [
-        ...(page ? [{ kind: 'levels' as const, page }] : []),
-        ...search(query, SEARCH_ROWS),
+        ...pagesUnder(0),
+        ...rows.flatMap((row, index) => [row, ...pagesUnder(index + 1)]),
       ],
       selected: 0,
     };
@@ -616,27 +621,24 @@ const withXp = (state: State, page: LevelPage, xp: number): State =>
     : { ...state, xp: new Map([...state.xp, [page.id, xp]]) };
 
 /** The most a screen's number field takes; a quest's has no limit of its own. */
-const fieldMax = (catalog: ItemCatalog, { xp }: State, screen: FieldScreen) =>
+const maxOn = (catalog: ItemCatalog, { xp }: State, screen: FieldScreen) =>
   screen.kind === 'levels'
-    ? MAX_XP - typedFrom(catalog, screen.page, xpOn(xp, screen.page))
+    ? fieldMax(catalog, screen, xpOn(xp, screen.page))
     : undefined;
 
-/** Closes a level page's number field and saves the XP typed in it, if any is. */
-function enterXp(
+/** Closes a level page's number field and puts what was typed in its row, if anything was. */
+function enterNumber(
   catalog: ItemCatalog,
   state: State,
   { field, ...screen }: LevelScreen,
 ): State {
-  const closed = { ...state, screen };
   const { page } = screen;
   const value = field && fieldValue(field);
-  return value === undefined
-    ? closed
-    : withXp(
-        closed,
-        page,
-        typedFrom(catalog, page, xpOn(state.xp, page)) + value,
-      );
+  if (value === undefined) {
+    return { ...state, screen };
+  }
+  const entered = enter(catalog, screen, xpOn(state.xp, page), value);
+  return withXp({ ...state, screen: entered.screen }, page, entered.xp);
 }
 
 /**
@@ -655,7 +657,7 @@ function reduceField(
     ...state,
     screen: {
       ...screen,
-      field: editField(field, edit, fieldMax(catalog, state, screen)),
+      field: editField(field, edit, maxOn(catalog, state, screen)),
     },
   });
   switch (action.type) {
@@ -664,7 +666,7 @@ function reduceField(
       return editing(action);
     case 'open': {
       if (screen.kind === 'levels') {
-        return enterXp(catalog, state, screen);
+        return enterNumber(catalog, state, screen);
       }
       const entered = enterCount(state, screen);
       return fieldValue(field) === undefined
@@ -679,7 +681,7 @@ function reduceField(
       return act(
         catalog,
         screen.kind === 'levels'
-          ? enterXp(catalog, state, screen)
+          ? enterNumber(catalog, state, screen)
           : enterCount(state, screen),
         action,
       );
@@ -712,13 +714,9 @@ function shortcut(catalog: ItemCatalog, state: State, key: string): State {
   if (screen.kind !== 'quest' && screen.kind !== 'levels') {
     return state;
   }
-  const field = fieldFrom(key, fieldMax(catalog, state, screen));
+  const field = fieldFrom(key, maxOn(catalog, state, screen));
   if (field) {
-    return {
-      ...state,
-      screen:
-        screen.kind === 'levels' ? typing(screen, field) : { ...screen, field },
-    };
+    return { ...state, screen: { ...screen, field } };
   }
   if (screen.kind === 'levels') {
     return state;

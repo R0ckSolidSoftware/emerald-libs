@@ -8,6 +8,7 @@ import { slayerTitle } from '../../level-names.ts';
 import { CURVE_ROWS, curveGoalOn, levelRows, slayerGoalOn } from '../levels.ts';
 import type { LevelPage, LevelScreen } from '../levels.ts';
 import { fieldText } from '../number-field.ts';
+import type { NumberField } from '../number-field.ts';
 import type { PageSize } from '../state.ts';
 import { colours } from '../theme.ts';
 import type { Surface } from '../theme.ts';
@@ -34,15 +35,9 @@ export function levelsView(kit: Kit) {
     return `${t.title(name)}${aside && `  ${t.muted(aside)}`}`;
   }
 
-  /** The XP typed so far, else `shown`. */
-  const xpText = (
-    { field }: LevelScreen,
-    shown: string,
-    under: Surface = colours.canvas,
-  ) =>
-    field
-      ? `${t.accent('✎')} ${input(fieldText(field), under)}`
-      : t.text(shown);
+  /** A number being typed, on a line of `under`. */
+  const typed = (field: NumberField, under: Surface) =>
+    `${t.accent('✎')} ${input(fieldText(field), under)}`;
 
   /** A value ←/→ changes. */
   const picked = (value: string) =>
@@ -127,7 +122,9 @@ export function levelsView(kit: Kit) {
     width: number,
   ): Body {
     const goal = slayerGoalOn(catalog, slayer, screen.reach, xp);
-    const have = `${xpText(screen, number(xp))}${t.text(' XP')}`;
+    const { field } = screen;
+    const total = field ? typed(field, colours.canvas) : t.text(number(xp));
+    const have = `${total}${t.text(' XP')}`;
     const line = (label: string, text: string) =>
       `  ${t.muted(label.padEnd(8))}  ${text}`;
     const current = (level: number) => t.text(`Level ${level}`);
@@ -176,24 +173,29 @@ export function levelsView(kit: Kit) {
     const lines = CURVE_ROWS.map((row) => {
       const selected = row === on;
       const surface = selected ? colours.selection : colours.canvas;
+      const field = selected ? screen.field : undefined;
+      const typing = field && typed(field, surface);
       const label = `${selected ? t.accent('▌') : ' '}  ${t.muted(LABELS[row].padEnd(10))}  `;
       const texts = {
-        level: () => label + picked(number(start.level)),
+        level: () => label + (typing ?? picked(number(start.level))),
         xp: () =>
-          `${label}${xpText(screen, number(start.xpIntoLevel), surface)}${t.muted(` / ${number(start.xpForNextLevel)}`)}`,
+          `${label}${typing ?? t.text(number(start.xpIntoLevel))}${t.muted(` / ${number(start.xpForNextLevel)}`)}`,
+        // What is left is to the level saved, not the one being typed.
         reach: () =>
-          withLeft([`${label}${picked(number(level))}   `], xpNeeded, width),
+          typing
+            ? label + typing
+            : withLeft(
+                [`${label}${picked(number(level))}   `],
+                xpNeeded,
+                width,
+              ),
       };
       return fill(texts[row](), width, surface);
     });
     return {
       lines,
       selected: screen.cursor,
-      keys: [
-        ['↑↓', 'row'],
-        ...(on === 'xp' ? [] : [['←→', 'level'] as const]),
-        ['0–9', 'XP'],
-      ],
+      keys: [['↑↓', 'row'], on === 'xp' ? ['0–9', 'XP'] : ['←→ 0–9', 'level']],
     };
   }
 

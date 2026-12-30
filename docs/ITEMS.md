@@ -206,6 +206,8 @@ The filter's `categories` keeps only items in any of them, and its `rarities` ke
 
 Each item's summary is built, and its names and id are lower-cased and split into words and initials, once, when the catalog is built, and held for that catalog's lifetime. Every item that passes the filter is scored on each call; `pnpm bench:search` measures how long that takes.
 
+`searchPlaces(query, things)` ranks things that are not items, such as an app's own pages, by the same rules, and answers how many of the search's rows stand above each.
+
 ## Families
 
 A pet exists once per rarity, a minion once per tier, and an enchanted book once per level, so search groups them. `familyTags` in `packages/core/src/family.ts` decides membership once, when the catalog is built, from each item's own record:

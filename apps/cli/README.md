@@ -74,26 +74,26 @@ The quests, and the XP you enter on a level page, live in `quests.json`, beside 
 
 Not everything is made. A mob opens a page of its drops, best odds first, and the shards hunted from it, one row per method; each of its drop tables is a variant, shown as a tab, with its level in the title and its island at the start of its Where line. Its Health line is the variant's, by the community wiki, and a dungeon mob's names each floor: `F7` is Floor VII, and `M7` the same in Master Mode. A mob whose health the wiki doesn't settle has no such line. An NPC opens a page of its island, with its coordinates when known, and what it sells, and an item with no known way a page of what it is used in. A Greenhouse mutation opens a page of its layout, drawn as `emerald greenhouse` draws it: the grid and the surface its own slot needs, then one row per plant with its letters, its surface and whether it is itself a mutation. Each kind of plant draws its letters in a colour of its own, in the grid and in its row. A mutation with a special rule states the rule instead. Enter on a page's row opens that item, so an input mutation opens its own layout, and an item with a quest in progress resumes it.
 
-Each slayer, Catacombs and each dungeon class has a page too, which counts what is left to a level from the XP you enter. The palette lists it first when the query is exactly its name: a slayer's id, name or boss, such as `wolf`, `wolf slayer` or `sven packmaster`, or `catacombs` or a class, such as `mage`. The items and mobs the query finds follow below.
+Each slayer, Catacombs and each dungeon class has a page too, which counts what is left to a level from the XP you enter. The palette finds it by its name or part of it: a slayer's id, name or boss, such as `wolf`, `wolf slayer` or `sven packmaster`, or `catacombs` or a class, such as `mage`. An exact name lists the page first, above the items and mobs the query finds, and part of one, such as `cata`, ranks it among them as an item of that name. A query with a count, such as `wolf x2`, finds only what can be made.
 
 - **A slayer** takes your total XP, as the game's slayer menu shows it, and lists each tier with how many of its bosses reach the level and what they cost. Each row counts bosses of that tier alone. Enter opens the tier's boss.
-- **Catacombs or a class** takes your level and the XP into it, as the game's Catacombs menu shows them. XP beyond what the level needs rolls over into the next ones, so if you know only your total, leave the level at 0 and type it: `12,345,678` becomes level 34 with 2,386,038 into it. Changing the level keeps the XP into it, up to one short of what that level needs.
+- **Catacombs or a class** takes your level and the XP into it, as the game's Catacombs menu shows them. XP beyond what the level needs rolls over into the next ones, so if you know only your total, leave the level at 0 and type it on **XP into it**: `12,345,678` becomes level 34 with 2,386,038 into it. Digits go into the selected row: a level on **Level** and **Reach**, and the XP on **XP into it**. Changing the level keeps the XP into it, up to one short of what that level needs. A **Reach** you are already at or past becomes the next level, and a level past the last one the page counts to becomes that one.
 
 **Reach** starts at the next level each time you open a page, and ← / → changes it. A slayer at its highest level says so and lists no bosses; the Catacombs curve goes on past level 50, as in `emerald xp`. The XP you enter is kept for the next run, one total for each slayer, Catacombs and class. `emerald slayer` and `emerald xp` don't read it, so a script gets the same answer every time.
 
-| Key               | Palette                             | Quest                                     | Page                               |
-| ----------------- | ----------------------------------- | ----------------------------------------- | ---------------------------------- |
-| Typing, Backspace | Edits the query, including `q`      | Shortcuts below; `q` quits                | `q` quits                          |
-| ↑ / ↓, PgUp, PgDn | Choose a row                        | Move through the checklist                | Move through the rows              |
-| ← / →             | Pick a family's variant             |                                           | Pick the mob's variant, or a level |
-| Enter             | Open the row                        | Show the row's ways in an overlay         | Open the row                       |
-| Space or `x`      | Types                               | Tick the row off, or back on              |                                    |
-| `0`–`9`           | Types                               | Enter how many of the row's item you have | Enter your XP on a level page      |
-| `r`, then Enter   | Types, then opens the row           | Start the quest over                      |                                    |
-| Ctrl+K            | Clear the query                     | Open the palette                          | Open the palette                   |
-| `/`               | Types                               | Open the palette                          | Open the palette                   |
-| Esc               | Close it, or clear it with no quest | Go back, or open the palette              | Go back, or open the palette       |
-| Ctrl+C            | Quit                                | Quit                                      | Quit                               |
+| Key               | Palette                             | Quest                                     | Page                                   |
+| ----------------- | ----------------------------------- | ----------------------------------------- | -------------------------------------- |
+| Typing, Backspace | Edits the query, including `q`      | Shortcuts below; `q` quits                | `q` quits                              |
+| ↑ / ↓, PgUp, PgDn | Choose a row                        | Move through the checklist                | Move through the rows                  |
+| ← / →             | Pick a family's variant             |                                           | Pick the mob's variant, or a level     |
+| Enter             | Open the row                        | Show the row's ways in an overlay         | Open the row                           |
+| Space or `x`      | Types                               | Tick the row off, or back on              |                                        |
+| `0`–`9`           | Types                               | Enter how many of the row's item you have | Enter your XP or level on a level page |
+| `r`, then Enter   | Types, then opens the row           | Start the quest over                      |                                        |
+| Ctrl+K            | Clear the query                     | Open the palette                          | Open the palette                       |
+| `/`               | Types                               | Open the palette                          | Open the palette                       |
+| Esc               | Close it, or clear it with no quest | Go back, or open the palette              | Go back, or open the palette           |
+| Ctrl+C            | Quit                                | Quit                                      | Quit                                   |
 
 While a number field is open, on a quest or a level page, it takes digits, one decimal point and, last, one `k` for thousands or `m` for millions, in either case, so `k` no longer moves up. Commas and anything else that doesn't fit are ignored. A number that isn't whole is rounded down when saved, so `1.2345k` is 1,234 and `137.1` without a suffix is 137. Backspace deletes the last character, and Ctrl+W or Ctrl+U everything. Enter saves the number, or changes nothing when nothing is left in the field, and Esc or quitting drops it. A key that moves the selection or changes a level, or Ctrl+K, saves it first.
 

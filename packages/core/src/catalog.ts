@@ -18,7 +18,7 @@ import type {
   Recipe,
 } from './model.ts';
 import type { NpcPlace } from './places.ts';
-import { searchIndex, searchPage } from './search.ts';
+import { searchIndex, searchPage, searchPlaces } from './search.ts';
 import type { SearchFilter, SearchPage } from './search.ts';
 import type { Meta, Snapshot } from './snapshot.ts';
 import type { ShardRecord } from './shard.ts';
@@ -159,6 +159,20 @@ export type ItemCatalog = {
     offset: number,
     filter?: SearchFilter,
   ) => DeepReadonly<SearchPage>;
+  /**
+   * Finds where things that are not items, such as an app's own pages, would stand among
+   * the rows {@link ItemCatalog.search} answers for a query without a filter, ranked by
+   * their names exactly as items are by theirs. It scores every item, as a search does.
+   *
+   * @param query - What the user typed.
+   * @param things - The names each thing is found by, its shown name first.
+   * @returns For each thing, how many of the rows rank above it, or undefined when the query
+   * doesn't find it.
+   */
+  readonly searchPlaces: (
+    query: string,
+    things: readonly (readonly [shown: string, ...others: string[]])[],
+  ) => readonly (number | undefined)[];
 };
 
 /** The choices a catalog is built with. */
@@ -548,5 +562,6 @@ export function createItemCatalog(
     slayers: snapshot.slayers,
     search: (query, limit, offset, filter) =>
       searchPage(index, query, limit, offset, filter),
+    searchPlaces: (query, things) => searchPlaces(index, query, things),
   };
 }

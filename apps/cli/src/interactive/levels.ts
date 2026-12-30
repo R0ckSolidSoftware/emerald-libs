@@ -41,29 +41,47 @@ export type LevelScreen = {
   readonly cursor: number;
   /** The level picked to reach. Without one, or once the XP reaches it, it is the next level. */
   readonly reach?: number | undefined;
-  /** The XP, while the player types it. */
+  /** The number of a curve's selected row, or a slayer's XP, while the player types it. */
   readonly field?: NumberField | undefined;
 };
 
+/** The names the palette finds a page by, the one it shows first. */
+const namesOf = (page: LevelPage): readonly [string, ...string[]] =>
+  page.kind === 'slayer'
+    ? [slayerTitle(page.slayer), page.id, page.slayer.name]
+    : [page.name];
+
 /**
- * The page a text names exactly, but for its case: a slayer by its id, title or boss, such as
- * `wolf`, `wolf slayer` or `sven packmaster`, and Catacombs or a class by its name.
+ * The pages a query finds, best first, each with how many of the core's search rows for that
+ * query stand above it. One it names exactly but for its case, such as `wolf`, `wolf slayer`
+ * or `sven packmaster`, stands above them all; part of a name, such as `cata`, ranks as the
+ * search ranks an item's.
  */
-export function levelPageNamed(
+export function levelPagesFor(
   catalog: ItemCatalog,
-  text: string,
-): LevelPage | undefined {
-  const wanted = text.trim().toLowerCase();
-  const slayer = catalog.slayers.find((each) =>
-    [each.id, slayerTitle(each), each.name].some(
-      (name) => name.toLowerCase() === wanted,
-    ),
-  );
-  if (slayer) {
-    return { kind: 'slayer', id: slayer.id, slayer };
-  }
-  const name = CURVE_NAMES.get(wanted);
-  return name === undefined ? undefined : { kind: 'curve', id: wanted, name };
+  query: string,
+): readonly { readonly page: LevelPage; readonly above: number }[] {
+  const wanted = query.trim().toLowerCase();
+  const pages: readonly LevelPage[] = [
+    ...catalog.slayers.map((slayer) => ({
+      kind: 'slayer' as const,
+      id: slayer.id,
+      slayer,
+    })),
+    ...[...CURVE_NAMES].map(([id, name]) => ({
+      kind: 'curve' as const,
+      id,
+      name,
+    })),
+  ];
+  const places = catalog.searchPlaces(query, pages.map(namesOf));
+  return pages
+    .flatMap((page, index) => {
+      const exact = namesOf(page).some((name) => name.toLowerCase() === wanted);
+      const above = exact ? 0 : places[index];
+      return above === undefined ? [] : [{ page, above }];
+    })
+    .toSorted((a, b) => a.above - b.above);
 }
 
 /** What a page is, in a word, for its palette row and what Enter opens. */
@@ -108,34 +126,27 @@ export function curveGoalOn(
   return levelGoal(catacombs, { xp, level });
 }
 
-/**
- * The XP that what is typed on a page adds to: none on a slayer's, which takes the total as
- * the game's slayer menu shows it, and the start of the level on a curve's, which takes the
- * XP into it as the Catacombs menu does.
- */
-export const typedFrom = (
-  { catacombs }: ItemCatalog,
-  page: LevelPage,
+/** The total XP at the start of the level the player is at on the Catacombs curve. */
+const levelStart = ({ catacombs }: ItemCatalog, xp: number) =>
+  xpForLevel(catacombs, levelForXp(catacombs, xp).level);
+
+/** The most the selected row's number field takes; a level has no limit until it is entered. */
+export function fieldMax(
+  catalog: ItemCatalog,
+  { page, cursor }: LevelScreen,
   xp: number,
-) =>
-  page.kind === 'slayer'
-    ? 0
-    : xpForLevel(catacombs, levelForXp(catacombs, xp).level);
+): number | undefined {
+  if (page.kind === 'slayer') {
+    return MAX_XP;
+  }
+  return CURVE_ROWS[cursor] === 'xp'
+    ? MAX_XP - levelStart(catalog, xp)
+    : undefined;
+}
 
 /** How many rows a level page's cursor moves over. */
 export const levelRows = ({ page }: LevelScreen) =>
   page.kind === 'slayer' ? page.slayer.tiers.length : CURVE_ROWS.length;
-
-/** The screen with its XP being typed, on a curve's page in the XP's row. */
-export const typing = (
-  screen: LevelScreen,
-  field: NumberField,
-): LevelScreen => ({
-  ...screen,
-  field,
-  cursor:
-    screen.page.kind === 'curve' ? CURVE_ROWS.indexOf('xp') : screen.cursor,
-});
 
 /** The boss page Enter opens: the selected tier's, on a slayer's page that lists its tiers. */
 export function bossOn(
@@ -151,19 +162,58 @@ export function bossOn(
   return tier === undefined ? undefined : bossId(page.slayer.name, tier);
 }
 
+/** A level page's screen and its total XP after a change. */
+type Changed = { readonly screen: LevelScreen; readonly xp: number };
+
 /**
- * Left or right on a level page: a slayer's level to reach, or the level its row holds on a
- * curve's page. Changing the level the player is at keeps the XP into it, up to all but one
- * of what that level needs.
- *
- * @returns The screen and the total XP after it.
+ * Puts a number in the selected row, typed there or stepped to: the total XP on a slayer's
+ * page, as the game's slayer menu shows it, and on a curve's a level or the XP into the level
+ * the player is at, as the Catacombs menu shows them. A level the curve has no room for
+ * becomes the nearest one it has, and for Reach one the player is past the next. Changing the
+ * level the player is at keeps the XP into it, up to all but one of what that level needs.
  */
+export function enter(
+  catalog: ItemCatalog,
+  screen: LevelScreen,
+  xp: number,
+  value: number,
+): Changed {
+  if (screen.page.kind === 'slayer') {
+    return { screen, xp: value };
+  }
+  switch (CURVE_ROWS[screen.cursor]) {
+    case 'level': {
+      const { catacombs } = catalog;
+      const { xpIntoLevel } = levelForXp(catacombs, xp);
+      const last = levelForXp(catacombs, MAX_XP).level;
+      const level = Math.min(Math.max(value, 0), last);
+      return {
+        screen,
+        xp: Math.min(
+          xpForLevel(catacombs, level) + xpIntoLevel,
+          xpForLevel(catacombs, level + 1) - 1,
+          MAX_XP,
+        ),
+      };
+    }
+    case 'xp':
+      return { screen, xp: levelStart(catalog, xp) + value };
+    case 'reach': {
+      const { level } = curveGoalOn(catalog, value, xp);
+      return { screen: { ...screen, reach: level }, xp };
+    }
+    default:
+      return { screen, xp };
+  }
+}
+
+/** Left or right on a level page: a slayer's level to reach, or the level a curve's row holds. */
 export function sideways(
   catalog: ItemCatalog,
   screen: LevelScreen,
   xp: number,
   by: -1 | 1,
-): { readonly screen: LevelScreen; readonly xp: number } {
+): Changed {
   const { page, reach } = screen;
   if (page.kind === 'slayer') {
     const { level } = slayerGoalOn(catalog, page.slayer, reach, xp);
@@ -172,24 +222,10 @@ export function sideways(
   }
   const goal = curveGoalOn(catalog, reach, xp);
   switch (CURVE_ROWS[screen.cursor]) {
-    case 'reach': {
-      const moved = curveGoalOn(catalog, goal.level + by, xp);
-      return { screen: { ...screen, reach: moved.level }, xp };
-    }
-    case 'level': {
-      const { catacombs } = catalog;
-      const { level, xpIntoLevel } = goal.start;
-      const last = levelForXp(catacombs, MAX_XP).level;
-      const moved = Math.min(Math.max(level + by, 0), last);
-      return {
-        screen,
-        xp: Math.min(
-          xpForLevel(catacombs, moved) + xpIntoLevel,
-          xpForLevel(catacombs, moved + 1) - 1,
-          MAX_XP,
-        ),
-      };
-    }
+    case 'level':
+      return enter(catalog, screen, xp, goal.start.level + by);
+    case 'reach':
+      return enter(catalog, screen, xp, goal.level + by);
     default:
       return { screen, xp };
   }
