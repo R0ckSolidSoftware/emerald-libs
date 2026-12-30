@@ -447,6 +447,24 @@ describe('a quest opened before', () => {
       'GONE',
     ]);
   });
+
+  it('keeps its ticks and counts when its item now opens a page, listed once', () => {
+    const saved = (count: number) => ({
+      id: 'ENCHANTED_RAW_CHICKEN',
+      count,
+      done: new Set(['RAW_CHICKEN']),
+      counts: new Map([['DIAMOND', count]]),
+    });
+    const start = initialState(catalog, [saved(2), saved(1)]);
+    expect(
+      start.palette?.entries.filter(
+        (entry) => entryId(entry) === 'ENCHANTED_RAW_CHICKEN',
+      ),
+    ).toHaveLength(1);
+    const page = after([open], start);
+    expect(page.screen.kind).toBe('noWay');
+    expect(page.opened).toEqual([saved(1), saved(2)]);
+  });
 });
 
 describe('the ways overlay', () => {

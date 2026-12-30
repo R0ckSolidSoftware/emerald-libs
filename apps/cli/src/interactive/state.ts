@@ -341,8 +341,18 @@ function paletteFor(catalog: ItemCatalog, state: State, text: string): Palette {
       selected: 0,
     };
   }
-  // A saved quest whose item another snapshot dropped stays saved, but can't be opened.
-  const before = listed(state.opened.filter(({ id }) => catalog.summaryOf(id)));
+  // A saved quest whose item another snapshot dropped stays saved, but can't be opened. One
+  // whose item another snapshot gives a page is listed as that page: once, whatever its counts.
+  const before = listed(
+    state.opened
+      .filter(({ id }) => catalog.summaryOf(id))
+      .map((each) =>
+        destinationOf(catalog, each.id) === 'quest'
+          ? each
+          : { ...NO_PROGRESS, id: each.id, count: 1 },
+      )
+      .filter((each, _, all) => findOpened(all, each.id, each.count) === each),
+  );
   const suggested = SUGGESTIONS.flatMap((words) => search(words, 1)).filter(
     (entry, index, all) => {
       const id = entryId(entry);
@@ -489,7 +499,8 @@ const over = (state: State, screen: Screen): State => ({
 
 /**
  * Opens a target over the current screen, which Esc then returns to. A quest opened before
- * at this count resumes with its {@link planned} progress.
+ * at this count resumes with its {@link planned} progress. A page leaves alone the progress of
+ * a quest its item had with another snapshot.
  */
 function open(
   catalog: ItemCatalog,
@@ -499,10 +510,8 @@ function open(
 ): State {
   const { id } = target;
   const screen = screenFor(catalog, target, count);
-  const progress =
-    screen.kind === 'quest'
-      ? planned(screen.quest, progressOf(state, screen.quest))
-      : NO_PROGRESS;
+  const held = findOpened(state.opened, id, count) ?? NO_PROGRESS;
+  const progress = screen.kind === 'quest' ? planned(screen.quest, held) : held;
   return {
     ...over(state, screen),
     opened: remember(state.opened, { ...progress, id, count }),

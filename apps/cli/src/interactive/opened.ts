@@ -21,7 +21,8 @@ export type Progress = {
 
 /**
  * A quest or page the player opened. Its item and count name it together, since a tick
- * means having as many as that count needs. A page has a count of 1 and no progress.
+ * means having as many as that count needs. A page has a count of 1, and no progress but that
+ * of a quest its item had with another snapshot.
  */
 export type Opened = Progress & {
   readonly id: string;
