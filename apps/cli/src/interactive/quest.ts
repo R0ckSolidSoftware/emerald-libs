@@ -1,5 +1,5 @@
 // A quest: an item's plan as a checklist to tick off, one row per item. Pure: the state
-// holds a quest and its ticks, and the view draws them.
+// holds a quest and what the player has of its items, and the view draws them.
 import { itemPlan } from '@r0cksolid/emerald-core';
 import type {
   FusionOption,
@@ -15,7 +15,7 @@ import type {
  */
 export type Row = {
   readonly item: string;
-  /** How many of it the plan gets, before anything is ticked. */
+  /** How many of it the plan gets, whatever the player has. */
   readonly count: number;
   /** The items whose steps take it, in the plan's order; none for the quest's item. */
   readonly usedBy: readonly string[];
@@ -91,11 +91,11 @@ export function questOf(
   };
 }
 
-/** What a quest has left with some rows ticked. */
+/** What a quest has left with some of its items in hand. */
 export type Remaining = {
   /**
-   * How many of each row's item are still to get, by item: none once it is ticked, or
-   * once every step that takes it is ticked or needs none of it.
+   * How many of each row's item are still to get, by item: none once the player has what
+   * the steps that take it still need.
    */
   readonly rest: ReadonlyMap<string, number>;
   /** The runs each step still takes, by item. */
@@ -111,25 +111,29 @@ export type Remaining = {
 };
 
 /**
- * What is left of a quest with the given items ticked.
+ * What is left of a quest with `have` in hand: how many of an item the player has, by item.
  *
  * @remarks
- * A tick means the player has that row's item in hand, so whatever it is made from is no
- * longer needed for it. Walking the steps from the quest's item down, each step's demand
- * is what the steps that take it still need; its runs are that demand over what one run
- * makes, rounded up, or none once it is ticked; and those runs pass their per-run inputs
- * and currencies down. With nothing ticked this is the plan's own count of every row, so
- * its coins and seconds are the plan's totals.
+ * Whatever an item in hand is made from is no longer needed for it. Walking the steps from
+ * the quest's item down, each step's demand is what the steps that take it still need, less
+ * what is in hand; its runs are that demand over what one run makes, rounded up; and those
+ * runs pass their per-run inputs and currencies down. With nothing in hand this is the
+ * plan's own count of every row, so its coins and seconds are the plan's totals.
  *
  * This is {@link itemPlan}'s demand pass again, with the plan's ways held fixed, so a
  * step the planner would buy from a cheaper offer at a smaller demand keeps its plan's
  * offer. It stays here while the quest is its only caller; a second caller should get it
  * from the core instead, for example as a count in hand that `itemPlan` takes.
  */
-export function remaining(quest: Quest, done: ReadonlySet<string>): Remaining {
+export function remaining(
+  quest: Quest,
+  have: ReadonlyMap<string, number>,
+): Remaining {
   const need = new Map([[quest.item, quest.count]]);
   const add = (id: string, count: number) =>
     need.set(id, (need.get(id) ?? 0) + count);
+  const missing = (id: string) =>
+    Math.max(0, (need.get(id) ?? 0) - (have.get(id) ?? 0));
   const runs = new Map<string, number>();
   let coins = 0;
   let seconds = 0;
@@ -137,9 +141,7 @@ export function remaining(quest: Quest, done: ReadonlySet<string>): Remaining {
     row.kind === 'step' ? [row.step] : [],
   );
   for (const step of steps.toReversed()) {
-    const left = done.has(step.item)
-      ? 0
-      : Math.ceil((need.get(step.item) ?? 0) / step.outputCount);
+    const left = Math.ceil(missing(step.item) / step.outputCount);
     runs.set(step.item, left);
     for (const part of [...step.inputs, ...step.currencies]) {
       add(part.id, (part.count / step.runs) * left);
@@ -147,12 +149,7 @@ export function remaining(quest: Quest, done: ReadonlySet<string>): Remaining {
     coins += (step.coins / step.runs) * left;
     seconds += (step.durationSeconds / step.runs) * left;
   }
-  const rest = new Map(
-    quest.rows.map((row) => [
-      row.item,
-      done.has(row.item) ? 0 : (need.get(row.item) ?? 0),
-    ]),
-  );
+  const rest = new Map(quest.rows.map((row) => [row.item, missing(row.item)]));
   const open = quest.rows.filter((row) => (rest.get(row.item) ?? 0) > 0);
   return {
     rest,

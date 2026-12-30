@@ -31,7 +31,11 @@ export type QuestStore = {
   readonly save: (opened: readonly Opened[]) => void;
 };
 
-/** `have` maps each ticked item to `true`, as many as the quest needs, leaving room for a count. */
+/**
+ * `have` maps each ticked item to `true`, as many as the quest needs, and `counts` each item
+ * to how many the player entered. `counts` is left out while there are none, since CLI 0.5.0
+ * reads no file that has it.
+ */
 const QuestsSchema = Type.Object(
   {
     quests: Type.Array(
@@ -40,6 +44,12 @@ const QuestsSchema = Type.Object(
           item: Type.String(),
           count: Type.Integer({ minimum: 1, maximum: MAX_COUNT }),
           have: Type.Record(Type.String(), Type.Literal(true)),
+          counts: Type.Optional(
+            Type.Record(
+              Type.String(),
+              Type.Integer({ minimum: 1, maximum: Number.MAX_SAFE_INTEGER }),
+            ),
+          ),
         },
         { additionalProperties: false },
       ),
@@ -53,7 +63,7 @@ export const questFilePath = () => configPath('quests.json');
 
 /**
  * The user's own quests, in {@link questFilePath}. A file edited by hand can list an item and
- * count twice, which reads as one quest with the ticks of both.
+ * count twice, which reads as one quest with the ticks and counts of both.
  */
 export const questFile: QuestStore = {
   read() {
@@ -76,21 +86,36 @@ export const questFile: QuestStore = {
         `${path} holds no quests this version can read. Fix, move or delete it.`,
       );
     }
-    const quests = new Map<string, Opened & { readonly done: Set<string> }>();
-    for (const { item, count, have } of saved.quests) {
+    const quests = new Map<
+      string,
+      Opened & {
+        readonly done: Set<string>;
+        readonly counts: Map<string, number>;
+      }
+    >();
+    for (const { item, count, have, counts = {} } of saved.quests) {
       const key = `${count} ${item}`;
-      const quest = quests.get(key) ?? { id: item, count, done: new Set() };
+      const quest = quests.get(key) ?? {
+        id: item,
+        count,
+        done: new Set(),
+        counts: new Map(),
+      };
       Object.keys(have).forEach((ticked) => quest.done.add(ticked));
+      Object.entries(counts).forEach(([id, held]) =>
+        quest.counts.set(id, held),
+      );
       quests.set(key, quest);
     }
     return [...quests.values()];
   },
   save(opened) {
     const path = questFilePath();
-    const quests = opened.map(({ id, count, done }) => ({
+    const quests = opened.map(({ id, count, done, counts }) => ({
       item: id,
       count,
       have: Object.fromEntries([...done].map((each) => [each, true])),
+      ...(counts.size > 0 && { counts: Object.fromEntries(counts) }),
     }));
     mkdirSync(dirname(path), { recursive: true });
     // Renaming a finished file into place means a reader, or a crash, never meets half of one.

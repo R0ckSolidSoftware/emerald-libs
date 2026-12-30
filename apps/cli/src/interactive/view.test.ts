@@ -45,6 +45,7 @@ const nineOpened = [
 const selecting: Record<string, State> = {
   home: initialState(catalog),
   quest: after([type('tiger'), open]),
+  counting: after([...longQuest, type('999999999999999.999999')]),
   palette: after([type('tiger'), open, search, type('zea')]),
   mob: after([type('zealot'), open]),
   npc: after([type('mine merchant'), open]),
@@ -598,10 +599,34 @@ it("shows a quest's progress on its palette row, and that Enter resumes it", () 
   }
 });
 
+it('shows a number being typed in its row, then the count in hand and what is left', () => {
+  const lines = (...actions: Action[]) =>
+    drawFrame(
+      catalog,
+      after([...longQuest, ...actions]),
+      { width: 80, height: 30 },
+      plain,
+    ).lines.map((line) => line.trim());
+  const typing = lines(type('100'));
+  expect(typing).toContain('▌ ✎ 100  of 128× Raw Chicken');
+  expect(typing.at(-1)).toBe('⏎  save   esc  cancel');
+  const saved = lines(type('100'), open);
+  expect(saved.join('\n')).toMatch(/◐ 28× Raw Chicken of 128 /);
+  expect(saved).toContain('▌     100 in hand · for Tiger · Common');
+  expect(saved.at(-2)).toBe('◐ Raw Chicken 100 in hand · 28 left');
+  expect(paletteText(after([...longQuest, type('9'), open, search]))).toMatch(
+    /Tiger .* 0\/7 pet[^]*resume quest/,
+  );
+});
+
 it('fits the question that starts a quest over in the smallest window', () => {
-  const asked = after([...longQuest, type('xr')]);
-  const { lines } = drawFrame(catalog, asked, MIN_SIZE, plain);
-  expect(lines.at(-2)?.trim()).toBe('Start over? It unticks 1 row.');
+  const asked = (keys: string) =>
+    drawFrame(catalog, after([...longQuest, type(keys)]), MIN_SIZE, plain)
+      .lines;
+  expect(asked('xr').at(-2)?.trim()).toBe('Start over? It unticks 1 row.');
+  const counted = after([...longQuest, type('x9'), move(0), type('r')]);
+  const { lines } = drawFrame(catalog, counted, MIN_SIZE, plain);
+  expect(lines.at(-2)?.trim()).toBe('Start over? It clears 2 rows.');
   expect(lines.at(-1)?.trim()).toBe('⏎  start over   esc  cancel');
 });
 

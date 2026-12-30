@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { catalog, SHARD, waysOf } from './fixture.test-helper.ts';
+import { NO_PROGRESS } from './opened.ts';
 import { plain } from './paint.test-helper.ts';
 import {
-  doneOf,
   entryId,
   initialState,
   parseQuery,
+  progressOf,
   reduce,
   waysOn,
 } from './state.ts';
@@ -49,7 +50,12 @@ const viewed = (
 /** The items ticked on the quest on screen. */
 const ticks = (state: State) =>
   state.screen.kind === 'quest'
-    ? [...doneOf(state, state.screen.quest)]
+    ? [...progressOf(state, state.screen.quest).done]
+    : undefined;
+/** The counts entered on the quest on screen, by item. */
+const counts = (state: State) =>
+  state.screen.kind === 'quest'
+    ? Object.fromEntries(progressOf(state, state.screen.quest).counts)
     : undefined;
 
 describe('the palette', () => {
@@ -242,6 +248,84 @@ describe('a quest', () => {
   });
 });
 
+describe("a row's number field", () => {
+  const erase: Action = { type: 'erase', what: 'character' };
+  // The checklist reads 128 Raw Chicken, 1,024 Enchanted Raw Chicken, then Tiger 0 to 4.
+  const quest = after([
+    type('tiger'),
+    ...Array<Action>(4).fill({ type: 'side', by: 1 }),
+    open,
+  ]);
+  const counted = after([type('1,00'), open], quest);
+
+  it('saves the number typed on Enter, in place of the one before it', () => {
+    expect(counts(counted)).toEqual({ RAW_CHICKEN: 100 });
+    expect(counted.screen).toMatchObject({ cursor: 0 });
+    expect(counted.flash).toMatchObject({ kind: 'counted', count: 100 });
+    expect(counts(after([type('57'), erase, open], counted))).toEqual({
+      RAW_CHICKEN: 5,
+    });
+    expect(counts(after([type('0'), open], counted))).toEqual({});
+  });
+
+  it('drops the number on Esc or once erased, and saves it on a key that moves or searches', () => {
+    for (const drop of [[back], [erase, open]]) {
+      expect(counts(after([type('7'), ...drop], counted))).toEqual({
+        RAW_CHICKEN: 100,
+      });
+    }
+    const moved = after([type('7'), { type: 'move', by: 1 }], counted);
+    expect(counts(moved)).toEqual({ RAW_CHICKEN: 7 });
+    expect(moved.screen).toMatchObject({ cursor: 1 });
+    const searched = after([type('7'), { type: 'search' }], counted);
+    expect(searched.palette?.text).toBe('');
+    expect(counts(searched)).toEqual({ RAW_CHICKEN: 7 });
+  });
+
+  it('takes letters as no shortcut while it is open', () => {
+    const typed = after([type('0.05kqxr')], counted);
+    expect(typed.quit).toBe(false);
+    expect(typed.screen).toMatchObject({ field: { text: '0.05k' } });
+    expect(counts(after([open], typed))).toEqual({ RAW_CHICKEN: 50 });
+  });
+
+  it('ticks the row at its full count, which unticking clears', () => {
+    const full = after([type('500'), open], counted);
+    expect(ticks(full)).toEqual(['RAW_CHICKEN']);
+    expect(full.screen).toMatchObject({ cursor: 1 });
+    expect(full.flash).toMatchObject({ kind: 'ticked', ready: 'TIGER;0' });
+    const unticked = after([type('kx')], full);
+    expect([ticks(unticked), counts(unticked)]).toEqual([[], {}]);
+  });
+
+  it('keeps the count under a tick, and unticks a row given fewer than it needs', () => {
+    const ticked = after([type('x')], counted);
+    expect(ticks(ticked)).toEqual(['RAW_CHICKEN']);
+    const unticked = after([type('kx')], ticked);
+    expect([ticks(unticked), counts(unticked)]).toEqual([
+      [],
+      { RAW_CHICKEN: 100 },
+    ]);
+    const fewer = after([type('k9'), open], ticked);
+    expect([ticks(fewer), counts(fewer)]).toEqual([[], { RAW_CHICKEN: 9 }]);
+  });
+
+  it('puts a quest in progress, which starting over clears', () => {
+    const others = Array.from({ length: 12 }, (_, index): Action[] => [
+      { type: 'search' },
+      type(`refined diamond x${index + 2}`),
+      open,
+    ]).flat();
+    const listed = after([...others, { type: 'search' }], counted).palette;
+    expect(listed?.entries).toContainEqual({
+      kind: 'item',
+      id: 'TIGER;4',
+      recent: 1,
+    });
+    expect(counts(after([type('r'), open], counted))).toEqual({});
+  });
+});
+
 describe('a quest opened before', () => {
   const search: Action = { type: 'search' };
   const ticked = after([type('refined diamond'), open, type('x')]);
@@ -289,11 +373,13 @@ describe('a quest opened before', () => {
       id: 'REFINED_DIAMOND',
       count: 2,
       done: new Set(['GONE']),
+      counts: new Map(),
     };
     const current = {
       id: 'REFINED_DIAMOND',
       count: 3,
       done: new Set(first),
+      counts: new Map(),
     };
     const start = initialState(catalog, [outdated, current]);
     const resumed = after([type('refined diamond'), open], start);
@@ -340,12 +426,22 @@ describe('a quest opened before', () => {
 
   it('drops a saved tick whose item left the plan, and lists no item the catalog lacks', () => {
     const start = initialState(catalog, [
-      { id: 'GONE', count: 1, done: new Set(['GONE_TOO']) },
-      { id: 'REFINED_DIAMOND', count: 1, done: new Set(['GONE', ...first]) },
+      { ...NO_PROGRESS, id: 'GONE', count: 1, done: new Set(['GONE_TOO']) },
+      {
+        id: 'REFINED_DIAMOND',
+        count: 1,
+        done: new Set(['GONE']),
+        // As many as the plan needs now is a tick.
+        counts: new Map([
+          ['GONE', 1],
+          ...first.map((item): [string, number] => [item, Infinity]),
+        ]),
+      },
     ]);
     expect(start.palette?.entries[0]).toMatchObject({ id: 'REFINED_DIAMOND' });
     const resumed = after([open], start);
     expect(ticks(resumed)).toEqual(first);
+    expect(counts(resumed)).toEqual({});
     expect(resumed.opened.map(({ id }) => id)).toEqual([
       'REFINED_DIAMOND',
       'GONE',

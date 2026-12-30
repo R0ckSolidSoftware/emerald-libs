@@ -5,14 +5,19 @@ import type { ItemCatalog, SearchRow } from '@r0cksolid/emerald-core';
 import type { Target } from '../format-ways.ts';
 import { destinationOf, pageOf, rowItems, sectionsOf } from './pages.ts';
 import type { Destination, Page } from './pages.ts';
+import { editField, fieldFrom, fieldValue } from './number-field.ts';
+import type { FieldAction, NumberField } from './number-field.ts';
 import {
   findOpened,
+  inHand,
   inProgress,
+  isStarted,
   listed,
   MAX_COUNT,
+  NO_PROGRESS,
   remember,
 } from './opened.ts';
-import type { Opened } from './opened.ts';
+import type { Opened, Progress } from './opened.ts';
 import { questOf, remaining } from './quest.ts';
 import type { Quest, Row } from './quest.ts';
 import { rowTargets } from './ways.ts';
@@ -75,13 +80,15 @@ export type Screen =
   | { readonly kind: 'home' }
   | {
       readonly kind: 'quest';
-      /** What it gets; {@link doneOf} answers its ticks. */
+      /** What it gets; {@link progressOf} answers its ticks and counts. */
       readonly quest: Quest;
       /** The selected row of the checklist. */
       readonly cursor: number;
       /** How many lines down the checklist is scrolled, as the last frame drew it. */
       readonly scroll: number;
       readonly ways?: Ways | undefined;
+      /** How many of the selected row's item the player has, while they type it. */
+      readonly field?: NumberField | undefined;
     }
   | PageScreen;
 
@@ -137,7 +144,7 @@ export type Viewed = {
 /** What the last action did, shown until the next one. */
 export type Flash =
   | {
-      /** A quest was opened: resumed, when it has ticks. */
+      /** A quest was opened: resumed, when it was started before. */
       readonly kind: 'opened';
       readonly item: string;
       readonly count: number;
@@ -151,6 +158,8 @@ export type Flash =
       readonly ready?: string;
     }
   | { readonly kind: 'unticked'; readonly row: Row }
+  /** How many of the row's item the player has was entered, fewer than it needs. */
+  | { readonly kind: 'counted'; readonly row: Row; readonly count: number }
   | { readonly kind: 'complete' }
   /** Not news but a question: Enter starts the quest over, and any other key does not. */
   | { readonly kind: 'startOver' }
@@ -161,7 +170,7 @@ export type State = {
   readonly screen: Screen;
   /**
    * The screens Esc goes back to, latest last, each with its cursor, scroll and ways overlay
-   * as they were left. A quest's ticks are not among them, so every copy of one shows the same.
+   * as they were left. A quest's progress is not among them, so every copy of one shows the same.
    */
   readonly history: readonly Screen[];
   readonly palette?: Palette | undefined;
@@ -173,7 +182,7 @@ export type State = {
   readonly pageSizes?: PageSizes | undefined;
   /** Whether the window is too small to show anything, so that only quitting works. */
   readonly tooSmall?: boolean | undefined;
-  /** What was opened, latest first, with each quest's ticks. */
+  /** What was opened, latest first, with each quest's progress. */
   readonly opened: readonly Opened[];
   /** Why quests are not being saved, while they are not, in a few words. */
   readonly warning?: string | undefined;
@@ -186,9 +195,10 @@ export type Action =
    * Typed or pasted text, each character going to the surface it reaches. In the palette
    * it extends the query; elsewhere a key is a shortcut: space or `x` ticks, `j` `k` `h`
    * `l` move, `g` `G` jump to an end, `r` asks to start over, `/` searches and `q` quits.
+   * On a quest a digit opens the selected row's number field, which takes text from then on.
    */
   | { readonly type: 'type'; readonly text: string }
-  /** Deletes the query's last character, its last word, or all of it. */
+  /** Deletes the last character, the last word, or all of a query or number field. */
   | { readonly type: 'erase'; readonly what: 'character' | 'word' | 'all' }
   /** Moves the selection, stopping at either end. */
   | { readonly type: 'move'; readonly by: number }
@@ -204,7 +214,10 @@ export type Action =
    * the ways overlay names.
    */
   | { readonly type: 'open' }
-  /** Closes the overlay on top, or returns to the previous screen as it was left. */
+  /**
+   * Drops the number being typed, closes the overlay on top, or returns to the previous
+   * screen as it was left.
+   */
   | { readonly type: 'back' }
   /** Opens the palette, empty. */
   | { readonly type: 'search' }
@@ -328,9 +341,9 @@ function withCursor(screen: Screen, cursor: number): Screen {
   return { ...screen, cursor: clamp(cursor, rowCount(screen)) };
 }
 
-/** The items ticked off a quest; none when it was dropped from what was opened. */
-export const doneOf = (state: State, quest: Quest): ReadonlySet<string> =>
-  findOpened(state.opened, quest.item, quest.count)?.done ?? new Set();
+/** What the player has of a quest's items; nothing when it was dropped from what was opened. */
+export const progressOf = (state: State, quest: Quest): Progress =>
+  findOpened(state.opened, quest.item, quest.count) ?? NO_PROGRESS;
 
 /** The screen a target opens, as {@link destinationOf} decides. */
 function screenFor(
@@ -350,9 +363,29 @@ function screenFor(
   };
 }
 
-/** The ticks whose item a quest still gets; a data update can take a ticked item out of its plan. */
-const planned = ({ rows }: Quest, done: ReadonlySet<string>) =>
-  new Set(rows.map((row) => row.item).filter((item) => done.has(item)));
+/**
+ * The progress on the rows a quest still has: a data update can take an item out of its plan,
+ * or need so few of one that a count of it is now a tick.
+ */
+export function planned({ rows }: Quest, { done, counts }: Progress): Progress {
+  const held = rows.map(({ item, count }) => ({
+    item,
+    count,
+    has: counts.get(item) ?? 0,
+  }));
+  return {
+    done: new Set(
+      held
+        .filter(({ item, count, has }) => done.has(item) || has >= count)
+        .map(({ item }) => item),
+    ),
+    counts: new Map(
+      held
+        .filter(({ count, has }) => has > 0 && has < count)
+        .map(({ item, has }) => [item, has]),
+    ),
+  };
+}
 
 /** The count an item opens at when none is asked for: its latest quest in progress's, else one. */
 const resumedCount = (
@@ -365,12 +398,12 @@ const resumedCount = (
       each.id === id &&
       inProgress(each) &&
       destinationOf(catalog, id) === 'quest' &&
-      planned(questOf(catalog, id, each.count), each.done).size > 0,
+      isStarted(planned(questOf(catalog, id, each.count), each)),
   )?.count ?? 1;
 
 /**
  * What Enter on a palette row opens, read alike by the reducer and the palette's rows and
- * hint: the row's item, where it leads, the count to open it at, and the ticks a quest
+ * hint: the row's item, where it leads, the count to open it at, and the progress a quest
  * resumes with. Only a quest takes a count: its own when it was opened before and nothing
  * is typed, else the one typed after the name, else that of the item's latest quest in
  * progress, else one.
@@ -389,13 +422,13 @@ export function entryChoice(
         parseQuery(palette.text).count ??
         resumedCount(catalog, opened, id))
       : 1;
-  const done = findOpened(opened, id, count)?.done ?? new Set();
-  return { id, destination, count, done };
+  const { done, counts } = findOpened(opened, id, count) ?? NO_PROGRESS;
+  return { id, destination, count, done, counts };
 }
 
 /**
  * Opens a target over the current screen, which Esc then returns to. A quest opened before
- * at this count resumes, less any tick whose item its plan no longer gets.
+ * at this count resumes with its {@link planned} progress.
  */
 function open(
   catalog: ItemCatalog,
@@ -405,17 +438,17 @@ function open(
 ): State {
   const { id } = target;
   const screen = screenFor(catalog, target, count);
-  const done =
+  const progress =
     screen.kind === 'quest'
-      ? planned(screen.quest, doneOf(state, screen.quest))
-      : new Set<string>();
+      ? planned(screen.quest, progressOf(state, screen.quest))
+      : NO_PROGRESS;
   return {
     screen,
     history:
       state.screen.kind === 'home'
         ? state.history
         : [...state.history, state.screen],
-    opened: remember(state.opened, { id, count, done }),
+    opened: remember(state.opened, { ...progress, id, count }),
     warning: state.warning,
     quit: false,
     ...(screen.kind === 'quest' && {
@@ -428,37 +461,31 @@ function open(
   };
 }
 
-/** The state with a quest's ticks replaced. */
-const withDone = (
+const without = (items: ReadonlySet<string>, item: string) =>
+  new Set([...items].filter((each) => each !== item));
+
+/** The state with a quest's progress replaced. */
+const withProgress = (
   state: State,
   { item, count }: Quest,
-  done: ReadonlySet<string>,
+  { done, counts }: Progress,
 ): State => ({
   ...state,
-  opened: remember(state.opened, { id: item, count, done }),
+  opened: remember(state.opened, { id: item, count, done, counts }),
 });
 
-/**
- * Ticks the selected row, or unticks it, and says what that did. Ticking moves the
- * selection on to the next row.
- */
-function tick(state: State, screen: QuestScreen): State {
-  const row = screen.quest.rows[screen.cursor];
-  if (!row) {
-    return state;
-  }
-  const { quest } = screen;
-  const before = doneOf(state, quest);
-  const done = new Set(before);
-  if (done.delete(row.item)) {
-    return {
-      ...withDone(state, quest, done),
-      flash: { kind: 'unticked', row },
-    };
-  }
-  const count = remaining(quest, before).rest.get(row.item) || row.count;
-  done.add(row.item);
-  const { rest, finished } = remaining(quest, done);
+/** The state with a row of its quest ticked off, given its other progress, and what that got. */
+function withTick(
+  state: State,
+  quest: Quest,
+  row: Row,
+  counts: Progress['counts'],
+): State {
+  const before = progressOf(state, quest);
+  const count =
+    remaining(quest, inHand(before)).rest.get(row.item) || row.count;
+  const progress = { done: new Set([...before.done, row.item]), counts };
+  const { rest, finished } = remaining(quest, inHand(progress));
   const ready = quest.rows.find(
     (each) =>
       each.kind === 'step' &&
@@ -469,13 +496,109 @@ function tick(state: State, screen: QuestScreen): State {
       ),
   )?.item;
   return {
-    ...withDone(state, quest, done),
-    screen: withCursor(screen, screen.cursor + 1),
+    ...withProgress(state, quest, progress),
     flash:
       finished === quest.rows.length
         ? { kind: 'complete' }
         : { kind: 'ticked', row, count, ...(ready && { ready }) },
   };
+}
+
+/** The state with the selection moved on to the next row when the selected one is ticked. */
+function onward(state: State, screen: QuestScreen): State {
+  const item = screen.quest.rows[screen.cursor]?.item;
+  return item !== undefined && progressOf(state, screen.quest).done.has(item)
+    ? { ...state, screen: withCursor(screen, screen.cursor + 1) }
+    : state;
+}
+
+/**
+ * Ticks the selected row, or unticks it, which leaves the count entered before the tick, and
+ * says what that did. Ticking moves the selection on to the next row.
+ */
+function tick(state: State, screen: QuestScreen): State {
+  const row = screen.quest.rows[screen.cursor];
+  if (!row) {
+    return state;
+  }
+  const { quest } = screen;
+  const { done, counts } = progressOf(state, quest);
+  if (!done.has(row.item)) {
+    return onward(withTick(state, quest, row, counts), screen);
+  }
+  return {
+    ...withProgress(state, quest, {
+      done: without(done, row.item),
+      counts,
+    }),
+    flash: { kind: 'unticked', row },
+  };
+}
+
+/**
+ * Closes the selected row's number field and saves what was typed in it, in place of the
+ * row's count and tick, and says what that did. The row's full count, or more, ticks it, and
+ * an erased number changes nothing.
+ */
+function enterCount(
+  state: State,
+  { field, ...screen }: QuestScreen,
+): State & { readonly screen: QuestScreen } {
+  const closed = { ...state, screen };
+  const { quest } = screen;
+  const row = quest.rows[screen.cursor];
+  const value = field && fieldValue(field);
+  if (!row || value === undefined) {
+    return closed;
+  }
+  const { done, counts } = progressOf(state, quest);
+  const others = new Map([...counts].filter(([item]) => item !== row.item));
+  if (value >= row.count) {
+    return { ...withTick(closed, quest, row, others), screen };
+  }
+  return {
+    ...withProgress(closed, quest, {
+      done: without(done, row.item),
+      counts: value > 0 ? others.set(row.item, value) : others,
+    }),
+    screen,
+    flash: { kind: 'counted', row, count: value },
+  };
+}
+
+/**
+ * Applies an action while a row's number field is open. Typing and erasing edit it, Enter
+ * saves it, and Esc or quitting drops it. Any other action saves it, then does what it
+ * always does.
+ */
+function reduceField(
+  catalog: ItemCatalog,
+  state: State,
+  screen: QuestScreen,
+  field: NumberField,
+  action: SurfaceAction,
+): State {
+  const editing = (edit: FieldAction): State => ({
+    ...state,
+    screen: { ...screen, field: editField(field, edit) },
+  });
+  switch (action.type) {
+    case 'type':
+    case 'erase':
+      return editing(action);
+    case 'open': {
+      const entered = enterCount(state, screen);
+      return fieldValue(field) === undefined
+        ? entered
+        : onward(entered, entered.screen);
+    }
+    case 'back':
+      return { ...state, screen: { ...screen, field: undefined } };
+    case 'quit':
+      return { ...state, quit: true };
+    default:
+      return act(catalog, enterCount(state, screen), action);
+  }
 }
 
 /** The keys that move the selection as an arrow, Home or End does, on every surface but the palette. */
@@ -504,12 +627,16 @@ function shortcut(catalog: ItemCatalog, state: State, key: string): State {
   if (screen.kind !== 'quest') {
     return state;
   }
+  const field = fieldFrom(key);
+  if (field) {
+    return { ...state, screen: { ...screen, field } };
+  }
   switch (key) {
     case ' ':
     case 'x':
       return tick(state, screen);
     case 'r':
-      return doneOf(state, screen.quest).size > 0
+      return isStarted(progressOf(state, screen.quest))
         ? { ...state, flash: { kind: 'startOver' } }
         : state;
     default:
@@ -820,6 +947,10 @@ function act(catalog: ItemCatalog, state: State, action: UserAction): State {
       by: action.by * Math.max(1, size ?? 1),
     });
   }
+  if (state.screen.kind === 'quest' && state.screen.field) {
+    const { screen } = state;
+    return reduceField(catalog, state, screen, state.screen.field, action);
+  }
   if (action.type === 'quit') {
     return { ...state, quit: true };
   }
@@ -851,7 +982,7 @@ function act(catalog: ItemCatalog, state: State, action: UserAction): State {
     // The question takes Enter and Esc; any other key drops it and does what it always does.
     if (action.type === 'open') {
       return {
-        ...withDone(quiet, screen.quest, new Set()),
+        ...withProgress(quiet, screen.quest, NO_PROGRESS),
         screen: withCursor(screen, 0),
         flash: { kind: 'startedOver' },
       };

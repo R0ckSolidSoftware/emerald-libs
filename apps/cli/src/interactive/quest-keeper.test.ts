@@ -30,6 +30,7 @@ const quest = (id: string, ...done: string[]): Opened => ({
   id,
   count: 1,
   done: new Set(done),
+  counts: new Map(),
 });
 
 /** A window on a store, whose quests are ticked as the player last saw them. */
@@ -62,6 +63,21 @@ it("adds to another window's ticks, on other quests and on the same one", () => 
   // Having seen them all, one of them unticks a row and the others stay.
   one.act(quest('A', 'x', 'y'));
   expect(store.held?.[0]).toEqual(quest('A', 'x', 'y'));
+});
+
+it("changes only the counts it entered or cleared, beside another window's", () => {
+  const store = memoryStore();
+  const [one, two] = [windowOn(store), windowOn(store)];
+  const counted = (counts: Record<string, number>, ...done: string[]) => ({
+    ...quest('A', ...done),
+    counts: new Map(Object.entries(counts)),
+  });
+  one.act(counted({ x: 5, y: 6 }));
+  two.act();
+  // One enters another number for x and clears y, and two, not having seen it, counts z.
+  one.act(counted({ x: 7 }));
+  two.act(counted({ x: 5, y: 6, z: 8 }, 't'));
+  expect(store.held).toEqual([counted({ x: 7, z: 8 }, 't')]);
 });
 
 it('never saves over a store it cannot read, and adds to it once it can', () => {

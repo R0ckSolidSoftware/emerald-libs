@@ -190,6 +190,10 @@ export function kitOf(catalog: ItemCatalog, paint: Paint, warning?: string) {
     return paint.line(text, paint.width(text), bg) + paint.background(under);
   }
 
+  /** Text being typed, such as the palette's query, then the cursor, on a line of `under`. */
+  const input = (text: string, under: Surface): string =>
+    (text && t.title(text)) + band(' ', colours.accent, under);
+
   /** A key cap for a hint line, such as ` esc `, on a line of `under`. */
   function cap(key: string, under: Surface = colours.canvas): string {
     return t.key(` ${key} `) + paint.background(under);
@@ -277,6 +281,7 @@ export function kitOf(catalog: ItemCatalog, paint: Paint, warning?: string) {
     spread,
     rule,
     band,
+    input,
     hints,
     over,
     ...namer,

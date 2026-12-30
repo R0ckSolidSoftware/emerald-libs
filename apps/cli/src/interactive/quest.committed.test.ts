@@ -28,11 +28,11 @@ const targets = [
 
 // Re-deriving every row from the steps' runs must land on the plan's own counts, which
 // covers recipes that make more than one a run and fusions that make two.
-it('leaves the whole plan of every committed recipe output and shard with nothing ticked', () => {
+it('leaves the whole plan of every committed recipe output and shard with nothing in hand', () => {
   const wrong = targets.filter((id) => {
     const plan = itemPlan(catalog, id, 1);
     const quest = questOf(catalog, id, 1);
-    const left = remaining(quest, new Set());
+    const left = remaining(quest, new Map());
     return (
       quest.rows.some(({ item, count }) => left.rest.get(item) !== count) ||
       // As printed, since the two add their fractions up in another order.
@@ -46,9 +46,9 @@ it('leaves the whole plan of every committed recipe output and shard with nothin
 
 // Owning Beacon III leaves only the upgrade to Beacon V: Beacon IV and V, their Plasma and
 // Refined Mithril, and the Enchanted Mithril and Mithril that make it.
-it('leaves only the upgrade from a ticked item the player already has', () => {
+it('leaves only the upgrade from an item the player already has', () => {
   const quest = questOf(catalog, 'BEACON_5', 1);
-  const left = remaining(quest, new Set(['BEACON_3']));
+  const left = remaining(quest, new Map([['BEACON_3', 1]]));
   expect(
     Object.fromEntries([...left.rest].filter(([, count]) => count > 0)),
   ).toEqual({

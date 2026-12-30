@@ -217,6 +217,24 @@ it('resumes a quest in the next run, even one that ended without quitting', asyn
   await expect(running).resolves.toBeUndefined();
 });
 
+it('keeps a count typed on a row for the next run', async () => {
+  const store = memoryStore();
+  const first = fakeTerminal();
+  const running = runInteractive(catalog, store, first.terminal);
+  // Refined Diamond takes two Enchanted Diamond Blocks; Backspace takes the 9 back.
+  await first.press(...'refined diamond', '\r', '1', '9', '\u007f', '\r', 'q');
+  await running;
+
+  const second = fakeTerminal();
+  const resumed = runInteractive(catalog, store, second.terminal);
+  await second.press('\r');
+  const quest = second.drawn();
+  expect(quest).toContain('Quest resumed: Refined Diamond ×1 · 0/2');
+  expect(quest).toMatch(/◐ 1× Enchanted Diamond Block of 2/);
+  await second.press('q');
+  await resumed;
+});
+
 it.each([
   ['Tab', '\t'],
   ['Ctrl+Home, which the terminal library has a use for', '\u001b[1;5H'],

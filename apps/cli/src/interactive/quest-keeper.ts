@@ -1,15 +1,17 @@
 // Decides when what the player opened is read from its QuestStore and saved to it. It knows
 // nothing of the terminal, so it stays when the terminal library changes.
-import { findOpened, remember } from './opened.ts';
+import { findOpened, NO_PROGRESS, remember } from './opened.ts';
 import type { Opened } from './opened.ts';
 import type { QuestStore } from './quest-file.ts';
 
-/** What one action did to one quest or page: opened it, if nothing else, and its ticks. */
+/** What one action did to one quest or page: opened it, if nothing else, and its ticks and counts. */
 type Edit = {
   readonly id: string;
   readonly count: number;
   readonly added: readonly string[];
   readonly removed: readonly string[];
+  /** Each item whose count changed, with its new count, undefined for none. */
+  readonly counted: readonly (readonly [string, number | undefined])[];
 };
 
 /** What there is to show after an action, and why it isn't saved, if it isn't. */
@@ -30,27 +32,36 @@ function editsOf(
   const unchanged = new Set(before);
   return after
     .filter((entry) => !unchanged.has(entry))
-    .map(({ id, count, done }) => {
-      const ticked = findOpened(before, id, count)?.done ?? new Set<string>();
+    .map(({ id, count, done, counts }) => {
+      const { done: ticked, counts: held } =
+        findOpened(before, id, count) ?? NO_PROGRESS;
       return {
         id,
         count,
         added: [...done].filter((item) => !ticked.has(item)),
         removed: [...ticked].filter((item) => !done.has(item)),
+        counted: [...new Set([...held.keys(), ...counts.keys()])]
+          .filter((item) => held.get(item) !== counts.get(item))
+          .map((item) => [item, counts.get(item)] as const),
       };
     })
     .reverse();
 }
 
-/** The list with an edit made to it, whatever else its quest has ticked. */
+/** The list with an edit made to it, whatever else its quest has ticked or counted. */
 function replay(
   opened: readonly Opened[],
-  { id, count, added, removed }: Edit,
+  { id, count, added, removed, counted }: Edit,
 ): readonly Opened[] {
-  const done = new Set(findOpened(opened, id, count)?.done);
+  const held = findOpened(opened, id, count);
+  const done = new Set(held?.done);
+  const counts = new Map(held?.counts);
   added.forEach((item) => done.add(item));
   removed.forEach((item) => done.delete(item));
-  return remember(opened, { id, count, done });
+  counted.forEach(([item, many]) =>
+    many === undefined ? counts.delete(item) : counts.set(item, many),
+  );
+  return remember(opened, { id, count, done, counts });
 }
 
 /**
@@ -60,7 +71,7 @@ function replay(
  * the same object: a new one counts as opened again.
  *
  * Only what the action changed is saved, made to what the store holds at that moment, so a
- * window keeps the ticks another saved before it. Nothing locks the store: when two windows
+ * window keeps what another saved before it. Nothing locks the store: when two windows
  * both read it before either has saved, the later save replaces what the earlier one changed.
  * A change that can't be saved, because the store can't be read or written, is kept and saved
  * by a later call. A store that can't be read is never saved over.
