@@ -441,6 +441,19 @@ export type CatalogRecords = {
   readonly searchRecords: () => readonly SearchRecord[];
 };
 
+/** The records of a snapshot parsed whole. */
+export function recordsOf(snapshot: Snapshot): CatalogRecords {
+  return {
+    snapshot,
+    itemAt: (position) => snapshot.items[position],
+    recipesByOutput: () => {
+      const recipes = groupBy(snapshot.recipes, (recipe) => [recipe.output]);
+      return (id) => recipes.get(id);
+    },
+    searchRecords: () => searchRecords(snapshot.items),
+  };
+}
+
 /**
  * Checks a snapshot in memory and builds its lookups. The importer and package builds
  * use the same integrity checks as the loader. What no check needs, such as recipes and
@@ -469,16 +482,7 @@ export function createItemCatalog(
   checkLevelCurve('Catacombs', snapshot.catacombs);
   // Built only for its check that no slayer has two records.
   indexUnique('slayer', snapshot.slayers, (slayer) => [slayer.id, slayer]);
-  const records: CatalogRecords = {
-    snapshot,
-    itemAt: (position) => snapshot.items[position],
-    recipesByOutput: () => {
-      const recipes = groupBy(snapshot.recipes, (recipe) => [recipe.output]);
-      return (id) => recipes.get(id);
-    },
-    searchRecords: () => searchRecords(snapshot.items),
-  };
-  return indexCatalog(records, meta, options, now);
+  return indexCatalog(recordsOf(snapshot), meta, options, now);
 }
 
 /**

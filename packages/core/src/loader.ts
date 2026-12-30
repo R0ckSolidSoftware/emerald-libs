@@ -3,7 +3,12 @@ import { readFileSync } from 'node:fs';
 import { lstat, readFile, realpath } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { checkStatGlyphs, createItemCatalog, indexCatalog } from './catalog.ts';
+import {
+  checkStatGlyphs,
+  createItemCatalog,
+  indexCatalog,
+  recordsOf,
+} from './catalog.ts';
 import type { CatalogOptions, GlyphSize, ItemCatalog } from './catalog.ts';
 import {
   generatedGlyphFile,
@@ -13,7 +18,7 @@ import {
 import { once } from './once.ts';
 import { openPrepared } from './prepared.ts';
 import type { PreparedSnapshot } from './prepared.ts';
-import type { Meta } from './snapshot.ts';
+import type { Meta, Snapshot } from './snapshot.ts';
 import { parseVersioned } from './snapshot-file.ts';
 
 /**
@@ -49,7 +54,7 @@ const isShipped = (file: keyof typeof EMERALD_DATA, bytes: Buffer) =>
 
 /**
  * Reads what the build derived from the shipped snapshot, or `undefined` when that file is
- * missing or changed, since the snapshot alone can still be loaded.
+ * missing or changed, since the snapshot can still be parsed whole.
  */
 function readPrepared(): PreparedSnapshot | undefined {
   try {
@@ -82,12 +87,12 @@ async function readRecords(directory: string) {
   const metadata = readFileSync(join(directory, 'snapshot.meta.json'));
   const meta = parseVersioned(metadata.toString(), 'snapshot.meta.json');
   if (shipped && isShipped('meta', metadata)) {
+    // The build ran checkRecords and createItemCatalog on these exact files.
     const prepared = readPrepared();
-    if (prepared) {
-      const records = openPrepared(data, prepared);
-      // The build ran checkRecords and createItemCatalog on these exact files.
-      return { snapshot: records.snapshot, meta: meta as Meta, records };
-    }
+    const records = prepared
+      ? openPrepared(data, prepared)
+      : recordsOf(parse() as Snapshot);
+    return { snapshot: records.snapshot, meta: meta as Meta, records };
   }
   const { checkRecords } = await import('./validate.ts');
   return checkRecords(parsed ?? parse(), meta);

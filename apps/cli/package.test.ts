@@ -214,12 +214,12 @@ test("a consumer's TypeBox composes the schemas the installed core exports", () 
   succeed(process.execPath, ['schemas.mjs'], consumer);
 });
 
-test('the installed loader validates and derives again only what changed', () => {
+test('the installed loader validates only a snapshot that changed', () => {
   writeFileSync(
     join(consumer, 'validation.mjs'),
     [
       "import assert from 'node:assert/strict';",
-      "import { readFile, writeFile } from 'node:fs/promises';",
+      "import { readFile, rm, writeFile } from 'node:fs/promises';",
       "import { join } from 'node:path';",
       "import { registerHooks } from 'node:module';",
       'const hooks = registerHooks({ resolve(name, context, next) {',
@@ -230,13 +230,15 @@ test('the installed loader validates and derives again only what changed', () =>
       'const load = () => loadItemCatalog(committedDataDirectory(), null);',
       "const answersOf = (catalog) => [catalog.search('sharpness 7', 5, 0), catalog.recipesFor('REFINED_DIAMOND')];",
       'const answers = answersOf(await load());',
-      'hooks.deregister();',
-      '// What the build derived is only a shortcut: damaged, the snapshot alone still answers.',
+      '// What the build derived is only a shortcut: damaged or missing, the snapshot it checked still answers.',
       "const prepared = join(committedDataDirectory(), '../dist/prepared.json');",
       'const derived = await readFile(prepared);',
       "await writeFile(prepared, derived.toString().replace('Sharpness', 'Bluntness'));",
       'assert.deepEqual(answersOf(await load()), answers);',
+      'await rm(prepared);',
+      'assert.deepEqual(answersOf(await load()), answers);',
       'await writeFile(prepared, derived);',
+      'hooks.deregister();',
       "const names = ['snapshot.json', 'snapshot.meta.json'];",
       'for (const name of names) {',
       '  const original = await readFile(join(committedDataDirectory(), name));',
