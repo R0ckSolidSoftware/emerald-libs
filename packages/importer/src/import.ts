@@ -379,9 +379,9 @@ const isNoItem = (id: string) =>
   NON_ITEMS.has(id) || COLLECTION_AGGREGATES.has(id);
 
 /**
- * Crafts NEU still has that the game removed, by output, with what each takes in all. In
- * SkyBlock 0.20.1 the game "Removed old Enchanted Book recipes for enchantments obtainable
- * through the Enchantment Table", as the community wiki's Enchantments page
+ * Crafts NEU still has that the game removed, by output, with what each takes in all to make
+ * one book. In SkyBlock 0.20.1 the game "Removed old Enchanted Book recipes for enchantments
+ * obtainable through the Enchantment Table", as the community wiki's Enchantments page
  * (https://hypixelskyblock.minecraft.wiki/w/Special:PermanentLink/901502) says, and the
  * Table gives the enchantment of each of these books at its level. {@link removedCraftsOf}
  * fails once NEU corrects one.
@@ -422,7 +422,11 @@ function removedCraftsOf(
       for (const { id, count } of crafts.flatMap(([{ costs }]) => costs)) {
         taken[id] = (taken[id] ?? 0) + count;
       }
-      if (crafts.length !== 1 || !isDeepStrictEqual(taken, takes)) {
+      if (
+        crafts.length !== 1 ||
+        crafts.some(([{ outputCount }]) => outputCount !== 1) ||
+        !isDeepStrictEqual(taken, takes)
+      ) {
         throw new Error(
           `NEU no longer has the craft of ${output} that REMOVED_CRAFTS leaves out. Check whether the game has one, then correct or remove its entry.`,
         );

@@ -2200,7 +2200,7 @@ describe('importDirectory', () => {
     ];
 
     it('leaves out a craft the game removed, and rejects the import once NEU changes it', async () => {
-      const venomous = (recipe?: Record<string, string>) =>
+      const venomous = (recipe?: Record<string, string | number>) =>
         importWith({
           'VENOMOUS;4.json': JSON.stringify({
             internalname: 'VENOMOUS;4',
@@ -2229,6 +2229,7 @@ describe('importDirectory', () => {
       await expect(venomous({ ...removed, C3: 'PAPER:8' })).rejects.toThrow(
         changed,
       );
+      await expect(venomous({ ...removed, count: 2 })).rejects.toThrow(changed);
     });
 
     it("rejects the import when a levelled book's lore breaks the layout its name is read from", async () => {
