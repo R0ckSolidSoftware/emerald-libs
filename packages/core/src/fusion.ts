@@ -108,6 +108,23 @@ function meets({ join, tokens }: ShardRequirement, shard: ShardRecord) {
 const isIdTarget = (shard: ShardRecord) =>
   shard.synthesizable && (!shard.recipe || shard.recipe.genericPlus);
 
+/** Adds an output of the pair, unless it is an input, a repeat or past the machine's limit. */
+function offer(
+  outputs: FusionOutput[],
+  shard: ShardRecord,
+  kind: 'special' | 'id',
+  a: ShardRecord,
+  b: ShardRecord,
+) {
+  const shown =
+    shard === a ||
+    shard === b ||
+    outputs.some((output) => output.shard === shard);
+  if (!shown && outputs.length < MAX_OUTPUTS) {
+    outputs.push({ shard, kind, count: COUNTS[kind] });
+  }
+}
+
 /**
  * Builds the fusion engine over every shard record, following the Fusion Machine's rules
  * as checked in game on 2026-10-18.
@@ -199,20 +216,21 @@ export function createFusion(shards: readonly ShardRecord[]) {
     const ofA = masksOf(a);
     const ofB = masksOf(b);
     const met: ShardRecord[] = [];
-    words.forEach((word, at) => {
+    // An index loop: a closure per pair would add a tenth to the pair table's time.
+    for (let at = 0; at < words.length; at++) {
       let bits =
         ((ofA.first[at] ?? 0) & (ofB.second[at] ?? 0)) |
         ((ofB.first[at] ?? 0) & (ofA.second[at] ?? 0));
       // Lowest bit first, which is the machine's order.
       while (bits !== 0) {
         const lowest = bits & -bits;
-        const special = word[31 - Math.clz32(lowest)];
+        const special = words[at]?.[31 - Math.clz32(lowest)];
         if (special) {
           met.push(special.shard);
         }
         bits ^= lowest;
       }
-    });
+    }
     return met;
   }
 
@@ -263,20 +281,11 @@ export function createFusion(shards: readonly ShardRecord[]) {
     }
     // Built in place, not filtered from a list: the pair table fuses every pair.
     const outputs: FusionOutput[] = [];
-    const offer = (shard: ShardRecord, kind: 'special' | 'id') => {
-      const shown =
-        shard === a ||
-        shard === b ||
-        outputs.some((output) => output.shard === shard);
-      if (!shown && outputs.length < MAX_OUTPUTS) {
-        outputs.push({ shard, kind, count: COUNTS[kind] });
-      }
-    };
     for (const shard of specialsOf(a, b)) {
-      offer(shard, 'special');
+      offer(outputs, shard, 'special', a, b);
     }
     for (const shard of idCandidates(a, b)) {
-      offer(shard, 'id');
+      offer(outputs, shard, 'id', a, b);
     }
     return outputs;
   }
