@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 18,
+  "schemaVersion": 19,
   "neuRevision": "f1x7ure0000000000000000000000000000000001",
   "neuCommitDate": "2026-01-02T03:04:05Z",
   "skyshardsRevision": "5ky5hard50000000000000000000000000000001",
@@ -24,11 +24,14 @@
     "collections": 1,
     "minedBlocks": 0,
     "skillActions": 0,
+    "chestLoot": 0,
     "mutations": 8,
     "recipes": {
       "craft": 3,
       "forge": 2,
       "kat": 5,
+      "anvil": 0,
+      "brew": 0,
       "npc": 5,
       "trade": 1
     },
@@ -59,5 +62,14 @@
   "itemsResource": {
     "lastUpdated": 1796233080325,
     "sha1": "ffffffffffffffffffffffffffffffffffffffff"
+  },
+  "wiki": {
+    "pages": {},
+    "mobs": {
+      "newestRevision": 9,
+      "fetchedAt": "2026-01-02T00:00:00Z",
+      "variantsSha1": "ffffffffffffffffffffffffffffffffffffffff",
+      "statsSha1": "ffffffffffffffffffffffffffffffffffffffff"
+    }
   }
 }

@@ -1,5 +1,5 @@
 /** Snapshot format this build reads and writes. Bump it on any incompatible model change. */
-export const SCHEMA_VERSION = 18;
+export const SCHEMA_VERSION = 19;
 
 /**
  * Parses one snapshot file and checks its schema version. Nothing else is checked.

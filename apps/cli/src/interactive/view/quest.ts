@@ -8,11 +8,15 @@ import {
   number,
   plural,
 } from '../../format-ways.ts';
+import { fieldText } from '../number-field.ts';
+import type { NumberField } from '../number-field.ts';
+import { inHand, isStarted } from '../opened.ts';
+import type { Progress } from '../opened.ts';
 import { remaining } from '../quest.ts';
 import type { Quest, Remaining, Row } from '../quest.ts';
 import type { Flash, PageSize, Screen } from '../state.ts';
 import { colours } from '../theme.ts';
-import { coins, region, wayTag, windowTop } from './kit.ts';
+import { coins, FIELD_HINTS, region, wayTag, windowTop } from './kit.ts';
 import type { Kit } from './kit.ts';
 
 /** What ticking a row off says was done with it, by its step's way. */
@@ -22,6 +26,8 @@ const VERB: Readonly<Record<StepWay['method'], string>> = {
   forging: 'forged',
   kat: 'upgraded',
   shardFusion: 'fused',
+  anvil: 'combined',
+  brewing: 'brewed',
 };
 
 /** The heading over a checklist row: Gather over the first row unless it is a step, and Make, in order over the first step. */
@@ -40,6 +46,34 @@ const needsLine = (needs: readonly string[]) => needs.join(' · ');
 const coinsFor = (step: PlanStep, runs: number) =>
   (step.coins / step.runs) * runs;
 
+/** The keys the hint line names: those of an open field or question, else the quest's own. */
+function keyHints(
+  field: NumberField | undefined,
+  flash: Flash | undefined,
+  progress: Progress,
+  canGoBack: boolean,
+): readonly (readonly [string, string])[] {
+  if (field) {
+    return FIELD_HINTS;
+  }
+  if (flash?.kind === 'startOver') {
+    return [
+      ['⏎', 'start over'],
+      ['esc', 'cancel'],
+    ];
+  }
+  return [
+    ['↑↓', 'move'],
+    ['space', 'tick'],
+    ['0–9', 'have'],
+    ['⏎', 'ways'],
+    ['^K', 'new quest'],
+    ...(canGoBack ? [['esc', 'back'] as const] : []),
+    ['q', 'quit'],
+    ...(isStarted(progress) ? [['r', 'start over'] as const] : []),
+  ];
+}
+
 /** The home splash and the quest screen, drawn with a kit. */
 export function questView(kit: Kit) {
   const {
@@ -50,6 +84,7 @@ export function questView(kit: Kit) {
     spread,
     rule,
     hints,
+    input,
     nameOf,
     plainName,
     named,
@@ -175,29 +210,33 @@ export function questView(kit: Kit) {
 
   /**
    * What the last action did or asks, for the strip; `left` is what is left of `quest` now,
-   * and `ticked` how many of its rows are ticked.
+   * and `progress` what the player has of it.
    */
   function flashText(
     flash: Flash | undefined,
     quest: Quest,
     left: Remaining,
-    ticked: number,
+    progress: Progress,
   ): string {
     if (!flash) {
       return '';
     }
+    const { done, counts } = progress;
+    // The rows with a tick, a count or both, and whether any has only a count.
+    const started = new Set([...done, ...counts.keys()]).size;
+    const counted = started > done.size;
     switch (flash.kind) {
       case 'opened':
-        if (ticked === 0) {
+        if (started === 0) {
           return `${t.coins('★')} ${t.title('Quest accepted:')} ${named(flash.item)} ${t.muted(`×${number(flash.count)}`)}  ${t.subtle('· space ticks a row off')}`;
         }
         return `${t.coins('★')} ${t.title('Quest resumed:')} ${named(flash.item)} ${t.muted(`×${number(flash.count)} · ${left.finished}/${quest.rows.length}`)}`;
       case 'startOver':
-        return `${t.title('Start over?')} ${t.muted(`It unticks ${plural(ticked, 'row')}.`)}`;
+        return `${t.title('Start over?')} ${t.muted(`It ${counted ? 'clears' : 'unticks'} ${plural(started, 'row')}.`)}`;
       case 'startedOver':
-        // Starting over unticks only what this window has seen, so any tick left is news.
-        if (ticked > 0) {
-          return `${t.warning('↺')} ${t.title(`Another window ticked ${plural(ticked, 'row')}.`)} ${t.muted('The rest is unticked.')}`;
+        // Starting over clears only what this window has seen, so anything left is news.
+        if (started > 0) {
+          return `${t.warning('↺')} ${t.title(`Another window ${counted ? 'changed' : 'ticked'} ${plural(started, 'row')}.`)} ${t.muted('The rest starts over.')}`;
         }
         return `${t.warning('↺')} ${t.title('Started over:')} ${named(quest.item)} ${t.muted(`×${number(quest.count)}`)}`;
       case 'ticked': {
@@ -215,12 +254,31 @@ export function questView(kit: Kit) {
             : '')
         );
       }
-      case 'unticked':
-        return `${t.warning('↺')} ${named(flash.row.item)} ${t.muted(
-          (left.rest.get(flash.row.item) ?? 0) > 0
+      case 'unticked': {
+        const { item } = flash.row;
+        const held = counts.get(item);
+        return `${t.warning('↺')} ${named(item)} ${t.muted(
+          ((left.rest.get(item) ?? 0) > 0
             ? 'back on the list'
-            : 'unticked, still covered',
+            : 'unticked, still covered') +
+            (held === undefined ? '' : ` · ${number(held)} in hand`),
         )}`;
+      }
+      case 'counted': {
+        // Another window's tick, or its newer count over a cleared one, stays.
+        const { item } = flash.row;
+        const ticked = done.has(item);
+        const held = counts.get(item) ?? 0;
+        const rest = left.rest.get(item) ?? 0;
+        return `${t.warning('◐')} ${named(item)} ${t.muted(
+          (ticked
+            ? 'ticked'
+            : `${number(held)} in hand · ${rest > 0 ? `${number(rest)} left` : 'covered'}`) +
+            (ticked || held !== flash.count
+              ? ' · changed by another window'
+              : ''),
+        )}`;
+      }
       case 'complete':
         return `${t.coins('✦ ✧ ✦')}  ${t.title('QUEST COMPLETE')}  ${t.coins('✦ ✧ ✦')}  ${named(quest.item)}`;
     }
@@ -291,13 +349,13 @@ export function questView(kit: Kit) {
   }
 
   /**
-   * The quest screen with the items in `done` ticked, scrolled from the screen's scroll to
-   * keep the cursor's row in view; `selectedLine` is the first line of that row in `lines`,
-   * when it is drawn.
+   * The quest screen with the player's `progress` on it, scrolled from the screen's scroll to
+   * keep the cursor's row in view, with its number field while one is open; `selectedLine` is
+   * the first line of that row in `lines`, when it is drawn.
    */
   function quest(
     screen: Extract<Screen, { kind: 'quest' }>,
-    done: ReadonlySet<string>,
+    progress: Progress,
     flash: Flash | undefined,
     canGoBack: boolean,
     width: number,
@@ -308,8 +366,9 @@ export function questView(kit: Kit) {
     selectedLine: number | undefined;
     pageSize: PageSize;
   } {
-    const { quest, cursor, scroll } = screen;
-    const left = remaining(quest, done);
+    const { quest, cursor, scroll, field } = screen;
+    const { done, counts } = progress;
+    const left = remaining(quest, inHand(progress));
     const total = quest.rows.length;
     const complete = left.finished === total;
     const head = [
@@ -318,13 +377,13 @@ export function questView(kit: Kit) {
       `  ${t.coins('★')} ${titled(quest.item)}  ${t.title(`×${number(quest.count)}`)}`,
     ];
     const barWidth = Math.max(10, Math.min(48, width - 40));
-    const progress = left.finished / total;
-    const filled = Math.round(progress * barWidth);
+    const share = left.finished / total;
+    const filled = Math.round(share * barWidth);
     const bar = complete
       ? t.coins('█'.repeat(barWidth))
       : t.success('█'.repeat(filled)) + t.subtle('░'.repeat(barWidth - filled));
     head.push(
-      `  ${bar}  ${t.title(`${Math.floor(progress * 100)}%`)}  ${t.muted(`${left.finished}/${total} ${nounFor(total, 'objective')}`)}`,
+      `  ${bar}  ${t.title(`${Math.floor(share * 100)}%`)}  ${t.muted(`${left.finished}/${total} ${nounFor(total, 'objective')}`)}`,
     );
     const dot = t.subtle('  ·  ');
     // Coins and station time are the snapshot's base values: pet and upgrade reductions
@@ -343,28 +402,14 @@ export function questView(kit: Kit) {
 
     const selectedRow = quest.rows[cursor];
     const strip =
-      flashText(flash, quest, left, done.size) ||
-      (selectedRow ? rowText(selectedRow, left) : '');
+      field && selectedRow
+        ? `${t.text('How many')} ${named(selectedRow.item)} ${t.text('do you have?')}`
+        : flashText(flash, quest, left, progress) ||
+          (selectedRow ? rowText(selectedRow, left) : '');
     const foot = [
       t.border('─'.repeat(width)),
       `  ${strip}`,
-      hints(
-        flash?.kind === 'startOver'
-          ? [
-              ['⏎', 'start over'],
-              ['esc', 'cancel'],
-            ]
-          : [
-              ['↑↓', 'move'],
-              ['space', 'tick'],
-              ['⏎', 'ways'],
-              ['^K', 'new quest'],
-              ...(canGoBack ? [['esc', 'back'] as const] : []),
-              ['q', 'quit'],
-              ...(done.size > 0 ? [['r', 'start over'] as const] : []),
-            ],
-        width,
-      ),
+      hints(keyHints(field, flash, progress, canGoBack), width),
     ];
 
     const screenRegion = region(rows, head, foot);
@@ -400,11 +445,20 @@ export function questView(kit: Kit) {
       const selected = index === cursor;
       const surface = selected ? colours.selection : colours.canvas;
       const marker = selected ? t.accent('▌') : ' ';
-      const { item, tag } = rowParts(row, left, done.has(row.item));
+      const { item, tag } =
+        selected && field
+          ? {
+              item: `${t.accent('✎')} ${input(fieldText(field), surface)}${t.subtle(` of ${number(row.count)}×`)} ${named(row.item)}`,
+              tag: '',
+            }
+          : rowParts(row, left, done.has(row.item));
+      const held = done.has(row.item) ? undefined : counts.get(row.item);
+      // The count leads, since the names after it can be cut short.
       const forText =
-        row.usedBy.length > 0
+        (held === undefined ? '' : `${number(held)} in hand · `) +
+        (row.usedBy.length > 0
           ? `for ${row.usedBy.map(plainName).join(', ')}`
-          : 'the quest';
+          : 'the quest');
       // The item keeps its whole name and count; a tag too wide to sit beside it is dropped.
       body.push(
         fill(

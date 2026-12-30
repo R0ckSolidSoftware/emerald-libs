@@ -1,5 +1,6 @@
 // What each kind of page holds, read from the catalog. Pure data: the view lays it out.
 import {
+  givesItem,
   greenhouseLayout,
   huntsOfDrop,
   itemWays,
@@ -12,9 +13,11 @@ import type {
   GreenhouseLayout,
   Hunt,
   ItemCatalog,
+  MobHealth,
   NpcPlace,
   NpcRecipe,
   Recipe,
+  Way,
 } from '@r0cksolid/emerald-core';
 import { greenhouseKey } from '../format-greenhouse.ts';
 import type { PlantKind } from '../format-greenhouse.ts';
@@ -22,7 +25,7 @@ import type { PlantKind } from '../format-greenhouse.ts';
 /** One way to hunt a shard from a mob: the shard, and the method. */
 export type MobHunt = { readonly item: string; readonly hunt: Hunt };
 
-/** One of a mob's variants, such as Zealot (Enderchest): its tab label, drops and hunts. */
+/** One of a mob's variants, such as Zealot (Enderchest): its tab label, health, drops and hunts. */
 export type MobVariant = {
   /** Its drop table, as a way line's target names it. */
   readonly table: string;
@@ -30,6 +33,8 @@ export type MobVariant = {
   readonly level: number | undefined;
   /** The island NEU shows it on, by name, when the data has one. */
   readonly island: string | undefined;
+  /** Its health, one entry per floor for a dungeon mob; empty when the data has none. */
+  readonly health: DeepReadonly<MobHealth[]>;
   /** Its requirement lines, such as a skill level, without the heading. */
   readonly needs: readonly string[];
   /** What it drops, best odds first as `sortDropSources` orders them, each identical drop once. */
@@ -58,9 +63,13 @@ export type Npc = {
   readonly offers: DeepReadonly<NpcRecipe[]>;
 };
 
-/** An item with no known way: the recipes it is used in, one per output. */
+/**
+ * An item with no known way: the ways listed for it that don't give it, such as a book's
+ * Enchantment Table, and the recipes it is used in, one per output.
+ */
 export type NoWay = {
   readonly id: string;
+  readonly ways: readonly Way[];
   readonly uses: DeepReadonly<Recipe[]>;
 };
 
@@ -102,7 +111,7 @@ const unique = <Row>(
  * Each variant's tab label: its name when the variants' names differ, and its level when
  * another variant shares that name (`Zealot (Special)`, `Blaze`, `Lv 25`).
  */
-function variantLabels(mobs: readonly DeepReadonly<DropSource['mob']>[]) {
+function variantLabels(mobs: ItemCatalog['mobVariants']) {
   const named = new Set(mobs.map((mob) => mob.displayName)).size > 1;
   return mobs.map((mob) => {
     const shared = mobs.some(
@@ -116,18 +125,26 @@ function variantLabels(mobs: readonly DeepReadonly<DropSource['mob']>[]) {
 }
 
 /**
- * A mob's page, read from its lore and its drop tables. Each drop table is a variant,
- * since variants drop different things at different odds. A shard's table that is a hunt
+ * An island's name, for a variant without drops: the catalog names a mob's island only on its
+ * drops, so this is any other mob's there.
+ */
+const islandNamed = (catalog: ItemCatalog, islandId: string | undefined) =>
+  catalog.mobVariants
+    .filter((variant) => variant.islandId === islandId)
+    .flatMap(({ itemId }) => catalog.dropsOf(itemId))
+    .find(({ mob }) => mob.islandId === islandId)?.mob.island;
+
+/**
+ * A mob's page, read from its lore and its variants, in the catalog's order. Each has a drop
+ * table of its own, since variants drop different things at different odds; one the data gives
+ * no drops is kept for its level and health. A shard's table that is a hunt
  * (see `huntsOfDrop`) is left out of the drops and its methods kept instead; a shard
  * dropped outright, such as by a slayer boss, stays a drop.
  */
 export function mobOf(catalog: ItemCatalog, id: string): Mob {
   const lore = catalog.item(id)?.lore ?? [];
   const tables = catalog.dropsOf(id);
-  const mobs = unique(
-    tables.map((drop) => drop.mob),
-    (mob) => mob.id,
-  );
+  const mobs = catalog.mobVariants.filter(({ itemId }) => itemId === id);
   const labels = variantLabels(mobs);
   return {
     id,
@@ -147,8 +164,9 @@ export function mobOf(catalog: ItemCatalog, id: string): Mob {
         table: mob.id,
         label: labels[index] ?? mob.id,
         level: mob.level,
-        island: mob.island,
-        needs: (drops[0]?.mobRequirements ?? [])
+        island: drops[0]?.mob.island ?? islandNamed(catalog, mob.islandId),
+        health: mob.health ?? [],
+        needs: mob.requirements
           .filter((line) => !/^Requirements:?$/.test(line.trim()))
           .map(noteText),
         drops: sortDropSources(
@@ -190,9 +208,10 @@ export const npcOf = (catalog: ItemCatalog, id: string): Npc => ({
   offers: catalog.offersBy(id),
 });
 
-/** The page of an item with no known way: what it is used in, each output once. */
+/** The page of an item with no known way (see {@link NoWay}). */
 export const noWayOf = (catalog: ItemCatalog, id: string): NoWay => ({
   id,
+  ways: itemWays(catalog, id),
   uses: unique(catalog.usesOf(id), (recipe) => recipe.output),
 });
 
@@ -216,7 +235,8 @@ export type Page =
 export type Destination = Page['kind'] | 'quest';
 
 /**
- * Where Enter on an item leads, which the reducer opens and the palette's hint names. A
+ * Where Enter on an item leads, which the reducer opens and the palette's hint names. An
+ * item no way gives has no quest, even when the Enchantment Table is listed for it. A
  * Greenhouse mutation's way is its layout, so it is never a no-way item.
  */
 export function destinationOf(catalog: ItemCatalog, id: string): Destination {
@@ -227,13 +247,16 @@ export function destinationOf(catalog: ItemCatalog, id: string): Destination {
   if (catalog.mutationOf(id)) {
     return 'greenhouse';
   }
-  if (itemWays(catalog, id).length === 0) {
+  if (!itemWays(catalog, id).some(givesItem)) {
     return 'noWay';
   }
   return 'quest';
 }
 
-/** An item's page of the given kind, a mob's on the variant of `table`, or else its first. */
+/**
+ * An item's page of the given kind, a mob's on the variant of `table`, or else on the first
+ * with drops, if any has some.
+ */
 export function pageOf(
   catalog: ItemCatalog,
   kind: Page['kind'],
@@ -243,8 +266,11 @@ export function pageOf(
   switch (kind) {
     case 'mob': {
       const mob = mobOf(catalog, id);
-      const variant = mob.variants.findIndex((each) => each.table === table);
-      return { kind, mob, variant: Math.max(0, variant) };
+      const indexOf = (wanted: string | undefined) =>
+        mob.variants.findIndex((each) => each.table === wanted);
+      const asked = indexOf(table);
+      const dropping = indexOf(catalog.dropsOf(id)[0]?.mob.id);
+      return { kind, mob, variant: Math.max(0, asked < 0 ? dropping : asked) };
     }
     case 'npc':
       return { kind, npc: npcOf(catalog, id) };

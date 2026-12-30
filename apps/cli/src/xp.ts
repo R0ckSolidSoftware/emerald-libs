@@ -1,17 +1,7 @@
 import { levelGoal, xpForLevel } from '@r0cksolid/emerald-core';
 import { UsageError, defineCommand, wholeNumber, xpAmount } from './command.ts';
 import { number } from './format-ways.ts';
-
-/**
- * The names `xp` takes, by their lower case, as it prints them: Catacombs and the five
- * dungeon classes, which all level on the Catacombs curve.
- */
-const CURVE_NAMES = new Map(
-  ['Catacombs', 'Healer', 'Mage', 'Berserk', 'Archer', 'Tank'].map((name) => [
-    name.toLowerCase(),
-    name,
-  ]),
-);
+import { CURVE_NAMES } from './level-names.ts';
 
 /**
  * `emerald xp <curve>`: prints the XP that takes Catacombs or a dungeon class from some XP

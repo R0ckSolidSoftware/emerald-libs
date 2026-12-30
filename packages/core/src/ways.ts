@@ -5,6 +5,12 @@ import { Type } from 'typebox';
 import type { Static, TSchema } from 'typebox';
 import { groupBy } from './catalog.ts';
 import type { DeepReadonly, ItemCatalog } from './catalog.ts';
+import {
+  DungeonChestLootSchema,
+  KuudraChestLootSchema,
+  sortChestLoot,
+} from './chest-loot.ts';
+import type { ChestLoot } from './chest-loot.ts';
 import { CollectionSchema } from './collections.ts';
 import { MinedBlockSchema } from './mined-blocks.ts';
 import { SkillActionSchema } from './skill-actions.ts';
@@ -27,9 +33,11 @@ import {
   huntOf,
   huntsOfDrop,
 } from './hunting.ts';
-import type { Hunt } from './hunting.ts';
+import type { ChestPlace, Hunt } from './hunting.ts';
 import { SafariSchema, safariOf } from './safari.ts';
 import {
+  AnvilRecipeSchema,
+  BrewRecipeSchema,
   CraftRecipeSchema,
   DropSourceSchema,
   ForgeRecipeSchema,
@@ -39,7 +47,7 @@ import {
   NpcRecipeSchema,
   TradeRecipeSchema,
 } from './model.ts';
-import type { DropSource, Recipe } from './model.ts';
+import type { AnvilRecipe, DropSource, Recipe } from './model.ts';
 import type { ShardRecord } from './shard.ts';
 import { ListedSourceSchema, sourceLinesOf, SOURCE_PLACES } from './sources.ts';
 
@@ -76,13 +84,18 @@ type MethodOf<Group extends ObtainGroup> =
   (typeof OBTAIN_GROUPS)[Group][number];
 export type ObtainMethod = MethodOf<ObtainGroup>;
 
-/** Make's stations, in taxonomy order. Each makes a new catalog id. */
+/**
+ * Make's stations, in taxonomy order. Each makes a new catalog id, but for the Enchantment
+ * Table, whose enchantments a book's lore lists among its sources (see {@link givesItem}).
+ */
 export const MAKE_STATIONS = [
   'crafting',
   'forging',
   'kat',
   'shardFusion',
   'enchantmentTable',
+  'anvil',
+  'brewing',
 ] as const;
 export type MakeStation = (typeof MAKE_STATIONS)[number];
 
@@ -135,14 +148,17 @@ const isListedIn = <Method extends ListedMethod>(
 
 /**
  * Whether each station is plannable: the same inputs always give the same output, on
- * demand. A station that can fail, such as rune fusion, is not.
+ * demand. A station that can fail, such as rune fusion, is not, nor is the Enchantment
+ * Table, which makes no item (see {@link givesItem}).
  */
 export const PLANNABLE: Readonly<Record<MakeStation, boolean>> = {
   crafting: true,
   forging: true,
   kat: true,
   shardFusion: true,
-  enchantmentTable: true,
+  enchantmentTable: false,
+  anvil: true,
+  brewing: true,
 };
 
 /**
@@ -186,6 +202,7 @@ export const isOpen = (way: Way): boolean => !way.tags.some(isGate);
 export type WayEvidence =
   | 'recipe'
   | 'drop'
+  | 'chest'
   | 'collection'
   | 'block'
   | 'skillAction'
@@ -301,6 +318,9 @@ type BlockBreak = Static<typeof BlockBreakSchema>;
 const ActivityWaySchema = Type.Union([
   obtainWay('activities', 'slayers', 'drop', DropSourceSchema),
   obtainWay('activities', 'dungeons', 'drop', DropSourceSchema),
+  // A row of a reward chest's loot table.
+  obtainWay('activities', 'dungeons', 'chest', DungeonChestLootSchema),
+  obtainWay('activities', 'kuudra', 'chest', KuudraChestLootSchema),
   obtainWay('activities', 'glaciteMineshafts', 'drop', DropSourceSchema),
   obtainWay('activities', 'treeGifts', 'drop', DropSourceSchema),
   // A collection item gathered by hand in its skill, any skill but Combat.
@@ -373,15 +393,18 @@ const EnchantmentTableWaySchema = makeWay(
   'listed',
   ListedSourceSchema,
 );
+const AnvilWaySchema = makeWay('anvil', 'recipe', AnvilRecipeSchema);
+const BrewingWaySchema = makeWay('brewing', 'recipe', BrewRecipeSchema);
 
 /**
  * One way to get an item: its place in the taxonomy, what its record is, the record it
  * comes from, unchanged, and its tags. `method` names the place, so a way in a list still
  * says where it belongs. `evidence` names what the record is, so narrowing on it gives the
  * record's type; one method can hold several kinds, such as a drop and a listed source
- * under Dungeons. A `recipe` way's record tells a craft, forge, Kat upgrade, NPC offer and
- * trade apart by its own `kind`. A record is the catalog's own, shared with every caller,
- * so the type is read-only. Only a listed source is built from the lore.
+ * under Dungeons. A `recipe` way's record tells a craft, forge, Kat upgrade, Anvil
+ * combination, brew, NPC offer and trade apart by its own `kind`. A record is the catalog's own,
+ * shared with every caller, so the type is read-only. Only a listed source is built from the
+ * lore.
  */
 export const WaySchema = Type.Union([
   ActivityWaySchema,
@@ -392,22 +415,35 @@ export const WaySchema = Type.Union([
   KatWaySchema,
   ShardFusionWaySchema,
   EnchantmentTableWaySchema,
+  AnvilWaySchema,
+  BrewingWaySchema,
 ]);
 export type Way = DeepReadonly<Static<typeof WaySchema>>;
 type WayOf<Kind extends WayEvidence> = Extract<Way, { evidence: Kind }>;
+
+/**
+ * Whether a way gives the item itself. The Enchantment Table doesn't: it takes no plain
+ * book and only puts the enchantment on gear, so its row says where the enchantment comes
+ * from, not the book. An item is obtainable when some way of it passes this.
+ */
+export const givesItem = (way: Way): boolean =>
+  way.method !== 'enchantmentTable';
 
 /** A way holding a listed source. */
 export type ListedWay = WayOf<'listed'>;
 
 /**
  * The ways a plan step takes: a recipe way, whose record is a craft, forge, Kat upgrade,
- * NPC offer or trade, or a shard's Shard fusion way. The planner builds no other.
+ * Anvil combination, brew, NPC offer or trade, or a shard's Shard fusion way. The planner builds
+ * no other.
  */
 export const StepWaySchema = Type.Union([
   OfferWaySchema,
   CraftRecipeWaySchema,
   ForgingWaySchema,
   KatWaySchema,
+  AnvilWaySchema,
+  BrewingWaySchema,
   ShardFusionWaySchema,
 ]);
 export type StepWay = DeepReadonly<Static<typeof StepWaySchema>>;
@@ -463,12 +499,35 @@ function recipeWay(
       return make('forging', 'recipe', recipe, upgrade);
     case 'kat':
       return make('kat', 'recipe', recipe, upgrade);
+    case 'anvil':
+      return make('anvil', 'recipe', recipe, upgrade);
+    case 'brew':
+      return make('brewing', 'recipe', recipe, upgrade);
     case 'npc':
     case 'trade':
       return obtain('buy', 'npcShopsAndTrades', 'recipe', recipe, [
         ...offerGatesOf(recipe),
         ...upgrade,
       ]);
+  }
+}
+
+/**
+ * Whether an Anvil has a book to start from: the level below has a way that gives it, down
+ * any number of combinations. A chain that starts from no book leads nowhere.
+ */
+const hasBookBelow = (
+  catalog: ItemCatalog,
+  { costs }: DeepReadonly<AnvilRecipe>,
+): boolean => costs.every(({ id }) => itemWays(catalog, id).some(givesItem));
+
+/** Places a row of a reward chest's loot table under what ends at the chest. */
+function chestWay(row: DeepReadonly<ChestLoot>): WayOf<'chest'> {
+  switch (row.kind) {
+    case 'dungeon':
+      return obtain('activities', 'dungeons', 'chest', row);
+    case 'kuudra':
+      return obtain('activities', 'kuudra', 'chest', row);
   }
 }
 
@@ -485,15 +544,18 @@ const SLAYER_BOSS = /_\d_BOSS$/;
 
 type DropWay = WayOf<'drop'>;
 
+/** Whether NEU's drop is loot of a floor boss's chest, which its `Chest Price:` note says. */
+export const isChestDrop = ({ notes }: DeepReadonly<DropSource>): boolean =>
+  notes.some((note) => note.startsWith('Chest Price:'));
+
 /**
  * Places one drop source in the taxonomy by the first rule it matches.
  *
  * @remarks
  * The rules read the drop, its mob variant's island, and its mob's summary and lore (those
  * of the mob's own item record):
- * 1. Dungeons: a `Chest Price:` note, or a variant on the `dungeon` island, matched by id.
- *    A `Chest Price:` note marks floor-boss chest loot, whose odds are per chest roll, not
- *    per kill, so it leaves Mob drops.
+ * 1. Dungeons: chest loot ({@link isChestDrop}), whose odds are per chest roll, not per
+ *    kill, or a variant on the `dungeon` island, matched by id.
  * 2. Slayers: a slayer boss's mob id, such as `REVENANT_HORROR_3_BOSS`, or a slayer-quest
  *    miniboss: a mob of kind Miniboss whose lore mentions a Quest, as in "while
  *    fulfilling a Revenant Horror Tier V Quest".
@@ -513,13 +575,10 @@ function dropWay(
   catalog: ItemCatalog,
   source: DeepReadonly<DropSource>,
 ): DropWay {
-  const { mob, notes, mobRequirements } = source;
+  const { mob, mobRequirements } = source;
   const summary = catalog.summaryOf(mob.itemId);
   const tags = dropGatesOf(source, summary?.mobTypes);
-  if (
-    notes.some((note) => note.startsWith('Chest Price:')) ||
-    mob.islandId === 'dungeon'
-  ) {
+  if (isChestDrop(source) || mob.islandId === 'dungeon') {
     return obtain('activities', 'dungeons', 'drop', source, tags);
   }
   if (
@@ -563,13 +622,30 @@ const hasWayFrom = (
     .recipesFor(id)
     .some((recipe) => recipe.kind === 'npc' && ids.includes(recipe.seller.id));
 
+/** Whether a reward chest of a place holds an item. */
+const isInChestOf = (
+  catalog: ItemCatalog,
+  id: string,
+  place: ChestPlace,
+): boolean =>
+  catalog
+    .chestLootFor(id)
+    .some((row) =>
+      place.kind === 'dungeon'
+        ? row.kind === 'dungeon' &&
+          row.floor === place.floor &&
+          row.masterMode === place.masterMode
+        : row.kind === 'kuudra',
+    );
+
 /**
  * A shard's Hunting ways: each set method its hunted drop tables name, once per mob, best
  * odds first and tagged as the drop would be; then, naming no mob, each Attribute Menu line
  * and each other note of those tables that no earlier way states, in that order, tagged by
  * {@link huntGatesOf}. An `other` line in {@link HUNT_LINE_SOURCES} makes no way when it is
- * `stated` and the item's drops or offers state it, and stays as written when they don't;
- * a `listed` line makes instead each of its listed ways they don't state.
+ * `stated` and the item's drops or offers state it, or `chests` and the reward chests of each
+ * place it names hold the item, and stays as written otherwise; a `listed` line makes instead
+ * each of its listed ways they don't state.
  *
  * Twins, hunts that collapse into one way, keep the first one's place and union their
  * gates; a menu line or note that a mob way states gives its gates to every such mob way.
@@ -649,6 +725,11 @@ function huntingWays(
         if (named.kind === 'stated') {
           return hasWayFrom(catalog, id, named.ids) ? [] : [asWritten];
         }
+        if (named.kind === 'chests') {
+          return named.places.every((place) => isInChestOf(catalog, id, place))
+            ? []
+            : [asWritten];
+        }
         return named.ways
           .filter((way) => !hasWayFrom(catalog, id, way.ids))
           .map((way) => listedWay(way.method, way.name, tags));
@@ -683,7 +764,8 @@ function listedWay(
  *
  * - its source is an upgrade item;
  * - the book has a drop from a mob its row names, or an offer by an NPC it names;
- * - its row is Make › Crafting and the book has any craft.
+ * - its row is Make › Crafting and the book has any craft;
+ * - its row is Dungeons or Kuudra and the loot table of a reward chest there holds the book.
  *
  * Any other item has none.
  */
@@ -696,13 +778,20 @@ function listedWays(catalog: ItemCatalog, id: string): readonly ListedWay[] {
   const crafted = catalog
     .recipesFor(id)
     .some((recipe) => recipe.kind === 'craft');
+  const looted = new Set<ListedMethod>(
+    catalog.chestLootFor(id).map((row) => chestWay(row).method),
+  );
   return sourceLinesOf(item.lore).flatMap(({ name, from, to }) => {
     const place = SOURCE_PLACES.get(name);
     if (place?.kind !== 'way' || book.order < from || book.order > to) {
       return [];
     }
     const { method, ids } = place;
-    if (hasWayFrom(catalog, id, ids) || (method === 'crafting' && crafted)) {
+    if (
+      hasWayFrom(catalog, id, ids) ||
+      (method === 'crafting' && crafted) ||
+      looted.has(method)
+    ) {
       return [];
     }
     const gates = listedGatesOf(
@@ -769,10 +858,14 @@ export const isGathered = (catalog: ItemCatalog, id: string): boolean =>
  * Sorts an item's records into the taxonomy.
  *
  * @remarks
- * Craft, forge and Kat recipes go to their stations, and NPC offers and trades to Buy, in
- * snapshot order. Each drop source goes to the activity its mob belongs to, or to Opening
+ * Craft, forge, Kat, Anvil and brew recipes go to their stations, and NPC offers and trades to
+ * Buy, in snapshot order, except an Anvil recipe whose book below nothing gives (see
+ * {@link givesItem}). Each drop source goes to the activity its mob belongs to, or to Opening
  * containers, by the rules of {@link dropWay}, best odds first by {@link sortDropSources}
- * within each, except a shard's drop table that is a hunt (see {@link huntsOfDrop}). A
+ * within each, except a shard's drop table that is a hunt (see {@link huntsOfDrop}). Each
+ * row of a reward chest's loot table that holds the item is a Dungeons or Kuudra way, before
+ * its drops there, by {@link sortChestLoot}. The Catacombs' rows replace NEU's chest drops, a
+ * lossy subset of them, which are ways only for an item without such rows. A
  * collection item gets one Gathering way holding its collection, unless the collection is
  * Combat's: its items come from killing mobs, so their drops are their ways. An item no
  * collection counts gets one Gathering way per mined block that drops it, in snapshot
@@ -790,7 +883,8 @@ export const isGathered = (catalog: ItemCatalog, id: string): boolean =>
  *
  * @param catalog - The item catalog.
  * @param id - The item's id.
- * @returns Its ways in taxonomy order: Obtain by group, then Make by station, each by its
+ * @returns Its ways, a book's Enchantment Table row included, which {@link givesItem} tells
+ * apart, in taxonomy order: Obtain by group, then Make by station, each by its
  * methods' order in {@link OBTAIN_GROUPS} and {@link MAKE_STATIONS}. An unknown id answers
  * an empty list, as an item without ways does, so a caller tells the two apart by looking
  * the item up.
@@ -810,11 +904,17 @@ export function itemWays(catalog: ItemCatalog, id: string): readonly Way[] {
     line,
     safari: safariOf(line),
   }));
-  const drops = sources.filter(({ hunts }) => hunts.length === 0);
+  const chests = sortChestLoot(catalog.chestLootFor(id)).map(chestWay);
+  const inDungeon = chests.some((way) => way.method === 'dungeons');
+  const drops = sources.filter(
+    ({ source, hunts }) =>
+      hunts.length === 0 && !(inDungeon && isChestDrop(source)),
+  );
   const dropNotes = new Set(drops.flatMap(({ source }) => source.notes));
 
   // The sort is stable, so the ways of one method keep the order they are listed in here.
   const ways: readonly Way[] = [
+    ...chests,
     ...drops.map(({ source }) => dropWay(catalog, source)),
     ...gatheringWays(catalog, id),
     ...huntingWays(
@@ -828,7 +928,12 @@ export function itemWays(catalog: ItemCatalog, id: string): readonly Way[] {
     ...menu.flatMap(({ safari }) =>
       safari ? [obtain('activities', 'critterSafari', 'safari', safari)] : [],
     ),
-    ...catalog.recipesFor(id).map((recipe) => recipeWay(catalog, recipe)),
+    ...catalog
+      .recipesFor(id)
+      .filter(
+        (recipe) => recipe.kind !== 'anvil' || hasBookBelow(catalog, recipe),
+      )
+      .map((recipe) => recipeWay(catalog, recipe)),
     ...listedWays(catalog, id),
     ...(fuses
       ? [

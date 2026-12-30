@@ -2,25 +2,30 @@
 import { familyVariants } from '@r0cksolid/emerald-core';
 import type { ItemCatalog } from '@r0cksolid/emerald-core';
 import { number } from '../../format-ways.ts';
+import { levelKind } from '../levels.ts';
+import { inHand, isStarted } from '../opened.ts';
 import { questOf, remaining } from '../quest.ts';
-import { entryChoice, parseQuery } from '../state.ts';
+import { entryChoice, parseQuery, planned } from '../state.ts';
 import type { Entry, State } from '../state.ts';
 import { rarityName } from '../../namer.ts';
 import { colours } from '../theme.ts';
 import { region } from './kit.ts';
 import type { Kit } from './kit.ts';
+import { levelsView } from './levels.ts';
 
 /** How far the quest a row resumes has come, such as `3/28`; empty when it starts one. */
 function progressText(
   catalog: ItemCatalog,
-  { id, destination, count, done }: ReturnType<typeof entryChoice>,
+  choice: ReturnType<typeof entryChoice>,
 ): string {
-  if (destination !== 'quest' || done.size === 0) {
+  if (choice.destination !== 'quest' || !isStarted(choice)) {
     return '';
   }
-  const quest = questOf(catalog, id, count);
-  const { finished } = remaining(quest, done);
-  return finished > 0 ? `${finished}/${quest.rows.length}` : '';
+  const quest = questOf(catalog, choice.id, choice.count);
+  const progress = planned(quest, choice);
+  return isStarted(progress)
+    ? `${remaining(quest, inHand(progress)).finished}/${quest.rows.length}`
+    : '';
 }
 
 /**
@@ -34,6 +39,9 @@ export function enterHint(
   const entry = palette?.entries[palette.selected];
   if (!palette || !entry) {
     return undefined;
+  }
+  if (entry.kind === 'levels') {
+    return `open ${levelKind(entry.page)}`;
   }
   const choice = entryChoice(catalog, opened, palette, entry);
   switch (choice.destination) {
@@ -54,7 +62,7 @@ export function enterHint(
 
 /** The palette box, drawn with a kit. */
 export function paletteView(kit: Kit) {
-  const { catalog, t, pad, fill, spread, band, hints } = kit;
+  const { catalog, t, pad, fill, spread, band, hints, input } = kit;
   const { named, titled, kindOf } = kit;
 
   /** A family row: its name, its variant range, and the variant ←/→ has picked. */
@@ -110,8 +118,8 @@ export function paletteView(kit: Kit) {
     const { query } = parseQuery(open.text);
     const enter = enterHint(catalog, state);
     const typed = open.text
-      ? t.title(open.text) + band(' ', colours.accent, on)
-      : band(' ', colours.accent, on) +
+      ? input(open.text, on)
+      : input('', on) +
         t.subtle('What do you want to make?   try "terminator x2"');
     const head = [
       fill(
@@ -172,9 +180,14 @@ export function paletteView(kit: Kit) {
       0,
       Math.min(selected - room + 1, entries.length - room),
     );
-    entries.slice(firstShown, firstShown + room).forEach((entry, offset) => {
-      const index = firstShown + offset;
-      const isSelected = index === selected;
+    /** A row's name, and what stands at its right. */
+    const rowText = (entry: Entry, isSelected: boolean): [string, string] => {
+      if (entry.kind === 'levels') {
+        return [
+          levelsView(kit).heading(entry.page),
+          t.muted(levelKind(entry.page)),
+        ];
+      }
       const choice = entryChoice(catalog, state.opened, open, entry);
       const { id, count } = choice;
       // The namer tells apart rows that share a name; the selected row adds its id.
@@ -197,6 +210,12 @@ export function paletteView(kit: Kit) {
         (progress ? `${t.success(progress)} ` : '') +
         (noWay ? t.subtle('no way · ') : '') +
         t.muted(kindOf(id));
+      return [name, kind];
+    };
+    entries.slice(firstShown, firstShown + room).forEach((entry, offset) => {
+      const index = firstShown + offset;
+      const isSelected = index === selected;
+      const [name, kind] = rowText(entry, isSelected);
       if (isSelected) {
         selectedLine = lines.length;
       }

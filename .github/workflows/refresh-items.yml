@@ -50,9 +50,11 @@ jobs:
       - name: Push the refreshed snapshot
         run: |
           meta=packages/core/data/snapshot.meta.json
-          # Every import stamps a new importedAt, so that alone is no refresh.
+          # Every import stamps when it ran and read the wiki, and any edit to the wiki moves
+          # its newest revision, so those alone are no refresh.
+          stamps='del(.importedAt, .wiki.mobs.fetchedAt, .wiki.mobs.newestRevision)'
           if [ "$(git status --porcelain)" = " M $meta" ] &&
-            [ "$(git show "HEAD:$meta" | jq -S 'del(.importedAt)')" = "$(jq -S 'del(.importedAt)' "$meta")" ]; then
+            [ "$(git show "HEAD:$meta" | jq -S "$stamps")" = "$(jq -S "$stamps" "$meta")" ]; then
             echo 'The item snapshot already matches its sources and the official pack.' >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi

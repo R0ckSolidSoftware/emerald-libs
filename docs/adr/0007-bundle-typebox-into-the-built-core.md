@@ -24,7 +24,7 @@ We will bundle TypeBox's main entry, `typebox`, which builds the core's schemas,
 ## Consequences
 
 - Importing the main entry reads a few files instead of hundreds, on a server as well as in a script. A process that loads a snapshot of its own still reads the installed copy's files, once.
-- The download grows: the package's tarball went from 1,250 KB to 1,272 KB with this change. A consumer that uses TypeBox as well loads the parts the core uses twice, once from each copy.
+- The download grows: the bundling alone took the package's tarball from 1,250 KB to 1,272 KB. A consumer that uses TypeBox as well loads the parts the core uses twice, once from each copy.
 - The bundled builders ignore a consumer's TypeBox settings. A consumer that turns on `immutableTypes` or `enumerableKind` before importing the core no longer gets frozen core schemas, or ones whose kinds are enumerable.
 - A fix to how TypeBox builds schemas reaches the core only in a new release of the core. A fix to its compiler reaches the core's validators when the consumer updates TypeBox.
 - Composing across copies relies on TypeBox keeping its schema representation within 1.x. The core relies on it too, because its validators compile bundled schemas with the installed copy. `pnpm test:package` composes an exported schema with the installed copy, but only at the version this repository pins.

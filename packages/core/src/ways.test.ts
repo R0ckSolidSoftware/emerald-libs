@@ -4,6 +4,7 @@ import { describe, expect, expectTypeOf, it } from 'vitest';
 import { testCatalog, testItem } from '../testing/catalog.ts';
 import { SHARDS } from '../testing/shards.ts';
 import type { DeepReadonly, ItemCatalog } from './catalog.ts';
+import type { ChestLoot } from './chest-loot.ts';
 import type { Collection, Skill } from './collections.ts';
 import type {
   CraftRecipe,
@@ -14,7 +15,7 @@ import type {
   Recipe,
   TradeRecipe,
 } from './model.ts';
-import { itemWays, LISTED_METHODS, WaySchema } from './ways.ts';
+import { givesItem, itemWays, LISTED_METHODS, WaySchema } from './ways.ts';
 import type { MakeStation, ObtainGroup, ObtainMethod, Way } from './ways.ts';
 
 const { skeletor, folf, revenant, chameleon } = SHARDS;
@@ -544,6 +545,53 @@ describe('itemWays on hunting', () => {
   });
 });
 
+describe('itemWays on menu lines naming a reward chest', () => {
+  const row = { item: id, minCount: 1, maxCount: 1, costs: [], percent: 1 };
+  const kuudra: ChestLoot = {
+    ...row,
+    kind: 'kuudra',
+    tier: 'Basic',
+    chest: 'Paid',
+  };
+  const floor = (number: number, masterMode: boolean): ChestLoot => ({
+    ...row,
+    kind: 'dungeon',
+    floor: number,
+    masterMode,
+    chest: 'Wood',
+    addedCoins: 0,
+    quality: 0,
+  });
+  const both =
+    'Obtained from Catacombs Floor VII and Master Catacombs Floor VII.';
+
+  it.each([
+    ['Obtained from Kuudra.', [floor(7, false)], [kuudra]],
+    [
+      'Obtained from Master Catacombs Floor I.',
+      [kuudra, floor(1, false), floor(2, true)],
+      [floor(1, true)],
+    ],
+    [both, [floor(7, true)], [floor(7, false), floor(7, true)]],
+  ])('keeps "%s" until those chests hold the shard', (line, others, own) => {
+    const huntsWith = (chestLoot: ChestLoot[]) =>
+      itemWays(
+        testCatalog({
+          items: [testItem(id, 'Skeletor Shard')],
+          shards: [{ ...skeletor, huntingLines: [line] }],
+          chestLoot,
+        }),
+        id,
+      )
+        .filter((way) => way.method === 'hunting')
+        .map((way) => way.record);
+    expect(huntsWith(others)).toEqual([
+      { hunt: { kind: 'other', text: line } },
+    ]);
+    expect(huntsWith(own)).toEqual([]);
+  });
+});
+
 describe('itemWays on upgrades', () => {
   const craft = (output: string, ...inputs: string[]): CraftRecipe => ({
     kind: 'craft',
@@ -809,6 +857,40 @@ describe('itemWays on listed sources', () => {
     ]);
   });
 
+  it('replaces chest drops and the listed source with the rows of the chest loot', () => {
+    const item = book('TEST;7', 'Sources:', ' - Catacombs (VII)');
+    const row = (chest: 'Wood' | 'Gold', percent: number): ChestLoot => ({
+      kind: 'dungeon',
+      item: item.id,
+      minCount: 1,
+      maxCount: 1,
+      costs: [],
+      weight: 1,
+      percent,
+      floor: 1,
+      masterMode: false,
+      chest,
+      addedCoins: 0,
+      quality: 1,
+    });
+    const ways = itemWays(
+      testCatalog({
+        items: [item],
+        dropSources: [
+          { ...drop, item: item.id, notes: ['Chest Price: 1 coins'] },
+          { ...drop, item: item.id },
+        ],
+        chestLoot: [row('Wood', 1), row('Gold', 5)],
+      }),
+      item.id,
+    );
+    expect(
+      ways.map((way) =>
+        way.evidence === 'chest' ? way.record.chest : way.evidence,
+      ),
+    ).toEqual(['drop', 'Gold', 'Wood']);
+  });
+
   it("keeps only lines whose level range covers the book's level", () => {
     const names = (id: string, ...block: readonly string[]) =>
       listedOf(book(id, 'Sources:', ...block)).map((way) => way.record.name);
@@ -991,18 +1073,20 @@ describe('itemWays on listed sources', () => {
     ]);
   });
 
-  it('makes a book at the Enchantment Table, a plannable station', () => {
+  it("keeps a book's Enchantment Table row, which gives no book", () => {
     const item = book('TEST;1', 'Sources:', ' - Enchantment Table (I-V)');
-    expect(itemWays(testCatalog({ items: [item] }), item.id)).toEqual([
+    const ways = itemWays(testCatalog({ items: [item] }), item.id);
+    expect(ways).toEqual([
       {
         branch: 'make',
         method: 'enchantmentTable',
         evidence: 'listed',
-        plannable: true,
+        plannable: false,
         record: { kind: 'listed', name: 'Enchantment Table' },
         tags: [],
       },
     ]);
+    expect(ways.some(givesItem)).toBe(false);
   });
 
   it('gates a Scorpius line by his Darker Auctions perk', () => {

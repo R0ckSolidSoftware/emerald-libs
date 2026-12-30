@@ -1,4 +1,4 @@
-import { dropOddsKind } from '@r0cksolid/emerald-core';
+import { dropOddsKind, givesItem, toRoman } from '@r0cksolid/emerald-core';
 import type {
   DropSource,
   FusionOption,
@@ -42,6 +42,8 @@ export const METHOD_NAMES: Readonly<Record<Way['method'], string>> = {
   kat: 'Kat',
   shardFusion: 'Shard fusion',
   enchantmentTable: 'Enchantment Table',
+  anvil: 'Anvil',
+  brewing: 'Brewing',
 };
 /** How each skill is named, as the game names its collections and skill XP. */
 export const SKILL_NAMES: Readonly<Record<Skill | XpSkill, string>> = {
@@ -118,10 +120,10 @@ export type ProseLookups = {
   /** The item's Special recipe, for the shards its menu lines name. */
   readonly special: ShardRecipe | undefined;
   /**
-   * The id of the one mob, or mob or NPC, that goes by a name; undefined for none, or
-   * several.
+   * The one mob, or mob or NPC, that goes by a name, a mob's drop table's name included;
+   * undefined for none, or several.
    */
-  readonly whoIs: (name: string, among: Among) => string | undefined;
+  readonly whoIs: (name: string, among: Among) => Target | undefined;
 };
 
 /**
@@ -328,14 +330,78 @@ const whoIn = (
   among: Among,
   lookups: ProseLookups | undefined,
 ): readonly Target[] =>
-  phrase.split(/,? (?:and|or) |, /).flatMap((name) => {
-    const id = lookups?.whoIs(name, among);
-    return id === undefined ? [] : [{ id }];
-  });
+  phrase
+    .split(/,? (?:and|or) |, /)
+    .flatMap((name) => lookups?.whoIs(name, among) ?? []);
+
+type ChestWay = Extract<Way, { evidence: 'chest' }>;
+
+/** Where a reward chest is opened, such as `Master Mode Floor VII`, or Kuudra's `Infernal`. */
+function chestPlace(row: ChestWay['record']): string {
+  switch (row.kind) {
+    case 'dungeon':
+      return `${row.masterMode ? 'Master Mode ' : ''}Floor ${toRoman(row.floor)}`;
+    case 'kuudra':
+      return row.tier;
+  }
+}
+
+/**
+ * An item's chest loot at one place as one line, since an item can be in every chest of
+ * every floor: each chest with how often it holds the item, what opening it then costs and
+ * what else decides it, such as `Floor VII: Bedrock 4.4179% (6,000,000 coins), Obsidian
+ * 0.6494% (6,000,000 coins)`. A chest that holds the item several ways lists them, as in
+ * `Bedrock 100% ×100 / about 2.1`. The line leads to the key a Kuudra chest takes.
+ */
+function chestLine(
+  place: string,
+  rows: readonly ChestWay['record'][],
+  styles: WayStyles,
+  name: Name,
+): Line {
+  const chests: { chest: string; about: string; odds: string[] }[] = [];
+  const targets = new Map<string, Target>();
+  for (const row of rows) {
+    const { chest, minCount, maxCount, percent, costs, note } = row;
+    const cost = costsLine(
+      { costs, completeness: { status: 'complete' } },
+      name,
+    );
+    cost.targets.forEach((target) => targets.set(target.id, target));
+    const notes = [
+      ...(note ? [note] : []),
+      ...(row.kind === 'kuudra' && row.unconfirmed ? ['not confirmed'] : []),
+    ];
+    const about = styles.dim(`(${[cost.text, ...notes].join('; ')})`);
+    const count =
+      minCount === maxCount
+        ? number(maxCount)
+        : `${number(minCount)}–${number(maxCount)}`;
+    // A row rolled several times a chest has an average over 100%.
+    const chance =
+      percent > 100 ? `about ${oneDecimal(percent / 100)}` : `${percent}%`;
+    const odds = maxCount > 1 ? `${chance} ×${count}` : chance;
+    const same = chests.find(
+      (each) => each.chest === chest && each.about === about,
+    );
+    if (same) {
+      same.odds.push(odds);
+    } else {
+      chests.push({ chest, about, odds: [odds] });
+    }
+  }
+  const texts = chests.map(
+    ({ chest, odds, about }) => `${chest} ${odds.join(' / ')} ${about}`,
+  );
+  return {
+    text: `${place}: ${texts.join(', ')}`,
+    targets: [...targets.values()],
+  };
+}
 
 /** A way as lines: what it takes, the first line without its tags. */
 function wayLines(
-  way: Way,
+  way: Exclude<Way, ChestWay>,
   styles: WayStyles,
   names: WayNamer,
   lookups: ProseLookups | undefined,
@@ -345,7 +411,9 @@ function wayLines(
     case 'listed':
       return [
         {
-          text: way.record.name,
+          text: givesItem(way)
+            ? way.record.name
+            : `${way.record.name} · ${styles.dim('on gear, not as a book')}`,
           targets: whoIn(way.record.name, ['mob', 'npc'], lookups),
         },
       ];
@@ -436,7 +504,8 @@ function wayLines(
 }
 
 /**
- * What one way is got from, as a player would go to it: the mob of a drop, the skill of a
+ * What one way is got from, as a player would go to it: the mob of a drop, the floor or
+ * the Kuudra tier of a reward chest, the skill of a
  * collection or of a block that is broken, the block that is mined, the seller of an NPC offer, the inputs of any other
  * recipe, the mob of a hunt, else its method or its whole line, the critter of a Critter
  * Safari way, else its biome or the Safari, the pairs of a fusion and
@@ -451,6 +520,8 @@ export function waySource(way: Way, name: Name): string {
   switch (way.evidence) {
     case 'drop':
       return way.record.mob.displayName;
+    case 'chest':
+      return chestPlace(way.record);
     case 'collection':
     case 'skillAction':
       return SKILL_NAMES[way.record.skill];
@@ -512,6 +583,7 @@ function listedNameOf(way: Way): string | null {
       return way.record.name;
     case 'recipe':
     case 'drop':
+    case 'chest':
     case 'collection':
     case 'block':
     case 'skillAction':
@@ -549,7 +621,8 @@ const unstyled: WayStyles = { dim: (text) => text, tag: (text) => text };
 /**
  * Sorts ways into sections, one per method that has ways, each headed such as
  * `Buy › NPC shops and trades`. Each way starts on its own line, with its tags; a fusion's
- * lines and pairs continue on the lines below it. A way that reads exactly like another in
+ * lines and pairs continue on the lines below it, and the reward chests of one place share
+ * a line (see {@link chestLine}), placed by the best of them. A way that reads exactly like another in
  * its section, such as one offer from two NPCs of one name, is printed once, and leads to
  * what the first of them names. Styles don't tell two ways apart, so callers that style
  * them differently get the same lines. Callers lay the sections out.
@@ -568,7 +641,7 @@ export function waySections(
   const sections: { heading: string; lines: Line[] }[] = [];
   const ids: WayNamer = { ...names, named: (id) => id };
   // What a way reads as, whoever styles it: its lines without styles, items named by id.
-  const textOf = (way: Way) =>
+  const textOf = (way: Exclude<Way, ChestWay>) =>
     wayLines(way, unstyled, ids, undefined)
       .map((line) => line.text)
       .join('\n') + tagsText(way, unstyled);
@@ -582,6 +655,19 @@ export function waySections(
       section = { heading, lines: [] };
       sections.push(section);
       printed = new Set();
+    }
+    if (way.evidence === 'chest') {
+      const place = chestPlace(way.record);
+      if (!printed.has(place)) {
+        printed.add(place);
+        const rows = ways.flatMap((each) =>
+          each.evidence === 'chest' && chestPlace(each.record) === place
+            ? [each.record]
+            : [],
+        );
+        section.lines.push(chestLine(place, rows, styles, names.named));
+      }
+      continue;
     }
     const text = textOf(way);
     if (printed.has(text)) {
@@ -635,13 +721,14 @@ export function fusionOptionLines(
   });
 }
 
-/** The line that stands in for an item's ways when it has none. */
+/** The line above an item's ways when none gives it (see `givesItem`). */
 export const NO_WAY = 'No known way to get it.';
 
 /**
- * Prints an item's ways as text: its title, its shown name then its id, then each of its
- * {@link waySections} after a blank line, items named as {@link textNamer} names them.
- * Colour comes from {@link style}, so it shows only in a terminal.
+ * Prints an item's ways as text: its title, its shown name then its id, then {@link NO_WAY}
+ * when no way gives it, and each of its {@link waySections} after a blank line, items named
+ * as {@link textNamer} names them. Colour comes from {@link style}, so it shows only in a
+ * terminal.
  *
  * @param id - The item's id.
  * @param ways - Its ways, as the ways query answers them.
@@ -656,7 +743,7 @@ export function formatWays(
   const sections = waySections(ways, style, namer);
   return [
     namer.titled(id),
-    ...(sections.length === 0 ? ['', NO_WAY] : []),
+    ...(ways.some(givesItem) ? [] : ['', NO_WAY]),
     ...sections.flatMap(({ heading, lines }) => [
       '',
       style.heading(heading),

@@ -1,12 +1,12 @@
 {
-  "schemaVersion": 18,
+  "schemaVersion": 19,
   "neuRevision": "ac01500ee3e51691b5de136768edfd2aa11437b4",
   "neuCommitDate": "2026-12-29T01:44:29Z",
   "skyshardsRevision": "de569c9ad9b6d4a2ff8de90ecebbf986ad9254bd",
   "skyshardsCommitDate": "2026-12-26T23:49:57-08:00",
   "greenhouseRevision": "8b0535c140baa25b0b33c57807426e254008a6a8",
   "greenhouseCommitDate": "2026-12-08T16:07:04-08:00",
-  "importedAt": "2026-12-29T19:03:48.958Z",
+  "importedAt": "2026-12-30T13:12:28.129Z",
   "minecraft": {
     "version": "26.3",
     "jarUrl": "https://piston-data.mojang.com/v1/objects/e877b6a07acd633fb3bb475002175cec036e7b87/client.jar",
@@ -31,6 +31,178 @@
     "lastUpdated": 1797634028559,
     "sha1": "cde06944ace6a36726dec2924472b08c51c87416"
   },
+  "wiki": {
+    "pages": {
+      "Angler": 901191,
+      "Awkward Potion": 894457,
+      "Bane of Arthropods": 899442,
+      "Bank (Enchantment)": 873076,
+      "Big Brain": 894301,
+      "Blast Protection": 858778,
+      "Blessing (Enchantment)": 858779,
+      "Bobbin' Time": 904242,
+      "Bug Blender": 864339,
+      "Butcher": 901318,
+      "Caster": 858784,
+      "Cayenne": 858786,
+      "Chance": 888099,
+      "Charm": 896350,
+      "Chimera": 901367,
+      "Cleave": 900176,
+      "Combo": 870525,
+      "Corruption": 890873,
+      "Critical": 900053,
+      "Crop Fever": 869296,
+      "Cubism": 899864,
+      "Dedication": 899457,
+      "Depth Strider": 900177,
+      "Divine Gift (Enchantment)": 888100,
+      "Dragon Tracer": 863737,
+      "Drain": 900506,
+      "Duplex": 891717,
+      "Efficiency": 906390,
+      "Ender Slayer": 902029,
+      "Execute": 900054,
+      "Experience (Enchantment)": 905850,
+      "Fatal Tempo": 903266,
+      "Feast": 899466,
+      "Feather Falling": 870202,
+      "Fire Aspect": 891837,
+      "Fire Protection": 899440,
+      "First Impression": 870213,
+      "First Strike": 870225,
+      "Flame": 846506,
+      "Flash": 870531,
+      "Flowstate": 881301,
+      "Forest Pledge": 899464,
+      "Fortune": 900107,
+      "Frail": 896343,
+      "Frost Walker": 838294,
+      "Giant Killer": 894326,
+      "Gravity": 899432,
+      "Green Thumb (Enchantment)": 899458,
+      "Growth": 905851,
+      "Habanero Tactics": 897866,
+      "Hardened Vitality": 868175,
+      "Harvesting": 901964,
+      "Ice Cold": 854263,
+      "Impaling": 906821,
+      "Inferno": 885769,
+      "Infinite Quiver": 843895,
+      "Karma": 896365,
+      "Knockback (Enchantment)": 881736,
+      "Kuudra/Loot": 841373,
+      "Lapidary": 845002,
+      "Last Stand": 873285,
+      "Legion": 888398,
+      "Lethality": 851772,
+      "Life Steal": 900507,
+      "Looting": 905942,
+      "Luck": 897885,
+      "Luck of the Sea": 899463,
+      "Lure": 901192,
+      "Magnet": 846542,
+      "Mana Steal": 892028,
+      "Missile": 870532,
+      "Module:Potion/Data": 900012,
+      "No Pain No Gain": 870524,
+      "Overload": 850272,
+      "Paleontologist": 850649,
+      "Pesterminator": 896336,
+      "Petalfall": 899467,
+      "Piscary": 896342,
+      "Power": 894384,
+      "Prismatic": 865713,
+      "Projectile Protection": 899441,
+      "Prosecute": 885412,
+      "Prosperity": 888425,
+      "Protection": 900010,
+      "Punch": 847008,
+      "Pyroclasm": 851577,
+      "Quantum": 892145,
+      "Quick Bite": 811305,
+      "Rainbow": 817629,
+      "Reflection": 851793,
+      "Refrigerate": 899459,
+      "Rejuvenate": 873283,
+      "Rend": 870506,
+      "Respiration (Enchantment)": 899465,
+      "Respite": 879198,
+      "Scavenger": 900108,
+      "Scuba": 896362,
+      "Sharpness": 899437,
+      "Small Brain": 844981,
+      "Smarty Pants": 892261,
+      "Smite": 899443,
+      "Smoldering": 892263,
+      "Snipe": 846554,
+      "Soul Eater": 870526,
+      "Spiked Hook": 900178,
+      "Stealth": 896364,
+      "Strong Vitality": 888415,
+      "Sugar Rush": 899434,
+      "Sunset": 870529,
+      "Swarm": 870541,
+      "Tabasco": 850456,
+      "The Catacombs - Floor I": 868372,
+      "The Catacombs - Floor I/Loot": 816583,
+      "The Catacombs - Floor I/Master Mode Loot": 816589,
+      "The Catacombs - Floor II": 869605,
+      "The Catacombs - Floor II/Loot": 816582,
+      "The Catacombs - Floor II/Master Mode Loot": 816595,
+      "The Catacombs - Floor III": 869606,
+      "The Catacombs - Floor III/Loot": 816581,
+      "The Catacombs - Floor III/Master Mode Loot": 816598,
+      "The Catacombs - Floor IV": 899907,
+      "The Catacombs - Floor IV/Loot": 816886,
+      "The Catacombs - Floor IV/Master Mode Loot": 816887,
+      "The Catacombs - Floor V": 868376,
+      "The Catacombs - Floor V/Loot": 816578,
+      "The Catacombs - Floor V/Master Mode Loot": 816773,
+      "The Catacombs - Floor VI": 894325,
+      "The Catacombs - Floor VI/Loot": 816586,
+      "The Catacombs - Floor VI/Master Mode Loot": 894386,
+      "The Catacombs - Floor VII": 903111,
+      "The Catacombs - Floor VII/Loot": 885715,
+      "The Catacombs - Floor VII/Master Mode Loot": 885716,
+      "The One": 892339,
+      "Thorns": 896361,
+      "Thunderbolt": 851689,
+      "Thunderlord": 851759,
+      "Tidal": 899462,
+      "Titan Killer": 851547,
+      "Transylvanian": 818366,
+      "Triple-Strike": 851566,
+      "Turbo-Cacti": 896360,
+      "Turbo-Cane": 896360,
+      "Turbo-Carrot": 896360,
+      "Turbo-Cocoa": 896360,
+      "Turbo-Melon": 896360,
+      "Turbo-Moonflower": 896360,
+      "Turbo-Mushrooms": 896360,
+      "Turbo-Potato": 896360,
+      "Turbo-Pumpkin": 896360,
+      "Turbo-Rose": 896360,
+      "Turbo-Sunflower": 896360,
+      "Turbo-Warts": 896360,
+      "Turbo-Wheat": 896360,
+      "Ultimate Jerry": 870505,
+      "Ultimate Wise": 873280,
+      "Vampiric Vitality": 863780,
+      "Vampirism": 868381,
+      "Venomous": 896357,
+      "Vicious": 903288,
+      "Vivacious Vitality": 906109,
+      "Wisdom (Enchantment)": 870510,
+      "Woodsplitter": 851765
+    },
+    "mobs": {
+      "newestRevision": 906996,
+      "fetchedAt": "2026-12-30T10:30:39.126Z",
+      "variantsSha1": "c072cee76b85c9cb0a7fb4b6ec1081eb62ec3e73",
+      "statsSha1": "ebcd2e719b98fc2abb2548880e0f872b135c756a"
+    }
+  },
   "counts": {
     "items": 9375,
     "dropSources": 2952,
@@ -38,11 +210,14 @@
     "collections": 89,
     "minedBlocks": 28,
     "skillActions": 450,
+    "chestLoot": 1699,
     "mutations": 40,
     "recipes": {
-      "craft": 2761,
+      "craft": 2757,
       "forge": 124,
       "kat": 244,
+      "anvil": 498,
+      "brew": 180,
       "npc": 1109,
       "trade": 77
     },
@@ -95,6 +270,26 @@
       "reason": "Drop is of an item that has no item file: SKYBLOCK_COIN"
     },
     {
+      "kind": "recipe",
+      "file": "items/LIFE_STEAL;2.json",
+      "reason": "The game removed the craft of this book: LIFE_STEAL;2"
+    },
+    {
+      "kind": "recipe",
+      "file": "items/LUCK;4.json",
+      "reason": "The game removed the craft of this book: LUCK;4"
+    },
+    {
+      "kind": "recipe",
+      "file": "items/POWER;4.json",
+      "reason": "The game removed the craft of this book: POWER;4"
+    },
+    {
+      "kind": "recipe",
+      "file": "items/VENOMOUS;4.json",
+      "reason": "The game removed the craft of this book: VENOMOUS;4"
+    },
+    {
       "kind": "stat",
       "file": "items/BINGO_COMBAT_TALISMAN.json",
       "reason": "Stat Combat Wisdom is coloured a on this line, but 3 on most; it takes 3."
@@ -108,6 +303,636 @@
       "kind": "stat",
       "file": "items/GIANTS_EYE_SWORD.json",
       "reason": "Stat Swing Range is coloured a on this line, but e on most; it takes e."
+    },
+    {
+      "kind": "anvilCap",
+      "file": "Dragon Tracer",
+      "reason": "The page states no Anvil cap for AIMING; its books combine up to level 5, the Enchantment Table's highest."
+    },
+    {
+      "kind": "anvilCap",
+      "file": "Angler",
+      "reason": "The page states no Anvil cap for ANGLER; its books combine up to level 5, the Enchantment Table's highest."
+    },
+    {
+      "kind": "anvilCap",
+      "file": "Blast Protection",
+      "reason": "The page states no Anvil cap for BLAST_PROTECTION; its books combine up to level 5, the Enchantment Table's highest."
+    },
+    {
+      "kind": "anvilCap",
+      "file": "Blessing (Enchantment)",
+      "reason": "The page states no Anvil cap for BLESSING; its books combine up to level 5, the Enchantment Table's highest."
+    },
+    {
+      "kind": "anvilCap",
+      "file": "Butcher",
+      "reason": "The page states no Anvil cap for BUTCHER; its books combine up to level 5, the Enchantment Table's highest."
+    },
+    {
+      "kind": "anvilCap",
+      "file": "Caster",
+      "reason": "The page states no Anvil cap for CASTER; its books combine up to level 5, the Enchantment Table's highest."
+    },
+    {
+      "kind": "anvilCap",
+      "file": "Chance",
+      "reason": "The page states no Anvil cap for CHANCE; its books combine up to level 3, the Enchantment Table's highest."
+    },
+    {
+      "kind": "anvilCap",
+      "file": "Cleave",
+      "reason": "The page states no Anvil cap for CLEAVE; its books combine up to level 5, the Enchantment Table's highest."
+    },
+    {
+      "kind": "anvilCap",
+      "file": "Critical",
+      "reason": "The page states no Anvil cap for CRITICAL; its books combine up to level 5, the Enchantment Table's highest."
+    },
+    {
+      "kind": "anvilCap",
+      "file": "Depth Strider",
+      "reason": "The page states no Anvil cap for DEPTH_STRIDER; its books combine up to level 3, the Enchantment Table's highest."
+    },
+    {
+      "kind": "anvilCap",
+      "file": "Efficiency",
+      "reason": "The page states no Anvil cap for EFFICIENCY; its books combine up to level 5, the Enchantment Table's highest."
+    },
+    {
+      "kind": "anvilCap",
+      "file": "Fire Aspect",
+      "reason": "The page states no Anvil cap for FIRE_ASPECT; its books combine up to level 2, the Enchantment Table's highest."
+    },
+    {
+      "kind": "anvilCap",
+      "file": "Flame",
+      "reason": "The page states no Anvil cap for FLAME; its books combine up to level 2, the Enchantment Table's highest."
+    },
+    {
+      "kind": "anvilCap",
+      "file": "Fortune",
+      "reason": "The page states no Anvil cap for FORTUNE; its books combine up to level 3, the Enchantment Table's highest."
+    },
+    {
+      "kind": "anvilCap",
+      "file": "Frost Walker",
+      "reason": "The page states no Anvil cap for FROST_WALKER; its books combine up to level 2, the Enchantment Table's highest."
+    },
+    {
+      "kind": "anvilCap",
+      "file": "Harvesting",
+      "reason": "The page states no Anvil cap for HARVESTING; its books combine up to level 5, the Enchantment Table's highest."
+    },
+    {
+      "kind": "anvilCap",
+      "file": "Knockback (Enchantment)",
+      "reason": "The page states no Anvil cap for KNOCKBACK; its books combine up to level 2, the Enchantment Table's highest."
+    },
+    {
+      "kind": "anvilCap",
+      "file": "Looting",
+      "reason": "The page states no Anvil cap for LOOTING_NEW; its books combine up to level 5, the Enchantment Table's highest."
+    },
+    {
+      "kind": "anvilCap",
+      "file": "Projectile Protection",
+      "reason": "The page states no Anvil cap for PROJECTILE_PROTECTION; its books combine up to level 5, the Enchantment Table's highest."
+    },
+    {
+      "kind": "anvilCap",
+      "file": "Punch",
+      "reason": "The page states no Anvil cap for PUNCH; its books combine up to level 2, the Enchantment Table's highest."
+    },
+    {
+      "kind": "anvilCap",
+      "file": "Rainbow",
+      "reason": "The page states no Anvil cap for RAINBOW; its books combine up to level 1, the Enchantment Table's highest."
+    },
+    {
+      "kind": "anvilCap",
+      "file": "Smoldering",
+      "reason": "The page states no Anvil cap for SMOLDERING; its books combine up to level 5, the Enchantment Table's highest."
+    },
+    {
+      "kind": "anvilCap",
+      "file": "Spiked Hook",
+      "reason": "The page states no Anvil cap for SPIKED_HOOK; its books combine up to level 5, the Enchantment Table's highest."
+    },
+    {
+      "kind": "anvilCap",
+      "file": "Drain",
+      "reason": "The page states no Anvil cap for SYPHON; its books combine up to level 3, the Enchantment Table's highest."
+    },
+    {
+      "kind": "mobHealth",
+      "file": "items/ALLIGATOR_SC.json",
+      "reason": "No health for Alligator [Lv 15]: the page has no mob of its level."
+    },
+    {
+      "kind": "mobHealth",
+      "file": "items/BAT_CATACOMBS_CREATURE.json",
+      "reason": "No health for Bat [Lv 1]: the wiki's tables have no mob on the page Bat."
+    },
+    {
+      "kind": "mobHealth",
+      "file": "items/BAT_CREATURE.json",
+      "reason": "No health for Bat [Lv 1]: the wiki's tables have no mob on the page Bat."
+    },
+    {
+      "kind": "mobHealth",
+      "file": "items/BAYOU_SLUDGE_SC.json",
+      "reason": "No health for Bayou Sludgling [Lv 1]: the page has no mob of its level."
+    },
+    {
+      "kind": "mobHealth",
+      "file": "items/BLAZE_MONSTER.json",
+      "reason": "No health for Blaze [Lv 27]: the page has no mob of its level."
+    },
+    {
+      "kind": "mobHealth",
+      "file": "items/BLUE_JERRY_CREATURE.json",
+      "reason": "No health for Blue Jerry [Lv 27]: the wiki's tables have no mob on the page Blue Jerry."
+    },
+    {
+      "kind": "mobHealth",
+      "file": "items/DEADGEHOG_MONSTER.json",
+      "reason": "No health for Deadgehog [Lv 1]: the page has no mob of its level."
+    },
+    {
+      "kind": "mobHealth",
+      "file": "items/ENDERMAN_PRIVATE_ISLAND_MONSTER.json",
+      "reason": "No health for Enderman: the page has no mob of its name."
+    },
+    {
+      "kind": "mobHealth",
+      "file": "items/FIREPROOF_WITCH_SC.json",
+      "reason": "No health for Fireproof Witch [Lv 75]: the page has no mob of its level."
+    },
+    {
+      "kind": "mobHealth",
+      "file": "items/FROSTY_SC.json",
+      "reason": "No health for Frosty [Lv 3]: the wiki's tables have no mob on the page Frosty."
+    },
+    {
+      "kind": "mobHealth",
+      "file": "items/FROZILLE_MONSTER.json",
+      "reason": "No health for Frozille [Lv 1]: the page has no mob of its level."
+    },
+    {
+      "kind": "mobHealth",
+      "file": "items/GOLDEN_JERRY_CREATURE.json",
+      "reason": "No health for Golden Jerry [Lv 31]: the wiki's tables have no mob on the page Golden Jerry."
+    },
+    {
+      "kind": "mobHealth",
+      "file": "items/GREEN_GIFT.json",
+      "reason": "No health for Green Gift: the wiki's tables have no mob on the page Green Gift."
+    },
+    {
+      "kind": "mobHealth",
+      "file": "items/GREEN_JERRY_CREATURE.json",
+      "reason": "No health for Green Jerry [Lv 25]: the wiki's tables have no mob on the page Green Jerry."
+    },
+    {
+      "kind": "mobHealth",
+      "file": "items/HUB_GUARDIAN_SC.json",
+      "reason": "No health for Hub Guardian [Lv 83]: the page has no mob of its level."
+    },
+    {
+      "kind": "mobHealth",
+      "file": "items/JOYDIVE_CREATURE.json",
+      "reason": "No health for Joydive [Lv 5]: the page has no mob of its level."
+    },
+    {
+      "kind": "mobHealth",
+      "file": "items/JUMPIN_JACK_SC.json",
+      "reason": "No health for Jumpin' Jack [Lv 28]: the wiki's tables have no mob on the page Jumpin Jack."
+    },
+    {
+      "kind": "mobHealth",
+      "file": "items/LARVA_CREATURE.json",
+      "reason": "No health for Larva: the page gives no health for it."
+    },
+    {
+      "kind": "mobHealth",
+      "file": "items/MAGMA_CUBE_BOSS.json",
+      "reason": "No health for Magma Boss [Lv 523]: the page has no mob of its level."
+    },
+    {
+      "kind": "mobHealth",
+      "file": "items/MAGMA_CUBE_MONSTER.json",
+      "reason": "No health for Pack Magma Cube [Lv 170]: the page has no mob of its level."
+    },
+    {
+      "kind": "mobHealth",
+      "file": "items/MAGMA_SLUG_SC.json",
+      "reason": "No health for Baby Magma Slug [Lv 200]: the page has no mob of its level."
+    },
+    {
+      "kind": "mobHealth",
+      "file": "items/NECRON_BOSS.json",
+      "reason": "No health for Necron: the page gives no floor its health is on."
+    },
+    {
+      "kind": "mobHealth",
+      "file": "items/NECRON_BOSS.json",
+      "reason": "No health for Necron (Master Mode): the page gives no floor its health is on."
+    },
+    {
+      "kind": "mobHealth",
+      "file": "items/NOT_CHICKEN_CREATURE.json",
+      "reason": "No health for Not Chicken: the wiki's tables have no mob on the page Not Chicken."
+    },
+    {
+      "kind": "mobHealth",
+      "file": "items/PACK_ENFORCER_MINIBOSS.json",
+      "reason": "No health for Pack Enforcer [Lv 109]: the page has no mob of its level."
+    },
+    {
+      "kind": "mobHealth",
+      "file": "items/PARTY_GIFT.json",
+      "reason": "No health for Party Gift: the wiki's tables have no mob on the page Party Gift."
+    },
+    {
+      "kind": "mobHealth",
+      "file": "items/PUFF_MONSTER.json",
+      "reason": "No health for Puff [Lv 1]: the page has no mob of its level."
+    },
+    {
+      "kind": "mobHealth",
+      "file": "items/PURPLE_JERRY_CREATURE.json",
+      "reason": "No health for Purple Jerry [Lv 29]: the wiki's tables have no mob on the page Purple Jerry."
+    },
+    {
+      "kind": "mobHealth",
+      "file": "items/RAIN_SLIME_MONSTER.json",
+      "reason": "No health for Slimey Slime [Lv 13]: the page has no mob of its level."
+    },
+    {
+      "kind": "mobHealth",
+      "file": "items/RED_GIFT.json",
+      "reason": "No health for Red Gift: the wiki's tables have no mob on the page Red Gift."
+    },
+    {
+      "kind": "mobHealth",
+      "file": "items/RIFTSTALKER_BLOODFIEND_1_BOSS.json",
+      "reason": "No health for Riftstalker Bloodfiend I: the page has no mob of its name."
+    },
+    {
+      "kind": "mobHealth",
+      "file": "items/RIFTSTALKER_BLOODFIEND_2_BOSS.json",
+      "reason": "No health for Riftstalker Bloodfiend II: the page has no mob of its name."
+    },
+    {
+      "kind": "mobHealth",
+      "file": "items/RIFTSTALKER_BLOODFIEND_3_BOSS.json",
+      "reason": "No health for Riftstalker Bloodfiend III: the page has no mob of its name."
+    },
+    {
+      "kind": "mobHealth",
+      "file": "items/RIFTSTALKER_BLOODFIEND_4_BOSS.json",
+      "reason": "No health for Riftstalker Bloodfiend IV: the page has no mob of its name."
+    },
+    {
+      "kind": "mobHealth",
+      "file": "items/RIFTSTALKER_BLOODFIEND_5_BOSS.json",
+      "reason": "No health for Riftstalker Bloodfiend V: the page has no mob of its name."
+    },
+    {
+      "kind": "mobHealth",
+      "file": "items/SCRIBE_MONSTER.json",
+      "reason": "No health for Scribe [Lv 1]: the page has no mob of its level."
+    },
+    {
+      "kind": "mobHealth",
+      "file": "items/SEAL_TREAT_BAG.json",
+      "reason": "No health for Seal's Treat Bag: the wiki's tables have no mob on the page Seal's Treat Bag."
+    },
+    {
+      "kind": "mobHealth",
+      "file": "items/SHADOW_MONSTER.json",
+      "reason": "No health for Shadow [Lv 1]: the page has no mob of its level."
+    },
+    {
+      "kind": "mobHealth",
+      "file": "items/SHELLWISE_CREATURE.json",
+      "reason": "No health for Shellwise [Lv 1]: the page gives 1,000 and 1,500 and 2,000 for it."
+    },
+    {
+      "kind": "mobHealth",
+      "file": "items/SILVERFISH_MONSTER.json",
+      "reason": "No health for Silverfish [Lv 1]: the wiki's tables have no mob on the page Silverfish."
+    },
+    {
+      "kind": "mobHealth",
+      "file": "items/SKELETON_MONSTER.json",
+      "reason": "No health for Skeleton: the page gives 15 tiers and NEU no level."
+    },
+    {
+      "kind": "mobHealth",
+      "file": "items/SKYBLOCK_CORPSE_LAPIS.json",
+      "reason": "No health for Lapis Corpse: the wiki's tables have no mob on the page Lapis Corpse."
+    },
+    {
+      "kind": "mobHealth",
+      "file": "items/SKYBLOCK_CORPSE_TUNGSTEN.json",
+      "reason": "No health for Tungsten Corpse: the wiki's tables have no mob on the page Tungsten Corpse."
+    },
+    {
+      "kind": "mobHealth",
+      "file": "items/SKYBLOCK_CORPSE_UMBER.json",
+      "reason": "No health for Umber Corpse: the wiki's tables have no mob on the page Umber Corpse."
+    },
+    {
+      "kind": "mobHealth",
+      "file": "items/SKYBLOCK_CORPSE_VANGUARD.json",
+      "reason": "No health for Vanguard Corpse: the wiki's tables have no mob on the page Vanguard Corpse."
+    },
+    {
+      "kind": "mobHealth",
+      "file": "items/SKYBLOCK_FIG_TREE_GIFTS.json",
+      "reason": "No health for Fig Tree Gift: the wiki's tables have no mob on the page Fig Tree Gifts."
+    },
+    {
+      "kind": "mobHealth",
+      "file": "items/SKYBLOCK_HELIX_TREE_GIFTS.json",
+      "reason": "No health for Helix Tree Gift: the wiki's tables have no mob on the page Helix Tree Gifts."
+    },
+    {
+      "kind": "mobHealth",
+      "file": "items/SKYBLOCK_MANGROVE_TREE_GIFTS.json",
+      "reason": "No health for Mangrove Tree Gift: the wiki's tables have no mob on the page Mangrove Tree Gifts."
+    },
+    {
+      "kind": "mobHealth",
+      "file": "items/SLIME_MONSTER.json",
+      "reason": "No health for Slime: the wiki's tables have no mob on the page Slime."
+    },
+    {
+      "kind": "mobHealth",
+      "file": "items/SPIDER_JOCKEY_MONSTER.json",
+      "reason": "No health for Spider Jockey [Lv 7]: the page has no mob of its level."
+    },
+    {
+      "kind": "mobHealth",
+      "file": "items/SPIDER_MONSTER.json",
+      "reason": "No health for Spider: the page gives 15 tiers and NEU no level."
+    },
+    {
+      "kind": "mobHealth",
+      "file": "items/SPLITTER_SPIDER_MONSTER.json",
+      "reason": "No health for Splitter Spider [Lv 5]: the page has no mob of its level."
+    },
+    {
+      "kind": "mobHealth",
+      "file": "items/SPLITTER_SPIDER_MONSTER.json",
+      "reason": "No health for Splitter Spider [Lv 7]: the page has no mob of its level."
+    },
+    {
+      "kind": "mobHealth",
+      "file": "items/STRIDERSURFER_SC.json",
+      "reason": "No health for Stridersurfer [Lv 55]: the page has no mob of its level."
+    },
+    {
+      "kind": "mobHealth",
+      "file": "items/SVEN_ALPHA_MINIBOSS.json",
+      "reason": "No health for Sven Alpha [Lv 238]: the page has no mob of its level."
+    },
+    {
+      "kind": "mobHealth",
+      "file": "items/SVEN_FOLLOWER_MINIBOSS.json",
+      "reason": "No health for Sven Follower [Lv 169]: the page has no mob of its level."
+    },
+    {
+      "kind": "mobHealth",
+      "file": "items/THORN_BOSS.json",
+      "reason": "No health for Thorn: the page gives no floor its health is on."
+    },
+    {
+      "kind": "mobHealth",
+      "file": "items/THORN_BOSS.json",
+      "reason": "No health for Thorn (Master Mode): the page gives no floor its health is on."
+    },
+    {
+      "kind": "mobHealth",
+      "file": "items/UNDEAD_MONSTER.json",
+      "reason": "No health for Undead (early floors): the wiki's tables have no mob on the page Undead."
+    },
+    {
+      "kind": "mobHealth",
+      "file": "items/UNDEAD_MONSTER.json",
+      "reason": "No health for Undead (later floors): the wiki's tables have no mob on the page Undead."
+    },
+    {
+      "kind": "mobHealth",
+      "file": "items/VOLT_MONSTER.json",
+      "reason": "No health for Volt [Lv 1]: the page has no mob of its level."
+    },
+    {
+      "kind": "mobHealth",
+      "file": "items/WEAVER_SPIDER_MONSTER.json",
+      "reason": "No health for Weaver Spider [Lv 5]: the page has no mob of its level."
+    },
+    {
+      "kind": "mobHealth",
+      "file": "items/WEAVER_SPIDER_MONSTER.json",
+      "reason": "No health for Weaver Spider [Lv 6]: the page has no mob of its level."
+    },
+    {
+      "kind": "mobHealth",
+      "file": "items/WHITE_GIFT.json",
+      "reason": "No health for White Gift: the wiki's tables have no mob on the page White Gift."
+    },
+    {
+      "kind": "mobHealth",
+      "file": "items/WITCH_MONSTER.json",
+      "reason": "No health for Witch: the page gives 15 tiers and NEU no level."
+    },
+    {
+      "kind": "mobHealth",
+      "file": "items/ZOMBIE_MONSTER.json",
+      "reason": "No health for Zombie: the page gives 15 tiers and NEU no level."
+    },
+    {
+      "kind": "mobHealth",
+      "file": "Alligator",
+      "reason": "Health of no mob variant: Alligator [Lv 132] 1000"
+    },
+    {
+      "kind": "mobHealth",
+      "file": "Crypt Dreadlord",
+      "reason": "Health of no mob variant: Crypt Dreadlord [Lv 113] 126,000; Crypt Dreadlord [Lv 141] 202,500; Crypt Dreadlord [Lv 340] 4,875,000; Crypt Dreadlord [Lv 365] 6,750,000"
+    },
+    {
+      "kind": "mobHealth",
+      "file": "Crypt Souleater",
+      "reason": "Health of no mob variant: Crypt Souleater [Lv 105] 90,000; Crypt Souleater [Lv 137] 187,500; Crypt Souleater [Lv 354] 6,000,000; Crypt Souleater [Lv 364] 6,900,000"
+    },
+    {
+      "kind": "mobHealth",
+      "file": "Deadgehog",
+      "reason": "Health of no mob variant: Deadgehog [Lv 2] 150"
+    },
+    {
+      "kind": "mobHealth",
+      "file": "Emerald Slime",
+      "reason": "Health of no mob variant: Emerald Slime [Lv 11] 250"
+    },
+    {
+      "kind": "mobHealth",
+      "file": "Enderman (Private Island)",
+      "reason": "Health of no mob variant: Enderman (Private Island) [Lv 4] 160; Enderman (Private Island) [Lv 5] 184; Enderman (Private Island) [Lv 6] 211; Enderman (Private Island) [Lv 7] 243; Enderman (Private Island) [Lv 8] 279; Enderman (Private Island) [Lv 9] 321; Enderman (Private Island) [Lv 10] 370; Enderman (Private Island) [Lv 12] 425; Enderman (Private Island) [Lv 13] 489; Enderman (Private Island) [Lv 14] 562; Enderman (Private Island) [Lv 16] 647; Enderman (Private Island) [Lv 18] 744; Enderman (Private Island) [Lv 20] 856; Enderman (Private Island) [Lv 22] 984; Enderman (Private Island) [Lv 24] 1132"
+    },
+    {
+      "kind": "mobHealth",
+      "file": "Fireproof Witch",
+      "reason": "Health of no mob variant: Fireproof Witch [Lv 150] 1,000,000"
+    },
+    {
+      "kind": "mobHealth",
+      "file": "Frozille",
+      "reason": "Health of no mob variant: Frozille [Lv 5] 135"
+    },
+    {
+      "kind": "mobHealth",
+      "file": "Creeperlobber",
+      "reason": "Health of no mob variant: Creeperlobber [Lv 25] 30,000"
+    },
+    {
+      "kind": "mobHealth",
+      "file": "Fireslinger",
+      "reason": "Health of no mob variant: Fireslinger [Lv 3] 200"
+    },
+    {
+      "kind": "mobHealth",
+      "file": "Murderlover",
+      "reason": "Health of no mob variant: Murderlover [Lv 47] 50,000"
+    },
+    {
+      "kind": "mobHealth",
+      "file": "Hub Guardian",
+      "reason": "Health of no mob variant: Hub Guardian [Lv 1] 15"
+    },
+    {
+      "kind": "mobHealth",
+      "file": "Joydive",
+      "reason": "Health of no mob variant: Joydive [Lv 1] 200"
+    },
+    {
+      "kind": "mobHealth",
+      "file": "King Midas",
+      "reason": "Health of no mob variant: King Midas [Lv 628] 15,600,000; King Midas [Lv 677] 22,400,000"
+    },
+    {
+      "kind": "mobHealth",
+      "file": "Larva",
+      "reason": "Health of no mob variant: Larva without health"
+    },
+    {
+      "kind": "mobHealth",
+      "file": "Livid",
+      "reason": "Health of no mob variant: Livid (Clone) [Lv 430] 7,000,000; Livid (Clone) [Lv 982] 600,000,000"
+    },
+    {
+      "kind": "mobHealth",
+      "file": "Lonely Spider",
+      "reason": "Health of no mob variant: Lonely Spider [Lv 74] 18,300; Lonely Spider [Lv 98] 33,750; Lonely Spider [Lv 242] 500,000; Lonely Spider [Lv 261] 660,000"
+    },
+    {
+      "kind": "mobHealth",
+      "file": "Necron",
+      "reason": "Health of no mob variant: Necron 1,000,000,000-1,400,000,000"
+    },
+    {
+      "kind": "mobHealth",
+      "file": "Pack Enforcer",
+      "reason": "Health of no mob variant: Pack Enforcer [Lv 207] 500,000"
+    },
+    {
+      "kind": "mobHealth",
+      "file": "Puff",
+      "reason": "Health of no mob variant: Puff [Lv 7] 100"
+    },
+    {
+      "kind": "mobHealth",
+      "file": "Riftstalker Bloodfiend",
+      "reason": "Health of no mob variant: Riftstalker Bloodfiend [Lv 10] 625; Riftstalker Bloodfiend [Lv 11] 1100; Riftstalker Bloodfiend [Lv 12] 1800; Riftstalker Bloodfiend [Lv 13] 2400; Riftstalker Bloodfiend [Lv 14] 3000"
+    },
+    {
+      "kind": "mobHealth",
+      "file": "Scribe",
+      "reason": "Health of no mob variant: Scribe [Lv 5] 130"
+    },
+    {
+      "kind": "mobHealth",
+      "file": "Shadow Assassin",
+      "reason": "Health of no mob variant: Shadow Assassin [Lv 196] 385,000; Shadow Assassin [Lv 220] 605,000; Shadow Assassin [Lv 552] 20,000,000; Shadow Assassin [Lv 661] 40,000,000; Shadow Assassin [Lv 712] 55,000,000; Shadow Assassin [Lv 778] 84,000,000; Shadow Assassin [Lv 842] 124,000,000; Shadow Assassin [Lv 855] 145,000,000"
+    },
+    {
+      "kind": "mobHealth",
+      "file": "Shadow",
+      "reason": "Health of no mob variant: Shadow [Lv 3] 125"
+    },
+    {
+      "kind": "mobHealth",
+      "file": "Shellwise",
+      "reason": "Health of no mob variant: Shellwise [Lv 1] 1,000; Shellwise [Lv 1] 1,500; Shellwise [Lv 1] 2,000"
+    },
+    {
+      "kind": "mobHealth",
+      "file": "Skeleton",
+      "reason": "Health of no mob variant: Skeleton [Lv 1] 100; Skeleton [Lv 1] 115; Skeleton [Lv 2] 132; Skeleton [Lv 2] 152; Skeleton [Lv 3] 174; Skeleton [Lv 4] 201; Skeleton [Lv 4] 231; Skeleton [Lv 5] 266; Skeleton [Lv 6] 305; Skeleton [Lv 7] 351; Skeleton [Lv 8] 404; Skeleton [Lv 10] 465; Skeleton [Lv 11] 535; Skeleton [Lv 12] 615; Skeleton [Lv 14] 707"
+    },
+    {
+      "kind": "mobHealth",
+      "file": "Spider",
+      "reason": "Health of no mob variant: Spider [Lv 3] 120; Spider [Lv 4] 138; Spider [Lv 4] 158; Spider [Lv 5] 182; Spider [Lv 6] 209; Spider [Lv 7] 241; Spider [Lv 8] 277; Spider [Lv 9] 319; Spider [Lv 11] 367; Spider [Lv 12] 422; Spider [Lv 14] 485; Spider [Lv 15] 558; Spider [Lv 17] 642; Spider [Lv 18] 738; Spider [Lv 20] 849"
+    },
+    {
+      "kind": "mobHealth",
+      "file": "Stridersurfer",
+      "reason": "Health of no mob variant: Stridersurfer [Lv 62] 20,000"
+    },
+    {
+      "kind": "mobHealth",
+      "file": "Sven Alpha",
+      "reason": "Health of no mob variant: Sven Alpha [Lv 296] 2,000,000"
+    },
+    {
+      "kind": "mobHealth",
+      "file": "Sven Follower",
+      "reason": "Health of no mob variant: Sven Follower [Lv 260] 1,250,000"
+    },
+    {
+      "kind": "mobHealth",
+      "file": "Tadgang",
+      "reason": "Health of no mob variant: Liltad (in the message) [Lv 29] 5,000"
+    },
+    {
+      "kind": "mobHealth",
+      "file": "Tarantula Broodfather",
+      "reason": "Health of no mob variant: Conjoined Brood [Lv 446] 20,000,000"
+    },
+    {
+      "kind": "mobHealth",
+      "file": "Thorn",
+      "reason": "Health of no mob variant: Thorn [Lv 1] 4-6"
+    },
+    {
+      "kind": "mobHealth",
+      "file": "Volt",
+      "reason": "Health of no mob variant: Volt [Lv 4] 155"
+    },
+    {
+      "kind": "mobHealth",
+      "file": "Witch",
+      "reason": "Health of no mob variant: Witch [Lv 2] 150; Witch [Lv 3] 173; Witch [Lv 4] 198; Witch [Lv 4] 228; Witch [Lv 5] 262; Witch [Lv 6] 301; Witch [Lv 7] 346; Witch [Lv 8] 399; Witch [Lv 9] 458; Witch [Lv 10] 527; Witch [Lv 12] 606; Witch [Lv 13] 697; Witch [Lv 15] 802; Witch [Lv 16] 922; Witch [Lv 18] 1061"
+    },
+    {
+      "kind": "mobHealth",
+      "file": "Zombie",
+      "reason": "Health of no mob variant: Zombie [Lv 1] 100; Zombie [Lv 2] 115; Zombie [Lv 3] 132; Zombie [Lv 3] 152; Zombie [Lv 4] 174; Zombie [Lv 5] 201; Zombie [Lv 5] 231; Zombie [Lv 6] 266; Zombie [Lv 7] 305; Zombie [Lv 8] 351; Zombie [Lv 10] 404; Zombie [Lv 11] 465; Zombie [Lv 12] 535; Zombie [Lv 14] 615; Zombie [Lv 15] 707"
     }
   ]
 }

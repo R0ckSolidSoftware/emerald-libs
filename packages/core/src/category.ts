@@ -36,7 +36,6 @@ export const MOB_KINDS = [
   'Boss',
   'Miniboss',
   'Sea Creature',
-  'Rift',
   'Event Monster',
   'Event Creature',
   'Event Sea Creature',
@@ -80,10 +79,16 @@ export type MobType = (typeof MOB_TYPES)[number];
 const MOB_TYPE_LINE = /^Mob Types?:(.*)$/i;
 /** A qualifier after a type, such as `Arcane (Phase 1 & 2)`. */
 const TYPE_QUALIFIER = /\(.*\)$/;
-/** The name patterns of the categories whose shown name drops the suffix that marks them. */
+/**
+ * The name of an ordinary item of the Rift, such as `Enigma Soul (Rift)`. NEU marks the
+ * items the Rift's shops take or sell this way, not mobs.
+ */
+const RIFT_NAME = /^(.+) \((Rift)\)$/;
+/** The name patterns of the categories whose shown name drops the suffix after it. */
 const SUFFIXED_NAMES: Partial<Record<ItemCategory, RegExp>> = {
   npc: NPC_NAME,
   mob: MOB_NAME,
+  item: RIFT_NAME,
 };
 /**
  * A run of game glyphs: private-use characters that only the item page draws, with the
@@ -198,9 +203,9 @@ export function itemCategory(item: Item): ItemCategory {
  * A name is shown without its game glyphs, the private-use characters that only the
  * item page draws (`Fine Amber Gemstone`, not the same name behind a glyph); the item
  * keeps them. An NPC or mob is shown without the suffix its category already states
- * (`Beekeeper Bartholomew`, not `Beekeeper Bartholomew (NPC)`); a mob keeps that suffix as
- * its `mobKind`, in the casing {@link MOB_KINDS} gives it (`Ashfang (MINIBOSS)` is Ashfang,
- * a Miniboss). A mob's `mobTypes` are read from its lore by {@link mobTypesOf}, which
+ * (`Beekeeper Bartholomew`, not `Beekeeper Bartholomew (NPC)`), and an ordinary item
+ * without a closing `(Rift)`; a mob keeps its suffix as its `mobKind`, in the casing
+ * {@link MOB_KINDS} gives it (`Ashfang (MINIBOSS)` is Ashfang, a Miniboss). A mob's `mobTypes` are read from its lore by {@link mobTypesOf}, which
  * gives their three states. A levelled enchanted book is shown by the name its lore gives
  * (`Dragon Tracer V`, not `Enchanted Book`). Levels keep the game's spelling here.
  * Search matches both the source name and the shown name. Mayors and ultimate enchantments carry

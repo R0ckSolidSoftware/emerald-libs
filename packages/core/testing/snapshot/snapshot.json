@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 18,
+  "schemaVersion": 19,
   "items": [
     {
       "id": "TIMBER_CRATE",
@@ -1852,7 +1852,9 @@
   "collections": [{ "item": "RAW_CHICKEN", "skill": "FARMING" }],
   "minedBlocks": [],
   "skillActions": [],
+  "chestLoot": [],
   "catacombs": { "levels": [50, 125, 235], "overflowXp": 200000000 },
+  "floorXp": [],
   "mutations": [
     {
       "id": "ASHWREATH",

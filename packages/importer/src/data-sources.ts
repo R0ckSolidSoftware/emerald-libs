@@ -133,6 +133,17 @@ export const DATA_SOURCES = [
     // export: its notice is the one the importer read from the verified zip.
     check: 'present',
   },
+  {
+    id: 'wiki',
+    name: 'Hypixel SkyBlock Wiki',
+    noticeFile: 'LICENSE.wiki',
+    heading:
+      'Hypixel SkyBlock Wiki notice, for the records adapted from https://hypixelskyblock.minecraft.wiki',
+    // Like SkyShards, it supplies records, not pictures.
+    credits: () => [],
+    // Written by the importer (`WIKI_NOTICE` in `wiki.ts`), since the wiki serves none.
+    check: 'present',
+  },
 ] as const satisfies readonly DataSource[];
 
 /** One entry of {@link DATA_SOURCES}. */
