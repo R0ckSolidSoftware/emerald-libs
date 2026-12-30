@@ -21,7 +21,7 @@ The records and answers have TypeBox JSON Schemas beside their types, such as `I
 npm install @r0cksolid/emerald-core
 ```
 
-It depends on TypeBox 1.x, from the version its `package.json` names or later. If your project uses TypeBox too, keep it on a version in that range, so npm or pnpm installs one copy that your code and the core share, and you can compose the core's schemas into your own.
+It depends on TypeBox 1.x, from the version its `package.json` names or later, for its type declarations. The code carries the parts of TypeBox it runs, so it never loads your copy, and TypeBox settings you change don't affect the core's schemas. If your project uses TypeBox too, keep it on a version in that range, so npm or pnpm installs one copy whose types your code and the core share, and you can compose the core's schemas into your own.
 
 The package is ESM only and ships type declarations. It has two entries:
 
@@ -58,9 +58,9 @@ console.log(
 console.log(plan.totals); // { coins: 0, currencies: [], durationSeconds: 57600 }
 ```
 
-`loadItemCatalog(directory, generatedDirectory, options?)` checks both files against their schemas and fails, naming the file, when one is missing, cannot be parsed, or has another schema version. Its second argument is never optional. With `null`, no image is read, the catalog's glyph table is empty and its `digits` are `undefined`. With a directory of the generated icon and glyph PNGs, every PNG the snapshot names must be in it, and each glyph's and digit's size is read from its file. The options' `levels` writes the levels of runes, enchanted books and minions as `roman`, the default, or `number`.
+`loadItemCatalog(directory, generatedDirectory, options?)` checks both files against their schemas, unless they are the shipped ones, which were checked when the package was built. It fails, naming the file, when one is missing, cannot be parsed, or has another schema version. Its second argument is never optional. With `null`, no image is read, the catalog's glyph table is empty and its `digits` are `undefined`. With a directory of the generated icon and glyph PNGs, every PNG the snapshot names must be in it, and each glyph's and digit's size is read from its file. The options' `levels` writes the levels of runes, enchanted books and minions as `roman`, the default, or `number`.
 
-Load the catalog once and keep it: it indexes the records when it is built and never changes afterwards. A newer snapshot means a new catalog.
+Load the catalog once and keep it: it indexes the records once, some of them on first use, and its answers never change afterwards. A newer snapshot means a new catalog.
 
 Outside Node, read `snapshot.json` and `snapshot.meta.json` yourself and pass their contents to `createItemCatalog(snapshot, meta, options?)` from the main entry. It trusts its input, so check the records against `SnapshotSchema` and `MetaSchema` first, for example with TypeBox's `Value.Check`.
 
