@@ -723,64 +723,6 @@ function targetedGroups(
   return [...groups.values()];
 }
 
-/** A search's rows before paging, best first. */
-type RankedRow = {
-  readonly group: Group;
-  /** Its best match; undefined for a family a variant word names, which leads them all. */
-  readonly best: Ranked | undefined;
-};
-
-/** Every row a search finds, as {@link searchPage} describes, before the page is cut. */
-function rankRows(
-  index: SearchIndex,
-  query: string,
-  filter?: SearchFilter,
-): readonly RankedRow[] {
-  const kept = keeps(filter);
-  const needle = normalise(query);
-  const variant = parseVariantWord(needle, index.maxTier);
-  const leading = variant ? targetedGroups(index, variant, kept) : [];
-  // A map keeps its keys in first-seen order, which is each group's best rank. Family
-  // keys hold a colon (`pet:BEE`), so the `item:` prefix keeps the two apart.
-  const rows = new Map<string, RankedRow>(
-    leading.map((group) => [group.key, { group, best: undefined }]),
-  );
-  for (const best of rankMatches(index.entries.filter(kept), needle)) {
-    const { entry } = best;
-    const family = index.families.get(entry.item.id);
-    if (!family) {
-      rows.set(`item:${entry.item.id}`, {
-        group: { kind: 'item', entry },
-        best,
-      });
-      continue;
-    }
-    const group = rows.get(family.key)?.group;
-    if (group?.kind !== 'family') {
-      rows.set(family.key, {
-        group: {
-          kind: 'family',
-          key: family.key,
-          members: [{ entry, family }],
-        },
-        best,
-      });
-    } else if (!group.target) {
-      group.members.push({ entry, family });
-    }
-  }
-  return [...rows.values()].map(({ group, best }) => {
-    if (group.kind !== 'family' || group.target) {
-      return { group, best };
-    }
-    const named = namedMember(group.members, needle);
-    return {
-      group: named ? targeted(index, group.key, named, kept) : group,
-      best,
-    };
-  });
-}
-
 /**
  * Answers one page of a search as rows.
  *
@@ -813,61 +755,47 @@ export function searchPage(
   offset: number,
   filter?: SearchFilter,
 ): SearchPage {
-  const all = rankRows(index, query, filter);
+  const kept = keeps(filter);
+  const needle = normalise(query);
+  const variant = parseVariantWord(needle, index.maxTier);
+  const leading = variant ? targetedGroups(index, variant, kept) : [];
+  // A map keeps its keys in first-seen order, which is each group's best rank. Family
+  // keys hold a colon (`pet:BEE`), so the `item:` prefix keeps the two apart.
+  const groups = new Map<string, Group>(
+    leading.map((group) => [group.key, group]),
+  );
+  for (const { entry } of rankMatches(index.entries.filter(kept), needle)) {
+    const family = index.families.get(entry.item.id);
+    if (!family) {
+      groups.set(`item:${entry.item.id}`, { kind: 'item', entry });
+      continue;
+    }
+    const group = groups.get(family.key);
+    if (group?.kind !== 'family') {
+      groups.set(family.key, {
+        kind: 'family',
+        key: family.key,
+        members: [{ entry, family }],
+      });
+    } else if (!group.target) {
+      group.members.push({ entry, family });
+    }
+  }
+  for (const group of groups.values()) {
+    if (group.kind !== 'family' || group.target) {
+      continue;
+    }
+    const named = namedMember(group.members, needle);
+    if (named) {
+      groups.set(group.key, targeted(index, group.key, named, kept));
+    }
+  }
+  const all = [...groups.values()];
   // Negative slice bounds count from the back, which would return the wrong rows.
   const start = Math.max(0, offset);
   const end = start + Math.max(0, limit);
   return {
-    rows: all.slice(start, end).map(({ group }) => toRow(group)),
+    rows: all.slice(start, end).map(toRow),
     nextOffset: end < all.length ? end : null,
   };
-}
-
-/**
- * Finds where things outside the catalog would stand among a search's rows, ranked by their
- * names exactly as items are by theirs.
- *
- * @remarks
- * As among items, misspellings and scattered letters count only when neither an item nor any
- * of the things holds the query as written, and equal matches order by name.
- *
- * @param index - The search index.
- * @param query - What the user typed, read as {@link searchPage} reads it.
- * @param things - The names each thing is found by, its shown name first.
- * @returns For each thing, how many of the search's rows rank above it, or undefined when the
- * query doesn't find it.
- */
-export function searchPlaces(
-  index: SearchIndex,
-  query: string,
-  things: readonly (readonly [shown: string, ...others: string[]])[],
-): readonly (number | undefined)[] {
-  const needle = normalise(query);
-  if (needle === '') {
-    return things.map(() => undefined);
-  }
-  const rows = rankRows(index, query);
-  const prepared = things.map((names) => names.map(prepare));
-  const scored = (match: typeof writtenMatch) =>
-    prepared.map((names) =>
-      Math.max(...names.map((name) => scoreMatch(match(name, needle), 'name'))),
-    );
-  const written = scored(writtenMatch);
-  const asWritten =
-    written.some((score) => score > 0) ||
-    rows.some(({ best }) => !best || best.score >= LITERAL_FLOOR);
-  const scores = asWritten ? written : scored(fuzzyMatch);
-  return things.map(([shown], index) => {
-    const score = scores[index] ?? 0;
-    if (score === 0) {
-      return undefined;
-    }
-    return rows.filter(
-      ({ best }) =>
-        !best ||
-        best.score > score ||
-        (best.score === score &&
-          best.entry.summary.displayName.localeCompare(shown, 'en') <= 0),
-    ).length;
-  });
 }

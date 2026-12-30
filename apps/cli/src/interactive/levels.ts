@@ -45,22 +45,28 @@ export type LevelScreen = {
   readonly field?: NumberField | undefined;
 };
 
-/** The names the palette finds a page by, the one it shows first. */
-const namesOf = (page: LevelPage): readonly [string, ...string[]] =>
+/** The names the palette finds a page by. */
+const namesOf = (page: LevelPage): readonly string[] =>
   page.kind === 'slayer'
-    ? [slayerTitle(page.slayer), page.id, page.slayer.name]
+    ? [page.id, slayerTitle(page.slayer), page.slayer.name]
     : [page.name];
 
+/** How much of a name a query must hold to find its page, unless it is all of it. */
+const MIN_LETTERS = 3;
+
 /**
- * The pages a query finds, best first, each with how many of the core's search rows for that
- * query stand above it. One it names exactly but for its case, such as `wolf`, `wolf slayer`
- * or `sven packmaster`, stands above them all; part of a name, such as `cata`, ranks as the
- * search ranks an item's.
+ * The pages a query finds, in any case: the one it `named` exactly, such as `wolf`, `wolf
+ * slayer` or `sven packmaster`, and the others it is `part` of a name of, from the start of a
+ * word and {@link MIN_LETTERS} long or more, such as `cata`, `sven pack` or all six slayers for
+ * `slayer`.
  */
 export function levelPagesFor(
   catalog: ItemCatalog,
   query: string,
-): readonly { readonly page: LevelPage; readonly above: number }[] {
+): {
+  readonly named: LevelPage | undefined;
+  readonly part: readonly LevelPage[];
+} {
   const wanted = query.trim().toLowerCase();
   const pages: readonly LevelPage[] = [
     ...catalog.slayers.map((slayer) => ({
@@ -74,14 +80,20 @@ export function levelPagesFor(
       name,
     })),
   ];
-  const places = catalog.searchPlaces(query, pages.map(namesOf));
-  return pages
-    .flatMap((page, index) => {
-      const exact = namesOf(page).some((name) => name.toLowerCase() === wanted);
-      const above = exact ? 0 : places[index];
-      return above === undefined ? [] : [{ page, above }];
-    })
-    .toSorted((a, b) => a.above - b.above);
+  const named = pages.find((page) =>
+    namesOf(page).some((name) => name.toLowerCase() === wanted),
+  );
+  const part =
+    wanted.length < MIN_LETTERS
+      ? []
+      : pages.filter(
+          (page) =>
+            page !== named &&
+            namesOf(page).some((name) =>
+              ` ${name.toLowerCase()}`.includes(` ${wanted}`),
+            ),
+        );
+  return { named, part };
 }
 
 /** What a page is, in a word, for its palette row and what Enter opens. */

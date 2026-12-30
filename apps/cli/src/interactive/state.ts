@@ -314,6 +314,9 @@ const toEntry = (row: SearchRow): ItemEntry =>
         ),
       };
 
+/** A level page as a palette row. */
+const levelEntry = (page: LevelPage): Entry => ({ kind: 'levels', page });
+
 function paletteFor(catalog: ItemCatalog, state: State, text: string): Palette {
   const { query, count } = parseQuery(text);
   const search = (words: string, limit: number) =>
@@ -321,16 +324,18 @@ function paletteFor(catalog: ItemCatalog, state: State, text: string): Palette {
   if (query.trim()) {
     const rows = search(query, SEARCH_ROWS);
     // A count is of something to make, which a level page is not.
-    const pages = count === undefined ? levelPagesFor(catalog, query) : [];
-    const pagesUnder = (above: number) =>
-      pages
-        .filter((found) => found.above === above)
-        .map(({ page }) => ({ kind: 'levels' as const, page }));
+    if (count !== undefined) {
+      return { text, entries: rows, selected: 0 };
+    }
+    const { named, part } = levelPagesFor(catalog, query);
+    const ranked = named ? [levelEntry(named), ...rows] : rows;
     return {
       text,
+      // The pages found by part of a name go below the top result, whatever it is.
       entries: [
-        ...pagesUnder(0),
-        ...rows.flatMap((row, index) => [row, ...pagesUnder(index + 1)]),
+        ...ranked.slice(0, 1),
+        ...part.map(levelEntry),
+        ...ranked.slice(1),
       ],
       selected: 0,
     };

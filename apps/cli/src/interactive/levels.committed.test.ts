@@ -35,13 +35,19 @@ const lines = (state: State) =>
     .lines.map((line) => line.trimEnd())
     .filter(Boolean);
 
+/** The palette's rows for a query, and the core's search rows for it. */
+const palette = (query: string) => ({
+  rows: after([type(query)]).palette?.entries.map(entryId) ?? [],
+  found: catalog
+    .search(query, 40, 0)
+    .rows.map((row) =>
+      row.kind === 'item'
+        ? row.item.id
+        : (row.target ?? row.members[0]?.id ?? ''),
+    ),
+});
+
 it('puts the page a query names exactly first, above the rows the search still finds', () => {
-  const ids = (query: string) =>
-    after([type(query)]).palette?.entries.map(entryId) ?? [];
-  const found = (query: string) =>
-    catalog
-      .search(query, 40, 0)
-      .rows.map((row) => (row.kind === 'item' ? row.item.id : row.target));
   for (const [query, id] of [
     ['wolf', 'wolf'],
     ['Wolf Slayer', 'wolf'],
@@ -49,30 +55,30 @@ it('puts the page a query names exactly first, above the rows the search still f
     ['catacombs', 'catacombs'],
     ['mage', 'mage'],
   ] as const) {
-    expect(ids(query)[0], query).toBe(id);
-    expect(ids(query), query).toHaveLength(found(query).length + 1);
+    const { rows, found } = palette(query);
+    expect(rows, query).toEqual([id, ...found]);
   }
   // A count is of something to make.
-  expect(ids('wolf x2')[0]).toBe('WOLF_MONSTER');
+  expect(palette('wolf x2').rows[0]).toBe('WOLF_MONSTER');
 });
 
-it('finds a page once by part of a name, ranked among the rows the search finds', () => {
-  for (const [query, id] of [
-    ['cata', 'catacombs'],
-    ['zomb', 'zombie'],
-    ['sven', 'wolf'],
-    ['revenant', 'zombie'],
+it('puts the pages a query is part of a name of right below the top result', () => {
+  const slayers = catalog.slayers.map(({ id }) => id);
+  for (const [query, pages] of [
+    ['cata', ['catacombs']],
+    [' sven pack', ['wolf']],
+    ['slayer', slayers],
+    // The start of a later word, but neither the middle of one nor two letters.
+    ['demon', ['blaze']],
+    ['ombie', []],
+    ['wo ', []],
   ] as const) {
-    const state = after([type(query)]);
-    const ids = state.palette?.entries.map(entryId) ?? [];
-    const found = catalog.search(query, 40, 0).rows.length;
-    expect(ids.indexOf(id), query).toBeGreaterThan(0);
-    expect(ids, query).toHaveLength(found + 1);
-    expect(lines(state).join('\n'), query).toMatch(/ (slayer|dungeon) │/);
+    const { rows, found } = palette(query);
+    const [top, ...rest] = found;
+    expect(rows, query).toEqual([top, ...pages, ...rest]);
   }
-  const smallest = drawn(after([type('cata')]), MIN_SIZE).lines.join('\n');
-  expect(smallest).toContain('Catacombs  ');
-  expect(smallest).toMatch(/ dungeon │/);
+  // With no other results, the page is the result.
+  expect(palette('wolf slaye')).toEqual({ rows: ['wolf'], found: [] });
 });
 
 it("counts a slayer's bosses to the level ←/→ picks, from the total typed", () => {

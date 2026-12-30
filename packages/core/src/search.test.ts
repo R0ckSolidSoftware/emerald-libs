@@ -251,25 +251,6 @@ describe('search ranking', () => {
   });
 });
 
-it('places names from outside the catalog among the rows, as if they were items', () => {
-  const from = [
-    item('CATALYST', 'Catalyst'),
-    item('CATACOMBS_RING', 'Catacombs Ring'),
-    item('BAT', 'Bat Catacombs'),
-  ];
-  const catalog = testCatalog({ items: from });
-  const things = [['Catacombs'], ['Zombie Slayer', 'Catacombs Boss']] as const;
-  // By any of a thing's names; an equal match orders by the shown one.
-  expect(ids('cata', from)).toEqual(['CATALYST', 'CATACOMBS_RING', 'BAT']);
-  expect(catalog.searchPlaces('cata', things)).toEqual([1, 2]);
-  // A misspelling counts only while nothing holds the query as written.
-  expect(catalog.searchPlaces('catacmobs', things)).toEqual([1, 2]);
-  expect(
-    catalog.searchPlaces('catalist', [['Catalist'], ['Catalyst']]),
-  ).toEqual([0, undefined]);
-  expect(catalog.searchPlaces(' ', things)).toEqual([undefined, undefined]);
-});
-
 describe('search rows', () => {
   const bee = (tier: number, rarity: Item['rarity']): Item => ({
     ...item(`BEE;${tier}`, 'Bee', rarity),
