@@ -14,16 +14,14 @@ export {
   isStarred,
   itemCategory,
   ITEM_CATEGORIES,
-  ItemCategorySchema,
   MOB_KINDS,
   MOB_TYPES,
-  MobKindSchema,
-  MobTypeSchema,
   mobTypeLine,
   type ItemCategory,
   type MobKind,
   type MobType,
 } from './category.ts';
+export { DIGITS, codePointLabel } from './characters.ts';
 export {
   CollectionSchema,
   SKILLS,
@@ -70,13 +68,11 @@ export {
   type EventTag,
 } from './gates.ts';
 export {
-  FamilyTagSchema,
   bookName,
   familyVariants,
   isLevelledBook,
   type BookName,
   type FamilyEvidence,
-  type FamilyTag,
 } from './family.ts';
 export {
   FORGE_SLOTS,
@@ -89,11 +85,11 @@ export {
   type ForgeStepTime,
   type ForgeTime,
 } from './forge-time.ts';
+export { SHARD_RARITIES } from './fusion.ts';
 export type { Fusion, FusionKind, FusionPair, ShardOrigins } from './fusion.ts';
 // `ShardCostSchema` and shard routing stay internal: a cost is read from a plan's options.
 export { FusionOptionSchema, type FusionOption } from './fusion-routes.ts';
 export {
-  DIGITS,
   DigitGlyphsSchema,
   DigitTableSchema,
   GlyphSchema,
@@ -160,7 +156,6 @@ export {
 export {
   DEFAULT_LEVEL_STYLE,
   LEVEL_STYLES,
-  LevelStyleSchema,
   isLevelStyle,
   type LevelStyle,
 } from './level-style.ts';
@@ -234,13 +229,12 @@ export { SafariSchema, type Safari } from './safari.ts';
 export {
   SearchPageSchema,
   SearchRowSchema,
-  type SearchFilter,
   type SearchPage,
   type SearchRow,
-} from './search.ts';
+} from './search-schema.ts';
+export type { SearchFilter } from './search.ts';
 export {
   SHARD_CATEGORIES,
-  SHARD_RARITIES,
   SKILL_TABS,
   ShardCategorySchema,
   ShardRaritySchema,
@@ -300,13 +294,18 @@ export {
   StatColourSchema,
   StatLookSchema,
   StatTableSchema,
-  codePointLabel,
   isPrivateUse,
   type StatColour,
   type StatLook,
   type StatTable,
 } from './stats.ts';
 export {
+  ItemCategorySchema,
+  MobKindSchema,
+  MobTypeSchema,
+  LevelStyleSchema,
+  FamilyTagSchema,
+  type FamilyTag,
   FamilyMemberSchema,
   ItemSummarySchema,
   RelatedItemSchema,

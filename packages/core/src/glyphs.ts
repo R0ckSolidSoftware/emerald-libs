@@ -3,6 +3,7 @@ import type { Static } from 'typebox';
 import type { ItemCatalog } from './catalog.ts';
 import type { ItemDetails } from './details.ts';
 import type { Item } from './model.ts';
+import { DIGITS } from './characters.ts';
 import { StatColourSchema, packStatSymbols } from './stats.ts';
 import type { StatColour, StatLook } from './stats.ts';
 
@@ -33,20 +34,6 @@ export const GlyphTableSchema = Type.Record(
   { additionalProperties: false },
 );
 export type GlyphTable = Static<typeof GlyphTableSchema>;
-
-/** The digits the game writes a stack count with, in order. */
-export const DIGITS = [
-  '0',
-  '1',
-  '2',
-  '3',
-  '4',
-  '5',
-  '6',
-  '7',
-  '8',
-  '9',
-] as const;
 
 /**
  * The game font's digits: each of {@link DIGITS} mapped to the asset id of its finished

@@ -1,10 +1,18 @@
-import { SHARD_RARITIES } from './shard.ts';
 import type {
   ShardRarity,
   ShardRecord,
   ShardRequirement,
   ShardToken,
 } from './shard.ts';
+
+/** Shard rarities, lowest first. A shard's code starts with the rarity's letter: `C` to `L`. */
+export const SHARD_RARITIES = [
+  'COMMON',
+  'UNCOMMON',
+  'RARE',
+  'EPIC',
+  'LEGENDARY',
+] as const;
 
 /** How a fusion output was reached, which also fixes its count. */
 export type FusionKind = 'chameleon' | 'special' | 'id';

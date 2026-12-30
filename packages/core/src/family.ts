@@ -1,28 +1,7 @@
-import { Type } from 'typebox';
-import type { Static } from 'typebox';
+import type { FamilyTag } from './summary.ts';
 import { toRoman, writeLevel } from './level-style.ts';
 import type { LevelStyle } from './level-style.ts';
 import type { Cost, Item, Rarity } from './model.ts';
-
-/**
- * Which family an item belongs to, and where it sorts within it. Search and uses group
- * pets, minions and enchanted books; anything else stays individual.
- *
- * @remarks
- * `key` is stable across imports (`pet:BEE`, `minion:ACACIA`, `book:AIMING`). `base` is
- * the shared name a label starts with. `order` is the variant: the rarity index (0
- * Common to 5 Mythic) for a pet, the tier for a minion, the level for an enchanted book.
- */
-export const FamilyTagSchema = Type.Object(
-  {
-    kind: Type.Enum(['pet', 'minion', 'book']),
-    key: Type.String({ minLength: 1 }),
-    base: Type.String({ minLength: 1 }),
-    order: Type.Integer({ minimum: 0 }),
-  },
-  { additionalProperties: false },
-);
-export type FamilyTag = Static<typeof FamilyTagSchema>;
 
 /** The fields family membership is decided from. */
 export type FamilyEvidence = Pick<

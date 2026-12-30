@@ -16,7 +16,7 @@ const LevelSchema = Type.Integer({ minimum: 0 });
  * @remarks
  * `levels[n − 1]` is the total to reach level n from 0 XP, so the cap is its length and
  * level 0 needs nothing. The totals rise, which the schema can't state and
- * {@link checkLevelCurve} checks. Past the cap, every level takes `overflowXp` more, up to
+ * `checkLevelCurve` checks. Past the cap, every level takes `overflowXp` more, up to
  * the largest total a number holds exactly.
  */
 export const LevelCurveSchema = Type.Object(
@@ -56,37 +56,6 @@ export const LevelGoalSchema = Type.Object(
   { additionalProperties: false },
 );
 export type LevelGoal = DeepReadonly<Static<typeof LevelGoalSchema>>;
-
-/**
- * Whether level totals rise from at least 1, as a curve's and a slayer's must for their
- * queries to read them.
- */
-export const levelsRise = (levels: readonly number[]): boolean =>
-  levels.length > 0 &&
-  levels.every((total, index) => total > (levels[index - 1] ?? 0));
-
-/**
- * Checks the rules a level curve must keep for its queries to answer exactly: totals that
- * rise, which its schema can't state, and that stay at most `Number.MAX_SAFE_INTEGER`,
- * which a curve built in memory never had checked against its schema.
- *
- * @param name - Names the curve in the error, such as `Catacombs`.
- * @param curve - The curve.
- * @throws Error naming the curve and its totals when they break a rule.
- */
-export function checkLevelCurve(name: string, { levels }: LevelCurve): void {
-  if (!levelsRise(levels)) {
-    throw new Error(
-      `The ${name} curve's level totals must rise from at least 1, not: ${levels.join(', ')}.`,
-    );
-  }
-  // Rising totals are all below the last.
-  if (!Number.isSafeInteger(levels.at(-1))) {
-    throw new Error(
-      `The ${name} curve's level totals must be at most ${Number.MAX_SAFE_INTEGER}, not: ${levels.join(', ')}.`,
-    );
-  }
-}
 
 /**
  * Calculates the total XP to reach a level from 0 XP.

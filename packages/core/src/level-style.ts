@@ -1,10 +1,6 @@
-import { Type } from 'typebox';
-import type { Static } from 'typebox';
-
 /** How runes, enchanted books and minions write a level: as the game does, or in digits. */
 export const LEVEL_STYLES = ['roman', 'number'] as const;
-export const LevelStyleSchema = Type.Enum(LEVEL_STYLES);
-export type LevelStyle = Static<typeof LevelStyleSchema>;
+export type LevelStyle = (typeof LEVEL_STYLES)[number];
 
 /** The style of a catalog that names none. */
 export const DEFAULT_LEVEL_STYLE: LevelStyle = 'roman';

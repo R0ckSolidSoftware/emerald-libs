@@ -1,10 +1,10 @@
 import type { Collection } from './collections.ts';
 import { createFusion } from './fusion.ts';
 import type { Fusion, ShardOrigins } from './fusion.ts';
-import { DIGITS } from './glyphs.ts';
+import { DIGITS, codePointLabel } from './characters.ts';
 import type { DigitGlyphs, Glyph } from './glyphs.ts';
 import type { MutationRecord, Plant, PlantSite } from './greenhouse.ts';
-import { checkLevelCurve } from './level-curve.ts';
+import { checkLevelCurve, checkSlayers } from './level-checks.ts';
 import type { LevelCurve } from './level-curve.ts';
 import { DEFAULT_LEVEL_STYLE } from './level-style.ts';
 import type { LevelStyle } from './level-style.ts';
@@ -12,13 +12,12 @@ import type { MinedBlock } from './mined-blocks.ts';
 import type { DropSource, Item, NpcRecipe, Recipe } from './model.ts';
 import type { NpcPlace } from './places.ts';
 import { searchIndex, searchPage } from './search.ts';
-import type { SearchFilter, SearchPage } from './search.ts';
+import type { SearchFilter } from './search.ts';
+import type { SearchPage } from './search-schema.ts';
 import type { Meta, Snapshot } from './snapshot.ts';
 import type { ShardRecord } from './shard.ts';
 import type { SkillAction } from './skill-actions.ts';
-import { checkSlayers } from './slayer.ts';
 import type { SlayerRecord } from './slayer.ts';
-import { codePointLabel } from './stats.ts';
 import type { StatTable } from './stats.ts';
 import type { RelatedItem } from './summary.ts';
 

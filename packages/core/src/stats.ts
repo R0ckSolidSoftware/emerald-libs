@@ -127,15 +127,3 @@ export function isPrivateUse(char: string): boolean {
   const code = char.codePointAt(0) ?? 0;
   return code >= 0xe000 && code <= 0xf8ff;
 }
-
-/**
- * Names a character by its code point, as Unicode writes it, for messages.
- *
- * @param char - One code point.
- * @returns `U+` and the code point in upper-case hex, at least four digits, such as
- * `U+262F`.
- */
-export function codePointLabel(char: string): string {
-  const hex = (char.codePointAt(0) ?? 0).toString(16).toUpperCase();
-  return `U+${hex.padStart(4, '0')}`;
-}

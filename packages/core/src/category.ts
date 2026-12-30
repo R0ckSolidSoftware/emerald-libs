@@ -1,5 +1,3 @@
-import { Type } from 'typebox';
-import type { Static } from 'typebox';
 import { bookName, tagOf } from './family.ts';
 import { DEFAULT_LEVEL_STYLE, styledName } from './level-style.ts';
 import type { LevelStyle } from './level-style.ts';
@@ -21,8 +19,7 @@ export const ITEM_CATEGORIES = [
   'skin',
   'furniture',
 ] as const;
-export const ItemCategorySchema = Type.Enum(ITEM_CATEGORIES);
-export type ItemCategory = Static<typeof ItemCategorySchema>;
+export type ItemCategory = (typeof ITEM_CATEGORIES)[number];
 
 /**
  * An NPC's name: the shown name, then the suffix that marks it, such as `Aatrox (Mayor)`. A
@@ -45,8 +42,7 @@ export const MOB_KINDS = [
   'Event Creature',
   'Event Sea Creature',
 ] as const;
-export const MobKindSchema = Type.Enum(MOB_KINDS);
-export type MobKind = Static<typeof MobKindSchema>;
+export type MobKind = (typeof MOB_KINDS)[number];
 /** A mob's name: the shown name, then the suffix that marks it, such as `Agarimoo (Sea Creature)`. */
 const MOB_NAME = new RegExp(`^(.+?) ?\\((${MOB_KINDS.join('|')})\\)$`, 'i');
 /**
@@ -80,8 +76,7 @@ export const MOB_TYPES = [
   'Wither',
   'Woodland',
 ] as const;
-export const MobTypeSchema = Type.Enum(MOB_TYPES);
-export type MobType = Static<typeof MobTypeSchema>;
+export type MobType = (typeof MOB_TYPES)[number];
 /** A mob's type line, labelled `Mob Type` or `Mob Types` in any case, and the text after it. */
 const MOB_TYPE_LINE = /^Mob Types?:(.*)$/i;
 /** A qualifier after a type, such as `Arcane (Phase 1 & 2)`. */

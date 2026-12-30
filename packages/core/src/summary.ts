@@ -1,12 +1,33 @@
 import { Type } from 'typebox';
 import type { Static } from 'typebox';
-import {
-  ItemCategorySchema,
-  MobKindSchema,
-  MobTypeSchema,
-} from './category.ts';
-import { FamilyTagSchema } from './family.ts';
+import { ITEM_CATEGORIES, MOB_KINDS, MOB_TYPES } from './category.ts';
+import { LEVEL_STYLES } from './level-style.ts';
 import { ImmutableArray, ItemSchema } from './model.ts';
+
+export const ItemCategorySchema = Type.Enum(ITEM_CATEGORIES);
+export const MobKindSchema = Type.Enum(MOB_KINDS);
+export const MobTypeSchema = Type.Enum(MOB_TYPES);
+export const LevelStyleSchema = Type.Enum(LEVEL_STYLES);
+
+/**
+ * Which family an item belongs to, and where it sorts within it. Search and uses group
+ * pets, minions and enchanted books; anything else stays individual.
+ *
+ * @remarks
+ * `key` is stable across imports (`pet:BEE`, `minion:ACACIA`, `book:AIMING`). `base` is
+ * the shared name a label starts with. `order` is the variant: the rarity index (0
+ * Common to 5 Mythic) for a pet, the tier for a minion, the level for an enchanted book.
+ */
+export const FamilyTagSchema = Type.Object(
+  {
+    kind: Type.Enum(['pet', 'minion', 'book']),
+    key: Type.String({ minLength: 1 }),
+    base: Type.String({ minLength: 1 }),
+    order: Type.Integer({ minimum: 0 }),
+  },
+  { additionalProperties: false },
+);
+export type FamilyTag = Static<typeof FamilyTagSchema>;
 
 /** The fields of a summary: those it shares with its item, then what it adds. */
 const itemSummaryProperties = {
