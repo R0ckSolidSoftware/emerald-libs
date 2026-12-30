@@ -29,14 +29,17 @@ export type Opened = Progress & {
   readonly count: number;
 };
 
-/** The total XP the player has, by the id of the slayer, Catacombs or the class it is in. */
-export type XpTotals = ReadonlyMap<string, number>;
+/**
+ * The XP the player entered: their total, by the id of the slayer, Catacombs or the class it is
+ * in, and what one run of a Catacombs floor gives them, by the floor's, such as `F7` or `M7`.
+ */
+export type SavedXp = ReadonlyMap<string, number>;
 
 /** Everything kept between runs. */
 export type Saved = {
   /** What was opened, latest first, with each quest's progress. */
   readonly opened: readonly Opened[];
-  readonly xp: XpTotals;
+  readonly xp: SavedXp;
 };
 
 export const NOTHING_SAVED: Saved = { opened: [], xp: new Map() };

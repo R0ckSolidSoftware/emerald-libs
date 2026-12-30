@@ -5,14 +5,22 @@ import type { SlayerGoal } from '@r0cksolid/emerald-core';
 import { costText } from '../../format-slayer.ts';
 import { number } from '../../format-ways.ts';
 import { slayerTitle } from '../../level-names.ts';
-import { CURVE_ROWS, curveGoalOn, levelRows, slayerGoalOn } from '../levels.ts';
+import {
+  CURVE_ROWS,
+  curveGoalOn,
+  floorRuns,
+  levelRows,
+  slayerGoalOn,
+  xpOn,
+} from '../levels.ts';
 import type { LevelPage, LevelScreen } from '../levels.ts';
 import { fieldText } from '../number-field.ts';
 import type { NumberField } from '../number-field.ts';
+import type { SavedXp } from '../opened.ts';
 import type { PageSize } from '../state.ts';
 import { colours } from '../theme.ts';
 import type { Surface } from '../theme.ts';
-import { FIELD_HINTS, region } from './kit.ts';
+import { FIELD_HINTS, region, windowTop } from './kit.ts';
 import type { Kit } from './kit.ts';
 
 /** A curve page's row labels, by row. */
@@ -39,6 +47,10 @@ export function levelsView(kit: Kit) {
   const typed = (field: NumberField, under: Surface) =>
     `${t.accent('✎')} ${input(fieldText(field), under)}`;
 
+  /** A number of a table, or a dash without one. */
+  const amount = (value: number | undefined, style: (text: string) => string) =>
+    value === undefined ? t.subtle('–') : style(number(value));
+
   /** A value ←/→ changes. */
   const picked = (value: string) =>
     `${t.accent('‹')} ${t.title(value)} ${t.accent('›')}`;
@@ -62,33 +74,32 @@ export function levelsView(kit: Kit) {
     );
   }
 
-  /** A slayer's tiers as table lines: the column titles, then a row each. */
-  function tierLines(
-    { tiers }: SlayerGoal,
-    cursor: number,
+  /** A table's column titles, and its rows' cells. */
+  type Table = {
+    readonly titles: readonly string[];
+    readonly rows: readonly (readonly string[])[];
+  };
+
+  /**
+   * A table's lines: the column titles, then a row each, the numbers right-aligned. `short`,
+   * which says the same in less room, takes its place where it doesn't fit.
+   */
+  function tableLines(
+    table: Table,
+    short: Table,
+    selected: number | undefined,
     width: number,
   ): string[] {
-    const rows = tiers.map(({ tier, xp, bosses, cost }) => [
-      t.text(`Tier ${tier}`),
-      t.muted(number(xp)),
-      t.title(number(bosses)),
-      cost.kind === 'coins'
-        ? t.coins(number(cost.amount))
-        : t.text(costText(cost, kit.named)),
-    ]);
-    // Columns sized to their content, the numbers right-aligned.
-    const sized = (titles: readonly string[]) => {
+    const sized = ({ titles, rows }: Table) => {
       const lines = [titles.map((title) => t.subtle(title)), ...rows];
       const widths = titles.map((_, column) =>
         Math.max(...lines.map((line) => paint.width(line[column] ?? ''))),
       );
       const content = widths.reduce((sum, each) => sum + each, 3);
-      const spare = (width - content) / (titles.length - 1);
-      return { lines, widths, spare };
+      return { lines, widths, spare: (width - content) / (titles.length - 1) };
     };
-    const full = sized(['Tier', 'XP each', 'Bosses', 'Cost']);
-    const { lines, widths, spare } =
-      full.spare >= 2 ? full : sized(['Tier', 'XP', 'Bosses', 'Cost']);
+    const full = sized(table);
+    const { lines, widths, spare } = full.spare >= 2 ? full : sized(short);
     const gap = ' '.repeat(Math.max(2, Math.min(4, Math.floor(spare))));
     return lines.map((cells, index) => {
       const line = cells
@@ -99,18 +110,69 @@ export function levelsView(kit: Kit) {
             : ' '.repeat(room - paint.width(cell)) + cell;
         })
         .join(gap);
-      const selected = index - 1 === cursor;
+      const isSelected = selected !== undefined && index - 1 === selected;
       return fill(
-        `${selected ? t.accent('▌') : ' '}  ${line}`,
+        `${isSelected ? t.accent('▌') : ' '}  ${line}`,
         width,
-        selected ? colours.selection : colours.canvas,
+        isSelected ? colours.selection : colours.canvas,
       );
     });
   }
 
-  /** A page's body, the body line of its selected row, and its own keys. */
+  /** A slayer's tiers as table lines. */
+  function tierLines({ tiers }: SlayerGoal, cursor: number, width: number) {
+    const rows = tiers.map(({ tier, xp, bosses, cost }) => [
+      t.text(`Tier ${tier}`),
+      t.muted(number(xp)),
+      t.title(number(bosses)),
+      cost.kind === 'coins'
+        ? t.coins(number(cost.amount))
+        : t.text(costText(cost, kit.named)),
+    ]);
+    return tableLines(
+      { titles: ['Tier', 'XP each', 'Bosses', 'Cost'], rows },
+      { titles: ['Tier', 'XP', 'Bosses', 'Cost'], rows },
+      cursor,
+      width,
+    );
+  }
+
+  /** A page's floors as table lines, none on a page without floors. */
+  function floorLines(
+    { page, cursor, field }: LevelScreen,
+    saved: SavedXp,
+    xpLeft: number,
+    width: number,
+  ): string[] {
+    const floors = floorRuns(page, saved, xpLeft);
+    if (floors.length === 0) {
+      return [];
+    }
+    const selected = cursor - CURVE_ROWS.length;
+    const table = (label: 'name' | 'id'): Table => ({
+      titles: ['Floor', 'XP a run', 'Runs'],
+      rows: floors.map(({ floor, xp, runs }, index) => [
+        t.text(floor[label]),
+        field && index === selected
+          ? typed(field, colours.selection)
+          : amount(xp, t.muted),
+        amount(runs, t.title),
+      ]),
+    });
+    return tableLines(
+      table('name'),
+      table('id'),
+      selected < 0 ? undefined : selected,
+      width,
+    );
+  }
+
+  /** A page's body, the line of its selected row, and its own keys. */
   type Body = {
     readonly lines: readonly string[];
+    /** Rows below those lines, which scroll when the window can't hold them all. */
+    readonly list?: readonly string[];
+    /** Counted over the lines, then the list. */
     readonly selected: number | undefined;
     readonly keys: readonly (readonly [string, string])[];
   };
@@ -167,10 +229,11 @@ export function levelsView(kit: Kit) {
     };
   }
 
-  function curveBody(screen: LevelScreen, xp: number, width: number): Body {
+  function curveBody(screen: LevelScreen, saved: SavedXp, width: number): Body {
+    const xp = xpOn(saved, screen.page);
     const { start, level, xpNeeded } = curveGoalOn(catalog, screen.reach, xp);
     const on = CURVE_ROWS[screen.cursor];
-    const lines = CURVE_ROWS.map((row) => {
+    const goal = CURVE_ROWS.map((row) => {
       const selected = row === on;
       const surface = selected ? colours.selection : colours.canvas;
       const field = selected ? screen.field : undefined;
@@ -192,32 +255,53 @@ export function levelsView(kit: Kit) {
       };
       return fill(texts[row](), width, surface);
     });
+    const [titles, ...list] = floorLines(screen, saved, xpNeeded, width);
+    const lines = titles
+      ? [
+          ...goal,
+          '',
+          rule(t.border('──') + t.heading(' Floors '), width),
+          titles,
+        ]
+      : goal;
+    const keys = {
+      level: ['←→ 0–9', 'level'],
+      xp: ['0–9', 'XP'],
+      reach: ['←→ 0–9', 'level'],
+    } as const;
     return {
       lines,
-      selected: screen.cursor,
-      keys: [['↑↓', 'row'], on === 'xp' ? ['0–9', 'XP'] : ['←→ 0–9', 'level']],
+      list,
+      selected: on ? screen.cursor : screen.cursor - goal.length + lines.length,
+      keys: [['↑↓', 'row'], on ? keys[on] : ['0–9', 'XP a run']],
     };
   }
 
   /**
-   * A level page for the player's total XP, in `rows` lines. The smallest window holds all of
-   * the largest one, a slayer with five tiers, so nothing scrolls.
+   * A level page for the XP the player entered, in `rows` lines. The smallest window holds all
+   * of a slayer's or class's page. On Catacombs' the floors scroll below the goal, from the
+   * screen's `scroll`, and `scroll` answers where they ended up.
    */
   function levels(
     screen: LevelScreen,
-    xp: number,
+    saved: SavedXp,
     width: number,
     rows: number,
   ): {
     lines: string[];
+    scroll: number;
     selectedLine: number | undefined;
     pageSize: PageSize | undefined;
   } {
     const { page, field } = screen;
-    const { lines, selected, keys } =
-      page.kind === 'slayer'
-        ? slayerBody(screen, page.slayer, xp, width)
-        : curveBody(screen, xp, width);
+    const {
+      lines,
+      list = [],
+      selected,
+      keys,
+    } = page.kind === 'slayer'
+      ? slayerBody(screen, page.slayer, xpOn(saved, page), width)
+      : curveBody(screen, saved, width);
     const head = [
       header(),
       '',
@@ -232,11 +316,24 @@ export function levelsView(kit: Kit) {
         width,
       ),
     ];
-    const count = levelRows(screen);
+    const frame = region(rows, head, foot);
+    const body = region(frame.bodyRows, lines, []);
+    const view = body.bodyRows;
+    // The selected floor keeps a floor above and below it in view; a row above the floors
+    // brings back the first of them.
+    const at = (selected ?? 0) - lines.length;
+    const top = windowTop(screen.scroll, at, view, list.length, 1, 1);
+    // A page moves by the floors in view but one, since the window it lands in shows one floor
+    // before the selected one and must reach back to the next one.
+    const step = list.length > view ? view - 1 : levelRows(screen);
     return {
-      lines: region(rows, head, foot).join(lines),
-      selectedLine: selected === undefined ? undefined : head.length + selected,
-      pageSize: selected === undefined ? undefined : { up: count, down: count },
+      lines: frame.join(body.join(list.slice(top, top + view))),
+      scroll: top,
+      selectedLine:
+        selected === undefined
+          ? undefined
+          : head.length + selected - (at < 0 ? 0 : top),
+      pageSize: selected === undefined ? undefined : { up: step, down: step },
     };
   }
 

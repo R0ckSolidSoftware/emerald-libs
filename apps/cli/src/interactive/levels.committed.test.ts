@@ -161,7 +161,7 @@ it('changes the level of the row it is on, keeping the XP into it within the lev
   expect(lines(after([left], lower))).toContain(
     '   XP into it  1,899,999 / 1,900,000',
   );
-  const reach = after([last, right, right], level);
+  const reach = after([move(2), right, right], level);
   expect(lines(reach)).toEqual(
     expect.arrayContaining([
       '   Level       ‹ 34 ›',
@@ -183,7 +183,9 @@ it('types a level in the Level and Reach rows, and the nearest one for one out o
     ]),
   );
   const reach = (text: string) =>
-    lines(after([last, type(text), open], level)).at(-3);
+    lines(after([move(2), type(text), open], level)).find((line) =>
+      line.includes('Reach'),
+    );
   expect(reach('40')).toBe('▌  Reach       ‹ 40 ›   41,599,950 XP left');
   // Below the level, the next one; past the curve's end, the last.
   expect(reach('12')).toBe('▌  Reach       ‹ 35 ›   3,299,950 XP left');
@@ -195,6 +197,118 @@ it('types a level in the Level and Reach rows, and the nearest one for one out o
   const erased: Action = { type: 'erase', what: 'all' };
   expect(lines(after([type('9'), erased, open], level))).toEqual(lines(level));
   expect(lines(after([type('9'), back], level))).toEqual(lines(level));
+});
+
+/** The Catacombs page 2,458,900 XP short of level 30, with a floor's row selected. */
+const onFloor = (row: number) =>
+  page(
+    'catacombs',
+    type('625,740'),
+    open,
+    move(1),
+    type('30'),
+    open,
+    move(1 + row),
+  );
+
+it('counts the runs of each floor to the level, from the XP typed for one', () => {
+  const floorVII = onFloor(6);
+  expect(lines(floorVII)).toEqual(
+    expect.arrayContaining([
+      '   Reach       ‹ 30 ›   2,458,900 XP left',
+      expect.stringMatching(/^▌ {2}Floor VII +– +–$/),
+      expect.stringMatching(/^ {3}Master Mode I +– +–$/),
+    ]),
+  );
+  const typing = after([type('45k')], floorVII);
+  expect(lines(typing)).toContainEqual(
+    expect.stringMatching(/^▌ {2}Floor VII +✎ 45k +–$/),
+  );
+  const saved = after([open], typing);
+  expect(saved.xp).toEqual(
+    new Map([
+      ['catacombs', 625_740],
+      ['F7', 45_000],
+    ]),
+  );
+  // 54.6 runs, so 55, and no other floor has a number.
+  expect(lines(saved)).toContainEqual(
+    expect.stringMatching(/^▌ {2}Floor VII +45,000 +55$/),
+  );
+  expect(lines(saved).filter((line) => / – +–$/.test(line))).toHaveLength(13);
+  // The runs follow the goal, and a zero takes the number away.
+  const nearer = after([move(-7), type('29'), open], saved);
+  expect(lines(nearer)).toContainEqual(
+    expect.stringMatching(/^ {3}Floor VII +45,000 +37$/),
+  );
+  expect(lines(after([type('0'), open], saved))).toContainEqual(
+    expect.stringMatching(/^▌ {2}Floor VII +– +–$/),
+  );
+  // Neither ←/→ nor Enter does anything on a floor.
+  expect(after([right, open], saved)).toEqual(saved);
+});
+
+it('lists no floors on a class page', () => {
+  expect(lines(page('mage')).join('\n')).not.toMatch(/Floor|Master Mode/);
+  expect(after([last], page('mage')).screen).toMatchObject({ cursor: 2 });
+});
+
+it('draws every row of the Catacombs page as it is moved over in the smallest window', () => {
+  /** The row drawn as selected, after the frame reports back as the terminal does. */
+  const step = (state: State, action: Action) => {
+    const frame = drawn(after([action], state), MIN_SIZE);
+    expect(frame.dropped).toBe(0);
+    expect(frame.lines).toHaveLength(MIN_SIZE.height);
+    return {
+      frame,
+      state: after([action, { type: 'viewed', frame }], state),
+      row: frame.lines[frame.selectedLine ?? -1],
+    };
+  };
+  const names = [
+    'Level',
+    'XP into it',
+    'Reach',
+    ...['Floor', 'Master Mode'].flatMap((mode) =>
+      ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'].map((n) => `${mode} ${n}`),
+    ),
+  ];
+  let current = step(page('catacombs'), { type: 'jump', to: 'first' });
+  const down = names.map((_, index) => {
+    current = index === 0 ? current : step(current.state, move(1));
+    return current.row;
+  });
+  const up = names.map((_, index) => {
+    current = index === 0 ? current : step(current.state, move(-1));
+    return current.row;
+  });
+  for (const rows of [down, up.toReversed()]) {
+    names.forEach((name, index) =>
+      expect(rows[index]).toMatch(new RegExp(`^▌ {2}${name} `)),
+    );
+  }
+  // Paging down and back up leaves no floor undrawn.
+  for (const by of [1, -1] as const) {
+    const seen = new Set<string>();
+    for (const [index] of names.entries()) {
+      current =
+        index === 0 ? current : step(current.state, { type: 'page', by });
+      names
+        .filter((name) =>
+          current.frame.lines.some((line) =>
+            line.slice(3).startsWith(`${name} `),
+          ),
+        )
+        .forEach((name) => seen.add(name));
+    }
+    expect([...names].filter((name) => !seen.has(name))).toEqual([]);
+  }
+});
+
+it('shortens the floor names when long numbers need their room', () => {
+  const far = after([move(-14), type('50'), open, move(14)], onFloor(13));
+  const frame = drawn(after([type('1'), open], far), MIN_SIZE);
+  expect(frame.lines.join('\n')).toMatch(/▌ {2}M7 +1 +569,183,900 *$/m);
 });
 
 it('keeps the total within what can be saved when another window changes the level first', () => {

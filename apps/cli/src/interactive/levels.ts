@@ -6,6 +6,7 @@ import {
   levelGoal,
   slayerGoal,
   slayerLevel,
+  toRoman,
   xpForLevel,
 } from '@r0cksolid/emerald-core';
 import type {
@@ -17,7 +18,7 @@ import type {
 } from '@r0cksolid/emerald-core';
 import { CURVE_NAMES, slayerTitle } from '../level-names.ts';
 import type { NumberField } from './number-field.ts';
-import type { XpTotals } from './opened.ts';
+import type { SavedXp } from './opened.ts';
 import { bossId } from './ways.ts';
 
 /** Something that levels. Its `id` is what its XP is saved under. */
@@ -33,12 +34,31 @@ export type LevelPage =
 /** A curve page's rows, in the order its cursor moves over them. */
 export const CURVE_ROWS = ['level', 'xp', 'reach'] as const;
 
+/**
+ * A floor of the Catacombs. Its `id`, such as `F7` or `M7`, is what the XP one run of it gives
+ * is saved under.
+ */
+export type Floor = { readonly id: string; readonly name: string };
+
+const floorsOf = (letter: string, mode: string): readonly Floor[] =>
+  Array.from({ length: 7 }, (_, index) => ({
+    id: `${letter}${index + 1}`,
+    name: `${mode} ${toRoman(index + 1)}`,
+  }));
+
+const FLOORS = [...floorsOf('F', 'Floor'), ...floorsOf('M', 'Master Mode')];
+
+/** The floors a page lists below its {@link CURVE_ROWS}: all of them for Catacombs, else none. */
+const floorsOn = ({ id }: LevelPage) => (id === 'catacombs' ? FLOORS : []);
+
 /** A level page on screen. The player's XP is the state's, so every copy shows the same. */
 export type LevelScreen = {
   readonly kind: 'levels';
   readonly page: LevelPage;
-  /** The selected row: a slayer's tier, or one of {@link CURVE_ROWS}. */
+  /** The selected row: a slayer's tier, or one of {@link CURVE_ROWS} or of the floors below. */
   readonly cursor: number;
+  /** How many lines down the floors are scrolled, as the last frame drew them. */
+  readonly scroll: number;
   /** The level picked to reach. Without one, or once the XP reaches it, it is the next level. */
   readonly reach?: number | undefined;
   /** The number of a curve's selected row, or a slayer's XP, while the player types it. */
@@ -107,9 +127,9 @@ export function levelKind(page: LevelPage): string {
 /** The most XP a page takes: far past any player's, and safe for every query on it. */
 export const MAX_XP = 1_000_000_000_000;
 
-/** The total XP the player has on a page, 0 until they enter some. */
-export const xpOn = (totals: XpTotals, { id }: LevelPage) =>
-  totals.get(id) ?? 0;
+/** The total XP the player has on a page, or gets from a run of a floor, 0 until they enter some. */
+export const xpOn = (saved: SavedXp, { id }: { readonly id: string }) =>
+  saved.get(id) ?? 0;
 
 /** What is left of a slayer to the level a screen reaches for; no tiers at the highest. */
 export function slayerGoalOn(
@@ -142,16 +162,34 @@ export function curveGoalOn(
 const levelStart = ({ catacombs }: ItemCatalog, xp: number) =>
   xpForLevel(catacombs, levelForXp(catacombs, xp).level);
 
+/** The floor a screen has selected, if any. */
+const floorOn = ({ page, cursor }: LevelScreen): Floor | undefined =>
+  floorsOn(page)[cursor - CURVE_ROWS.length];
+
+/** What a number typed in the selected row is saved for: its floor, or else the page. */
+export const typedFor = (screen: LevelScreen): LevelPage | Floor =>
+  floorOn(screen) ?? screen.page;
+
+/**
+ * A page's floors, with the XP one run gives and how many runs of that floor alone the XP left
+ * takes, both undefined for a floor the player has entered no XP for.
+ */
+export const floorRuns = (page: LevelPage, saved: SavedXp, xpLeft: number) =>
+  floorsOn(page).map((floor) => {
+    const xp = xpOn(saved, floor) || undefined;
+    return { floor, xp, runs: xp && Math.ceil(xpLeft / xp) };
+  });
+
 /** The most the selected row's number field takes; a level has no limit until it is entered. */
 export function fieldMax(
   catalog: ItemCatalog,
-  { page, cursor }: LevelScreen,
+  screen: LevelScreen,
   xp: number,
 ): number | undefined {
-  if (page.kind === 'slayer') {
+  if (screen.page.kind === 'slayer' || floorOn(screen)) {
     return MAX_XP;
   }
-  return CURVE_ROWS[cursor] === 'xp'
+  return CURVE_ROWS[screen.cursor] === 'xp'
     ? MAX_XP - levelStart(catalog, xp)
     : undefined;
 }
@@ -164,11 +202,14 @@ export const openedLevels = (page: LevelPage): LevelScreen => ({
   kind: 'levels',
   page,
   cursor: page.kind === 'curve' ? CURVE_ROWS.indexOf('xp') : 0,
+  scroll: 0,
 });
 
 /** How many rows a level page's cursor moves over. */
 export const levelRows = ({ page }: LevelScreen) =>
-  page.kind === 'slayer' ? page.slayer.tiers.length : CURVE_ROWS.length;
+  page.kind === 'slayer'
+    ? page.slayer.tiers.length
+    : CURVE_ROWS.length + floorsOn(page).length;
 
 /** The boss page Enter opens: the selected tier's, on a slayer's page that lists its tiers. */
 export function bossOn(
@@ -184,7 +225,7 @@ export function bossOn(
   return tier === undefined ? undefined : bossId(page.slayer.name, tier);
 }
 
-/** A level page's screen and its total XP after a change. */
+/** A level page's screen, and the XP to save, after a change. */
 type Changed = { readonly screen: LevelScreen; readonly xp: number };
 
 /**
@@ -192,7 +233,11 @@ type Changed = { readonly screen: LevelScreen; readonly xp: number };
  * page, as the game's slayer menu shows it, and on a curve's a level or the XP into the level
  * the player is at, as the Catacombs menu shows them. A level the curve has no room for
  * becomes the nearest one it has, and for Reach one the player is past the next. Changing the
- * level the player is at keeps the XP into it, up to all but one of what that level needs.
+ * level the player is at keeps the XP into it, up to all but one of what that level needs. On a
+ * floor it is the XP one run gives.
+ *
+ * @param xp - The page's total XP.
+ * @returns The XP to save for what the number was {@link typedFor}.
  */
 export function enter(
   catalog: ItemCatalog,
@@ -200,7 +245,7 @@ export function enter(
   xp: number,
   value: number,
 ): Changed {
-  if (screen.page.kind === 'slayer') {
+  if (screen.page.kind === 'slayer' || floorOn(screen)) {
     return { screen, xp: value };
   }
   switch (CURVE_ROWS[screen.cursor]) {
@@ -228,7 +273,10 @@ export function enter(
   }
 }
 
-/** Left or right on a level page: a slayer's level to reach, or the level a curve's row holds. */
+/**
+ * Left or right on a level page: a slayer's level to reach, or the level a curve's row holds.
+ * The XP it answers is the page's total.
+ */
 export function sideways(
   catalog: ItemCatalog,
   screen: LevelScreen,

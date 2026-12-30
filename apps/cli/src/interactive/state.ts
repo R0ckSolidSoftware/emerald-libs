@@ -14,9 +14,10 @@ import {
   MAX_XP,
   openedLevels,
   sideways,
+  typedFor,
   xpOn,
 } from './levels.ts';
-import type { LevelPage, LevelScreen } from './levels.ts';
+import type { Floor, LevelPage, LevelScreen } from './levels.ts';
 import { editField, fieldFrom, fieldValue } from './number-field.ts';
 import type { FieldAction, NumberField } from './number-field.ts';
 import {
@@ -631,15 +632,15 @@ function enterCount(
 }
 
 /**
- * The state with the total XP of a level page's slayer, Catacombs or class replaced, by at most
- * {@link MAX_XP}: a field's own limit is of the level its last digit was typed at, which another
- * window can change since.
+ * The state with the XP saved for a level page or a floor replaced, by at most {@link MAX_XP}:
+ * a field's own limit is of the level its last digit was typed at, which another window can
+ * change since.
  */
-function withXp(state: State, page: LevelPage, total: number): State {
-  const xp = Math.min(total, MAX_XP);
-  return xp === xpOn(state.xp, page)
+function withXp(state: State, of: LevelPage | Floor, entered: number): State {
+  const xp = Math.min(entered, MAX_XP);
+  return xp === xpOn(state.xp, of)
     ? state
-    : { ...state, xp: new Map([...state.xp, [page.id, xp]]) };
+    : { ...state, xp: new Map([...state.xp, [of.id, xp]]) };
 }
 
 /** The most a screen's number field takes; a quest's has no limit of its own. */
@@ -654,13 +655,16 @@ function enterNumber(
   state: State,
   { field, ...screen }: LevelScreen,
 ): State {
-  const { page } = screen;
   const value = field && fieldValue(field);
   if (value === undefined) {
     return { ...state, screen };
   }
-  const entered = enter(catalog, screen, xpOn(state.xp, page), value);
-  return withXp({ ...state, screen: entered.screen }, page, entered.xp);
+  const entered = enter(catalog, screen, xpOn(state.xp, screen.page), value);
+  return withXp(
+    { ...state, screen: entered.screen },
+    typedFor(screen),
+    entered.xp,
+  );
 }
 
 /**
@@ -988,7 +992,6 @@ function viewed(before: State, frame: Viewed): State {
   const { scroll, waysScroll, pageSizes } = frame;
   switch (screen.kind) {
     case 'home':
-    case 'levels':
       return { ...state, pageSizes };
     case 'quest': {
       const ways = screen.ways && { ...screen.ways, scroll: waysScroll };

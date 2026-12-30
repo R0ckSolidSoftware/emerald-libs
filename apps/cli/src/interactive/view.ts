@@ -3,7 +3,6 @@
 // The frame owns the layout: it gives each screen its rows and each overlay a box, and each
 // surface draws in that room in its own module under `view/`, with the helpers of `view/kit.ts`.
 import type { ItemCatalog } from '@r0cksolid/emerald-core';
-import { xpOn } from './levels.ts';
 import { inHand } from './opened.ts';
 import { remaining } from './quest.ts';
 import { progressOf, waysOn } from './state.ts';
@@ -130,13 +129,8 @@ export function drawFrame(
         return { ...quest, dropped: 0 };
       }
       case 'levels': {
-        const page = levelsView(kit).levels(
-          screen,
-          xpOn(state.xp, screen.page),
-          width,
-          height,
-        );
-        return { ...page, scroll: 0, dropped: 0 };
+        const page = levelsView(kit).levels(screen, state.xp, width, height);
+        return { ...page, dropped: 0 };
       }
       default:
         return pageView(kit).page(screen, width, height);

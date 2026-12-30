@@ -34,9 +34,9 @@ export type QuestStore = {
 
 /**
  * `have` maps each ticked item to `true`, as many as the quest needs, and `counts` each item
- * to how many the player entered. `xp` maps each slayer, Catacombs and class to the total XP
- * entered. `xp` is always saved, even empty, so that CLI 0.5.0 refuses the file: it would
- * clear ticks of the quests it has no plan for. Its own files have none.
+ * to how many the player entered. `xp` is that of {@link Saved}. It is always saved, even
+ * empty, so that CLI 0.5.0 refuses the file: it would clear ticks of the quests it has no plan
+ * for. Its own files have none.
  */
 const QuestsSchema = Type.Object(
   {

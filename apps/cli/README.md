@@ -78,22 +78,23 @@ Each slayer, Catacombs and each dungeon class has a page too, which counts what 
 
 - **A slayer** takes your total XP, as the game's slayer menu shows it, and lists each tier with how many of its bosses reach the level and what they cost. Each row counts bosses of that tier alone. Enter opens the tier's boss.
 - **Catacombs or a class** takes your level and the XP into it, as the game's Catacombs menu shows them. XP beyond what the level needs rolls over into the next ones, so if you know only your total, leave the level at 0 and type it on **XP into it**, the row the page opens on: `12,345,678` becomes level 34 with 2,386,038 into it. Digits go into the selected row: a level on **Level** and **Reach**, and the XP on **XP into it**. Changing the level keeps the XP into it, up to one short of what that level needs. A **Reach** you are already at or past becomes the next level, and a level past the last one the page counts to becomes that one.
+- **The floors of Catacombs**, normal and Master Mode, are listed below its goal. Type what one run of a floor gives you, with your usual score and bonuses, in full or as `45k`: no source has reliable numbers, so there are none to start with. **Runs** is then how many runs of that floor alone reach the level. Typing 0 takes a number away. The table scrolls in a small window, and shortens the names to `F7` and `M7` when long numbers need the room.
 
-**Reach** starts at the next level each time you open a page, and ← / → changes it. A slayer at its highest level says so and lists no bosses; the Catacombs curve goes on past level 50, as in `emerald xp`. The XP you enter is kept for the next run, one total for each slayer, Catacombs and class. `emerald slayer` and `emerald xp` don't read it, so a script gets the same answer every time.
+**Reach** starts at the next level each time you open a page, and ← / → changes it. A slayer at its highest level says so and lists no bosses; the Catacombs curve goes on past level 50, as in `emerald xp`. The XP you enter is kept for the next run: one total for each slayer, Catacombs and class, and what a run gives for each floor. `emerald slayer` and `emerald xp` don't read it, so a script gets the same answer every time.
 
-| Key               | Palette                             | Quest                                     | Page                                   |
-| ----------------- | ----------------------------------- | ----------------------------------------- | -------------------------------------- |
-| Typing, Backspace | Edits the query, including `q`      | Shortcuts below; `q` quits                | `q` quits                              |
-| ↑ / ↓, PgUp, PgDn | Choose a row                        | Move through the checklist                | Move through the rows                  |
-| ← / →             | Pick a family's variant             |                                           | Pick the mob's variant, or a level     |
-| Enter             | Open the row                        | Show the row's ways in an overlay         | Open the row                           |
-| Space or `x`      | Types                               | Tick the row off, or back on              |                                        |
-| `0`–`9`           | Types                               | Enter how many of the row's item you have | Enter your XP or level on a level page |
-| `r`, then Enter   | Types, then opens the row           | Start the quest over                      |                                        |
-| Ctrl+K            | Clear the query                     | Open the palette                          | Open the palette                       |
-| `/`               | Types                               | Open the palette                          | Open the palette                       |
-| Esc               | Close it, or clear it with no quest | Go back, or open the palette              | Go back, or open the palette           |
-| Ctrl+C            | Quit                                | Quit                                      | Quit                                   |
+| Key               | Palette                             | Quest                                     | Page                                 |
+| ----------------- | ----------------------------------- | ----------------------------------------- | ------------------------------------ |
+| Typing, Backspace | Edits the query, including `q`      | Shortcuts below; `q` quits                | `q` quits                            |
+| ↑ / ↓, PgUp, PgDn | Choose a row                        | Move through the checklist                | Move through the rows                |
+| ← / →             | Pick a family's variant             |                                           | Pick the mob's variant, or a level   |
+| Enter             | Open the row                        | Show the row's ways in an overlay         | Open the row                         |
+| Space or `x`      | Types                               | Tick the row off, or back on              |                                      |
+| `0`–`9`           | Types                               | Enter how many of the row's item you have | Enter an XP or level on a level page |
+| `r`, then Enter   | Types, then opens the row           | Start the quest over                      |                                      |
+| Ctrl+K            | Clear the query                     | Open the palette                          | Open the palette                     |
+| `/`               | Types                               | Open the palette                          | Open the palette                     |
+| Esc               | Close it, or clear it with no quest | Go back, or open the palette              | Go back, or open the palette         |
+| Ctrl+C            | Quit                                | Quit                                      | Quit                                 |
 
 While a number field is open, on a quest or a level page, it takes digits, one decimal point and, last, one `k` for thousands or `m` for millions, in either case, so `k` no longer moves up. Commas and anything else that doesn't fit are ignored. A number that isn't whole is rounded down when saved, so `1.2345k` is 1,234 and `137.1` without a suffix is 137. Backspace deletes the last character, and Ctrl+W or Ctrl+U everything. Enter saves the number, or changes nothing when nothing is left in the field, and Esc or quitting drops it. A key that moves the selection or changes a level, or Ctrl+K, saves it first.
 
