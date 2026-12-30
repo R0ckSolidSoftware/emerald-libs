@@ -258,7 +258,13 @@ export function pageView(kit: Kit) {
               'prose',
             ],
             ...(types
-              ? [['Type', t.muted(types.join(', ') || 'None')] as const]
+              ? [
+                  [
+                    'Type',
+                    t.muted(types.join(', ') || 'None'),
+                    'prose',
+                  ] as const,
+                ]
               : []),
             ...(variant && variant.health.length > 0
               ? [

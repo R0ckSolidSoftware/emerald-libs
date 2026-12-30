@@ -523,6 +523,13 @@ it("shortens a mob's lore before cutting its Needs at the smallest window", () =
   ]);
 });
 
+// Sphinx's types take several lines at 40 columns.
+it("shortens a mob's types before cutting its Health at the smallest window", () => {
+  const page = started([{ type: 'type', text: 'sphinx' }, { type: 'open' }]);
+  const { lines } = drawFrame(catalog, page, { width: 40, height: 15 }, plain);
+  expect(lines.join('\n')).toContain('♡ 40,000,000');
+});
+
 // A dungeon mob has a health per floor. Crypt Dreadlord's page on the wiki puts two of its
 // healths on floor V and none on IV, so it has neither.
 it("states a mob's health, by floor for a dungeon mob, and none the wiki doesn't settle", () => {
