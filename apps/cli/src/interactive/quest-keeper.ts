@@ -1,13 +1,15 @@
 // Decides when what the player opened, and the XP they entered, is read from its QuestStore
 // and saved to it. It knows nothing of the terminal, so it stays when the terminal library
 // changes.
-import { findOpened, NO_PROGRESS, remember } from './opened.ts';
+import { findOpened, NO_PROGRESS, NOTHING_SAVED, remember } from './opened.ts';
 import type { Opened, Progress, Saved } from './opened.ts';
 import type { QuestStore } from './quest-file.ts';
 
 /**
- * A value this window changed and has not saved: the one it had last seen, and the one it left.
- * Undefined is none: no tick, no count.
+ * A value this window changed and has not saved: the one it had seen in the store, and the one
+ * it left. Undefined is none: no tick, no count. `seen` is none too once the store has held
+ * another value than those two, so that clearing the one it left clears nothing of another
+ * window's.
  */
 type Change<Value> = {
   readonly seen: Value | undefined;
@@ -34,8 +36,7 @@ export type Kept = Saved & {
 
 /**
  * The changes with those between `before` and `after` added. A value changed again is one
- * change, from what this window saw before it first changed it, unless it has since seen
- * another window's.
+ * change, from what this window saw before it first changed it.
  */
 function withChanges<Value>(
   changes: Changes<Value>,
@@ -45,27 +46,44 @@ function withChanges<Value>(
   const changed = [...new Set([...before.keys(), ...after.keys()])]
     .filter((key) => before.get(key) !== after.get(key))
     .map((key): [string, Change<Value>] => {
-      const shown = before.get(key);
-      const earlier = changes.get(key);
-      const seen = earlier?.now === shown ? earlier?.seen : shown;
+      const { seen } = changes.get(key) ?? { seen: before.get(key) };
       return [key, { seen, now: after.get(key) }];
     });
   return new Map([...changes, ...changed]);
 }
 
 /**
- * The values held with the changes made to them. A value is cleared only while it is still the
- * one this window saw, so what another window left in its place since stays.
+ * The changes still to make to the values a read found. A value is cleared only while it is
+ * still the one this window saw, so once another is found in its place, or none, clearing it
+ * is dropped for good: the same value found later is another window's.
  */
+function stillDue<Value>(
+  held: ReadonlyMap<string, Value>,
+  changes: Changes<Value>,
+): Changes<Value> {
+  return new Map(
+    [...changes]
+      .map(([key, { seen, now }]): [string, Change<Value>] => {
+        const found = held.get(key);
+        return [
+          key,
+          { seen: found === seen || found === now ? found : undefined, now },
+        ];
+      })
+      .filter(([, { seen, now }]) => seen !== undefined || now !== undefined),
+  );
+}
+
+/** The values held with the changes {@link stillDue} made to them. */
 function replay<Value>(
   held: ReadonlyMap<string, Value>,
   changes: Changes<Value>,
 ): ReadonlyMap<string, Value> {
   const values = new Map(held);
-  changes.forEach(({ seen, now }, key) => {
+  changes.forEach(({ now }, key) => {
     if (now !== undefined) {
       values.set(key, now);
-    } else if (values.get(key) === seen) {
+    } else {
       values.delete(key);
     }
   });
@@ -114,6 +132,16 @@ function withEdits(
     }, edits);
 }
 
+/** An edit with only the changes {@link stillDue} to the list a read found. */
+function editDue(opened: readonly Opened[], edit: Edit): Edit {
+  const held = findOpened(opened, edit.id, edit.count) ?? NO_PROGRESS;
+  return {
+    ...edit,
+    ticks: stillDue(ticksOf(held), edit.ticks),
+    counts: stillDue(held.counts, edit.counts),
+  };
+}
+
 /** The list with an edit made to it, whatever else its quest has ticked or counted. */
 function replayEdit(
   opened: readonly Opened[],
@@ -136,11 +164,11 @@ function replayEdit(
  *
  * Only what the action changed is saved, made to what the store holds at that moment, so a
  * window keeps what another saved before it. A tick or count it cleared, as starting a quest
- * over does, stays when another window has changed it since this one last saw it. Nothing locks
- * the store: when two windows both read it before either has saved, the later save replaces
- * what the earlier one changed. A change that can't be saved, because the store can't be read
- * or written, is kept and saved by a later call. A store that can't be read is never saved
- * over.
+ * over does, stays when another window has changed it since this one last saw it, also when the
+ * save fails and a later call makes it. Nothing locks the store: when two windows both read it
+ * before either has saved, the later save replaces what the earlier one changed. A change that
+ * can't be saved, because the store can't be read or written, is kept and saved by a later
+ * call. A store that can't be read is never saved over.
  */
 export function questKeeper(store: QuestStore) {
   let unsaved: readonly Edit[] = [];
@@ -158,6 +186,9 @@ export function questKeeper(store: QuestStore) {
         failure: { warning: "not saved: quests can't be read", error },
       };
     }
+    const { opened: heldOpened, xp: heldXp } = held ?? NOTHING_SAVED;
+    unsaved = unsaved.map((edit) => editDue(heldOpened, edit));
+    unsavedXp = stillDue(heldXp, unsavedXp);
     // With nothing stored, or no longer, what this window has is all there is.
     const kept: Saved = held
       ? {

@@ -36,6 +36,15 @@ const quest = (id: string, ...done: string[]): Opened => ({
   counts: new Map(),
 });
 
+/** Quest A with these counts and ticks. */
+const counted = (
+  counts: Record<string, number>,
+  ...done: string[]
+): Opened => ({
+  ...quest('A', ...done),
+  counts: new Map(Object.entries(counts)),
+});
+
 /** A window on a store, whose quests are ticked as the player last saw them. */
 function windowOn(store: QuestStore) {
   const keep = questKeeper(store);
@@ -84,10 +93,6 @@ it("adds to another window's ticks, on other quests and on the same one", () => 
 it("changes only the counts it entered or cleared, beside another window's", () => {
   const store = memoryStore();
   const [one, two] = [windowOn(store), windowOn(store)];
-  const counted = (counts: Record<string, number>, ...done: string[]) => ({
-    ...quest('A', ...done),
-    counts: new Map(Object.entries(counts)),
-  });
   one.act(counted({ x: 5, y: 6 }));
   two.act();
   // One enters another number for x and clears y, and two, not having seen it, counts z.
@@ -99,10 +104,6 @@ it("changes only the counts it entered or cleared, beside another window's", () 
 it('keeps what another window changed since, when it starts a quest over', () => {
   const store = memoryStore();
   const [one, two] = [windowOn(store), windowOn(store)];
-  const counted = (counts: Record<string, number>, ...done: string[]) => ({
-    ...quest('A', ...done),
-    counts: new Map(Object.entries(counts)),
-  });
   const newer = quests(counted({ x: 7 }));
   one.act(counted({ x: 5, y: 6 }, 't'));
   two.act();
@@ -121,6 +122,36 @@ it('keeps what another window changed since, when it starts a quest over', () =>
   expect(one.act()).toEqual(quests(counted({ x: 9 }, 'u')));
   // Having seen them, it clears them.
   expect(one.act(quest('A'))).toEqual(quests(quest('A')));
+});
+
+it("never clears what it has read another window's value in place of, after a failed save", () => {
+  const store = memoryStore();
+  const [one, two] = [windowOn(store), windowOn(store)];
+  one.act(counted({ x: 5, y: 6 }, 't', 'u'));
+  two.act();
+  // One reads the 7 and the missing tick in its reset, whose save fails.
+  two.act(counted({ x: 7, y: 6 }, 'u'));
+  store.broken = 'save';
+  expect(one.act(quest('A'))).toMatchObject(quests(counted({ x: 7 })));
+  store.broken = undefined;
+  // The same values as before the reset, but the other window's now.
+  two.act(counted({ x: 5, y: 6 }, 't', 'u'));
+  // The rest of the reset is still made.
+  const kept = quests(counted({ x: 5 }, 't'));
+  expect(one.act()).toEqual(kept);
+  expect(store.held).toEqual(kept);
+
+  // The same when one had entered a number of its own over the value it read.
+  two.act();
+  store.broken = 'save';
+  one.act(counted({ x: 8 }, 't'));
+  store.broken = undefined;
+  two.act(counted({ x: 7 }, 't'));
+  store.broken = 'save';
+  one.act();
+  store.broken = undefined;
+  two.act(counted({ x: 5 }, 't'));
+  expect(one.act(quest('A'))).toEqual(quests(counted({ x: 5 })));
 });
 
 it("saves only the XP it entered, beside another window's, once it can", () => {
