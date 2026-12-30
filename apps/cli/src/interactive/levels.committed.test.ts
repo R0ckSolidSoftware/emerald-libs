@@ -329,7 +329,7 @@ it('cuts no number in the smallest window, typed or saved', () => {
     line: (text, columns, surface) =>
       plain.line(marked.truncate(text, columns), columns, surface),
   };
-  const longest = '999999999999.999999';
+  const longest = '1000000000000.123456';
   /** The Catacombs page at level 49 with this XP typed into it. */
   const intoLevel = (typed: string) =>
     page('catacombs', move(-1), type('49'), open, move(1), type(typed));
@@ -338,7 +338,12 @@ it('cuts no number in the smallest window, typed or saved', () => {
     page('catacombs', move(1), type(goal), open, move(1), type(typed));
   const states = {
     'XP into a level': intoLevel('10000000'),
-    'the longest XP into a level': intoLevel(longest),
+    'the longest XP into a level': page('catacombs', type(longest)),
+    'the longest level': page(
+      'mage',
+      move(-1),
+      type('9007199254740991.123456'),
+    ),
     'the XP of a run': floorI('50', '1000000.000001'),
     'the longest XP of a run': floorI('999999', longest),
     'a saved XP of a run': after([open], floorI('548', '1000000000000')),
@@ -352,6 +357,10 @@ it('cuts no number in the smallest window, typed or saved', () => {
   };
   for (const [name, state] of Object.entries(states)) {
     const { lines } = drawFrame(catalog, state, MIN_SIZE, marked);
+    console.log(
+      name,
+      lines.filter((line) => line.includes('✎')),
+    );
     expect
       .soft(
         lines.filter((line) => line.includes('…')),

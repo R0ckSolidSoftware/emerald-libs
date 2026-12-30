@@ -270,30 +270,34 @@ export function levelsView(kit: Kit) {
       const selected = row === on;
       const surface = selected ? colours.selection : colours.canvas;
       const field = selected ? screen.field : undefined;
-      const typing = field && typed(field, surface);
       const mark = selected ? t.accent('▌') : ' ';
       const label = `${mark}  ${t.muted(LABELS[row].padEnd(10))}  `;
+      const needed = t.muted(` / ${number(start.xpForNextLevel)}`);
+      if (field) {
+        // What is typed stays whole, before its label or what the level takes. What is left
+        // isn't shown, since it is to the level saved.
+        const typing = typed(field, surface);
+        const line = label + typing;
+        const lines = [line, `${mark}  ${typing}`];
+        return fill(
+          fitting(row === 'xp' ? [line + needed, ...lines] : lines, width),
+          width,
+          surface,
+        );
+      }
       const texts = {
-        level: () => label + (typing ?? picked(number(start.level))),
-        xp: () => {
-          const into = label + (typing ?? t.text(number(start.xpIntoLevel)));
-          const whole = into + t.muted(` / ${number(start.xpForNextLevel)}`);
-          // A long number being typed leaves no room for what the level takes.
-          return fitting([whole, into], width);
-        },
-        // What is left is to the level saved, not the one being typed.
+        level: () => label + picked(number(start.level)),
+        xp: () => label + t.text(number(start.xpIntoLevel)) + needed,
         reach: () =>
-          typing
-            ? label + typing
-            : withLeft(
-                // Level with the rows above, unless a far goal leaves no room.
-                [
-                  `${label}${picked(number(level))}   `,
-                  `${mark}  ${t.muted(LABELS.reach)}  ${picked(number(level))} `,
-                ],
-                xpNeeded,
-                width,
-              ),
+          withLeft(
+            // Level with the rows above, unless a far goal leaves no room.
+            [
+              `${label}${picked(number(level))}   `,
+              `${mark}  ${t.muted(LABELS.reach)}  ${picked(number(level))} `,
+            ],
+            xpNeeded,
+            width,
+          ),
       };
       return fill(texts[row](), width, surface);
     });
