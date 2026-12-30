@@ -31,5 +31,12 @@ it.each([
   ['an unclosed comment', 'return {} --[[ a'],
   ['a key given twice', 'return { a = 1, a = 2 }'],
 ])('fails on %s', (_, module) => {
-  expect(() => readLuaTable(module)).toThrow(/^The Lua /);
+  expect(() => readLuaTable(module)).toThrow(/Lua/);
 });
+
+// A pattern that tries every split of the whitespace doubles its time with each space, so it
+// takes seconds here, and hours for a few spaces more.
+it('fails at once, naming the line of what it cannot read', () => {
+  expect(() => readLuaTable(`return {${' '.repeat(30)}()}`)).toThrow('Line 1 ');
+  expect(() => readLuaTable('return {\n-- a note\n  ()}')).toThrow('Line 3 ');
+}, 1000);

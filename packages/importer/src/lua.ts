@@ -4,9 +4,14 @@
 export type LuaValue = string | number | boolean | LuaTable;
 export type LuaTable = { readonly [key: string]: LuaValue };
 
-/** One token, after any whitespace and comments. */
+/**
+ * Whitespace and comments. It is matched apart from the token after it: in one pattern, a
+ * character that starts no token would send the match back through every way to split them.
+ */
+const BLANK = /(?:\s+|--\[\[[^]*?\]\]|--(?!\[\[).*)*/y;
+/** One token. */
 const TOKEN =
-  /(?:\s+|--\[\[[^]*?\]\]|--(?!\[\[).*)*(?:(?<string>'(?:[^'\\\n]|\\['"\\])*'|"(?:[^"\\\n]|\\['"\\])*")|(?<number>-?\d+(?:\.\d+)?)|(?<name>[A-Za-z_]\w*)|(?<symbol>[{}[\]=,;])|(?<end>$))/y;
+  /(?<string>'(?:[^'\\\n]|\\['"\\])*'|"(?:[^"\\\n]|\\['"\\])*")|(?<number>-?\d+(?:\.\d+)?)|(?<name>[A-Za-z_]\w*)|(?<symbol>[{}[\]=,;])|(?<end>$)/y;
 
 type Token = {
   readonly kind: 'string' | 'number' | 'name' | 'symbol' | 'end';
@@ -17,14 +22,18 @@ type Token = {
 /** Splits a module into its tokens, the last of kind `end`. */
 function tokensOf(module: string): readonly Token[] {
   const tokens: Token[] = [];
-  const pattern = new RegExp(TOKEN);
+  const blank = new RegExp(BLANK);
+  const token = new RegExp(TOKEN);
   while (tokens.at(-1)?.kind !== 'end') {
-    const at = pattern.lastIndex;
-    const groups = pattern.exec(module)?.groups;
+    blank.lastIndex = token.lastIndex;
+    blank.exec(module);
+    const at = blank.lastIndex;
+    token.lastIndex = at;
+    const groups = token.exec(module)?.groups;
     if (!groups) {
       const line = module.slice(0, at).split('\n').length;
       throw new Error(
-        `The Lua module holds more than plain values, after line ${line}.`,
+        `Line ${line} of the Lua module holds more than plain values.`,
       );
     }
     const { string, number, name, symbol } = groups;
