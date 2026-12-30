@@ -321,8 +321,8 @@ function byFloor(tiers: readonly Tier[]): Join {
  *    when it has one. Of a mob NEU also lists as `(Master Mode)`, each takes its own mode.
  *    An infobox is no source for it, since its range runs over every floor and both modes.
  * 2. A slayer boss takes the tier of its number, by level where that has two forms.
- * 3. A variant with a level takes the tiers of exactly that level: those of its name, else
- *    those whose every word is in its name, else all of them.
+ * 3. A variant with a level takes the tiers of exactly that level: those of its name, or, on
+ *    a page without its name, those whose every word is in its name, else all of them.
  * 4. A variant without a level takes the page's only tier of its name.
  *
  * The tiers found must state one health. A level that differs is never joined, since a
@@ -365,6 +365,13 @@ function joinVariant(
     return named.length > 1
       ? { problem: `the page gives ${named.length} tiers and NEU no level` }
       : oneHealth(named, 'the page has no mob of its name');
+  }
+  if (
+    named.length > 0 &&
+    atLevel(named).length === 0 &&
+    atLevel(tiers).length > 0
+  ) {
+    return { problem: 'the page has its level only under other names' };
   }
   const partlyNamed = tiers.filter(({ name }) =>
     wordsOf(name).every((word) => words.includes(word)),

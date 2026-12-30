@@ -184,7 +184,7 @@ it('lists every enchantment whose wiki page states no Anvil cap', async () => {
 
 // A name that leaves or joins either list means NEU or the wiki changed: compare the two
 // before changing it, since a health joined to the wrong mob is worse than none. The meta
-// has each entry's levels and healths.
+// has each tier's health.
 it('lists every mob variant and wiki page whose health joins nothing', async () => {
   const { skipped } = (await readData('snapshot.meta.json')) as Meta;
   const entries = skipped.filter(({ kind }) => kind === 'mobHealth');
@@ -197,7 +197,11 @@ it('lists every mob variant and wiki page whose health joins nothing', async () 
       const group = problem.replace(/ on the page .*/, ' on the page');
       variants[group] = [...(variants[group] ?? []), name];
     } else {
-      pages.push(`${file}: ${reason.split('; ').length}`);
+      const tiers = reason
+        .replace('Health of no mob variant: ', '')
+        .split('; ')
+        .map((tier) => tier.replace(/ (?:without health|[\d,-]+)$/, ''));
+      pages.push(`${file}: ${tiers.join(', ')}`);
     }
   }
   expect({ variants, pages }).toEqual({
@@ -280,42 +284,42 @@ it('lists every mob variant and wiki page whose health joins nothing', async () 
       ],
     },
     pages: [
-      'Alligator: 1',
-      'Crypt Dreadlord: 4',
-      'Crypt Souleater: 4',
-      'Deadgehog: 1',
-      'Emerald Slime: 1',
-      'Enderman (Private Island): 15',
-      'Fireproof Witch: 1',
-      'Frozille: 1',
-      'Creeperlobber: 1',
-      'Fireslinger: 1',
-      'Murderlover: 1',
-      'Hub Guardian: 1',
-      'Joydive: 1',
-      'King Midas: 2',
-      'Larva: 1',
-      'Livid: 2',
-      'Lonely Spider: 4',
-      'Necron: 1',
-      'Pack Enforcer: 1',
-      'Puff: 1',
-      'Riftstalker Bloodfiend: 5',
-      'Scribe: 1',
-      'Shadow Assassin: 8',
-      'Shadow: 1',
-      'Shellwise: 3',
-      'Skeleton: 15',
-      'Spider: 15',
-      'Stridersurfer: 1',
-      'Sven Alpha: 1',
-      'Sven Follower: 1',
-      'Tadgang: 1',
-      'Tarantula Broodfather: 1',
-      'Thorn: 1',
-      'Volt: 1',
-      'Witch: 15',
-      'Zombie: 15',
+      'Alligator: Alligator [Lv 132]',
+      'Crypt Dreadlord: Crypt Dreadlord [Lv 113], Crypt Dreadlord [Lv 141], Crypt Dreadlord [Lv 340], Crypt Dreadlord [Lv 365]',
+      'Crypt Souleater: Crypt Souleater [Lv 105], Crypt Souleater [Lv 137], Crypt Souleater [Lv 354], Crypt Souleater [Lv 364]',
+      'Deadgehog: Deadgehog [Lv 2]',
+      'Emerald Slime: Emerald Slime [Lv 11]',
+      'Enderman (Private Island): Enderman (Private Island) [Lv 4], Enderman (Private Island) [Lv 5], Enderman (Private Island) [Lv 6], Enderman (Private Island) [Lv 7], Enderman (Private Island) [Lv 8], Enderman (Private Island) [Lv 9], Enderman (Private Island) [Lv 10], Enderman (Private Island) [Lv 12], Enderman (Private Island) [Lv 13], Enderman (Private Island) [Lv 14], Enderman (Private Island) [Lv 16], Enderman (Private Island) [Lv 18], Enderman (Private Island) [Lv 20], Enderman (Private Island) [Lv 22], Enderman (Private Island) [Lv 24]',
+      'Fireproof Witch: Fireproof Witch [Lv 150]',
+      'Frozille: Frozille [Lv 5]',
+      'Creeperlobber: Creeperlobber [Lv 25]',
+      'Fireslinger: Fireslinger [Lv 3]',
+      'Murderlover: Murderlover [Lv 47]',
+      'Hub Guardian: Hub Guardian [Lv 1]',
+      'Joydive: Joydive [Lv 1]',
+      'King Midas: King Midas [Lv 628], King Midas [Lv 677]',
+      'Larva: Larva',
+      'Livid: Livid (Clone) [Lv 430], Livid (Clone) [Lv 982]',
+      'Lonely Spider: Lonely Spider [Lv 74], Lonely Spider [Lv 98], Lonely Spider [Lv 242], Lonely Spider [Lv 261]',
+      'Necron: Necron',
+      'Pack Enforcer: Pack Enforcer [Lv 207]',
+      'Puff: Puff [Lv 7]',
+      'Riftstalker Bloodfiend: Riftstalker Bloodfiend [Lv 10], Riftstalker Bloodfiend [Lv 11], Riftstalker Bloodfiend [Lv 12], Riftstalker Bloodfiend [Lv 13], Riftstalker Bloodfiend [Lv 14]',
+      'Scribe: Scribe [Lv 5]',
+      'Shadow Assassin: Shadow Assassin [Lv 196], Shadow Assassin [Lv 220], Shadow Assassin [Lv 552], Shadow Assassin [Lv 661], Shadow Assassin [Lv 712], Shadow Assassin [Lv 778], Shadow Assassin [Lv 842], Shadow Assassin [Lv 855]',
+      'Shadow: Shadow [Lv 3]',
+      'Shellwise: Shellwise [Lv 1], Shellwise [Lv 1], Shellwise [Lv 1]',
+      'Skeleton: Skeleton [Lv 1], Skeleton [Lv 1], Skeleton [Lv 2], Skeleton [Lv 2], Skeleton [Lv 3], Skeleton [Lv 4], Skeleton [Lv 4], Skeleton [Lv 5], Skeleton [Lv 6], Skeleton [Lv 7], Skeleton [Lv 8], Skeleton [Lv 10], Skeleton [Lv 11], Skeleton [Lv 12], Skeleton [Lv 14]',
+      'Spider: Spider [Lv 3], Spider [Lv 4], Spider [Lv 4], Spider [Lv 5], Spider [Lv 6], Spider [Lv 7], Spider [Lv 8], Spider [Lv 9], Spider [Lv 11], Spider [Lv 12], Spider [Lv 14], Spider [Lv 15], Spider [Lv 17], Spider [Lv 18], Spider [Lv 20]',
+      'Stridersurfer: Stridersurfer [Lv 62]',
+      'Sven Alpha: Sven Alpha [Lv 296]',
+      'Sven Follower: Sven Follower [Lv 260]',
+      'Tadgang: Liltad (in the message) [Lv 29]',
+      'Tarantula Broodfather: Conjoined Brood [Lv 446]',
+      'Thorn: Thorn [Lv 1]',
+      'Volt: Volt [Lv 4]',
+      'Witch: Witch [Lv 2], Witch [Lv 3], Witch [Lv 4], Witch [Lv 4], Witch [Lv 5], Witch [Lv 6], Witch [Lv 7], Witch [Lv 8], Witch [Lv 9], Witch [Lv 10], Witch [Lv 12], Witch [Lv 13], Witch [Lv 15], Witch [Lv 16], Witch [Lv 18]',
+      'Zombie: Zombie [Lv 1], Zombie [Lv 2], Zombie [Lv 3], Zombie [Lv 3], Zombie [Lv 4], Zombie [Lv 5], Zombie [Lv 5], Zombie [Lv 6], Zombie [Lv 7], Zombie [Lv 8], Zombie [Lv 10], Zombie [Lv 11], Zombie [Lv 12], Zombie [Lv 14], Zombie [Lv 15]',
     ],
   });
 });
