@@ -84,7 +84,7 @@ export type ItemCatalog = {
   readonly shards: DeepReadonly<ShardRecord[]>;
   /**
    * The shard record of a shard item and the pairs that fuse into it, from the fusion
-   * engine's index, built once when the catalog loads; `undefined` for any other item.
+   * engine's index, built once on first use; `undefined` for any other item.
    */
   readonly shardOf: (id: string) => DeepReadonly<ShardOrigins> | undefined;
   /**
@@ -404,17 +404,22 @@ function joinDropSources(
   });
 }
 
+/** Builds a catalog index on first use and keeps it for subsequent queries. */
+function once<T>(build: () => T) {
+  let value: T | undefined;
+  return () => (value ??= build());
+}
+
 /**
- * Indexes a snapshot once into the catalog's lookups. Reads no files: the loader calls it
- * after reading and checking them, and tests and tools call it on records in memory. It is
- * the one home of the records' integrity rules, unique keys and resolving cross-references,
- * since the importer's write gate also runs it in memory before writing a snapshot.
+ * Checks a snapshot in memory and builds its lookups. The importer and package builds
+ * use the same integrity checks as the loader. Recipes, name counts and fusion tables
+ * are indexed once on first use.
  *
  * @param snapshot - A snapshot that has passed its schema check. Its records are trusted
  * as they are; only the rules below are checked.
  * @param meta - Its provenance, likewise checked.
  * @param options - What to build it with; see {@link CatalogOptions}.
- * @returns Lookups backed by maps built during this call.
+ * @returns Lookups backed by maps shared across queries.
  * @throws Error naming the first stat whose glyph the glyph table lacks, a glyph whose
  * asset has no size in `glyphSizes`, an item, mob variant, collection, mutation or NPC
  * with more than one record, a family whose members fall in different categories,
@@ -426,7 +431,17 @@ function joinDropSources(
 export function createItemCatalog(
   snapshot: Snapshot,
   meta: Meta,
-  { glyphSizes, levels = DEFAULT_LEVEL_STYLE }: CatalogOptions = {},
+  options: CatalogOptions = {},
+): ItemCatalog {
+  return indexCatalog(snapshot, meta, options, false);
+}
+
+/** Only the exact files checked at build time can defer the family integrity check. */
+export function indexCatalog(
+  snapshot: Snapshot,
+  meta: Meta,
+  { glyphSizes, levels = DEFAULT_LEVEL_STYLE }: CatalogOptions,
+  prevalidated: boolean,
 ): ItemCatalog {
   checkStatGlyphs(snapshot);
   checkSlayers(snapshot.slayers);
@@ -438,32 +453,46 @@ export function createItemCatalog(
     ? sizedDigits(snapshot.digits, glyphSizes)
     : undefined;
   const items = indexUnique('item', snapshot.items, (item) => [item.id, item]);
-  const recipes = groupBy(snapshot.recipes, (recipe) => [recipe.output]);
+  const recipes = once(() =>
+    groupBy(snapshot.recipes, (recipe) => [recipe.output]),
+  );
   // A set, so a recipe holding one item in several grid slots is a single use.
-  const uses = groupBy(snapshot.recipes, (recipe) => {
-    const ids = new Set<string>();
-    for (const cost of recipe.costs) {
-      if (cost.kind === 'item') {
-        ids.add(cost.id);
+  const uses = once(() =>
+    groupBy(snapshot.recipes, (recipe) => {
+      const ids = new Set<string>();
+      for (const cost of recipe.costs) {
+        if (cost.kind === 'item') {
+          ids.add(cost.id);
+        }
       }
-    }
-    return ids;
-  });
-  const offers = groupBy(
-    snapshot.recipes.filter((recipe) => recipe.kind === 'npc'),
-    (offer) => [offer.seller.id],
+      return ids;
+    }),
+  );
+  const offers = once(() =>
+    groupBy(
+      snapshot.recipes.filter((recipe) => recipe.kind === 'npc'),
+      (offer) => [offer.seller.id],
+    ),
   );
   const islands = new Map(Object.entries(snapshot.islands));
   const islandName: IslandName = (id) => islands.get(id) ?? id;
   const drops = joinDropSources(snapshot, islandName);
   const dropSources = groupBy(drops, (source) => [source.item]);
   const dropsByMob = groupBy(drops, (source) => [source.mob.itemId]);
-  const index = searchIndex(snapshot.items, levels);
-  const nameCounts = new Map<string, number>();
-  for (const { displayName } of index.summaries.values()) {
-    nameCounts.set(displayName, (nameCounts.get(displayName) ?? 0) + 1);
+  const search = once(() => searchIndex(snapshot.items, levels));
+  if (!prevalidated) {
+    search(); // Reject mixed-category families before returning the catalog.
   }
-  const fusion = createFusion(snapshot.shards);
+  const nameCounts = once(() => {
+    const counts = new Map<string, number>();
+    for (const { displayName } of search().summaries.values()) {
+      counts.set(displayName, (counts.get(displayName) ?? 0) + 1);
+    }
+    return counts;
+  });
+  // Ways and plans ask about every item. Only a shard needs the fusion engine.
+  const shardIds = new Set(snapshot.shards.map(({ id }) => id));
+  const fusion = once(() => createFusion(snapshot.shards));
   const collections = indexUnique(
     'collection',
     snapshot.collections,
@@ -495,28 +524,31 @@ export function createItemCatalog(
     stats: snapshot.stats,
     catacombs: snapshot.catacombs,
     item: (id) => items.get(id),
-    recipesFor: (id) => recipes.get(id) ?? [],
-    usesOf: (id) => uses.get(id) ?? [],
-    offersBy: (id) => offers.get(id) ?? [],
+    recipesFor: (id) => recipes().get(id) ?? [],
+    usesOf: (id) => uses().get(id) ?? [],
+    offersBy: (id) => offers().get(id) ?? [],
     dropSourcesFor: (id) => dropSources.get(id) ?? [],
     dropsOf: (id) => dropsByMob.get(id) ?? [],
     summaryOf: (id) => {
-      const summary = index.summaries.get(id);
+      const summary = search().summaries.get(id);
       if (!summary) {
         return undefined;
       }
-      const family = index.families.get(id);
+      const family = search().families.get(id);
       return family ? { ...summary, family } : summary;
     },
     sharesName: (id) => {
-      const summary = index.summaries.get(id);
+      const summary = search().summaries.get(id);
       return (
-        summary !== undefined && (nameCounts.get(summary.displayName) ?? 0) > 1
+        summary !== undefined &&
+        (nameCounts().get(summary.displayName) ?? 0) > 1
       );
     },
-    shards: fusion.shards,
-    shardOf: fusion.originsOf,
-    fusionsInto: fusion.fusionsInto,
+    get shards() {
+      return fusion().shards;
+    },
+    shardOf: (id) => (shardIds.has(id) ? fusion().originsOf(id) : undefined),
+    fusionsInto: (id) => (shardIds.has(id) ? fusion().fusionsInto(id) : []),
     collectionOf: (id) => collections.get(id),
     minedBlocksOf: (id) => minedBlocks.get(id) ?? [],
     skillActionsOf: (id) => skillActions.get(id) ?? [],
@@ -525,6 +557,6 @@ export function createItemCatalog(
     plantOf,
     slayers: snapshot.slayers,
     search: (query, limit, offset, filter) =>
-      searchPage(index, query, limit, offset, filter),
+      searchPage(search(), query, limit, offset, filter),
   };
 }

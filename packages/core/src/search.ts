@@ -452,7 +452,7 @@ function rankMatches(entries: readonly Searchable[], query: string): Ranked[] {
 /** A family member and its tag. */
 type Member = { entry: Searchable; family: FamilyTag };
 
-/** The snapshot as search reads it, built once when the snapshot loads. */
+/** The snapshot as search reads it, built once per catalog. */
 export type SearchIndex = {
   /**
    * Every item, prepared for matching. It lives and dies with the index, so a new

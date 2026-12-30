@@ -2,7 +2,7 @@ import { hash } from 'node:crypto';
 import { lstat, readFile, realpath } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { checkStatGlyphs, createItemCatalog } from './catalog.ts';
+import { checkStatGlyphs, indexCatalog } from './catalog.ts';
 import type { CatalogOptions, GlyphSize, ItemCatalog } from './catalog.ts';
 import {
   generatedGlyphFile,
@@ -38,20 +38,33 @@ declare const EMERALD_DATA: { snapshot: string; meta: string };
 
 /** Reuses the build's checks only for the exact bytes it validated, wherever they are installed. */
 async function readSnapshot(directory: string) {
-  const data = await readFile(join(directory, 'snapshot.json'));
-  const snapshot = parseVersioned(data.toString(), 'snapshot.json');
-  const metadata = await readFile(join(directory, 'snapshot.meta.json'));
-  const meta = parseVersioned(metadata.toString(), 'snapshot.meta.json');
+  // Start both reads before parsing. Report failures in file order as before.
+  const [data, metadata] = await Promise.allSettled([
+    readFile(join(directory, 'snapshot.json')),
+    readFile(join(directory, 'snapshot.meta.json')),
+  ]);
+  if (data.status === 'rejected') {
+    throw data.reason;
+  }
+  const snapshot = parseVersioned(data.value.toString(), 'snapshot.json');
+  if (metadata.status === 'rejected') {
+    throw metadata.reason;
+  }
+  const meta = parseVersioned(metadata.value.toString(), 'snapshot.meta.json');
   if (
     typeof EMERALD_DATA === 'object' &&
-    hash('sha256', data) === EMERALD_DATA.snapshot &&
-    hash('sha256', metadata) === EMERALD_DATA.meta
+    hash('sha256', data.value) === EMERALD_DATA.snapshot &&
+    hash('sha256', metadata.value) === EMERALD_DATA.meta
   ) {
     // Both files match the pair that passed checkRecords in the build.
-    return { snapshot: snapshot as Snapshot, meta: meta as Meta };
+    return {
+      snapshot: snapshot as Snapshot,
+      meta: meta as Meta,
+      prevalidated: true,
+    };
   }
   const { checkRecords } = await import('./validate.ts');
-  return checkRecords(snapshot, meta);
+  return { ...checkRecords(snapshot, meta), prevalidated: false };
 }
 
 /** The eight bytes every PNG starts with. */
@@ -100,10 +113,10 @@ async function glyphSize(directory: string, file: string): Promise<GlyphSize> {
  * the image checks unnoticed.
  * @param options - How to write levels; see `CatalogOptions`. Glyph sizes come from the
  * generated images.
- * @returns Lookups backed by maps built during this call.
+ * @returns Lookups that build the search index on first use for prevalidated data.
  * @throws The file system's error when either file cannot be read. Error naming the file
  * when it cannot be parsed, its `schemaVersion` is not `SCHEMA_VERSION`, or its
- * records are malformed. Any error {@link createItemCatalog} throws. With a generated-image
+ * records are malformed. Any error `createItemCatalog` throws. With a generated-image
  * directory, also Error when the directory or a PNG the snapshot names is missing, not a
  * directory or regular file, or reached through a symlink or junction, with the reason
  * as its cause, and Error naming a glyph file that is not a PNG.
@@ -113,10 +126,10 @@ export async function loadItemCatalog(
   generatedDirectory: string | null,
   options: Pick<CatalogOptions, 'levels'> = {},
 ): Promise<ItemCatalog> {
-  const { snapshot, meta } = await readSnapshot(directory);
+  const { snapshot, meta, prevalidated } = await readSnapshot(directory);
   checkStatGlyphs(snapshot);
   if (generatedDirectory === null) {
-    return createItemCatalog(snapshot, meta, options);
+    return indexCatalog(snapshot, meta, options, prevalidated);
   }
 
   // Digits are glyphs too, in a table of their own.
@@ -169,5 +182,5 @@ export async function loadItemCatalog(
     ),
   );
 
-  return createItemCatalog(snapshot, meta, { ...options, glyphSizes });
+  return indexCatalog(snapshot, meta, { ...options, glyphSizes }, prevalidated);
 }
