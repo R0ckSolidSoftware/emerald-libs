@@ -1,5 +1,6 @@
-// What the player has opened, latest first, with each quest's ticks and counts: the one place a
-// quest's progress lives. Pure: the reducer changes it, and a QuestStore keeps it between runs.
+// What the player keeps between runs: what they opened, latest first, with each quest's ticks
+// and counts, the one place a quest's progress lives, and the XP they entered. Pure: the
+// reducer changes it, and a QuestStore keeps it.
 
 /** How many of the entries not in progress the palette lists. */
 const LISTED = 8;
@@ -26,6 +27,18 @@ export type Opened = Progress & {
   readonly id: string;
   readonly count: number;
 };
+
+/** The total XP the player has, by the id of the slayer, Catacombs or the class it is in. */
+export type XpTotals = ReadonlyMap<string, number>;
+
+/** Everything kept between runs. */
+export type Saved = {
+  /** What was opened, latest first, with each quest's progress. */
+  readonly opened: readonly Opened[];
+  readonly xp: XpTotals;
+};
+
+export const NOTHING_SAVED: Saved = { opened: [], xp: new Map() };
 
 export const NO_PROGRESS: Progress = { done: new Set(), counts: new Map() };
 

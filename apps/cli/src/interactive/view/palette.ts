@@ -2,6 +2,7 @@
 import { familyVariants } from '@r0cksolid/emerald-core';
 import type { ItemCatalog } from '@r0cksolid/emerald-core';
 import { number } from '../../format-ways.ts';
+import { levelKind } from '../levels.ts';
 import { inHand, isStarted } from '../opened.ts';
 import { questOf, remaining } from '../quest.ts';
 import { entryChoice, parseQuery, planned } from '../state.ts';
@@ -10,6 +11,7 @@ import { rarityName } from '../../namer.ts';
 import { colours } from '../theme.ts';
 import { region } from './kit.ts';
 import type { Kit } from './kit.ts';
+import { levelsView } from './levels.ts';
 
 /** How far the quest a row resumes has come, such as `3/28`; empty when it starts one. */
 function progressText(
@@ -37,6 +39,9 @@ export function enterHint(
   const entry = palette?.entries[palette.selected];
   if (!palette || !entry) {
     return undefined;
+  }
+  if (entry.kind === 'levels') {
+    return `open ${levelKind(entry.page)}`;
   }
   const choice = entryChoice(catalog, opened, palette, entry);
   switch (choice.destination) {
@@ -175,9 +180,14 @@ export function paletteView(kit: Kit) {
       0,
       Math.min(selected - room + 1, entries.length - room),
     );
-    entries.slice(firstShown, firstShown + room).forEach((entry, offset) => {
-      const index = firstShown + offset;
-      const isSelected = index === selected;
+    /** A row's name, and what stands at its right. */
+    const rowText = (entry: Entry, isSelected: boolean): [string, string] => {
+      if (entry.kind === 'levels') {
+        return [
+          levelsView(kit).heading(entry.page),
+          t.muted(levelKind(entry.page)),
+        ];
+      }
       const choice = entryChoice(catalog, state.opened, open, entry);
       const { id, count } = choice;
       // The namer tells apart rows that share a name; the selected row adds its id.
@@ -200,6 +210,12 @@ export function paletteView(kit: Kit) {
         (progress ? `${t.success(progress)} ` : '') +
         (noWay ? t.subtle('no way · ') : '') +
         t.muted(kindOf(id));
+      return [name, kind];
+    };
+    entries.slice(firstShown, firstShown + room).forEach((entry, offset) => {
+      const index = firstShown + offset;
+      const isSelected = index === selected;
+      const [name, kind] = rowText(entry, isSelected);
       if (isSelected) {
         selectedLine = lines.length;
       }

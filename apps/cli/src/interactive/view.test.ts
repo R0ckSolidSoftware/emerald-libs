@@ -187,7 +187,7 @@ it("shows a mob's type as its Type, not in its Where", () => {
   // Zombie's lore opens `Mob Type: Undead`.
   const lines = drawFrame(
     catalog,
-    after([type('zombie'), open]),
+    after([type('zombie monster'), open]),
     { width: 80, height: 24 },
     plain,
   ).lines.map((line) => line.trimEnd());

@@ -69,6 +69,12 @@ export function region(
   };
 }
 
+/** The keys a hint line names while a number field is open. */
+export const FIELD_HINTS = [
+  ['⏎', 'save'],
+  ['esc', 'cancel'],
+] as const;
+
 /** A way in a word or two, as a checklist row's tag. A listed source's tag is its name. */
 const SHORT: Readonly<Record<Exclude<Way, ListedWay>['method'], string>> = {
   gathering: 'gather',

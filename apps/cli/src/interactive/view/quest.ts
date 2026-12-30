@@ -16,7 +16,7 @@ import { remaining } from '../quest.ts';
 import type { Quest, Remaining, Row } from '../quest.ts';
 import type { Flash, PageSize, Screen } from '../state.ts';
 import { colours } from '../theme.ts';
-import { coins, region, wayTag, windowTop } from './kit.ts';
+import { coins, FIELD_HINTS, region, wayTag, windowTop } from './kit.ts';
 import type { Kit } from './kit.ts';
 
 /** What ticking a row off says was done with it, by its step's way. */
@@ -54,10 +54,7 @@ function keyHints(
   canGoBack: boolean,
 ): readonly (readonly [string, string])[] {
   if (field) {
-    return [
-      ['⏎', 'save'],
-      ['esc', 'cancel'],
-    ];
+    return FIELD_HINTS;
   }
   if (flash?.kind === 'startOver') {
     return [

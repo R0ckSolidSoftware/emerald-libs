@@ -1,7 +1,8 @@
-// Decides when what the player opened is read from its QuestStore and saved to it. It knows
-// nothing of the terminal, so it stays when the terminal library changes.
+// Decides when what the player opened, and the XP they entered, is read from its QuestStore
+// and saved to it. It knows nothing of the terminal, so it stays when the terminal library
+// changes.
 import { findOpened, NO_PROGRESS, remember } from './opened.ts';
-import type { Opened } from './opened.ts';
+import type { Opened, Saved, XpTotals } from './opened.ts';
 import type { QuestStore } from './quest-file.ts';
 
 /** What one action did to one quest or page: opened it, if nothing else, and its ticks and counts. */
@@ -15,8 +16,7 @@ type Edit = {
 };
 
 /** What there is to show after an action, and why it isn't saved, if it isn't. */
-export type Kept = {
-  readonly opened: readonly Opened[];
+export type Kept = Saved & {
   readonly failure?: {
     /** A few words for the screen. */
     readonly warning: string;
@@ -48,6 +48,10 @@ function editsOf(
     .reverse();
 }
 
+/** Each total that changed, with its new XP. */
+const xpEdits = (before: XpTotals, after: XpTotals) =>
+  [...after].filter(([id, xp]) => before.get(id) !== xp);
+
 /** The list with an edit made to it, whatever else its quest has ticked or counted. */
 function replay(
   opened: readonly Opened[],
@@ -65,10 +69,10 @@ function replay(
 }
 
 /**
- * Keeps what the player opens in a store that other windows share. Call the function it
- * returns after every action, with the list before and after it, and show the list it
- * answers, which is the next action's list before. An entry the action left alone must stay
- * the same object: a new one counts as opened again.
+ * Keeps what the player opens, and the XP they enter, in a store that other windows share.
+ * Call the function it returns after every action, with what there was before and after it,
+ * and show what it answers, which is the next action's before. An opened entry the action left
+ * alone must stay the same object: a new one counts as opened again.
  *
  * Only what the action changed is saved, made to what the store holds at that moment, so a
  * window keeps what another saved before it. Nothing locks the store: when two windows
@@ -78,29 +82,38 @@ function replay(
  */
 export function questKeeper(store: QuestStore) {
   let unsaved: readonly Edit[] = [];
-  return (before: readonly Opened[], after: readonly Opened[]): Kept => {
-    unsaved = [...unsaved, ...editsOf(before, after)];
+  let unsavedXp: XpTotals = new Map();
+  return (before: Saved, { opened, xp }: Saved): Kept => {
+    unsaved = [...unsaved, ...editsOf(before.opened, opened)];
+    unsavedXp = new Map([...unsavedXp, ...xpEdits(before.xp, xp)]);
     let held;
     try {
       held = store.read();
     } catch (error) {
       return {
-        opened: after,
+        opened,
+        xp,
         failure: { warning: "not saved: quests can't be read", error },
       };
     }
-    // With nothing stored, or no longer, this window's own list is all there is.
-    const opened = held ? unsaved.reduce(replay, held) : after;
-    if (unsaved.length === 0) {
-      return { opened };
+    // With nothing stored, or no longer, what this window has is all there is.
+    const kept: Saved = held
+      ? {
+          opened: unsaved.reduce(replay, held.opened),
+          xp: new Map([...held.xp, ...unsavedXp]),
+        }
+      : { opened, xp };
+    if (unsaved.length === 0 && unsavedXp.size === 0) {
+      return kept;
     }
     try {
-      store.save(opened);
+      store.save(kept);
       unsaved = [];
-      return { opened };
+      unsavedXp = new Map();
+      return kept;
     } catch (error) {
       return {
-        opened,
+        ...kept,
         failure: { warning: "not saved: quests can't be written", error },
       };
     }

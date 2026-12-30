@@ -9,7 +9,7 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { NO_PROGRESS } from './opened.ts';
+import { NO_PROGRESS, NOTHING_SAVED } from './opened.ts';
 import { questFile, questFilePath } from './quest-file.ts';
 
 let directory: string;
@@ -39,15 +39,19 @@ it('reads back what it saved over an earlier list, and nothing before the first 
       ['ENCHANTED_LAPIS', 9_000_000_000],
     ]),
   };
-  questFile.save([{ ...NO_PROGRESS, id: 'ZEALOT_MONSTER', count: 1 }]);
-  questFile.save([terminator]);
-  expect(questFile.read()).toEqual([terminator]);
+  questFile.save({
+    ...NOTHING_SAVED,
+    opened: [{ ...NO_PROGRESS, id: 'ZEALOT_MONSTER', count: 1 }],
+  });
+  const saved = { opened: [terminator], xp: new Map([['wolf', 150_000]]) };
+  questFile.save(saved);
+  expect(questFile.read()).toEqual(saved);
   // The temporary file it writes first is gone.
   expect(readdirSync(dirname(questFilePath()))).toEqual(['quests.json']);
 });
 
-// CLI 0.5.0 refuses a file with anything more in it, so one without counts stays as it was.
-it('reads the file CLI 0.5.0 wrote, and writes the same without counts', () => {
+// CLI 0.5.0 refuses a file with anything more in it, so one without counts or XP stays as it was.
+it('reads the file CLI 0.5.0 wrote, and writes the same without counts or XP', () => {
   const saved = `{
   "quests": [
     {
@@ -66,23 +70,26 @@ it('reads the file CLI 0.5.0 wrote, and writes the same without counts', () => {
 }
 `;
   write(saved);
-  const opened = questFile.read();
-  expect(opened).toEqual([
-    {
-      id: 'TERMINATOR',
-      count: 1,
-      done: new Set(['NULL_BLADE']),
-      counts: new Map(),
-    },
-    { ...NO_PROGRESS, id: 'ZEALOT_MONSTER', count: 1 },
-  ]);
-  questFile.save(opened ?? []);
+  const read = questFile.read();
+  expect(read).toEqual({
+    opened: [
+      {
+        id: 'TERMINATOR',
+        count: 1,
+        done: new Set(['NULL_BLADE']),
+        counts: new Map(),
+      },
+      { ...NO_PROGRESS, id: 'ZEALOT_MONSTER', count: 1 },
+    ],
+    xp: new Map(),
+  });
+  questFile.save(read ?? NOTHING_SAVED);
   expect(readFileSync(questFilePath(), 'utf8')).toBe(saved);
 });
 
 it('reads a file saved with a byte order mark', () => {
   write('\uFEFF{"quests":[]}');
-  expect(questFile.read()).toEqual([]);
+  expect(questFile.read()).toEqual(NOTHING_SAVED);
 });
 
 it.each([
@@ -112,7 +119,7 @@ it('keeps the ticks and counts of a quest listed twice in one entry, where the f
       ],
     }),
   );
-  expect(questFile.read()).toEqual([
+  expect(questFile.read()?.opened).toEqual([
     {
       id: 'A',
       count: 2,

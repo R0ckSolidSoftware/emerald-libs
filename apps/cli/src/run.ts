@@ -69,7 +69,7 @@ export async function run(argv: readonly string[]): Promise<number> {
       const result = await runInteractive(catalog, questFile);
       if (result) {
         console.error(
-          `emerald: your quests were not saved. ${messageOf(result.unsaved)}`,
+          `emerald: your last changes were not saved. ${messageOf(result.unsaved)}`,
         );
       }
       return 0;

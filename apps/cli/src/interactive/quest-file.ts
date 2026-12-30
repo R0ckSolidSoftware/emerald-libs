@@ -1,5 +1,5 @@
-// Where the interactive mode keeps what the player opened between runs: `quests.json`, beside
-// the settings. It is a file of its own, so a damaged one never stops a command that reads
+// Where the interactive mode keeps what the player opened, and the XP they entered, between
+// runs: `quests.json`, beside the settings. It is a file of its own, so a damaged one never stops a command that reads
 // the settings.
 import { isUtf8 } from 'node:buffer';
 import {
@@ -13,28 +13,30 @@ import { dirname } from 'node:path';
 import { Type } from 'typebox';
 import { messageOf } from '../command.ts';
 import { configPath, isMissing, parseJson } from '../config-files.ts';
+import { MAX_XP } from './levels.ts';
 import { MAX_COUNT } from './opened.ts';
-import type { Opened } from './opened.ts';
+import type { Opened, Saved } from './opened.ts';
 
 /**
- * Keeps what the player opened between runs. It is synchronous, so a save is on disk before
+ * Keeps what is {@link Saved} between runs. It is synchronous, so a save is on disk before
  * the next key, and quitting can't lose one.
  */
 export type QuestStore = {
   /**
-   * What was last saved, each item and count once; undefined when nothing was.
+   * What was last saved, each opened item and count once; undefined when nothing was.
    *
    * @throws Error naming what could not be read.
    */
-  readonly read: () => readonly Opened[] | undefined;
-  /** Saves everything opened over what was saved before, or throws and leaves that whole. */
-  readonly save: (opened: readonly Opened[]) => void;
+  readonly read: () => Saved | undefined;
+  /** Saves everything over what was saved before, or throws and leaves that whole. */
+  readonly save: (saved: Saved) => void;
 };
 
 /**
  * `have` maps each ticked item to `true`, as many as the quest needs, and `counts` each item
- * to how many the player entered. `counts` is left out while there are none, since CLI 0.5.0
- * reads no file that has it.
+ * to how many the player entered. `xp` maps each slayer, Catacombs and class to the total XP
+ * entered. `counts` and `xp` are left out while there are none, since CLI 0.5.0 reads no file
+ * that has either.
  */
 const QuestsSchema = Type.Object(
   {
@@ -53,6 +55,9 @@ const QuestsSchema = Type.Object(
         },
         { additionalProperties: false },
       ),
+    ),
+    xp: Type.Optional(
+      Type.Record(Type.String(), Type.Integer({ minimum: 0, maximum: MAX_XP })),
     ),
   },
   { additionalProperties: false },
@@ -107,9 +112,12 @@ export const questFile: QuestStore = {
       );
       quests.set(key, quest);
     }
-    return [...quests.values()];
+    return {
+      opened: [...quests.values()],
+      xp: new Map(Object.entries(saved.xp ?? {})),
+    };
   },
-  save(opened) {
+  save({ opened, xp }) {
     const path = questFilePath();
     const quests = opened.map(({ id, count, done, counts }) => ({
       item: id,
@@ -117,11 +125,15 @@ export const questFile: QuestStore = {
       have: Object.fromEntries([...done].map((each) => [each, true])),
       ...(counts.size > 0 && { counts: Object.fromEntries(counts) }),
     }));
+    const content = {
+      quests,
+      ...(xp.size > 0 && { xp: Object.fromEntries(xp) }),
+    };
     mkdirSync(dirname(path), { recursive: true });
     // Renaming a finished file into place means a reader, or a crash, never meets half of one.
     const temporary = `${path}.${process.pid}.tmp`;
     try {
-      writeFileSync(temporary, `${JSON.stringify({ quests }, null, 2)}\n`);
+      writeFileSync(temporary, `${JSON.stringify(content, null, 2)}\n`);
       renameSync(temporary, path);
     } catch (error) {
       rmSync(temporary, { force: true });

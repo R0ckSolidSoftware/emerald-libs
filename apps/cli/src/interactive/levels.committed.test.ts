@@ -1,0 +1,167 @@
+// The pages of slayers, Catacombs and the dungeon classes, over the committed snapshot, whose
+// levels and bosses the fixture lacks.
+import {
+  committedDataDirectory,
+  loadItemCatalog,
+} from '@r0cksolid/emerald-core/loader';
+import { expect, it } from 'vitest';
+import { plain } from './paint.test-helper.ts';
+import { entryId, initialState, reduce } from './state.ts';
+import type { Action, State } from './state.ts';
+import { drawFrame, MIN_SIZE } from './view.ts';
+
+const catalog = await loadItemCatalog(committedDataDirectory(), null);
+
+const after = (actions: Action[], from: State = initialState(catalog)) =>
+  actions.reduce<State>(
+    (state, action) => reduce(catalog, state, action),
+    from,
+  );
+const type = (text: string): Action => ({ type: 'type', text });
+const open: Action = { type: 'open' };
+const back: Action = { type: 'back' };
+const right: Action = { type: 'side', by: 1 };
+const left: Action = { type: 'side', by: -1 };
+const move = (by: number): Action => ({ type: 'move', by });
+const last: Action = { type: 'jump', to: 'last' };
+
+const page = (query: string, ...actions: Action[]) =>
+  after([type(query), open, ...actions]);
+const drawn = (state: State, size = { width: 80, height: 25 }) =>
+  drawFrame(catalog, state, size, plain);
+/** The lines of a state's frame that hold text, without the spaces after it. */
+const lines = (state: State) =>
+  drawn(state)
+    .lines.map((line) => line.trimEnd())
+    .filter(Boolean);
+
+it('puts the page a query names exactly first, above the rows the search still finds', () => {
+  const ids = (query: string) =>
+    after([type(query)]).palette?.entries.map(entryId) ?? [];
+  const found = (query: string) =>
+    catalog
+      .search(query, 40, 0)
+      .rows.map((row) => (row.kind === 'item' ? row.item.id : row.target));
+  for (const [query, id] of [
+    ['wolf', 'wolf'],
+    ['Wolf Slayer', 'wolf'],
+    ['sven packmaster', 'wolf'],
+    ['catacombs', 'catacombs'],
+    ['mage', 'mage'],
+  ] as const) {
+    expect(ids(query)[0], query).toBe(id);
+    expect(ids(query), query).toHaveLength(found(query).length + 1);
+  }
+  // Part of a name, or a count to make, is the search's alone.
+  expect(ids('catacomb')).toHaveLength(found('catacomb').length);
+  expect(ids('wolf x2')[0]).toBe('WOLF_MONSTER');
+});
+
+it("counts a slayer's bosses to the level ←/→ picks, from the total typed", () => {
+  const typed = page('wolf', type('150k'));
+  expect(lines(typed)).toContainEqual(
+    expect.stringMatching(/You have {2}✎ 150k {2}XP +Level 0/),
+  );
+  const saved = after([open], typed);
+  expect(lines(saved)).toEqual(
+    expect.arrayContaining([
+      '  You have  150,000 XP   Level 7',
+      '  Reach     ‹ Level 8 ›  250,000 XP left',
+      expect.stringMatching(/^ {3}Tier 5 +1,500 +167 +16,700,000$/),
+    ]),
+  );
+  // Neither below the next level nor above the highest.
+  expect(lines(after([left], saved))).toEqual(lines(saved));
+  expect(lines(after([right, right, right], saved))).toContain(
+    '  Reach     ‹ Level 9 ›  850,000 XP left',
+  );
+  // Reach is the next level again on another visit, and once the XP passes the one picked.
+  for (const next of [
+    after([right, back, type('wolf'), open], saved),
+    page('wolf', right, type('150k'), open),
+  ]) {
+    expect(lines(next)).toContain('  Reach     ‹ Level 8 ›  250,000 XP left');
+  }
+});
+
+it("opens the selected tier's boss, and Esc returns to its row", () => {
+  for (const { id, name, tiers } of catalog.slayers) {
+    const row = page(id, last);
+    const boss = after([open], row);
+    expect(boss.screen, name).toMatchObject({
+      kind: 'mob',
+      mob: {
+        id: `${name.toUpperCase().replace(' ', '_')}_${tiers.length}_BOSS`,
+      },
+    });
+    expect(after([back], boss).screen).toEqual(row.screen);
+  }
+});
+
+it('says a slayer is at its highest level, and lists no bosses to open', () => {
+  const highest = page('zombie', type('1m'), open);
+  const text = lines(highest).join('\n');
+  expect(text).toContain('Level 9 is the highest');
+  expect(text).not.toMatch(/Bosses|open boss/);
+  expect(after([open], highest).screen).toEqual(highest.screen);
+});
+
+it('rolls XP past what a Catacombs level needs over into the next ones', () => {
+  const total = page('catacombs', type('12,345,678'), open);
+  expect(lines(total)).toEqual(
+    expect.arrayContaining([
+      '   Level       ‹ 34 ›',
+      '▌  XP into it  2,386,038 / 3,300,000',
+      '   Reach       ‹ 35 ›   913,962 XP left',
+    ]),
+  );
+  expect(total.xp).toEqual(new Map([['catacombs', 12_345_678]]));
+  // XP typed next goes into that level, and a class keeps XP of its own.
+  const into = after([type('100k'), open], total);
+  expect(into.xp.get('catacombs')).toBe(9_959_640 + 100_000);
+  expect(lines(after([back, type('mage'), open], into))).toContain(
+    '   XP into it  0 / 50',
+  );
+});
+
+it('changes the level of the row it is on, keeping the XP into it within the level', () => {
+  const level = page('catacombs', type('12,345,678'), open, move(-1));
+  const lower = after([left], level);
+  expect(lines(lower)).toEqual(
+    expect.arrayContaining([
+      '▌  Level       ‹ 33 ›',
+      '   XP into it  2,386,038 / 2,500,000',
+    ]),
+  );
+  expect(lines(after([left], lower))).toContain(
+    '   XP into it  1,899,999 / 1,900,000',
+  );
+  const reach = after([last, right, right], level);
+  expect(lines(reach)).toEqual(
+    expect.arrayContaining([
+      '   Level       ‹ 34 ›',
+      expect.stringMatching(/^▌ {2}Reach {7}‹ 37 › /),
+    ]),
+  );
+});
+
+it('draws every page whole in the smallest window, with its numbers uncut', () => {
+  const states = [
+    ...catalog.slayers.flatMap(({ id }) => [
+      page(id, right, right, right, right, right, right, right, right, last),
+      page(id, type('999999999999')),
+    ]),
+    page('catacombs', type('569809639'), open),
+    page('mage', type('2386038')),
+  ];
+  for (const state of states) {
+    const { lines: frame, dropped, selectedLine } = drawn(state, MIN_SIZE);
+    expect(frame).toHaveLength(MIN_SIZE.height);
+    expect(dropped).toBe(0);
+    expect(selectedLine).toBeDefined();
+    expect(frame.join('\n')).toMatch(/ left *$/m);
+  }
+  // The widest costs, which take the place of a word in the titles.
+  const rift = drawn(page('vampire', right, right, right, right), MIN_SIZE);
+  expect(rift.lines.join('\n')).toMatch(/Tier 1 +10 +240 +480,000 × Mote/);
+});

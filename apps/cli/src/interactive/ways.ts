@@ -25,6 +25,10 @@ export type WaysSection = {
   readonly rows: readonly Line[];
 };
 
+/** A slayer boss's id at a tier, as NEU writes it, such as `VOIDGLOOM_SERAPH_4_BOSS`. */
+export const bossId = (name: string, tier: number) =>
+  `${name.toUpperCase().replaceAll(' ', '_')}_${tier}_BOSS`;
+
 /**
  * The only one `among` these that goes by a name, else the only mob with a drop table of
  * that name, on that table, such as `Exalted Sphinx`. A slayer boss, whose tiers each have a
@@ -37,9 +41,7 @@ function whoIs(
 ): Target | undefined {
   const slayer = catalog.slayers.find((each) => each.name === name);
   if (slayer) {
-    // As NEU writes a boss's id, such as `VOIDGLOOM_SERAPH_4_BOSS`.
-    const boss = name.toUpperCase().replaceAll(' ', '_');
-    return { id: `${boss}_${slayer.tiers.length}_BOSS` };
+    return { id: bossId(name, slayer.tiers.length) };
   }
   // The search reads names that differ only in case alike, so no cut-off is sure to keep
   // every exact match.
