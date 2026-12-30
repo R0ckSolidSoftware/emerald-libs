@@ -20988,6 +20988,17 @@
 {"kind":"kuudra","item":"KUUDRA_TENTACLE","minCount":1,"maxCount":1,"costs":[{"kind":"item","id":"KUUDRA_INFERNAL_TIER_KEY","count":1}],"weight":16,"percent":8.53,"slot":2,"tier":"Infernal","chest":"Paid"},
 {"kind":"kuudra","item":"TENTACLE_DYE","minCount":1,"maxCount":1,"costs":[{"kind":"item","id":"KUUDRA_INFERNAL_TIER_KEY","count":1}],"percent":0.005,"tier":"Infernal","chest":"Paid"}],
 "catacombs":{"levels":[50,125,235,395,625,955,1425,2095,3045,4385,6275,8940,12700,17960,25340,35640,50040,70040,97640,135640,188140,259640,356640,488640,668640,911640,1239640,1684640,2284640,3084640,4149640,5559640,7459640,9959640,13259640,17559640,23159640,30359640,39559640,51559640,66559640,85559640,109559640,139559640,177559640,225559640,285559640,360559640,453559640,569809640],"overflowXp":200000000},
+"floorXp":[
+{"floor":1,"masterMode":false,"baseXp":80},
+{"floor":1,"masterMode":true,"baseXp":10000},
+{"floor":2,"masterMode":false,"baseXp":160},
+{"floor":2,"masterMode":true,"baseXp":15000},
+{"floor":3,"masterMode":false,"baseXp":400},
+{"floor":3,"masterMode":true,"baseXp":60000},
+{"floor":4,"masterMode":false,"baseXp":2400},
+{"floor":5,"masterMode":false,"baseXp":2400},
+{"floor":6,"masterMode":false,"baseXp":5000},
+{"floor":7,"masterMode":false,"baseXp":30000}],
 "mutations":[
 {"id":"ASHWREATH","size":1,"surface":"soul_sand","requirements":[{"plant":{"kind":"item","id":"NETHER_STALK"},"count":2},{"plant":{"kind":"fire"},"count":2}]},
 {"id":"CHOCONUT","size":1,"surface":"farmland","requirements":[{"plant":{"kind":"item","id":"INK_SACK-3"},"count":2}]},

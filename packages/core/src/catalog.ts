@@ -1,4 +1,5 @@
 import type { Collection } from './collections.ts';
+import type { FloorXp } from './floor-xp.ts';
 import { createFusion } from './fusion.ts';
 import type { Fusion, ShardOrigins } from './fusion.ts';
 import { DIGITS } from './glyphs.ts';
@@ -64,6 +65,11 @@ export type ItemCatalog = {
   readonly stats: DeepReadonly<StatTable>;
   /** The Catacombs level curve, for `xpForLevel`, `levelForXp` and `levelGoal`. */
   readonly catacombs: LevelCurve;
+  /**
+   * The XP a run of each Catacombs floor gives before any bonus, by floor, the normal mode before
+   * Master Mode. A floor the wiki states none for is missing.
+   */
+  readonly floorXp: DeepReadonly<FloorXp[]>;
   /** The item with this id. */
   readonly item: (id: string) => DeepReadonly<Item> | undefined;
   /** Every recipe that produces the item, in snapshot order. */
@@ -514,6 +520,7 @@ export function createItemCatalog(
     digits,
     stats: snapshot.stats,
     catacombs: snapshot.catacombs,
+    floorXp: snapshot.floorXp,
     item: (id) => items.get(id),
     recipesFor: (id) => recipes.get(id) ?? [],
     usesOf: (id) => uses.get(id) ?? [],

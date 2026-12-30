@@ -145,6 +145,7 @@ export {
   MODEL_SIZES,
   type ModelSize,
 } from './icon-path.ts';
+export { FloorXpSchema, type FloorXp } from './floor-xp.ts';
 export {
   LevelCurveSchema,
   LevelGoalSchema,

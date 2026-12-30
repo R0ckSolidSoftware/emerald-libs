@@ -214,7 +214,8 @@ const kuudraPage = (item: string) =>
   ).join('\n');
 /**
  * A wiki with a potion module that holds no potion, each floor's loot page, whose Wood chest
- * and Kuudra's free chests hold `loot`, and each enchantment's page, whose books combine up to level III.
+ * and Kuudra's free chests hold `loot`, each floor's own page, which states no base XP, and each
+ * enchantment's page, whose books combine up to level III.
  */
 const wikiWith =
   (loot: string): ImportSources['wiki'] =>
@@ -228,6 +229,9 @@ const wikiWith =
       }
       if (title === 'Kuudra/Loot') {
         return kuudraPage(loot);
+      }
+      if (/^The Catacombs - Floor \w+$/.test(title)) {
+        return '{{Infobox/Dungeon floor\n}}';
       }
       return title.startsWith('The Catacombs - ')
         ? lootPage(title, loot)

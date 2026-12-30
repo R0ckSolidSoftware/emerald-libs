@@ -120,6 +120,7 @@ export function testCatalog(
       skillActions: [],
       chestLoot: [],
       catacombs: { levels: [50], overflowXp: 75 },
+      floorXp: [],
       mutations: [],
       plants: [],
       slayers: [],

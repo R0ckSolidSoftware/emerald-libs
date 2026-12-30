@@ -37,6 +37,7 @@ import { misfit } from './checked.ts';
 import { readAnvil } from './anvil.ts';
 import { readBrewing } from './brewing.ts';
 import { readDungeonLoot } from './dungeon-loot.ts';
+import { readFloorXp } from './floor-xp.ts';
 import { readKuudraLoot } from './kuudra-loot.ts';
 import { COLLECTION_AGGREGATES, collectionsOf } from './collections.ts';
 import type { CollectionsSource } from './collections.ts';
@@ -272,6 +273,8 @@ function serializeSnapshot(snapshot: Snapshot): string {
     '"chestLoot":[',
     `${recordLines(snapshot.chestLoot)}],`,
     `"catacombs":${JSON.stringify(snapshot.catacombs)},`,
+    '"floorXp":[',
+    `${recordLines(snapshot.floorXp)}],`,
     '"mutations":[',
     `${recordLines(snapshot.mutations)}],`,
     '"plants":[',
@@ -539,8 +542,9 @@ export type ImportWarning = { file: string; reason: string };
  * SkyShards-Greenhouse data does not match NEU, when the collections or items resource or
  * the wiki's tables of mobs are unusable, when a wiki page it needs is missing or
  * unreadable, as {@link readAnvil} says of an enchantment's, {@link readBrewing} of the
- * potions' and {@link readDungeonLoot} and {@link readKuudraLoot} of the chests', or when
- * the mining blocks directory is missing or one of its files is malformed.
+ * potions', {@link readDungeonLoot} and {@link readKuudraLoot} of the chests' and
+ * {@link readFloorXp} of the floors', or when the mining blocks directory is missing or one
+ * of its files is malformed.
  */
 export async function importDirectory(
   sources: ImportSources,
@@ -643,6 +647,7 @@ export async function importDirectory(
     ...(await readDungeonLoot(items, wiki)),
     ...(await readKuudraLoot(items, wiki)),
   ];
+  const floorXp = await readFloorXp(wiki);
   const mobs = mobHealthOf(
     sources.mobHealth,
     parsed.flatMap((file) => file.mobVariants),
@@ -761,6 +766,7 @@ export async function importDirectory(
     skillActions: experience.skillActions,
     chestLoot,
     catacombs,
+    floorXp,
     mutations,
     plants,
     slayers,
