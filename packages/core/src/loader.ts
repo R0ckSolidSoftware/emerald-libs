@@ -1,6 +1,6 @@
 import { hash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { lstat, readFile, realpath } from 'node:fs/promises';
+import { lstat, readdir, readFile, realpath } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
@@ -192,7 +192,20 @@ export async function loadItemCatalog(
     if (physicalRoot !== resolve(generatedDirectory)) {
       throw new Error('Generated image directory has a redirected ancestor.');
     }
+    // Every validated name is a direct child of this physical directory. Directory
+    // entries distinguish regular files from links without following them. Fall
+    // back to individual path checks for an unreadable listing or an absent
+    // exact name, preserving filesystem errors and their order.
+    const entries = await readdir(physicalRoot, { withFileTypes: true }).catch(
+      () => [],
+    );
+    const regular = new Set(
+      entries.filter((entry) => entry.isFile()).map((entry) => entry.name),
+    );
     for (const file of files) {
+      if (regular.has(file)) {
+        continue;
+      }
       const path = join(generatedDirectory, file);
       const stat = await lstat(path);
       if (
