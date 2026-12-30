@@ -46,7 +46,7 @@ it('reads past links and templates that a field holds whole', async () => {
     await read(
       page(
         "|boss=[[The Professor|'''{{red|MASTER}}''' The Professor]]",
-        '|reqs={{Example|tab=Master Mode}}',
+        '|reqs={{Example|tab=Master Mode}}<br><small>(solo)</small>',
         '|base_xp=80',
       ),
     ),
@@ -72,6 +72,21 @@ it.each([
   [
     'a tab name in brackets that are no link',
     page('|name=[{{red|}}[Example|tab=Master Mode]]', '|base_xp=80'),
+  ],
+  [
+    'a tab name in a link the page itself lacks',
+    page(
+      '|name=Example<includeonly>[[</includeonly>|tab=Master Mode<includeonly>]]</includeonly>',
+      '|base_xp=80',
+    ),
+  ],
+  [
+    'a value the page itself lacks',
+    page('|name=Example<includeonly>', '|base_xp=80', '|size=</includeonly>'),
+  ],
+  [
+    'an infobox inside a template',
+    `{{#if:1|No XP|\n${page('|base_xp=80')}\n}}`,
   ],
   ['a second field on a line', page('|name=Example|size=Tiny', '|base_xp=80')],
   [

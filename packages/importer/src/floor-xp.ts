@@ -23,11 +23,18 @@ const MODES = [
   { masterMode: true, field: 'base_xp2', tab: 'tab2', names: ['Master Mode'] },
 ];
 
-/** The infobox of a floor's page, up to the line that closes it. */
-const INFOBOX = /^\{\{Infobox\/Dungeon[ _]floor\n(.*?)^\}\}/ms;
+/**
+ * The infobox at the top of a floor's page, up to the line that closes it. Only plain
+ * templates, such as `{{Game Update}}`, may come before it.
+ */
+const INFOBOX =
+  /^(?:\s|\{\{[\w ]+\}\}\n)*\{\{Infobox\/Dungeon[ _]floor(?=\n)(.*?)\n\}\}/s;
 
-/** What the wiki doesn't read as wikitext: a comment, and text shown as it is written. */
-const UNREAD = /<!--|<(?:nowiki|pre)\b/i;
+/**
+ * Any tag but the two the infoboxes use. A comment or another tag, such as `<includeonly>`,
+ * can hide what stands inside it from the page.
+ */
+const OTHER_TAG = /<(?!\/?small>|br>)/;
 
 /** A line of the infobox: one field, its value possibly empty. */
 const FIELD = /^\|[ \t]*(\w+)[ \t]*=[ \t]*(.*?)[ \t]*$/;
@@ -59,15 +66,10 @@ function amountOf(text: string): number | undefined {
 
 /** Reads one floor's page. */
 function floorXpOf({ title, text }: WikiPage, floor: number): FloorXp[] {
-  const [whole, infobox] = INFOBOX.exec(text) ?? [];
-  if (whole === undefined || infobox === undefined) {
+  const [, infobox] = INFOBOX.exec(text) ?? [];
+  if (infobox === undefined) {
     throw new Error(
-      `The wiki page ${title} has no infobox of a dungeon floor.`,
-    );
-  }
-  if (UNREAD.test(text.slice(0, text.indexOf(whole) + whole.length))) {
-    throw new Error(
-      `The wiki page ${title} has a comment or unread markup before the end of its infobox.`,
+      `The wiki page ${title} has no infobox of a dungeon floor at its top.`,
     );
   }
   // A line in another form could go on with the value above it, or name the tab.
@@ -76,9 +78,9 @@ function floorXpOf({ title, text }: WikiPage, floor: number): FloorXp[] {
     .filter((line) => line.trim() !== '')
     .map((line) => {
       const [, name, value = ''] = FIELD.exec(line) ?? [];
-      if (name === undefined || !isOneValue(value)) {
+      if (name === undefined || OTHER_TAG.test(value) || !isOneValue(value)) {
         throw new Error(
-          `The wiki page ${title} has an infobox line that isn't one field: ${line}`,
+          `The wiki page ${title} has an infobox line that isn't one plain field: ${line}`,
         );
       }
       return { name, value: value || undefined };
@@ -125,8 +127,8 @@ function floorXpOf({ title, text }: WikiPage, floor: number): FloorXp[] {
  * @param wiki - Reads the pages.
  * @returns One record per floor and mode the wiki states it for, by floor, the normal mode
  * before Master Mode.
- * @throws Error when a page has no infobox, or one with a line that isn't a single field, or
- * gives a base XP in a form it doesn't know.
+ * @throws Error when a page has no infobox at its top, or one with a line that isn't a single
+ * field in the markup it knows, or gives a base XP in a form it doesn't know.
  */
 export async function readFloorXp(
   wiki: WikiReader,
