@@ -111,7 +111,8 @@ export function readLuaTable(module: string): LuaTable {
       next += 1;
       expect(']');
       expect('=');
-      return text;
+      // Lua reads `[1.0]` and `[01]` as the key `[1]`.
+      return kind === 'number' ? String(Number(text)) : text;
     }
     if (peek().kind === 'name' && isSymbol('=', 1)) {
       const { text } = peek();

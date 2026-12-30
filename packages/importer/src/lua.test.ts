@@ -31,6 +31,10 @@ it.each([
   ['an unclosed comment', 'return {} --[[ a'],
   ['a key given twice', 'return { a = 1, a = 2 }'],
   ['a key given twice, first as nil', 'return { a = nil, a = 2 }'],
+  [
+    'a number key given twice, written two ways',
+    'return { [1] = 1, [1.0] = 2 }',
+  ],
 ])('fails on %s', (_, module) => {
   expect(() => readLuaTable(module)).toThrow(/Lua/);
 });
