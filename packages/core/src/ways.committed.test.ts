@@ -11,6 +11,7 @@ import {
   REQUIREMENT_TAGS,
   SELLER_TAGS,
 } from './gates.ts';
+import { KUUDRA_TIERS } from './chest-loot.ts';
 import { MOB_TYPES, mobTypeLine } from './category.ts';
 import { isLevelledBook } from './family.ts';
 import { HUNT_LINE_SOURCES, huntsOfDrop } from './hunting.ts';
@@ -26,6 +27,7 @@ import { isChestDrop, itemWays } from './ways.ts';
 const committed = fileURLToPath(new URL('../data/', import.meta.url));
 const catalog = await loadItemCatalog(committed, null);
 const {
+  chestLoot,
   mobVariants,
   dropSources,
   items,
@@ -33,7 +35,7 @@ const {
   shards,
 }: Pick<
   Snapshot,
-  'mobVariants' | 'dropSources' | 'items' | 'recipes' | 'shards'
+  'chestLoot' | 'mobVariants' | 'dropSources' | 'items' | 'recipes' | 'shards'
 > = JSON.parse(await readFile(`${committed}snapshot.json`, 'utf8'));
 const droppedItems = new Set(dropSources.map((source) => source.item));
 
@@ -248,8 +250,10 @@ describe('menu lines that are not hunting on the committed snapshot', () => {
   it.each(['MENDING', 'PITY', 'STAR_BAIT', 'WINGS_OF_DESTINY'])(
     'files the Kuudra line of %s under Kuudra',
     (name) => {
-      const ways = itemWays(catalog, shard(name));
-      expect(ways.filter((way) => way.method === 'kuudra')).toHaveLength(1);
+      const evidence = itemWays(catalog, shard(name))
+        .filter((way) => way.method === 'kuudra')
+        .map((way) => way.evidence);
+      expect([...new Set(evidence)]).toEqual(['chest']);
       expect(otherTexts(shard(name))).toEqual([]);
     },
   );
@@ -436,7 +440,10 @@ describe('chest loot on the committed snapshot', () => {
           !catalog
             .chestLootFor(item)
             .some(
-              (row) => row.floor === floor && row.masterMode === masterMode,
+              (row) =>
+                row.kind === 'dungeon' &&
+                row.floor === floor &&
+                row.masterMode === masterMode,
             ),
       ),
     ).toEqual([]);
@@ -471,6 +478,40 @@ describe('chest loot on the committed snapshot', () => {
         { floor: 7, masterMode: false, chest: 'Bedrock', percent: 0.1067 },
       ],
     );
+  });
+
+  // The page gives each slot's rows as shares of one roll, so a lost row leaves a gap.
+  it.each(KUUDRA_TIERS)(
+    "fills both slots of the %s tier's paid chest",
+    (tier) => {
+      for (const slot of [1, 2]) {
+        const percents = chestLoot.flatMap((row) =>
+          row.kind === 'kuudra' && row.tier === tier && row.slot === slot
+            ? [row.percent]
+            : [],
+        );
+        const total = percents.reduce((sum, percent) => sum + percent, 0);
+        expect(Math.round(total)).toBe(100);
+      }
+    },
+  );
+
+  it("finds STRONG_MANA;5 in the Infernal tier's paid chest, for its key", () => {
+    expect(itemWays(catalog, 'STRONG_MANA;5')).toMatchObject([
+      {
+        method: 'kuudra',
+        evidence: 'chest',
+        record: {
+          tier: 'Infernal',
+          chest: 'Paid',
+          slot: 2,
+          percent: 8.8,
+          costs: [{ kind: 'item', id: 'KUUDRA_INFERNAL_TIER_KEY', count: 1 }],
+        },
+      },
+      { method: 'bazaarAndAuctionHouse' },
+      { method: 'anvil' },
+    ]);
   });
 
   // The menu line names the floor, which the chest loot says too.

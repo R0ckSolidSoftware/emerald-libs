@@ -153,11 +153,7 @@ export const HUNT_LINE_SOURCES: ReadonlyMap<string, HuntLineSources> = new Map([
     'Obtained from Catacombs Floor VII and Master Catacombs Floor VII.',
     { kind: 'chests' },
   ],
-  // NEU has no Kuudra loot, so nothing states it.
-  [
-    'Obtained from Kuudra.',
-    listed({ method: 'kuudra', name: 'Kuudra', ids: [] }),
-  ],
+  ['Obtained from Kuudra.', { kind: 'chests' }],
   ['Found in Helix Tree Gifts.', listed(HELIX)],
   ['Found in Fig and Mangrove Tree Gifts.', listed(FIG, MANGROVE)],
 ]);

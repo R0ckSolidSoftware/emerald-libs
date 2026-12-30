@@ -35,7 +35,8 @@ import { fontDigits, fontGlyphs } from './minecraft/glyphs.ts';
 import { misfit } from './checked.ts';
 import { readAnvil } from './anvil.ts';
 import { readBrewing } from './brewing.ts';
-import { readChestLoot } from './chest-loot.ts';
+import { readDungeonLoot } from './dungeon-loot.ts';
+import { readKuudraLoot } from './kuudra-loot.ts';
 import { COLLECTION_AGGREGATES, collectionsOf } from './collections.ts';
 import type { CollectionsSource } from './collections.ts';
 import { petLevelsOf, readPetNums } from './pets.ts';
@@ -471,7 +472,7 @@ export type ImportWarning = { file: string; reason: string };
  * SkyShards or SkyShards-Greenhouse data does not match NEU, when the
  * collections or items resource is unusable, when a wiki page it needs is missing or
  * unreadable, as {@link readAnvil} says of an enchantment's and {@link readBrewing} of the
- * potions' and {@link readChestLoot} of the chests', or when the mining blocks directory is
+ * potions' and {@link readDungeonLoot} and {@link readKuudraLoot} of the chests', or when the mining blocks directory is
  * missing or one of its files is malformed.
  */
 export async function importDirectory(
@@ -560,6 +561,7 @@ export async function importDirectory(
     );
   }
 
+  const items = parsed.map(({ item }) => item);
   const shards = await readShards(skyshards.directory, neu.directory, itemIds);
   const { mutations, plants } = await readGreenhouse(
     greenhouse.directory,
@@ -568,22 +570,13 @@ export async function importDirectory(
   const islands = await readIslands(neu.directory);
   const slayers = await readSlayers(neu.directory, itemIds);
   const catacombs = await readCatacombs(neu.directory);
-  const anvil = await readAnvil(
-    parsed.map(({ item }) => item),
-    wiki,
-  );
-  const brews = await readBrewing(
-    parsed.map(({ item }) => item),
-    wiki,
-  );
-  const chestLoot = await readChestLoot(
-    parsed.map(({ item }) => item),
-    wiki,
-  );
-  const petLevels = petLevelsOf(
-    parsed.map(({ item }) => item),
-    await readPetNums(neu.directory),
-  );
+  const anvil = await readAnvil(items, wiki);
+  const brews = await readBrewing(items, wiki);
+  const chestLoot = [
+    ...(await readDungeonLoot(items, wiki)),
+    ...(await readKuudraLoot(items, wiki)),
+  ];
+  const petLevels = petLevelsOf(items, await readPetNums(neu.directory));
 
   // A recipe or drop is looked up by its item, so one whose item has no item file could
   // never be shown. NEU's coins are the usual case: mobs drop them, and no item exists.

@@ -56,6 +56,7 @@ it("gives each way's line the things it names, in order, a mob with its drop tab
   }
   expect(wrong).toEqual([]);
   expect([...evidence].sort()).toEqual([
+    'chest',
     'drop',
     'fusion',
     'hunt',

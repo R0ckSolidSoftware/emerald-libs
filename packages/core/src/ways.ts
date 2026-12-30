@@ -5,7 +5,12 @@ import { Type } from 'typebox';
 import type { Static, TSchema } from 'typebox';
 import { groupBy } from './catalog.ts';
 import type { DeepReadonly, ItemCatalog } from './catalog.ts';
-import { DungeonChestLootSchema, sortChestLoot } from './chest-loot.ts';
+import {
+  DungeonChestLootSchema,
+  KuudraChestLootSchema,
+  sortChestLoot,
+} from './chest-loot.ts';
+import type { ChestLoot } from './chest-loot.ts';
 import { CollectionSchema } from './collections.ts';
 import { MinedBlockSchema } from './mined-blocks.ts';
 import { SkillActionSchema } from './skill-actions.ts';
@@ -312,6 +317,7 @@ const ActivityWaySchema = Type.Union([
   obtainWay('activities', 'dungeons', 'drop', DropSourceSchema),
   // A row of a reward chest's loot table.
   obtainWay('activities', 'dungeons', 'chest', DungeonChestLootSchema),
+  obtainWay('activities', 'kuudra', 'chest', KuudraChestLootSchema),
   obtainWay('activities', 'glaciteMineshafts', 'drop', DropSourceSchema),
   obtainWay('activities', 'treeGifts', 'drop', DropSourceSchema),
   // A collection item gathered by hand in its skill, any skill but Combat.
@@ -492,6 +498,16 @@ function recipeWay(
         ...offerGatesOf(recipe),
         ...upgrade,
       ]);
+  }
+}
+
+/** Places a row of a reward chest's loot table under what ends at the chest. */
+function chestWay(row: DeepReadonly<ChestLoot>): WayOf<'chest'> {
+  switch (row.kind) {
+    case 'dungeon':
+      return obtain('activities', 'dungeons', 'chest', row);
+    case 'kuudra':
+      return obtain('activities', 'kuudra', 'chest', row);
   }
 }
 
@@ -710,7 +726,7 @@ function listedWay(
  * - its source is an upgrade item;
  * - the book has a drop from a mob its row names, or an offer by an NPC it names;
  * - its row is Make › Crafting and the book has any craft;
- * - its row is Dungeons and the book is in a reward chest's loot table.
+ * - its row is Dungeons or Kuudra and the loot table of a reward chest there holds the book.
  *
  * Any other item has none.
  */
@@ -723,7 +739,9 @@ function listedWays(catalog: ItemCatalog, id: string): readonly ListedWay[] {
   const crafted = catalog
     .recipesFor(id)
     .some((recipe) => recipe.kind === 'craft');
-  const looted = catalog.chestLootFor(id).length > 0;
+  const looted = new Set<ListedMethod>(
+    catalog.chestLootFor(id).map((row) => chestWay(row).method),
+  );
   return sourceLinesOf(item.lore).flatMap(({ name, from, to }) => {
     const place = SOURCE_PLACES.get(name);
     if (place?.kind !== 'way' || book.order < from || book.order > to) {
@@ -733,7 +751,7 @@ function listedWays(catalog: ItemCatalog, id: string): readonly ListedWay[] {
     if (
       hasWayFrom(catalog, id, ids) ||
       (method === 'crafting' && crafted) ||
-      (method === 'dungeons' && looted)
+      looted.has(method)
     ) {
       return [];
     }
@@ -805,9 +823,9 @@ export const isGathered = (catalog: ItemCatalog, id: string): boolean =>
  * Buy, in snapshot order. Each drop source goes to the activity its mob belongs to, or to Opening
  * containers, by the rules of {@link dropWay}, best odds first by {@link sortDropSources}
  * within each, except a shard's drop table that is a hunt (see {@link huntsOfDrop}). Each
- * row of a reward chest's loot table that holds the item is a Dungeons way, before its drops
- * there, by {@link sortChestLoot}. These rows replace NEU's chest drops, a lossy subset of
- * them, which are ways only for an item without rows. A
+ * row of a reward chest's loot table that holds the item is a Dungeons or Kuudra way, before
+ * its drops there, by {@link sortChestLoot}. The Catacombs' rows replace NEU's chest drops, a
+ * lossy subset of them, which are ways only for an item without such rows. A
  * collection item gets one Gathering way holding its collection, unless the collection is
  * Combat's: its items come from killing mobs, so their drops are their ways. An item no
  * collection counts gets one Gathering way per mined block that drops it, in snapshot
@@ -845,16 +863,17 @@ export function itemWays(catalog: ItemCatalog, id: string): readonly Way[] {
     line,
     safari: safariOf(line),
   }));
-  const chestLoot = sortChestLoot(catalog.chestLootFor(id));
+  const chests = sortChestLoot(catalog.chestLootFor(id)).map(chestWay);
+  const inDungeon = chests.some((way) => way.method === 'dungeons');
   const drops = sources.filter(
     ({ source, hunts }) =>
-      hunts.length === 0 && !(chestLoot.length > 0 && isChestDrop(source)),
+      hunts.length === 0 && !(inDungeon && isChestDrop(source)),
   );
   const dropNotes = new Set(drops.flatMap(({ source }) => source.notes));
 
   // The sort is stable, so the ways of one method keep the order they are listed in here.
   const ways: readonly Way[] = [
-    ...chestLoot.map((row) => obtain('activities', 'dungeons', 'chest', row)),
+    ...chests,
     ...drops.map(({ source }) => dropWay(catalog, source)),
     ...gatheringWays(catalog, id),
     ...huntingWays(

@@ -13,7 +13,11 @@ import { fileURLToPath } from 'node:url';
 import { strToU8, zipSync } from 'fflate';
 import { Value } from 'typebox/value';
 import { describe, expect, it } from 'vitest';
-import { SnapshotSchema, fromRoman } from '@r0cksolid/emerald-core';
+import {
+  KUUDRA_TIERS,
+  SnapshotSchema,
+  fromRoman,
+} from '@r0cksolid/emerald-core';
 import type { Meta, Snapshot } from '@r0cksolid/emerald-core';
 import { importDirectory } from './import.ts';
 import type { ImportSources, MinecraftSource } from './import.ts';
@@ -194,9 +198,23 @@ const lootPage = (title: string, item: string) => `
 |average_chance_no_bonuses = {{Green|100%}} (guaranteed)
 |average_chance_max_bonuses = {{Green|100%}} (guaranteed)
 }}`;
+/** Kuudra's loot page on the wiki, whose free chests hold one item. */
+const kuudraPage = (item: string) =>
+  KUUDRA_TIERS.map(
+    (tier) => `
+|-|${tier}=
+{| class="wikitable"
+|+ Free Chest
+! Item
+|-
+| {{Item|${item}|amount=1}}
+| 1
+| {{Green|100%}}
+|}`,
+  ).join('\n');
 /**
  * A wiki with a potion module that holds no potion, each floor's loot page, whose Wood chest
- * holds `loot`, and each enchantment's page, whose books combine up to level III.
+ * and Kuudra's free chests hold `loot`, and each enchantment's page, whose books combine up to level III.
  */
 const wikiWith =
   (loot: string): ImportSources['wiki'] =>
@@ -204,6 +222,9 @@ const wikiWith =
     const textOf = (title: string) => {
       if (title === 'Module:Potion/Data') {
         return 'return {}';
+      }
+      if (title === 'Kuudra/Loot') {
+        return kuudraPage(loot);
       }
       return title.startsWith('The Catacombs - ')
         ? lootPage(title, loot)

@@ -44,7 +44,7 @@ export const SnapshotSchema = Type.Object(
     minedBlocks: ImmutableArray(MinedBlockSchema),
     /** One record per item, skill and action Hypixel's items resource awards XP for, by item id, then skill and action in `XP_SKILLS` and `XP_ACTIONS` order. */
     skillActions: ImmutableArray(SkillActionSchema),
-    /** One record per row of a reward chest's loot table, by dungeon floor and mode, then in the wiki page's order. */
+    /** One record per row of a reward chest's loot table: the Catacombs' by floor and mode, then Kuudra's by tier, each in the wiki page's order. */
     chestLoot: ImmutableArray(ChestLootSchema),
     /** The XP each Catacombs level takes; see docs/ITEMS.md, "Catacombs levels". */
     catacombs: LevelCurveSchema,

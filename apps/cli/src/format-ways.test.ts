@@ -1,4 +1,8 @@
-import type { ChestLoot, Way } from '@r0cksolid/emerald-core';
+import type {
+  DungeonChestLoot,
+  KuudraChestLoot,
+  Way,
+} from '@r0cksolid/emerald-core';
 import { expect, it } from 'vitest';
 import { plural, waySections } from './format-ways.ts';
 
@@ -47,7 +51,7 @@ it('prints ways that read alike once, however their parts are styled', () => {
 });
 
 it('prints the chests of one floor and mode on one line, placed by the best of them', () => {
-  const chest = (row: Partial<ChestLoot>): Way => ({
+  const chest = (row: Partial<DungeonChestLoot>): Way => ({
     branch: 'obtain',
     group: 'activities',
     method: 'dungeons',
@@ -81,7 +85,44 @@ it('prints the chests of one floor and mode on one line, placed by the best of t
     { nameOf: plain, named: plain, seller: ({ id }) => id },
   );
   expect(section?.lines.map(({ text }) => text)).toEqual([
-    'Floor VII: Wood 100% ×10 + about 2.1 (free), Gold 5% (25,000 coins)',
+    'Floor VII: Wood 100% ×10 / about 2.1 (free), Gold 5% (25,000 coins)',
     'Master Mode Floor VII: Wood 5% (free; if not rolled, X drops instead)',
+  ]);
+});
+
+it("prints a Kuudra tier's chests for its key, and marks what the source doubts", () => {
+  const chest = (row: Partial<KuudraChestLoot>): Way => ({
+    branch: 'obtain',
+    group: 'activities',
+    method: 'kuudra',
+    evidence: 'chest',
+    tags: [],
+    record: {
+      kind: 'kuudra',
+      item: 'TEETH',
+      minCount: 1,
+      maxCount: 1,
+      costs: [{ kind: 'item', id: 'KEY', count: 1 }],
+      percent: 5,
+      tier: 'Hot',
+      chest: 'Paid',
+      ...row,
+    },
+  });
+  const plain = (text: string) => text;
+  const [section] = waySections(
+    [
+      chest({ percent: 100, minCount: 3, maxCount: 4, slot: 1 }),
+      chest({ slot: 2 }),
+      chest({ chest: 'Free', costs: [], unconfirmed: true }),
+    ],
+    { dim: plain, tag: plain },
+    { nameOf: plain, named: plain, seller: ({ id }) => id },
+  );
+  expect(section?.lines).toEqual([
+    {
+      text: 'Hot: Paid 100% ×3–4 / 5% (1 × KEY), Free 5% (free; not confirmed)',
+      targets: [{ id: 'KEY' }],
+    },
   ]);
 });

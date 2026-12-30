@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import type { Item } from '@r0cksolid/emerald-core';
-import { readChestLoot } from './chest-loot.ts';
+import { readDungeonLoot } from './dungeon-loot.ts';
 
 const item = (
   id: string,
@@ -48,7 +48,7 @@ const entry = (parameters: Record<string, string>) =>
 
 /** Reads pages that all hold only a Recombobulator 3000, except floor I's. */
 const read = async (firstPage: string) => {
-  const rows = await readChestLoot(items, async (requests) =>
+  const rows = await readDungeonLoot(items, async (requests) =>
     requests.map(([title = ''], index) => ({
       title,
       revision: 1,

@@ -333,16 +333,22 @@ const whoIn = (
 
 type ChestWay = Extract<Way, { evidence: 'chest' }>;
 
-/** Where a reward chest is opened, such as `Floor VII` or `Master Mode Floor VII`. */
-const chestPlace = ({ floor, masterMode }: ChestWay['record']) =>
-  `${masterMode ? 'Master Mode ' : ''}Floor ${toRoman(floor)}`;
+/** Where a reward chest is opened, such as `Master Mode Floor VII`, or Kuudra's `Infernal`. */
+function chestPlace(row: ChestWay['record']): string {
+  switch (row.kind) {
+    case 'dungeon':
+      return `${row.masterMode ? 'Master Mode ' : ''}Floor ${toRoman(row.floor)}`;
+    case 'kuudra':
+      return row.tier;
+  }
+}
 
 /**
  * An item's chest loot at one place as one line, since an item can be in every chest of
  * every floor: each chest with how often it holds the item, what opening it then costs and
  * what else decides it, such as `Floor VII: Bedrock 4.4179% (6,000,000 coins), Obsidian
- * 0.6494% (6,000,000 coins)`. A chest that holds the item two ways joins them with a `+`, as
- * in `Bedrock 100% ×100 + about 2.1`.
+ * 0.6494% (6,000,000 coins)`. A chest that holds the item several ways lists them, as in
+ * `Bedrock 100% ×100 / about 2.1`. The line leads to the key a Kuudra chest takes.
  */
 function chestLine(
   place: string,
@@ -351,13 +357,23 @@ function chestLine(
   name: Name,
 ): Line {
   const chests: { chest: string; about: string; odds: string[] }[] = [];
-  for (const { chest, minCount, maxCount, percent, costs, note } of rows) {
+  const targets = new Map<string, Target>();
+  for (const row of rows) {
+    const { chest, minCount, maxCount, percent, costs, note } = row;
     const cost = costsLine(
       { costs, completeness: { status: 'complete' } },
       name,
-    ).text;
-    const about = styles.dim(`(${note ? `${cost}; ${note}` : cost})`);
-    const count = minCount === maxCount ? maxCount : `${minCount}–${maxCount}`;
+    );
+    cost.targets.forEach((target) => targets.set(target.id, target));
+    const notes = [
+      ...(note ? [note] : []),
+      ...(row.kind === 'kuudra' && row.unconfirmed ? ['not confirmed'] : []),
+    ];
+    const about = styles.dim(`(${[cost.text, ...notes].join('; ')})`);
+    const count =
+      minCount === maxCount
+        ? number(maxCount)
+        : `${number(minCount)}–${number(maxCount)}`;
     // A row rolled several times a chest has an average over 100%.
     const chance =
       percent > 100 ? `about ${oneDecimal(percent / 100)}` : `${percent}%`;
@@ -372,9 +388,12 @@ function chestLine(
     }
   }
   const texts = chests.map(
-    ({ chest, odds, about }) => `${chest} ${odds.join(' + ')} ${about}`,
+    ({ chest, odds, about }) => `${chest} ${odds.join(' / ')} ${about}`,
   );
-  return plainLine(`${place}: ${texts.join(', ')}`);
+  return {
+    text: `${place}: ${texts.join(', ')}`,
+    targets: [...targets.values()],
+  };
 }
 
 /** A way as lines: what it takes, the first line without its tags. */
@@ -480,8 +499,8 @@ function wayLines(
 }
 
 /**
- * What one way is got from, as a player would go to it: the mob of a drop, the floor of a
- * reward chest, the skill of a
+ * What one way is got from, as a player would go to it: the mob of a drop, the floor or
+ * the Kuudra tier of a reward chest, the skill of a
  * collection or of a block that is broken, the block that is mined, the seller of an NPC offer, the inputs of any other
  * recipe, the mob of a hunt, else its method or its whole line, the critter of a Critter
  * Safari way, else its biome or the Safari, the pairs of a fusion and

@@ -75,6 +75,7 @@ const SHORT: Readonly<Record<Exclude<Way, ListedWay>['method'], string>> = {
   mobDrops: 'drop',
   slayers: 'slayer',
   dungeons: 'dungeon',
+  kuudra: 'kuudra',
   glaciteMineshafts: 'mineshaft',
   treeGifts: 'tree gift',
   hunting: 'hunt',
