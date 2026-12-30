@@ -52,8 +52,8 @@ function whoIs(
 }
 
 /**
- * Whether what a row names has a page or quest worth opening: not a mob without drops, such
- * as Enigma Soul, nor a drop table that is an item with no way, such as Lapis Corpse.
+ * Whether what a row names has a page or quest worth opening: not a mob without drops, nor a
+ * drop table that is an item with no way, such as Lapis Corpse.
  */
 function leads(catalog: ItemCatalog, { id, table }: Target): boolean {
   if (catalog.summaryOf(id) === undefined) {

@@ -114,11 +114,11 @@ describe('a name that others share', () => {
   });
 });
 
-it("names an item that would open an empty mob page, but doesn't lead to it", () => {
+it('leads to each item this one is used in, one of the Rift included', () => {
   const used = rowsOf('DEADGEHOG_SPINE').at(-1);
   expect(used?.text).toContain('Enigma Soul');
-  expect(used?.ids).toHaveLength(3);
-  expect(used?.ids).not.toContain('SKYBLOCK_ENIGMA_SOUL');
+  expect(used?.ids).toHaveLength(4);
+  expect(used?.ids).toContain('SKYBLOCK_ENIGMA_SOUL');
 });
 
 it('opens either of two mobs a listed source names, and Esc returns to its row', () => {

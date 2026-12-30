@@ -7,7 +7,7 @@ import {
   loadItemCatalog,
 } from '@r0cksolid/emerald-core/loader';
 import { expect, it } from 'vitest';
-import { mobOf } from './pages.ts';
+import { destinationOf, mobOf, noWayOf } from './pages.ts';
 import { rowTargets } from './ways.ts';
 
 const catalog = await loadItemCatalog(committedDataDirectory(), null);
@@ -55,4 +55,13 @@ it("leads the ways overlay's rows to a gift's quest, but not to a corpse", () =>
     ),
   ).toBe(true);
   expect(targets('AQUAMARINE_CRYSTAL')).not.toContain('SKYBLOCK_CORPSE_UMBER');
+});
+
+// NEU ends these items' names in `(Rift)`, which reads like the suffix of a mob's name.
+it('opens the items of the Rift as items, not as mobs without drops', () => {
+  expect(destinationOf(catalog, 'SKYBLOCK_ENIGMA_SOUL')).toBe('quest');
+  for (const id of ['SKYBLOCK_FLY', 'SKYBLOCK_SILVERFISH', 'SKYBLOCK_SPIDER']) {
+    expect(destinationOf(catalog, id)).toBe('noWay');
+    expect(noWayOf(catalog, id).uses.length).toBeGreaterThan(0);
+  }
 });
