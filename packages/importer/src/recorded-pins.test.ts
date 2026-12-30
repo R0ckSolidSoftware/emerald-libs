@@ -10,7 +10,15 @@ import { byCheckout } from './data-sources.ts';
 const { minecraft, hypixel } = FIXTURE_SOURCES;
 const collections = { version: '0.27.2.17', sha1: 'a'.repeat(40) };
 const itemsResource = { lastUpdated: 1_796_233_080_325, sha1: 'b'.repeat(40) };
-const wiki = { pages: { Sharpness: 899_437 } };
+const wiki = {
+  pages: { Sharpness: 899_437 },
+  mobs: {
+    newestRevision: 906_996,
+    fetchedAt: '2026-01-02T00:00:00.000Z',
+    variantsSha1: 'c'.repeat(40),
+    statsSha1: 'd'.repeat(40),
+  },
+};
 /** A distinct full commit ID for each checkout source. */
 const revisions = byCheckout(['id'], ({ id }) =>
   createHash('sha1').update(id).digest('hex'),
@@ -25,6 +33,7 @@ const meta = {
   collections,
   itemsResource,
   wiki,
+  skipped: [],
   ...recordedRevisions,
 };
 const unusable = /records no usable pins/;
@@ -37,8 +46,14 @@ it('uses the pins, Hypixel resources and source revisions the committed meta rec
     collections,
     itemsResource,
     wiki,
+    skipped: [],
     revisions,
   });
+});
+
+it('accepts a meta from before the import read the wiki tables of mobs', () => {
+  const { pages } = wiki;
+  expect(recordedPins({ ...meta, wiki: { pages } }).wiki).toEqual({ pages });
 });
 
 it('refuses a meta without usable pins', () => {

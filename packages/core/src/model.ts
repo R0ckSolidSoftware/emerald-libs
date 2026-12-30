@@ -400,6 +400,25 @@ export const DropSourceSchema = Type.Object(
 export type DropSource = Static<typeof DropSourceSchema>;
 
 /**
+ * A health of a mob, by the community wiki: `min` and `max` are equal unless it states a
+ * range, or the mob is met at several levels on one floor.
+ */
+export const MobHealthSchema = Type.Object(
+  {
+    min: Type.Integer({ minimum: 0 }),
+    max: Type.Integer({ minimum: 0 }),
+    /** Present when it counts the hits the mob takes, however hard they are. */
+    hits: Type.Optional(Type.Literal(true)),
+    /** The floor of the Catacombs a dungeon mob has it on, zero for the Entrance. */
+    floor: Type.Optional(Type.Integer({ minimum: 0, maximum: 7 })),
+    /** Present when that floor is one of Master Mode. */
+    masterMode: Type.Optional(Type.Literal(true)),
+  },
+  { additionalProperties: false },
+);
+export type MobHealth = Static<typeof MobHealthSchema>;
+
+/**
  * One mob variant, a mob's drop table, which the snapshot stores once for all of its drop
  * rows.
  */
@@ -411,6 +430,11 @@ export const MobVariantSchema = Type.Object(
      * many places, such as a sea creature, one of them.
      */
     islandId: Type.Optional(IslandIdSchema),
+    /**
+     * One entry, or one per floor for a dungeon mob, each mode's floors in order. Absent
+     * when the wiki's could not be told; `meta.skipped` then says why.
+     */
+    health: Type.Optional(ImmutableArray(MobHealthSchema)),
     /** Plain lines attached to the mob, applying to all of its drops. */
     requirements: ImmutableArray(Type.String()),
   },

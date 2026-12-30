@@ -13,6 +13,7 @@ import type {
   GreenhouseLayout,
   Hunt,
   ItemCatalog,
+  MobHealth,
   NpcPlace,
   NpcRecipe,
   Recipe,
@@ -32,6 +33,8 @@ export type MobVariant = {
   readonly level: number | undefined;
   /** The island NEU shows it on, by name, when the data has one. */
   readonly island: string | undefined;
+  /** Its health, one entry per floor for a dungeon mob; empty when the data has none. */
+  readonly health: DeepReadonly<MobHealth[]>;
   /** Its requirement lines, such as a skill level, without the heading. */
   readonly needs: readonly string[];
   /** What it drops, best odds first as `sortDropSources` orders them, each identical drop once. */
@@ -154,6 +157,9 @@ export function mobOf(catalog: ItemCatalog, id: string): Mob {
         label: labels[index] ?? mob.id,
         level: mob.level,
         island: mob.island,
+        health:
+          catalog.mobVariants.find((variant) => variant.id === mob.id)
+            ?.health ?? [],
         needs: (drops[0]?.mobRequirements ?? [])
           .filter((line) => !/^Requirements:?$/.test(line.trim()))
           .map(noteText),

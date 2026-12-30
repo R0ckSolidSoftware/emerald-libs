@@ -21,6 +21,7 @@ import { SnapshotSchema } from '@r0cksolid/emerald-core';
 import { Type } from 'typebox';
 import { Value } from 'typebox/value';
 import { fetchCollections } from './collections.ts';
+import { fetchMobTables } from './mob-health.ts';
 import { fetchItemsResource } from './skill-actions.ts';
 import { CHECKOUT_SOURCES } from './data-sources.ts';
 import type { CheckoutEntry, CheckoutSourceId } from './data-sources.ts';
@@ -48,27 +49,30 @@ const MINECRAFT_VERSION = '26.3';
 /** The official pack format qualified against this Minecraft release. */
 const HYPIXEL_PACK_FORMAT = 97;
 
-/** The records of the Hypixel resources that serve only their current version. */
+/** The records of the sources that serve only their current version. */
 const CommittedRecordsSchema = Type.Object({
   collections: SnapshotSchema.properties.collections,
   skillActions: SnapshotSchema.properties.skillActions,
+  mobVariants: SnapshotSchema.properties.mobVariants,
 });
 
 /**
- * Where the records of Hypixel's collections and items resources come from: the resources
- * as served now, or, for a recorded import, the records the committed snapshot holds with
- * the pins its meta records.
+ * Where the records of the sources that serve only their current version come from,
+ * Hypixel's collections and items resources and the wiki's tables of mobs: the sources as
+ * served now, or, for a recorded import, the records the committed snapshot holds with the
+ * pins its meta records. A meta that records no tables of mobs has them read now.
  *
  * @param recorded - The recorded inputs, for a recorded import.
  * @throws Error when a recorded import finds no usable records in the committed snapshot.
  */
-async function hypixelResources(
+async function currentOnlySources(
   recorded: ReturnType<typeof recordedPins> | undefined,
-): Promise<Pick<ImportSources, 'collections' | 'skillActions'>> {
+): Promise<Pick<ImportSources, 'collections' | 'skillActions' | 'mobHealth'>> {
   if (recorded === undefined) {
     return {
       collections: { kind: 'served', body: await fetchCollections() },
       skillActions: { kind: 'served', body: await fetchItemsResource() },
+      mobHealth: { kind: 'served', tables: await fetchMobTables() },
     };
   }
   const snapshot: unknown = JSON.parse(
@@ -76,7 +80,7 @@ async function hypixelResources(
   );
   if (!Value.Check(CommittedRecordsSchema, snapshot)) {
     throw new Error(
-      'The committed snapshot.json holds no usable collection and skill action records.',
+      'The committed snapshot.json holds no usable collection, skill action and mob variant records.',
     );
   }
   return {
@@ -90,6 +94,14 @@ async function hypixelResources(
       pin: recorded.itemsResource,
       skillActions: snapshot.skillActions,
     },
+    mobHealth: recorded.wiki.mobs
+      ? {
+          kind: 'recorded',
+          pin: recorded.wiki.mobs,
+          mobVariants: snapshot.mobVariants,
+          skipped: recorded.skipped,
+        }
+      : { kind: 'served', tables: await fetchMobTables() },
   };
 }
 
@@ -199,9 +211,9 @@ const headOf = (clone: string) => ({
  * HEAD, with the {@link latestPins}. With `recorded`, every input is the one the committed
  * meta records, each checkout source's revision included, so the import reproduces the
  * committed data; see {@link recordedPins}, and {@link wikiReader} for a wiki page the meta
- * doesn't record. Hypixel serves only its current collections
- * and items resources, so a recorded import reuses the committed snapshot's collection
- * and skill action records.
+ * doesn't record. Hypixel serves only its current collections and items resources, and the
+ * wiki only its current tables, so a recorded import reuses the committed snapshot's
+ * collection and skill action records and mob health.
  *
  * @param neuRepository - Where to fetch NEU from, in place of its registry repository.
  * @param recorded - Whether to reuse every input the committed meta records.
@@ -267,7 +279,7 @@ async function run(
     const pack = await acquireHypixel(pin);
     const jarLicense = minecraftLicense(jar);
     const unifontZip = await downloadUnifont(unifontPin);
-    const resources = await hypixelResources(recordedInputs);
+    const resources = await currentOnlySources(recordedInputs);
 
     const result = await importDirectory(
       {

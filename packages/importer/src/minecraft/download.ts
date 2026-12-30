@@ -13,7 +13,10 @@ export type FetchJson = (
 ) => Promise<unknown>;
 
 /** Fetches a body as bytes; tests pass their own, so they never touch the network. */
-export type FetchBytes = (url: string) => Promise<Uint8Array>;
+export type FetchBytes = (
+  url: string,
+  headers?: Readonly<Record<string, string>>,
+) => Promise<Uint8Array>;
 
 /**
  * Fetches a URL for its body.
@@ -42,8 +45,8 @@ export const fetchJson: FetchJson = async (url, headers) =>
   (await fetchOk(url, headers)).json();
 
 /** Fetches bytes over the network. */
-export const fetchBytes: FetchBytes = async (url) =>
-  new Uint8Array(await (await fetchOk(url)).arrayBuffer());
+export const fetchBytes: FetchBytes = async (url, headers) =>
+  new Uint8Array(await (await fetchOk(url, headers)).arrayBuffer());
 
 /**
  * Parses JSON from bytes that must be UTF-8.

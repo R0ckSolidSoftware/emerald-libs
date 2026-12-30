@@ -4,8 +4,8 @@ import { Type } from 'typebox';
 import { Value } from 'typebox/value';
 import type { Meta } from '@r0cksolid/emerald-core';
 import { misfit } from './checked.ts';
-import { fetchJson } from './minecraft/download.ts';
-import type { FetchJson } from './minecraft/download.ts';
+import { fetchJson, parseJson, sha1Of } from './minecraft/download.ts';
+import type { FetchBytes, FetchJson } from './minecraft/download.ts';
 
 const WIKI = 'https://hypixelskyblock.minecraft.wiki';
 
@@ -34,12 +34,15 @@ The parts are:
 - the recipes of kind "brew", from Module:Potion/Data and the brewing rule of
   Module:Potion;
 - the records under "chestLoot", from the loot pages of the Catacombs' floors
-  and Kuudra/Loot.
+  and Kuudra/Loot;
+- the "health" of the mob variants, from the tables mob_variants and mob_stats, in which
+  the wiki stores what each mob's page says.
 
 They were changed: the pages' text was read into records and joined to item ids.
 snapshot.meta.json records the revision of each page under "wiki", and
 ${WIKI}/w/Special:PermanentLink/<revision> shows
-that revision and, in its history, its authors.
+that revision and, in its history, its authors. For the tables it records the wiki's
+newest revision when they were read; the history of a mob's page names its authors.
 
 The wiki's contributors do not endorse this package.
 `;
@@ -227,4 +230,100 @@ export function wikiReader(
     }
     return pages;
   };
+}
+
+/** The most rows a request for a table asks for; the wiki gives 500 unless asked for more. */
+const ROWS = 5000;
+
+/** The part of an answer about a table the reader uses. An error's answer has no rows. */
+const TableSchema = Type.Object({ bucket: Type.Array(Type.Unknown()) });
+
+/** Asks the wiki for JSON, as bytes, so its SHA-1 is of the body as served. */
+const askBytes = (read: FetchBytes, parameters: Record<string, string>) =>
+  read(
+    `${WIKI}/api.php?${new URLSearchParams({ format: 'json', ...parameters })}`,
+    HEADERS,
+  );
+
+/**
+ * Reads some fields of every row of a table in the wiki's Bucket, the store its templates
+ * write to. Bucket serves only a table's current state, so its SHA-1 is its only pin.
+ *
+ * @param read - Fetches the wiki's answers.
+ * @param table - The table's name.
+ * @param fields - The fields to read.
+ * @returns The rows, and the SHA-1 of the bodies that held them, one after another.
+ * @throws Error when an answer has another shape, such as an error's.
+ */
+export async function readTable(
+  read: FetchBytes,
+  table: string,
+  fields: readonly string[],
+): Promise<{ rows: readonly unknown[]; sha1: string }> {
+  const rows: unknown[] = [];
+  const bodies: Uint8Array[] = [];
+  const select = fields.map((field) => `'${field}'`).join(',');
+  for (;;) {
+    const body = await askBytes(read, {
+      action: 'bucket',
+      query: `bucket('${table}').select(${select}).limit(${ROWS}).offset(${rows.length}).run()`,
+    });
+    const answer = parseJson(body);
+    if (!Value.Check(TableSchema, answer)) {
+      throw new Error(
+        misfit(TableSchema, answer, `The wiki's answer about ${table}`),
+      );
+    }
+    // A short answer is not taken for the last, since the wiki may cap a request lower.
+    if (answer.bucket.length === 0) {
+      return { rows, sha1: sha1Of(Buffer.concat(bodies)) };
+    }
+    rows.push(...answer.bucket);
+    bodies.push(body);
+  }
+}
+
+const RecentChangesSchema = Type.Object({
+  query: Type.Object({
+    recentchanges: Type.Tuple([
+      Type.Object({ revid: Type.Integer({ minimum: 1 }) }),
+    ]),
+  }),
+});
+
+/**
+ * The id of the wiki's newest revision of any page.
+ *
+ * @throws Error when the wiki names none.
+ */
+export async function newestRevision(read: FetchBytes): Promise<number> {
+  const answer = parseJson(
+    await askBytes(read, {
+      action: 'query',
+      list: 'recentchanges',
+      rctype: 'edit|new',
+      rcprop: 'ids',
+      rclimit: '1',
+    }),
+  );
+  if (!Value.Check(RecentChangesSchema, answer)) {
+    throw new Error(
+      misfit(RecentChangesSchema, answer, "The wiki's newest change"),
+    );
+  }
+  return answer.query.recentchanges[0].revid;
+}
+
+/**
+ * The title of the page a link leads to, spelled as the wiki does: spaces for underscores,
+ * and a capital first letter. `undefined` for a link to another site.
+ */
+export function pageTitleOf(link: string): string | undefined {
+  const path = `${WIKI}/w/`;
+  if (!link.startsWith(path)) {
+    return undefined;
+  }
+  const [title = ''] = link.slice(path.length).split('#');
+  const spelled = decodeURIComponent(title).replaceAll('_', ' ').trim();
+  return spelled.charAt(0).toUpperCase() + spelled.slice(1);
 }

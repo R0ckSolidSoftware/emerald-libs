@@ -64,6 +64,12 @@
     "sha1": "ffffffffffffffffffffffffffffffffffffffff"
   },
   "wiki": {
-    "pages": {}
+    "pages": {},
+    "mobs": {
+      "newestRevision": 9,
+      "fetchedAt": "2026-01-02T00:00:00Z",
+      "variantsSha1": "ffffffffffffffffffffffffffffffffffffffff",
+      "statsSha1": "ffffffffffffffffffffffffffffffffffffffff"
+    }
   }
 }

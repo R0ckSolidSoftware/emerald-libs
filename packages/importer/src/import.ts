@@ -40,6 +40,8 @@ import { readDungeonLoot } from './dungeon-loot.ts';
 import { readKuudraLoot } from './kuudra-loot.ts';
 import { COLLECTION_AGGREGATES, collectionsOf } from './collections.ts';
 import type { CollectionsSource } from './collections.ts';
+import { mobHealthOf } from './mob-health.ts';
+import type { MobHealthSource } from './mob-health.ts';
 import { petLevelsOf, readPetNums } from './pets.ts';
 import { readGreenhouse } from './greenhouse.ts';
 import { readIslands, unnamedIslands } from './islands.ts';
@@ -107,6 +109,10 @@ export type ImportSources = {
    * on NEU's items; meta records the revision of each page it was given.
    */
   readonly wiki: WikiReader;
+  /**
+   * Where the health of the mob variants comes from; see {@link mobHealthOf}.
+   */
+  readonly mobHealth: MobHealthSource;
 };
 
 /**
@@ -526,11 +532,11 @@ export type ImportWarning = { file: string; reason: string };
  * no place, when a pet's placeholder has no value in petnums or a petnums entry is used by
  * no pet, when NEU has changed or dropped a craft of {@link REMOVED_CRAFTS}, when NEU's
  * slayer constants break a rule {@link readSlayers} names, when the SkyShards or
- * SkyShards-Greenhouse data does not match NEU, when the collections or items resource is
- * unusable, when a wiki page it needs is missing or unreadable, as {@link readAnvil} says
- * of an enchantment's, {@link readBrewing} of the potions' and {@link readDungeonLoot} and
- * {@link readKuudraLoot} of the chests', or when the mining blocks directory is missing or
- * one of its files is malformed.
+ * SkyShards-Greenhouse data does not match NEU, when the collections or items resource or
+ * the wiki's tables of mobs are unusable, when a wiki page it needs is missing or
+ * unreadable, as {@link readAnvil} says of an enchantment's, {@link readBrewing} of the
+ * potions' and {@link readDungeonLoot} and {@link readKuudraLoot} of the chests', or when
+ * the mining blocks directory is missing or one of its files is malformed.
  */
 export async function importDirectory(
   sources: ImportSources,
@@ -633,6 +639,11 @@ export async function importDirectory(
     ...(await readDungeonLoot(items, wiki)),
     ...(await readKuudraLoot(items, wiki)),
   ];
+  const mobs = mobHealthOf(
+    sources.mobHealth,
+    parsed.flatMap((file) => file.mobVariants),
+    items,
+  );
   const petLevels = petLevelsOf(items, await readPetNums(neu.directory));
 
   // A recipe or drop is looked up by its item, so one whose item has no item file could
@@ -734,7 +745,7 @@ export async function importDirectory(
       ...unnumbered.filter((recipe) => recipe.kind !== 'npc'),
       ...offers,
     ]),
-    mobVariants: parsed.flatMap((file) => file.mobVariants),
+    mobVariants: mobs.mobVariants,
     dropSources: parsed
       .flatMap((file) => file.dropSources)
       .filter((source) => hasItemFile(source.item)),
@@ -774,6 +785,7 @@ export async function importDirectory(
     ...mined.skipped,
     ...experience.skipped,
     ...anvil.skipped,
+    ...mobs.skipped,
   ];
   const meta = describeSnapshot(snapshot, sources, importedAt, skipped, {
     collections: gathered.pin,
@@ -784,6 +796,7 @@ export async function importDirectory(
           .map(({ title, revision }) => [title, revision] as const)
           .sort(([a], [b]) => compareText(a, b)),
       ),
+      mobs: mobs.pin,
     },
   });
   const metaProblem = misfit(MetaSchema, meta, 'Meta');

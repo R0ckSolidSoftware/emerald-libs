@@ -403,11 +403,15 @@ function joinDropSources(
         `A drop of ${item} names the mob variant ${id}, which has no record.`,
       );
     }
-    const { requirements, islandId, ...mob } = variant;
+    // The variant's health stays on its own record rather than repeating on every drop.
+    const { itemId, displayName, level, islandId, requirements } = variant;
     return {
       item,
       mob: {
-        ...mob,
+        id,
+        itemId,
+        displayName,
+        ...(level !== undefined && { level }),
         ...(islandId !== undefined && {
           island: islandName(islandId),
           islandId,

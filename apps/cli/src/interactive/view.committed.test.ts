@@ -515,12 +515,29 @@ it("shortens a mob's lore before cutting its Needs at the smallest window", () =
   ).lines.map((line) => line.trimEnd());
   const where = lines.findIndex((line) => line.startsWith('  Where '));
   expect(lines.slice(where, lines.indexOf('', where))).toEqual([
-    '  Where  Moonglade Marsh · Learn to sw',
-    '         im before you learn to dive!…',
-    '  Type   Skeletal, Aquatic',
-    '  Needs  Fishing Skill 5 · Water · Gal',
-    '         atea',
+    '  Where   Moonglade Marsh · Learn to …',
+    '  Type    Skeletal, Aquatic',
+    '  Health  ♡ 3,000',
+    '  Needs   Fishing Skill 5 · Water · Ga',
+    '          latea',
   ]);
+});
+
+// A dungeon mob has a health per floor. Crypt Dreadlord's page on the wiki puts two of its
+// healths on floor V and none on IV, so it has neither.
+it("states a mob's health, by floor for a dungeon mob, and none the wiki doesn't settle", () => {
+  const healthOf = (id: string) => {
+    const lines = pageAt80x18(id).map((line) => line.trim());
+    const from = lines.findIndex((line) => line.startsWith('Health '));
+    return from < 0
+      ? undefined
+      : lines.slice(from, lines.indexOf('', from)).join(' ');
+  };
+  expect(healthOf('REINDRAKE_SC')).toMatch(/^Health +♡ 2,500 hits Needs/);
+  expect(healthOf('CRYPT_DREADLORD_MONSTER')).toMatch(
+    /♡ Entrance 14k · F1 25\.6k · F2 39k · F3 64\.9k · F6 390k · F7 840k · M1 1\.05M · .* · M7 20M$/,
+  );
+  expect(healthOf('BLUE_JERRY_CREATURE')).toBeUndefined();
 });
 
 // Bacte's lore reads `Mob Types: None!`.
@@ -528,7 +545,7 @@ it('shows the Type of a mob the game says has none as None', () => {
   const type = pageAt80x18('BACTE_BOSS').find((line) =>
     line.startsWith('  Type '),
   );
-  expect(type?.trimEnd()).toBe('  Type   None');
+  expect(type?.trimEnd()).toMatch(/^ {2}Type +None$/);
 });
 
 // NEU gives no chance for Barking Wolf's Muted Bark.

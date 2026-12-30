@@ -4,6 +4,7 @@ import { dropOddsKind } from '@r0cksolid/emerald-core';
 import type {
   DeepReadonly,
   DropSource,
+  MobHealth,
   NpcRecipe,
   Recipe,
 } from '@r0cksolid/emerald-core';
@@ -19,6 +20,25 @@ import type { PageScreen, PageSize } from '../state.ts';
 import { colours } from '../theme.ts';
 import { coins, region, windowTop } from './kit.ts';
 import type { Kit } from './kit.ts';
+
+/**
+ * A mob's health in one line: `13,000` or `5 hits`, and for a dungeon mob each floor's,
+ * by the names players give the floors: `Entrance 14k · F1 25.6k · M1 1.05M`.
+ */
+function healthText(tiers: DeepReadonly<MobHealth[]>): string {
+  return tiers
+    .map(({ min, max, hits, floor, masterMode }) => {
+      // Up to fifteen floors share the line, so theirs are shortened as coins are.
+      const amount = floor === undefined ? number : coins;
+      const span = min === max ? amount(min) : `${amount(min)}–${amount(max)}`;
+      const health = hits ? `${span} ${nounFor(max, 'hit')}` : span;
+      if (floor === undefined) {
+        return health;
+      }
+      return `${floor === 0 ? 'Entrance' : `${masterMode ? 'M' : 'F'}${floor}`} ${health}`;
+    })
+    .join(' · ');
+}
 
 /**
  * One row of a page's table: its cells, and a fuller line for the strip after the name of
@@ -239,6 +259,14 @@ export function pageView(kit: Kit) {
             ],
             ...(types
               ? [['Type', t.muted(types.join(', ') || 'None')] as const]
+              : []),
+            ...(variant && variant.health.length > 0
+              ? [
+                  [
+                    'Health',
+                    `${t.danger('♡')} ${t.text(healthText(variant.health))}`,
+                  ] as const,
+                ]
               : []),
             ...(variant && variant.needs.length > 0
               ? [['Needs', t.requirement(variant.needs.join(' · '))] as const]

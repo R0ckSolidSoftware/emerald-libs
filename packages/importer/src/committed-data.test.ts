@@ -181,3 +181,141 @@ it('lists every enchantment whose wiki page states no Anvil cap', async () => {
     'Drain',
   ]);
 });
+
+// A name that leaves or joins either list means NEU or the wiki changed: compare the two
+// before changing it, since a health joined to the wrong mob is worse than none. The meta
+// has each entry's levels and healths.
+it('lists every mob variant and wiki page whose health joins nothing', async () => {
+  const { skipped } = (await readData('snapshot.meta.json')) as Meta;
+  const entries = skipped.filter(({ kind }) => kind === 'mobHealth');
+  const variants: Record<string, string[]> = {};
+  const pages: string[] = [];
+  for (const { file, reason } of entries) {
+    const [, name, problem] =
+      /^No health for (.*?): (.*)\.$/.exec(reason) ?? [];
+    if (name && problem) {
+      const group = problem.replace(/ on the page .*/, ' on the page');
+      variants[group] = [...(variants[group] ?? []), name];
+    } else {
+      pages.push(`${file}: ${reason.split('; ').length}`);
+    }
+  }
+  expect({ variants, pages }).toEqual({
+    variants: {
+      'the page has no mob of its level': [
+        'Alligator [Lv 15]',
+        'Bayou Sludgling [Lv 1]',
+        'Blaze [Lv 27]',
+        'Deadgehog [Lv 1]',
+        'Fireproof Witch [Lv 75]',
+        'Frozille [Lv 1]',
+        'Hub Guardian [Lv 83]',
+        'Joydive [Lv 5]',
+        'Magma Boss [Lv 523]',
+        'Pack Magma Cube [Lv 170]',
+        'Baby Magma Slug [Lv 200]',
+        'Pack Enforcer [Lv 109]',
+        'Puff [Lv 1]',
+        'Slimey Slime [Lv 13]',
+        'Scribe [Lv 1]',
+        'Shadow [Lv 1]',
+        'Spider Jockey [Lv 7]',
+        'Splitter Spider [Lv 5]',
+        'Splitter Spider [Lv 7]',
+        'Stridersurfer [Lv 55]',
+        'Sven Alpha [Lv 238]',
+        'Sven Follower [Lv 169]',
+        'Volt [Lv 1]',
+        'Weaver Spider [Lv 5]',
+        'Weaver Spider [Lv 6]',
+      ],
+      "the wiki's tables have no mob on the page": [
+        'Bat [Lv 1]',
+        'Bat [Lv 1]',
+        'Blue Jerry [Lv 27]',
+        'Frosty [Lv 3]',
+        'Golden Jerry [Lv 31]',
+        'Green Gift',
+        'Green Jerry [Lv 25]',
+        "Jumpin' Jack [Lv 28]",
+        'Not Chicken',
+        'Party Gift',
+        'Purple Jerry [Lv 29]',
+        'Red Gift',
+        "Seal's Treat Bag",
+        'Silverfish [Lv 1]',
+        'Lapis Corpse',
+        'Tungsten Corpse',
+        'Umber Corpse',
+        'Vanguard Corpse',
+        'Fig Tree Gift',
+        'Helix Tree Gift',
+        'Mangrove Tree Gift',
+        'Slime',
+        'Undead (early floors)',
+        'Undead (later floors)',
+        'White Gift',
+      ],
+      'the page has no mob of its name': [
+        'Enderman',
+        'Riftstalker Bloodfiend I',
+        'Riftstalker Bloodfiend II',
+        'Riftstalker Bloodfiend III',
+        'Riftstalker Bloodfiend IV',
+        'Riftstalker Bloodfiend V',
+      ],
+      'the page gives no health for it': ['Larva'],
+      'the page gives no floor its health is on': [
+        'Necron',
+        'Necron (Master Mode)',
+        'Thorn',
+        'Thorn (Master Mode)',
+      ],
+      'the page gives 1,000 and 1,500 and 2,000 for it': ['Shellwise [Lv 1]'],
+      'the page gives 15 tiers and NEU no level': [
+        'Skeleton',
+        'Spider',
+        'Witch',
+        'Zombie',
+      ],
+    },
+    pages: [
+      'Alligator: 1',
+      'Crypt Dreadlord: 4',
+      'Crypt Souleater: 4',
+      'Deadgehog: 1',
+      'Emerald Slime: 1',
+      'Enderman (Private Island): 15',
+      'Fireproof Witch: 1',
+      'Frozille: 1',
+      'Creeperlobber: 1',
+      'Fireslinger: 1',
+      'Murderlover: 1',
+      'Hub Guardian: 1',
+      'Joydive: 1',
+      'King Midas: 2',
+      'Larva: 1',
+      'Livid: 2',
+      'Lonely Spider: 4',
+      'Necron: 1',
+      'Pack Enforcer: 1',
+      'Puff: 1',
+      'Riftstalker Bloodfiend: 5',
+      'Scribe: 1',
+      'Shadow Assassin: 8',
+      'Shadow: 1',
+      'Shellwise: 3',
+      'Skeleton: 15',
+      'Spider: 15',
+      'Stridersurfer: 1',
+      'Sven Alpha: 1',
+      'Sven Follower: 1',
+      'Tadgang: 1',
+      'Tarantula Broodfather: 1',
+      'Thorn: 1',
+      'Volt: 1',
+      'Witch: 15',
+      'Zombie: 15',
+    ],
+  });
+});

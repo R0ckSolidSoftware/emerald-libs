@@ -261,6 +261,19 @@ const sources: ImportSources = {
   collections: { kind: 'served', body: collectionsBody },
   skillActions: { kind: 'served', body: itemsBody },
   wiki: wikiWith('Diamond'),
+  mobHealth: {
+    kind: 'served',
+    tables: {
+      pin: {
+        newestRevision: 9,
+        fetchedAt: '2026-01-02T00:00:00.000Z',
+        variantsSha1: 'c'.repeat(40),
+        statsSha1: 'd'.repeat(40),
+      },
+      variants: [],
+      stats: [],
+    },
+  },
 };
 
 /**
