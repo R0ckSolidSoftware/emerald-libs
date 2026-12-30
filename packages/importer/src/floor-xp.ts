@@ -26,6 +26,9 @@ const MODES = [
 /** The infobox of a floor's page, up to the line that closes it. */
 const INFOBOX = /^\{\{Infobox\/Dungeon[ _]floor\n(.*?)^\}\}/ms;
 
+/** A line of the infobox: one field, its value possibly empty. */
+const FIELD = /^\|[ \t]*(\w+)[ \t]*=[ \t]*(.*?)[ \t]*$/;
+
 /** Reads an amount as the infobox writes it: `80`, `2,400`, `10k` or `2.4k`. */
 function amountOf(text: string): number | undefined {
   if (/^[1-9]\d*$|^[1-9]\d{0,2}(,\d{3})+$/.test(text)) {
@@ -46,9 +49,19 @@ function floorXpOf({ title, text }: WikiPage, floor: number): FloorXp[] {
       `The wiki page ${title} has no infobox of a dungeon floor.`,
     );
   }
-  const fields = [
-    ...infobox.matchAll(/^\|[ \t]*(\w+)[ \t]*=[ \t]*(.*?)[ \t]*$/gm),
-  ].map(([, name, value]) => ({ name, value: value || undefined }));
+  // A line in another form could go on with the value above it, or name the tab.
+  const fields = infobox
+    .split('\n')
+    .filter((line) => line.trim() !== '')
+    .map((line) => {
+      const [, name, value = ''] = FIELD.exec(line) ?? [];
+      if (name === undefined || /\|\s*tab\d*\s*=/.test(value)) {
+        throw new Error(
+          `The wiki page ${title} has an infobox line that isn't one field: ${line}`,
+        );
+      }
+      return { name, value: value || undefined };
+    });
   const valueOf = (wanted: string) => {
     const [field, ...others] = fields.filter(({ name }) => name === wanted);
     if (others.length > 0) {
@@ -72,7 +85,11 @@ function floorXpOf({ title, text }: WikiPage, floor: number): FloorXp[] {
     }
     const baseXp = amountOf(value);
     const mode = valueOf(tab);
-    if (baseXp === undefined || !names.includes(mode)) {
+    if (
+      baseXp === undefined ||
+      !Number.isSafeInteger(baseXp) ||
+      !names.includes(mode)
+    ) {
       throw new Error(
         `The wiki page ${title} doesn't give its ${field} in the known form: ${value}, in the tab ${mode}.`,
       );
@@ -87,7 +104,8 @@ function floorXpOf({ title, text }: WikiPage, floor: number): FloorXp[] {
  * @param wiki - Reads the pages.
  * @returns One record per floor and mode the wiki states it for, by floor, the normal mode
  * before Master Mode.
- * @throws Error when a page has no infobox, or gives a base XP in a form it doesn't know.
+ * @throws Error when a page has no infobox, or one with a line that isn't a single field, or
+ * gives a base XP in a form it doesn't know.
  */
 export async function readFloorXp(
   wiki: WikiReader,

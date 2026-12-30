@@ -446,7 +446,8 @@ function joinDropSources(
  * a drop row whose mob variant has no record, or a Greenhouse mutation with a requirement
  * on a plant that has no plant or mutation record, or on a plant another of its
  * requirements names, a slayer with more than one record or one that breaks a rule
- * `checkSlayers` names, or a Catacombs curve whose totals don't rise.
+ * `checkSlayers` names, a Catacombs curve whose totals don't rise, or a Catacombs floor
+ * with two base XPs for one mode.
  */
 export function createItemCatalog(
   snapshot: Snapshot,
@@ -456,8 +457,12 @@ export function createItemCatalog(
   checkStatGlyphs(snapshot);
   checkSlayers(snapshot.slayers);
   checkLevelCurve('Catacombs', snapshot.catacombs);
-  // Built only for its check that no slayer has two records.
+  // These two are built only for the check that no two records share a key.
   indexUnique('slayer', snapshot.slayers, (slayer) => [slayer.id, slayer]);
+  indexUnique('Catacombs floor', snapshot.floorXp, (record) => [
+    `${record.masterMode ? 'M' : 'F'}${record.floor}`,
+    record,
+  ]);
   const glyphs = glyphSizes ? sizedGlyphs(snapshot.glyphs, glyphSizes) : {};
   const digits = glyphSizes
     ? sizedDigits(snapshot.digits, glyphSizes)

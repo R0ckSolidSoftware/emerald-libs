@@ -215,6 +215,17 @@ describe('createItemCatalog', () => {
     expect(catalog.digits).toBeUndefined();
   });
 
+  it('rejects two base XPs for one Catacombs floor and mode', () => {
+    const floorXp = [80, 100].map((baseXp) => ({
+      floor: 1,
+      masterMode: true,
+      baseXp,
+    }));
+    expect(() => testCatalog({ floorXp })).toThrow(
+      'The Catacombs floor M1 has more than one record.',
+    );
+  });
+
   it('rejects a stat glyph the glyph table lacks, and a glyph without a size', () => {
     expect(() =>
       testCatalog({ stats: { Health: { glyph: '❤', colour: 'c' } } }),
