@@ -11,6 +11,7 @@ import {
 } from '@r0cksolid/emerald-core';
 import type {
   DeepReadonly,
+  FloorXp,
   ItemCatalog,
   LevelGoal,
   SlayerGoal,
@@ -38,15 +39,19 @@ export const CURVE_ROWS = ['level', 'xp', 'reach'] as const;
  * A floor of the Catacombs. Its `id`, such as `F7` or `M7`, is what the XP one run of it gives
  * is saved under.
  */
-export type Floor = { readonly id: string; readonly name: string };
+export type Floor = Pick<FloorXp, 'floor' | 'masterMode'> & {
+  readonly id: string;
+  readonly name: string;
+};
 
-const floorsOf = (letter: string, mode: string): readonly Floor[] =>
-  Array.from({ length: 7 }, (_, index) => ({
-    id: `${letter}${index + 1}`,
-    name: `${mode} ${toRoman(index + 1)}`,
-  }));
-
-const FLOORS = [...floorsOf('F', 'Floor'), ...floorsOf('M', 'Master Mode')];
+const FLOORS = [false, true].flatMap((masterMode) =>
+  Array.from({ length: 7 }, (_, index): Floor => ({
+    id: `${masterMode ? 'M' : 'F'}${index + 1}`,
+    name: `${masterMode ? 'Master Mode' : 'Floor'} ${toRoman(index + 1)}`,
+    floor: index + 1,
+    masterMode,
+  })),
+);
 
 /** The floors a page lists below its {@link CURVE_ROWS}: all of them for Catacombs, else none. */
 const floorsOn = ({ id }: LevelPage) => (id === 'catacombs' ? FLOORS : []);
@@ -172,12 +177,28 @@ export const typedFor = (screen: LevelScreen): LevelPage | Floor =>
 
 /**
  * A page's floors, with the XP one run gives and how many runs of that floor alone the XP left
- * takes, both undefined for a floor the player has entered no XP for.
+ * takes. The XP is what the player entered, or else the wiki's, before any bonus, and then
+ * `isBase`. Both are undefined for a floor without either.
  */
-export const floorRuns = (page: LevelPage, saved: SavedXp, xpLeft: number) =>
+export const floorRuns = (
+  { floorXp }: ItemCatalog,
+  page: LevelPage,
+  saved: SavedXp,
+  xpLeft: number,
+) =>
   floorsOn(page).map((floor) => {
-    const xp = xpOn(saved, floor) || undefined;
-    return { floor, xp, runs: xp && Math.ceil(xpLeft / xp) };
+    const own = xpOn(saved, floor) || undefined;
+    const base = floorXp.find(
+      (each) =>
+        each.floor === floor.floor && each.masterMode === floor.masterMode,
+    );
+    const xp = own ?? base?.baseXp;
+    return {
+      floor,
+      xp,
+      runs: xp && Math.ceil(xpLeft / xp),
+      isBase: own === undefined,
+    };
   });
 
 /** The most the selected row's number field takes; a level has no limit until it is entered. */

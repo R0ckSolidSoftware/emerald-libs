@@ -216,13 +216,16 @@ it('counts the runs of each floor to the level, from the XP typed for one', () =
   expect(lines(floorVII)).toEqual(
     expect.arrayContaining([
       '   Reach       ‹ 30 ›   2,458,900 XP left',
-      expect.stringMatching(/^▌ {2}Floor VII +– +–$/),
-      expect.stringMatching(/^ {3}Master Mode I +– +–$/),
+      // The wiki's base XP for a run, until the player types their own; 491.8 runs is 492.
+      expect.stringMatching(/^ {3}Floor VI +~5,000 +~492$/),
+      expect.stringMatching(/^▌ {2}Floor VII +~30,000 +~82$/),
+      // The wiki states none for this one.
+      expect.stringMatching(/^ {3}Master Mode IV +– +–$/),
     ]),
   );
   const typing = after([type('45k')], floorVII);
   expect(lines(typing)).toContainEqual(
-    expect.stringMatching(/^▌ {2}Floor VII +✎ 45k +–$/),
+    expect.stringMatching(/^▌ {2}Floor VII +✎ 45k +~82$/),
   );
   const saved = after([open], typing);
   expect(saved.xp).toEqual(
@@ -231,18 +234,21 @@ it('counts the runs of each floor to the level, from the XP typed for one', () =
       ['F7', 45_000],
     ]),
   );
-  // 54.6 runs, so 55, and no other floor has a number.
+  // 54.6 runs, so 55, and the other floors stay as they were.
   expect(lines(saved)).toContainEqual(
     expect.stringMatching(/^▌ {2}Floor VII +45,000 +55$/),
   );
-  expect(lines(saved).filter((line) => / – +–$/.test(line))).toHaveLength(13);
-  // The runs follow the goal, and a zero takes the number away.
+  expect(lines(saved).filter((line) => / ~\S+ +~\S+$/.test(line))).toHaveLength(
+    9,
+  );
+  expect(lines(saved).filter((line) => / – +–$/.test(line))).toHaveLength(4);
+  // The runs follow the goal, and a zero brings the wiki's number back.
   const nearer = after([move(-7), type('29'), open], saved);
   expect(lines(nearer)).toContainEqual(
     expect.stringMatching(/^ {3}Floor VII +45,000 +37$/),
   );
   expect(lines(after([type('0'), open], saved))).toContainEqual(
-    expect.stringMatching(/^▌ {2}Floor VII +– +–$/),
+    expect.stringMatching(/^▌ {2}Floor VII +~30,000 +~82$/),
   );
   // Neither ←/→ nor Enter does anything on a floor.
   expect(after([right, open], saved)).toEqual(saved);

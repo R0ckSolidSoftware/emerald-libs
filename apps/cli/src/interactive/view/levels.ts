@@ -47,9 +47,17 @@ export function levelsView(kit: Kit) {
   const typed = (field: NumberField, under: Surface) =>
     `${t.accent('✎')} ${input(fieldText(field), under)}`;
 
-  /** A number of a table, or a dash without one. */
-  const amount = (value: number | undefined, style: (text: string) => string) =>
-    value === undefined ? t.subtle('–') : style(number(value));
+  /** A number of the floors' table: dimmed and marked when it is of a base XP, a dash without one. */
+  function amount(
+    value: number | undefined,
+    isBase: boolean,
+    style: (text: string) => string,
+  ): string {
+    if (value === undefined) {
+      return t.subtle('–');
+    }
+    return isBase ? t.subtle(`~${number(value)}`) : style(number(value));
+  }
 
   /** A value ←/→ changes. */
   const picked = (value: string) =>
@@ -143,19 +151,19 @@ export function levelsView(kit: Kit) {
     xpLeft: number,
     width: number,
   ): string[] {
-    const floors = floorRuns(page, saved, xpLeft);
+    const floors = floorRuns(catalog, page, saved, xpLeft);
     if (floors.length === 0) {
       return [];
     }
     const selected = cursor - CURVE_ROWS.length;
     const table = (label: 'name' | 'id'): Table => ({
       titles: ['Floor', 'XP a run', 'Runs'],
-      rows: floors.map(({ floor, xp, runs }, index) => [
+      rows: floors.map(({ floor, xp, runs, isBase }, index) => [
         t.text(floor[label]),
         field && index === selected
           ? typed(field, colours.selection)
-          : amount(xp, t.muted),
-        amount(runs, t.title),
+          : amount(xp, isBase, t.muted),
+        amount(runs, isBase, t.title),
       ]),
     });
     return tableLines(
