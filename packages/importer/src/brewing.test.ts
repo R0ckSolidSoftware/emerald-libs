@@ -123,8 +123,14 @@ it.each(['POTION', 'POTION_AWKWARD'])(
   },
 );
 
-it("fails when the Awkward Potion's page words its brewing another way", async () => {
-  await expect(read('', 'Brew it from [[Nether Wart]].')).rejects.toThrow(
+it.each([
+  ['words its brewing another way', 'Brew it from [[Nether Wart]].'],
+  [
+    'gives two ways to brew it',
+    `${AWKWARD}\n${AWKWARD.replace('Nether Wart', 'Sugar')}`,
+  ],
+])("fails when the Awkward Potion's page %s", async (_, text) => {
+  await expect(read('', text)).rejects.toThrow(
     "Awkward Potion doesn't say in the known wording",
   );
 });

@@ -153,14 +153,14 @@ function onlyItem(name: string, among: readonly Item[]): string {
  * Reads what brews the Awkward Potion from its page's one sentence on it: `It is made by
  * adding [[Nether Wart]] to [[Water Bottle]]s.`
  *
- * @throws Error when the page has no such sentence.
+ * @throws Error when the page has no such sentence, or several.
  */
 function awkwardBrewOf(text: string): Omit<Brew, 'baseLevel'> {
-  const [, ingredient, base] =
-    /^It is made by adding \[\[([^\]|]+)\]\] to \[\[([^\]|]+)\]\]s\.$/m.exec(
-      text,
-    ) ?? [];
-  if (ingredient === undefined || base === undefined) {
+  const [sentence, ...others] = text.matchAll(
+    /^It is made by adding \[\[([^\]|]+)\]\] to \[\[([^\]|]+)\]\]s\.$/gm,
+  );
+  const [, ingredient, base] = sentence ?? [];
+  if (ingredient === undefined || base === undefined || others.length > 0) {
     throw new Error(
       `The wiki page ${AWKWARD_POTION} doesn't say in the known wording what brews it.`,
     );
