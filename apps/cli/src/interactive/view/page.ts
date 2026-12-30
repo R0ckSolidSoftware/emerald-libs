@@ -565,16 +565,22 @@ export function pageView(kit: Kit) {
     };
     // Facts cannot scroll and tables can. Facts that are not a fixed head keep all but the
     // blank line under them and the 3 lines a table needs to show its rule, titles and
-    // selected row: their prose gives way first, then they are cut from the bottom. A fixed
-    // head keeps all but the selected row's line: the table gives up its blank line, rule
-    // and titles first, and only then is the head cut, and the frame told what it lost.
-    const { kept, lost } = layout.fixed
-      ? cut(Math.max(1, bodyRows - 1))
-      : cut(Math.max(2, bodyRows - 1 - Math.min(3, body.length)));
+    // selected row: their prose gives way first, then that blank line, and only then are they
+    // cut from the bottom. A fixed head keeps all but the selected row's line: the table gives
+    // up its blank line, rule and titles first, and only then is the head cut, and the frame
+    // told what it lost.
+    const room = layout.fixed
+      ? Math.max(1, bodyRows - 1)
+      : Math.max(2, bodyRows - 1 - Math.min(3, body.length));
+    const spaced = cut(room);
+    const isTight = !layout.fixed && spaced.lost > 0;
+    const { kept, lost } = isTight ? cut(room + 1) : spaced;
     // The blank line goes once it leaves no room for the table's rule, titles and a row;
     // the window then drops the rule, then the titles, as it narrows the lines above.
     const shownFacts =
-      layout.fixed && bodyRows - kept.length < 4 ? kept : [...kept, ''];
+      isTight || (layout.fixed && bodyRows - kept.length < 4)
+        ? kept
+        : [...kept, ''];
     const tableRegion = region(bodyRows, shownFacts, []);
     const view = Math.max(1, tableRegion.bodyRows);
     // Up to two lines above the cursor stay in view, so a table's first row shows its

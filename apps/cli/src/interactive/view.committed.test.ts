@@ -530,6 +530,18 @@ it("shortens a mob's types before cutting its Health at the smallest window", ()
   expect(lines.join('\n')).toContain('♡ 40,000,000');
 });
 
+it("gives up the blank line above the drops before a mob's Needs at the smallest window", () => {
+  const page = started([
+    { type: 'type', text: 'magma slug' },
+    { type: 'open' },
+  ]);
+  const { lines } = drawFrame(catalog, page, { width: 40, height: 15 }, plain);
+  const text = lines.join('\n');
+  expect(text).toContain('♡ 500,000');
+  expect(text).toContain('Fishing Skill 27');
+  expect(text).toContain('▌');
+});
+
 // A dungeon mob has a health per floor. Crypt Dreadlord's page on the wiki puts two of its
 // healths on floor V and none on IV, so it has neither.
 it("states a mob's health, by floor for a dungeon mob, and none the wiki doesn't settle", () => {
