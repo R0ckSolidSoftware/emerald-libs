@@ -1,0 +1,104 @@
+import { expect, it } from 'vitest';
+import type { Item } from '@r0cksolid/emerald-core';
+import { readBrewing } from './brewing.ts';
+
+const item = (id: string, displayName: string, lore: string[] = []): Item => ({
+  id,
+  displayName,
+  rarity: 'COMMON',
+  lore,
+  wikiLinks: [],
+  icon: { kind: 'none' },
+});
+
+const potions = (effect: string, id: string, levels: readonly string[]) =>
+  levels.map((level, index) =>
+    item(`${id};${index + 1}`, `${effect} ${level} Potion`),
+  );
+
+const items = [
+  ...potions('Speed', 'POTION_SPEED', ['I', 'II', 'III', 'IV', 'V', 'VI']),
+  ...potions('Slowness', 'POTION_SLOWNESS', ['I', 'II']),
+  ...potions('True Resistance', 'POTION_TRUE_DEFENSE', ['I']),
+  item('SUGAR', 'Sugar'),
+  item('EYE', 'Fermented Spider Eye'),
+  item('CACTUS', 'Cactus', ['Brewing Ingredient']),
+  item('BUILDER_CACTUS', 'Cactus', ['Decoration Item']),
+  item('GLOWSTONE_DUST', 'Glowstone Dust'),
+  item('ENCHANTED_GLOWSTONE_DUST', 'Enchanted Glowstone Dust'),
+  item('ENCHANTED_GLOWSTONE', 'Enchanted Glowstone'),
+];
+
+const potion = (id: string, maxLevel: number, ingredients: string) =>
+  `{ maxLevel = ${maxLevel}, color = 'Blue', ttColor = '9', id = '${id}', ingredients = ${ingredients} }`;
+const speed = potion('SPEED', 6, "{ [1]='Sugar', ['6text']='[[Trinity]]' }");
+
+/** Each recipe as its output and what one brew takes. */
+const read = async (entries: string) =>
+  (
+    await readBrewing(items, async ([[title = ''] = []]) => [
+      { title, revision: 1, text: `return { ${entries} }` },
+    ])
+  ).map(({ output, costs }) => [
+    output,
+    ...costs.map(({ id, count }) => `${count} ${id}`),
+  ]);
+
+it("brews each level by the wiki module's rule, up to three above an ingredient", async () => {
+  expect(await read(`['Speed'] = ${speed}`)).toEqual([
+    ['POTION_SPEED;1', '3 POTION_AWKWARD', '1 SUGAR'],
+    ['POTION_SPEED;2', '3 POTION_SPEED;1', '1 GLOWSTONE_DUST'],
+    ['POTION_SPEED;3', '3 POTION_SPEED;1', '1 ENCHANTED_GLOWSTONE_DUST'],
+    ['POTION_SPEED;4', '3 POTION_SPEED;1', '1 ENCHANTED_GLOWSTONE'],
+  ]);
+});
+
+it('brews from another base, at each level when the module says so', async () => {
+  const slowness = potion(
+    'SLOWNESS',
+    2,
+    "{ [1]='Fermented Spider Eye', basePotion='Speed Potion', basePotionUsedForLevel=true }",
+  );
+  expect(
+    (await read(`['Speed'] = ${speed}, ['Slowness'] = ${slowness}`)).slice(4),
+  ).toEqual([
+    ['POTION_SLOWNESS;1', '3 POTION_SPEED;1', '1 EYE'],
+    ['POTION_SLOWNESS;2', '3 POTION_SPEED;2', '1 EYE'],
+  ]);
+});
+
+it('joins by name where the id differs, and tells the two Cactus items apart', async () => {
+  const resistance = potion(
+    'TRUE_RESISTANCE',
+    1,
+    "{ [1]='Cactus', basePotion='Water Bottle' }",
+  );
+  expect(await read(`['True Resistance'] = ${resistance}`)).toEqual([
+    ['POTION_TRUE_DEFENSE;1', '3 POTION', '1 CACTUS'],
+  ]);
+});
+
+it.each([
+  [
+    'an ingredient no item is',
+    potion('SPEED', 1, "{ [1]='Suger' }"),
+    'names Suger, which 0 items are',
+  ],
+  [
+    'a potion no item is',
+    potion('HASTE', 1, "{ [1]='Sugar' }"),
+    'names Haste I Potion, which 0 items are',
+  ],
+  [
+    'an unknown word among the ingredients',
+    potion('SPEED', 1, "{ [1]='Sugar', base='Water Bottle' }"),
+    'does not fit the model',
+  ],
+  [
+    'an unknown field',
+    "{ maxLevel = 1, color = '', ttColor = '', ingredient = {} }",
+    'does not fit the model',
+  ],
+])('fails on %s', async (_, entry, message) => {
+  await expect(read(`['Haste'] = ${entry}`)).rejects.toThrow(message);
+});

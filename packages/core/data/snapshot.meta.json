@@ -6,7 +6,7 @@
   "skyshardsCommitDate": "2026-12-26T23:49:57-08:00",
   "greenhouseRevision": "8b0535c140baa25b0b33c57807426e254008a6a8",
   "greenhouseCommitDate": "2026-12-08T16:07:04-08:00",
-  "importedAt": "2026-12-30T10:20:46.073Z",
+  "importedAt": "2026-12-30T10:29:45.594Z",
   "minecraft": {
     "version": "26.3",
     "jarUrl": "https://piston-data.mojang.com/v1/objects/e877b6a07acd633fb3bb475002175cec036e7b87/client.jar",
@@ -102,6 +102,7 @@
       "Magnet": 846542,
       "Mana Steal": 892028,
       "Missile": 870532,
+      "Module:Potion/Data": 900012,
       "No Pain No Gain": 870524,
       "Overload": 850272,
       "Paleontologist": 850649,
@@ -186,6 +187,7 @@
       "forge": 124,
       "kat": 244,
       "anvil": 498,
+      "brew": 179,
       "npc": 1109,
       "trade": 77
     },

@@ -116,6 +116,7 @@ describe('itemPlan', () => {
       | 'forging'
       | 'kat'
       | 'anvil'
+      | 'brewing'
       | 'shardFusion'
     >();
     // A station that gains a listed arm must not widen what a step can take.

@@ -156,14 +156,15 @@ export {
   type LevelGoal,
   type LevelProgress,
 } from './level-curve.ts';
-// `styledName` stays internal: a catalog's answers already carry styled names. `fromRoman` is
-// for the importer, which reads levels from text.
+// `styledName` stays internal: a catalog's answers already carry styled names.
+// `fromRoman` and `toRoman` are for the importer, which matches levels to names.
 export {
   DEFAULT_LEVEL_STYLE,
   LEVEL_STYLES,
   LevelStyleSchema,
   fromRoman,
   isLevelStyle,
+  toRoman,
   type LevelStyle,
 } from './level-style.ts';
 export { MinedBlockSchema, type MinedBlock } from './mined-blocks.ts';
@@ -172,6 +173,7 @@ export {
   CompletenessSchema,
   CostSchema,
   AnvilRecipeSchema,
+  BrewRecipeSchema,
   CraftCostSchema,
   CraftRecipeSchema,
   DropSourceSchema,
@@ -193,6 +195,7 @@ export {
   TradeRecipeSchema,
   completenessOf,
   type AnvilRecipe,
+  type BrewRecipe,
   type Completeness,
   type Cost,
   type CraftCost,

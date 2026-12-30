@@ -204,12 +204,16 @@ const sources: ImportSources = {
   minecraft,
   collections: { kind: 'served', body: collectionsBody },
   skillActions: { kind: 'served', body: itemsBody },
-  // Each enchantment's page, whose books combine up to level III.
+  // The potion module, which holds no potion, and each enchantment's page, whose books
+  // combine up to level III.
   wiki: async (requests) =>
-    requests.map(([, title = '']) => ({
+    requests.map(([first = '', title = first]) => ({
       title,
       revision: 7,
-      text: `{{Infobox/Enchantment}}\n{{Item|Enchanted Book|enchant=${title}}} can be combined on an {{Item|Anvil}} up to {{Ench|${title} III}}.`,
+      text:
+        title === 'Module:Potion/Data'
+          ? 'return {}'
+          : `{{Infobox/Enchantment}}\n{{Item|Enchanted Book|enchant=${title}}} can be combined on an {{Item|Anvil}} up to {{Ench|${title} III}}.`,
     })),
 };
 

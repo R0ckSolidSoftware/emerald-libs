@@ -34,6 +34,7 @@ import { digitTable, displayIcons, glyphTable } from './display-icons.ts';
 import { fontDigits, fontGlyphs } from './minecraft/glyphs.ts';
 import { misfit } from './checked.ts';
 import { readAnvil } from './anvil.ts';
+import { readBrewing } from './brewing.ts';
 import { COLLECTION_AGGREGATES, collectionsOf } from './collections.ts';
 import type { CollectionsSource } from './collections.ts';
 import { petLevelsOf, readPetNums } from './pets.ts';
@@ -299,6 +300,7 @@ export function snapshotCounts(snapshot: Snapshot): Meta['counts'] {
       forge: countOf('forge'),
       kat: countOf('kat'),
       anvil: countOf('anvil'),
+      brew: countOf('brew'),
       npc: countOf('npc'),
       trade: countOf('trade'),
     },
@@ -464,7 +466,8 @@ export type ImportWarning = { file: string; reason: string };
  * no pet, when NEU's slayer constants break a rule {@link readSlayers} names, when the
  * SkyShards or SkyShards-Greenhouse data does not match NEU, when the
  * collections or items resource is unusable, when a wiki page it needs is missing or
- * unreadable, as {@link readAnvil} says of an enchantment's, or when the mining blocks directory is
+ * unreadable, as {@link readAnvil} says of an enchantment's and {@link readBrewing} of the
+ * potions', or when the mining blocks directory is
  * missing or one of its files is malformed.
  */
 export async function importDirectory(
@@ -565,6 +568,10 @@ export async function importDirectory(
     parsed.map(({ item }) => item),
     wiki,
   );
+  const brews = await readBrewing(
+    parsed.map(({ item }) => item),
+    wiki,
+  );
   const petLevels = petLevelsOf(
     parsed.map(({ item }) => item),
     await readPetNums(neu.directory),
@@ -606,6 +613,7 @@ export async function importDirectory(
       .filter((recipe) => hasItemFile(recipe.output))
       .map((recipe) => withUnknownItems(recipe, hasItemFile)),
     ...anvil.recipes,
+    ...brews,
   ]);
 
   // Offers for one output come from many seller files, so file order cannot number

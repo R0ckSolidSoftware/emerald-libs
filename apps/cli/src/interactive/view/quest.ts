@@ -23,6 +23,7 @@ const VERB: Readonly<Record<StepWay['method'], string>> = {
   kat: 'upgraded',
   shardFusion: 'fused',
   anvil: 'combined',
+  brewing: 'brewed',
 };
 
 /** The heading over a checklist row: Gather over the first row unless it is a step, and Make, in order over the first step. */

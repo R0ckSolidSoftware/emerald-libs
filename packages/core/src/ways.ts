@@ -31,6 +31,7 @@ import type { Hunt } from './hunting.ts';
 import { SafariSchema, safariOf } from './safari.ts';
 import {
   AnvilRecipeSchema,
+  BrewRecipeSchema,
   CraftRecipeSchema,
   DropSourceSchema,
   ForgeRecipeSchema,
@@ -86,6 +87,7 @@ export const MAKE_STATIONS = [
   'enchantmentTable',
   // After the Table, which gives most books the level an Anvil combines from.
   'anvil',
+  'brewing',
 ] as const;
 export type MakeStation = (typeof MAKE_STATIONS)[number];
 
@@ -147,6 +149,7 @@ export const PLANNABLE: Readonly<Record<MakeStation, boolean>> = {
   shardFusion: true,
   enchantmentTable: true,
   anvil: true,
+  brewing: true,
 };
 
 /**
@@ -378,6 +381,7 @@ const EnchantmentTableWaySchema = makeWay(
   ListedSourceSchema,
 );
 const AnvilWaySchema = makeWay('anvil', 'recipe', AnvilRecipeSchema);
+const BrewingWaySchema = makeWay('brewing', 'recipe', BrewRecipeSchema);
 
 /**
  * One way to get an item: its place in the taxonomy, what its record is, the record it
@@ -385,7 +389,7 @@ const AnvilWaySchema = makeWay('anvil', 'recipe', AnvilRecipeSchema);
  * says where it belongs. `evidence` names what the record is, so narrowing on it gives the
  * record's type; one method can hold several kinds, such as a drop and a listed source
  * under Dungeons. A `recipe` way's record tells a craft, forge, Kat upgrade, Anvil
- * combination, NPC offer and trade apart by its own `kind`. A record is the catalog's own,
+ * combination, brew, NPC offer and trade apart by its own `kind`. A record is the catalog's own,
  * shared with every caller, so the type is read-only. Only a listed source is built from the
  * lore.
  */
@@ -399,6 +403,7 @@ export const WaySchema = Type.Union([
   ShardFusionWaySchema,
   EnchantmentTableWaySchema,
   AnvilWaySchema,
+  BrewingWaySchema,
 ]);
 export type Way = DeepReadonly<Static<typeof WaySchema>>;
 type WayOf<Kind extends WayEvidence> = Extract<Way, { evidence: Kind }>;
@@ -408,7 +413,7 @@ export type ListedWay = WayOf<'listed'>;
 
 /**
  * The ways a plan step takes: a recipe way, whose record is a craft, forge, Kat upgrade,
- * Anvil combination, NPC offer or trade, or a shard's Shard fusion way. The planner builds
+ * Anvil combination, brew, NPC offer or trade, or a shard's Shard fusion way. The planner builds
  * no other.
  */
 export const StepWaySchema = Type.Union([
@@ -417,6 +422,7 @@ export const StepWaySchema = Type.Union([
   ForgingWaySchema,
   KatWaySchema,
   AnvilWaySchema,
+  BrewingWaySchema,
   ShardFusionWaySchema,
 ]);
 export type StepWay = DeepReadonly<Static<typeof StepWaySchema>>;
@@ -474,6 +480,8 @@ function recipeWay(
       return make('kat', 'recipe', recipe, upgrade);
     case 'anvil':
       return make('anvil', 'recipe', recipe, upgrade);
+    case 'brew':
+      return make('brewing', 'recipe', recipe, upgrade);
     case 'npc':
     case 'trade':
       return obtain('buy', 'npcShopsAndTrades', 'recipe', recipe, [
@@ -780,7 +788,7 @@ export const isGathered = (catalog: ItemCatalog, id: string): boolean =>
  * Sorts an item's records into the taxonomy.
  *
  * @remarks
- * Craft, forge, Kat and Anvil recipes go to their stations, and NPC offers and trades to
+ * Craft, forge, Kat, Anvil and brew recipes go to their stations, and NPC offers and trades to
  * Buy, in snapshot order. Each drop source goes to the activity its mob belongs to, or to Opening
  * containers, by the rules of {@link dropWay}, best odds first by {@link sortDropSources}
  * within each, except a shard's drop table that is a hunt (see {@link huntsOfDrop}). A

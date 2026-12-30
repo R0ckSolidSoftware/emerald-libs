@@ -395,6 +395,76 @@ describe('the Anvil on the committed snapshot', () => {
   });
 });
 
+describe('Brewing on the committed snapshot', () => {
+  // A potion that leaves or joins the list, or changes its levels, means the wiki's potion
+  // module changed, so read it before changing the list.
+  it('brews these potions at these levels', () => {
+    const levels: Record<string, string> = {};
+    for (const { id } of items) {
+      const [name = '', level] = id.split(';');
+      if (itemWays(catalog, id).some((way) => way.method === 'brewing')) {
+        levels[name] = `${levels[name] ?? ''}${level}`;
+      }
+    }
+    expect(levels).toMatchInlineSnapshot(`
+      {
+        "POTION_ABSORPTION": "12345678",
+        "POTION_ADRENALINE": "12345678",
+        "POTION_AGILITY": "1234",
+        "POTION_ARCHERY": "1234",
+        "POTION_BLINDNESS": "123",
+        "POTION_BURNING": "1234",
+        "POTION_COLD_RESISTANCE": "1234",
+        "POTION_CRITICAL": "1234",
+        "POTION_DAMAGE": "12345678",
+        "POTION_DODGE": "1234",
+        "POTION_EXPERIENCE": "1234",
+        "POTION_FIRE_RESISTANCE": "1",
+        "POTION_HASTE": "1234",
+        "POTION_HEALING": "12345678",
+        "POTION_INVISIBILITY": "1",
+        "POTION_JUMP_BOOST": "1234",
+        "POTION_KNOCKBACK": "1234",
+        "POTION_MANA": "12345678",
+        "POTION_NIGHT_VISION": "12",
+        "POTION_PET_LUCK": "1234",
+        "POTION_POISON": "1234",
+        "POTION_RABBIT": "123456",
+        "POTION_REGENERATION": "12345678",
+        "POTION_RESISTANCE": "12345678",
+        "POTION_SLOWNESS": "12345678",
+        "POTION_SPEED": "12345678",
+        "POTION_SPELUNKER": "1234",
+        "POTION_STAMINA": "1234",
+        "POTION_STRENGTH": "12345678",
+        "POTION_STUN": "1234",
+        "POTION_TRUE_DEFENSE": "1234",
+        "POTION_VENOMOUS": "1234",
+        "POTION_WATER_BREATHING": "123456",
+        "POTION_WEAKNESS": "12345678",
+        "POTION_WOUNDED": "1234",
+      }
+    `);
+  });
+
+  it('brews POTION_SPEED;6 from the level its last ingredient gives', () => {
+    expect(itemWays(catalog, 'POTION_SPEED;6')).toMatchObject([
+      {
+        method: 'brewing',
+        plannable: true,
+        record: {
+          kind: 'brew',
+          outputCount: 3,
+          costs: [
+            { id: 'POTION_SPEED;5', count: 3 },
+            { id: 'GLOWSTONE_DUST', count: 1 },
+          ],
+        },
+      },
+    ]);
+  });
+});
+
 describe('mined blocks on the committed snapshot', () => {
   it('gathers TITANIUM_ORE, which no collection counts, from its block', () => {
     expect(itemWays(catalog, 'TITANIUM_ORE')).toMatchObject([

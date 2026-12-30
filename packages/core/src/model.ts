@@ -294,12 +294,24 @@ export const AnvilRecipeSchema = Type.Object(
 );
 export type AnvilRecipe = Static<typeof AnvilRecipeSchema>;
 
+/** Base potions and one ingredient, brewed into a full Brewing Stand of potions. */
+export const BrewRecipeSchema = Type.Object(
+  {
+    kind: Type.Literal('brew'),
+    ...recipeProperties,
+    costs: ImmutableArray(ItemCostSchema),
+  },
+  { additionalProperties: false },
+);
+export type BrewRecipe = Static<typeof BrewRecipeSchema>;
+
 /** Every kind has `costs`, so callers iterate one field; only the entry shape differs. */
 export const RecipeSchema = Type.Union([
   CraftRecipeSchema,
   ForgeRecipeSchema,
   KatRecipeSchema,
   AnvilRecipeSchema,
+  BrewRecipeSchema,
   NpcRecipeSchema,
   TradeRecipeSchema,
 ]);
@@ -311,6 +323,7 @@ export const RECIPE_KINDS = [
   'forge',
   'kat',
   'anvil',
+  'brew',
   'npc',
   'trade',
 ] as const satisfies readonly RecipeKind[];
