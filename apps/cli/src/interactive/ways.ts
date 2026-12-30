@@ -1,7 +1,7 @@
 // What the ways overlay holds for a checklist row, read from the catalog: every way to get its
 // item, a shard's fusion options, and what uses it. The view draws these rows, and the
 // reducer moves over them and opens what they name.
-import { itemWays } from '@r0cksolid/emerald-core';
+import { givesItem, itemWays } from '@r0cksolid/emerald-core';
 import type { ItemCatalog } from '@r0cksolid/emerald-core';
 import { fusionOptionLines, NO_WAY, waySections } from '../format-ways.ts';
 import type {
@@ -92,7 +92,8 @@ export function waysSectionsOf(
   styles: WayStyles,
   names: WayNamer,
 ): readonly WaysSection[] {
-  const ways = waySections(itemWays(catalog, row.item), styles, names, {
+  const ways = itemWays(catalog, row.item);
+  const listed = waySections(ways, styles, names, {
     special: catalog.shardOf(row.item)?.shard.recipe,
     whoIs: (name, among) => whoIs(catalog, name, among),
   });
@@ -112,9 +113,10 @@ export function waysSectionsOf(
       : '';
   const sections: WaysSection[] = [
     // Only a material can lack a way: a currency is earned, and a step is planned by one.
-    ...(ways.length === 0 && row.kind === 'material'
+    ...(row.kind === 'material' && !ways.some(givesItem)
       ? [{ rows: [{ text: NO_WAY, targets: [] }] }]
-      : ways.map(({ heading, lines }) => ({ heading, rows: lines }))),
+      : []),
+    ...listed.map(({ heading, lines }) => ({ heading, rows: lines })),
     ...(options
       ? [
           {

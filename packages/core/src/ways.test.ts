@@ -15,7 +15,7 @@ import type {
   Recipe,
   TradeRecipe,
 } from './model.ts';
-import { itemWays, LISTED_METHODS, WaySchema } from './ways.ts';
+import { givesItem, itemWays, LISTED_METHODS, WaySchema } from './ways.ts';
 import type { MakeStation, ObtainGroup, ObtainMethod, Way } from './ways.ts';
 
 const { skeletor, folf, revenant, chameleon } = SHARDS;
@@ -1026,18 +1026,20 @@ describe('itemWays on listed sources', () => {
     ]);
   });
 
-  it('makes a book at the Enchantment Table, a plannable station', () => {
+  it("keeps a book's Enchantment Table row, which gives no book", () => {
     const item = book('TEST;1', 'Sources:', ' - Enchantment Table (I-V)');
-    expect(itemWays(testCatalog({ items: [item] }), item.id)).toEqual([
+    const ways = itemWays(testCatalog({ items: [item] }), item.id);
+    expect(ways).toEqual([
       {
         branch: 'make',
         method: 'enchantmentTable',
         evidence: 'listed',
-        plannable: true,
+        plannable: false,
         record: { kind: 'listed', name: 'Enchantment Table' },
         tags: [],
       },
     ]);
+    expect(ways.some(givesItem)).toBe(false);
   });
 
   it('gates a Scorpius line by his Darker Auctions perk', () => {

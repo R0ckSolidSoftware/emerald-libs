@@ -26,7 +26,7 @@ The wiki's text is under CC BY-NC-SA 3.0, not MIT. `WIKI_NOTICE` in the same fil
 
 ### Combining books
 
-Two enchanted books of one level combine in an Anvil into one of the next level, up to the enchantment's Anvil cap. NEU has no recipe for it, and only the wiki states the caps, in one sentence on each enchantment's page. The importer stores each level that combines as a recipe of kind `anvil`, whose one cost is two of the book below; `readAnvil` in [`packages/importer/src/anvil.ts`](../packages/importer/src/anvil.ts) owns the rules, including what a page that states no cap means. Each such enchantment is listed in `skipped` as an `anvilCap` entry, and `committed-data.test.ts` pins the list, so a refresh that changes it is noticed.
+Two enchanted books of one level combine in an Anvil into one of the next level, up to the enchantment's Anvil cap. NEU has no recipe for it, and only the wiki states the caps, in one sentence on each enchantment's page. The importer stores each level that combines as a recipe of kind `anvil`, whose one cost is two of the book below; `readAnvil` in [`packages/importer/src/anvil.ts`](../packages/importer/src/anvil.ts) owns the rules, including what a page that states no cap means. Each such enchantment is listed in `skipped` as an `anvilCap` entry, and `committed-data.test.ts` pins the list, so a refresh that changes it is noticed. The snapshot keeps every such recipe, but `itemWays` answers one only when some way gives the book below, since a chain of combinations that starts from no book leads nowhere.
 
 Combining costs only the two books, neither coins nor XP.
 
@@ -127,7 +127,7 @@ A drop source is one mob dropping one item (`DropSourceSchema` in `packages/core
 `itemWays(catalog, id)` in `packages/core/src/ways.ts` answers how to get an item. It sorts the item's records into a fixed taxonomy without changing them, and adds a book's listed sources, which it reads from the lore. Every way belongs to one of two branches:
 
 - **Obtain** is split into groups, such as Activities, Buy, and Open and break down, and each group into methods. [`OBTAIN_GROUPS`](../packages/core/src/ways.ts) lists them in order.
-- **Make** is split by station, such as Crafting, Forging and Kat. [`MAKE_STATIONS`](../packages/core/src/ways.ts) lists them in order. Each station carries a plannable flag (`PLANNABLE`), true when the same inputs always give the same output, on demand. The Enchantment Table turns a plain book into a new catalog id, so it is Make, not Change.
+- **Make** is split by station, such as Crafting, Forging and Kat. [`MAKE_STATIONS`](../packages/core/src/ways.ts) lists them in order. Each station carries a plannable flag (`PLANNABLE`), true when the same inputs always give the same output, on demand. The Enchantment Table is the one station that makes no item: a plain book can't be enchanted in it, so it only puts an enchantment on gear and gives no book. It keeps its row, since a player who looks up a book often wants the enchantment, but it is not plannable, and `givesItem(way)` answers `false` for it. Plans leave it out.
 
 The answer is one list of ways in taxonomy order: Obtain by group, then Make by station. Each way names its own branch, method and, under Obtain, group, so a way read alone still says where it belongs; one way's shape is `WaySchema`. The model exports one schema per recipe kind (`CraftRecipeSchema` to `TradeRecipeSchema`) for contracts that nest a single kind.
 

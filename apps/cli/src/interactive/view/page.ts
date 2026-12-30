@@ -12,7 +12,7 @@ import {
   ruleSentence,
   surfaceText,
 } from '../../format-greenhouse.ts';
-import { huntParts, nounFor, number } from '../../format-ways.ts';
+import { huntParts, nounFor, number, waySections } from '../../format-ways.ts';
 import { noteText, rowItems, sectionsOf } from '../pages.ts';
 import type { Page, Section } from '../pages.ts';
 import type { PageScreen, PageSize } from '../state.ts';
@@ -284,6 +284,13 @@ export function pageView(kit: Kit) {
               'Ways',
               t.warning('No known way to get this item in the data yet.'),
             ],
+            ...waySections(
+              page.ways,
+              { dim: t.muted, tag: t.tag },
+              kit,
+            ).flatMap(({ lines }) =>
+              lines.map(({ text }) => ['', text] as const),
+            ),
           ],
         };
       }

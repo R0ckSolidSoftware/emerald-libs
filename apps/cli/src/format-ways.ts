@@ -1,4 +1,4 @@
-import { dropOddsKind, toRoman } from '@r0cksolid/emerald-core';
+import { dropOddsKind, givesItem, toRoman } from '@r0cksolid/emerald-core';
 import type {
   DropSource,
   FusionOption,
@@ -408,7 +408,9 @@ function wayLines(
     case 'listed':
       return [
         {
-          text: way.record.name,
+          text: givesItem(way)
+            ? way.record.name
+            : `${way.record.name} · ${styles.dim('on gear, not as a book')}`,
           targets: whoIn(way.record.name, ['mob', 'npc'], lookups),
         },
       ];
@@ -716,13 +718,14 @@ export function fusionOptionLines(
   });
 }
 
-/** The line that stands in for an item's ways when it has none. */
+/** The line above an item's ways when none gives it (see `givesItem`). */
 export const NO_WAY = 'No known way to get it.';
 
 /**
- * Prints an item's ways as text: its title, its shown name then its id, then each of its
- * {@link waySections} after a blank line, items named as {@link textNamer} names them.
- * Colour comes from {@link style}, so it shows only in a terminal.
+ * Prints an item's ways as text: its title, its shown name then its id, then {@link NO_WAY}
+ * when no way gives it, and each of its {@link waySections} after a blank line, items named
+ * as {@link textNamer} names them. Colour comes from {@link style}, so it shows only in a
+ * terminal.
  *
  * @param id - The item's id.
  * @param ways - Its ways, as the ways query answers them.
@@ -737,7 +740,7 @@ export function formatWays(
   const sections = waySections(ways, style, namer);
   return [
     namer.titled(id),
-    ...(sections.length === 0 ? ['', NO_WAY] : []),
+    ...(ways.some(givesItem) ? [] : ['', NO_WAY]),
     ...sections.flatMap(({ heading, lines }) => [
       '',
       style.heading(heading),

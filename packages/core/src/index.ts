@@ -346,6 +346,7 @@ export {
   ShardPairSchema,
   StepWaySchema,
   WaySchema,
+  givesItem,
   itemWays,
   type ListedMethod,
   type ListedWay,

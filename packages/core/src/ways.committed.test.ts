@@ -391,6 +391,14 @@ describe('the Anvil on the committed snapshot', () => {
     expect(anvilWaysOf(id)).toHaveLength(combines ? 1 : 0);
   });
 
+  // The Enchantment Table alone lists levels I to V, and it gives no book to start from.
+  it('answers no combination for a book whose lower levels nothing gives', () => {
+    expect(catalog.recipesFor('AIMING;5').map(({ kind }) => kind)).toEqual([
+      'anvil',
+    ]);
+    expect(anvilWaysOf('AIMING;5')).toEqual([]);
+  });
+
   // An upgrade item, such as Vibrant Coral, takes a book past the Anvil's cap.
   it('combines no book into a level an upgrade item gives', () => {
     const upgraded = items

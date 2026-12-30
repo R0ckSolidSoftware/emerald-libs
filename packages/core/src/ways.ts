@@ -47,7 +47,7 @@ import {
   NpcRecipeSchema,
   TradeRecipeSchema,
 } from './model.ts';
-import type { DropSource, Recipe } from './model.ts';
+import type { AnvilRecipe, DropSource, Recipe } from './model.ts';
 import type { ShardRecord } from './shard.ts';
 import { ListedSourceSchema, sourceLinesOf, SOURCE_PLACES } from './sources.ts';
 
@@ -84,14 +84,16 @@ type MethodOf<Group extends ObtainGroup> =
   (typeof OBTAIN_GROUPS)[Group][number];
 export type ObtainMethod = MethodOf<ObtainGroup>;
 
-/** Make's stations, in taxonomy order. Each makes a new catalog id. */
+/**
+ * Make's stations, in taxonomy order. Each makes a new catalog id, but for the Enchantment
+ * Table, whose enchantments a book's lore lists among its sources (see {@link givesItem}).
+ */
 export const MAKE_STATIONS = [
   'crafting',
   'forging',
   'kat',
   'shardFusion',
   'enchantmentTable',
-  // After the Table, which gives most books the level an Anvil combines from.
   'anvil',
   'brewing',
 ] as const;
@@ -146,14 +148,15 @@ const isListedIn = <Method extends ListedMethod>(
 
 /**
  * Whether each station is plannable: the same inputs always give the same output, on
- * demand. A station that can fail, such as rune fusion, is not.
+ * demand. A station that can fail, such as rune fusion, is not, nor is the Enchantment
+ * Table, which makes no item (see {@link givesItem}).
  */
 export const PLANNABLE: Readonly<Record<MakeStation, boolean>> = {
   crafting: true,
   forging: true,
   kat: true,
   shardFusion: true,
-  enchantmentTable: true,
+  enchantmentTable: false,
   anvil: true,
   brewing: true,
 };
@@ -418,6 +421,14 @@ export const WaySchema = Type.Union([
 export type Way = DeepReadonly<Static<typeof WaySchema>>;
 type WayOf<Kind extends WayEvidence> = Extract<Way, { evidence: Kind }>;
 
+/**
+ * Whether a way gives the item itself. The Enchantment Table doesn't: it takes no plain
+ * book and only puts the enchantment on gear, so its row says where the enchantment comes
+ * from, not the book. An item is obtainable when some way of it passes this.
+ */
+export const givesItem = (way: Way): boolean =>
+  way.method !== 'enchantmentTable';
+
 /** A way holding a listed source. */
 export type ListedWay = WayOf<'listed'>;
 
@@ -500,6 +511,15 @@ function recipeWay(
       ]);
   }
 }
+
+/**
+ * Whether an Anvil has a book to start from: the level below has a way that gives it, down
+ * any number of combinations. A chain that starts from no book leads nowhere.
+ */
+const hasBookBelow = (
+  catalog: ItemCatalog,
+  { costs }: DeepReadonly<AnvilRecipe>,
+): boolean => costs.every(({ id }) => itemWays(catalog, id).some(givesItem));
 
 /** Places a row of a reward chest's loot table under what ends at the chest. */
 function chestWay(row: DeepReadonly<ChestLoot>): WayOf<'chest'> {
@@ -820,7 +840,8 @@ export const isGathered = (catalog: ItemCatalog, id: string): boolean =>
  *
  * @remarks
  * Craft, forge, Kat, Anvil and brew recipes go to their stations, and NPC offers and trades to
- * Buy, in snapshot order. Each drop source goes to the activity its mob belongs to, or to Opening
+ * Buy, in snapshot order, except an Anvil recipe whose book below nothing gives (see
+ * {@link givesItem}). Each drop source goes to the activity its mob belongs to, or to Opening
  * containers, by the rules of {@link dropWay}, best odds first by {@link sortDropSources}
  * within each, except a shard's drop table that is a hunt (see {@link huntsOfDrop}). Each
  * row of a reward chest's loot table that holds the item is a Dungeons or Kuudra way, before
@@ -843,7 +864,8 @@ export const isGathered = (catalog: ItemCatalog, id: string): boolean =>
  *
  * @param catalog - The item catalog.
  * @param id - The item's id.
- * @returns Its ways in taxonomy order: Obtain by group, then Make by station, each by its
+ * @returns Its ways, a book's Enchantment Table row included, which {@link givesItem} tells
+ * apart, in taxonomy order: Obtain by group, then Make by station, each by its
  * methods' order in {@link OBTAIN_GROUPS} and {@link MAKE_STATIONS}. An unknown id answers
  * an empty list, as an item without ways does, so a caller tells the two apart by looking
  * the item up.
@@ -887,7 +909,12 @@ export function itemWays(catalog: ItemCatalog, id: string): readonly Way[] {
     ...menu.flatMap(({ safari }) =>
       safari ? [obtain('activities', 'critterSafari', 'safari', safari)] : [],
     ),
-    ...catalog.recipesFor(id).map((recipe) => recipeWay(catalog, recipe)),
+    ...catalog
+      .recipesFor(id)
+      .filter(
+        (recipe) => recipe.kind !== 'anvil' || hasBookBelow(catalog, recipe),
+      )
+      .map((recipe) => recipeWay(catalog, recipe)),
     ...listedWays(catalog, id),
     ...(fuses
       ? [

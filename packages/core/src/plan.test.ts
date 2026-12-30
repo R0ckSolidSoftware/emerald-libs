@@ -434,7 +434,10 @@ describe('itemPlan', () => {
         );
       expect(planOf(' - Bazaar (I)', coins(5)).steps).toEqual([]);
       expect(planOf(' - Bazaar (I)', item('BASE', 1)).steps).toEqual([]);
-      expect(planOf(' - Enchantment Table (I)', coins(5)).steps).toEqual([]);
+      // The Enchantment Table gives no book, so it replaces no offer.
+      expect(planOf(' - Enchantment Table (I)', coins(5)).steps).toHaveLength(
+        1,
+      );
     });
 
     it('leaves an item a material over a gated offer when a chance drop is always open', () => {

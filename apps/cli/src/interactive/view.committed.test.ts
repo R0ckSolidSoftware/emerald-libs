@@ -236,6 +236,22 @@ it("names a step's currency on its strip, and words the currency as one in its w
   expect(ways).not.toContain('No known way');
 });
 
+it('opens a book only the Enchantment Table lists as an item without a way, its row kept', () => {
+  const opened = started([
+    { type: 'type', text: 'dragon tracer v' },
+    { type: 'open' },
+  ]);
+  const page = drawFrame(
+    catalog,
+    opened,
+    { width: 80, height: 18 },
+    plain,
+  ).lines.join('\n');
+  expect(page).toContain('AIMING;5');
+  expect(page).toContain('No known way');
+  expect(page).toContain('Enchantment Table · on gear, not as a book');
+});
+
 it('keeps the selected row in view on a mob page with variant tabs and long facts', () => {
   // These mobs' facts fill the window, and their variant tabs take one more line.
   const hidden = [

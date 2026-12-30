@@ -128,8 +128,8 @@ function bookFamilies(
  * @param items - Every item of the import.
  * @param wiki - Reads the enchantments' pages.
  * @returns The recipes by enchantment, then level, and the skipped entries.
- * @throws Error when a page can't be read (see {@link capOf}), or states no cap for books the
- * Enchantment Table doesn't give.
+ * @throws Error when a page can't be read (see {@link capOf}), or states no cap for an
+ * enchantment the Enchantment Table doesn't give.
  */
 export async function readAnvil(
   items: readonly Item[],
@@ -154,7 +154,7 @@ export async function readAnvil(
     const tableMax = tableMaxOf(books);
     if (!cap && tableMax === 0) {
       throw new Error(
-        `The wiki page ${page.title} states no Anvil cap, and the Enchantment Table gives no ${enchantment} book.`,
+        `The wiki page ${page.title} states no Anvil cap, and the Enchantment Table doesn't give ${enchantment}.`,
       );
     }
     const ranges = rangesOf(cap, tableMax);

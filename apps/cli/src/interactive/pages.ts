@@ -1,5 +1,6 @@
 // What each kind of page holds, read from the catalog. Pure data: the view lays it out.
 import {
+  givesItem,
   greenhouseLayout,
   huntsOfDrop,
   itemWays,
@@ -15,6 +16,7 @@ import type {
   NpcPlace,
   NpcRecipe,
   Recipe,
+  Way,
 } from '@r0cksolid/emerald-core';
 import { greenhouseKey } from '../format-greenhouse.ts';
 import type { PlantKind } from '../format-greenhouse.ts';
@@ -58,9 +60,13 @@ export type Npc = {
   readonly offers: DeepReadonly<NpcRecipe[]>;
 };
 
-/** An item with no known way: the recipes it is used in, one per output. */
+/**
+ * An item with no known way: the ways listed for it that don't give it, such as a book's
+ * Enchantment Table, and the recipes it is used in, one per output.
+ */
 export type NoWay = {
   readonly id: string;
+  readonly ways: readonly Way[];
   readonly uses: DeepReadonly<Recipe[]>;
 };
 
@@ -190,9 +196,10 @@ export const npcOf = (catalog: ItemCatalog, id: string): Npc => ({
   offers: catalog.offersBy(id),
 });
 
-/** The page of an item with no known way: what it is used in, each output once. */
+/** The page of an item with no known way (see {@link NoWay}). */
 export const noWayOf = (catalog: ItemCatalog, id: string): NoWay => ({
   id,
+  ways: itemWays(catalog, id),
   uses: unique(catalog.usesOf(id), (recipe) => recipe.output),
 });
 
@@ -216,7 +223,8 @@ export type Page =
 export type Destination = Page['kind'] | 'quest';
 
 /**
- * Where Enter on an item leads, which the reducer opens and the palette's hint names. A
+ * Where Enter on an item leads, which the reducer opens and the palette's hint names. An
+ * item no way gives has no quest, even when the Enchantment Table is listed for it. A
  * Greenhouse mutation's way is its layout, so it is never a no-way item.
  */
 export function destinationOf(catalog: ItemCatalog, id: string): Destination {
@@ -227,7 +235,7 @@ export function destinationOf(catalog: ItemCatalog, id: string): Destination {
   if (catalog.mutationOf(id)) {
     return 'greenhouse';
   }
-  if (itemWays(catalog, id).length === 0) {
+  if (!itemWays(catalog, id).some(givesItem)) {
     return 'noWay';
   }
   return 'quest';
