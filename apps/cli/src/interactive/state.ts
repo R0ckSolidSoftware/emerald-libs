@@ -11,6 +11,7 @@ import {
   fieldMax,
   levelPagesFor,
   levelRows,
+  MAX_XP,
   openedLevels,
   sideways,
   xpOn,
@@ -620,11 +621,17 @@ function enterCount(
   };
 }
 
-/** The state with the total XP of a level page's slayer, Catacombs or class replaced. */
-const withXp = (state: State, page: LevelPage, xp: number): State =>
-  xp === xpOn(state.xp, page)
+/**
+ * The state with the total XP of a level page's slayer, Catacombs or class replaced, by at most
+ * {@link MAX_XP}: a field's own limit is of the level its last digit was typed at, which another
+ * window can change since.
+ */
+function withXp(state: State, page: LevelPage, total: number): State {
+  const xp = Math.min(total, MAX_XP);
+  return xp === xpOn(state.xp, page)
     ? state
     : { ...state, xp: new Map([...state.xp, [page.id, xp]]) };
+}
 
 /** The most a screen's number field takes; a quest's has no limit of its own. */
 const maxOn = (catalog: ItemCatalog, { xp }: State, screen: FieldScreen) =>

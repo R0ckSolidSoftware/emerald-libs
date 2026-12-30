@@ -5,6 +5,7 @@ import {
   loadItemCatalog,
 } from '@r0cksolid/emerald-core/loader';
 import { expect, it } from 'vitest';
+import { MAX_XP } from './levels.ts';
 import { plain } from './paint.test-helper.ts';
 import { entryId, initialState, reduce } from './state.ts';
 import type { Action, State } from './state.ts';
@@ -194,6 +195,19 @@ it('types a level in the Level and Reach rows, and the nearest one for one out o
   const erased: Action = { type: 'erase', what: 'all' };
   expect(lines(after([type('9'), erased, open], level))).toEqual(lines(level));
   expect(lines(after([type('9'), back], level))).toEqual(lines(level));
+});
+
+it('keeps the total within what can be saved when another window changes the level first', () => {
+  const typed = page('catacombs', type('1000000000000'));
+  const changed = reduce(catalog, typed, {
+    type: 'kept',
+    opened: [],
+    xp: new Map([['catacombs', 50]]),
+    warning: undefined,
+  });
+  for (const commit of [open, move(1)]) {
+    expect(after([commit], changed).xp.get('catacombs')).toBe(MAX_XP);
+  }
 });
 
 it('draws every page whole in the smallest window, with its numbers uncut', () => {

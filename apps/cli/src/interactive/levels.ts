@@ -214,7 +214,6 @@ export function enter(
         xp: Math.min(
           xpForLevel(catacombs, level) + xpIntoLevel,
           xpForLevel(catacombs, level + 1) - 1,
-          MAX_XP,
         ),
       };
     }
