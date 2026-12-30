@@ -1,0 +1,14 @@
+{
+  "itemid": "minecraft:potion",
+  "displayname": "§fAwkward Potion",
+  "lore": [
+    "§7Use Awkward Potions in Brewing",
+    "§7Stands with items labeled as Brewing",
+    "§7Ingredients to brew Potions.",
+    "",
+    "§f§lCOMMON"
+  ],
+  "internalname": "POTION_AWKWARD",
+  "crafttext": "",
+  "info": []
+}

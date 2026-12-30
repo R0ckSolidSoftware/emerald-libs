@@ -4,6 +4,7 @@ import { dropOddsKind } from '@r0cksolid/emerald-core';
 import type {
   DeepReadonly,
   DropSource,
+  MobHealth,
   NpcRecipe,
   Recipe,
 } from '@r0cksolid/emerald-core';
@@ -12,13 +13,32 @@ import {
   ruleSentence,
   surfaceText,
 } from '../../format-greenhouse.ts';
-import { huntParts, nounFor, number } from '../../format-ways.ts';
+import { huntParts, nounFor, number, waySections } from '../../format-ways.ts';
 import { noteText, rowItems, sectionsOf } from '../pages.ts';
 import type { Page, Section } from '../pages.ts';
 import type { PageScreen, PageSize } from '../state.ts';
 import { colours } from '../theme.ts';
 import { coins, region, windowTop } from './kit.ts';
 import type { Kit } from './kit.ts';
+
+/**
+ * A mob's health in one line: `13,000` or `5 hits`, and for a dungeon mob each floor's,
+ * by the names players give the floors: `Entrance 14k · F1 25.6k · M1 1.05M`.
+ */
+function healthText(tiers: DeepReadonly<MobHealth[]>): string {
+  return tiers
+    .map(({ min, max, hits, floor, masterMode }) => {
+      // Up to fifteen floors share the line, so theirs are shortened as coins are.
+      const amount = floor === undefined ? number : coins;
+      const span = min === max ? amount(min) : `${amount(min)}–${amount(max)}`;
+      const health = hits ? `${span} ${nounFor(max, 'hit')}` : span;
+      if (floor === undefined) {
+        return health;
+      }
+      return `${floor === 0 ? 'Entrance' : `${masterMode ? 'M' : 'F'}${floor}`} ${health}`;
+    })
+    .join(' · ');
+}
 
 /**
  * One row of a page's table: its cells, and a fuller line for the strip after the name of
@@ -238,7 +258,21 @@ export function pageView(kit: Kit) {
               'prose',
             ],
             ...(types
-              ? [['Type', t.muted(types.join(', ') || 'None')] as const]
+              ? [
+                  [
+                    'Type',
+                    t.muted(types.join(', ') || 'None'),
+                    'prose',
+                  ] as const,
+                ]
+              : []),
+            ...(variant && variant.health.length > 0
+              ? [
+                  [
+                    'Health',
+                    `${t.danger('♡')} ${t.text(healthText(variant.health))}`,
+                  ] as const,
+                ]
               : []),
             ...(variant && variant.needs.length > 0
               ? [['Needs', t.requirement(variant.needs.join(' · '))] as const]
@@ -284,6 +318,13 @@ export function pageView(kit: Kit) {
               'Ways',
               t.warning('No known way to get this item in the data yet.'),
             ],
+            ...waySections(
+              page.ways,
+              { dim: t.muted, tag: t.tag },
+              kit,
+            ).flatMap(({ lines }) =>
+              lines.map(({ text }) => ['', text] as const),
+            ),
           ],
         };
       }
@@ -524,16 +565,22 @@ export function pageView(kit: Kit) {
     };
     // Facts cannot scroll and tables can. Facts that are not a fixed head keep all but the
     // blank line under them and the 3 lines a table needs to show its rule, titles and
-    // selected row: their prose gives way first, then they are cut from the bottom. A fixed
-    // head keeps all but the selected row's line: the table gives up its blank line, rule
-    // and titles first, and only then is the head cut, and the frame told what it lost.
-    const { kept, lost } = layout.fixed
-      ? cut(Math.max(1, bodyRows - 1))
-      : cut(Math.max(2, bodyRows - 1 - Math.min(3, body.length)));
+    // selected row: their prose gives way first, then that blank line, and only then are they
+    // cut from the bottom. A fixed head keeps all but the selected row's line: the table gives
+    // up its blank line, rule and titles first, and only then is the head cut, and the frame
+    // told what it lost.
+    const room = layout.fixed
+      ? Math.max(1, bodyRows - 1)
+      : Math.max(2, bodyRows - 1 - Math.min(3, body.length));
+    const spaced = cut(room);
+    const isTight = !layout.fixed && spaced.lost > 0;
+    const { kept, lost } = isTight ? cut(room + 1) : spaced;
     // The blank line goes once it leaves no room for the table's rule, titles and a row;
     // the window then drops the rule, then the titles, as it narrows the lines above.
     const shownFacts =
-      layout.fixed && bodyRows - kept.length < 4 ? kept : [...kept, ''];
+      isTight || (layout.fixed && bodyRows - kept.length < 4)
+        ? kept
+        : [...kept, ''];
     const tableRegion = region(bodyRows, shownFacts, []);
     const view = Math.max(1, tableRegion.bodyRows);
     // Up to two lines above the cursor stay in view, so a table's first row shows its

@@ -1,0 +1,27 @@
+Hypixel SkyBlock Wiki
+https://hypixelskyblock.minecraft.wiki
+
+Parts of snapshot.json are adapted from pages of the Hypixel SkyBlock Wiki, written by
+its contributors, and are licensed under the Creative Commons
+Attribution-NonCommercial-ShareAlike 3.0 Unported licence (CC BY-NC-SA 3.0):
+https://creativecommons.org/licenses/by-nc-sa/3.0/
+
+The parts are:
+
+- the recipes of kind "anvil", from each enchantment's page, which says up to which level
+  its books combine;
+- the recipes of kind "brew", from Module:Potion/Data, the brewing rule of
+  Module:Potion and the page Awkward Potion;
+- the records under "chestLoot", from the loot pages of the Catacombs' floors
+  and Kuudra/Loot;
+- the records under "floorXp", from the pages of the Catacombs' floors;
+- the "health" of the mob variants, from the tables mob_variants and mob_stats, in which
+  the wiki stores what each mob's page says.
+
+They were changed: the pages' text was read into records and joined to item ids.
+snapshot.meta.json records the revision of each page under "wiki", and
+https://hypixelskyblock.minecraft.wiki/w/Special:PermanentLink/<revision> shows
+that revision and, in its history, its authors. For the tables it records the wiki's
+newest revision when they were read; the history of a mob's page names its authors.
+
+The wiki's contributors do not endorse this package.

@@ -1,5 +1,6 @@
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
 import {
   bookName,
   completenessOf,
@@ -33,8 +34,15 @@ import type { IconManifest } from './manifest.ts';
 import { digitTable, displayIcons, glyphTable } from './display-icons.ts';
 import { fontDigits, fontGlyphs } from './minecraft/glyphs.ts';
 import { misfit } from './checked.ts';
+import { readAnvil } from './anvil.ts';
+import { readBrewing } from './brewing.ts';
+import { readDungeonLoot } from './dungeon-loot.ts';
+import { readFloorXp } from './floor-xp.ts';
+import { readKuudraLoot } from './kuudra-loot.ts';
 import { COLLECTION_AGGREGATES, collectionsOf } from './collections.ts';
 import type { CollectionsSource } from './collections.ts';
+import { mobHealthOf } from './mob-health.ts';
+import type { MobHealthSource } from './mob-health.ts';
 import { petLevelsOf, readPetNums } from './pets.ts';
 import { readGreenhouse } from './greenhouse.ts';
 import { readIslands, unnamedIslands } from './islands.ts';
@@ -49,6 +57,7 @@ import type { CheckoutSourceId } from './data-sources.ts';
 import { statTable } from './stat-table.ts';
 import { parseFile } from './neu.ts';
 import type { NeuItemFile, ParsedFile, UnnumberedRecipe } from './neu.ts';
+import type { WikiPage, WikiReader } from './wiki.ts';
 import { errorMessage } from './errors.ts';
 
 /** A source checkout, and the revision and commit date it holds; meta records both. */
@@ -96,6 +105,15 @@ export type ImportSources = {
    * Where the records of the skill actions come from; see {@link skillActionsOf}.
    */
   readonly skillActions: SkillActionsSource;
+  /**
+   * Reads the wiki's pages. The import asks for them, because which pages it needs depends
+   * on NEU's items; meta records the revision of each page it was given.
+   */
+  readonly wiki: WikiReader;
+  /**
+   * Where the health of the mob variants comes from; see {@link mobHealthOf}.
+   */
+  readonly mobHealth: MobHealthSource;
 };
 
 /**
@@ -252,7 +270,11 @@ function serializeSnapshot(snapshot: Snapshot): string {
     `${recordLines(snapshot.minedBlocks)}],`,
     '"skillActions":[',
     `${recordLines(snapshot.skillActions)}],`,
+    '"chestLoot":[',
+    `${recordLines(snapshot.chestLoot)}],`,
     `"catacombs":${JSON.stringify(snapshot.catacombs)},`,
+    '"floorXp":[',
+    `${recordLines(snapshot.floorXp)}],`,
     '"mutations":[',
     `${recordLines(snapshot.mutations)}],`,
     '"plants":[',
@@ -285,12 +307,15 @@ export function snapshotCounts(snapshot: Snapshot): Meta['counts'] {
     collections: snapshot.collections.length,
     minedBlocks: snapshot.minedBlocks.length,
     skillActions: snapshot.skillActions.length,
+    chestLoot: snapshot.chestLoot.length,
     mutations: snapshot.mutations.length,
     // Spelled out so a new recipe kind fails to compile here.
     recipes: {
       craft: countOf('craft'),
       forge: countOf('forge'),
       kat: countOf('kat'),
+      anvil: countOf('anvil'),
+      brew: countOf('brew'),
       npc: countOf('npc'),
       trade: countOf('trade'),
     },
@@ -313,8 +338,9 @@ export function snapshotCounts(snapshot: Snapshot): Meta['counts'] {
  * @param importedAt - When the import ran.
  * @param skipped - Everything the import left out.
  * @param resourcePins - The pins of the Hypixel resources its collection and skill action
- * records come from. They are passed apart from `sources` because a served resource has
- * no pin until {@link collectionsOf} or {@link skillActionsOf} reads it.
+ * records come from, and the wiki pages it read. They are passed apart from `sources`
+ * because a served resource has no pin until {@link collectionsOf} or {@link skillActionsOf}
+ * reads it, and the wiki none until a page is asked for.
  * @returns The meta, with its counts from {@link snapshotCounts}.
  */
 function describeSnapshot(
@@ -322,7 +348,7 @@ function describeSnapshot(
   sources: ImportSources,
   importedAt: string,
   skipped: readonly CoverageEntry[],
-  resourcePins: Pick<Meta, 'collections' | 'itemsResource'>,
+  resourcePins: Pick<Meta, 'collections' | 'itemsResource' | 'wiki'>,
 ): Meta {
   return {
     schemaVersion: SCHEMA_VERSION,
@@ -354,6 +380,64 @@ const NON_ITEMS: ReadonlySet<string> = new Set([
 /** Whether a file stands for no item: one of {@link NON_ITEMS} or a collection aggregate. */
 const isNoItem = (id: string) =>
   NON_ITEMS.has(id) || COLLECTION_AGGREGATES.has(id);
+
+/**
+ * Crafts NEU still has that the game removed, by output, with what each takes in all to make
+ * one book. In SkyBlock 0.20.1 the game "Removed old Enchanted Book recipes for enchantments
+ * obtainable through the Enchantment Table", as the community wiki's Enchantments page
+ * (https://hypixelskyblock.minecraft.wiki/w/Special:PermanentLink/901502) says, and the
+ * Table gives the enchantment of each of these books at its level. {@link removedCraftsOf}
+ * fails once NEU corrects one.
+ */
+const REMOVED_CRAFTS: ReadonlyMap<
+  string,
+  Readonly<Record<string, number>>
+> = new Map([
+  ['LIFE_STEAL;2', { PAPER: 6, 'GOLDEN_APPLE-1': 2 }],
+  ['LUCK;4', { PAPER: 24, RABBIT_HIDE: 8 }],
+  ['POWER;4', { PAPER: 24, BONE: 40 }],
+  ['VENOMOUS;4', { PAPER: 24, ENCHANTED_SPIDER_EYE: 8 }],
+]);
+
+/**
+ * Finds the crafts of {@link REMOVED_CRAFTS} among a checkout's files, to leave out.
+ *
+ * @returns The crafts, each with the file it is in.
+ * @throws Error when a listed item no longer has exactly the listed craft, so that an entry
+ * hides only the recipe it was written for. An item the checkout lacks has none to hide.
+ */
+function removedCraftsOf(
+  parsed: readonly (ParsedFile & { file: string })[],
+): ReadonlyMap<UnnumberedRecipe, string> {
+  return new Map(
+    [...REMOVED_CRAFTS].flatMap(([output, takes]) => {
+      if (!parsed.some(({ item }) => item.id === output)) {
+        return [];
+      }
+      const crafts = parsed.flatMap(({ file, recipes }) =>
+        recipes.flatMap((recipe) =>
+          recipe.kind === 'craft' && recipe.output === output
+            ? [[recipe, file] as const]
+            : [],
+        ),
+      );
+      const taken: Record<string, number> = {};
+      for (const { id, count } of crafts.flatMap(([{ costs }]) => costs)) {
+        taken[id] = (taken[id] ?? 0) + count;
+      }
+      if (
+        crafts.length !== 1 ||
+        crafts.some(([{ outputCount }]) => outputCount !== 1) ||
+        !isDeepStrictEqual(taken, takes)
+      ) {
+        throw new Error(
+          `NEU no longer has the craft of ${output} that REMOVED_CRAFTS leaves out. Check whether the game has one, then correct or remove its entry.`,
+        );
+      }
+      return crafts;
+    }),
+  );
+}
 
 /** Above this share of failed item files, the importer or the checkout is broken. */
 const MAX_FAILED_FILE_RATIO = 0.1;
@@ -436,12 +520,13 @@ export type ImportWarning = { file: string; reason: string };
  *
  * @remarks
  * It records facts and selects nothing: every recipe and offer is kept, once if NEU
- * repeats it, and whatever cannot be represented is listed in `meta.skipped`. One policy covers every way a
- * file can go wrong: it is left out whole and listed, whether it cannot be read, makes
- * its parser throw, or yields a record that does not fit the model. A fault in the
- * importer itself shows up as many failed files, which the ratio below rejects. The item
- * files of {@link COLLECTION_AGGREGATES} and {@link NON_ITEMS} are left out unlisted, since
- * they are no items.
+ * repeats it, except the crafts of {@link REMOVED_CRAFTS}, and whatever cannot be
+ * represented is listed in `meta.skipped`. One policy covers every way a file can go
+ * wrong: it is left out whole and listed, whether it cannot be read, makes its parser
+ * throw, or yields a record that does not fit the model. A fault in the importer itself
+ * shows up as many failed files, which the ratio below rejects. The item files of
+ * {@link COLLECTION_AGGREGATES} and {@link NON_ITEMS} are left out unlisted, since they
+ * are no items.
  * Nothing is written here, so a rejected import leaves an existing snapshot untouched.
  * The same input gives the same text.
  *
@@ -452,10 +537,14 @@ export type ImportWarning = { file: string; reason: string };
  * {@link MAX_FAILED_FILE_RATIO} of them fail, when two files name the same item, when a
  * levelled book's lore breaks the layout its name is read from or holds a source line with
  * no place, when a pet's placeholder has no value in petnums or a petnums entry is used by
- * no pet, when NEU's slayer constants break a rule {@link readSlayers} names, when the
- * SkyShards or SkyShards-Greenhouse data does not match NEU, when the
- * collections or items resource is unusable, or when the mining blocks directory is
- * missing or one of its files is malformed.
+ * no pet, when NEU has changed or dropped a craft of {@link REMOVED_CRAFTS}, when NEU's
+ * slayer constants break a rule {@link readSlayers} names, when the SkyShards or
+ * SkyShards-Greenhouse data does not match NEU, when the collections or items resource or
+ * the wiki's tables of mobs are unusable, when a wiki page it needs is missing or
+ * unreadable, as {@link readAnvil} says of an enchantment's, {@link readBrewing} of the
+ * potions', {@link readDungeonLoot} and {@link readKuudraLoot} of the chests' and
+ * {@link readFloorXp} of the floors', or when the mining blocks directory is missing or one
+ * of its files is malformed.
  */
 export async function importDirectory(
   sources: ImportSources,
@@ -469,6 +558,12 @@ export async function importDirectory(
     collections,
     skillActions,
   } = sources;
+  const wikiPages: WikiPage[] = [];
+  const wiki: WikiReader = async (requests) => {
+    const pages = await sources.wiki(requests);
+    wikiPages.push(...pages);
+    return pages;
+  };
   const itemsDirectory = join(neu.directory, 'items');
   const names = (await readdir(itemsDirectory))
     .filter((name) => name.endsWith('.json'))
@@ -537,6 +632,7 @@ export async function importDirectory(
     );
   }
 
+  const items = parsed.map(({ item }) => item);
   const shards = await readShards(skyshards.directory, neu.directory, itemIds);
   const { mutations, plants } = await readGreenhouse(
     greenhouse.directory,
@@ -545,10 +641,19 @@ export async function importDirectory(
   const islands = await readIslands(neu.directory);
   const slayers = await readSlayers(neu.directory, itemIds);
   const catacombs = await readCatacombs(neu.directory);
-  const petLevels = petLevelsOf(
-    parsed.map(({ item }) => item),
-    await readPetNums(neu.directory),
+  const anvil = await readAnvil(items, wiki);
+  const brews = await readBrewing(items, wiki);
+  const chestLoot = [
+    ...(await readDungeonLoot(items, wiki)),
+    ...(await readKuudraLoot(items, wiki)),
+  ];
+  const floorXp = await readFloorXp(wiki);
+  const mobs = mobHealthOf(
+    sources.mobHealth,
+    parsed.flatMap((file) => file.mobVariants),
+    items,
   );
+  const petLevels = petLevelsOf(items, await readPetNums(neu.directory));
 
   // A recipe or drop is looked up by its item, so one whose item has no item file could
   // never be shown. NEU's coins are the usual case: mobs drop them, and no item exists.
@@ -580,12 +685,17 @@ export async function importDirectory(
         reason: `Drop is of an item that has no item file: ${source.item}`,
       })),
   ]);
-  const unnumbered = withoutRepeats(
-    parsed
+  const removedCrafts = removedCraftsOf(parsed);
+  const unnumbered = withoutRepeats([
+    ...parsed
       .flatMap((file) => file.recipes)
-      .filter((recipe) => hasItemFile(recipe.output))
+      .filter(
+        (recipe) => hasItemFile(recipe.output) && !removedCrafts.has(recipe),
+      )
       .map((recipe) => withUnknownItems(recipe, hasItemFile)),
-  );
+    ...anvil.recipes,
+    ...brews,
+  ]);
 
   // Offers for one output come from many seller files, so file order cannot number
   // them. Sorting by seller and then cost keeps an offer's ordinal until that output's
@@ -644,7 +754,7 @@ export async function importDirectory(
       ...unnumbered.filter((recipe) => recipe.kind !== 'npc'),
       ...offers,
     ]),
-    mobVariants: parsed.flatMap((file) => file.mobVariants),
+    mobVariants: mobs.mobVariants,
     dropSources: parsed
       .flatMap((file) => file.dropSources)
       .filter((source) => hasItemFile(source.item)),
@@ -654,7 +764,9 @@ export async function importDirectory(
     collections: gathered.collections,
     minedBlocks: mined.minedBlocks,
     skillActions: experience.skillActions,
+    chestLoot,
     catacombs,
+    floorXp,
     mutations,
     plants,
     slayers,
@@ -673,14 +785,29 @@ export async function importDirectory(
       entries.map(({ kind, reason }) => ({ kind, file, reason })),
     ),
     ...orphans,
+    ...[...removedCrafts].map(([{ output }, file]) => ({
+      kind: 'recipe' as const,
+      file,
+      reason: `The game removed the craft of this book: ${output}`,
+    })),
     ...statCoverage,
     ...gathered.skipped,
     ...mined.skipped,
     ...experience.skipped,
+    ...anvil.skipped,
+    ...mobs.skipped,
   ];
   const meta = describeSnapshot(snapshot, sources, importedAt, skipped, {
     collections: gathered.pin,
     itemsResource: experience.pin,
+    wiki: {
+      pages: Object.fromEntries(
+        wikiPages
+          .map(({ title, revision }) => [title, revision] as const)
+          .sort(([a], [b]) => compareText(a, b)),
+      ),
+      mobs: mobs.pin,
+    },
   });
   const metaProblem = misfit(MetaSchema, meta, 'Meta');
   if (metaProblem !== undefined) {

@@ -7,7 +7,7 @@ import {
   loadItemCatalog,
 } from '@r0cksolid/emerald-core/loader';
 import { expect, it } from 'vitest';
-import { waySections } from './format-ways.ts';
+import { formatWays, NO_WAY, waySections } from './format-ways.ts';
 import { namerOf } from './namer.ts';
 
 const catalog = await loadItemCatalog(committedDataDirectory(), null);
@@ -56,6 +56,7 @@ it("gives each way's line the things it names, in order, a mob with its drop tab
   }
   expect(wrong).toEqual([]);
   expect([...evidence].sort()).toEqual([
+    'chest',
     'drop',
     'fusion',
     'hunt',
@@ -102,4 +103,13 @@ it('gives the menu lines of a Special recipe every shard they name, in order', (
     ['Eel Shard', 'Moray Eel Shard'],
     ['Moray Eel Shard', 'Firefox Shard', 'Firefly Shard'],
   ]);
+});
+
+it("says a book's Enchantment Table row is for gear, and that nothing gives a book without other ways", () => {
+  const textOf = (id: string) => formatWays(id, itemWays(catalog, id), catalog);
+  const row = 'Enchantment Table · on gear, not as a book';
+  expect(textOf('SHARPNESS;5')).toContain(row);
+  expect(textOf('SHARPNESS;5')).not.toContain(NO_WAY);
+  expect(textOf('AIMING;5')).toContain(row);
+  expect(textOf('AIMING;5')).toContain(NO_WAY);
 });

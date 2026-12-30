@@ -46,18 +46,20 @@ it.each([
     'Charm · Howling Spirit or Pack Spirit',
     ['HOWLING_SPIRIT_MONSTER', 'PACK_SPIRIT_MONSTER'],
   ],
-  // Of six names in a list, only the last is a mob's own.
+  // Of six names in a list, the last is a mob's own, and the others its drop tables'.
   [
     'ATTRIBUTE_SHARD_MYTHOLOGICAL_RULER;1',
     'Charm · Stalwart Minos Hunter, Venerable Minos Hunter, Blessed Minos Hunter, Empyrean Minos Hunter, Exalted Minos Hunter, or Minos Hunter',
     ['MINOS_HUNTER_MONSTER'],
   ],
-  // No mob goes by either name.
+  // These name a mob's drop tables, and no mob itself.
   [
     'ATTRIBUTE_SHARD_BIG_GAME_HUNTER;1',
     'Charm · Exalted Sphinx or Empyrean Sphinx',
-    [],
+    ['SPHINX_MONSTER'],
   ],
+  // No mob or drop table goes by this name.
+  ['ATTRIBUTE_SHARD_MANA_REGENERATION;1', 'Charm · Atom', []],
   ['POWER;7', 'Scorpius', ['SCORPIUS_SPECIAL_MAYOR_MONSTER']],
   // An event names no one, though the core knows who sells its books.
   ['VAMPIRISM;6', 'Spooky Festival', []],
@@ -114,11 +116,26 @@ describe('a name that others share', () => {
   });
 });
 
-it("names an item that would open an empty mob page, but doesn't lead to it", () => {
+it('leads to each item this one is used in, one of the Rift included', () => {
   const used = rowsOf('DEADGEHOG_SPINE').at(-1);
   expect(used?.text).toContain('Enigma Soul');
-  expect(used?.ids).toHaveLength(3);
-  expect(used?.ids).not.toContain('SKYBLOCK_ENIGMA_SOUL');
+  expect(used?.ids).toHaveLength(4);
+  expect(used?.ids).toContain('SKYBLOCK_ENIGMA_SOUL');
+});
+
+it('opens the mob a Charm hunt names by its variant on that variant', () => {
+  const shard = 'ATTRIBUTE_SHARD_MYTHOLOGICAL_FORTUNE;1';
+  const by = rowsOf(shard).findIndex(({ text }) =>
+    text.startsWith('Charm · Exalted Minotaur'),
+  );
+  const from = waysOf(catalog, 'minotaur shard', ({ item }) => item === shard);
+  const { screen } = [
+    { type: 'move', by } as const,
+    { type: 'open' } as const,
+  ].reduce((state, action) => reduce(catalog, state, action), from);
+  expect(
+    screen.kind === 'mob' && screen.mob.variants[screen.variant]?.label,
+  ).toBe('Exalted Minotaur');
 });
 
 it('opens either of two mobs a listed source names, and Esc returns to its row', () => {

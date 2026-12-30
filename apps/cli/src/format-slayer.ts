@@ -7,12 +7,16 @@ import type {
 } from '@r0cksolid/emerald-core';
 import { slayerLevel } from '@r0cksolid/emerald-core';
 import { number, plural } from './format-ways.ts';
+import { slayerTitle } from './level-names.ts';
 import { textNamer } from './namer.ts';
+import type { Name } from './namer.ts';
 import * as style from './style.ts';
 
-/** A slayer as the game's requirements name it, such as `Zombie Slayer`. */
-const slayerTitle = ({ id }: Pick<SlayerRecord, 'id'>) =>
-  `${id.charAt(0).toUpperCase()}${id.slice(1)} Slayer`;
+/** What a slayer's bosses cost: `5,000 coins`, or `480,000 × Mote` in the Rift. */
+export const costText = (cost: DeepReadonly<Cost>, named: Name) =>
+  cost.kind === 'coins'
+    ? plural(cost.amount, 'coin')
+    : `${number(cost.count)} × ${named(cost.id)}`;
 
 /**
  * Words a slayer goal: the boss and its slayer's id, the XP still needed for the level
@@ -36,16 +40,12 @@ export function formatSlayer(
     current === 0
       ? `${number(goal.xp)} XP`
       : `${number(goal.xp)} XP (${slayerTitle(record)} ${current})`;
-  const costText = (cost: DeepReadonly<Cost>) =>
-    cost.kind === 'coins'
-      ? plural(cost.amount, 'coin')
-      : `${number(cost.count)} × ${named(cost.id)}`;
   const rows = goal.tiers.map((tier) => [
     `Tier ${tier.tier}`,
     `${number(tier.xp)} XP`,
     // The noun is padded so a count lines up with the counts of "bosses" above it.
     `${number(tier.bosses)} ${(tier.bosses === 1 ? 'boss' : 'bosses').padEnd(6)}`,
-    costText(tier.cost),
+    costText(tier.cost, named),
   ]);
   const widths = rows.reduce(
     (most, row) =>

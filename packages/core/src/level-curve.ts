@@ -4,7 +4,10 @@ import type { Static } from 'typebox';
 import type { DeepReadonly } from './catalog.ts';
 
 /** A positive whole amount of XP, small enough to count exactly. */
-const XpSchema = Type.Integer({ minimum: 1, maximum: Number.MAX_SAFE_INTEGER });
+export const XpSchema = Type.Integer({
+  minimum: 1,
+  maximum: Number.MAX_SAFE_INTEGER,
+});
 
 /** A whole level, from 0. */
 const LevelSchema = Type.Integer({ minimum: 0 });

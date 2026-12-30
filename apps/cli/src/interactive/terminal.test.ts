@@ -3,7 +3,7 @@ import { stripVTControlCharacters } from 'node:util';
 import type { Terminal } from '@earendil-works/pi-tui';
 import { loadItemCatalog } from '@r0cksolid/emerald-core/loader';
 import { expect, it } from 'vitest';
-import type { Opened } from './opened.ts';
+import type { Saved } from './opened.ts';
 import type { QuestStore } from './quest-file.ts';
 import { runInteractive } from './terminal.ts';
 
@@ -83,11 +83,11 @@ function fakeTerminal(rows = 20) {
 
 /** A store in memory. */
 function memoryStore(): QuestStore {
-  let held: readonly Opened[] | undefined;
+  let held: Saved | undefined;
   return {
     read: () => held,
-    save: (opened) => {
-      held = opened;
+    save: (saved) => {
+      held = saved;
     },
   };
 }
@@ -217,6 +217,24 @@ it('resumes a quest in the next run, even one that ended without quitting', asyn
   await expect(running).resolves.toBeUndefined();
 });
 
+it('keeps a count typed on a row for the next run', async () => {
+  const store = memoryStore();
+  const first = fakeTerminal();
+  const running = runInteractive(catalog, store, first.terminal);
+  // Refined Diamond takes two Enchanted Diamond Blocks; Backspace takes the 9 back.
+  await first.press(...'refined diamond', '\r', '1', '9', '\u007f', '\r', 'q');
+  await running;
+
+  const second = fakeTerminal();
+  const resumed = runInteractive(catalog, store, second.terminal);
+  await second.press('\r');
+  const quest = second.drawn();
+  expect(quest).toContain('Quest resumed: Refined Diamond ×1 · 0/2');
+  expect(quest).toMatch(/◐ 1× Enchanted Diamond Block of 2/);
+  await second.press('q');
+  await resumed;
+});
+
 it.each([
   ['Tab', '\t'],
   ['Ctrl+Home, which the terminal library has a use for', '\u001b[1;5H'],
@@ -229,7 +247,7 @@ it.each([
   expect(fake.drawn()).toContain('Start over?');
   // Enter opens the row's ways again.
   await fake.press(key, '\r');
-  expect(store.read()?.[0]?.done.size).toBe(1);
+  expect(store.read()?.opened[0]?.done.size).toBe(1);
   await fake.press('\u001b', 'q');
   await running;
 });
@@ -248,7 +266,9 @@ it("says whose ticks remain when another window ticked before a quest's start ov
   expect(text).toContain('Another window ticked 1 row.');
   expect(text).not.toContain('Started over');
   // The other window's tick, not the one this window undid.
-  expect([...(store.read()?.[0]?.done ?? [])]).toEqual(['REFINED_DIAMOND']);
+  expect([...(store.read()?.opened[0]?.done ?? [])]).toEqual([
+    'REFINED_DIAMOND',
+  ]);
   // With nothing ticked since, starting over says so.
   await one.press('r', '\r');
   expect(one.drawn()).toContain('Started over: Refined Diamond');
@@ -257,11 +277,34 @@ it("says whose ticks remain when another window ticked before a quest's start ov
   await Promise.all(running);
 });
 
+it('confirms the count that is kept when another window changed the one typed over', async () => {
+  const store = memoryStore();
+  const [one, two] = [fakeTerminal(), fakeTerminal()];
+  const open = ({ terminal }: typeof one) =>
+    runInteractive(catalog, store, terminal);
+  const first = open(one);
+  // Tiger takes 128 Raw Chicken.
+  await one.press(...'tiger', '\u001b[C', '\r', '5', '\r');
+  // The other window resumes the quest.
+  const second = open(two);
+  await two.press('\r');
+  await one.press('0');
+  await two.press('7', '\r');
+  one.drawn();
+  await one.press('\r');
+  expect(one.drawn()).toContain(
+    'Raw Chicken 7 in hand · 121 left · changed by another window',
+  );
+  await one.press('q');
+  await two.press('q');
+  await Promise.all([first, second]);
+});
+
 it('changes no quest while the window is too small to show it, and still quits', async () => {
   const store = memoryStore();
   const fake = fakeTerminal();
   const running = runInteractive(catalog, store, fake.terminal);
-  const ticked = () => store.read()?.[0]?.done.size;
+  const ticked = () => store.read()?.opened[0]?.done.size;
   await fake.press(...'refined diamond', '\r', 'x', 'r');
 
   // Keys that arrive before the small window is drawn, and after.
@@ -304,7 +347,7 @@ it('drops the question when the window shrinks back to a size it was drawn at', 
   fake.pressNow('r');
   fake.resize(14);
   await fake.press('\r');
-  expect(store.read()?.[0]?.done.size).toBe(1);
+  expect(store.read()?.opened[0]?.done.size).toBe(1);
   await fake.press('\u0003');
   await running;
 });
@@ -317,7 +360,7 @@ it('drops the question when the window shrinks and grows back before a redraw', 
   fake.resizeAndTell(14);
   fake.resizeAndTell(20);
   await fake.press('\r');
-  expect(store.read()?.[0]?.done.size).toBe(1);
+  expect(store.read()?.opened[0]?.done.size).toBe(1);
   await fake.press('\u0003');
   await running;
 });

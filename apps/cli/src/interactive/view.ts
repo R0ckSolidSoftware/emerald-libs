@@ -3,11 +3,13 @@
 // The frame owns the layout: it gives each screen its rows and each overlay a box, and each
 // surface draws in that room in its own module under `view/`, with the helpers of `view/kit.ts`.
 import type { ItemCatalog } from '@r0cksolid/emerald-core';
+import { inHand } from './opened.ts';
 import { remaining } from './quest.ts';
-import { doneOf, waysOn } from './state.ts';
+import { progressOf, waysOn } from './state.ts';
 import type { PageSize, PageSizes, State, Viewed } from './state.ts';
 import type { Paint } from './theme.ts';
 import { kitOf } from './view/kit.ts';
+import { levelsView } from './view/levels.ts';
 import { pageView } from './view/page.ts';
 import { enterHint, paletteView } from './view/palette.ts';
 import { questView } from './view/quest.ts';
@@ -92,7 +94,7 @@ export function drawFrame(
       lines: Array.from({ length: height }, (_, index) =>
         kit.fill(kit.t.muted(notice[index] ?? ''), width),
       ),
-      scroll: screen.kind === 'home' ? 0 : screen.scroll,
+      scroll: 'scroll' in screen ? screen.scroll : 0,
       waysScroll: open?.scroll ?? 0,
       tooSmall: true,
       dropped: 0,
@@ -118,13 +120,17 @@ export function drawFrame(
       case 'quest': {
         const quest = questView(kit).quest(
           screen,
-          doneOf(state, screen.quest),
+          progressOf(state, screen.quest),
           state.flash,
           state.history.length > 0,
           width,
           height,
         );
         return { ...quest, dropped: 0 };
+      }
+      case 'levels': {
+        const page = levelsView(kit).levels(screen, state.xp, width, height);
+        return { ...page, dropped: 0 };
       }
       default:
         return pageView(kit).page(screen, width, height);
@@ -158,7 +164,10 @@ export function drawFrame(
   }
   if (screen.kind === 'quest' && open) {
     const { top, rows } = waysBox(height);
-    const { rest } = remaining(screen.quest, doneOf(state, screen.quest));
+    const { rest } = remaining(
+      screen.quest,
+      inHand(progressOf(state, screen.quest)),
+    );
     const box = waysView(kit).ways(
       open,
       rest.get(open.row.item) ?? 0,

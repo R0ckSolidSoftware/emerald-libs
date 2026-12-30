@@ -1,7 +1,7 @@
 // The interactive mode's terminal adapter, and the only module that imports the
 // TUI library (see ADR 0002): it turns keys into the reducer's actions, implements the
 // view's Paint, draws the view's frames, handing what each reports back to the reducer, and
-// hands what the player opened to the keeper that saves it.
+// hands what the player opened or entered to the keeper that saves it.
 import type { ItemCatalog } from '@r0cksolid/emerald-core';
 import {
   backgroundAnsi,
@@ -21,6 +21,7 @@ import {
   wrapTextWithAnsi,
 } from '@earendil-works/pi-tui';
 import type { KeyId, Terminal } from '@earendil-works/pi-tui';
+import { NOTHING_SAVED } from './opened.ts';
 import type { QuestStore } from './quest-file.ts';
 import { questKeeper } from './quest-keeper.ts';
 import type { Kept } from './quest-keeper.ts';
@@ -139,11 +140,11 @@ function terminalPaint(): Paint {
  * Runs the interactive mode until the user quits, on the alternate screen, and always
  * hands the terminal back: on quitting, and on an error, which it then rethrows.
  *
- * What the player opens is kept after every key, as {@link questKeeper} describes. While it
+ * What the player opens or enters is kept after every key, as {@link questKeeper} describes. While it
  * can't be, the screen says so, and nothing stops.
  *
  * @param catalog - The item catalog to browse.
- * @param store - Keeps what the player opened between runs.
+ * @param store - Keeps what the player opened and entered between runs.
  * @param terminal - The terminal to draw on; a test passes a fake one.
  * @returns When the user quits: what kept the last changes from being saved, if anything.
  */
@@ -161,13 +162,14 @@ export function runInteractive(
     const keep = questKeeper(store);
     // The state is changed only by the reducer: by each key's action, by what each frame
     // reports, and by what the keeper answers.
-    const settle = (next: State, { opened, failure }: Kept) =>
+    const settle = (next: State, { opened, xp, failure }: Kept) =>
       reduce(catalog, next, {
         type: 'kept',
         opened,
+        xp,
         warning: failure?.warning,
       });
-    let kept = keep([], []);
+    let kept = keep(NOTHING_SAVED, NOTHING_SAVED);
     let state = settle(initialState(catalog, kept.opened), kept);
     // The size the reducer last heard of, none yet. Every resize, key and frame tells it a new
     // one first, so nothing is judged by a size the window no longer has.
@@ -228,7 +230,7 @@ export function runInteractive(
         try {
           tellSize();
           const next = reduce(catalog, state, keyAction(data));
-          kept = keep(state.opened, next.opened);
+          kept = keep(state, next);
           state = settle(next, kept);
           if (state.quit) {
             finish();

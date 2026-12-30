@@ -1,4 +1,5 @@
 import type { Collection } from './collections.ts';
+import type { FloorXp } from './floor-xp.ts';
 import { createFusion } from './fusion.ts';
 import type { Fusion, ShardOrigins } from './fusion.ts';
 import { DIGITS } from './glyphs.ts';
@@ -8,8 +9,15 @@ import { checkLevelCurve } from './level-curve.ts';
 import type { LevelCurve } from './level-curve.ts';
 import { DEFAULT_LEVEL_STYLE } from './level-style.ts';
 import type { LevelStyle } from './level-style.ts';
+import type { ChestLoot } from './chest-loot.ts';
 import type { MinedBlock } from './mined-blocks.ts';
-import type { DropSource, Item, NpcRecipe, Recipe } from './model.ts';
+import type {
+  DropSource,
+  Item,
+  MobVariant,
+  NpcRecipe,
+  Recipe,
+} from './model.ts';
 import type { NpcPlace } from './places.ts';
 import { searchIndex, searchPage } from './search.ts';
 import type { SearchFilter, SearchPage } from './search.ts';
@@ -57,6 +65,11 @@ export type ItemCatalog = {
   readonly stats: DeepReadonly<StatTable>;
   /** The Catacombs level curve, for `xpForLevel`, `levelForXp` and `levelGoal`. */
   readonly catacombs: LevelCurve;
+  /**
+   * The XP a run of each Catacombs floor gives before any bonus, by floor, the normal mode before
+   * Master Mode. A floor the wiki states none for is missing.
+   */
+  readonly floorXp: DeepReadonly<FloorXp[]>;
   /** The item with this id. */
   readonly item: (id: string) => DeepReadonly<Item> | undefined;
   /** Every recipe that produces the item, in snapshot order. */
@@ -72,6 +85,11 @@ export type ItemCatalog = {
    * direction from `dropSourcesFor`, by each drop source's `mob.itemId`.
    */
   readonly dropsOf: (id: string) => DeepReadonly<DropSource[]>;
+  /**
+   * Every mob variant's record, in snapshot order: its name, such as `Exalted Sphinx`, can
+   * differ from the name of the item its mob is.
+   */
+  readonly mobVariants: DeepReadonly<MobVariant[]>;
   /** The item's summary, with its family when it has one. */
   readonly summaryOf: (id: string) => RelatedItem | undefined;
   /**
@@ -99,6 +117,8 @@ export type ItemCatalog = {
   readonly collectionOf: (id: string) => DeepReadonly<Collection> | undefined;
   /** Every mined block that drops the item, in snapshot order. */
   readonly minedBlocksOf: (id: string) => DeepReadonly<MinedBlock[]>;
+  /** Every row of a reward chest's loot table that holds the item, in snapshot order. */
+  readonly chestLootFor: (id: string) => DeepReadonly<ChestLoot[]>;
   /** Every skill action the item earns XP for, in snapshot order. */
   readonly skillActionsOf: (id: string) => DeepReadonly<SkillAction[]>;
   /** The Greenhouse mutation with this id; `undefined` for any other item. */
@@ -389,11 +409,15 @@ function joinDropSources(
         `A drop of ${item} names the mob variant ${id}, which has no record.`,
       );
     }
-    const { requirements, islandId, ...mob } = variant;
+    // The variant's health stays on its own record rather than repeating on every drop.
+    const { itemId, displayName, level, islandId, requirements } = variant;
     return {
       item,
       mob: {
-        ...mob,
+        id,
+        itemId,
+        displayName,
+        ...(level !== undefined && { level }),
         ...(islandId !== undefined && {
           island: islandName(islandId),
           islandId,
@@ -422,7 +446,8 @@ function joinDropSources(
  * a drop row whose mob variant has no record, or a Greenhouse mutation with a requirement
  * on a plant that has no plant or mutation record, or on a plant another of its
  * requirements names, a slayer with more than one record or one that breaks a rule
- * `checkSlayers` names, or a Catacombs curve whose totals don't rise.
+ * `checkSlayers` names, a Catacombs curve whose totals don't rise, or a Catacombs floor
+ * with two base XPs for one mode.
  */
 export function createItemCatalog(
   snapshot: Snapshot,
@@ -432,8 +457,12 @@ export function createItemCatalog(
   checkStatGlyphs(snapshot);
   checkSlayers(snapshot.slayers);
   checkLevelCurve('Catacombs', snapshot.catacombs);
-  // Built only for its check that no slayer has two records.
+  // These two are built only for the check that no two records share a key.
   indexUnique('slayer', snapshot.slayers, (slayer) => [slayer.id, slayer]);
+  indexUnique('Catacombs floor', snapshot.floorXp, (record) => [
+    `${record.masterMode ? 'M' : 'F'}${record.floor}`,
+    record,
+  ]);
   const glyphs = glyphSizes ? sizedGlyphs(snapshot.glyphs, glyphSizes) : {};
   const digits = glyphSizes
     ? sizedDigits(snapshot.digits, glyphSizes)
@@ -470,6 +499,7 @@ export function createItemCatalog(
     snapshot.collections,
     (collection) => [collection.item, collection],
   );
+  const chestLoot = groupBy(snapshot.chestLoot, (row) => [row.item]);
   const minedBlocks = groupBy(snapshot.minedBlocks, (block) => [block.drop]);
   const skillActions = groupBy(snapshot.skillActions, (action) => [
     action.item,
@@ -495,12 +525,14 @@ export function createItemCatalog(
     digits,
     stats: snapshot.stats,
     catacombs: snapshot.catacombs,
+    floorXp: snapshot.floorXp,
     item: (id) => items.get(id),
     recipesFor: (id) => recipes.get(id) ?? [],
     usesOf: (id) => uses.get(id) ?? [],
     offersBy: (id) => offers.get(id) ?? [],
     dropSourcesFor: (id) => dropSources.get(id) ?? [],
     dropsOf: (id) => dropsByMob.get(id) ?? [],
+    mobVariants: snapshot.mobVariants,
     summaryOf: (id) => {
       const summary = index.summaries.get(id);
       if (!summary) {
@@ -520,6 +552,7 @@ export function createItemCatalog(
     fusionsInto: fusion.fusionsInto,
     collectionOf: (id) => collections.get(id),
     minedBlocksOf: (id) => minedBlocks.get(id) ?? [],
+    chestLootFor: (id) => chestLoot.get(id) ?? [],
     skillActionsOf: (id) => skillActions.get(id) ?? [],
     mutationOf: (id) => mutations.get(id),
     npcOf: (id) => npcs.get(id),

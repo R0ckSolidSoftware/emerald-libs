@@ -7,20 +7,31 @@ import { isMissing } from '../errors.ts';
 const FETCH_TIMEOUT_MS = 120_000;
 
 /** Fetches and parses JSON; tests pass their own, so they never touch the network. */
-export type FetchJson = (url: string) => Promise<unknown>;
+export type FetchJson = (
+  url: string,
+  headers?: Readonly<Record<string, string>>,
+) => Promise<unknown>;
 
 /** Fetches a body as bytes; tests pass their own, so they never touch the network. */
-export type FetchBytes = (url: string) => Promise<Uint8Array>;
+export type FetchBytes = (
+  url: string,
+  headers?: Readonly<Record<string, string>>,
+) => Promise<Uint8Array>;
 
 /**
  * Fetches a URL for its body.
  *
  * @param url - The address.
+ * @param headers - What to send besides fetch's own headers.
  * @returns The response.
  * @throws Error when the server does not answer 200.
  */
-async function fetchOk(url: string): Promise<Response> {
+async function fetchOk(
+  url: string,
+  headers: Readonly<Record<string, string>> = {},
+): Promise<Response> {
   const response = await fetch(url, {
+    headers,
     signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
   });
   if (!response.ok) {
@@ -30,11 +41,12 @@ async function fetchOk(url: string): Promise<Response> {
 }
 
 /** Fetches JSON over the network. */
-export const fetchJson: FetchJson = async (url) => (await fetchOk(url)).json();
+export const fetchJson: FetchJson = async (url, headers) =>
+  (await fetchOk(url, headers)).json();
 
 /** Fetches bytes over the network. */
-export const fetchBytes: FetchBytes = async (url) =>
-  new Uint8Array(await (await fetchOk(url)).arrayBuffer());
+export const fetchBytes: FetchBytes = async (url, headers) =>
+  new Uint8Array(await (await fetchOk(url, headers)).arrayBuffer());
 
 /**
  * Parses JSON from bytes that must be UTF-8.

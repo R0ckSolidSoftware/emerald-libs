@@ -145,6 +145,7 @@ export {
   MODEL_SIZES,
   type ModelSize,
 } from './icon-path.ts';
+export { FloorXpSchema, type FloorXp } from './floor-xp.ts';
 export {
   LevelCurveSchema,
   LevelGoalSchema,
@@ -157,18 +158,34 @@ export {
   type LevelProgress,
 } from './level-curve.ts';
 // `styledName` stays internal: a catalog's answers already carry styled names.
+// `fromRoman` and `toRoman` are for the importer, which matches levels to names.
 export {
   DEFAULT_LEVEL_STYLE,
   LEVEL_STYLES,
   LevelStyleSchema,
+  fromRoman,
   isLevelStyle,
+  toRoman,
   type LevelStyle,
 } from './level-style.ts';
+export {
+  ChestLootSchema,
+  DUNGEON_CHESTS,
+  DungeonChestLootSchema,
+  KUUDRA_TIERS,
+  KuudraChestLootSchema,
+  type ChestLoot,
+  type DungeonChestLoot,
+  type KuudraChestLoot,
+  type KuudraTier,
+} from './chest-loot.ts';
 export { MinedBlockSchema, type MinedBlock } from './mined-blocks.ts';
 export {
   CRAFT_SLOTS,
   CompletenessSchema,
   CostSchema,
+  AnvilRecipeSchema,
+  BrewRecipeSchema,
   CraftCostSchema,
   CraftRecipeSchema,
   DropSourceSchema,
@@ -178,6 +195,7 @@ export {
   ImmutableArray,
   ItemSchema,
   KatRecipeSchema,
+  MobHealthSchema,
   MobVariantSchema,
   NpcRecipeSchema,
   RARITIES,
@@ -189,6 +207,8 @@ export {
   TradeCostSchema,
   TradeRecipeSchema,
   completenessOf,
+  type AnvilRecipe,
+  type BrewRecipe,
   type Completeness,
   type Cost,
   type CraftCost,
@@ -199,6 +219,7 @@ export {
   type Icon,
   type Item,
   type KatRecipe,
+  type MobHealth,
   type MobVariant,
   type NpcRecipe,
   type Rarity,
@@ -292,8 +313,10 @@ export {
 } from './snapshot.ts';
 export {
   ListedSourceSchema,
+  sourceLinesOf,
   unplacedSourceLines,
   type ListedSource,
+  type SourceLine,
 } from './sources.ts';
 export {
   STAT_COLOURS,
@@ -326,6 +349,7 @@ export {
   ShardPairSchema,
   StepWaySchema,
   WaySchema,
+  givesItem,
   itemWays,
   type ListedMethod,
   type ListedWay,

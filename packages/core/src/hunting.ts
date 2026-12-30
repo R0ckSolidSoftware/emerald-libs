@@ -3,6 +3,7 @@
 import { Type } from 'typebox';
 import type { Static } from 'typebox';
 import type { DeepReadonly, ItemCatalog } from './catalog.ts';
+import type { DungeonChestLoot, KuudraChestLoot } from './chest-loot.ts';
 import type { DropSource } from './model.ts';
 import type { ListedMethod } from './ways.ts';
 
@@ -84,13 +85,20 @@ export type HuntLineWay = {
   readonly ids: readonly string[];
 };
 
+/** Whose reward chests a hunting line names: a Catacombs floor's in one mode, or Kuudra's. */
+export type ChestPlace =
+  | Pick<DungeonChestLoot, 'kind' | 'floor' | 'masterMode'>
+  | Pick<KuudraChestLoot, 'kind'>;
+
 /**
  * What an `other` hunting line names. A `stated` line repeats a way a drop from, or an NPC
  * offer by, one of its `ids` states: it makes no way when the item has one, and stays a
- * Hunting way as written when it doesn't. A `listed` line makes its `ways`.
+ * Hunting way as written when it doesn't. A `chests` line does the same when the reward
+ * chests of each of its `places` hold the item. A `listed` line makes its `ways`.
  */
 export type HuntLineSources =
   | { readonly kind: 'stated'; readonly ids: readonly string[] }
+  | { readonly kind: 'chests'; readonly places: readonly ChestPlace[] }
   | { readonly kind: 'listed'; readonly ways: readonly HuntLineWay[] };
 
 const shop = (seller: string): HuntLineSources => ({
@@ -100,6 +108,20 @@ const shop = (seller: string): HuntLineSources => ({
 const listed = (...ways: readonly HuntLineWay[]): HuntLineSources => ({
   kind: 'listed',
   ways,
+});
+const chests = (...places: readonly ChestPlace[]): HuntLineSources => ({
+  kind: 'chests',
+  places,
+});
+const floor = (number: number): ChestPlace => ({
+  kind: 'dungeon',
+  floor: number,
+  masterMode: false,
+});
+const masterFloor = (number: number): ChestPlace => ({
+  kind: 'dungeon',
+  floor: number,
+  masterMode: true,
 });
 /** A tree gift, named as its drop table is. */
 const treeGift = (name: string, mob: string): HuntLineWay => ({
@@ -113,8 +135,8 @@ const HELIX = treeGift('Helix Tree Gift', 'SKYBLOCK_HELIX_TREE_GIFTS');
 
 /**
  * The sources an `other` hunting line names, by its exact wording, whether a menu line or a
- * drop note writes it. A line not here, or a `stated` line the item's drops and offers don't
- * state, stays a Hunting way as written.
+ * drop note writes it. A line not here, or one of kind `stated` or `chests` that the item's
+ * records don't state, stays a Hunting way as written.
  */
 export const HUNT_LINE_SOURCES: ReadonlyMap<string, HuntLineSources> = new Map([
   ["Purchased in Sanger's Shop.", shop('SANGER_NPC')],
@@ -143,11 +165,15 @@ export const HUNT_LINE_SOURCES: ReadonlyMap<string, HuntLineSources> = new Map([
       ],
     },
   ],
-  // NEU has no Kuudra loot, so nothing states it.
+  ['Obtained from Master Catacombs Floor I.', chests(masterFloor(1))],
+  ['Obtained from Master Catacombs Floor II.', chests(masterFloor(2))],
+  ['Obtained from Master Catacombs Floor IV.', chests(masterFloor(4))],
+  ['Obtained from Master Catacombs Floor VII.', chests(masterFloor(7))],
   [
-    'Obtained from Kuudra.',
-    listed({ method: 'kuudra', name: 'Kuudra', ids: [] }),
+    'Obtained from Catacombs Floor VII and Master Catacombs Floor VII.',
+    chests(floor(7), masterFloor(7)),
   ],
+  ['Obtained from Kuudra.', chests({ kind: 'kuudra' })],
   ['Found in Helix Tree Gifts.', listed(HELIX)],
   ['Found in Fig and Mangrove Tree Gifts.', listed(FIG, MANGROVE)],
 ]);

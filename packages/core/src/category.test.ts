@@ -75,6 +75,7 @@ describe('itemCategory', () => {
     ['boss', item('BROODMOTHER_BOSS', 'Broodmother (Boss)'), 'mob'],
     ['creature', item('FLY_CREATURE', 'Fly (Creature)'), 'mob'],
     ['item named like an NPC', item('ISLAND_NPC', 'Island NPC'), 'item'],
+    ['item of the Rift', item('SKYBLOCK_FLY', 'Fly (Rift)'), 'item'],
     ['plain item', item('HYPERION', 'Hyperion'), 'item'],
   ])('puts a %s in its category', (_, record, category) => {
     expect(itemCategory(record)).toEqual(category);
@@ -121,6 +122,12 @@ it.each([
     });
   },
 );
+
+it('shows an item of the Rift without the suffix that marks it, and no mob kind', () => {
+  const summary = summarize(item('SKYBLOCK_FLY', 'Fly (Rift)'));
+  expect(summary.displayName).toBe('Fly');
+  expect(summary).not.toHaveProperty('mobKind');
+});
 
 it("shows a name without its game glyph and keeps the item's own name", () => {
   const gemstone = item('FINE_AMBER_GEM', ' Fine Amber Gemstone');

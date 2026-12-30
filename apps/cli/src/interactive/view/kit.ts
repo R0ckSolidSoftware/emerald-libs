@@ -69,12 +69,19 @@ export function region(
   };
 }
 
+/** The keys a hint line names while a number field is open. */
+export const FIELD_HINTS = [
+  ['⏎', 'save'],
+  ['esc', 'cancel'],
+] as const;
+
 /** A way in a word or two, as a checklist row's tag. A listed source's tag is its name. */
 const SHORT: Readonly<Record<Exclude<Way, ListedWay>['method'], string>> = {
   gathering: 'gather',
   mobDrops: 'drop',
   slayers: 'slayer',
   dungeons: 'dungeon',
+  kuudra: 'kuudra',
   glaciteMineshafts: 'mineshaft',
   treeGifts: 'tree gift',
   hunting: 'hunt',
@@ -85,6 +92,8 @@ const SHORT: Readonly<Record<Exclude<Way, ListedWay>['method'], string>> = {
   forging: 'forge',
   kat: 'kat',
   shardFusion: 'fuse',
+  anvil: 'anvil',
+  brewing: 'brew',
 };
 
 /** What each category is called on a palette row. */
@@ -104,7 +113,7 @@ const KIND: Readonly<Record<ItemCategory, string>> = {
  * A way's tag: a listed source's name, else the way in a word or two, then what it is got
  * from as {@link waySource} says, such as `buy · Pearl Dealer`, `gather · Mining`, `drop ·
  * Zealot` or `hunt · Lasso`. A recipe made at a station says how long it takes instead, such
- * as `forge 1d`, and a craft, trade or fusion says only that.
+ * as `forge 1d`, and a craft, Anvil combination, brew, trade or fusion says only that.
  *
  * @param way - The way.
  * @param name - How {@link waySource} names an item.
@@ -121,7 +130,11 @@ export function wayTag(way: Way, name: Name): string {
     if (record.kind === 'trade') {
       return 'trade';
     }
-    if (record.kind === 'craft') {
+    if (
+      record.kind === 'craft' ||
+      record.kind === 'anvil' ||
+      record.kind === 'brew'
+    ) {
       return SHORT[way.method];
     }
     if (record.kind !== 'npc') {
@@ -182,6 +195,10 @@ export function kitOf(catalog: ItemCatalog, paint: Paint, warning?: string) {
   function band(text: string, bg: Surface, under: Surface): string {
     return paint.line(text, paint.width(text), bg) + paint.background(under);
   }
+
+  /** Text being typed, such as the palette's query, then the cursor, on a line of `under`. */
+  const input = (text: string, under: Surface): string =>
+    (text && t.title(text)) + band(' ', colours.accent, under);
 
   /** A key cap for a hint line, such as ` esc `, on a line of `under`. */
   function cap(key: string, under: Surface = colours.canvas): string {
@@ -270,6 +287,7 @@ export function kitOf(catalog: ItemCatalog, paint: Paint, warning?: string) {
     spread,
     rule,
     band,
+    input,
     hints,
     over,
     ...namer,

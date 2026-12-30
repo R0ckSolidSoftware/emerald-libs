@@ -35,8 +35,8 @@ describe('questOf', () => {
 describe('remaining', () => {
   const quest = questOf(catalog, 'TIGER;4', 1);
 
-  it('leaves the whole plan with nothing ticked', () => {
-    const start = remaining(quest, new Set());
+  it('leaves the whole plan with nothing in hand', () => {
+    const start = remaining(quest, new Map());
     expect(start).toMatchObject({
       steps: 5,
       materials: 2,
@@ -48,8 +48,8 @@ describe('remaining', () => {
     );
   });
 
-  it('covers what a ticked step is made from, and what only it takes', () => {
-    const later = remaining(quest, new Set(['TIGER;1']));
+  it('covers what a step in hand is made from, and what only it takes', () => {
+    const later = remaining(quest, new Map([['TIGER;1', 1]]));
     expect(later).toMatchObject({
       steps: 3,
       materials: 1,
@@ -60,8 +60,8 @@ describe('remaining', () => {
     expect(later.rest.get('ENCHANTED_RAW_CHICKEN')).toBe(1024);
   });
 
-  // Top takes Mid and Shared, and Mid takes Shared too, so ticking Mid leaves Top's part.
-  it('keeps the part of a shared input that an unticked step still needs', () => {
+  // Top takes Mid and Shared, and Mid takes Shared too, so having Mid leaves Top's part.
+  it('keeps the part of a shared input that another step still needs', () => {
     const shared = questOf(
       catalogOfCrafts(
         new Map([
@@ -73,14 +73,32 @@ describe('remaining', () => {
       'TOP',
       1,
     );
-    const left = (done: Set<string>) =>
-      Object.fromEntries(remaining(shared, done).rest);
+    const left = (have: Map<string, number>) =>
+      Object.fromEntries(remaining(shared, have).rest);
 
-    expect(left(new Set())).toMatchObject({ SHARED: 2, ORE: 2, BASE: 1 });
-    expect(left(new Set(['MID']))).toMatchObject({
+    expect(left(new Map())).toMatchObject({ SHARED: 2, ORE: 2, BASE: 1 });
+    expect(left(new Map([['MID', 1]]))).toMatchObject({
       SHARED: 1,
       ORE: 1,
       BASE: 0,
     });
+  });
+
+  it('shrinks a row by the part of it in hand, and what only it needs to match', () => {
+    // Each Tiger;0 takes 128 Raw Chicken, and each later tier one of the tier before it.
+    const three = questOf(catalog, 'TIGER;4', 3);
+    const { rest, runs } = remaining(
+      three,
+      new Map([
+        ['TIGER;1', 2],
+        ['RAW_CHICKEN', 100],
+      ]),
+    );
+    expect(rest.get('TIGER;1')).toBe(1);
+    expect(runs.get('TIGER;0')).toBe(1);
+    expect(rest.get('RAW_CHICKEN')).toBe(28);
+    // More than what is left to need is none left, not less than none.
+    const more = new Map([['TIGER;1', 5]]);
+    expect(remaining(three, more).rest.get('RAW_CHICKEN')).toBe(0);
   });
 });

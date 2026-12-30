@@ -1,8 +1,10 @@
 import { Type } from 'typebox';
 import type { Static } from 'typebox';
 import { CollectionSchema } from './collections.ts';
+import { FloorXpSchema } from './floor-xp.ts';
 import { DigitTableSchema, GlyphTableSchema } from './glyphs.ts';
 import { MutationRecordSchema, PlantRecordSchema } from './greenhouse.ts';
+import { ChestLootSchema } from './chest-loot.ts';
 import { MinedBlockSchema } from './mined-blocks.ts';
 import {
   ImmutableArray,
@@ -20,7 +22,7 @@ import { SkillActionSchema } from './skill-actions.ts';
 import { StatTableSchema } from './stats.ts';
 
 /** Snapshot format this build reads and writes. Bump it on any incompatible model change. */
-export const SCHEMA_VERSION = 18;
+export const SCHEMA_VERSION = 19;
 
 export const SnapshotSchema = Type.Object(
   {
@@ -43,8 +45,12 @@ export const SnapshotSchema = Type.Object(
     minedBlocks: ImmutableArray(MinedBlockSchema),
     /** One record per item, skill and action Hypixel's items resource awards XP for, by item id, then skill and action in `XP_SKILLS` and `XP_ACTIONS` order. */
     skillActions: ImmutableArray(SkillActionSchema),
+    /** One record per row of a reward chest's loot table: the Catacombs' by floor and mode, then Kuudra's by tier, each in the wiki page's order. */
+    chestLoot: ImmutableArray(ChestLootSchema),
     /** The XP each Catacombs level takes; see docs/ITEMS.md, "Catacombs levels". */
     catacombs: LevelCurveSchema,
+    /** One record per Catacombs floor and mode the wiki states a run's XP for, by floor, the normal mode before Master Mode. */
+    floorXp: ImmutableArray(FloorXpSchema),
     /** One record per Greenhouse mutation, in the source's order. */
     mutations: ImmutableArray(MutationRecordSchema),
     /** One record per Greenhouse plant that is not a mutation, in the source's order. */
@@ -70,8 +76,11 @@ export type Snapshot = Static<typeof SnapshotSchema>;
  * link of an item, `stat` one stat line whose colour the stat table overrules, or a
  * fortune stat left without a glyph, `collection` one item of Hypixel's collections
  * resource, whose `file` is `collections`, `block` one NEU mining block whose drop has
- * no item file, and `skillAction` one item of Hypixel's items resource that awards skill
- * XP, whose `file` is `items`.
+ * no item file, `skillAction` one item of Hypixel's items resource that awards skill
+ * XP, whose `file` is `items`, and `anvilCap` one enchantment whose wiki page, its `file`,
+ * states no Anvil cap, so its books combine up to the Enchantment Table's highest level.
+ * `mobHealth` is one mob variant without health, whose `file` is its mob's item file, or
+ * the healths of one wiki page, its `file`, that belong to no variant of the mob.
  */
 export const CoverageEntrySchema = Type.Object(
   {
@@ -86,6 +95,8 @@ export const CoverageEntrySchema = Type.Object(
       Type.Literal('collection'),
       Type.Literal('block'),
       Type.Literal('skillAction'),
+      Type.Literal('anvilCap'),
+      Type.Literal('mobHealth'),
     ]),
     file: Type.String(),
     reason: Type.String(),
@@ -149,6 +160,30 @@ export const MetaSchema = Type.Object(
       { additionalProperties: false },
     ),
     /**
+     * What was read from the Hypixel SkyBlock Wiki. `pages` holds each page's revision id
+     * by the title it was asked for, which can redirect to another page. `mobs` tells of the
+     * two tables the mob variants' health was read from, which have no revision of their
+     * own: the SHA-1 of each as fetched, when, and the wiki's newest revision then.
+     */
+    wiki: Type.Object(
+      {
+        pages: Type.Record(
+          Type.String({ minLength: 1 }),
+          Type.Integer({ minimum: 1 }),
+        ),
+        mobs: Type.Object(
+          {
+            newestRevision: Type.Integer({ minimum: 1 }),
+            fetchedAt: Type.String(),
+            variantsSha1: Type.String({ pattern: '^[0-9a-f]{40}$' }),
+            statsSha1: Type.String({ pattern: '^[0-9a-f]{40}$' }),
+          },
+          { additionalProperties: false },
+        ),
+      },
+      { additionalProperties: false },
+    ),
+    /**
      * The Minecraft release whose client jar supplies build resources. The jar is
      * downloaded from Mojang and checked against `jarSha1` before resources are read.
      */
@@ -185,6 +220,7 @@ export const MetaSchema = Type.Object(
         collections: Type.Integer({ minimum: 0 }),
         minedBlocks: Type.Integer({ minimum: 0 }),
         skillActions: Type.Integer({ minimum: 0 }),
+        chestLoot: Type.Integer({ minimum: 0 }),
         mutations: Type.Integer({ minimum: 0 }),
         recipes: Type.Record(
           Type.Enum(RECIPE_KINDS),

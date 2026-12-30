@@ -13,7 +13,11 @@ import { fileURLToPath } from 'node:url';
 import { strToU8, zipSync } from 'fflate';
 import { Value } from 'typebox/value';
 import { describe, expect, it } from 'vitest';
-import { SnapshotSchema } from '@r0cksolid/emerald-core';
+import {
+  KUUDRA_TIERS,
+  SnapshotSchema,
+  fromRoman,
+} from '@r0cksolid/emerald-core';
 import type { Meta, Snapshot } from '@r0cksolid/emerald-core';
 import { importDirectory } from './import.ts';
 import type { ImportSources, MinecraftSource } from './import.ts';
@@ -180,6 +184,65 @@ const itemsBody = new TextEncoder().encode(
     ],
   }),
 );
+/** A floor's loot page on the wiki, whose Wood chest holds one item. */
+const lootPage = (title: string, item: string) => `
+{{Catacombs Chest Loot Table Entry
+|floor = ${fromRoman(/Floor (\w+)/.exec(title)?.[1] ?? '')}${title.includes('Master Mode') ? '\n|master_mode = yes' : ''}
+|chest = Wood
+|entry = ${item}
+|added_cost = 0
+|total_cost = 0
+|quality = 0
+|weight = 1
+|first_roll_chance = {{Green|100%}} (guaranteed)
+|average_chance_no_bonuses = {{Green|100%}} (guaranteed)
+|average_chance_max_bonuses = {{Green|100%}} (guaranteed)
+}}`;
+/** Kuudra's loot page on the wiki, whose free chests hold one item. */
+const kuudraPage = (item: string) =>
+  KUUDRA_TIERS.map(
+    (tier) => `
+|-|${tier}=
+{| class="wikitable"
+|+ Free Chest
+! Item
+|-
+| {{Item|${item}|amount=1}}
+| 1
+| {{Green|100%}}
+|}`,
+  ).join('\n');
+/**
+ * A wiki with a potion module that holds no potion, each floor's loot page, whose Wood chest
+ * and Kuudra's free chests hold `loot`, each floor's own page, which states no base XP, and each
+ * enchantment's page, whose books combine up to level III.
+ */
+const wikiWith =
+  (loot: string): ImportSources['wiki'] =>
+  async (requests) => {
+    const textOf = (title: string) => {
+      if (title === 'Module:Potion/Data') {
+        return 'return {}';
+      }
+      if (title === 'Awkward Potion') {
+        return `It is made by adding [[${loot}]] to [[Water Bottle]]s.`;
+      }
+      if (title === 'Kuudra/Loot') {
+        return kuudraPage(loot);
+      }
+      if (/^The Catacombs - Floor \w+$/.test(title)) {
+        return '{{Infobox/Dungeon floor\n}}';
+      }
+      return title.startsWith('The Catacombs - ')
+        ? lootPage(title, loot)
+        : `{{Infobox/Enchantment}}\n{{Item|Enchanted Book|enchant=${title}}} can be combined on an {{Item|Anvil}} up to {{Ench|${title} III}}.`;
+    };
+    return requests.map(([first = '', title = first]) => ({
+      title,
+      revision: 7,
+      text: textOf(title),
+    }));
+  };
 /** The fixtures every import reads, unless a test overrides one. */
 const sources: ImportSources = {
   neu: {
@@ -204,6 +267,20 @@ const sources: ImportSources = {
   minecraft,
   collections: { kind: 'served', body: collectionsBody },
   skillActions: { kind: 'served', body: itemsBody },
+  wiki: wikiWith('Diamond'),
+  mobHealth: {
+    kind: 'served',
+    tables: {
+      pin: {
+        newestRevision: 9,
+        fetchedAt: '2026-01-02T00:00:00.000Z',
+        variantsSha1: 'c'.repeat(40),
+        statsSha1: 'd'.repeat(40),
+      },
+      variants: [],
+      stats: [],
+    },
+  },
 };
 
 /**
@@ -267,6 +344,7 @@ const notices = {
   minecraft: 'Synthetic jar notice.',
   hypixel: 'Synthetic pack notice.',
   unifont: 'Synthetic Unifont notice.',
+  wiki: 'Synthetic wiki notice.',
 };
 
 describe('importDirectory', () => {
@@ -540,6 +618,10 @@ describe('importDirectory', () => {
           nbttag: '{ItemModel:"hypixel_skyblock:item/phone"}',
         }),
       );
+      // Every checkout has the potions brewing starts from.
+      for (const file of ['POTION.json', 'POTION_AWKWARD.json']) {
+        await cp(join(fixture, 'items', file), join(directory, 'items', file));
+      }
       const resources = resourceArchive([
         zipSync({
           'assets/minecraft/atlases/items.json': strToU8(
@@ -571,6 +653,7 @@ describe('importDirectory', () => {
           ...sources['skyshards-greenhouse'],
           directory: noShards,
         },
+        wiki: wikiWith('Phone'),
       };
       const result = await importDirectory(
         {
@@ -580,9 +663,10 @@ describe('importDirectory', () => {
         importedAt,
       );
       expect(result.meta.hypixel).toEqual(pin);
-      expect(result.iconManifest?.items).toMatchObject([
-        { id: 'PHONE', icon: { kind: 'generated', renderKind: 'sprite' } },
-      ]);
+      expect(result.iconManifest?.items[0]).toMatchObject({
+        id: 'PHONE',
+        icon: { kind: 'generated', renderKind: 'sprite' },
+      });
       expect(result.resolvedIcons.get('PHONE')).toMatchObject({
         icon: {
           kind: 'generated',
@@ -652,7 +736,7 @@ describe('importDirectory', () => {
       neuCommitDate: sources.neu.commitDate,
     });
     // Three fixture items are diamonds; only the nine shards' skulls carry a skin.
-    expect(meta.counts.icons).toEqual({ generated: 3, head: 9, none: 20 });
+    expect(meta.counts.icons).toEqual({ generated: 3, head: 9, none: 22 });
   });
 
   it('stores a shard record per shard, and the SkyShards revision in the meta', async () => {
@@ -1733,7 +1817,7 @@ describe('importDirectory', () => {
     expect(first.meta).toMatchObject({
       importedAt,
       counts: {
-        items: 32,
+        items: 34,
         dropSources: 10,
         recipes: { craft: 4, forge: 1, kat: 1, npc: 4, trade: 3 },
       },
@@ -2083,7 +2167,7 @@ describe('importDirectory', () => {
         'BROKEN.json': '{ "oops"',
       });
 
-      expect(snapshot.items).toHaveLength(32);
+      expect(snapshot.items).toHaveLength(34);
       expect(meta.skipped).toContainEqual({
         kind: 'file',
         file: 'items/BROKEN.json',
@@ -2101,7 +2185,7 @@ describe('importDirectory', () => {
           'UNNAMED.json': '{}',
         }),
       ).rejects.toThrow(
-        /4 of 36 item files failed[^]*items\/BROKEN\.json[^]*items\/EMPTY\.json[^]*items\/NAMELESS\.json: The file has no internalname\./,
+        /4 of 38 item files failed[^]*items\/BROKEN\.json[^]*items\/EMPTY\.json[^]*items\/NAMELESS\.json: The file has no internalname\./,
       );
     });
 
@@ -2118,6 +2202,39 @@ describe('importDirectory', () => {
       '§9Smite I',
       '§7Increases damage.',
     ];
+
+    it('leaves out a craft the game removed, and rejects the import once NEU changes it', async () => {
+      const venomous = (recipe?: Record<string, string | number>) =>
+        importWith({
+          'VENOMOUS;4.json': JSON.stringify({
+            internalname: 'VENOMOUS;4',
+            displayname: '§aEnchanted Book',
+            lore: ['§8Combinable in Anvil', '', '§9Venomous IV'],
+            ...(recipe && { recipe }),
+          }),
+        });
+      const removed = {
+        B2: 'PAPER:8',
+        B3: 'PAPER:8',
+        C2: 'PAPER:8',
+        C3: 'ENCHANTED_SPIDER_EYE:8',
+      };
+      const { snapshot, meta } = await venomous(removed);
+      expect(
+        snapshot.recipes.filter(({ output }) => output === 'VENOMOUS;4'),
+      ).toEqual([]);
+      expect(meta.skipped).toContainEqual({
+        kind: 'recipe',
+        file: 'items/VENOMOUS;4.json',
+        reason: 'The game removed the craft of this book: VENOMOUS;4',
+      });
+      const changed = 'NEU no longer has the craft of VENOMOUS;4';
+      await expect(venomous()).rejects.toThrow(changed);
+      await expect(venomous({ ...removed, C3: 'PAPER:8' })).rejects.toThrow(
+        changed,
+      );
+      await expect(venomous({ ...removed, count: 2 })).rejects.toThrow(changed);
+    });
 
     it("rejects the import when a levelled book's lore breaks the layout its name is read from", async () => {
       await expect(importWith(book('SMITE;1', layout))).resolves.toBeDefined();
@@ -2202,7 +2319,7 @@ describe('importDirectory', () => {
       });
 
       // Nothing of the file is kept, not even its valid item.
-      expect(snapshot.items).toHaveLength(32);
+      expect(snapshot.items).toHaveLength(34);
       expect(snapshot.recipes.map((recipe) => recipe.output)).not.toContain(
         'HALF',
       );

@@ -236,6 +236,22 @@ it("names a step's currency on its strip, and words the currency as one in its w
   expect(ways).not.toContain('No known way');
 });
 
+it('opens a book only the Enchantment Table lists as an item without a way, its row kept', () => {
+  const opened = started([
+    { type: 'type', text: 'dragon tracer v' },
+    { type: 'open' },
+  ]);
+  const page = drawFrame(
+    catalog,
+    opened,
+    { width: 80, height: 18 },
+    plain,
+  ).lines.join('\n');
+  expect(page).toContain('AIMING;5');
+  expect(page).toContain('No known way');
+  expect(page).toContain('Enchantment Table · on gear, not as a book');
+});
+
 it('keeps the selected row in view on a mob page with variant tabs and long facts', () => {
   // These mobs' facts fill the window, and their variant tabs take one more line.
   const hidden = [
@@ -499,12 +515,48 @@ it("shortens a mob's lore before cutting its Needs at the smallest window", () =
   ).lines.map((line) => line.trimEnd());
   const where = lines.findIndex((line) => line.startsWith('  Where '));
   expect(lines.slice(where, lines.indexOf('', where))).toEqual([
-    '  Where  Moonglade Marsh · Learn to sw',
-    '         im before you learn to dive!…',
-    '  Type   Skeletal, Aquatic',
-    '  Needs  Fishing Skill 5 · Water · Gal',
-    '         atea',
+    '  Where   Moonglade Marsh · Learn to …',
+    '  Type    Skeletal, Aquatic',
+    '  Health  ♡ 3,000',
+    '  Needs   Fishing Skill 5 · Water · Ga',
+    '          latea',
   ]);
+});
+
+// Sphinx's types take several lines at 40 columns.
+it("shortens a mob's types before cutting its Health at the smallest window", () => {
+  const page = started([{ type: 'type', text: 'sphinx' }, { type: 'open' }]);
+  const { lines } = drawFrame(catalog, page, { width: 40, height: 15 }, plain);
+  expect(lines.join('\n')).toContain('♡ 40,000,000');
+});
+
+it("gives up the blank line above the drops before a mob's Needs at the smallest window", () => {
+  const page = started([
+    { type: 'type', text: 'magma slug' },
+    { type: 'open' },
+  ]);
+  const { lines } = drawFrame(catalog, page, { width: 40, height: 15 }, plain);
+  const text = lines.join('\n');
+  expect(text).toContain('♡ 500,000');
+  expect(text).toContain('Fishing Skill 27');
+  expect(text).toContain('▌');
+});
+
+// A dungeon mob has a health per floor. Crypt Dreadlord's page on the wiki puts two of its
+// healths on floor V and none on IV, so it has neither.
+it("states a mob's health, by floor for a dungeon mob, and none the wiki doesn't settle", () => {
+  const healthOf = (id: string) => {
+    const lines = pageAt80x18(id).map((line) => line.trim());
+    const from = lines.findIndex((line) => line.startsWith('Health '));
+    return from < 0
+      ? undefined
+      : lines.slice(from, lines.indexOf('', from)).join(' ');
+  };
+  expect(healthOf('REINDRAKE_SC')).toMatch(/^Health +♡ 2,500 hits Needs/);
+  expect(healthOf('CRYPT_DREADLORD_MONSTER')).toMatch(
+    /♡ Entrance 14k · F1 25\.6k · F2 39k · F3 64\.9k · F6 390k · F7 840k · M1 1\.05M · .* · M7 20M$/,
+  );
+  expect(healthOf('BLUE_JERRY_CREATURE')).toBeUndefined();
 });
 
 // Bacte's lore reads `Mob Types: None!`.
@@ -512,7 +564,7 @@ it('shows the Type of a mob the game says has none as None', () => {
   const type = pageAt80x18('BACTE_BOSS').find((line) =>
     line.startsWith('  Type '),
   );
-  expect(type?.trimEnd()).toBe('  Type   None');
+  expect(type?.trimEnd()).toMatch(/^ {2}Type +None$/);
 });
 
 // NEU gives no chance for Barking Wolf's Muted Bark.

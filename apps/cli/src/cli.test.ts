@@ -222,10 +222,10 @@ describe('emerald ways', () => {
   });
 
   it("names a drop's mob without a level when the data has none for it", async () => {
-    const run = await emerald('ways', 'BONZO_STAFF');
+    const run = await emerald('ways', 'CRYPT_DREADLORD_SWORD');
 
     expect(run.status).toBe(0);
-    expect(run.stdout).toContain('  Bonzo · Dungeon: 0.943%, ×1 · ');
+    expect(run.stdout).toContain('  Crypt Dreadlord · Dungeon: 2.5%, ×1');
   });
 
   it("names the island after an NPC offer's seller and a hunt's mob", async () => {

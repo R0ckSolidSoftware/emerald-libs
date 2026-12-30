@@ -8,6 +8,7 @@ import type { Fusion } from './fusion.ts';
 import { FusionOptionsSchema, shardRouting } from './fusion-routes.ts';
 import type { ShardChoice, ShardFusionWay } from './fusion-routes.ts';
 import {
+  givesItem,
   isGathered,
   isOpen,
   itemWays,
@@ -37,8 +38,8 @@ const ItemCountSchema = Type.Object(
  * each run yielding `outputCount` of it. `inputs` are its
  * item costs and `currencies` its currency costs; they, `coins` and `durationSeconds`
  * total every run, at the snapshot's base values. The requirement is the recipe's unlock
- * text. `otherWays` are the item's ways the plan did not choose, unexpanded. A shard's
- * `fusionOptions` are its cheapest pairs.
+ * text. `otherWays` are the ways that give the item and the plan did not choose,
+ * unexpanded. A shard's `fusionOptions` are its cheapest pairs.
  */
 export const PlanStepSchema = Type.Object(
   {
@@ -74,8 +75,8 @@ export const PurchaseSchema = Type.Object(
 export type Purchase = DeepReadonly<Static<typeof PurchaseSchema>>;
 
 /**
- * An item no step makes: how many of it the plan needs, and every way to get it. An empty
- * list means the data knows no way. A currency is a material only when it is the item
+ * An item no step makes: how many of it the plan needs, and every way that gives it. An
+ * empty list means the data knows no way. A currency is a material only when it is the item
  * planned. A collected material (see {@link itemPlan}) carries `purchase` when an NPC sells
  * it for coins; the totals leave that price out. A shard's `fusionOptions` are its cheapest pairs.
  */
@@ -527,7 +528,7 @@ export function rulesPayFor(
   );
 }
 
-/** Lists an item's ways once each, however often it is asked. */
+/** Lists an item's ways that give it, once each, however often it is asked. */
 function memoWays(catalog: ItemCatalog): WaysOf {
   const ways = new Map<string, readonly Way[]>();
   return (item) => {
@@ -535,7 +536,7 @@ function memoWays(catalog: ItemCatalog): WaysOf {
     if (known) {
       return known;
     }
-    const answer = itemWays(catalog, item);
+    const answer = itemWays(catalog, item).filter(givesItem);
     ways.set(item, answer);
     return answer;
   };
@@ -579,9 +580,12 @@ function memoWays(catalog: ItemCatalog): WaysOf {
  *
  * Gated offers, open only during an event or under a mayor perk, count only when nothing
  * always open replaces them: the item has no ungated Obtain way, no Make way without a
- * recipe, such as Shard fusion or a listed Enchantment Table, and no Make recipe whose
+ * recipe, such as Shard fusion or a listed craft, and no Make recipe whose
  * inputs each have an ungated way. That check looks one level down, so an input with an
  * ungated way can still lead to a gated step further down.
+ *
+ * The Enchantment Table puts an enchantment on gear and gives no book, so no step,
+ * material or `otherWays` holds its row (see {@link givesItem}).
  *
  * A listed source has no costs, so it never expands, and a book whose only ways are
  * listed sources is a material listing them. It is still a known way, and an ungated one

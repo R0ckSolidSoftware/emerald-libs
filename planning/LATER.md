@@ -2,6 +2,6 @@
 
 Known problems and wanted features that matter but don't need doing yet. None of them affects the committed snapshot. Each one is written so it can be picked up without other context.
 
-## XP per dungeon run
+## A source for the XP per dungeon run
 
-The core answers the Catacombs and class XP between two levels, but not how many runs of a floor that is, since no machine-readable source gives the XP a floor or Master Mode floor awards. As of December 2026, Hypixel's public resources hold no dungeon data; NEU's `constants/` (`leveling.json`, `rngscore.json`, `misc.json`), SkyHanni-REPO's `constants/` and Skytils' `SkytilsMod-Data` hold none either; the official Hypixel wiki has closed and the Fandom wiki refuses automated reads. A wiki table copied by hand would be a list nobody refreshes. Pick this up when a maintained data repository publishes the values, with what they depend on (score, Master Mode, boosts).
+The Catacombs page of the interactive mode counts the runs of a floor from what the player types that one run gives, or else from the base XP the community wiki states. Two things are missing: the base of Master Mode IV to VII, and what a run gives beyond the base, for which [#161](https://github.com/R0ckSolidSoftware/emerald-libs/issues/161) says what the wiki and the forum have. As of December 2026, Hypixel's public resources hold no dungeon data, and neither do NEU's `constants/` (`leveling.json`, `rngscore.json`, `misc.json`), SkyHanni-REPO's `constants/` or Skytils' `SkytilsMod-Data`. Pick this up when a maintained data repository publishes the XP every floor awards in both modes, with what it depends on (score, boosts). The core could then count the runs, for `emerald xp` and the class pages too.
