@@ -614,6 +614,10 @@ describe('importDirectory', () => {
           nbttag: '{ItemModel:"hypixel_skyblock:item/phone"}',
         }),
       );
+      // Every checkout has the potions brewing starts from.
+      for (const file of ['POTION.json', 'POTION_AWKWARD.json']) {
+        await cp(join(fixture, 'items', file), join(directory, 'items', file));
+      }
       const resources = resourceArchive([
         zipSync({
           'assets/minecraft/atlases/items.json': strToU8(
@@ -655,9 +659,10 @@ describe('importDirectory', () => {
         importedAt,
       );
       expect(result.meta.hypixel).toEqual(pin);
-      expect(result.iconManifest?.items).toMatchObject([
-        { id: 'PHONE', icon: { kind: 'generated', renderKind: 'sprite' } },
-      ]);
+      expect(result.iconManifest?.items[0]).toMatchObject({
+        id: 'PHONE',
+        icon: { kind: 'generated', renderKind: 'sprite' },
+      });
       expect(result.resolvedIcons.get('PHONE')).toMatchObject({
         icon: {
           kind: 'generated',
@@ -727,7 +732,7 @@ describe('importDirectory', () => {
       neuCommitDate: sources.neu.commitDate,
     });
     // Three fixture items are diamonds; only the nine shards' skulls carry a skin.
-    expect(meta.counts.icons).toEqual({ generated: 3, head: 9, none: 20 });
+    expect(meta.counts.icons).toEqual({ generated: 3, head: 9, none: 22 });
   });
 
   it('stores a shard record per shard, and the SkyShards revision in the meta', async () => {
@@ -1808,7 +1813,7 @@ describe('importDirectory', () => {
     expect(first.meta).toMatchObject({
       importedAt,
       counts: {
-        items: 32,
+        items: 34,
         dropSources: 10,
         recipes: { craft: 4, forge: 1, kat: 1, npc: 4, trade: 3 },
       },
@@ -2158,7 +2163,7 @@ describe('importDirectory', () => {
         'BROKEN.json': '{ "oops"',
       });
 
-      expect(snapshot.items).toHaveLength(32);
+      expect(snapshot.items).toHaveLength(34);
       expect(meta.skipped).toContainEqual({
         kind: 'file',
         file: 'items/BROKEN.json',
@@ -2176,7 +2181,7 @@ describe('importDirectory', () => {
           'UNNAMED.json': '{}',
         }),
       ).rejects.toThrow(
-        /4 of 36 item files failed[^]*items\/BROKEN\.json[^]*items\/EMPTY\.json[^]*items\/NAMELESS\.json: The file has no internalname\./,
+        /4 of 38 item files failed[^]*items\/BROKEN\.json[^]*items\/EMPTY\.json[^]*items\/NAMELESS\.json: The file has no internalname\./,
       );
     });
 
@@ -2309,7 +2314,7 @@ describe('importDirectory', () => {
       });
 
       // Nothing of the file is kept, not even its valid item.
-      expect(snapshot.items).toHaveLength(32);
+      expect(snapshot.items).toHaveLength(34);
       expect(snapshot.recipes.map((recipe) => recipe.output)).not.toContain(
         'HALF',
       );

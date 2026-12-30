@@ -20,6 +20,8 @@ const items = [
   ...potions('Speed', 'POTION_SPEED', ['I', 'II', 'III', 'IV', 'V', 'VI']),
   ...potions('Slowness', 'POTION_SLOWNESS', ['I', 'II']),
   ...potions('True Resistance', 'POTION_TRUE_DEFENSE', ['I']),
+  item('POTION', 'Water Bottle'),
+  item('POTION_AWKWARD', 'Awkward Potion'),
   item('NETHER_STALK', 'Nether Wart'),
   item('SUGAR', 'Sugar'),
   item('EYE', 'Fermented Spider Eye'),
@@ -37,9 +39,9 @@ const speed = potion('SPEED', 6, "{ [1]='Sugar', ['6text']='[[Trinity]]' }");
 const AWKWARD = 'It is made by adding [[Nether Wart]] to [[Water Bottle]]s.';
 
 /** Each recipe as its output and what one brew takes, the Awkward Potion's first. */
-const read = async (entries: string, awkward = AWKWARD) =>
+const read = async (entries: string, awkward = AWKWARD, among = items) =>
   (
-    await readBrewing(items, async (requests) =>
+    await readBrewing(among, async (requests) =>
       requests.map(([title = '']) => ({
         title,
         revision: 1,
@@ -110,6 +112,16 @@ it.each([
 ])('fails on %s', async (_, entry, message) => {
   await expect(read(`['Haste'] = ${entry}`)).rejects.toThrow(message);
 });
+
+it.each(['POTION', 'POTION_AWKWARD'])(
+  'fails when NEU has no item %s, which brewing starts from',
+  async (missing) => {
+    const others = items.filter(({ id }) => id !== missing);
+    await expect(read('', AWKWARD, others)).rejects.toThrow(
+      `NEU has no item ${missing}`,
+    );
+  },
+);
 
 it("fails when the Awkward Potion's page words its brewing another way", async () => {
   await expect(read('', 'Brew it from [[Nether Wart]].')).rejects.toThrow(

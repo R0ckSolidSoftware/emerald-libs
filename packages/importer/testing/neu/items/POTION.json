@@ -1,0 +1,8 @@
+{
+  "itemid": "minecraft:potion",
+  "displayname": "§fWater Bottle",
+  "lore": ["§f§lCOMMON"],
+  "internalname": "POTION",
+  "crafttext": "",
+  "info": []
+}

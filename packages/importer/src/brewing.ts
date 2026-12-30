@@ -178,7 +178,7 @@ function awkwardBrewOf(text: string): Omit<Brew, 'baseLevel'> {
  * @returns The recipes: the Awkward Potion's, then the module's in its order and by level.
  * @throws Error when the module holds anything but the known fields, when the page words the
  * brewing another way, or when either names a potion or ingredient that isn't exactly one
- * item.
+ * item, or a plain base NEU has no item for.
  */
 export async function readBrewing(
   items: readonly Item[],
@@ -215,8 +215,18 @@ export async function readBrewing(
     return ids.has(id) ? id : onlyItem(title, named(title));
   };
 
-  const baseId = (name: string, level: number) =>
-    PLAIN_BASES.get(name) ?? potionId(name, level);
+  const baseId = (name: string, level: number) => {
+    const plain = PLAIN_BASES.get(name);
+    if (plain === undefined) {
+      return potionId(name, level);
+    }
+    if (!ids.has(plain)) {
+      throw new Error(
+        `NEU has no item ${plain}, which the wiki's brewing calls ${name}.`,
+      );
+    }
+    return plain;
+  };
 
   const recipesOf = (
     name: string,
