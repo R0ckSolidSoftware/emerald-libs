@@ -364,6 +364,17 @@ describe('listed sources on the committed snapshot', () => {
   });
 });
 
+describe('crafted books on the committed snapshot', () => {
+  it('crafts no book whose recipe the game removed, and still SPIKED_HOOK;6', () => {
+    const crafts = (id: string) =>
+      itemWays(catalog, id).some((way) => way.method === 'crafting');
+    const books = ['LIFE_STEAL;2', 'LUCK;4', 'POWER;4', 'VENOMOUS;4'];
+    expect(books.filter((id) => !catalog.item(id))).toEqual([]);
+    expect(books.filter(crafts)).toEqual([]);
+    expect(crafts('SPIKED_HOOK;6')).toBe(true);
+  });
+});
+
 describe('the Anvil on the committed snapshot', () => {
   const anvilWaysOf = (id: string) =>
     itemWays(catalog, id).filter((way) => way.method === 'anvil');

@@ -2178,6 +2178,38 @@ describe('importDirectory', () => {
       '§7Increases damage.',
     ];
 
+    it('leaves out a craft the game removed, and rejects the import once NEU changes it', async () => {
+      const venomous = (recipe?: Record<string, string>) =>
+        importWith({
+          'VENOMOUS;4.json': JSON.stringify({
+            internalname: 'VENOMOUS;4',
+            displayname: '§aEnchanted Book',
+            lore: ['§8Combinable in Anvil', '', '§9Venomous IV'],
+            ...(recipe && { recipe }),
+          }),
+        });
+      const removed = {
+        B2: 'PAPER:8',
+        B3: 'PAPER:8',
+        C2: 'PAPER:8',
+        C3: 'ENCHANTED_SPIDER_EYE:8',
+      };
+      const { snapshot, meta } = await venomous(removed);
+      expect(
+        snapshot.recipes.filter(({ output }) => output === 'VENOMOUS;4'),
+      ).toEqual([]);
+      expect(meta.skipped).toContainEqual({
+        kind: 'recipe',
+        file: 'items/VENOMOUS;4.json',
+        reason: 'The game removed the craft of this book: VENOMOUS;4',
+      });
+      const changed = 'NEU no longer has the craft of VENOMOUS;4';
+      await expect(venomous()).rejects.toThrow(changed);
+      await expect(venomous({ ...removed, C3: 'PAPER:8' })).rejects.toThrow(
+        changed,
+      );
+    });
+
     it("rejects the import when a levelled book's lore breaks the layout its name is read from", async () => {
       await expect(importWith(book('SMITE;1', layout))).resolves.toBeDefined();
       await expect(

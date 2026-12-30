@@ -1,5 +1,6 @@
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
 import {
   bookName,
   completenessOf,
@@ -371,6 +372,60 @@ const NON_ITEMS: ReadonlySet<string> = new Set([
 const isNoItem = (id: string) =>
   NON_ITEMS.has(id) || COLLECTION_AGGREGATES.has(id);
 
+/**
+ * Crafts NEU still has that the game removed, by output, with what each takes in all. In
+ * SkyBlock 0.20.1 the game "Removed old Enchanted Book recipes for enchantments obtainable
+ * through the Enchantment Table", as the community wiki's Enchantments page
+ * (https://hypixelskyblock.minecraft.wiki/w/Special:PermanentLink/901502) says, and the
+ * Table gives the enchantment of each of these books at its level. {@link removedCraftsOf}
+ * fails once NEU corrects one.
+ */
+const REMOVED_CRAFTS: ReadonlyMap<
+  string,
+  Readonly<Record<string, number>>
+> = new Map([
+  ['LIFE_STEAL;2', { PAPER: 6, 'GOLDEN_APPLE-1': 2 }],
+  ['LUCK;4', { PAPER: 24, RABBIT_HIDE: 8 }],
+  ['POWER;4', { PAPER: 24, BONE: 40 }],
+  ['VENOMOUS;4', { PAPER: 24, ENCHANTED_SPIDER_EYE: 8 }],
+]);
+
+/**
+ * Finds the crafts of {@link REMOVED_CRAFTS} among a checkout's files, to leave out.
+ *
+ * @returns The crafts, each with the file it is in.
+ * @throws Error when a listed item no longer has exactly the listed craft, so that an entry
+ * hides only the recipe it was written for. An item the checkout lacks has none to hide.
+ */
+function removedCraftsOf(
+  parsed: readonly (ParsedFile & { file: string })[],
+): ReadonlyMap<UnnumberedRecipe, string> {
+  return new Map(
+    [...REMOVED_CRAFTS].flatMap(([output, takes]) => {
+      if (!parsed.some(({ item }) => item.id === output)) {
+        return [];
+      }
+      const crafts = parsed.flatMap(({ file, recipes }) =>
+        recipes.flatMap((recipe) =>
+          recipe.kind === 'craft' && recipe.output === output
+            ? [[recipe, file] as const]
+            : [],
+        ),
+      );
+      const taken: Record<string, number> = {};
+      for (const { id, count } of crafts.flatMap(([{ costs }]) => costs)) {
+        taken[id] = (taken[id] ?? 0) + count;
+      }
+      if (crafts.length !== 1 || !isDeepStrictEqual(taken, takes)) {
+        throw new Error(
+          `NEU no longer has the craft of ${output} that REMOVED_CRAFTS leaves out. Check whether the game has one, then correct or remove its entry.`,
+        );
+      }
+      return crafts;
+    }),
+  );
+}
+
 /** Above this share of failed item files, the importer or the checkout is broken. */
 const MAX_FAILED_FILE_RATIO = 0.1;
 
@@ -452,12 +507,13 @@ export type ImportWarning = { file: string; reason: string };
  *
  * @remarks
  * It records facts and selects nothing: every recipe and offer is kept, once if NEU
- * repeats it, and whatever cannot be represented is listed in `meta.skipped`. One policy covers every way a
- * file can go wrong: it is left out whole and listed, whether it cannot be read, makes
- * its parser throw, or yields a record that does not fit the model. A fault in the
- * importer itself shows up as many failed files, which the ratio below rejects. The item
- * files of {@link COLLECTION_AGGREGATES} and {@link NON_ITEMS} are left out unlisted, since
- * they are no items.
+ * repeats it, except the crafts of {@link REMOVED_CRAFTS}, and whatever cannot be
+ * represented is listed in `meta.skipped`. One policy covers every way a file can go
+ * wrong: it is left out whole and listed, whether it cannot be read, makes its parser
+ * throw, or yields a record that does not fit the model. A fault in the importer itself
+ * shows up as many failed files, which the ratio below rejects. The item files of
+ * {@link COLLECTION_AGGREGATES} and {@link NON_ITEMS} are left out unlisted, since they
+ * are no items.
  * Nothing is written here, so a rejected import leaves an existing snapshot untouched.
  * The same input gives the same text.
  *
@@ -468,12 +524,13 @@ export type ImportWarning = { file: string; reason: string };
  * {@link MAX_FAILED_FILE_RATIO} of them fail, when two files name the same item, when a
  * levelled book's lore breaks the layout its name is read from or holds a source line with
  * no place, when a pet's placeholder has no value in petnums or a petnums entry is used by
- * no pet, when NEU's slayer constants break a rule {@link readSlayers} names, when the
- * SkyShards or SkyShards-Greenhouse data does not match NEU, when the
- * collections or items resource is unusable, when a wiki page it needs is missing or
- * unreadable, as {@link readAnvil} says of an enchantment's and {@link readBrewing} of the
- * potions' and {@link readDungeonLoot} and {@link readKuudraLoot} of the chests', or when the mining blocks directory is
- * missing or one of its files is malformed.
+ * no pet, when NEU has changed or dropped a craft of {@link REMOVED_CRAFTS}, when NEU's
+ * slayer constants break a rule {@link readSlayers} names, when the SkyShards or
+ * SkyShards-Greenhouse data does not match NEU, when the collections or items resource is
+ * unusable, when a wiki page it needs is missing or unreadable, as {@link readAnvil} says
+ * of an enchantment's, {@link readBrewing} of the potions' and {@link readDungeonLoot} and
+ * {@link readKuudraLoot} of the chests', or when the mining blocks directory is missing or
+ * one of its files is malformed.
  */
 export async function importDirectory(
   sources: ImportSources,
@@ -608,10 +665,13 @@ export async function importDirectory(
         reason: `Drop is of an item that has no item file: ${source.item}`,
       })),
   ]);
+  const removedCrafts = removedCraftsOf(parsed);
   const unnumbered = withoutRepeats([
     ...parsed
       .flatMap((file) => file.recipes)
-      .filter((recipe) => hasItemFile(recipe.output))
+      .filter(
+        (recipe) => hasItemFile(recipe.output) && !removedCrafts.has(recipe),
+      )
       .map((recipe) => withUnknownItems(recipe, hasItemFile)),
     ...anvil.recipes,
     ...brews,
@@ -704,6 +764,11 @@ export async function importDirectory(
       entries.map(({ kind, reason }) => ({ kind, file, reason })),
     ),
     ...orphans,
+    ...[...removedCrafts].map(([{ output }, file]) => ({
+      kind: 'recipe' as const,
+      file,
+      reason: `The game removed the craft of this book: ${output}`,
+    })),
     ...statCoverage,
     ...gathered.skipped,
     ...mined.skipped,

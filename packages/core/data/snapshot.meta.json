@@ -6,7 +6,7 @@
   "skyshardsCommitDate": "2026-12-26T23:49:57-08:00",
   "greenhouseRevision": "8b0535c140baa25b0b33c57807426e254008a6a8",
   "greenhouseCommitDate": "2026-12-08T16:07:04-08:00",
-  "importedAt": "2026-12-30T10:45:19.840Z",
+  "importedAt": "2026-12-30T10:47:31.949Z",
   "minecraft": {
     "version": "26.3",
     "jarUrl": "https://piston-data.mojang.com/v1/objects/e877b6a07acd633fb3bb475002175cec036e7b87/client.jar",
@@ -199,7 +199,7 @@
     "chestLoot": 1699,
     "mutations": 40,
     "recipes": {
-      "craft": 2761,
+      "craft": 2757,
       "forge": 124,
       "kat": 244,
       "anvil": 498,
@@ -254,6 +254,26 @@
       "kind": "drop",
       "file": "items/SHINY_PIG_CREATURE.json",
       "reason": "Drop is of an item that has no item file: SKYBLOCK_COIN"
+    },
+    {
+      "kind": "recipe",
+      "file": "items/LIFE_STEAL;2.json",
+      "reason": "The game removed the craft of this book: LIFE_STEAL;2"
+    },
+    {
+      "kind": "recipe",
+      "file": "items/LUCK;4.json",
+      "reason": "The game removed the craft of this book: LUCK;4"
+    },
+    {
+      "kind": "recipe",
+      "file": "items/POWER;4.json",
+      "reason": "The game removed the craft of this book: POWER;4"
+    },
+    {
+      "kind": "recipe",
+      "file": "items/VENOMOUS;4.json",
+      "reason": "The game removed the craft of this book: VENOMOUS;4"
     },
     {
       "kind": "stat",
