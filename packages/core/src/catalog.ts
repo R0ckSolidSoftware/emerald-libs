@@ -8,6 +8,7 @@ import { checkLevelCurve } from './level-curve.ts';
 import type { LevelCurve } from './level-curve.ts';
 import { DEFAULT_LEVEL_STYLE } from './level-style.ts';
 import type { LevelStyle } from './level-style.ts';
+import type { ChestLoot } from './chest-loot.ts';
 import type { MinedBlock } from './mined-blocks.ts';
 import type {
   DropSource,
@@ -110,6 +111,8 @@ export type ItemCatalog = {
   readonly collectionOf: (id: string) => DeepReadonly<Collection> | undefined;
   /** Every mined block that drops the item, in snapshot order. */
   readonly minedBlocksOf: (id: string) => DeepReadonly<MinedBlock[]>;
+  /** Every row of a reward chest's loot table that holds the item, in snapshot order. */
+  readonly chestLootFor: (id: string) => DeepReadonly<ChestLoot[]>;
   /** Every skill action the item earns XP for, in snapshot order. */
   readonly skillActionsOf: (id: string) => DeepReadonly<SkillAction[]>;
   /** The Greenhouse mutation with this id; `undefined` for any other item. */
@@ -481,6 +484,7 @@ export function createItemCatalog(
     snapshot.collections,
     (collection) => [collection.item, collection],
   );
+  const chestLoot = groupBy(snapshot.chestLoot, (row) => [row.item]);
   const minedBlocks = groupBy(snapshot.minedBlocks, (block) => [block.drop]);
   const skillActions = groupBy(snapshot.skillActions, (action) => [
     action.item,
@@ -532,6 +536,7 @@ export function createItemCatalog(
     fusionsInto: fusion.fusionsInto,
     collectionOf: (id) => collections.get(id),
     minedBlocksOf: (id) => minedBlocks.get(id) ?? [],
+    chestLootFor: (id) => chestLoot.get(id) ?? [],
     skillActionsOf: (id) => skillActions.get(id) ?? [],
     mutationOf: (id) => mutations.get(id),
     npcOf: (id) => npcs.get(id),

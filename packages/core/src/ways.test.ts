@@ -4,6 +4,7 @@ import { describe, expect, expectTypeOf, it } from 'vitest';
 import { testCatalog, testItem } from '../testing/catalog.ts';
 import { SHARDS } from '../testing/shards.ts';
 import type { DeepReadonly, ItemCatalog } from './catalog.ts';
+import type { ChestLoot } from './chest-loot.ts';
 import type { Collection, Skill } from './collections.ts';
 import type {
   CraftRecipe,
@@ -807,6 +808,40 @@ describe('itemWays on listed sources', () => {
       ['dungeons', 'drop'],
       ['dungeons', 'listed'],
     ]);
+  });
+
+  it('replaces chest drops and the listed source with the rows of the chest loot', () => {
+    const item = book('TEST;7', 'Sources:', ' - Catacombs (VII)');
+    const row = (chest: 'Wood' | 'Gold', percent: number): ChestLoot => ({
+      kind: 'dungeon',
+      item: item.id,
+      minCount: 1,
+      maxCount: 1,
+      costs: [],
+      weight: 1,
+      percent,
+      floor: 1,
+      masterMode: false,
+      chest,
+      addedCoins: 0,
+      quality: 1,
+    });
+    const ways = itemWays(
+      testCatalog({
+        items: [item],
+        dropSources: [
+          { ...drop, item: item.id, notes: ['Chest Price: 1 coins'] },
+          { ...drop, item: item.id },
+        ],
+        chestLoot: [row('Wood', 1), row('Gold', 5)],
+      }),
+      item.id,
+    );
+    expect(
+      ways.map((way) =>
+        way.evidence === 'chest' ? way.record.chest : way.evidence,
+      ),
+    ).toEqual(['drop', 'Gold', 'Wood']);
   });
 
   it("keeps only lines whose level range covers the book's level", () => {

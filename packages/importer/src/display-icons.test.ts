@@ -52,6 +52,7 @@ describe('checkDisplayIcons', () => {
       collections: [],
       minedBlocks: [],
       skillActions: [],
+      chestLoot: [],
       catacombs: { levels: [50], overflowXp: 75 },
       mutations: [],
       plants: [],

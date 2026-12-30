@@ -1,4 +1,4 @@
-import { dropOddsKind } from '@r0cksolid/emerald-core';
+import { dropOddsKind, toRoman } from '@r0cksolid/emerald-core';
 import type {
   DropSource,
   FusionOption,
@@ -331,9 +331,55 @@ const whoIn = (
     .split(/,? (?:and|or) |, /)
     .flatMap((name) => lookups?.whoIs(name, among) ?? []);
 
+type ChestWay = Extract<Way, { evidence: 'chest' }>;
+
+/** Where a reward chest is opened, such as `Floor VII` or `Master Mode Floor VII`. */
+const chestPlace = ({ floor, masterMode }: ChestWay['record']) =>
+  `${masterMode ? 'Master Mode ' : ''}Floor ${toRoman(floor)}`;
+
+/**
+ * An item's chest loot at one place as one line, since an item can be in every chest of
+ * every floor: each chest with how often it holds the item, what opening it then costs and
+ * what else decides it, such as `Floor VII: Bedrock 4.4179% (6,000,000 coins), Obsidian
+ * 0.6494% (6,000,000 coins)`. A chest that holds the item two ways joins them with a `+`, as
+ * in `Bedrock 100% ×100 + about 2.1`.
+ */
+function chestLine(
+  place: string,
+  rows: readonly ChestWay['record'][],
+  styles: WayStyles,
+  name: Name,
+): Line {
+  const chests: { chest: string; about: string; odds: string[] }[] = [];
+  for (const { chest, minCount, maxCount, percent, costs, note } of rows) {
+    const cost = costsLine(
+      { costs, completeness: { status: 'complete' } },
+      name,
+    ).text;
+    const about = styles.dim(`(${note ? `${cost}; ${note}` : cost})`);
+    const count = minCount === maxCount ? maxCount : `${minCount}–${maxCount}`;
+    // A row rolled several times a chest has an average over 100%.
+    const chance =
+      percent > 100 ? `about ${oneDecimal(percent / 100)}` : `${percent}%`;
+    const odds = maxCount > 1 ? `${chance} ×${count}` : chance;
+    const same = chests.find(
+      (each) => each.chest === chest && each.about === about,
+    );
+    if (same) {
+      same.odds.push(odds);
+    } else {
+      chests.push({ chest, about, odds: [odds] });
+    }
+  }
+  const texts = chests.map(
+    ({ chest, odds, about }) => `${chest} ${odds.join(' + ')} ${about}`,
+  );
+  return plainLine(`${place}: ${texts.join(', ')}`);
+}
+
 /** A way as lines: what it takes, the first line without its tags. */
 function wayLines(
-  way: Way,
+  way: Exclude<Way, ChestWay>,
   styles: WayStyles,
   names: WayNamer,
   lookups: ProseLookups | undefined,
@@ -434,7 +480,8 @@ function wayLines(
 }
 
 /**
- * What one way is got from, as a player would go to it: the mob of a drop, the skill of a
+ * What one way is got from, as a player would go to it: the mob of a drop, the floor of a
+ * reward chest, the skill of a
  * collection or of a block that is broken, the block that is mined, the seller of an NPC offer, the inputs of any other
  * recipe, the mob of a hunt, else its method or its whole line, the critter of a Critter
  * Safari way, else its biome or the Safari, the pairs of a fusion and
@@ -449,6 +496,8 @@ export function waySource(way: Way, name: Name): string {
   switch (way.evidence) {
     case 'drop':
       return way.record.mob.displayName;
+    case 'chest':
+      return chestPlace(way.record);
     case 'collection':
     case 'skillAction':
       return SKILL_NAMES[way.record.skill];
@@ -510,6 +559,7 @@ function listedNameOf(way: Way): string | null {
       return way.record.name;
     case 'recipe':
     case 'drop':
+    case 'chest':
     case 'collection':
     case 'block':
     case 'skillAction':
@@ -547,7 +597,8 @@ const unstyled: WayStyles = { dim: (text) => text, tag: (text) => text };
 /**
  * Sorts ways into sections, one per method that has ways, each headed such as
  * `Buy › NPC shops and trades`. Each way starts on its own line, with its tags; a fusion's
- * lines and pairs continue on the lines below it. A way that reads exactly like another in
+ * lines and pairs continue on the lines below it, and the reward chests of one place share
+ * a line (see {@link chestLine}), placed by the best of them. A way that reads exactly like another in
  * its section, such as one offer from two NPCs of one name, is printed once, and leads to
  * what the first of them names. Styles don't tell two ways apart, so callers that style
  * them differently get the same lines. Callers lay the sections out.
@@ -566,7 +617,7 @@ export function waySections(
   const sections: { heading: string; lines: Line[] }[] = [];
   const ids: WayNamer = { ...names, named: (id) => id };
   // What a way reads as, whoever styles it: its lines without styles, items named by id.
-  const textOf = (way: Way) =>
+  const textOf = (way: Exclude<Way, ChestWay>) =>
     wayLines(way, unstyled, ids, undefined)
       .map((line) => line.text)
       .join('\n') + tagsText(way, unstyled);
@@ -580,6 +631,19 @@ export function waySections(
       section = { heading, lines: [] };
       sections.push(section);
       printed = new Set();
+    }
+    if (way.evidence === 'chest') {
+      const place = chestPlace(way.record);
+      if (!printed.has(place)) {
+        printed.add(place);
+        const rows = ways.flatMap((each) =>
+          each.evidence === 'chest' && chestPlace(each.record) === place
+            ? [each.record]
+            : [],
+        );
+        section.lines.push(chestLine(place, rows, styles, names.named));
+      }
+      continue;
     }
     const text = textOf(way);
     if (printed.has(text)) {

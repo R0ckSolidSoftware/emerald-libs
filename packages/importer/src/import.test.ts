@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 import { strToU8, zipSync } from 'fflate';
 import { Value } from 'typebox/value';
 import { describe, expect, it } from 'vitest';
-import { SnapshotSchema } from '@r0cksolid/emerald-core';
+import { SnapshotSchema, fromRoman } from '@r0cksolid/emerald-core';
 import type { Meta, Snapshot } from '@r0cksolid/emerald-core';
 import { importDirectory } from './import.ts';
 import type { ImportSources, MinecraftSource } from './import.ts';
@@ -180,6 +180,41 @@ const itemsBody = new TextEncoder().encode(
     ],
   }),
 );
+/** A floor's loot page on the wiki, whose Wood chest holds one item. */
+const lootPage = (title: string, item: string) => `
+{{Catacombs Chest Loot Table Entry
+|floor = ${fromRoman(/Floor (\w+)/.exec(title)?.[1] ?? '')}${title.includes('Master Mode') ? '\n|master_mode = yes' : ''}
+|chest = Wood
+|entry = ${item}
+|added_cost = 0
+|total_cost = 0
+|quality = 0
+|weight = 1
+|first_roll_chance = {{Green|100%}} (guaranteed)
+|average_chance_no_bonuses = {{Green|100%}} (guaranteed)
+|average_chance_max_bonuses = {{Green|100%}} (guaranteed)
+}}`;
+/**
+ * A wiki with a potion module that holds no potion, each floor's loot page, whose Wood chest
+ * holds `loot`, and each enchantment's page, whose books combine up to level III.
+ */
+const wikiWith =
+  (loot: string): ImportSources['wiki'] =>
+  async (requests) => {
+    const textOf = (title: string) => {
+      if (title === 'Module:Potion/Data') {
+        return 'return {}';
+      }
+      return title.startsWith('The Catacombs - ')
+        ? lootPage(title, loot)
+        : `{{Infobox/Enchantment}}\n{{Item|Enchanted Book|enchant=${title}}} can be combined on an {{Item|Anvil}} up to {{Ench|${title} III}}.`;
+    };
+    return requests.map(([first = '', title = first]) => ({
+      title,
+      revision: 7,
+      text: textOf(title),
+    }));
+  };
 /** The fixtures every import reads, unless a test overrides one. */
 const sources: ImportSources = {
   neu: {
@@ -204,17 +239,7 @@ const sources: ImportSources = {
   minecraft,
   collections: { kind: 'served', body: collectionsBody },
   skillActions: { kind: 'served', body: itemsBody },
-  // The potion module, which holds no potion, and each enchantment's page, whose books
-  // combine up to level III.
-  wiki: async (requests) =>
-    requests.map(([first = '', title = first]) => ({
-      title,
-      revision: 7,
-      text:
-        title === 'Module:Potion/Data'
-          ? 'return {}'
-          : `{{Infobox/Enchantment}}\n{{Item|Enchanted Book|enchant=${title}}} can be combined on an {{Item|Anvil}} up to {{Ench|${title} III}}.`,
-    })),
+  wiki: wikiWith('Diamond'),
 };
 
 /**
@@ -583,6 +608,7 @@ describe('importDirectory', () => {
           ...sources['skyshards-greenhouse'],
           directory: noShards,
         },
+        wiki: wikiWith('Phone'),
       };
       const result = await importDirectory(
         {

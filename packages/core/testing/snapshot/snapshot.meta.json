@@ -24,6 +24,7 @@
     "collections": 1,
     "minedBlocks": 0,
     "skillActions": 0,
+    "chestLoot": 0,
     "mutations": 8,
     "recipes": {
       "craft": 3,

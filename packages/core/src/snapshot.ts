@@ -3,6 +3,7 @@ import type { Static } from 'typebox';
 import { CollectionSchema } from './collections.ts';
 import { DigitTableSchema, GlyphTableSchema } from './glyphs.ts';
 import { MutationRecordSchema, PlantRecordSchema } from './greenhouse.ts';
+import { ChestLootSchema } from './chest-loot.ts';
 import { MinedBlockSchema } from './mined-blocks.ts';
 import {
   ImmutableArray,
@@ -43,6 +44,8 @@ export const SnapshotSchema = Type.Object(
     minedBlocks: ImmutableArray(MinedBlockSchema),
     /** One record per item, skill and action Hypixel's items resource awards XP for, by item id, then skill and action in `XP_SKILLS` and `XP_ACTIONS` order. */
     skillActions: ImmutableArray(SkillActionSchema),
+    /** One record per row of a reward chest's loot table, by dungeon floor and mode, then in the wiki page's order. */
+    chestLoot: ImmutableArray(ChestLootSchema),
     /** The XP each Catacombs level takes; see docs/ITEMS.md, "Catacombs levels". */
     catacombs: LevelCurveSchema,
     /** One record per Greenhouse mutation, in the source's order. */
@@ -200,6 +203,7 @@ export const MetaSchema = Type.Object(
         collections: Type.Integer({ minimum: 0 }),
         minedBlocks: Type.Integer({ minimum: 0 }),
         skillActions: Type.Integer({ minimum: 0 }),
+        chestLoot: Type.Integer({ minimum: 0 }),
         mutations: Type.Integer({ minimum: 0 }),
         recipes: Type.Record(
           Type.Enum(RECIPE_KINDS),

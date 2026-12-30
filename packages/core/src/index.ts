@@ -167,6 +167,13 @@ export {
   toRoman,
   type LevelStyle,
 } from './level-style.ts';
+export {
+  ChestLootSchema,
+  DUNGEON_CHESTS,
+  DungeonChestLootSchema,
+  type ChestLoot,
+  type DungeonChestLoot,
+} from './chest-loot.ts';
 export { MinedBlockSchema, type MinedBlock } from './mined-blocks.ts';
 export {
   CRAFT_SLOTS,

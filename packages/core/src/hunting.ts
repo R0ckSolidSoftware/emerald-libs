@@ -87,10 +87,12 @@ export type HuntLineWay = {
 /**
  * What an `other` hunting line names. A `stated` line repeats a way a drop from, or an NPC
  * offer by, one of its `ids` states: it makes no way when the item has one, and stays a
- * Hunting way as written when it doesn't. A `listed` line makes its `ways`.
+ * Hunting way as written when it doesn't. A `chests` line does the same by the item's rows in
+ * the reward chests' loot tables. A `listed` line makes its `ways`.
  */
 export type HuntLineSources =
   | { readonly kind: 'stated'; readonly ids: readonly string[] }
+  | { readonly kind: 'chests' }
   | { readonly kind: 'listed'; readonly ways: readonly HuntLineWay[] };
 
 const shop = (seller: string): HuntLineSources => ({
@@ -113,8 +115,8 @@ const HELIX = treeGift('Helix Tree Gift', 'SKYBLOCK_HELIX_TREE_GIFTS');
 
 /**
  * The sources an `other` hunting line names, by its exact wording, whether a menu line or a
- * drop note writes it. A line not here, or a `stated` line the item's drops and offers don't
- * state, stays a Hunting way as written.
+ * drop note writes it. A line not here, or one of kind `stated` or `chests` that the item's
+ * records don't state, stays a Hunting way as written.
  */
 export const HUNT_LINE_SOURCES: ReadonlyMap<string, HuntLineSources> = new Map([
   ["Purchased in Sanger's Shop.", shop('SANGER_NPC')],
@@ -142,6 +144,14 @@ export const HUNT_LINE_SOURCES: ReadonlyMap<string, HuntLineSources> = new Map([
         'INFERNO_DEMONLORD_4_BOSS',
       ],
     },
+  ],
+  ['Obtained from Master Catacombs Floor I.', { kind: 'chests' }],
+  ['Obtained from Master Catacombs Floor II.', { kind: 'chests' }],
+  ['Obtained from Master Catacombs Floor IV.', { kind: 'chests' }],
+  ['Obtained from Master Catacombs Floor VII.', { kind: 'chests' }],
+  [
+    'Obtained from Catacombs Floor VII and Master Catacombs Floor VII.',
+    { kind: 'chests' },
   ],
   // NEU has no Kuudra loot, so nothing states it.
   [

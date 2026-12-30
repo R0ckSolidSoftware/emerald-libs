@@ -32,7 +32,8 @@ The parts are:
 - the recipes of kind "anvil", from each enchantment's page, which says up to which level
   its books combine;
 - the recipes of kind "brew", from Module:Potion/Data and the brewing rule of
-  Module:Potion.
+  Module:Potion;
+- the records under "chestLoot", from the loot pages of the Catacombs' floors.
 
 They were changed: the pages' text was read into records and joined to item ids.
 snapshot.meta.json records the revision of each page under "wiki", and

@@ -35,6 +35,7 @@ import { fontDigits, fontGlyphs } from './minecraft/glyphs.ts';
 import { misfit } from './checked.ts';
 import { readAnvil } from './anvil.ts';
 import { readBrewing } from './brewing.ts';
+import { readChestLoot } from './chest-loot.ts';
 import { COLLECTION_AGGREGATES, collectionsOf } from './collections.ts';
 import type { CollectionsSource } from './collections.ts';
 import { petLevelsOf, readPetNums } from './pets.ts';
@@ -260,6 +261,8 @@ function serializeSnapshot(snapshot: Snapshot): string {
     `${recordLines(snapshot.minedBlocks)}],`,
     '"skillActions":[',
     `${recordLines(snapshot.skillActions)}],`,
+    '"chestLoot":[',
+    `${recordLines(snapshot.chestLoot)}],`,
     `"catacombs":${JSON.stringify(snapshot.catacombs)},`,
     '"mutations":[',
     `${recordLines(snapshot.mutations)}],`,
@@ -293,6 +296,7 @@ export function snapshotCounts(snapshot: Snapshot): Meta['counts'] {
     collections: snapshot.collections.length,
     minedBlocks: snapshot.minedBlocks.length,
     skillActions: snapshot.skillActions.length,
+    chestLoot: snapshot.chestLoot.length,
     mutations: snapshot.mutations.length,
     // Spelled out so a new recipe kind fails to compile here.
     recipes: {
@@ -467,7 +471,7 @@ export type ImportWarning = { file: string; reason: string };
  * SkyShards or SkyShards-Greenhouse data does not match NEU, when the
  * collections or items resource is unusable, when a wiki page it needs is missing or
  * unreadable, as {@link readAnvil} says of an enchantment's and {@link readBrewing} of the
- * potions', or when the mining blocks directory is
+ * potions' and {@link readChestLoot} of the chests', or when the mining blocks directory is
  * missing or one of its files is malformed.
  */
 export async function importDirectory(
@@ -569,6 +573,10 @@ export async function importDirectory(
     wiki,
   );
   const brews = await readBrewing(
+    parsed.map(({ item }) => item),
+    wiki,
+  );
+  const chestLoot = await readChestLoot(
     parsed.map(({ item }) => item),
     wiki,
   );
@@ -683,6 +691,7 @@ export async function importDirectory(
     collections: gathered.collections,
     minedBlocks: mined.minedBlocks,
     skillActions: experience.skillActions,
+    chestLoot,
     catacombs,
     mutations,
     plants,

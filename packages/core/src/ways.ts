@@ -5,6 +5,7 @@ import { Type } from 'typebox';
 import type { Static, TSchema } from 'typebox';
 import { groupBy } from './catalog.ts';
 import type { DeepReadonly, ItemCatalog } from './catalog.ts';
+import { DungeonChestLootSchema, sortChestLoot } from './chest-loot.ts';
 import { CollectionSchema } from './collections.ts';
 import { MinedBlockSchema } from './mined-blocks.ts';
 import { SkillActionSchema } from './skill-actions.ts';
@@ -193,6 +194,7 @@ export const isOpen = (way: Way): boolean => !way.tags.some(isGate);
 export type WayEvidence =
   | 'recipe'
   | 'drop'
+  | 'chest'
   | 'collection'
   | 'block'
   | 'skillAction'
@@ -308,6 +310,8 @@ type BlockBreak = Static<typeof BlockBreakSchema>;
 const ActivityWaySchema = Type.Union([
   obtainWay('activities', 'slayers', 'drop', DropSourceSchema),
   obtainWay('activities', 'dungeons', 'drop', DropSourceSchema),
+  // A row of a reward chest's loot table.
+  obtainWay('activities', 'dungeons', 'chest', DungeonChestLootSchema),
   obtainWay('activities', 'glaciteMineshafts', 'drop', DropSourceSchema),
   obtainWay('activities', 'treeGifts', 'drop', DropSourceSchema),
   // A collection item gathered by hand in its skill, any skill but Combat.
@@ -504,15 +508,18 @@ const SLAYER_BOSS = /_\d_BOSS$/;
 
 type DropWay = WayOf<'drop'>;
 
+/** Whether NEU's drop is loot of a floor boss's chest, which its `Chest Price:` note says. */
+export const isChestDrop = ({ notes }: DeepReadonly<DropSource>): boolean =>
+  notes.some((note) => note.startsWith('Chest Price:'));
+
 /**
  * Places one drop source in the taxonomy by the first rule it matches.
  *
  * @remarks
  * The rules read the drop, its mob variant's island, and its mob's summary and lore (those
  * of the mob's own item record):
- * 1. Dungeons: a `Chest Price:` note, or a variant on the `dungeon` island, matched by id.
- *    A `Chest Price:` note marks floor-boss chest loot, whose odds are per chest roll, not
- *    per kill, so it leaves Mob drops.
+ * 1. Dungeons: chest loot ({@link isChestDrop}), whose odds are per chest roll, not per
+ *    kill, or a variant on the `dungeon` island, matched by id.
  * 2. Slayers: a slayer boss's mob id, such as `REVENANT_HORROR_3_BOSS`, or a slayer-quest
  *    miniboss: a mob of kind Miniboss whose lore mentions a Quest, as in "while
  *    fulfilling a Revenant Horror Tier V Quest".
@@ -532,13 +539,10 @@ function dropWay(
   catalog: ItemCatalog,
   source: DeepReadonly<DropSource>,
 ): DropWay {
-  const { mob, notes, mobRequirements } = source;
+  const { mob, mobRequirements } = source;
   const summary = catalog.summaryOf(mob.itemId);
   const tags = dropGatesOf(source, summary?.mobTypes);
-  if (
-    notes.some((note) => note.startsWith('Chest Price:')) ||
-    mob.islandId === 'dungeon'
-  ) {
+  if (isChestDrop(source) || mob.islandId === 'dungeon') {
     return obtain('activities', 'dungeons', 'drop', source, tags);
   }
   if (
@@ -587,8 +591,8 @@ const hasWayFrom = (
  * odds first and tagged as the drop would be; then, naming no mob, each Attribute Menu line
  * and each other note of those tables that no earlier way states, in that order, tagged by
  * {@link huntGatesOf}. An `other` line in {@link HUNT_LINE_SOURCES} makes no way when it is
- * `stated` and the item's drops or offers state it, and stays as written when they don't;
- * a `listed` line makes instead each of its listed ways they don't state.
+ * `stated` and the item's drops or offers state it, or `chests` and a reward chest holds the
+ * item, and stays as written otherwise; a `listed` line makes instead each of its listed ways they don't state.
  *
  * Twins, hunts that collapse into one way, keep the first one's place and union their
  * gates; a menu line or note that a mob way states gives its gates to every such mob way.
@@ -668,6 +672,9 @@ function huntingWays(
         if (named.kind === 'stated') {
           return hasWayFrom(catalog, id, named.ids) ? [] : [asWritten];
         }
+        if (named.kind === 'chests') {
+          return catalog.chestLootFor(id).length > 0 ? [] : [asWritten];
+        }
         return named.ways
           .filter((way) => !hasWayFrom(catalog, id, way.ids))
           .map((way) => listedWay(way.method, way.name, tags));
@@ -702,7 +709,8 @@ function listedWay(
  *
  * - its source is an upgrade item;
  * - the book has a drop from a mob its row names, or an offer by an NPC it names;
- * - its row is Make › Crafting and the book has any craft.
+ * - its row is Make › Crafting and the book has any craft;
+ * - its row is Dungeons and the book is in a reward chest's loot table.
  *
  * Any other item has none.
  */
@@ -715,13 +723,18 @@ function listedWays(catalog: ItemCatalog, id: string): readonly ListedWay[] {
   const crafted = catalog
     .recipesFor(id)
     .some((recipe) => recipe.kind === 'craft');
+  const looted = catalog.chestLootFor(id).length > 0;
   return sourceLinesOf(item.lore).flatMap(({ name, from, to }) => {
     const place = SOURCE_PLACES.get(name);
     if (place?.kind !== 'way' || book.order < from || book.order > to) {
       return [];
     }
     const { method, ids } = place;
-    if (hasWayFrom(catalog, id, ids) || (method === 'crafting' && crafted)) {
+    if (
+      hasWayFrom(catalog, id, ids) ||
+      (method === 'crafting' && crafted) ||
+      (method === 'dungeons' && looted)
+    ) {
       return [];
     }
     const gates = listedGatesOf(
@@ -791,7 +804,10 @@ export const isGathered = (catalog: ItemCatalog, id: string): boolean =>
  * Craft, forge, Kat, Anvil and brew recipes go to their stations, and NPC offers and trades to
  * Buy, in snapshot order. Each drop source goes to the activity its mob belongs to, or to Opening
  * containers, by the rules of {@link dropWay}, best odds first by {@link sortDropSources}
- * within each, except a shard's drop table that is a hunt (see {@link huntsOfDrop}). A
+ * within each, except a shard's drop table that is a hunt (see {@link huntsOfDrop}). Each
+ * row of a reward chest's loot table that holds the item is a Dungeons way, before its drops
+ * there, by {@link sortChestLoot}. These rows replace NEU's chest drops, a lossy subset of
+ * them, which are ways only for an item without rows. A
  * collection item gets one Gathering way holding its collection, unless the collection is
  * Combat's: its items come from killing mobs, so their drops are their ways. An item no
  * collection counts gets one Gathering way per mined block that drops it, in snapshot
@@ -829,11 +845,16 @@ export function itemWays(catalog: ItemCatalog, id: string): readonly Way[] {
     line,
     safari: safariOf(line),
   }));
-  const drops = sources.filter(({ hunts }) => hunts.length === 0);
+  const chestLoot = sortChestLoot(catalog.chestLootFor(id));
+  const drops = sources.filter(
+    ({ source, hunts }) =>
+      hunts.length === 0 && !(chestLoot.length > 0 && isChestDrop(source)),
+  );
   const dropNotes = new Set(drops.flatMap(({ source }) => source.notes));
 
   // The sort is stable, so the ways of one method keep the order they are listed in here.
   const ways: readonly Way[] = [
+    ...chestLoot.map((row) => obtain('activities', 'dungeons', 'chest', row)),
     ...drops.map(({ source }) => dropWay(catalog, source)),
     ...gatheringWays(catalog, id),
     ...huntingWays(

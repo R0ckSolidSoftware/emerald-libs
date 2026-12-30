@@ -21,7 +21,7 @@ import {
   sourceLinesOf,
   unplacedSourceLines,
 } from './sources.ts';
-import { itemWays } from './ways.ts';
+import { isChestDrop, itemWays } from './ways.ts';
 
 const committed = fileURLToPath(new URL('../data/', import.meta.url));
 const catalog = await loadItemCatalog(committed, null);
@@ -51,7 +51,6 @@ for (const item of droppedItems) {
 
 describe('drop attribution on the committed snapshot', () => {
   it.each([
-    ['BONZO_BOSS', 'dungeons'],
     // Only its island places it.
     ['SNIPER_MONSTER', 'dungeons'],
     ['REVENANT_HORROR_5_BOSS', 'slayers'],
@@ -71,10 +70,14 @@ describe('drop attribution on the committed snapshot', () => {
   });
 
   it('places every drop source, and never splits a table across methods', () => {
-    // A shard's table that is a hunt is a Hunting way instead.
+    // A shard's table that is a hunt is a Hunting way instead, and a floor boss's chests are
+    // the chest loot's ways.
     const drops = [...droppedItems]
       .flatMap((item) => catalog.dropSourcesFor(item))
-      .filter((source) => huntsOfDrop(catalog, source).length === 0);
+      .filter(
+        (source) =>
+          huntsOfDrop(catalog, source).length === 0 && !isChestDrop(source),
+      );
     expect(methodsByTable.size).toBe(
       new Set(drops.map((source) => source.mob.id)).size,
     );
@@ -392,6 +395,91 @@ describe('the Anvil on the committed snapshot', () => {
     // NEU's lore has Vibrant Coral give V, but by its wiki page the coral gives VI, and
     // the Anvil V.
     expect(upgraded).toEqual(['SCUBA;5']);
+  });
+});
+
+describe('chest loot on the committed snapshot', () => {
+  const chestWaysOf = (id: string) =>
+    itemWays(catalog, id).filter((way) => way.evidence === 'chest');
+  const dungeonWaysOf = (id: string) =>
+    itemWays(catalog, id).filter((way) => way.method === 'dungeons');
+
+  // Chest loot replaces NEU's chest drops as ways, so no floor may be lost by it.
+  it("holds every item of NEU's floor boss chests on the same floor", () => {
+    const bosses = [
+      'BONZO_BOSS',
+      'SCARF_BOSS',
+      'PROFESSOR_BOSS',
+      'THORN_BOSS',
+      'LIVID_BOSS',
+      'SADAN_BOSS',
+      'NECRON_BOSS',
+    ];
+    const drops = bosses.flatMap((boss, index) =>
+      catalog
+        .dropsOf(boss)
+        .filter(isChestDrop)
+        .map(({ item, mob }) => ({
+          item,
+          floor: index + 1,
+          masterMode: mob.displayName.endsWith('(Master Mode)'),
+        })),
+    );
+    expect(drops).toHaveLength(
+      dropSources.filter(({ notes }) =>
+        notes.some((note) => note.startsWith('Chest Price:')),
+      ).length,
+    );
+    expect(
+      drops.filter(
+        ({ item, floor, masterMode }) =>
+          !catalog
+            .chestLootFor(item)
+            .some(
+              (row) => row.floor === floor && row.masterMode === masterMode,
+            ),
+      ),
+    ).toEqual([]);
+  });
+
+  it("replaces NEU's drops and a book's listed Catacombs with the rows", () => {
+    expect(dungeonWaysOf('BONZO_STAFF').map((way) => way.evidence)).toEqual(
+      Array(4).fill('chest'),
+    );
+    const listed = items
+      .filter(({ id }) => chestWaysOf(id).length > 0)
+      .filter(({ id }) =>
+        dungeonWaysOf(id).some((way) => way.evidence === 'listed'),
+      );
+    expect(listed).toEqual([]);
+    // No chest holds this level, so its lore is all that says it comes from there.
+    expect(dungeonWaysOf('ULTIMATE_BANK;4')).toMatchObject([
+      { evidence: 'listed', record: { name: 'Catacombs' } },
+    ]);
+  });
+
+  it('orders the rows of NECRON_HANDLE best first, with what the chest costs', () => {
+    expect(chestWaysOf('NECRON_HANDLE').map((way) => way.record)).toMatchObject(
+      [
+        {
+          floor: 7,
+          masterMode: true,
+          chest: 'Bedrock',
+          percent: 0.1296,
+          costs: [{ kind: 'coins', amount: 100_000_000 }],
+        },
+        { floor: 7, masterMode: false, chest: 'Bedrock', percent: 0.1067 },
+      ],
+    );
+  });
+
+  // The menu line names the floor, which the chest loot says too.
+  it('leaves no hunting line beside the chest loot of a shard', () => {
+    const shard = 'ATTRIBUTE_SHARD_CATACOMBS_EXPLORER;1';
+    expect(itemWays(catalog, shard).map((way) => way.method)).not.toContain(
+      'hunting',
+    );
+    expect(chestWaysOf(shard)).not.toEqual([]);
   });
 });
 
