@@ -58,7 +58,7 @@ const TURBO_CROPS: ReadonlySet<string> = new Set([
  * @param enchantment - Its in-game name, which the sentence must give.
  * @returns The levels, or `undefined` when the page doesn't speak of combining.
  * @throws Error naming a page that isn't an enchantment's, or one whose words on combining
- * aren't one sentence of the known wording about this enchantment.
+ * aren't one sentence of the known wording about this enchantment, or speak of it twice.
  */
 function capOf(
   { title, text }: WikiPage,
@@ -80,6 +80,7 @@ function capOf(
   const cap = fromRoman(to ?? '');
   if (
     others.length > 0 ||
+    line.split(/\bcombin/i).length > 2 ||
     name !== known ||
     capped !== known ||
     !lowest ||
