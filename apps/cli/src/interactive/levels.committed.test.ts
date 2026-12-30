@@ -336,37 +336,38 @@ it('cuts no number in the smallest window, typed or saved', () => {
   /** The Catacombs page with this goal and XP a run typed for Floor I, from no XP. */
   const floorI = (goal: string, typed: string) =>
     page('catacombs', move(1), type(goal), open, move(1), type(typed));
-  const states = {
-    'XP into a level': intoLevel('10000000'),
-    'the longest XP into a level': page('catacombs', type(longest)),
-    'the longest level': page(
-      'mage',
-      move(-1),
-      type('9007199254740991.123456'),
-    ),
-    'the XP of a run': floorI('50', '1000000.000001'),
-    'the longest XP of a run': floorI('999999', longest),
-    'a saved XP of a run': after([open], floorI('548', '1000000000000')),
+  /** What the selected row shows whole, and the page. */
+  const pages: readonly (readonly [string, State])[] = [
+    ['XP into it  ✎ 10,000,000', intoLevel('10000000')],
+    ['✎ 1,000,000,000,000.123456', page('catacombs', type(longest))],
+    [
+      '✎ 9,007,199,254,740,991.123456',
+      page('mage', move(-1), type('9007199254740991.123456')),
+    ],
+    ['✎ 1,000,000.000001   ~7122621', floorI('50', '1000000.000001')],
+    ['✎ 1,000,000,000,000.123456', floorI('999999', longest)],
+    [
+      '1000000000000             1',
+      after([open], floorI('548', '1000000000000')),
+    ],
     // Floor II at 1 XP a run takes a run for every XP left, below Floor I's 13 digits.
-    'the most runs beside the most XP': after(
-      [open, move(1), type('1'), open],
-      floorI('999999', '1000000000000'),
-    ),
-    "a slayer's XP": page('wolf', type(longest)),
-    "a slayer's saved XP": page('wolf', type('1000000000000'), open),
-  };
-  for (const [name, state] of Object.entries(states)) {
-    const { lines } = drawFrame(catalog, state, MIN_SIZE, marked);
-    console.log(
-      name,
-      lines.filter((line) => line.includes('✎')),
-    );
-    expect
-      .soft(
-        lines.filter((line) => line.includes('…')),
-        name,
-      )
-      .toEqual([]);
+    [
+      '1   1000169809640',
+      after(
+        [open, move(1), type('1'), open],
+        floorI('999999', '1000000000000'),
+      ),
+    ],
+    ['You have  ✎ 1,000,000,000,000.123456', page('wolf', type(longest))],
+    [
+      'You have  1,000,000,000,000 XP',
+      page('wolf', type('1000000000000'), open),
+    ],
+  ];
+  for (const [shown, state] of pages) {
+    const text = drawFrame(catalog, state, MIN_SIZE, marked).lines.join('\n');
+    expect.soft(text).toContain(shown);
+    expect.soft(text).not.toContain('…');
   }
 });
 

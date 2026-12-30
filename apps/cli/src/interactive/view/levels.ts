@@ -287,7 +287,10 @@ export function levelsView(kit: Kit) {
       }
       const texts = {
         level: () => label + picked(number(start.level)),
-        xp: () => label + t.text(number(start.xpIntoLevel)) + needed,
+        xp: () => {
+          const into = label + t.text(number(start.xpIntoLevel));
+          return fitting([into + needed, into], width);
+        },
         reach: () =>
           withLeft(
             // Level with the rows above, unless a far goal leaves no room.
