@@ -26,20 +26,20 @@ export type WaysSection = {
 };
 
 /**
- * The id of the only one `among` these that goes by a name. A slayer boss, whose tiers each
- * have a page, is its highest tier: that one drops the most, and no way says which tier it
- * means.
+ * The only one `among` these that goes by a name, else the only mob with a drop table of
+ * that name, on that table, such as `Exalted Sphinx`. A slayer boss, whose tiers each have a
+ * page, is its highest tier: that one drops the most, and no way says which tier it means.
  */
 function whoIs(
   catalog: ItemCatalog,
   name: string,
   among: Among,
-): string | undefined {
+): Target | undefined {
   const slayer = catalog.slayers.find((each) => each.name === name);
   if (slayer) {
     // As NEU writes a boss's id, such as `VOIDGLOOM_SERAPH_4_BOSS`.
     const boss = name.toUpperCase().replaceAll(' ', '_');
-    return `${boss}_${slayer.tiers.length}_BOSS`;
+    return { id: `${boss}_${slayer.tiers.length}_BOSS` };
   }
   // The search reads names that differ only in case alike, so no cut-off is sure to keep
   // every exact match.
@@ -48,7 +48,15 @@ function whoIs(
     .rows.flatMap((row) =>
       row.kind === 'item' && row.item.displayName === name ? [row.item.id] : [],
     );
-  return others.length === 0 ? only : undefined;
+  if (only !== undefined) {
+    return others.length === 0 ? { id: only } : undefined;
+  }
+  const [variant, ...rest] = catalog.mobVariants.filter(
+    ({ displayName }) => displayName === name,
+  );
+  return variant && rest.every(({ itemId }) => itemId === variant.itemId)
+    ? { id: variant.itemId, table: variant.id }
+    : undefined;
 }
 
 /**

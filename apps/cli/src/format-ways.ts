@@ -115,10 +115,10 @@ export type ProseLookups = {
   /** The item's Special recipe, for the shards its menu lines name. */
   readonly special: ShardRecipe | undefined;
   /**
-   * The id of the one mob, or mob or NPC, that goes by a name; undefined for none, or
-   * several.
+   * The one mob, or mob or NPC, that goes by a name, a mob's drop table's name included;
+   * undefined for none, or several.
    */
-  readonly whoIs: (name: string, among: Among) => string | undefined;
+  readonly whoIs: (name: string, among: Among) => Target | undefined;
 };
 
 /**
@@ -325,10 +325,9 @@ const whoIn = (
   among: Among,
   lookups: ProseLookups | undefined,
 ): readonly Target[] =>
-  phrase.split(/,? (?:and|or) |, /).flatMap((name) => {
-    const id = lookups?.whoIs(name, among);
-    return id === undefined ? [] : [{ id }];
-  });
+  phrase
+    .split(/,? (?:and|or) |, /)
+    .flatMap((name) => lookups?.whoIs(name, among) ?? []);
 
 /** A way as lines: what it takes, the first line without its tags. */
 function wayLines(

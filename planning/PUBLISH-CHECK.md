@@ -5,3 +5,4 @@ Work deferred until a release of `@r0cksolid/emerald-core` and `@r0cksolid/emera
 ## Releases
 
 - [ ] Name in the next GitHub Release that `MOB_KINDS` no longer holds `Rift`, and that `SKYBLOCK_ENIGMA_SOUL`, `SKYBLOCK_FLY`, `SKYBLOCK_SILVERFISH` and `SKYBLOCK_SPIDER` are now of category `item`, not `mob`, with no `mobKind`. Their shown names stay the same. 0.5.0's schemas accept the new output, but 0.6.0's reject a stored summary whose `mobKind` is `Rift`. A client that filters search by category finds the four under `item`.
+- [ ] Name in the next GitHub Release that `ItemCatalog` gains `mobVariants`, every mob variant's record. A hand-built `ItemCatalog` must add it.

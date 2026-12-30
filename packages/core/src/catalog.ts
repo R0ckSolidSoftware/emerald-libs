@@ -9,7 +9,13 @@ import type { LevelCurve } from './level-curve.ts';
 import { DEFAULT_LEVEL_STYLE } from './level-style.ts';
 import type { LevelStyle } from './level-style.ts';
 import type { MinedBlock } from './mined-blocks.ts';
-import type { DropSource, Item, NpcRecipe, Recipe } from './model.ts';
+import type {
+  DropSource,
+  Item,
+  MobVariant,
+  NpcRecipe,
+  Recipe,
+} from './model.ts';
 import type { NpcPlace } from './places.ts';
 import { searchIndex, searchPage } from './search.ts';
 import type { SearchFilter, SearchPage } from './search.ts';
@@ -72,6 +78,11 @@ export type ItemCatalog = {
    * direction from `dropSourcesFor`, by each drop source's `mob.itemId`.
    */
   readonly dropsOf: (id: string) => DeepReadonly<DropSource[]>;
+  /**
+   * Every mob variant's record, in snapshot order: its name, such as `Exalted Sphinx`, can
+   * differ from the name of the item its mob is.
+   */
+  readonly mobVariants: DeepReadonly<MobVariant[]>;
   /** The item's summary, with its family when it has one. */
   readonly summaryOf: (id: string) => RelatedItem | undefined;
   /**
@@ -501,6 +512,7 @@ export function createItemCatalog(
     offersBy: (id) => offers.get(id) ?? [],
     dropSourcesFor: (id) => dropSources.get(id) ?? [],
     dropsOf: (id) => dropsByMob.get(id) ?? [],
+    mobVariants: snapshot.mobVariants,
     summaryOf: (id) => {
       const summary = index.summaries.get(id);
       if (!summary) {
