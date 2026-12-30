@@ -82,7 +82,7 @@ const LEVEL_WORD = /(?<=\s)[IVXLCDM]+$/;
 
 /**
  * Writes the name of a rune, enchanted book or minion in a level style. Every other name
- * keeps the game's spelling, so `summarize` only passes those three here, and callers read
+ * keeps the game's spelling, so `numberedName` only passes those three here, and callers read
  * the result from a catalog's answers rather than calling this themselves.
  *
  * @param name - The name, ending in its level as the game writes it.

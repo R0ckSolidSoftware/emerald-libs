@@ -1,4 +1,4 @@
-import { isStarred, summarize } from './category.ts';
+import { isStarred, numberedName, summarize } from './category.ts';
 import type { ItemCategory } from './category.ts';
 import { familyTags, parseVariantWord } from './family.ts';
 import type { VariantWord } from './family.ts';
@@ -56,8 +56,7 @@ type Prepared = {
 /** Normalises a display name or id and splits it into words and initials. */
 function prepare(text: string): Prepared {
   const value = normalise(text);
-  // An empty name splits into one empty word, which the filter drops.
-  const words = value.split(' ').filter(Boolean);
+  const words = value === '' ? [] : value.split(' ');
   return {
     value,
     words,
@@ -84,10 +83,13 @@ type Searchable = {
 
 /** Summarizes an item and prepares its names and id for matching. */
 function searchable(item: Item, style: LevelStyle): Searchable {
-  const summary = summarize(item, style);
-  const other = summarize(item, style === 'roman' ? 'number' : 'roman');
-  const shown = new Set([summary.displayName, other.displayName]);
+  const summary = summarize(item);
+  const numbered = numberedName(summary);
+  const shown = new Set([summary.displayName, numbered]);
   shown.delete(item.displayName);
+  if (style === 'number') {
+    summary.displayName = numbered;
+  }
   return {
     item,
     summary,
