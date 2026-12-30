@@ -192,14 +192,21 @@ test("the installed core's JavaScript answers as the sources do", async () => {
   assert.deepEqual(JSON.parse(output), JSON.parse(JSON.stringify(expected)));
 });
 
-test('the installed loader checks either file when its contents change', () => {
+test('the installed loader loads validators only when a file changes', () => {
   writeFileSync(
     join(consumer, 'validation.mjs'),
     [
       "import assert from 'node:assert/strict';",
       "import { readFile, writeFile } from 'node:fs/promises';",
       "import { join } from 'node:path';",
-      "import { committedDataDirectory, loadItemCatalog } from '@r0cksolid/emerald-core/loader';",
+      "import { registerHooks } from 'node:module';",
+      'const hooks = registerHooks({ resolve(name, context, next) {',
+      "  assert.ok(!name.startsWith('typebox'), 'loaded TypeBox for prevalidated data');",
+      '  return next(name, context);',
+      '} });',
+      "const { committedDataDirectory, loadItemCatalog } = await import('@r0cksolid/emerald-core/loader');",
+      'await loadItemCatalog(committedDataDirectory(), null);',
+      'hooks.deregister();',
       "const names = ['snapshot.json', 'snapshot.meta.json'];",
       'for (const name of names) {',
       '  const original = await readFile(join(committedDataDirectory(), name));',

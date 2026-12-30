@@ -33,12 +33,8 @@ export function committedDataDirectory(): string {
   );
 }
 
-// Both builds set this on import.meta. From source there are no prevalidated files.
-const committed = (
-  import.meta as ImportMeta & {
-    emerald?: { snapshot: string; meta: string };
-  }
-).emerald;
+// Replaced by both package builds. The sources always run the full checks.
+declare const EMERALD_DATA: { snapshot: string; meta: string };
 
 /** Reuses the build's checks only for the exact bytes it validated, wherever they are installed. */
 async function readSnapshot(directory: string) {
@@ -47,9 +43,9 @@ async function readSnapshot(directory: string) {
   const metadata = await readFile(join(directory, 'snapshot.meta.json'));
   const meta = parseVersioned(metadata.toString(), 'snapshot.meta.json');
   if (
-    committed !== undefined &&
-    hash('sha256', data) === committed.snapshot &&
-    hash('sha256', metadata) === committed.meta
+    typeof EMERALD_DATA === 'object' &&
+    hash('sha256', data) === EMERALD_DATA.snapshot &&
+    hash('sha256', metadata) === EMERALD_DATA.meta
   ) {
     // Both files match the pair that passed checkRecords in the build.
     return { snapshot: snapshot as Snapshot, meta: meta as Meta };

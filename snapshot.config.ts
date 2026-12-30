@@ -18,7 +18,7 @@ const { snapshot, meta } = checkRecords(
 createItemCatalog(snapshot, meta);
 
 export const snapshotDefines = {
-  'import.meta.emerald': JSON.stringify({
+  EMERALD_DATA: JSON.stringify({
     snapshot: hash('sha256', data),
     meta: hash('sha256', metadata),
   }),
