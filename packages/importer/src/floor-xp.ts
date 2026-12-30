@@ -26,8 +26,24 @@ const MODES = [
 /** The infobox of a floor's page, up to the line that closes it. */
 const INFOBOX = /^\{\{Infobox\/Dungeon[ _]floor\n(.*?)^\}\}/ms;
 
+/** What the wiki doesn't read as wikitext: a comment, and text shown as it is written. */
+const UNREAD = /<!--|<(?:nowiki|pre)\b/i;
+
 /** A line of the infobox: one field, its value possibly empty. */
 const FIELD = /^\|[ \t]*(\w+)[ \t]*=[ \t]*(.*?)[ \t]*$/;
+
+/** A link or template with none inside it. */
+const INNERMOST = /\[\[[^[\]{}]*\]\]|\{\{[^[\]{}]*\}\}/g;
+
+/**
+ * Whether a field's value ends on its line and holds no other field: every link and template
+ * in it is closed, and every `|` is inside one.
+ */
+function isOneValue(value: string): boolean {
+  // A space, so the brackets around one don't join up.
+  const without = value.replaceAll(INNERMOST, ' ');
+  return without === value ? !/[|[\]{}]/.test(value) : isOneValue(without);
+}
 
 /** Reads an amount as the infobox writes it: `80`, `2,400`, `10k` or `2.4k`. */
 function amountOf(text: string): number | undefined {
@@ -43,10 +59,15 @@ function amountOf(text: string): number | undefined {
 
 /** Reads one floor's page. */
 function floorXpOf({ title, text }: WikiPage, floor: number): FloorXp[] {
-  const [, infobox] = INFOBOX.exec(text) ?? [];
-  if (infobox === undefined) {
+  const [whole, infobox] = INFOBOX.exec(text) ?? [];
+  if (whole === undefined || infobox === undefined) {
     throw new Error(
       `The wiki page ${title} has no infobox of a dungeon floor.`,
+    );
+  }
+  if (UNREAD.test(text.slice(0, text.indexOf(whole) + whole.length))) {
+    throw new Error(
+      `The wiki page ${title} has a comment or unread markup before the end of its infobox.`,
     );
   }
   // A line in another form could go on with the value above it, or name the tab.
@@ -55,7 +76,7 @@ function floorXpOf({ title, text }: WikiPage, floor: number): FloorXp[] {
     .filter((line) => line.trim() !== '')
     .map((line) => {
       const [, name, value = ''] = FIELD.exec(line) ?? [];
-      if (name === undefined || /\|\s*tab\d*\s*=/.test(value)) {
+      if (name === undefined || !isOneValue(value)) {
         throw new Error(
           `The wiki page ${title} has an infobox line that isn't one field: ${line}`,
         );

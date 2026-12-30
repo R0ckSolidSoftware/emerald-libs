@@ -41,6 +41,18 @@ it("reads a floor's base XP in each mode its infobox has a tab for", async () =>
   ).toEqual([normal(80)]);
 });
 
+it('reads past links and templates that a field holds whole', async () => {
+  expect(
+    await read(
+      page(
+        "|boss=[[The Professor|'''{{red|MASTER}}''' The Professor]]",
+        '|reqs={{Example|tab=Master Mode}}',
+        '|base_xp=80',
+      ),
+    ),
+  ).toEqual([normal(80)]);
+});
+
 it.each([
   ['no infobox', '|base_xp=80'],
   ['a value in other words', page('|base_xp=about 80')],
@@ -53,6 +65,28 @@ it.each([
     'a tab name that shares its line',
     page('|name=Example |tab=Master Mode', '|base_xp=80'),
   ],
+  [
+    'a tab name behind a comment',
+    page('|name=Example |<!--mode-->tab=Master Mode', '|base_xp=80'),
+  ],
+  [
+    'a tab name in brackets that are no link',
+    page('|name=[{{red|}}[Example|tab=Master Mode]]', '|base_xp=80'),
+  ],
+  ['a second field on a line', page('|name=Example|size=Tiny', '|base_xp=80')],
+  [
+    'a value in a comment',
+    page('|name=Example<!--', '|base_xp=80', '|size=Tiny-->'),
+  ],
+  [
+    'a value in unread markup',
+    page('|name=<nowiki>', '|base_xp=80', '|size=</nowiki>'),
+  ],
+  [
+    'a value of another template',
+    page('|name={{Example', '|base_xp=80', '}}', '|size=Tiny'),
+  ],
+  ['an infobox in a comment', `<!--\n${page('|base_xp=80')}\n-->`],
   ['a field given twice', page('|base_xp=80', '|base_xp=90')],
   ['a field that shares its line', page('|floor=1|base_xp=80')],
   ['a third mode', page('|base_xp=80', '|tab3 = Hard', '|base_xp3 = 90')],
