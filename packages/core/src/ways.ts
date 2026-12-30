@@ -33,7 +33,7 @@ import {
   huntOf,
   huntsOfDrop,
 } from './hunting.ts';
-import type { Hunt } from './hunting.ts';
+import type { ChestPlace, Hunt } from './hunting.ts';
 import { SafariSchema, safariOf } from './safari.ts';
 import {
   AnvilRecipeSchema,
@@ -622,13 +622,30 @@ const hasWayFrom = (
     .recipesFor(id)
     .some((recipe) => recipe.kind === 'npc' && ids.includes(recipe.seller.id));
 
+/** Whether a reward chest of a place holds an item. */
+const isInChestOf = (
+  catalog: ItemCatalog,
+  id: string,
+  place: ChestPlace,
+): boolean =>
+  catalog
+    .chestLootFor(id)
+    .some((row) =>
+      place.kind === 'dungeon'
+        ? row.kind === 'dungeon' &&
+          row.floor === place.floor &&
+          row.masterMode === place.masterMode
+        : row.kind === 'kuudra',
+    );
+
 /**
  * A shard's Hunting ways: each set method its hunted drop tables name, once per mob, best
  * odds first and tagged as the drop would be; then, naming no mob, each Attribute Menu line
  * and each other note of those tables that no earlier way states, in that order, tagged by
  * {@link huntGatesOf}. An `other` line in {@link HUNT_LINE_SOURCES} makes no way when it is
- * `stated` and the item's drops or offers state it, or `chests` and a reward chest holds the
- * item, and stays as written otherwise; a `listed` line makes instead each of its listed ways they don't state.
+ * `stated` and the item's drops or offers state it, or `chests` and the reward chests of each
+ * place it names hold the item, and stays as written otherwise; a `listed` line makes instead
+ * each of its listed ways they don't state.
  *
  * Twins, hunts that collapse into one way, keep the first one's place and union their
  * gates; a menu line or note that a mob way states gives its gates to every such mob way.
@@ -709,7 +726,9 @@ function huntingWays(
           return hasWayFrom(catalog, id, named.ids) ? [] : [asWritten];
         }
         if (named.kind === 'chests') {
-          return catalog.chestLootFor(id).length > 0 ? [] : [asWritten];
+          return named.places.every((place) => isInChestOf(catalog, id, place))
+            ? []
+            : [asWritten];
         }
         return named.ways
           .filter((way) => !hasWayFrom(catalog, id, way.ids))

@@ -545,6 +545,53 @@ describe('itemWays on hunting', () => {
   });
 });
 
+describe('itemWays on menu lines naming a reward chest', () => {
+  const row = { item: id, minCount: 1, maxCount: 1, costs: [], percent: 1 };
+  const kuudra: ChestLoot = {
+    ...row,
+    kind: 'kuudra',
+    tier: 'Basic',
+    chest: 'Paid',
+  };
+  const floor = (number: number, masterMode: boolean): ChestLoot => ({
+    ...row,
+    kind: 'dungeon',
+    floor: number,
+    masterMode,
+    chest: 'Wood',
+    addedCoins: 0,
+    quality: 0,
+  });
+  const both =
+    'Obtained from Catacombs Floor VII and Master Catacombs Floor VII.';
+
+  it.each([
+    ['Obtained from Kuudra.', [floor(7, false)], [kuudra]],
+    [
+      'Obtained from Master Catacombs Floor I.',
+      [kuudra, floor(1, false), floor(2, true)],
+      [floor(1, true)],
+    ],
+    [both, [floor(7, true)], [floor(7, false), floor(7, true)]],
+  ])('keeps "%s" until those chests hold the shard', (line, others, own) => {
+    const huntsWith = (chestLoot: ChestLoot[]) =>
+      itemWays(
+        testCatalog({
+          items: [testItem(id, 'Skeletor Shard')],
+          shards: [{ ...skeletor, huntingLines: [line] }],
+          chestLoot,
+        }),
+        id,
+      )
+        .filter((way) => way.method === 'hunting')
+        .map((way) => way.record);
+    expect(huntsWith(others)).toEqual([
+      { hunt: { kind: 'other', text: line } },
+    ]);
+    expect(huntsWith(own)).toEqual([]);
+  });
+});
+
 describe('itemWays on upgrades', () => {
   const craft = (output: string, ...inputs: string[]): CraftRecipe => ({
     kind: 'craft',
