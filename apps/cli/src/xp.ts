@@ -13,11 +13,6 @@ const CURVE_NAMES = new Map(
   ]),
 );
 
-/** The names `xp` takes, as its usage error lists them: `catacombs, healer, … or tank`. */
-const CURVE_LIST = new Intl.ListFormat('en', { type: 'disjunction' }).format(
-  CURVE_NAMES.keys(),
-);
-
 /**
  * `emerald xp <curve>`: prints the XP that takes Catacombs or a dungeon class from some XP
  * to a level, worded as `emerald slayer` words a goal, or, with `--json`, exactly as the
@@ -32,7 +27,12 @@ export const xp = defineCommand({
     parse(text) {
       const name = CURVE_NAMES.get(text.toLowerCase());
       if (name === undefined) {
-        throw new UsageError(`has no curve "${text}"; it takes ${CURVE_LIST}.`);
+        // Listed as `catacombs, healer, … or tank`, and only here: every command loads this
+        // module, and starting up Intl takes longer than the rest of it.
+        const names = new Intl.ListFormat('en', { type: 'disjunction' }).format(
+          CURVE_NAMES.keys(),
+        );
+        throw new UsageError(`has no curve "${text}"; it takes ${names}.`);
       }
       return name;
     },
