@@ -124,12 +124,15 @@ export function readLuaTable(module: string): LuaTable {
   const table = (): LuaTable => {
     expect('{');
     const entries = new Map<string, LuaValue>();
+    // Apart from the entries, which a key given as `nil` is not among.
+    const seen = new Set<string>();
     let position = 0;
     while (!isSymbol('}')) {
       const name = key() ?? String((position += 1));
-      if (entries.has(name)) {
+      if (seen.has(name)) {
         throw new Error(`The Lua table gives ${name} twice.`);
       }
+      seen.add(name);
       if (peek().kind === 'name' && peek().text === 'nil') {
         // It takes a position and holds nothing.
         next += 1;
