@@ -27,7 +27,7 @@ import type { Kept } from './quest-keeper.ts';
 import { initialState, reduce } from './state.ts';
 import type { Action, State } from './state.ts';
 import type { Paint } from './theme.ts';
-import { drawFrame } from './view.ts';
+import { drawFrame, isTooSmall } from './view.ts';
 
 const ESC = '\u001b';
 const RESET = `${ESC}[0m`;
@@ -169,9 +169,26 @@ export function runInteractive(
       });
     let kept = keep([], []);
     let state = settle(initialState(catalog, kept.opened), kept);
-    // The terminal's size when the last frame was drawn, so a key read after a resize but
-    // before its redraw can tell the reducer that frame's page sizes no longer hold.
-    let drawnAt = { columns: terminal.columns, rows: terminal.rows };
+    // The size the reducer last heard of, none yet. Every resize, key and frame tells it a new
+    // one first, so nothing is judged by a size the window no longer has.
+    let known = { columns: 0, rows: 0 };
+    const tellSize = () => {
+      const { columns, rows } = terminal;
+      if (columns !== known.columns || rows !== known.rows) {
+        known = { columns, rows };
+        state = reduce(catalog, state, {
+          type: 'resized',
+          tooSmall: isTooSmall({ width: columns, height: rows }),
+        });
+      }
+    };
+    // The library asks for a redraw on every resize but draws several as one, so a size the
+    // window had only in between is seen here and nowhere else.
+    const requestRender = tui.requestRender.bind(tui);
+    tui.requestRender = (force) => {
+      tellSize();
+      requestRender(force);
+    };
     let done = false;
     const finish = (error?: unknown) => {
       if (done) {
@@ -190,7 +207,7 @@ export function runInteractive(
     tui.addChild({
       render(width) {
         try {
-          drawnAt = { columns: terminal.columns, rows: terminal.rows };
+          tellSize();
           const frame = drawFrame(
             catalog,
             state,
@@ -209,12 +226,7 @@ export function runInteractive(
       },
       handleInput(data) {
         try {
-          if (
-            terminal.columns !== drawnAt.columns ||
-            terminal.rows !== drawnAt.rows
-          ) {
-            state = reduce(catalog, state, { type: 'resized' });
-          }
+          tellSize();
           const next = reduce(catalog, state, keyAction(data));
           kept = keep(state.opened, next.opened);
           state = settle(next, kept);

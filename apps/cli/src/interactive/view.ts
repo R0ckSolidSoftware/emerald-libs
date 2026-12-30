@@ -48,6 +48,13 @@ const waysBox = (height: number): Box => ({ top: 2, rows: height - 4 });
 /** The smallest window the screens and overlays are laid out for. */
 export const MIN_SIZE = { width: 40, height: 15 } as const;
 
+/** A window's size in columns and lines. */
+type Size = { readonly width: number; readonly height: number };
+
+/** Whether a window is smaller than {@link MIN_SIZE}, so a frame shows only that. */
+export const isTooSmall = ({ width, height }: Size) =>
+  width < MIN_SIZE.width || height < MIN_SIZE.height;
+
 /**
  * Draws one frame of a state. At every size from {@link MIN_SIZE} up, the frame drops
  * nothing it was given, and when the surface in front has a selected row, it draws that
@@ -55,11 +62,11 @@ export const MIN_SIZE = { width: 40, height: 15 } as const;
  * layout taller than any committed one, whose lost lines the frame counts in `dropped`, and
  * a row of the ways overlay that is taller than its window with the headings over it, which
  * scrolls through its lines, so its first one can be out of view.
- * A window smaller than {@link MIN_SIZE}
- * shows only a line asking for a larger one, drops nothing and selects no line, and keeps
- * every scroll position, so nothing is lost while the window is small. The screen's list
- * starts at its screen's `scroll`, moved as little as it can be to keep the selection in
- * view, and the frame returns where it ended up.
+ * A window smaller than {@link MIN_SIZE} shows only the size it needs and the key that
+ * always quits, drops nothing and selects no line, and keeps every scroll position, so
+ * nothing is lost while the window is small. The screen's list starts at its screen's
+ * `scroll`, moved as little as it can be to keep the selection in view, and the frame
+ * returns where it ended up.
  *
  * @param catalog - The item catalog, for names, ways and plans.
  * @param state - The state to draw.
@@ -69,27 +76,25 @@ export const MIN_SIZE = { width: 40, height: 15 } as const;
 export function drawFrame(
   catalog: ItemCatalog,
   state: State,
-  size: { readonly width: number; readonly height: number },
+  size: Size,
   paint: Paint,
 ): Frame {
   const { width, height } = size;
   const kit = kitOf(catalog, paint, state.warning);
   const { screen } = state;
   const open = waysOn(screen);
-  if (width < MIN_SIZE.width || height < MIN_SIZE.height) {
+  if (isTooSmall(size)) {
+    const notice = [
+      `${MIN_SIZE.width} × ${MIN_SIZE.height} is the smallest window.`,
+      'Ctrl+C quits.',
+    ];
     return {
       lines: Array.from({ length: height }, (_, index) =>
-        kit.fill(
-          index === 0
-            ? kit.t.muted(
-                `${MIN_SIZE.width} × ${MIN_SIZE.height} is the smallest window.`,
-              )
-            : '',
-          width,
-        ),
+        kit.fill(kit.t.muted(notice[index] ?? ''), width),
       ),
       scroll: screen.kind === 'home' ? 0 : screen.scroll,
       waysScroll: open?.scroll ?? 0,
+      tooSmall: true,
       dropped: 0,
       selectedLine: undefined,
       pageSizes: { screen: undefined, palette: undefined, ways: undefined },
@@ -173,6 +178,7 @@ export function drawFrame(
     lines,
     scroll: drawn.scroll,
     waysScroll,
+    tooSmall: false,
     dropped,
     selectedLine,
     pageSizes,

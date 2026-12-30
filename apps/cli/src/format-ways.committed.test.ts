@@ -45,7 +45,7 @@ it("gives each way's line the things it names, in order, a mob with its drop tab
         const given = targets.map((each) =>
           [each.id, each.table].filter(Boolean).join(' '),
         );
-        if ([...new Set(given)].join() !== [...new Set(named)].join()) {
+        if (given.join() !== named.join()) {
           wrong.push(`${id}: ${text} leads to ${given.join()}`);
         }
         if (targets.length > 0) {
@@ -72,7 +72,7 @@ it('gives the menu lines of a Special recipe every shard they name, in order', (
       itemWays(catalog, id).filter(({ evidence }) => evidence === 'fusion'),
       { dim: plain, tag: () => '' },
       names,
-      shard?.recipe,
+      { special: shard?.recipe, whoIs: () => undefined },
     )
       .flatMap(({ lines }) => lines)
       .filter(({ text }) => text.startsWith('Fusing '));

@@ -15,11 +15,13 @@ const catalog = await loadItemCatalog(fixture, null);
 /** A terminal of `rows` lines that records what is drawn and lets the test press keys. */
 function fakeTerminal(rows = 20) {
   let press: (data: string) => void = () => {};
+  let redraw = () => {};
   let written = '';
   let everything = '';
   const terminal: Terminal = {
-    start: (onInput) => {
+    start: (onInput, onResize) => {
       press = onInput;
+      redraw = onResize;
     },
     stop: () => {},
     drainInput: async () => {},
@@ -52,9 +54,21 @@ function fakeTerminal(rows = 20) {
       }
       await settle();
     },
+    /** Presses a key without waiting for the frame it leads to. */
+    pressNow: (key: string) => press(key),
     /** Changes the terminal's height, as a resize does, without drawing. */
     resize: (height: number) => {
       rows = height;
+    },
+    /** Changes the terminal's height and says so, as a real resize does, before a redraw. */
+    resizeAndTell: (height: number) => {
+      rows = height;
+      redraw();
+    },
+    /** Draws at the terminal's height, as a resize does next. */
+    redraw: async () => {
+      redraw();
+      await settle();
     },
     /** Every byte written, escape sequences included. */
     raw: () => everything,
@@ -217,6 +231,104 @@ it.each([
   await fake.press(key, '\r');
   expect(store.read()?.[0]?.done.size).toBe(1);
   await fake.press('\u001b', 'q');
+  await running;
+});
+
+it("says whose ticks remain when another window ticked before a quest's start over", async () => {
+  const store = memoryStore();
+  const [one, two] = [fakeTerminal(), fakeTerminal()];
+  const running = [one, two].map(({ terminal }) =>
+    runInteractive(catalog, store, terminal),
+  );
+  await one.press(...'refined diamond', '\r', 'x', 'r');
+  await two.press(...'refined diamond', '\r', 'j', 'x');
+  one.drawn();
+  await one.press('\r');
+  const text = one.drawn();
+  expect(text).toContain('Another window ticked 1 row.');
+  expect(text).not.toContain('Started over');
+  // The other window's tick, not the one this window undid.
+  expect([...(store.read()?.[0]?.done ?? [])]).toEqual(['REFINED_DIAMOND']);
+  // With nothing ticked since, starting over says so.
+  await one.press('r', '\r');
+  expect(one.drawn()).toContain('Started over: Refined Diamond');
+  await one.press('q');
+  await two.press('q');
+  await Promise.all(running);
+});
+
+it('changes no quest while the window is too small to show it, and still quits', async () => {
+  const store = memoryStore();
+  const fake = fakeTerminal();
+  const running = runInteractive(catalog, store, fake.terminal);
+  const ticked = () => store.read()?.[0]?.done.size;
+  await fake.press(...'refined diamond', '\r', 'x', 'r');
+
+  // Keys that arrive before the small window is drawn, and after.
+  fake.resize(14);
+  await fake.press('\r');
+  expect(fake.drawn()).toContain('40 × 15 is the smallest window.');
+  await fake.press('r', '\r', 'x');
+  expect(ticked()).toBe(1);
+
+  // The question is gone from the window once it is large enough again.
+  fake.resize(20);
+  await fake.press('r');
+  expect(fake.drawn()).toContain('Start over?');
+  fake.resize(14);
+  await fake.redraw();
+  fake.resize(20);
+  await fake.redraw();
+  fake.drawn();
+  await fake.press('\r');
+  expect(ticked()).toBe(1);
+  expect(fake.drawn()).toContain('Ways to get it');
+
+  await fake.press('\u001b');
+  fake.resize(14);
+  await fake.press('xq');
+  await expect(running).resolves.toBeUndefined();
+  expect(ticked()).toBe(1);
+});
+
+it('drops the question when the window shrinks back to a size it was drawn at', async () => {
+  const store = memoryStore();
+  const fake = fakeTerminal();
+  const running = runInteractive(catalog, store, fake.terminal);
+  await fake.press(...'refined diamond', '\r', 'x');
+  fake.resize(14);
+  await fake.redraw();
+
+  // Neither resize is drawn before the key after it.
+  fake.resize(20);
+  fake.pressNow('r');
+  fake.resize(14);
+  await fake.press('\r');
+  expect(store.read()?.[0]?.done.size).toBe(1);
+  await fake.press('\u0003');
+  await running;
+});
+
+it('drops the question when the window shrinks and grows back before a redraw', async () => {
+  const store = memoryStore();
+  const fake = fakeTerminal();
+  const running = runInteractive(catalog, store, fake.terminal);
+  await fake.press(...'refined diamond', '\r', 'x', 'r');
+  fake.resizeAndTell(14);
+  fake.resizeAndTell(20);
+  await fake.press('\r');
+  expect(store.read()?.[0]?.done.size).toBe(1);
+  await fake.press('\u0003');
+  await running;
+});
+
+it('opens nothing in a window that starts too small', async () => {
+  const store = memoryStore();
+  const fake = fakeTerminal(14);
+  const running = runInteractive(catalog, store, fake.terminal);
+  await fake.press(...'refined diamond', '\r');
+  expect(store.read()).toBeUndefined();
+  await fake.press('\u0003');
   await running;
 });
 

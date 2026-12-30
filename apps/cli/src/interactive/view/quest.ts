@@ -195,6 +195,10 @@ export function questView(kit: Kit) {
       case 'startOver':
         return `${t.title('Start over?')} ${t.muted(`It unticks ${plural(ticked, 'row')}.`)}`;
       case 'startedOver':
+        // Starting over unticks only what this window has seen, so any tick left is news.
+        if (ticked > 0) {
+          return `${t.warning('↺')} ${t.title(`Another window ticked ${plural(ticked, 'row')}.`)} ${t.muted('The rest is unticked.')}`;
+        }
         return `${t.warning('↺')} ${t.title('Started over:')} ${named(quest.item)} ${t.muted(`×${number(quest.count)}`)}`;
       case 'ticked': {
         const { row, count } = flash;

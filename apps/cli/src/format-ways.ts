@@ -101,17 +101,37 @@ export type Line = {
   readonly targets: readonly Target[];
 };
 
+/** A line that names nothing with a screen of its own. */
+const plainLine = (text: string): Line => ({ text, targets: [] });
+
+/** Who a name in prose can be: a source can be a seller too, but only mobs are hunted. */
+export type Among = readonly ('mob' | 'npc')[];
+
+/**
+ * What finds the things a line names in prose alone, such as the seller `Rusty`, whose way
+ * holds no id. A caller that reads only the text needs none.
+ */
+export type ProseLookups = {
+  /** The item's Special recipe, for the shards its menu lines name. */
+  readonly special: ShardRecipe | undefined;
+  /**
+   * The id of the one mob, or mob or NPC, that goes by a name; undefined for none, or
+   * several.
+   */
+  readonly whoIs: (name: string, among: Among) => string | undefined;
+};
+
 /**
  * A recipe's item costs by item, summed across grid slots, then coins, such as `2 × Diamond,
- * 500 coins`, or `free` without any. An incomplete recipe's costs are partial, so it is
- * never `free`.
+ * 500 coins`, or `free` without any, and each item once. An incomplete recipe's costs are
+ * partial, so it is never `free`.
  */
-function costsText(
+function costsLine(
   { costs, completeness }: Pick<Recipe, 'costs' | 'completeness'>,
   name: Name,
-): string {
+): Line {
   if (costs.length === 0 && completeness.status === 'complete') {
-    return 'free';
+    return plainLine('free');
   }
   const items = new Map<string, { count: number; maxCount: number }>();
   let coins = 0;
@@ -127,14 +147,17 @@ function costsText(
       maxCount: sum.maxCount + (maxCount ?? cost.count),
     });
   }
-  return [
-    ...[...items].map(([id, { count, maxCount }]) =>
-      count === maxCount
-        ? `${number(count)} × ${name(id)}`
-        : `${number(count)}–${number(maxCount)} × ${name(id)}`,
-    ),
-    ...(coins > 0 ? [plural(coins, 'coin')] : []),
-  ].join(', ');
+  return {
+    text: [
+      ...[...items].map(([id, { count, maxCount }]) =>
+        count === maxCount
+          ? `${number(count)} × ${name(id)}`
+          : `${number(count)}–${number(maxCount)} × ${name(id)}`,
+      ),
+      ...(coins > 0 ? [plural(coins, 'coin')] : []),
+    ].join(', '),
+    targets: [...items.keys()].map((id) => ({ id })),
+  };
 }
 
 /** A station's time, such as `1d 2h` or `30m`. */
@@ -296,20 +319,33 @@ function shardsIn(
     .map(({ id }) => ({ id }));
 }
 
-/** A line that names nothing with a screen of its own. */
-const plainLine = (text: string): Line => ({ text, targets: [] });
+/** Who a phrase names, one or a list, such as `Chillblade and Chillshot` or `A, B, or C`. */
+const whoIn = (
+  phrase: string,
+  among: Among,
+  lookups: ProseLookups | undefined,
+): readonly Target[] =>
+  phrase.split(/,? (?:and|or) |, /).flatMap((name) => {
+    const id = lookups?.whoIs(name, among);
+    return id === undefined ? [] : [{ id }];
+  });
 
 /** A way as lines: what it takes, the first line without its tags. */
 function wayLines(
   way: Way,
   styles: WayStyles,
   names: WayNamer,
-  special: ShardRecipe | undefined,
+  lookups: ProseLookups | undefined,
 ): readonly Line[] {
   const name = names.named;
   switch (way.evidence) {
     case 'listed':
-      return [plainLine(way.record.name)];
+      return [
+        {
+          text: way.record.name,
+          targets: whoIn(way.record.name, ['mob', 'npc'], lookups),
+        },
+      ];
     case 'collection':
       return [plainLine(`${SKILL_NAMES[way.record.skill]} collection`)];
     case 'block': {
@@ -345,7 +381,11 @@ function wayLines(
       return [
         mob
           ? { text: `${mobText(mob)}: ${text}`, targets: [mobTarget(mob)] }
-          : plainLine(text),
+          : {
+              text,
+              targets:
+                hunt.kind === 'charm' ? whoIn(hunt.mobs, ['mob'], lookups) : [],
+            },
       ];
     }
     case 'safari': {
@@ -364,19 +404,14 @@ function wayLines(
         record.kind === 'forge' || record.kind === 'kat'
           ? durationText(record.durationSeconds)
           : '';
-      const parts = [
-        costsText(record, name),
-        duration,
-        ...recipeNotes(record, styles),
-      ];
+      const costs = costsLine(record, name);
+      const parts = [costs.text, duration, ...recipeNotes(record, styles)];
       return [
         {
           text: `${from}${parts.filter(Boolean).join(' · ')}`,
           targets: [
             ...(record.kind === 'npc' ? [{ id: record.seller.id }] : []),
-            ...record.costs.flatMap((cost) =>
-              'id' in cost ? [{ id: cost.id }] : [],
-            ),
+            ...costs.targets,
           ],
         },
       ];
@@ -385,7 +420,7 @@ function wayLines(
       return [
         ...way.record.fusingLines.map((text) => ({
           text,
-          targets: shardsIn(text, special, names),
+          targets: shardsIn(text, lookups?.special, names),
         })),
         ...way.record.idOrigins.map((pair) =>
           pairLine('ID fusion', pair, name),
@@ -506,27 +541,35 @@ export function tagsText(way: Way, styles: WayStyles): string {
     .join('');
 }
 
+const unstyled: WayStyles = { dim: (text) => text, tag: (text) => text };
+
 /**
  * Sorts ways into sections, one per method that has ways, each headed such as
  * `Buy › NPC shops and trades`. Each way starts on its own line, with its tags; a fusion's
  * lines and pairs continue on the lines below it. A way that reads exactly like another in
  * its section, such as one offer from two NPCs of one name, is printed once, and leads to
- * what the first of them names. Callers lay the sections out.
+ * what the first of them names. Styles don't tell two ways apart, so callers that style
+ * them differently get the same lines. Callers lay the sections out.
  *
  * @param ways - The ways, in taxonomy order, as `itemWays` answers them.
  * @param styles - How notes and tags are styled.
  * @param names - How items and an NPC offer's seller are named; see {@link WayNamer}.
- * @param special - The item's Special recipe, for the shards its menu lines name; a caller
- * that reads only the text needs none.
+ * @param lookups - What finds the things a line names in prose alone.
  */
 export function waySections(
   ways: readonly Way[],
   styles: WayStyles,
   names: WayNamer,
-  special?: ShardRecipe,
+  lookups?: ProseLookups,
 ): readonly { readonly heading: string; readonly lines: readonly Line[] }[] {
   const sections: { heading: string; lines: Line[] }[] = [];
-  // The ways the last section prints, as text.
+  const ids: WayNamer = { ...names, named: (id) => id };
+  // What a way reads as, whoever styles it: its lines without styles, items named by id.
+  const textOf = (way: Way) =>
+    wayLines(way, unstyled, ids, undefined)
+      .map((line) => line.text)
+      .join('\n') + tagsText(way, unstyled);
+  // What the ways the last section prints read as.
   let printed = new Set<string>();
   for (const way of ways) {
     const group = way.branch === 'make' ? 'Make' : GROUP_NAMES[way.group];
@@ -537,22 +580,21 @@ export function waySections(
       sections.push(section);
       printed = new Set();
     }
-    const [first = plainLine(''), ...rest] = wayLines(
-      way,
-      styles,
-      names,
-      special,
-    );
-    const lines = [
-      { ...first, text: `${first.text}${tagsText(way, styles)}` },
-      ...rest,
-    ];
-    const text = lines.map((line) => line.text).join('\n');
+    const text = textOf(way);
     if (printed.has(text)) {
       continue;
     }
     printed.add(text);
-    section.lines.push(...lines);
+    const [first = plainLine(''), ...rest] = wayLines(
+      way,
+      styles,
+      names,
+      lookups,
+    );
+    section.lines.push(
+      { ...first, text: `${first.text}${tagsText(way, styles)}` },
+      ...rest,
+    );
   }
   return sections;
 }

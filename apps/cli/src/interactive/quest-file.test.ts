@@ -21,9 +21,9 @@ afterEach(() => {
 });
 
 /** Writes the quest file by hand. */
-const write = (text: string) => {
+const write = (content: string | Uint8Array) => {
   mkdirSync(dirname(questFilePath()), { recursive: true });
-  writeFileSync(questFilePath(), text);
+  writeFileSync(questFilePath(), content);
 };
 
 it('reads back what it saved over an earlier list, and nothing before the first save', () => {
@@ -49,7 +49,31 @@ it.each([
   ['cut short', '{"quests":[{"item"'],
   // What a later version could store: a count in hand.
   ['in a newer shape', '{"quests":[{"item":"A","count":1,"have":{"B":3}}]}'],
-])('names a file %s rather than reading it as empty', (_, text) => {
-  write(text);
+  // One byte that is not UTF-8, which would read as another item's id.
+  [
+    'with a damaged character',
+    Buffer.from(
+      '{"quests":[{"item":"A","count":1,"have":{"\xFE":true}}]}',
+      'latin1',
+    ),
+  ],
+])('names a file %s rather than reading it as empty', (_, content) => {
+  write(content);
   expect(() => questFile.read()).toThrow(questFilePath());
+});
+
+it('keeps the ticks of a quest listed twice in one entry, where the first one was', () => {
+  write(
+    JSON.stringify({
+      quests: [
+        { item: 'A', count: 2, have: { x: true } },
+        { item: 'A', count: 1, have: {} },
+        { item: 'A', count: 2, have: { y: true } },
+      ],
+    }),
+  );
+  expect(questFile.read()).toEqual([
+    { id: 'A', count: 2, done: new Set(['x', 'y']) },
+    { id: 'A', count: 1, done: new Set() },
+  ]);
 });

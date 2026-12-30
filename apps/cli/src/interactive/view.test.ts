@@ -255,6 +255,10 @@ it('asks for a larger window below the smallest, keeping where the overlay was s
   expect(
     drawFrame(catalog, scrolled, { width: 80, height: 14 }, plain).lines[0],
   ).toContain('40 × 15 is the smallest window.');
+  // `q` can mean something else to what is hidden, so the way out is named.
+  expect(
+    drawFrame(catalog, scrolled, { width: 80, height: 14 }, plain).lines[1],
+  ).toContain('Ctrl+C quits.');
   // The size stays readable where the line is cut.
   expect(
     drawFrame(catalog, scrolled, { width: 12, height: 5 }, plain).lines[0],
