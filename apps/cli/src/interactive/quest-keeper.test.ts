@@ -96,6 +96,33 @@ it("changes only the counts it entered or cleared, beside another window's", () 
   expect(store.held).toEqual(quests(counted({ x: 7, z: 8 }, 't')));
 });
 
+it('keeps what another window changed since, when it starts a quest over', () => {
+  const store = memoryStore();
+  const [one, two] = [windowOn(store), windowOn(store)];
+  const counted = (counts: Record<string, number>, ...done: string[]) => ({
+    ...quest('A', ...done),
+    counts: new Map(Object.entries(counts)),
+  });
+  const newer = quests(counted({ x: 7 }));
+  one.act(counted({ x: 5, y: 6 }, 't'));
+  two.act();
+  two.act(counted({ x: 7, y: 6 }, 't'));
+  one.act(quest('A'));
+  expect(one.shown()).toEqual(newer);
+  expect(store.held).toEqual(newer);
+
+  // The same once a failed save is retried, whatever it had changed itself before.
+  one.act();
+  store.broken = 'read';
+  one.act(counted({ x: 8 }, 'u'));
+  one.act(quest('A'));
+  store.broken = undefined;
+  two.act(counted({ x: 9 }, 'u'));
+  expect(one.act()).toEqual(quests(counted({ x: 9 }, 'u')));
+  // Having seen them, it clears them.
+  expect(one.act(quest('A'))).toEqual(quests(quest('A')));
+});
+
 it("saves only the XP it entered, beside another window's, once it can", () => {
   const store = memoryStore();
   const [one, two] = [windowOn(store), windowOn(store)];
