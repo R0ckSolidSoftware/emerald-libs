@@ -107,7 +107,7 @@ before(() => {
     `pnpm@${succeed(pnpm, ['--version'], consumer).trim()}`,
     packageManager,
   );
-  succeed(pnpm, ['add', '--offline', cli, core], consumer);
+  succeed(pnpm, ['add', '--offline', cli, core, typebox], consumer);
 });
 
 after(() => rmSync(temporary, { recursive: true, force: true }));
@@ -139,14 +139,17 @@ test('the installed emerald prints the version it was packed at', () => {
   assert.equal(installed('--version').stdout, `${version}\n`);
 });
 
-test('the installed emerald carries the licences of the code it inlines', () => {
-  const notices = readFileSync(
-    join(
-      consumer,
-      'node_modules/@r0cksolid/emerald-cli/dist/THIRD-PARTY-NOTICES.txt',
-    ),
-    'utf8',
+test('each installed package carries the licences of the code it inlines', () => {
+  const noticesOf = (name: string) =>
+    readFileSync(
+      join(consumer, 'node_modules', name, 'dist/THIRD-PARTY-NOTICES.txt'),
+      'utf8',
+    );
+  assert.match(
+    noticesOf('@r0cksolid/emerald-core'),
+    /^typebox@\S+ \(MIT\)$[^]*Copyright[^]*Permission is hereby granted/m,
   );
+  const notices = noticesOf('@r0cksolid/emerald-cli');
   assert.match(notices, /^typebox@\S+ \(MIT\)$/m);
   assert.match(notices, /^@earendil-works\/pi-tui@\S+ \(MIT\)$/m);
   // MIT requires each copyright and permission notice itself, not a mention of the licence.
@@ -192,6 +195,25 @@ test("the installed core's JavaScript answers as the sources do", async () => {
   assert.deepEqual(JSON.parse(output), JSON.parse(JSON.stringify(expected)));
 });
 
+test("a consumer's TypeBox composes the schemas the installed core exports", () => {
+  writeFileSync(
+    join(consumer, 'schemas.mjs'),
+    [
+      "import assert from 'node:assert/strict';",
+      "import { Type } from 'typebox';",
+      "import { Value } from 'typebox/value';",
+      "import { ItemSummarySchema } from '@r0cksolid/emerald-core';",
+      "import { committedDataDirectory, loadItemCatalog } from '@r0cksolid/emerald-core/loader';",
+      'const catalog = await loadItemCatalog(committedDataDirectory(), null);',
+      'const schema = Type.Object({ item: Type.Partial(ItemSummarySchema) });',
+      "const { id, icon, category } = catalog.summaryOf('HYPERION');",
+      'assert.ok(Value.Check(schema, { item: { id, icon, category } }));',
+      "assert.ok(!Value.Check(schema, { item: { id, category: 'nonsense' } }));",
+    ].join('\n'),
+  );
+  succeed(process.execPath, ['schemas.mjs'], consumer);
+});
+
 test('the installed loader loads validators only when a file changes', () => {
   writeFileSync(
     join(consumer, 'validation.mjs'),
@@ -201,7 +223,7 @@ test('the installed loader loads validators only when a file changes', () => {
       "import { join } from 'node:path';",
       "import { registerHooks } from 'node:module';",
       'const hooks = registerHooks({ resolve(name, context, next) {',
-      "  assert.ok(!name.startsWith('typebox'), 'loaded TypeBox for prevalidated data');",
+      "  assert.ok(!name.includes('validate'), 'loaded the validators for prevalidated data');",
       '  return next(name, context);',
       '} });',
       "const { committedDataDirectory, loadItemCatalog } = await import('@r0cksolid/emerald-core/loader');",
