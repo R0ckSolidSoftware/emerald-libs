@@ -277,6 +277,29 @@ it("says whose ticks remain when another window ticked before a quest's start ov
   await Promise.all(running);
 });
 
+it('confirms the count that is kept when another window changed the one typed over', async () => {
+  const store = memoryStore();
+  const [one, two] = [fakeTerminal(), fakeTerminal()];
+  const open = ({ terminal }: typeof one) =>
+    runInteractive(catalog, store, terminal);
+  const first = open(one);
+  // Tiger takes 128 Raw Chicken.
+  await one.press(...'tiger', '\u001b[C', '\r', '5', '\r');
+  // The other window resumes the quest.
+  const second = open(two);
+  await two.press('\r');
+  await one.press('0');
+  await two.press('7', '\r');
+  one.drawn();
+  await one.press('\r');
+  expect(one.drawn()).toContain(
+    'Raw Chicken 7 in hand · 121 left · changed by another window',
+  );
+  await one.press('q');
+  await two.press('q');
+  await Promise.all([first, second]);
+});
+
 it('changes no quest while the window is too small to show it, and still quits', async () => {
   const store = memoryStore();
   const fake = fakeTerminal();

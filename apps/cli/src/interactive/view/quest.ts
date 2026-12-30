@@ -265,9 +265,18 @@ export function questView(kit: Kit) {
         )}`;
       }
       case 'counted': {
-        const rest = left.rest.get(flash.row.item) ?? 0;
-        return `${t.warning('◐')} ${named(flash.row.item)} ${t.muted(
-          `${number(flash.count)} in hand · ${rest > 0 ? `${number(rest)} left` : 'covered'}`,
+        // Another window's tick, or its newer count over a cleared one, stays.
+        const { item } = flash.row;
+        const ticked = done.has(item);
+        const held = counts.get(item) ?? 0;
+        const rest = left.rest.get(item) ?? 0;
+        return `${t.warning('◐')} ${named(item)} ${t.muted(
+          (ticked
+            ? 'ticked'
+            : `${number(held)} in hand · ${rest > 0 ? `${number(rest)} left` : 'covered'}`) +
+            (ticked || held !== flash.count
+              ? ' · changed by another window'
+              : ''),
         )}`;
       }
       case 'complete':
