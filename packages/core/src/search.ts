@@ -25,6 +25,9 @@ const SEPARATORS = /[\s_-]+/g;
 /** A straight or curly apostrophe; phones often type the curly one. */
 const APOSTROPHES = /['’]/g;
 
+/** What still needs either of the above once underscores are spaces: few names or ids do. */
+const UNEVEN = /['’-]|[^\S ]|\s\s|^\s|\s$/;
+
 /**
  * Puts a name, id or query in the form matching compares: lower case, without
  * apostrophes, with every run of separators made one space and none at either end, so
@@ -37,65 +40,106 @@ const APOSTROPHES = /['’]/g;
  * initials would gain a stray `s`. Ids spell possessives the same way (`GIANTS_SWORD`).
  */
 function normalise(text: string): string {
-  return text
-    .toLowerCase()
-    .replaceAll(APOSTROPHES, '')
-    .replaceAll(SEPARATORS, ' ')
-    .trim();
+  const spaced = text.toLowerCase().replaceAll('_', ' ');
+  return UNEVEN.test(spaced)
+    ? spaced.replaceAll(APOSTROPHES, '').replaceAll(SEPARATORS, ' ').trim()
+    : spaced;
 }
 
-/** A display name or id in the forms matching reads, normalised and split once. */
-type Prepared = {
-  /** The text, normalised; its words are separated by single spaces. */
-  readonly value: string;
-  readonly words: readonly string[];
-  /** The first letter of each word. */
-  readonly initials: string;
+/** The words of a normalised text, which single spaces separate. */
+const wordsOf = (value: string) => (value === '' ? [] : value.split(' '));
+
+/**
+ * What search and summaries derive from one item's name, id and lore: its summary, whose
+ * name is in the game's spelling, without the icon that only a shown summary needs.
+ */
+export type SearchRecord = Omit<ItemSummary, 'icon'> & {
+  /** The source display name, when the summary shows another. */
+  readonly sourceName?: string;
+  /** The shown name with its level in digits, when that differs. */
+  readonly numberedName?: string;
+  readonly family?: FamilyTag;
 };
 
-/** Normalises a display name or id and splits it into words and initials. */
-function prepare(text: string): Prepared {
-  const value = normalise(text);
-  const words = value === '' ? [] : value.split(' ');
+/**
+ * Derives every item's search record, in the items' order. This reads every item's lore,
+ * so the package build does it once for the snapshot it ships.
+ */
+export function searchRecords(items: readonly Item[]): SearchRecord[] {
+  const families = familyTags(items);
+  return items.map((item) => {
+    const { icon: _icon, ...summary } = summarize(item);
+    const { displayName } = summary;
+    const numbered = numberedName(summary);
+    const family = families.get(item.id);
+    return {
+      ...summary,
+      ...(item.displayName !== displayName && { sourceName: item.displayName }),
+      ...(numbered !== displayName && { numberedName: numbered }),
+      ...(family && { family }),
+    };
+  });
+}
+
+/** What a summary shows beyond an item's record: how it writes levels, and its icon. */
+export type SummaryStyle = {
+  readonly levels: LevelStyle;
+  /** Gives the icon of an item that has a record. */
+  readonly iconOf: (id: string) => Item['icon'];
+};
+
+/** The name a summary shows, in a level style. */
+export const shownName = (
+  { displayName, numberedName }: SearchRecord,
+  levels: LevelStyle,
+) => (levels === 'number' ? (numberedName ?? displayName) : displayName);
+
+/** An item's summary, without its family. */
+export function summaryOf(
+  record: SearchRecord,
+  { levels, iconOf }: SummaryStyle,
+): ItemSummary {
+  const { id, rarity, category, badge, mobKind, mobTypes } = record;
   return {
-    value,
-    words,
-    initials: words.map((word) => word.charAt(0)).join(''),
+    id,
+    displayName: shownName(record, levels),
+    rarity,
+    icon: iconOf(id),
+    category,
+    ...(badge && { badge }),
+    ...(mobKind && { mobKind }),
+    ...(mobTypes && { mobTypes }),
   };
 }
 
-/** An item with its summary, and its names and id prepared for matching. */
+/** An item's search record, with its names and id normalised for matching. */
 type Searchable = {
-  readonly item: Item;
-  readonly summary: ItemSummary;
+  readonly record: SearchRecord;
   /** The source display name. */
-  readonly name: Prepared;
+  readonly name: string;
   /**
    * The summary's display names in both level styles that differ from the source one: a
    * book's lore name, or an NPC or mob name without its suffix, whose exact match then
-   * outranks a prefix match on the source name. Both styles are kept whatever the index's
+   * outranks a prefix match on the source name. Both styles are kept whatever the catalog's
    * style, since a source name holds at most the game's spelling (a book's holds neither),
    * and a variant word finds only a family member, and a lone "I" is never one.
    */
-  readonly shown: readonly Prepared[];
-  readonly id: Prepared;
+  readonly shown: readonly string[];
+  readonly id: string;
 };
 
-/** Summarizes an item and prepares its names and id for matching. */
-function searchable(item: Item, style: LevelStyle): Searchable {
-  const summary = summarize(item);
-  const numbered = numberedName(summary);
-  const shown = new Set([summary.displayName, numbered]);
-  shown.delete(item.displayName);
-  if (style === 'number') {
-    summary.displayName = numbered;
+/** Normalises a record's names and id for matching. */
+function searchable(record: SearchRecord): Searchable {
+  const { id, displayName, sourceName, numberedName } = record;
+  const shown = sourceName === undefined ? [] : [normalise(displayName)];
+  if (numberedName !== undefined && numberedName !== sourceName) {
+    shown.push(normalise(numberedName));
   }
   return {
-    item,
-    summary,
-    name: prepare(item.displayName),
-    shown: [...shown].map(prepare),
-    id: prepare(item.id),
+    record,
+    name: normalise(sourceName ?? displayName),
+    shown,
+    id: normalise(id),
   };
 }
 
@@ -323,12 +367,11 @@ function inOrderPenalty(value: string, query: string): number | undefined {
  * Tiers, strongest first: the whole name; a prefix of it; a whole word; the start of a
  * word; the initials, exactly or as a prefix; anywhere inside it.
  *
- * @param prepared - A display name or id, prepared.
+ * @param value - A normalised display name or id.
  * @param query - The normalised query, never empty.
  * @returns Undefined when the name does not hold the query.
  */
-function writtenMatch(prepared: Prepared, query: string): Match | undefined {
-  const { value, initials } = prepared;
+function writtenMatch(value: string, query: string): Match | undefined {
   if (value === query) {
     return { tier: 'exact', penalty: 0 };
   }
@@ -341,8 +384,14 @@ function writtenMatch(prepared: Prepared, query: string): Match | undefined {
     return literal;
   }
 
-  if (initials.startsWith(query)) {
-    return { tier: 'acronym', penalty: initials.length - query.length };
+  // Splitting a name costs more than the rest, and few start with the query's letter.
+  if (value.charAt(0) === query.charAt(0)) {
+    const initials = wordsOf(value)
+      .map((word) => word.charAt(0))
+      .join('');
+    if (initials.startsWith(query)) {
+      return { tier: 'acronym', penalty: initials.length - query.length };
+    }
   }
   return literal;
 }
@@ -352,15 +401,14 @@ function writtenMatch(prepared: Prepared, query: string): Match | undefined {
  * hold as written: a word within the query's {@link editAllowance}, then its letters in
  * order. Every such match scores below every match {@link writtenMatch} finds.
  *
- * @param prepared - A display name or id, prepared.
+ * @param value - A normalised display name or id.
  * @param query - The normalised query, never empty.
  * @returns Undefined when the name does not match.
  */
-function fuzzyMatch(prepared: Prepared, query: string): Match | undefined {
-  const { value, words } = prepared;
+function fuzzyMatch(value: string, query: string): Match | undefined {
   const allowance = editAllowance(query);
   const typoPenalty = Math.min(
-    ...words.map((word) => misspellingPenalty(word, query, allowance)),
+    ...wordsOf(value).map((word) => misspellingPenalty(word, query, allowance)),
   );
   if (typoPenalty !== Infinity) {
     return { tier: 'typo', penalty: typoPenalty };
@@ -418,36 +466,42 @@ type Ranked = { entry: Searchable; score: number };
  *
  * @param entries - The prepared items to scan; every one is scored on each call.
  * @param query - What the user typed; see {@link normalise}.
+ * @param levels - The level style of the shown names equal scores order by.
  * @returns Every match with its score, best first. A query of nothing but
  * separators matches nothing.
  */
-function rankMatches(entries: readonly Searchable[], query: string): Ranked[] {
+function rankMatches(
+  entries: readonly Searchable[],
+  query: string,
+  levels: LevelStyle,
+): Ranked[] {
   const needle = normalise(query);
   if (needle === '') {
     return [];
   }
 
   const scored = (match: typeof writtenMatch) =>
-    entries
-      .map((entry) => ({
-        entry,
-        score: Math.max(
-          scoreMatch(match(entry.name, needle), 'name'),
-          ...entry.shown.map((name) => scoreMatch(match(name, needle), 'name')),
-          scoreMatch(match(entry.id, needle), 'id'),
-        ),
-      }))
-      .filter((ranked) => ranked.score > 0);
+    entries.flatMap((entry): Ranked | [] => {
+      let score = Math.max(
+        scoreMatch(match(entry.name, needle), 'name'),
+        scoreMatch(match(entry.id, needle), 'id'),
+      );
+      for (const name of entry.shown) {
+        score = Math.max(score, scoreMatch(match(name, needle), 'name'));
+      }
+      return score > 0 ? { entry, score } : [];
+    });
   const written = scored(writtenMatch);
   return (written.length > 0 ? written : scored(fuzzyMatch)).sort(
     (a, b) =>
       b.score - a.score ||
-      a.entry.summary.displayName.localeCompare(
-        b.entry.summary.displayName,
+      shownName(a.entry.record, levels).localeCompare(
+        shownName(b.entry.record, levels),
         'en',
       ) ||
-      Number(isStarred(a.entry.item.id)) - Number(isStarred(b.entry.item.id)) ||
-      a.entry.item.id.localeCompare(b.entry.item.id, 'en'),
+      Number(isStarred(a.entry.record.id)) -
+        Number(isStarred(b.entry.record.id)) ||
+      a.entry.record.id.localeCompare(b.entry.record.id, 'en'),
   );
 }
 
@@ -461,51 +515,49 @@ export type SearchIndex = {
    * snapshot never matches against an old one's names.
    */
   readonly entries: readonly Searchable[];
-  /** Each item's summary, by item id. */
-  readonly summaries: ReadonlyMap<string, ItemSummary>;
-  /** Family tags by item id; an untagged item is always its own row. */
-  readonly families: ReadonlyMap<string, FamilyTag>;
   /** Each family's members with their tags, in variant order, by family key. */
   readonly members: ReadonlyMap<string, readonly Member[]>;
   /** Every family member of each kind, so a variant word scans only those. */
   readonly kindMembers: ReadonlyMap<FamilyTag['kind'], readonly Searchable[]>;
   /** The highest minion tier or book level present, so a larger number reads as a word. */
   readonly maxTier: number;
+  /** How its rows show an item. */
+  readonly style: SummaryStyle;
 };
 
 /**
- * Indexes items for {@link searchPage}: tags their families and lists each family.
+ * Indexes search records for {@link searchPage}: normalises their names and lists each
+ * family's members.
  *
  * @remarks
  * A category filter keeps or drops a family whole, so every member of a family must
  * share its category; a family that mixes them is refused.
  *
- * @param items - Every item of the snapshot.
- * @param style - How summaries write a level. The other style's names are matched as
+ * @param records - Every item's record; see {@link searchRecords}.
+ * @param style - How rows show an item. The other level style's names are matched as
  * well, so both spellings stay searchable in either style where the game writes the
  * level in Roman numerals; a name it writes with digits keeps them in both.
- * @returns The index, which holds the items themselves, not copies.
+ * @returns The index, which holds the records themselves, not copies.
  * @throws Error naming the family when its members fall in different categories.
  */
 export function searchIndex(
-  items: readonly Item[],
-  style: LevelStyle,
+  records: readonly SearchRecord[],
+  style: SummaryStyle,
 ): SearchIndex {
-  const families = familyTags(items);
-  const entries = items.map((item) => searchable(item, style));
+  const entries = records.map(searchable);
   const members = new Map<string, Member[]>();
   const kindMembers = new Map<FamilyTag['kind'], Searchable[]>();
+  let maxTier = 0;
   for (const entry of entries) {
-    const { item } = entry;
-    const family = families.get(item.id);
+    const { family, category } = entry.record;
     if (!family) {
       continue;
     }
     const list = members.get(family.key) ?? [];
-    const category = list[0]?.entry.summary.category;
-    if (category && category !== entry.summary.category) {
+    const familyCategory = list[0]?.entry.record.category;
+    if (familyCategory && familyCategory !== category) {
       throw new Error(
-        `Family ${family.key} mixes the ${category} and ${entry.summary.category} categories, so a category filter would split it.`,
+        `Family ${family.key} mixes the ${familyCategory} and ${category} categories, so a category filter would split it.`,
       );
     }
     list.push({ entry, family });
@@ -513,20 +565,19 @@ export function searchIndex(
     const ofKind = kindMembers.get(family.kind) ?? [];
     ofKind.push(entry);
     kindMembers.set(family.kind, ofKind);
+    if (family.kind !== 'pet') {
+      maxTier = Math.max(maxTier, family.order);
+    }
   }
   for (const list of members.values()) {
     list.sort((a, b) => a.family.order - b.family.order);
   }
-  const tiers = [...families.values()]
-    .filter((tag) => tag.kind !== 'pet')
-    .map((tag) => tag.order);
   return {
     entries,
-    summaries: new Map(entries.map((entry) => [entry.item.id, entry.summary])),
-    families,
     members,
     kindMembers,
-    maxTier: Math.max(0, ...tiers),
+    maxTier,
+    style,
   };
 }
 
@@ -547,9 +598,9 @@ type Keeps = (entry: Searchable) => boolean;
 function keeps({ categories, rarities }: SearchFilter = {}): Keeps {
   const inCategory = categories?.length ? new Set(categories) : undefined;
   const inRarity = rarities?.length ? new Set(rarities) : undefined;
-  return ({ summary }) =>
-    (inCategory?.has(summary.category) ?? true) &&
-    (inRarity?.has(summary.rarity) ?? true);
+  return ({ record }) =>
+    (inCategory?.has(record.category) ?? true) &&
+    (inRarity?.has(record.rarity) ?? true);
 }
 
 /** Items that share a row: one item, or members of one family. */
@@ -583,35 +634,37 @@ function namedMember(
 ): string | undefined {
   const named = members.filter(
     ({ entry: { id, name, shown } }) =>
-      id.value === needle ||
-      name.value === needle ||
-      shown.some(({ value }) => value === needle),
+      id === needle || name === needle || shown.includes(needle),
   );
   const [only, ...rest] = named;
-  return only && rest.length === 0 ? only.entry.item.id : undefined;
+  return only && rest.length === 0 ? only.entry.record.id : undefined;
 }
 
 /**
  * Turns one group into the row the client receives.
  *
+ * @param index - The search index.
  * @param group - The group, members in any order.
  * @returns An item row, or a family row when two or more members are shown, its members
  * in variant order: rarity for pets, tier for minions, level for books.
  */
-function toRow(group: Group): SearchRow {
+function toRow(index: SearchIndex, group: Group): SearchRow {
   if (group.kind === 'item') {
-    return { kind: 'item', item: group.entry.summary };
+    return { kind: 'item', item: summaryOf(group.entry.record, index.style) };
   }
   const [only, ...rest] = group.members;
   if (only && rest.length === 0) {
-    return { kind: 'item', item: only.entry.summary };
+    return { kind: 'item', item: summaryOf(only.entry.record, index.style) };
   }
   return {
     kind: 'family',
     key: group.key,
     members: group.members
       .toSorted((a, b) => a.family.order - b.family.order)
-      .map(({ entry, family }) => ({ ...entry.summary, family })),
+      .map(({ entry, family }) => ({
+        ...summaryOf(entry.record, index.style),
+        family,
+      })),
     ...(group.target && { target: group.target }),
   };
 }
@@ -660,13 +713,17 @@ function targetedGroups(
   const candidates = kinds
     .flatMap((kind) => index.kindMembers.get(kind) ?? [])
     .filter(kept);
-  for (const { entry, score } of rankMatches(candidates, variant.base)) {
+  for (const { entry, score } of rankMatches(
+    candidates,
+    variant.base,
+    index.style.levels,
+  )) {
     // A base nothing holds as written ranks only misspellings and scattered letters,
     // which a variant word never targets.
     if (score < LITERAL_FLOOR) {
       break;
     }
-    const family = index.families.get(entry.item.id);
+    const { family } = entry.record;
     if (!family || groups.has(family.key)) {
       continue;
     }
@@ -676,7 +733,7 @@ function targetedGroups(
     if (target && kept(target.entry)) {
       groups.set(
         family.key,
-        targeted(index, family.key, target.entry.item.id, kept),
+        targeted(index, family.key, target.entry.record.id, kept),
       );
     }
   }
@@ -724,10 +781,14 @@ export function searchPage(
   const groups = new Map<string, Group>(
     leading.map((group) => [group.key, group]),
   );
-  for (const { entry } of rankMatches(index.entries.filter(kept), needle)) {
-    const family = index.families.get(entry.item.id);
+  for (const { entry } of rankMatches(
+    index.entries.filter(kept),
+    needle,
+    index.style.levels,
+  )) {
+    const { id, family } = entry.record;
     if (!family) {
-      groups.set(`item:${entry.item.id}`, { kind: 'item', entry });
+      groups.set(`item:${id}`, { kind: 'item', entry });
       continue;
     }
     const group = groups.get(family.key);
@@ -755,7 +816,7 @@ export function searchPage(
   const start = Math.max(0, offset);
   const end = start + Math.max(0, limit);
   return {
-    rows: all.slice(start, end).map(toRow),
+    rows: all.slice(start, end).map((group) => toRow(index, group)),
     nextOffset: end < all.length ? end : null,
   };
 }

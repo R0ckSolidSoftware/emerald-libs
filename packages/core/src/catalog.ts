@@ -9,10 +9,23 @@ import type { LevelCurve } from './level-curve.ts';
 import { DEFAULT_LEVEL_STYLE } from './level-style.ts';
 import type { LevelStyle } from './level-style.ts';
 import type { MinedBlock } from './mined-blocks.ts';
-import type { DropSource, Item, NpcRecipe, Recipe } from './model.ts';
+import { once, onceEach } from './once.ts';
+import type {
+  DropSource,
+  Item,
+  NpcRecipe,
+  Recipe,
+  StoredDropSource,
+} from './model.ts';
 import type { NpcPlace } from './places.ts';
-import { searchIndex, searchPage } from './search.ts';
-import type { SearchFilter } from './search.ts';
+import {
+  searchIndex,
+  searchPage,
+  searchRecords,
+  shownName,
+  summaryOf,
+} from './search.ts';
+import type { SearchFilter, SearchRecord, SummaryStyle } from './search.ts';
 import type { SearchPage } from './search-schema.ts';
 import type { Meta, Snapshot } from './snapshot.ts';
 import type { ShardRecord } from './shard.ts';
@@ -192,23 +205,24 @@ export function groupBy<Value>(
  *
  * @param kind - What the records are, as the error names them.
  * @param records - The records to index.
- * @param entryOf - Gives one record's key and the value stored under it.
+ * @param entryOf - Gives the key of a record, from it and its position, and the value
+ * stored under that key.
  * @returns The values by key.
  * @throws Error naming the kind and the first key two records share.
  */
 function indexUnique<Source, Value>(
   kind: string,
   records: readonly Source[],
-  entryOf: (record: Source) => readonly [string, Value],
+  entryOf: (record: Source, position: number) => readonly [string, Value],
 ): Map<string, Value> {
   const index = new Map<string, Value>();
-  for (const record of records) {
-    const [key, value] = entryOf(record);
+  records.forEach((record, position) => {
+    const [key, value] = entryOf(record, position);
     if (index.has(key)) {
       throw new Error(`The ${kind} ${key} has more than one record.`);
     }
     index.set(key, value);
-  }
+  });
   return index;
 }
 
@@ -364,30 +378,36 @@ function greenhouseSites({
 type IslandName = (id: string) => string;
 
 /**
- * Joins each stored drop row with its mob variant's record, so the catalog answers whole
- * drop sources, with the variant's island by id and by name.
+ * Indexes the mob variants, so the catalog can join a stored drop row with its variant's
+ * record and answer a whole drop source, with the variant's island by id and by name.
  *
  * @param snapshot - A snapshot that has passed its schema check.
  * @param islandName - Names the variant's island.
- * @returns The drop sources, in the order of their rows.
+ * @returns Joins one of the snapshot's drop rows.
  * @throws Error naming the first drop row whose mob variant has no record, or the first
  * mob variant with more than one record.
  */
-function joinDropSources(
+function dropSourceJoin(
   { mobVariants, dropSources }: Pick<Snapshot, 'mobVariants' | 'dropSources'>,
   islandName: IslandName,
-): DropSource[] {
+): (row: StoredDropSource) => DropSource {
   const variants = indexUnique('mob variant', mobVariants, (variant) => [
     variant.id,
     variant,
   ]);
-  return dropSources.map(({ item, mob: id, ...details }) => {
+  const variantOf = ({ item, mob: id }: StoredDropSource) => {
     const variant = variants.get(id);
     if (!variant) {
       throw new Error(
         `A drop of ${item} names the mob variant ${id}, which has no record.`,
       );
     }
+    return variant;
+  };
+  dropSources.forEach(variantOf);
+  return (row) => {
+    const { item, mob: _id, ...details } = row;
+    const variant = variantOf(row);
     const { requirements, islandId, ...mob } = variant;
     return {
       item,
@@ -401,19 +421,30 @@ function joinDropSources(
       ...details,
       mobRequirements: requirements,
     };
-  });
+  };
 }
 
-/** Builds a catalog index on first use and keeps it for subsequent queries. */
-function once<T>(build: () => T) {
-  let value: T | undefined;
-  return () => (value ??= build());
+/** Builds a value at once, so records that break a rule fail the load. */
+function now<Value>(build: () => Value): () => Value {
+  const value = build();
+  return () => value;
 }
+
+/** The records a catalog indexes. Reading any of them may be the first time it is parsed. */
+export type CatalogRecords = {
+  readonly snapshot: Snapshot;
+  /** The item at a position in the snapshot's order. */
+  readonly itemAt: (position: number) => Item | undefined;
+  /** Builds the lookup of recipes by output, each list in the snapshot's order. */
+  readonly recipesByOutput: () => (id: string) => readonly Recipe[] | undefined;
+  /** Every item's search record, in the snapshot's order. */
+  readonly searchRecords: () => readonly SearchRecord[];
+};
 
 /**
  * Checks a snapshot in memory and builds its lookups. The importer and package builds
- * use the same integrity checks as the loader. Recipes, name counts and fusion tables
- * are indexed once on first use.
+ * use the same integrity checks as the loader. What no check needs, such as recipes and
+ * fusion tables, is indexed once on first use.
  *
  * @param snapshot - A snapshot that has passed its schema check. Its records are trusted
  * as they are; only the rules below are checked.
@@ -433,29 +464,55 @@ export function createItemCatalog(
   meta: Meta,
   options: CatalogOptions = {},
 ): ItemCatalog {
-  return indexCatalog(snapshot, meta, options, false);
-}
-
-/** Only the exact files checked at build time can defer the family integrity check. */
-export function indexCatalog(
-  snapshot: Snapshot,
-  meta: Meta,
-  { glyphSizes, levels = DEFAULT_LEVEL_STYLE }: CatalogOptions,
-  prevalidated: boolean,
-): ItemCatalog {
   checkStatGlyphs(snapshot);
   checkSlayers(snapshot.slayers);
   checkLevelCurve('Catacombs', snapshot.catacombs);
   // Built only for its check that no slayer has two records.
   indexUnique('slayer', snapshot.slayers, (slayer) => [slayer.id, slayer]);
+  const records: CatalogRecords = {
+    snapshot,
+    itemAt: (position) => snapshot.items[position],
+    recipesByOutput: () => {
+      const recipes = groupBy(snapshot.recipes, (recipe) => [recipe.output]);
+      return (id) => recipes.get(id);
+    },
+    searchRecords: () => searchRecords(snapshot.items),
+  };
+  return indexCatalog(records, meta, options, now);
+}
+
+/**
+ * Builds the catalog's lookups.
+ *
+ * @param records - The records to look up.
+ * @param meta - Their provenance.
+ * @param options - What to build it with; see {@link CatalogOptions}.
+ * @param checked - When to build an index whose build also checks its records: at once, or
+ * on first use for records that passed every check when the package was built.
+ * @throws Error as {@link createItemCatalog} does, for the checks an index makes.
+ */
+export function indexCatalog(
+  { snapshot, itemAt, recipesByOutput, searchRecords }: CatalogRecords,
+  meta: Meta,
+  { glyphSizes, levels = DEFAULT_LEVEL_STYLE }: CatalogOptions,
+  checked: <Value>(build: () => Value) => () => Value,
+): ItemCatalog {
   const glyphs = glyphSizes ? sizedGlyphs(snapshot.glyphs, glyphSizes) : {};
   const digits = glyphSizes
     ? sizedDigits(snapshot.digits, glyphSizes)
     : undefined;
-  const items = indexUnique('item', snapshot.items, (item) => [item.id, item]);
-  const recipes = once(() =>
-    groupBy(snapshot.recipes, (recipe) => [recipe.output]),
+  const records = once(searchRecords);
+  const positions = checked(() =>
+    indexUnique('item', records(), ({ id }, position) => [id, position]),
   );
+  /** Looks an item up by id in a list in the snapshot's order. */
+  const byId = <Value>(id: string, at: (position: number) => Value) => {
+    const position = positions().get(id);
+    return position === undefined ? undefined : at(position);
+  };
+  const item: ItemCatalog['item'] = (id) => byId(id, itemAt);
+  const recordOf = (id: string) => byId(id, (position) => records()[position]);
+  const recipes = once(() => onceEach(recipesByOutput()));
   // A set, so a recipe holding one item in several grid slots is a single use.
   const uses = once(() =>
     groupBy(snapshot.recipes, (recipe) => {
@@ -474,46 +531,65 @@ export function indexCatalog(
       (offer) => [offer.seller.id],
     ),
   );
-  const islands = new Map(Object.entries(snapshot.islands));
-  const islandName: IslandName = (id) => islands.get(id) ?? id;
-  const drops = joinDropSources(snapshot, islandName);
-  const dropSources = groupBy(drops, (source) => [source.item]);
-  const dropsByMob = groupBy(drops, (source) => [source.mob.itemId]);
-  const search = once(() => searchIndex(snapshot.items, levels));
-  if (!prevalidated) {
-    search(); // Reject mixed-category families before returning the catalog.
-  }
+  const islands = once(() => new Map(Object.entries(snapshot.islands)));
+  const islandName: IslandName = (id) => islands().get(id) ?? id;
+  const joinDrop = checked(() => dropSourceJoin(snapshot, islandName));
+  const dropSources = once(() =>
+    groupBy(snapshot.dropSources, (row) => [row.item]),
+  );
+  const dropSourcesOf = onceEach((id: string) =>
+    dropSources().get(id)?.map(joinDrop()),
+  );
+  const dropsByMob = once(() =>
+    groupBy(snapshot.dropSources.map(joinDrop()), (source) => [
+      source.mob.itemId,
+    ]),
+  );
+  const style: SummaryStyle = {
+    levels,
+    // Every record has its item, so the fallback only satisfies the type.
+    iconOf: (id) => byId(id, itemAt)?.icon ?? { kind: 'none' },
+  };
+  const search = checked(() => searchIndex(records(), style));
   const nameCounts = once(() => {
     const counts = new Map<string, number>();
-    for (const { displayName } of search().summaries.values()) {
-      counts.set(displayName, (counts.get(displayName) ?? 0) + 1);
+    for (const record of records()) {
+      const name = shownName(record, levels);
+      counts.set(name, (counts.get(name) ?? 0) + 1);
     }
     return counts;
   });
   // Ways and plans ask about every item. Only a shard needs the fusion engine.
-  const shardIds = new Set(snapshot.shards.map(({ id }) => id));
+  const shardIds = once(() => new Set(snapshot.shards.map(({ id }) => id)));
   const fusion = once(() => createFusion(snapshot.shards));
-  const collections = indexUnique(
-    'collection',
-    snapshot.collections,
-    (collection) => [collection.item, collection],
+  const collections = checked(() =>
+    indexUnique('collection', snapshot.collections, (collection) => [
+      collection.item,
+      collection,
+    ]),
   );
-  const minedBlocks = groupBy(snapshot.minedBlocks, (block) => [block.drop]);
-  const skillActions = groupBy(snapshot.skillActions, (action) => [
-    action.item,
-  ]);
-  const mutations = indexUnique('mutation', snapshot.mutations, (mutation) => [
-    mutation.id,
-    mutation,
-  ]);
-  const plantOf = greenhouseSites(snapshot);
-  const npcs = indexUnique(
-    'NPC',
-    snapshot.npcs,
-    ({ id, islandId, coordinates }): [string, NpcPlace] => [
-      id,
-      { island: islandName(islandId), ...(coordinates && { coordinates }) },
-    ],
+  const minedBlocks = once(() =>
+    groupBy(snapshot.minedBlocks, (block) => [block.drop]),
+  );
+  const skillActions = once(() =>
+    groupBy(snapshot.skillActions, (action) => [action.item]),
+  );
+  const mutations = checked(() =>
+    indexUnique('mutation', snapshot.mutations, (mutation) => [
+      mutation.id,
+      mutation,
+    ]),
+  );
+  const plantOf = checked(() => greenhouseSites(snapshot));
+  const npcs = checked(() =>
+    indexUnique(
+      'NPC',
+      snapshot.npcs,
+      ({ id, islandId, coordinates }): [string, NpcPlace] => [
+        id,
+        { island: islandName(islandId), ...(coordinates && { coordinates }) },
+      ],
+    ),
   );
 
   return {
@@ -521,41 +597,48 @@ export function indexCatalog(
     levels,
     glyphs,
     digits,
-    stats: snapshot.stats,
-    catacombs: snapshot.catacombs,
-    item: (id) => items.get(id),
-    recipesFor: (id) => recipes().get(id) ?? [],
+    get stats() {
+      return snapshot.stats;
+    },
+    get catacombs() {
+      return snapshot.catacombs;
+    },
+    item,
+    recipesFor: (id) => recipes()(id) ?? [],
     usesOf: (id) => uses().get(id) ?? [],
     offersBy: (id) => offers().get(id) ?? [],
-    dropSourcesFor: (id) => dropSources.get(id) ?? [],
-    dropsOf: (id) => dropsByMob.get(id) ?? [],
-    summaryOf: (id) => {
-      const summary = search().summaries.get(id);
-      if (!summary) {
-        return undefined;
-      }
-      const family = search().families.get(id);
-      return family ? { ...summary, family } : summary;
-    },
-    sharesName: (id) => {
-      const summary = search().summaries.get(id);
+    dropSourcesFor: (id) => dropSourcesOf(id) ?? [],
+    dropsOf: (id) => dropsByMob().get(id) ?? [],
+    summaryOf: onceEach((id) => {
+      const record = recordOf(id);
       return (
-        summary !== undefined &&
-        (nameCounts().get(summary.displayName) ?? 0) > 1
+        record && {
+          ...summaryOf(record, style),
+          ...(record.family && { family: record.family }),
+        }
+      );
+    }),
+    sharesName: (id) => {
+      const record = recordOf(id);
+      return (
+        record !== undefined &&
+        (nameCounts().get(shownName(record, levels)) ?? 0) > 1
       );
     },
     get shards() {
       return fusion().shards;
     },
-    shardOf: (id) => (shardIds.has(id) ? fusion().originsOf(id) : undefined),
-    fusionsInto: (id) => (shardIds.has(id) ? fusion().fusionsInto(id) : []),
-    collectionOf: (id) => collections.get(id),
-    minedBlocksOf: (id) => minedBlocks.get(id) ?? [],
-    skillActionsOf: (id) => skillActions.get(id) ?? [],
-    mutationOf: (id) => mutations.get(id),
-    npcOf: (id) => npcs.get(id),
-    plantOf,
-    slayers: snapshot.slayers,
+    shardOf: (id) => (shardIds().has(id) ? fusion().originsOf(id) : undefined),
+    fusionsInto: (id) => (shardIds().has(id) ? fusion().fusionsInto(id) : []),
+    collectionOf: (id) => collections().get(id),
+    minedBlocksOf: (id) => minedBlocks().get(id) ?? [],
+    skillActionsOf: (id) => skillActions().get(id) ?? [],
+    mutationOf: (id) => mutations().get(id),
+    npcOf: (id) => npcs().get(id),
+    plantOf: (plant) => plantOf()(plant),
+    get slayers() {
+      return snapshot.slayers;
+    },
     search: (query, limit, offset, filter) =>
       searchPage(search(), query, limit, offset, filter),
   };

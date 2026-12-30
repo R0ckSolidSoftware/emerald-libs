@@ -1,9 +1,9 @@
-import { snapshotDefines } from '../../snapshot.config.ts';
+import { prepared, snapshotDefines } from '../../snapshot.config.ts';
 import { thirdPartyNotices } from '../../third-party-notices.config.ts';
 import { defineConfig } from 'tsdown';
 
 // Builds the published copy of `@r0cksolid/emerald-core`: ESM and declarations for its two public
-// entries into `dist/`.
+// entries into `dist/`, with `prepared.json`, what the loader needs of the snapshot at once.
 // The code inlines the parts of TypeBox it uses, since importing the installed copy's
 // hundreds of files takes longer than everything else a load does. The declarations still
 // import it, so the schemas keep the types, and work with the functions, of a consumer's
@@ -19,5 +19,17 @@ export default defineConfig({
     onlyBundle: ['typebox'],
     dts: { neverBundle: ['typebox'] },
   },
-  plugins: [thirdPartyNotices],
+  plugins: [
+    thirdPartyNotices,
+    {
+      name: 'prepared-snapshot',
+      generateBundle() {
+        this.emitFile({
+          type: 'asset',
+          fileName: 'prepared.json',
+          source: prepared,
+        });
+      },
+    },
+  ],
 });

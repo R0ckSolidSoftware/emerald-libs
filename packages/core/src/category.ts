@@ -244,7 +244,7 @@ export function numberedName({
   category,
   id,
   displayName,
-}: ItemSummary): string {
+}: Pick<ItemSummary, 'category' | 'id' | 'displayName'>): string {
   return category === 'enchantedBook' ||
     category === 'minion' ||
     RUNE_ID.test(id)

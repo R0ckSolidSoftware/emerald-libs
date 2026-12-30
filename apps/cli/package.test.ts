@@ -214,7 +214,7 @@ test("a consumer's TypeBox composes the schemas the installed core exports", () 
   succeed(process.execPath, ['schemas.mjs'], consumer);
 });
 
-test('the installed loader loads validators only when a file changes', () => {
+test('the installed loader validates and derives again only what changed', () => {
   writeFileSync(
     join(consumer, 'validation.mjs'),
     [
@@ -227,8 +227,16 @@ test('the installed loader loads validators only when a file changes', () => {
       '  return next(name, context);',
       '} });',
       "const { committedDataDirectory, loadItemCatalog } = await import('@r0cksolid/emerald-core/loader');",
-      'await loadItemCatalog(committedDataDirectory(), null);',
+      'const load = () => loadItemCatalog(committedDataDirectory(), null);',
+      "const answersOf = (catalog) => [catalog.search('sharpness 7', 5, 0), catalog.recipesFor('REFINED_DIAMOND')];",
+      'const answers = answersOf(await load());',
       'hooks.deregister();',
+      '// What the build derived is only a shortcut: damaged, the snapshot alone still answers.',
+      "const prepared = join(committedDataDirectory(), '../dist/prepared.json');",
+      'const derived = await readFile(prepared);',
+      "await writeFile(prepared, derived.toString().replace('Sharpness', 'Bluntness'));",
+      'assert.deepEqual(answersOf(await load()), answers);',
+      'await writeFile(prepared, derived);',
       "const names = ['snapshot.json', 'snapshot.meta.json'];",
       'for (const name of names) {',
       '  const original = await readFile(join(committedDataDirectory(), name));',

@@ -1,15 +1,19 @@
 import { hash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { lstat, readFile, realpath } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { checkStatGlyphs, indexCatalog } from './catalog.ts';
+import { checkStatGlyphs, createItemCatalog, indexCatalog } from './catalog.ts';
 import type { CatalogOptions, GlyphSize, ItemCatalog } from './catalog.ts';
 import {
   generatedGlyphFile,
   generatedIconFile,
   MODEL_SIZES,
 } from './icon-path.ts';
-import type { Meta, Snapshot } from './snapshot.ts';
+import { once } from './once.ts';
+import { openPrepared } from './prepared.ts';
+import type { PreparedSnapshot } from './prepared.ts';
+import type { Meta } from './snapshot.ts';
 import { parseVersioned } from './snapshot-file.ts';
 
 /**
@@ -34,28 +38,59 @@ export function committedDataDirectory(): string {
 }
 
 // Replaced by both package builds. The sources always run the full checks.
-declare const EMERALD_DATA: { snapshot: string; meta: string };
+declare const EMERALD_DATA: Readonly<
+  Record<'snapshot' | 'meta' | 'prepared', string>
+>;
 
-/** Reuses the build's checks only for the exact bytes it validated, wherever they are installed. */
-async function readSnapshot(directory: string) {
-  const data = await readFile(join(directory, 'snapshot.json'));
-  const snapshot = parseVersioned(data.toString(), 'snapshot.json');
-  const metadata = await readFile(join(directory, 'snapshot.meta.json'));
+/** Whether these are the bytes of the file the build recorded, wherever they were read from. */
+const isShipped = (file: keyof typeof EMERALD_DATA, bytes: Buffer) =>
+  typeof EMERALD_DATA === 'object' &&
+  hash('sha256', bytes) === EMERALD_DATA[file];
+
+/**
+ * Reads what the build derived from the shipped snapshot, or `undefined` when that file is
+ * missing or changed, since the snapshot alone can still be loaded.
+ */
+function readPrepared(): PreparedSnapshot | undefined {
+  try {
+    const bytes = readFileSync(
+      new URL(
+        'dist/prepared.json',
+        import.meta.resolve('@r0cksolid/emerald-core/package.json'),
+      ),
+    );
+    // The build writes it as ASCII.
+    return isShipped('prepared', bytes)
+      ? JSON.parse(bytes.toString('latin1'))
+      : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * The records of a snapshot directory, checked here unless they are the shipped ones. The
+ * files are read synchronously, which takes the thread for less time than handling the
+ * chunks of an asynchronous read does.
+ */
+async function readRecords(directory: string) {
+  const data = readFileSync(join(directory, 'snapshot.json'));
+  const parse = () => parseVersioned(data.toString(), 'snapshot.json');
+  const shipped = isShipped('snapshot', data);
+  // Parsed before the meta is read, so a broken snapshot is reported first.
+  const parsed = shipped ? undefined : parse();
+  const metadata = readFileSync(join(directory, 'snapshot.meta.json'));
   const meta = parseVersioned(metadata.toString(), 'snapshot.meta.json');
-  if (
-    typeof EMERALD_DATA === 'object' &&
-    hash('sha256', data) === EMERALD_DATA.snapshot &&
-    hash('sha256', metadata) === EMERALD_DATA.meta
-  ) {
-    // Both files match the pair that passed checkRecords in the build.
-    return {
-      snapshot: snapshot as Snapshot,
-      meta: meta as Meta,
-      prevalidated: true,
-    };
+  if (shipped && isShipped('meta', metadata)) {
+    const prepared = readPrepared();
+    if (prepared) {
+      const records = openPrepared(data, prepared);
+      // The build ran checkRecords and createItemCatalog on these exact files.
+      return { snapshot: records.snapshot, meta: meta as Meta, records };
+    }
   }
   const { checkRecords } = await import('./validate.ts');
-  return { ...checkRecords(snapshot, meta), prevalidated: false };
+  return checkRecords(parsed ?? parse(), meta);
 }
 
 /** The eight bytes every PNG starts with. */
@@ -117,10 +152,15 @@ export async function loadItemCatalog(
   generatedDirectory: string | null,
   options: Pick<CatalogOptions, 'levels'> = {},
 ): Promise<ItemCatalog> {
-  const { snapshot, meta, prevalidated } = await readSnapshot(directory);
+  const read = await readRecords(directory);
+  const { snapshot, meta } = read;
+  const index = (all: CatalogOptions) =>
+    'records' in read
+      ? indexCatalog(read.records, meta, all, once)
+      : createItemCatalog(snapshot, meta, all);
   checkStatGlyphs(snapshot);
   if (generatedDirectory === null) {
-    return indexCatalog(snapshot, meta, options, prevalidated);
+    return index(options);
   }
 
   // Digits are glyphs too, in a table of their own.
@@ -173,5 +213,5 @@ export async function loadItemCatalog(
     ),
   );
 
-  return indexCatalog(snapshot, meta, { ...options, glyphSizes }, prevalidated);
+  return index({ ...options, glyphSizes });
 }
