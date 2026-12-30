@@ -320,13 +320,15 @@ function byFloor(tiers: readonly Tier[]): Join {
  * 1. A mob on NEU's dungeon island takes every tier of its name with a floor, at its level
  *    when it has one. Of a mob NEU also lists as `(Master Mode)`, each takes its own mode.
  *    An infobox is no source for it, since its range runs over every floor and both modes.
- * 2. A slayer boss takes the tier of its number, by level where that has two forms.
- * 3. A variant with a level takes the tiers of exactly that level: those of its name, or, on
- *    a page without its name, those whose every word is in its name, else all of them.
+ * 2. A slayer boss takes the tier of its number, whatever level the page gives it, and by
+ *    level only where that number has two forms.
+ * 3. A variant with a level takes the tiers of exactly that level, among those of its name,
+ *    or, on a page without its name, those whose every word is in its name, else all.
  * 4. A variant without a level takes the page's only tier of its name.
  *
- * The tiers found must state one health. A level that differs is never joined, since a
- * page can be about a stronger mob of the same name, and neither is a tier by its order.
+ * The tiers found must state one health. Only a slayer boss's number outweighs a level that
+ * differs, since a page can be about a stronger mob of the same name. No tier is joined by
+ * its order.
  */
 function joinVariant(
   variant: MobVariant,
@@ -366,20 +368,17 @@ function joinVariant(
       ? { problem: `the page gives ${named.length} tiers and NEU no level` }
       : oneHealth(named, 'the page has no mob of its name');
   }
-  if (
-    named.length > 0 &&
-    atLevel(named).length === 0 &&
-    atLevel(tiers).length > 0
-  ) {
-    return { problem: 'the page has its level only under other names' };
-  }
   const partlyNamed = tiers.filter(({ name }) =>
     wordsOf(name).every((word) => words.includes(word)),
   );
-  const matches = [named, partlyNamed, tiers]
-    .map(atLevel)
-    .find((each) => each.length > 0);
-  return oneHealth(matches ?? [], 'the page has no mob of its level');
+  // The names decide before the level does, so a name at another level rules the page out.
+  const own = [named, partlyNamed].find((each) => each.length > 0) ?? tiers;
+  return oneHealth(
+    atLevel(own),
+    atLevel(tiers).length > 0
+      ? 'the page has its level only under other names'
+      : 'the page has no mob of its level',
+  );
 }
 
 /** Names a mob as the skipped list does: `Blaze [Lv 27]`. */

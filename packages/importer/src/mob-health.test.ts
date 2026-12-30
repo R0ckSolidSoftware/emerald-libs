@@ -110,26 +110,28 @@ describe('readMobHealth', () => {
     ).toEqual([[{ min: 9_000_000, max: 9_000_000 }], undefined]);
   });
 
-  it("joins no other mob of its level when the page has the variant's name at another", () => {
-    const row = variantsRow(
-      'Dragon',
-      tier('367', '9,000,000', { name: 'Wise Dragon' }),
-      tier('368', '12,000,000', { name: 'Superior Dragon' }),
-    );
-    expect(
-      joined(
+  it.each([
+    ['its name', 'Superior Dragon'],
+    ['a shorter form of its name', 'Superior Ender Dragon'],
+  ])(
+    'joins no other mob of its level when the page has %s at another',
+    (_, name) => {
+      const row = variantsRow(
         'Dragon',
-        { variants: [row] },
-        variant('SUPERIOR', 'Superior Dragon', 367),
-      ),
-    ).toEqual({
-      health: [undefined],
-      skipped: [
-        'items/SUPERIOR.json: No health for Superior Dragon [Lv 367]: the page has its level only under other names.',
-        'Dragon: Health of no mob variant: Wise Dragon [Lv 367] 9,000,000; Superior Dragon [Lv 368] 12,000,000',
-      ],
-    });
-  });
+        tier('367', '9,000,000', { name: 'Wise Dragon' }),
+        tier('368', '12,000,000', { name: 'Superior Dragon' }),
+      );
+      expect(
+        joined('Dragon', { variants: [row] }, variant('SUPERIOR', name, 367)),
+      ).toEqual({
+        health: [undefined],
+        skipped: [
+          `items/SUPERIOR.json: No health for ${name} [Lv 367]: the page has its level only under other names.`,
+          'Dragon: Health of no mob variant: Wise Dragon [Lv 367] 9,000,000; Superior Dragon [Lv 368] 12,000,000',
+        ],
+      });
+    },
+  );
 
   it("takes a slayer boss's tier by its number, and by level where a tier has two forms", () => {
     const row = variantsRow(
