@@ -19,7 +19,7 @@ export const ListedSourceSchema = Type.Object(
 export type ListedSource = Static<typeof ListedSourceSchema>;
 
 /** One line of a source block: the source's name and the levels it gives, both included. */
-type SourceLine = { name: string; from: number; to: number };
+export type SourceLine = { name: string; from: number; to: number };
 
 /** A bulleted source line, the range last, such as ` - Catacombs (I-V)`. */
 const BULLETED_LINE =

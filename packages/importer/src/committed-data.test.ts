@@ -147,3 +147,37 @@ it("names every mob variant as its mob's item does, or as a name known to be rig
     unknown.map(({ itemId, displayName }) => `${itemId}: ${displayName}`),
   ).toEqual([]);
 });
+
+// These take the Enchantment Table's highest level as their Anvil cap. A name that leaves or
+// joins the list means a page's words changed, so read the page before changing the list.
+it('lists every enchantment whose wiki page states no Anvil cap', async () => {
+  const { skipped } = (await readData('snapshot.meta.json')) as Meta;
+  expect(
+    skipped.filter(({ kind }) => kind === 'anvilCap').map(({ file }) => file),
+  ).toEqual([
+    'Dragon Tracer',
+    'Angler',
+    'Blast Protection',
+    'Blessing (Enchantment)',
+    'Butcher',
+    'Caster',
+    'Chance',
+    'Cleave',
+    'Critical',
+    'Depth Strider',
+    'Efficiency',
+    'Fire Aspect',
+    'Flame',
+    'Fortune',
+    'Frost Walker',
+    'Harvesting',
+    'Knockback (Enchantment)',
+    'Looting',
+    'Projectile Protection',
+    'Punch',
+    'Rainbow',
+    'Smoldering',
+    'Spiked Hook',
+    'Drain',
+  ]);
+});

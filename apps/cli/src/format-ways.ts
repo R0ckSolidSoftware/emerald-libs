@@ -42,6 +42,7 @@ export const METHOD_NAMES: Readonly<Record<Way['method'], string>> = {
   kat: 'Kat',
   shardFusion: 'Shard fusion',
   enchantmentTable: 'Enchantment Table',
+  anvil: 'Anvil',
 };
 /** How each skill is named, as the game names its collections and skill XP. */
 export const SKILL_NAMES: Readonly<Record<Skill | XpSkill, string>> = {

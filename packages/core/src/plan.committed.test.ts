@@ -102,6 +102,18 @@ describe('plans on the committed snapshot', () => {
 
   // Sherry sells only during Jerry's Workshop, and ICE is a Mining collection item, so the
   // craft's input is always open and the craft replaces her.
+  it('walks SHARPNESS;5 down the Anvil to a crafted SHARPNESS;1', () => {
+    expect(
+      plan('SHARPNESS;5').steps.map((step) => [step.count, step.item]),
+    ).toEqual([
+      [16, 'SHARPNESS;1'],
+      [8, 'SHARPNESS;2'],
+      [4, 'SHARPNESS;3'],
+      [2, 'SHARPNESS;4'],
+      [1, 'SHARPNESS;5'],
+    ]);
+  });
+
   it("crafts PACKED_ICE from gathered ICE rather than buy Sherry's gated offer", () => {
     expect(stepOf('PACKED_ICE')?.way.method).toBe('crafting');
     expect(materialOf('ICE')?.ways.map((way) => way.method)).toContain(

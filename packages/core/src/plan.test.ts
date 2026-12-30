@@ -111,7 +111,12 @@ describe('itemPlan', () => {
     expect(PlanStepSchema.properties.way).toBe(StepWaySchema);
     expectTypeOf<PlanStep['way']>().toEqualTypeOf<StepWay>();
     expectTypeOf<StepWay['method']>().toEqualTypeOf<
-      'npcShopsAndTrades' | 'crafting' | 'forging' | 'kat' | 'shardFusion'
+      | 'npcShopsAndTrades'
+      | 'crafting'
+      | 'forging'
+      | 'kat'
+      | 'anvil'
+      | 'shardFusion'
     >();
     // A station that gains a listed arm must not widen what a step can take.
     expectTypeOf<StepWay['evidence']>().toEqualTypeOf<'recipe' | 'fusion'>();

@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 18,
+  "schemaVersion": 19,
   "neuRevision": "f1x7ure0000000000000000000000000000000001",
   "neuCommitDate": "2026-01-02T03:04:05Z",
   "skyshardsRevision": "5ky5hard50000000000000000000000000000001",
@@ -29,6 +29,7 @@
       "craft": 3,
       "forge": 2,
       "kat": 5,
+      "anvil": 0,
       "npc": 5,
       "trade": 1
     },
@@ -59,5 +60,8 @@
   "itemsResource": {
     "lastUpdated": 1796233080325,
     "sha1": "ffffffffffffffffffffffffffffffffffffffff"
+  },
+  "wiki": {
+    "pages": {}
   }
 }

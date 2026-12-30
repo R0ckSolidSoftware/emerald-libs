@@ -20,7 +20,7 @@ import { SkillActionSchema } from './skill-actions.ts';
 import { StatTableSchema } from './stats.ts';
 
 /** Snapshot format this build reads and writes. Bump it on any incompatible model change. */
-export const SCHEMA_VERSION = 18;
+export const SCHEMA_VERSION = 19;
 
 export const SnapshotSchema = Type.Object(
   {
@@ -70,8 +70,9 @@ export type Snapshot = Static<typeof SnapshotSchema>;
  * link of an item, `stat` one stat line whose colour the stat table overrules, or a
  * fortune stat left without a glyph, `collection` one item of Hypixel's collections
  * resource, whose `file` is `collections`, `block` one NEU mining block whose drop has
- * no item file, and `skillAction` one item of Hypixel's items resource that awards skill
- * XP, whose `file` is `items`.
+ * no item file, `skillAction` one item of Hypixel's items resource that awards skill
+ * XP, whose `file` is `items`, and `anvilCap` one enchantment whose wiki page, its `file`,
+ * states no Anvil cap, so its books combine up to the Enchantment Table's highest level.
  */
 export const CoverageEntrySchema = Type.Object(
   {
@@ -86,6 +87,7 @@ export const CoverageEntrySchema = Type.Object(
       Type.Literal('collection'),
       Type.Literal('block'),
       Type.Literal('skillAction'),
+      Type.Literal('anvilCap'),
     ]),
     file: Type.String(),
     reason: Type.String(),
@@ -145,6 +147,19 @@ export const MetaSchema = Type.Object(
       {
         lastUpdated: Type.Integer({ minimum: 0 }),
         sha1: Type.String({ pattern: '^[0-9a-f]{40}$' }),
+      },
+      { additionalProperties: false },
+    ),
+    /**
+     * What was read from the Hypixel SkyBlock Wiki. `pages` holds each page's revision id
+     * by the title it was asked for, which can redirect to another page.
+     */
+    wiki: Type.Object(
+      {
+        pages: Type.Record(
+          Type.String({ minLength: 1 }),
+          Type.Integer({ minimum: 1 }),
+        ),
       },
       { additionalProperties: false },
     ),

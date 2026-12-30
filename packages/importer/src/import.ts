@@ -33,6 +33,7 @@ import type { IconManifest } from './manifest.ts';
 import { digitTable, displayIcons, glyphTable } from './display-icons.ts';
 import { fontDigits, fontGlyphs } from './minecraft/glyphs.ts';
 import { misfit } from './checked.ts';
+import { readAnvil } from './anvil.ts';
 import { COLLECTION_AGGREGATES, collectionsOf } from './collections.ts';
 import type { CollectionsSource } from './collections.ts';
 import { petLevelsOf, readPetNums } from './pets.ts';
@@ -49,6 +50,7 @@ import type { CheckoutSourceId } from './data-sources.ts';
 import { statTable } from './stat-table.ts';
 import { parseFile } from './neu.ts';
 import type { NeuItemFile, ParsedFile, UnnumberedRecipe } from './neu.ts';
+import type { WikiPage, WikiReader } from './wiki.ts';
 import { errorMessage } from './errors.ts';
 
 /** A source checkout, and the revision and commit date it holds; meta records both. */
@@ -96,6 +98,11 @@ export type ImportSources = {
    * Where the records of the skill actions come from; see {@link skillActionsOf}.
    */
   readonly skillActions: SkillActionsSource;
+  /**
+   * Reads the wiki's pages. The import asks for them, because which pages it needs depends
+   * on NEU's items; meta records the revision of each page it was given.
+   */
+  readonly wiki: WikiReader;
 };
 
 /**
@@ -291,6 +298,7 @@ export function snapshotCounts(snapshot: Snapshot): Meta['counts'] {
       craft: countOf('craft'),
       forge: countOf('forge'),
       kat: countOf('kat'),
+      anvil: countOf('anvil'),
       npc: countOf('npc'),
       trade: countOf('trade'),
     },
@@ -313,8 +321,9 @@ export function snapshotCounts(snapshot: Snapshot): Meta['counts'] {
  * @param importedAt - When the import ran.
  * @param skipped - Everything the import left out.
  * @param resourcePins - The pins of the Hypixel resources its collection and skill action
- * records come from. They are passed apart from `sources` because a served resource has
- * no pin until {@link collectionsOf} or {@link skillActionsOf} reads it.
+ * records come from, and the wiki pages it read. They are passed apart from `sources`
+ * because a served resource has no pin until {@link collectionsOf} or {@link skillActionsOf}
+ * reads it, and the wiki none until a page is asked for.
  * @returns The meta, with its counts from {@link snapshotCounts}.
  */
 function describeSnapshot(
@@ -322,7 +331,7 @@ function describeSnapshot(
   sources: ImportSources,
   importedAt: string,
   skipped: readonly CoverageEntry[],
-  resourcePins: Pick<Meta, 'collections' | 'itemsResource'>,
+  resourcePins: Pick<Meta, 'collections' | 'itemsResource' | 'wiki'>,
 ): Meta {
   return {
     schemaVersion: SCHEMA_VERSION,
@@ -454,7 +463,8 @@ export type ImportWarning = { file: string; reason: string };
  * no place, when a pet's placeholder has no value in petnums or a petnums entry is used by
  * no pet, when NEU's slayer constants break a rule {@link readSlayers} names, when the
  * SkyShards or SkyShards-Greenhouse data does not match NEU, when the
- * collections or items resource is unusable, or when the mining blocks directory is
+ * collections or items resource is unusable, when a wiki page it needs is missing or
+ * unreadable, as {@link readAnvil} says of an enchantment's, or when the mining blocks directory is
  * missing or one of its files is malformed.
  */
 export async function importDirectory(
@@ -469,6 +479,12 @@ export async function importDirectory(
     collections,
     skillActions,
   } = sources;
+  const wikiPages: WikiPage[] = [];
+  const wiki: WikiReader = async (requests) => {
+    const pages = await sources.wiki(requests);
+    wikiPages.push(...pages);
+    return pages;
+  };
   const itemsDirectory = join(neu.directory, 'items');
   const names = (await readdir(itemsDirectory))
     .filter((name) => name.endsWith('.json'))
@@ -545,6 +561,10 @@ export async function importDirectory(
   const islands = await readIslands(neu.directory);
   const slayers = await readSlayers(neu.directory, itemIds);
   const catacombs = await readCatacombs(neu.directory);
+  const anvil = await readAnvil(
+    parsed.map(({ item }) => item),
+    wiki,
+  );
   const petLevels = petLevelsOf(
     parsed.map(({ item }) => item),
     await readPetNums(neu.directory),
@@ -580,12 +600,13 @@ export async function importDirectory(
         reason: `Drop is of an item that has no item file: ${source.item}`,
       })),
   ]);
-  const unnumbered = withoutRepeats(
-    parsed
+  const unnumbered = withoutRepeats([
+    ...parsed
       .flatMap((file) => file.recipes)
       .filter((recipe) => hasItemFile(recipe.output))
       .map((recipe) => withUnknownItems(recipe, hasItemFile)),
-  );
+    ...anvil.recipes,
+  ]);
 
   // Offers for one output come from many seller files, so file order cannot number
   // them. Sorting by seller and then cost keeps an offer's ordinal until that output's
@@ -677,10 +698,18 @@ export async function importDirectory(
     ...gathered.skipped,
     ...mined.skipped,
     ...experience.skipped,
+    ...anvil.skipped,
   ];
   const meta = describeSnapshot(snapshot, sources, importedAt, skipped, {
     collections: gathered.pin,
     itemsResource: experience.pin,
+    wiki: {
+      pages: Object.fromEntries(
+        wikiPages
+          .map(({ title, revision }) => [title, revision] as const)
+          .sort(([a], [b]) => compareText(a, b)),
+      ),
+    },
   });
   const metaProblem = misfit(MetaSchema, meta, 'Meta');
   if (metaProblem !== undefined) {

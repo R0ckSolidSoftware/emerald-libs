@@ -357,6 +357,44 @@ describe('listed sources on the committed snapshot', () => {
   });
 });
 
+describe('the Anvil on the committed snapshot', () => {
+  const anvilWaysOf = (id: string) =>
+    itemWays(catalog, id).filter((way) => way.method === 'anvil');
+
+  it.each([
+    // Its page names the cap, V.
+    ['SHARPNESS;5', true],
+    ['SHARPNESS;6', false],
+    // Its page says VI to IX combine, and the Enchantment Table gives I to V.
+    ['FEATHER_FALLING;7', true],
+    ['FEATHER_FALLING;6', false],
+    ['TABASCO;3', true],
+  ])('combines two books into %s: %s', (id, combines) => {
+    expect(anvilWaysOf(id)).toHaveLength(combines ? 1 : 0);
+  });
+
+  // An upgrade item, such as Vibrant Coral, takes a book past the Anvil's cap.
+  it('combines no book into a level an upgrade item gives', () => {
+    const upgraded = items
+      .filter(({ id, lore }) => {
+        const level = Number(id.split(';')[1]);
+        return (
+          anvilWaysOf(id).length > 0 &&
+          sourceLinesOf(lore).some(
+            ({ name, from, to }) =>
+              SOURCE_PLACES.get(name)?.kind === 'upgrade' &&
+              from <= level &&
+              level <= to,
+          )
+        );
+      })
+      .map(({ id }) => id);
+    // NEU's lore has Vibrant Coral give V, but by its wiki page the coral gives VI, and
+    // the Anvil V.
+    expect(upgraded).toEqual(['SCUBA;5']);
+  });
+});
+
 describe('mined blocks on the committed snapshot', () => {
   it('gathers TITANIUM_ORE, which no collection counts, from its block', () => {
     expect(itemWays(catalog, 'TITANIUM_ORE')).toMatchObject([

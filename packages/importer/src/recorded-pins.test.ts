@@ -10,6 +10,7 @@ import { byCheckout } from './data-sources.ts';
 const { minecraft, hypixel } = FIXTURE_SOURCES;
 const collections = { version: '0.27.2.17', sha1: 'a'.repeat(40) };
 const itemsResource = { lastUpdated: 1_796_233_080_325, sha1: 'b'.repeat(40) };
+const wiki = { pages: { Sharpness: 899_437 } };
 /** A distinct full commit ID for each checkout source. */
 const revisions = byCheckout(['id'], ({ id }) =>
   createHash('sha1').update(id).digest('hex'),
@@ -23,6 +24,7 @@ const meta = {
   unifont: FIXTURE_UNIFONT,
   collections,
   itemsResource,
+  wiki,
   ...recordedRevisions,
 };
 const unusable = /records no usable pins/;
@@ -34,6 +36,7 @@ it('uses the pins, Hypixel resources and source revisions the committed meta rec
     unifont: FIXTURE_UNIFONT,
     collections,
     itemsResource,
+    wiki,
     revisions,
   });
 });
@@ -42,8 +45,8 @@ it('refuses a meta without usable pins', () => {
   expect(() => recordedPins({ minecraft })).toThrow(unusable);
 });
 
-it('refuses a meta that records no Unifont, collections resource or items resource', () => {
-  for (const field of ['unifont', 'collections', 'itemsResource']) {
+it('refuses a meta that records no Unifont, collections resource, items resource or wiki pages', () => {
+  for (const field of ['unifont', 'collections', 'itemsResource', 'wiki']) {
     expect(() => recordedPins({ ...meta, [field]: undefined })).toThrow(
       unusable,
     );

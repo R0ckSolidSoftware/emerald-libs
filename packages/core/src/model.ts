@@ -283,11 +283,23 @@ export const TradeRecipeSchema = Type.Object(
 );
 export type TradeRecipe = Static<typeof TradeRecipeSchema>;
 
+/** Two enchanted books of one level combined in an Anvil into one of the next level. */
+export const AnvilRecipeSchema = Type.Object(
+  {
+    kind: Type.Literal('anvil'),
+    ...recipeProperties,
+    costs: ImmutableArray(ItemCostSchema),
+  },
+  { additionalProperties: false },
+);
+export type AnvilRecipe = Static<typeof AnvilRecipeSchema>;
+
 /** Every kind has `costs`, so callers iterate one field; only the entry shape differs. */
 export const RecipeSchema = Type.Union([
   CraftRecipeSchema,
   ForgeRecipeSchema,
   KatRecipeSchema,
+  AnvilRecipeSchema,
   NpcRecipeSchema,
   TradeRecipeSchema,
 ]);
@@ -298,6 +310,7 @@ export const RECIPE_KINDS = [
   'craft',
   'forge',
   'kat',
+  'anvil',
   'npc',
   'trade',
 ] as const satisfies readonly RecipeKind[];

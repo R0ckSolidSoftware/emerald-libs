@@ -204,6 +204,13 @@ const sources: ImportSources = {
   minecraft,
   collections: { kind: 'served', body: collectionsBody },
   skillActions: { kind: 'served', body: itemsBody },
+  // Each enchantment's page, whose books combine up to level III.
+  wiki: async (requests) =>
+    requests.map(([, title = '']) => ({
+      title,
+      revision: 7,
+      text: `{{Infobox/Enchantment}}\n{{Item|Enchanted Book|enchant=${title}}} can be combined on an {{Item|Anvil}} up to {{Ench|${title} III}}.`,
+    })),
 };
 
 /**
@@ -267,6 +274,7 @@ const notices = {
   minecraft: 'Synthetic jar notice.',
   hypixel: 'Synthetic pack notice.',
   unifont: 'Synthetic Unifont notice.',
+  wiki: 'Synthetic wiki notice.',
 };
 
 describe('importDirectory', () => {

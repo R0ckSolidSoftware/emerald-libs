@@ -85,6 +85,7 @@ const SHORT: Readonly<Record<Exclude<Way, ListedWay>['method'], string>> = {
   forging: 'forge',
   kat: 'kat',
   shardFusion: 'fuse',
+  anvil: 'anvil',
 };
 
 /** What each category is called on a palette row. */
@@ -104,7 +105,7 @@ const KIND: Readonly<Record<ItemCategory, string>> = {
  * A way's tag: a listed source's name, else the way in a word or two, then what it is got
  * from as {@link waySource} says, such as `buy · Pearl Dealer`, `gather · Mining`, `drop ·
  * Zealot` or `hunt · Lasso`. A recipe made at a station says how long it takes instead, such
- * as `forge 1d`, and a craft, trade or fusion says only that.
+ * as `forge 1d`, and a craft, Anvil combination, trade or fusion says only that.
  *
  * @param way - The way.
  * @param name - How {@link waySource} names an item.
@@ -121,7 +122,7 @@ export function wayTag(way: Way, name: Name): string {
     if (record.kind === 'trade') {
       return 'trade';
     }
-    if (record.kind === 'craft') {
+    if (record.kind === 'craft' || record.kind === 'anvil') {
       return SHORT[way.method];
     }
     if (record.kind !== 'npc') {

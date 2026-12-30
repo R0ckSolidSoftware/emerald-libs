@@ -71,6 +71,8 @@ function actionText(way: StepWay, item: string): string {
       return `Forge ${item}`;
     case 'kat':
       return `Upgrade with Kat to ${item}`;
+    case 'anvil':
+      return `Combine ${item}`;
     case 'npc':
       return `Buy ${item} from ${record.seller.displayName}`;
     case 'trade':

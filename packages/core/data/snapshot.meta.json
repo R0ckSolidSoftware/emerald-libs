@@ -1,12 +1,12 @@
 {
-  "schemaVersion": 18,
+  "schemaVersion": 19,
   "neuRevision": "ac01500ee3e51691b5de136768edfd2aa11437b4",
   "neuCommitDate": "2026-12-29T01:44:29Z",
   "skyshardsRevision": "de569c9ad9b6d4a2ff8de90ecebbf986ad9254bd",
   "skyshardsCommitDate": "2026-12-26T23:49:57-08:00",
   "greenhouseRevision": "8b0535c140baa25b0b33c57807426e254008a6a8",
   "greenhouseCommitDate": "2026-12-08T16:07:04-08:00",
-  "importedAt": "2026-12-29T19:03:48.958Z",
+  "importedAt": "2026-12-30T10:20:46.073Z",
   "minecraft": {
     "version": "26.3",
     "jarUrl": "https://piston-data.mojang.com/v1/objects/e877b6a07acd633fb3bb475002175cec036e7b87/client.jar",
@@ -31,6 +31,148 @@
     "lastUpdated": 1797634028559,
     "sha1": "cde06944ace6a36726dec2924472b08c51c87416"
   },
+  "wiki": {
+    "pages": {
+      "Angler": 901191,
+      "Bane of Arthropods": 899442,
+      "Bank (Enchantment)": 873076,
+      "Big Brain": 894301,
+      "Blast Protection": 858778,
+      "Blessing (Enchantment)": 858779,
+      "Bobbin' Time": 904242,
+      "Bug Blender": 864339,
+      "Butcher": 901318,
+      "Caster": 858784,
+      "Cayenne": 858786,
+      "Chance": 888099,
+      "Charm": 896350,
+      "Chimera": 901367,
+      "Cleave": 900176,
+      "Combo": 870525,
+      "Corruption": 890873,
+      "Critical": 900053,
+      "Crop Fever": 869296,
+      "Cubism": 899864,
+      "Dedication": 899457,
+      "Depth Strider": 900177,
+      "Divine Gift (Enchantment)": 888100,
+      "Dragon Tracer": 863737,
+      "Drain": 900506,
+      "Duplex": 891717,
+      "Efficiency": 906390,
+      "Ender Slayer": 902029,
+      "Execute": 900054,
+      "Experience (Enchantment)": 905850,
+      "Fatal Tempo": 903266,
+      "Feast": 899466,
+      "Feather Falling": 870202,
+      "Fire Aspect": 891837,
+      "Fire Protection": 899440,
+      "First Impression": 870213,
+      "First Strike": 870225,
+      "Flame": 846506,
+      "Flash": 870531,
+      "Flowstate": 881301,
+      "Forest Pledge": 899464,
+      "Fortune": 900107,
+      "Frail": 896343,
+      "Frost Walker": 838294,
+      "Giant Killer": 894326,
+      "Gravity": 899432,
+      "Green Thumb (Enchantment)": 899458,
+      "Growth": 905851,
+      "Habanero Tactics": 897866,
+      "Hardened Vitality": 868175,
+      "Harvesting": 901964,
+      "Ice Cold": 854263,
+      "Impaling": 906821,
+      "Inferno": 885769,
+      "Infinite Quiver": 843895,
+      "Karma": 896365,
+      "Knockback (Enchantment)": 881736,
+      "Lapidary": 845002,
+      "Last Stand": 873285,
+      "Legion": 888398,
+      "Lethality": 851772,
+      "Life Steal": 900507,
+      "Looting": 905942,
+      "Luck": 897885,
+      "Luck of the Sea": 899463,
+      "Lure": 901192,
+      "Magnet": 846542,
+      "Mana Steal": 892028,
+      "Missile": 870532,
+      "No Pain No Gain": 870524,
+      "Overload": 850272,
+      "Paleontologist": 850649,
+      "Pesterminator": 896336,
+      "Petalfall": 899467,
+      "Piscary": 896342,
+      "Power": 894384,
+      "Prismatic": 865713,
+      "Projectile Protection": 899441,
+      "Prosecute": 885412,
+      "Prosperity": 888425,
+      "Protection": 900010,
+      "Punch": 847008,
+      "Pyroclasm": 851577,
+      "Quantum": 892145,
+      "Quick Bite": 811305,
+      "Rainbow": 817629,
+      "Reflection": 851793,
+      "Refrigerate": 899459,
+      "Rejuvenate": 873283,
+      "Rend": 870506,
+      "Respiration (Enchantment)": 899465,
+      "Respite": 879198,
+      "Scavenger": 900108,
+      "Scuba": 896362,
+      "Sharpness": 899437,
+      "Small Brain": 844981,
+      "Smarty Pants": 892261,
+      "Smite": 899443,
+      "Smoldering": 892263,
+      "Snipe": 846554,
+      "Soul Eater": 870526,
+      "Spiked Hook": 900178,
+      "Stealth": 896364,
+      "Strong Vitality": 888415,
+      "Sugar Rush": 899434,
+      "Sunset": 870529,
+      "Swarm": 870541,
+      "Tabasco": 850456,
+      "The One": 892339,
+      "Thorns": 896361,
+      "Thunderbolt": 851689,
+      "Thunderlord": 851759,
+      "Tidal": 899462,
+      "Titan Killer": 851547,
+      "Transylvanian": 818366,
+      "Triple-Strike": 851566,
+      "Turbo-Cacti": 896360,
+      "Turbo-Cane": 896360,
+      "Turbo-Carrot": 896360,
+      "Turbo-Cocoa": 896360,
+      "Turbo-Melon": 896360,
+      "Turbo-Moonflower": 896360,
+      "Turbo-Mushrooms": 896360,
+      "Turbo-Potato": 896360,
+      "Turbo-Pumpkin": 896360,
+      "Turbo-Rose": 896360,
+      "Turbo-Sunflower": 896360,
+      "Turbo-Warts": 896360,
+      "Turbo-Wheat": 896360,
+      "Ultimate Jerry": 870505,
+      "Ultimate Wise": 873280,
+      "Vampiric Vitality": 863780,
+      "Vampirism": 868381,
+      "Venomous": 896357,
+      "Vicious": 903288,
+      "Vivacious Vitality": 906109,
+      "Wisdom (Enchantment)": 870510,
+      "Woodsplitter": 851765
+    }
+  },
   "counts": {
     "items": 9375,
     "dropSources": 2952,
@@ -43,6 +185,7 @@
       "craft": 2761,
       "forge": 124,
       "kat": 244,
+      "anvil": 498,
       "npc": 1109,
       "trade": 77
     },
@@ -108,6 +251,126 @@
       "kind": "stat",
       "file": "items/GIANTS_EYE_SWORD.json",
       "reason": "Stat Swing Range is coloured a on this line, but e on most; it takes e."
+    },
+    {
+      "kind": "anvilCap",
+      "file": "Dragon Tracer",
+      "reason": "The page states no Anvil cap for AIMING; its books combine up to level 5, the Enchantment Table's highest."
+    },
+    {
+      "kind": "anvilCap",
+      "file": "Angler",
+      "reason": "The page states no Anvil cap for ANGLER; its books combine up to level 5, the Enchantment Table's highest."
+    },
+    {
+      "kind": "anvilCap",
+      "file": "Blast Protection",
+      "reason": "The page states no Anvil cap for BLAST_PROTECTION; its books combine up to level 5, the Enchantment Table's highest."
+    },
+    {
+      "kind": "anvilCap",
+      "file": "Blessing (Enchantment)",
+      "reason": "The page states no Anvil cap for BLESSING; its books combine up to level 5, the Enchantment Table's highest."
+    },
+    {
+      "kind": "anvilCap",
+      "file": "Butcher",
+      "reason": "The page states no Anvil cap for BUTCHER; its books combine up to level 5, the Enchantment Table's highest."
+    },
+    {
+      "kind": "anvilCap",
+      "file": "Caster",
+      "reason": "The page states no Anvil cap for CASTER; its books combine up to level 5, the Enchantment Table's highest."
+    },
+    {
+      "kind": "anvilCap",
+      "file": "Chance",
+      "reason": "The page states no Anvil cap for CHANCE; its books combine up to level 3, the Enchantment Table's highest."
+    },
+    {
+      "kind": "anvilCap",
+      "file": "Cleave",
+      "reason": "The page states no Anvil cap for CLEAVE; its books combine up to level 5, the Enchantment Table's highest."
+    },
+    {
+      "kind": "anvilCap",
+      "file": "Critical",
+      "reason": "The page states no Anvil cap for CRITICAL; its books combine up to level 5, the Enchantment Table's highest."
+    },
+    {
+      "kind": "anvilCap",
+      "file": "Depth Strider",
+      "reason": "The page states no Anvil cap for DEPTH_STRIDER; its books combine up to level 3, the Enchantment Table's highest."
+    },
+    {
+      "kind": "anvilCap",
+      "file": "Efficiency",
+      "reason": "The page states no Anvil cap for EFFICIENCY; its books combine up to level 5, the Enchantment Table's highest."
+    },
+    {
+      "kind": "anvilCap",
+      "file": "Fire Aspect",
+      "reason": "The page states no Anvil cap for FIRE_ASPECT; its books combine up to level 2, the Enchantment Table's highest."
+    },
+    {
+      "kind": "anvilCap",
+      "file": "Flame",
+      "reason": "The page states no Anvil cap for FLAME; its books combine up to level 2, the Enchantment Table's highest."
+    },
+    {
+      "kind": "anvilCap",
+      "file": "Fortune",
+      "reason": "The page states no Anvil cap for FORTUNE; its books combine up to level 3, the Enchantment Table's highest."
+    },
+    {
+      "kind": "anvilCap",
+      "file": "Frost Walker",
+      "reason": "The page states no Anvil cap for FROST_WALKER; its books combine up to level 2, the Enchantment Table's highest."
+    },
+    {
+      "kind": "anvilCap",
+      "file": "Harvesting",
+      "reason": "The page states no Anvil cap for HARVESTING; its books combine up to level 5, the Enchantment Table's highest."
+    },
+    {
+      "kind": "anvilCap",
+      "file": "Knockback (Enchantment)",
+      "reason": "The page states no Anvil cap for KNOCKBACK; its books combine up to level 2, the Enchantment Table's highest."
+    },
+    {
+      "kind": "anvilCap",
+      "file": "Looting",
+      "reason": "The page states no Anvil cap for LOOTING_NEW; its books combine up to level 5, the Enchantment Table's highest."
+    },
+    {
+      "kind": "anvilCap",
+      "file": "Projectile Protection",
+      "reason": "The page states no Anvil cap for PROJECTILE_PROTECTION; its books combine up to level 5, the Enchantment Table's highest."
+    },
+    {
+      "kind": "anvilCap",
+      "file": "Punch",
+      "reason": "The page states no Anvil cap for PUNCH; its books combine up to level 2, the Enchantment Table's highest."
+    },
+    {
+      "kind": "anvilCap",
+      "file": "Rainbow",
+      "reason": "The page states no Anvil cap for RAINBOW; its books combine up to level 1, the Enchantment Table's highest."
+    },
+    {
+      "kind": "anvilCap",
+      "file": "Smoldering",
+      "reason": "The page states no Anvil cap for SMOLDERING; its books combine up to level 5, the Enchantment Table's highest."
+    },
+    {
+      "kind": "anvilCap",
+      "file": "Spiked Hook",
+      "reason": "The page states no Anvil cap for SPIKED_HOOK; its books combine up to level 5, the Enchantment Table's highest."
+    },
+    {
+      "kind": "anvilCap",
+      "file": "Drain",
+      "reason": "The page states no Anvil cap for SYPHON; its books combine up to level 3, the Enchantment Table's highest."
     }
   ]
 }

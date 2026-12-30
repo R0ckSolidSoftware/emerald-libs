@@ -1,0 +1,19 @@
+Hypixel SkyBlock Wiki
+https://hypixelskyblock.minecraft.wiki
+
+Parts of snapshot.json are adapted from pages of the Hypixel SkyBlock Wiki, written by
+its contributors, and are licensed under the Creative Commons
+Attribution-NonCommercial-ShareAlike 3.0 Unported licence (CC BY-NC-SA 3.0):
+https://creativecommons.org/licenses/by-nc-sa/3.0/
+
+The parts are:
+
+- the recipes of kind "anvil", from each enchantment's page, which says up to which level
+  its books combine.
+
+They were changed: the pages' text was read into records and joined to item ids.
+snapshot.meta.json records the revision of each page under "wiki", and
+https://hypixelskyblock.minecraft.wiki/w/Special:PermanentLink/<revision> shows
+that revision and, in its history, its authors.
+
+The wiki's contributors do not endorse this package.

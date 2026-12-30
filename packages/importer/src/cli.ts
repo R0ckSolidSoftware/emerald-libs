@@ -28,6 +28,7 @@ import { isMissing } from './errors.ts';
 import { importDirectory } from './import.ts';
 import type { Checkout, ImportSources } from './import.ts';
 import { recordedPins } from './recorded-pins.ts';
+import { WIKI_NOTICE, wikiReader } from './wiki.ts';
 import type { OfficialPins } from './recorded-pins.ts';
 import { writeImport } from './write-import.ts';
 
@@ -197,7 +198,8 @@ const headOf = (clone: string) => ({
  * By default this is a deliberate refresh: each checkout source at its default branch's
  * HEAD, with the {@link latestPins}. With `recorded`, every input is the one the committed
  * meta records, each checkout source's revision included, so the import reproduces the
- * committed data; see {@link recordedPins}. Hypixel serves only its current collections
+ * committed data; see {@link recordedPins}, and {@link wikiReader} for a wiki page the meta
+ * doesn't record. Hypixel serves only its current collections
  * and items resources, so a recorded import reuses the committed snapshot's collection
  * and skill action records.
  *
@@ -276,6 +278,7 @@ async function run(
           unifont: { pin: unifontPin, bitmaps: readUnifont(unifontZip) },
         },
         ...resources,
+        wiki: wikiReader(recordedInputs?.wiki.pages),
       },
       new Date().toISOString(),
     );
@@ -285,6 +288,7 @@ async function run(
       minecraft: jarLicense,
       hypixel: pack.license,
       unifont: unifontLicense(unifontZip),
+      wiki: WIKI_NOTICE,
     });
     const { meta, resolvedIcons, iconManifest } = result;
 
