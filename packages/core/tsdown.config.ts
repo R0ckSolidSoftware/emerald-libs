@@ -4,10 +4,11 @@ import { defineConfig } from 'tsdown';
 
 // Builds the published copy of `@r0cksolid/emerald-core`: ESM and declarations for its two public
 // entries into `dist/`, with `prepared.json`, what the loader needs of the snapshot at once.
-// The code inlines the parts of TypeBox it uses, since importing the installed copy's
-// hundreds of files takes longer than everything else a load does. The declarations still
-// import it, so the schemas keep the types, and work with the functions, of a consumer's
-// own copy. Development and tests run on the sources instead.
+// The code inlines the `typebox` entry, which builds the schemas, since importing the
+// installed copy's hundreds of files takes longer than everything else a load does. The
+// validators still import `typebox/compile` from it, only for a snapshot that isn't the
+// shipped one. The declarations import it too, so the schemas keep the types, and work with
+// the functions, of a consumer's own copy. Development and tests run on the sources instead.
 export default defineConfig({
   define: snapshotDefines,
   entry: ['src/index.ts', 'src/loader.ts'],

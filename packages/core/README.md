@@ -21,7 +21,7 @@ The records and answers have TypeBox JSON Schemas beside their types, such as `I
 npm install @r0cksolid/emerald-core
 ```
 
-It depends on TypeBox 1.x, from the version its `package.json` names or later, for its type declarations. The code carries the parts of TypeBox it runs, so it never loads your copy, and TypeBox settings you change don't affect the core's schemas. If your project uses TypeBox too, keep it on a version in that range, so npm or pnpm installs one copy whose types your code and the core share, and you can compose the core's schemas into your own.
+It depends on TypeBox 1.x, from the version its `package.json` names or later. The code carries the part of TypeBox that builds its schemas, so importing the core or loading the shipped snapshot never loads the installed copy, and TypeBox settings you change don't affect the core's schemas. The type declarations use the installed copy, and so does `loadItemCatalog` when it validates a snapshot other than the shipped one. If your project uses TypeBox too, keep it on a version in that range, so npm or pnpm installs one copy whose types your code and the core share, and you can compose the core's schemas into your own.
 
 The package is ESM only and ships type declarations. It has two entries:
 
