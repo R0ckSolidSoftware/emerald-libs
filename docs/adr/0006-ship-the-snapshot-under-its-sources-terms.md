@@ -25,6 +25,7 @@ We will ship the snapshot, without icons, in the core package under its sources'
 ## Consequences
 
 - The records adapted from the wiki may not be used commercially, and must be shared alike. The code and the other records are not affected.
+- The core's `license` field is `MIT AND CC-BY-NC-SA-3.0`, so a tool that reads only that field sees both terms. The CLI's stays `MIT`: its package holds no snapshot and loads the core's as a dependency.
 - A new source needs an entry in `DATA_SOURCES` with its notice, or a credit in the core's README when it has none, and a check that the snapshot takes from it only what its terms allow.
 - The redistribution of Hypixel's text rests on that ecosystem norm, not on a licence from Hypixel.
 - The core keeps its own copy of the root `LICENSE`. pnpm packs the root licence only into a package with no licence file of its own, and the core's `data/LICENSE`, which is NEU's, counts as one. `pnpm test:package` fails if either installed package lacks the root `LICENSE`.

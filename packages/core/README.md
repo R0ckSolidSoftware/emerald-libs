@@ -88,6 +88,6 @@ The package contains no pixels from the pack, Minecraft or Unifont, only the ref
 
 ## Licence
 
-The code is MIT, copyright R0ck Solid Software (`LICENSE`). The licence does not cover the snapshot's contents, which stay under their sources' terms above. Among them, the records adapted from the Hypixel SkyBlock Wiki, which `data/LICENSE.wiki` lists, are under CC BY-NC-SA 3.0: non-commercial use only, shared alike. Item names and lore are Hypixel's text, as NEU transcribes it.
+The code is MIT, copyright R0ck Solid Software (`LICENSE`). The licence does not cover the snapshot's contents, which stay under their sources' terms above. Among them, the records adapted from the Hypixel SkyBlock Wiki, which `data/LICENSE.wiki` lists, are under CC BY-NC-SA 3.0: non-commercial use only, shared alike. So the package's `license` field is `MIT AND CC-BY-NC-SA-3.0`. Item names and lore are Hypixel's text, as NEU transcribes it.
 
 This package is not affiliated with or endorsed by Hypixel or Mojang. It is not an official Minecraft product.
