@@ -11,6 +11,7 @@ import {
   fieldMax,
   levelPagesFor,
   levelRows,
+  openedLevels,
   sideways,
   xpOn,
 } from './levels.ts';
@@ -868,8 +869,7 @@ function reducePalette(
         return state;
       }
       if (entry.kind === 'levels') {
-        const { page } = entry;
-        return over(state, { kind: 'levels', page, cursor: 0 });
+        return over(state, openedLevels(entry.page));
       }
       const { id, count } = entryChoice(catalog, state.opened, palette, entry);
       return open(catalog, state, { id }, count);

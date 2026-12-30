@@ -144,6 +144,16 @@ export function fieldMax(
     : undefined;
 }
 
+/**
+ * A page as it opens. A curve's starts on the XP, not the level above it, so a player who
+ * knows only their total can type it straight away.
+ */
+export const openedLevels = (page: LevelPage): LevelScreen => ({
+  kind: 'levels',
+  page,
+  cursor: page.kind === 'curve' ? CURVE_ROWS.indexOf('xp') : 0,
+});
+
 /** How many rows a level page's cursor moves over. */
 export const levelRows = ({ page }: LevelScreen) =>
   page.kind === 'slayer' ? page.slayer.tiers.length : CURVE_ROWS.length;

@@ -125,7 +125,7 @@ it('says a slayer is at its highest level, and lists no bosses to open', () => {
 });
 
 it('rolls XP past what a Catacombs level needs over into the next ones', () => {
-  const total = page('catacombs', move(1), type('12,345,678'), open);
+  const total = page('catacombs', type('12,345,678'), open);
   expect(lines(total)).toEqual(
     expect.arrayContaining([
       '   Level       ‹ 34 ›',
@@ -138,12 +138,12 @@ it('rolls XP past what a Catacombs level needs over into the next ones', () => {
   const into = after([type('100k'), open], total);
   expect(into.xp.get('catacombs')).toBe(9_959_640 + 100_000);
   expect(lines(after([back, type('mage'), open], into))).toContain(
-    '   XP into it  0 / 50',
+    '▌  XP into it  0 / 50',
   );
 });
 
 it('changes the level of the row it is on, keeping the XP into it within the level', () => {
-  const level = page('catacombs', move(1), type('12,345,678'), open, move(-1));
+  const level = page('catacombs', type('12,345,678'), open, move(-1));
   const lower = after([left], level);
   expect(lines(lower)).toEqual(
     expect.arrayContaining([
@@ -164,7 +164,7 @@ it('changes the level of the row it is on, keeping the XP into it within the lev
 });
 
 it('types a level in the Level and Reach rows, and the nearest one for one out of range', () => {
-  const start = page('catacombs', move(1), type('100'), open, move(-1));
+  const start = page('catacombs', type('100'), open, move(-1));
   const typing = after([type('34')], start);
   expect(lines(typing)).toContain('▌  Level       ✎ 34');
   // The XP into the level typed over, 50 past level 1, stays.
@@ -196,8 +196,8 @@ it('draws every page whole in the smallest window, with its numbers uncut', () =
       page(id, right, right, right, right, right, right, right, right, last),
       page(id, type('999999999999')),
     ]),
-    page('catacombs', move(1), type('569809639'), open),
-    page('mage', move(1), type('2386038')),
+    page('catacombs', type('569809639'), open),
+    page('mage', type('2386038')),
   ];
   for (const state of states) {
     const { lines: frame, dropped, selectedLine } = drawn(state, MIN_SIZE);
