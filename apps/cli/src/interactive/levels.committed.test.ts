@@ -340,6 +340,14 @@ it('draws every page whole in the smallest window, with its numbers uncut', () =
     expect(selectedLine).toBeDefined();
     expect(frame.join('\n')).toMatch(/ left *$/m);
   }
+  // The farthest goals from no XP.
+  for (const [level, left] of [
+    ['548', /‹ 548 › +100,169,809,640 left *$/m],
+    ['999999', /‹ 5,0\d\d › +1,\d{3},\d{3},\d{3},\d{3} *$/m],
+  ] as const) {
+    const far = page('catacombs', move(1), type(level), open);
+    expect(drawn(far, MIN_SIZE).lines.join('\n')).toMatch(left);
+  }
   // The widest costs, which take the place of a word in the titles.
   const rift = drawn(page('vampire', right, right, right, right), MIN_SIZE);
   expect(rift.lines.join('\n')).toMatch(/Tier 1 +10 +240 +480,000 × Mote/);

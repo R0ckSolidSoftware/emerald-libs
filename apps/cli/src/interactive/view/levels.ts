@@ -57,20 +57,19 @@ export function levelsView(kit: Kit) {
 
   /**
    * The first of `starts` that leaves room in `width` for how much XP is left after it, with
-   * its unit where that fits too.
+   * its unit, or the last without one.
    */
   function withLeft(
     starts: readonly string[],
     xp: number,
     width: number,
   ): string {
-    const lines = starts.flatMap((start) =>
-      [' XP left', ' left'].map(
-        (unit) => `${start}${t.text(number(xp))}${t.muted(unit)}`,
-      ),
+    const amounts = starts.map((start) => start + t.text(number(xp)));
+    const lines = amounts.flatMap((line) =>
+      [' XP left', ' left'].map((unit) => line + t.muted(unit)),
     );
     return (
-      lines.find((line) => paint.width(line) <= width) ?? lines.at(-1) ?? ''
+      lines.find((line) => paint.width(line) <= width) ?? amounts.at(-1) ?? ''
     );
   }
 
@@ -238,7 +237,8 @@ export function levelsView(kit: Kit) {
       const surface = selected ? colours.selection : colours.canvas;
       const field = selected ? screen.field : undefined;
       const typing = field && typed(field, surface);
-      const label = `${selected ? t.accent('▌') : ' '}  ${t.muted(LABELS[row].padEnd(10))}  `;
+      const mark = selected ? t.accent('▌') : ' ';
+      const label = `${mark}  ${t.muted(LABELS[row].padEnd(10))}  `;
       const texts = {
         level: () => label + (typing ?? picked(number(start.level))),
         xp: () =>
@@ -248,7 +248,11 @@ export function levelsView(kit: Kit) {
           typing
             ? label + typing
             : withLeft(
-                [`${label}${picked(number(level))}   `],
+                // Level with the rows above, unless a far goal leaves no room.
+                [
+                  `${label}${picked(number(level))}   `,
+                  `${mark}  ${t.muted(LABELS.reach)}  ${picked(number(level))} `,
+                ],
                 xpNeeded,
                 width,
               ),
