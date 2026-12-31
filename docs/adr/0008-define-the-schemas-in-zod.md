@@ -22,7 +22,7 @@ The alternatives considered:
 
 We will write every schema in Zod and bundle the parts of Zod the core uses into its built JavaScript, the loader's validators included. Zod is a peer dependency, which only the type declarations import, so the core's schemas have the types of the consumer's own copy. The package ships Zod's licence in `dist/THIRD-PARTY-NOTICES.txt`. The sources import Zod as usual.
 
-A check answers whether a value fits, and the core and the importer then keep the value they had. Zod's parsed copy orders its keys by the schema rather than the file and freezes its arrays, and both the shipped data and the positions the build records in it depend on the file's order. Zod's records skip a `__proto__` key without checking its value, so both refuse a value that holds one.
+A check answers whether a value fits, and the core and the importer then keep the value they had. Zod's parsed copy orders its keys by the schema rather than the file and freezes its arrays, and both the shipped data and the positions the build records in it depend on the file's order. Zod's records skip a `__proto__` key without checking its value, so both refuse a value that holds one. The exported schemas keep Zod's behaviour: they succeed, and the data they return leaves the key out, so a consumer uses that data rather than its own value. Refusing the key there would take a wrapper around every record schema, for a key no source holds.
 
 ## Consequences
 
