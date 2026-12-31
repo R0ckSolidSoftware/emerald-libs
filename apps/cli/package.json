@@ -23,11 +23,11 @@
     "prepack": "tsdown"
   },
   "dependencies": {
-    "@r0cksolid/emerald-core": "workspace:*"
+    "@r0cksolid/emerald-core": "workspace:*",
+    "zod": "4.6.7"
   },
   "devDependencies": {
-    "@earendil-works/pi-tui": "1.12.0",
-    "zod": "4.6.7"
+    "@earendil-works/pi-tui": "1.12.0"
   },
   "publishConfig": {
     "access": "public"

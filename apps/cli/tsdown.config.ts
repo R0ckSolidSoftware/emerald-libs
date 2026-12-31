@@ -15,9 +15,9 @@ export default defineConfig({
   format: 'esm',
   platform: 'node',
   deps: {
-    // tsdown inlines devDependencies by default; the core is a runtime dependency only
-    // for its data files, so its code is inlined too.
-    alwaysBundle: [/^@r0cksolid\/emerald-core(\/|$)/],
+    // tsdown leaves dependencies out by default. The core is one only for its data files,
+    // and Zod only because the core asks for it as a peer, so their code is inlined too.
+    alwaysBundle: [/^@r0cksolid\/emerald-core(\/|$)/, 'zod'],
     // Fails the build if the output imports any package; Node built-ins stay allowed.
     onlyImport: [],
   },
