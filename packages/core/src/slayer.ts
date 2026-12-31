@@ -2,7 +2,6 @@
 import { Type } from 'typebox';
 import type { Static } from 'typebox';
 import type { DeepReadonly, ItemCatalog } from './catalog.ts';
-import { levelsRise } from './level-curve.ts';
 import { CostSchema, ImmutableArray } from './model.ts';
 import type { Cost } from './model.ts';
 
@@ -71,34 +70,6 @@ export const SlayerGoalSchema = Type.Object(
   { additionalProperties: false },
 );
 export type SlayerGoal = DeepReadonly<Static<typeof SlayerGoalSchema>>;
-
-/**
- * Checks the rules slayer records must keep for their queries to read them, which their
- * schema can't state: at least one level, level totals that rise, and at least one tier,
- * numbered from 1 in order.
- *
- * @param records - The snapshot's slayer records.
- * @throws Error naming the first slayer that breaks a rule, and its totals or tiers.
- */
-export function checkSlayers(
-  records: readonly DeepReadonly<SlayerRecord>[],
-): void {
-  for (const { id, levels, tiers } of records) {
-    if (!levelsRise(levels)) {
-      throw new Error(
-        `The ${id} slayer's level totals must rise from at least 1, not: ${levels.join(', ')}.`,
-      );
-    }
-    if (
-      tiers.length === 0 ||
-      !tiers.every(({ tier }, index) => tier === index + 1)
-    ) {
-      throw new Error(
-        `The ${id} slayer's tiers must be numbered from 1 in order, not: ${tiers.map(({ tier }) => tier).join(', ')}.`,
-      );
-    }
-  }
-}
 
 /**
  * Finds the level a slayer's XP reaches: the highest level whose total it meets, or 0

@@ -107,7 +107,7 @@ before(() => {
     `pnpm@${succeed(pnpm, ['--version'], consumer).trim()}`,
     packageManager,
   );
-  succeed(pnpm, ['add', '--offline', cli, core], consumer);
+  succeed(pnpm, ['add', '--offline', cli, core, typebox], consumer);
 });
 
 after(() => rmSync(temporary, { recursive: true, force: true }));
@@ -125,6 +125,39 @@ test('the installed emerald answers as the sources do', () => {
   }
 });
 
+test('the installed emerald answers with a saved setting and an edited snapshot', () => {
+  const snapshot = join(
+    consumer,
+    'node_modules/@r0cksolid/emerald-core/data/snapshot.json',
+  );
+  const shipped = readFileSync(snapshot, 'utf8');
+  // Removed before it is written, since pnpm may link an installed file to its shared store.
+  const replace = (text: string) => {
+    rmSync(snapshot, { force: true });
+    writeFileSync(snapshot, text);
+  };
+  const answer = (...args: string[]) => {
+    const { status, stdout, stderr } = installed(...args);
+    assert.equal(status, 0, String(stderr));
+    return String(stdout);
+  };
+  try {
+    answer('config', 'levels', 'number');
+    assert.match(answer('ways', 'SHARPNESS;7'), /^Sharpness 7 /);
+    // A changed snapshot is validated, which loads a chunk no other command here does.
+    replace(
+      shipped.replace(
+        '"displayName":"Refined Diamond"',
+        '"displayName":"Edited Diamond"',
+      ),
+    );
+    assert.match(answer('ways', 'REFINED_DIAMOND'), /^Edited Diamond /);
+  } finally {
+    replace(shipped);
+    rmSync(env.XDG_CONFIG_HOME, { recursive: true, force: true });
+  }
+});
+
 test('the installed emerald rejects an unknown command as the sources do', () => {
   const expected = fromSource('bogus');
   const actual = installed('bogus');
@@ -139,14 +172,17 @@ test('the installed emerald prints the version it was packed at', () => {
   assert.equal(installed('--version').stdout, `${version}\n`);
 });
 
-test('the installed emerald carries the licences of the code it inlines', () => {
-  const notices = readFileSync(
-    join(
-      consumer,
-      'node_modules/@r0cksolid/emerald-cli/dist/THIRD-PARTY-NOTICES.txt',
-    ),
-    'utf8',
+test('each installed package carries the licences of the code it inlines', () => {
+  const noticesOf = (name: string) =>
+    readFileSync(
+      join(consumer, 'node_modules', name, 'dist/THIRD-PARTY-NOTICES.txt'),
+      'utf8',
+    );
+  assert.match(
+    noticesOf('@r0cksolid/emerald-core'),
+    /^typebox@\S+ \(MIT\)$[^]*Copyright[^]*Permission is hereby granted/m,
   );
+  const notices = noticesOf('@r0cksolid/emerald-cli');
   assert.match(notices, /^typebox@\S+ \(MIT\)$/m);
   assert.match(notices, /^@earendil-works\/pi-tui@\S+ \(MIT\)$/m);
   // MIT requires each copyright and permission notice itself, not a mention of the licence.
@@ -190,6 +226,69 @@ test("the installed core's JavaScript answers as the sources do", async () => {
   const output = succeed(process.execPath, ['runtime.mjs'], consumer);
   // oxlint-disable-next-line unicorn/prefer-structured-clone -- the round trip drops undefined fields, as the consumer's JSON output does.
   assert.deepEqual(JSON.parse(output), JSON.parse(JSON.stringify(expected)));
+});
+
+test("a consumer's TypeBox composes the schemas the installed core exports", () => {
+  writeFileSync(
+    join(consumer, 'schemas.mjs'),
+    [
+      "import assert from 'node:assert/strict';",
+      "import { Type } from 'typebox';",
+      "import { Value } from 'typebox/value';",
+      "import { ItemSummarySchema } from '@r0cksolid/emerald-core';",
+      "import { committedDataDirectory, loadItemCatalog } from '@r0cksolid/emerald-core/loader';",
+      'const catalog = await loadItemCatalog(committedDataDirectory(), null);',
+      'const schema = Type.Object({ item: Type.Partial(ItemSummarySchema) });',
+      "const { id, icon, category } = catalog.summaryOf('HYPERION');",
+      'assert.ok(Value.Check(schema, { item: { id, icon, category } }));',
+      "assert.ok(!Value.Check(schema, { item: { id, category: 'nonsense' } }));",
+    ].join('\n'),
+  );
+  succeed(process.execPath, ['schemas.mjs'], consumer);
+});
+
+test('the installed loader validates only a snapshot that changed', () => {
+  writeFileSync(
+    join(consumer, 'validation.mjs'),
+    [
+      "import assert from 'node:assert/strict';",
+      "import { readFile, rm, writeFile } from 'node:fs/promises';",
+      "import { join } from 'node:path';",
+      "import { registerHooks } from 'node:module';",
+      'const hooks = registerHooks({ resolve(name, context, next) {',
+      "  assert.ok(!name.includes('validate'), 'loaded the validators for prevalidated data');",
+      '  return next(name, context);',
+      '} });',
+      "const { committedDataDirectory, loadItemCatalog } = await import('@r0cksolid/emerald-core/loader');",
+      'const load = () => loadItemCatalog(committedDataDirectory(), null);',
+      "const answersOf = (catalog) => [catalog.search('sharpness 7', 5, 0), catalog.recipesFor('REFINED_DIAMOND')];",
+      'const answers = answersOf(await load());',
+      '// What the build derived is only a shortcut: damaged or missing, the snapshot it checked still answers.',
+      "const prepared = join(committedDataDirectory(), '../dist/prepared.json');",
+      'const derived = await readFile(prepared);',
+      '// Removed before it is written, since pnpm may link an installed file to its shared store.',
+      'await rm(prepared);',
+      "await writeFile(prepared, derived.toString().replace('Sharpness', 'Bluntness'));",
+      'assert.deepEqual(answersOf(await load()), answers);',
+      'await rm(prepared);',
+      'assert.deepEqual(answersOf(await load()), answers);',
+      'await writeFile(prepared, derived);',
+      'hooks.deregister();',
+      "const names = ['snapshot.json', 'snapshot.meta.json'];",
+      'for (const name of names) {',
+      '  const original = await readFile(join(committedDataDirectory(), name));',
+      '  await writeFile(name, original);',
+      '}',
+      'for (const name of names) {',
+      '  const original = await readFile(name);',
+      '  const { schemaVersion } = JSON.parse(original);',
+      '  await writeFile(name, JSON.stringify({ schemaVersion }));',
+      "  await assert.rejects(loadItemCatalog('.', null), { message: 'Invalid item-catalog records in ' + name + '.' });",
+      '  await writeFile(name, original);',
+      '}',
+    ].join('\n'),
+  );
+  succeed(process.execPath, ['validation.mjs'], consumer);
 });
 
 test("the installed core's declarations keep their real types", () => {

@@ -1,15 +1,25 @@
-import { lstat, readFile, realpath } from 'node:fs/promises';
+import { hash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { lstat, readdir, readFile, realpath } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { Compile } from 'typebox/compile';
-import { checkStatGlyphs, createItemCatalog } from './catalog.ts';
+import {
+  checkStatGlyphs,
+  createItemCatalog,
+  indexCatalog,
+  recordsOf,
+} from './catalog.ts';
 import type { CatalogOptions, GlyphSize, ItemCatalog } from './catalog.ts';
 import {
   generatedGlyphFile,
   generatedIconFile,
   MODEL_SIZES,
 } from './icon-path.ts';
-import { MetaSchema, SCHEMA_VERSION, SnapshotSchema } from './snapshot.ts';
+import { once } from './once.ts';
+import { openPrepared } from './prepared.ts';
+import type { PreparedSnapshot } from './prepared.ts';
+import type { Meta, Snapshot } from './snapshot.ts';
+import { parseVersioned } from './snapshot-file.ts';
 
 /**
  * Finds the committed snapshot's directory, `data/` in the `@r0cksolid/emerald-core`
@@ -32,47 +42,60 @@ export function committedDataDirectory(): string {
   );
 }
 
-// Compiled once: `Value.Check` interprets the schema on every call, which took about
-// 300 ms on the committed snapshot against 13 ms compiled.
-const snapshotCheck = Compile(SnapshotSchema);
-const metaCheck = Compile(MetaSchema);
+// Replaced by both package builds. The sources always run the full checks.
+declare const EMERALD_DATA: Readonly<
+  Record<'snapshot' | 'meta' | 'prepared', string>
+>;
+
+/** Whether these are the bytes of the file the build recorded, wherever they were read from. */
+const isShipped = (file: keyof typeof EMERALD_DATA, bytes: Buffer) =>
+  typeof EMERALD_DATA === 'object' &&
+  hash('sha256', bytes) === EMERALD_DATA[file];
 
 /**
- * Parses one snapshot file and checks its schema version. Nothing else is checked.
- *
- * @param directory - The snapshot directory.
- * @param name - The file to read from it.
- * @returns The parsed content, known only to carry this build's schema version.
- * @throws Error naming the file when it cannot be parsed, or when its `schemaVersion` is not
- * {@link SCHEMA_VERSION}.
+ * Reads what the build derived from the shipped snapshot, or `undefined` when that file is
+ * missing or changed, since the snapshot can still be parsed whole.
  */
-async function readVersioned(
-  directory: string,
-  name: string,
-): Promise<unknown> {
-  const text = await readFile(join(directory, name), 'utf8');
-  let content: unknown;
+function readPrepared(): PreparedSnapshot | undefined {
   try {
-    content = JSON.parse(text);
-  } catch (error) {
-    // A bare SyntaxError does not say which of the two files is broken.
-    throw new Error(
-      `Item-catalog file ${name} could not be parsed: ${String(error)}`,
-      { cause: error },
+    const bytes = readFileSync(
+      new URL(
+        'dist/prepared.json',
+        import.meta.resolve('@r0cksolid/emerald-core/package.json'),
+      ),
     );
-  }
-  const version =
-    typeof content === 'object' &&
-    content !== null &&
-    'schemaVersion' in content
-      ? content.schemaVersion
+    // The build writes it as ASCII.
+    return isShipped('prepared', bytes)
+      ? JSON.parse(bytes.toString('latin1'))
       : undefined;
-  if (version !== SCHEMA_VERSION) {
-    throw new Error(
-      `Unsupported item-catalog schema version ${String(version)} in ${name}; this build reads version ${SCHEMA_VERSION}.`,
-    );
+  } catch {
+    return undefined;
   }
-  return content;
+}
+
+/**
+ * The records of a snapshot directory, checked here unless they are the shipped ones. The
+ * files are read synchronously, which takes the thread for less time than handling the
+ * chunks of an asynchronous read does.
+ */
+async function readRecords(directory: string) {
+  const data = readFileSync(join(directory, 'snapshot.json'));
+  const parse = () => parseVersioned(data.toString(), 'snapshot.json');
+  const shipped = isShipped('snapshot', data);
+  // Parsed before the meta is read, so a broken snapshot is reported first.
+  const parsed = shipped ? undefined : parse();
+  const metadata = readFileSync(join(directory, 'snapshot.meta.json'));
+  const meta = parseVersioned(metadata.toString(), 'snapshot.meta.json');
+  if (shipped && isShipped('meta', metadata)) {
+    // The build ran checkRecords and createItemCatalog on these exact files.
+    const prepared = readPrepared();
+    const records = prepared
+      ? openPrepared(data, prepared)
+      : recordsOf(parse() as Snapshot);
+    return { snapshot: records.snapshot, meta: meta as Meta, records };
+  }
+  const { checkRecords } = await import('./validate.ts');
+  return checkRecords(parsed ?? parse(), meta);
 }
 
 /** The eight bytes every PNG starts with. */
@@ -106,7 +129,8 @@ async function glyphSize(directory: string, file: string): Promise<GlyphSize> {
  * Reads `snapshot.json` and `snapshot.meta.json` and indexes them once.
  *
  * @remarks
- * Records, including each stat glyph's entry in the glyph table, are always checked
+ * The package build validates both files. A change to either runs the same schema checks
+ * here, as does loading from the sources. Stat glyphs are checked against the glyph table
  * before any image is read and before indexing. With a generated-image directory, every
  * unique generated PNG reference, icons, glyphs and digits alike, is checked too, and each
  * glyph's and digit's size is read from its PNG's header, so a page can lay it out before
@@ -120,10 +144,10 @@ async function glyphSize(directory: string, file: string): Promise<GlyphSize> {
  * the image checks unnoticed.
  * @param options - How to write levels; see `CatalogOptions`. Glyph sizes come from the
  * generated images.
- * @returns Lookups backed by maps built during this call.
+ * @returns Lookups that build the search index on first use for prevalidated data.
  * @throws The file system's error when either file cannot be read. Error naming the file
- * when it cannot be parsed, its `schemaVersion` is not {@link SCHEMA_VERSION}, or its
- * records are malformed. Any error {@link createItemCatalog} throws. With a generated-image
+ * when it cannot be parsed, its `schemaVersion` is not `SCHEMA_VERSION`, or its
+ * records are malformed. Any error `createItemCatalog` throws. With a generated-image
  * directory, also Error when the directory or a PNG the snapshot names is missing, not a
  * directory or regular file, or reached through a symlink or junction, with the reason
  * as its cause, and Error naming a glyph file that is not a PNG.
@@ -133,17 +157,15 @@ export async function loadItemCatalog(
   generatedDirectory: string | null,
   options: Pick<CatalogOptions, 'levels'> = {},
 ): Promise<ItemCatalog> {
-  const snapshot = await readVersioned(directory, 'snapshot.json');
-  const meta = await readVersioned(directory, 'snapshot.meta.json');
-  if (!snapshotCheck.Check(snapshot)) {
-    throw new Error('Invalid item-catalog records in snapshot.json.');
-  }
-  if (!metaCheck.Check(meta)) {
-    throw new Error('Invalid item-catalog records in snapshot.meta.json.');
-  }
+  const read = await readRecords(directory);
+  const { snapshot, meta } = read;
+  const index = (all: CatalogOptions) =>
+    'records' in read
+      ? indexCatalog(read.records, meta, all, once)
+      : createItemCatalog(snapshot, meta, all);
   checkStatGlyphs(snapshot);
   if (generatedDirectory === null) {
-    return createItemCatalog(snapshot, meta, options);
+    return index(options);
   }
 
   // Digits are glyphs too, in a table of their own.
@@ -170,7 +192,20 @@ export async function loadItemCatalog(
     if (physicalRoot !== resolve(generatedDirectory)) {
       throw new Error('Generated image directory has a redirected ancestor.');
     }
+    // Every validated name is a direct child of this physical directory. Directory
+    // entries distinguish regular files from links without following them. Fall
+    // back to individual path checks for an unreadable listing or an absent
+    // exact name, preserving filesystem errors and their order.
+    const entries = await readdir(physicalRoot, { withFileTypes: true }).catch(
+      () => [],
+    );
+    const regular = new Set(
+      entries.filter((entry) => entry.isFile()).map((entry) => entry.name),
+    );
     for (const file of files) {
+      if (regular.has(file)) {
+        continue;
+      }
       const path = join(generatedDirectory, file);
       const stat = await lstat(path);
       if (
@@ -196,5 +231,5 @@ export async function loadItemCatalog(
     ),
   );
 
-  return createItemCatalog(snapshot, meta, { ...options, glyphSizes });
+  return index({ ...options, glyphSizes });
 }

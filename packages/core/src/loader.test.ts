@@ -86,6 +86,26 @@ describe('loadItemCatalog', () => {
     }
   });
 
+  it('rejects a redirected entry inside a regular image directory', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'emerald-linked-glyph-'));
+    try {
+      const source = join(fixture, 'generated-icons');
+      await cp(source, directory, { recursive: true });
+      const glyph = generatedGlyphFile('9'.repeat(64));
+      await rm(join(directory, glyph));
+      await symlink(source, join(directory, glyph), 'junction');
+      await expect(loadItemCatalog(fixture, directory)).rejects.toThrow(
+        expect.objectContaining({
+          cause: expect.objectContaining({
+            message: `Invalid generated image ${glyph}.`,
+          }),
+        }),
+      );
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
+
   it('rejects a glyph whose file is missing, naming the file', async () => {
     const directory = await mkdtemp(join(tmpdir(), 'emerald-missing-glyph-'));
     try {

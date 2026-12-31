@@ -1,8 +1,5 @@
-import { Type } from 'typebox';
-import type { Static } from 'typebox';
 import { bookName, tagOf } from './family.ts';
-import { DEFAULT_LEVEL_STYLE, styledName } from './level-style.ts';
-import type { LevelStyle } from './level-style.ts';
+import { styledName } from './level-style.ts';
 import type { Item } from './model.ts';
 import type { ItemSummary } from './summary.ts';
 
@@ -21,8 +18,7 @@ export const ITEM_CATEGORIES = [
   'skin',
   'furniture',
 ] as const;
-export const ItemCategorySchema = Type.Enum(ITEM_CATEGORIES);
-export type ItemCategory = Static<typeof ItemCategorySchema>;
+export type ItemCategory = (typeof ITEM_CATEGORIES)[number];
 
 /**
  * An NPC's name: the shown name, then the suffix that marks it, such as `Aatrox (Mayor)`. A
@@ -44,8 +40,7 @@ export const MOB_KINDS = [
   'Event Creature',
   'Event Sea Creature',
 ] as const;
-export const MobKindSchema = Type.Enum(MOB_KINDS);
-export type MobKind = Static<typeof MobKindSchema>;
+export type MobKind = (typeof MOB_KINDS)[number];
 /** A mob's name: the shown name, then the suffix that marks it, such as `Agarimoo (Sea Creature)`. */
 const MOB_NAME = new RegExp(`^(.+?) ?\\((${MOB_KINDS.join('|')})\\)$`, 'i');
 /**
@@ -79,8 +74,7 @@ export const MOB_TYPES = [
   'Wither',
   'Woodland',
 ] as const;
-export const MobTypeSchema = Type.Enum(MOB_TYPES);
-export type MobType = Static<typeof MobTypeSchema>;
+export type MobType = (typeof MOB_TYPES)[number];
 /** A mob's type line, labelled `Mob Type` or `Mob Types` in any case, and the text after it. */
 const MOB_TYPE_LINE = /^Mob Types?:(.*)$/i;
 /** A qualifier after a type, such as `Arcane (Phase 1 & 2)`. */
@@ -213,20 +207,15 @@ export function itemCategory(item: Item): ItemCategory {
  * without a closing `(Rift)`; a mob keeps its suffix as its `mobKind`, in the casing
  * {@link MOB_KINDS} gives it (`Ashfang (MINIBOSS)` is Ashfang, a Miniboss). A mob's `mobTypes` are read from its lore by {@link mobTypesOf}, which
  * gives their three states. A levelled enchanted book is shown by the name its lore gives
- * (`Dragon Tracer V`, not `Enchanted Book`). Runes, enchanted books and minions write
- * their level in the given style, and every other name keeps the game's spelling. Search
- * matches both the source name and the shown name. Mayors and ultimate enchantments carry
+ * (`Dragon Tracer V`, not `Enchanted Book`). Levels keep the game's spelling here.
+ * Search matches both the source name and the shown name. Mayors and ultimate enchantments carry
  * a badge: an ultimate's id starts with `ULTIMATE_`, though its name often does not say so
  * (`ULTIMATE_CHIMERA` is Chimera).
  *
  * @param item - The item as the snapshot holds it.
- * @param style - How to write a level in the shown name.
  * @returns A new summary.
  */
-export function summarize(
-  item: Item,
-  style: LevelStyle = DEFAULT_LEVEL_STYLE,
-): ItemSummary {
+export function summarize(item: Item): ItemSummary {
   const { id, rarity, icon } = item;
   const displayName = item.displayName.replaceAll(GAME_GLYPHS, ' ').trim();
   const category = itemCategory(item);
@@ -243,12 +232,9 @@ export function summarize(
     : book?.enchantment.startsWith('ULTIMATE_')
       ? 'ultimate'
       : undefined;
-  const shownName = book?.line ?? unsuffixed;
-  const hasLevel =
-    category === 'enchantedBook' || category === 'minion' || RUNE_ID.test(id);
   return {
     id,
-    displayName: hasLevel ? styledName(shownName, style) : shownName,
+    displayName: book?.line ?? unsuffixed,
     rarity,
     icon,
     category,
@@ -256,6 +242,19 @@ export function summarize(
     ...(mobKind && { mobKind }),
     ...(mobTypes && { mobTypes }),
   };
+}
+
+/** Writes only rune, enchanted book and minion levels in digits for the alternate spelling. */
+export function numberedName({
+  category,
+  id,
+  displayName,
+}: Pick<ItemSummary, 'category' | 'id' | 'displayName'>): string {
+  return category === 'enchantedBook' ||
+    category === 'minion' ||
+    RUNE_ID.test(id)
+    ? styledName(displayName, 'number')
+    : displayName;
 }
 
 /**

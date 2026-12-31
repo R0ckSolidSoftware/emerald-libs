@@ -11,6 +11,8 @@ import {
 } from 'node:fs';
 import { dirname } from 'node:path';
 import { Type } from 'typebox';
+import type { Static } from 'typebox';
+import { Value } from 'typebox/value';
 import { messageOf } from '../command.ts';
 import { configPath, isMissing, parseJson } from '../config-files.ts';
 import { MAX_XP } from './levels.ts';
@@ -63,6 +65,9 @@ const QuestsSchema = Type.Object(
   { additionalProperties: false },
 );
 
+const isQuests = (value: unknown): value is Static<typeof QuestsSchema> =>
+  Value.Check(QuestsSchema, value);
+
 /** Where the quests are saved. */
 export const questFilePath = () => configPath('quests.json');
 
@@ -84,7 +89,7 @@ export const questFile: QuestStore = {
     }
     // Decoding replaces a byte that isn't UTF-8, which would turn a tick into another item's.
     const saved = isUtf8(bytes)
-      ? parseJson(QuestsSchema, bytes.toString('utf8'))
+      ? parseJson(isQuests, bytes.toString('utf8'))
       : undefined;
     if (!saved) {
       throw new Error(

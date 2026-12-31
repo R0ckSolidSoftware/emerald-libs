@@ -1,15 +1,8 @@
 import { Type } from 'typebox';
 import type { Static } from 'typebox';
+import { SHARD_RARITIES } from './fusion.ts';
 import { IdSchema } from './model.ts';
 
-/** Shard rarities, lowest first. A shard's code starts with the rarity's letter: `C` to `L`. */
-export const SHARD_RARITIES = [
-  'COMMON',
-  'UNCOMMON',
-  'RARE',
-  'EPIC',
-  'LEGENDARY',
-] as const;
 export const ShardRaritySchema = Type.Enum(SHARD_RARITIES);
 export type ShardRarity = Static<typeof ShardRaritySchema>;
 
