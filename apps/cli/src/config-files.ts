@@ -1,8 +1,6 @@
 // The JSON files `emerald` keeps for each user: where they live, and how their text is read.
 import { homedir } from 'node:os';
 import { isAbsolute, join } from 'node:path';
-import type { Static, TSchema } from 'typebox';
-import { Value } from 'typebox/value';
 
 /**
  * Where a file of this name lives: `emerald/` in the platform's per-user configuration
@@ -22,11 +20,11 @@ export function configPath(name: string): string {
 export const isMissing = (error: unknown) =>
   error instanceof Error && 'code' in error && error.code === 'ENOENT';
 
-/** A file's text as JSON of the schema's shape; undefined when it is anything else. */
-export function parseJson<Schema extends TSchema>(
-  schema: Schema,
+/** A file's text as JSON of the shape `is` checks for; undefined when it is anything else. */
+export function parseJson<Shape>(
+  is: (value: unknown) => value is Shape,
   text: string,
-): Static<Schema> | undefined {
+): Shape | undefined {
   let value: unknown;
   try {
     // Notepad and Windows PowerShell 5.1 can save UTF-8 with a byte order mark.
@@ -34,5 +32,5 @@ export function parseJson<Schema extends TSchema>(
   } catch {
     return undefined;
   }
-  return Value.Check(schema, value) ? value : undefined;
+  return is(value) ? value : undefined;
 }
