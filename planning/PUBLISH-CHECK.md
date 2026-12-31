@@ -4,4 +4,12 @@ Work deferred until a release of `@r0cksolid/emerald-core` and `@r0cksolid/emera
 
 ## Releases
 
-- [ ] Name in the next GitHub Release that the built core carries its own copy of the code that builds its schemas, so they ignore a consumer's TypeBox settings: one that turns on `immutableTypes` or `enumerableKind` before importing the core no longer gets frozen core schemas, or ones whose kinds are enumerable. The core's download also grows by about a fifth, from about 1,300 KB to 1,560 KB, mostly for `dist/prepared.json`, which lets the loader read single records of the snapshot.
+- [ ] Say in the next GitHub Release that the core's schemas are now Zod 4 schemas instead of JSON Schema objects, which breaks every consumer that uses one. Name what a consumer changes:
+  - Install `zod`, which is now a peer dependency, in the range `packages/core/package.json` gives.
+  - Check with `Schema.safeParse(value).success`, infer a type with `z.infer`, and read a schema's fields from `Schema.shape`. `z.toJSONSchema` turns a schema into JSON Schema.
+  - Expect the checks to refuse four things they let through before: a whole number of 2^53 or more, `undefined` in an optional field, an empty stat name in the snapshot, and an empty page title in its meta.
+  - Expect a listed way's `method` to no longer include `hunting` and `critterSafari` in its type, which the schema never accepted.
+  - Expect the message of `loadItemCatalog` for a malformed file to go on after the file's name, with the first field that is wrong.
+- [ ] Say in the same release that a strict Content-Security-Policy reports one violation when the core is imported, and link to the core's README for how to avoid it.
+- [ ] Say in the same release that the core's download grows by about a fifth, from about 1,300 KB to 1,580 KB, mostly for `dist/prepared.json`, which lets the loader read single records of the snapshot.
+- [ ] Measure on a quiet machine whether importing the main entry and loading the shipped snapshot got slower with Zod. On a developer's Windows machine the import went from 12 ms to 23 ms and the load didn't change. [ADR 0008](../docs/adr/0008-define-the-schemas-in-zod.md) has the reason.

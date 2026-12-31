@@ -1,0 +1,35 @@
+# 0008. Define the schemas in Zod, bundled into the built core
+
+- **Status:** Accepted
+- **Date:** 2026-12-31
+- **Supersedes:** [0007](0007-bundle-typebox-into-the-built-core.md)
+
+## Context
+
+`@r0cksolid/emerald-core` exports a schema beside each type, and a consumer composes them into its own. They were TypeBox schemas, which are JSON Schema objects. [ADR 0007](0007-bundle-typebox-into-the-built-core.md) bundled the part of TypeBox that builds them into the built core, while the loader's validators and the type declarations still used the installed copy.
+
+Zod states the same rules in less code, and says which field of a record is wrong. A Zod schema can't hold a TypeBox one, or the reverse, without a type stated by hand, so the two libraries can't share the model for long.
+
+Zod raises the same question TypeBox did: whether the built core imports the consumer's copy or carries its own. A file with one schema took 45 ms to import with the installed Zod and 6 ms with Zod bundled. Schemas built by two copies of the same version compose, validate and report errors together. The types are stricter than the code: Zod writes its minor version into them, so schemas from two minor versions don't type-check together.
+
+The alternatives considered:
+
+- **Stay on TypeBox.** Importing the core stays faster, but a failed check doesn't say which field of which record is wrong without a second, separate pass.
+- **Import the installed Zod.** One copy serves both, but every process pays for loading its files.
+- **Keep Zod as an ordinary dependency.** A consumer on another minor version would then get a second copy of the types, and type errors when it composes the core's schemas.
+
+## Decision
+
+We will write every schema in Zod and bundle the parts of Zod the core uses into its built JavaScript, the loader's validators included. Zod is a peer dependency, which only the type declarations import, so the core's schemas have the types of the consumer's own copy. The package ships Zod's licence in `dist/THIRD-PARTY-NOTICES.txt`. The sources import Zod as usual.
+
+A check answers whether a value fits, and the core and the importer then keep the value they had. Zod's parsed copy orders its keys by the schema rather than the file and freezes its arrays, and both the shipped data and the positions the build records in it depend on the file's order.
+
+## Consequences
+
+- The loader and the importer name the first field that doesn't fit, in Zod's words.
+- Validating a snapshot other than the shipped one is faster and reads no installed file: 204 ms against 332 ms, the median of 20 runs on a Windows machine with Node 26. Loading the shipped snapshot, which needs no schema, takes the same time as before.
+- Importing the main entry is slower, 23 ms against 12 ms on the same machine, because Zod builds a larger object for each of the core's roughly 1,100 schemas and parts of schemas. The entry also grows from 97 KB to 117 KB gzipped. Importing fewer schemas is the way to win that back.
+- Zod compiles its checks with `new Function`, and tries once whether it may when the first object schema is built, which importing the core does. A Content-Security-Policy without `unsafe-eval` blocks the attempt, and Zod falls back to checks that aren't compiled. Everything works, but the browser reports one violation. A consumer avoids the report by setting `jitless` before it imports the core, because every copy of Zod in a process shares its settings.
+- For the same reason, a consumer that sets another language in Zod gets the core's error messages in it.
+- A fix to Zod's code reaches the core only in a new release of the core.
+- Composing across copies relies on Zod keeping its internals compatible within 4.x. `pnpm test:package` composes an exported schema with the installed copy, in JavaScript and in the type check, but only at the version this repository pins.
