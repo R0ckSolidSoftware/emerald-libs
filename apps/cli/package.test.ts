@@ -330,7 +330,9 @@ test("the installed core's declarations keep their real types", () => {
       'const answer = z.object({ items: z.array(ItemSummarySchema) }).parse({ items: [] });',
       "// @ts-expect-error A schema composed by the consumer's Zod keeps the core's types.",
       'const composed: number = answer.items[0].id;',
-      'export { steps, directory, loaded, composed };',
+      // Fails if the type became `unknown`, which the line above lets through.
+      'const id: string = answer.items[0].id;',
+      'export { steps, directory, loaded, composed, id };',
       '',
     ].join('\n'),
   );
