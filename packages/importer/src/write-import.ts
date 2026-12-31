@@ -33,8 +33,9 @@ import { LEADING_SYMBOL } from './stat-table.ts';
  * images are the loader's to check, since they need the files.
  *
  * @returns The validated manifest.
- * @throws Error naming the first check that fails; a schema misfit names the first
- * thing that does not fit, and a catalog rule fails with the catalog's own message.
+ * @throws Error naming the first check that fails; a misfit of the snapshot's
+ * or the meta's schema names the first thing that does not fit, a malformed manifest only
+ * that it is invalid, and a catalog rule fails with the catalog's own message.
  */
 export function checkImportRecords(records: {
   snapshot: unknown;
