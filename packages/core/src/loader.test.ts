@@ -59,6 +59,24 @@ describe('loadItemCatalog', () => {
     }
   });
 
+  // Zod's records skip this key, so its value would reach the catalog unchecked.
+  it('rejects a record with a `__proto__` key', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'emerald-proto-key-'));
+    try {
+      await cp(fixture, directory, { recursive: true });
+      const path = join(directory, 'snapshot.json');
+      const snapshot = JSON.parse(await readFile(path, 'utf8'));
+      // Parsed, because an object literal would set the prototype instead.
+      snapshot.islands = JSON.parse('{ "__proto__": 42 }');
+      await writeFile(path, JSON.stringify(snapshot));
+      await expect(loadItemCatalog(directory, null)).rejects.toThrow(
+        'Invalid item-catalog records in snapshot.json.\n✖ It holds a `__proto__` key',
+      );
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
+
   it('rejects a drop naming a mob variant that has no record', async () => {
     const directory = await mkdtemp(join(tmpdir(), 'emerald-missing-variant-'));
     try {

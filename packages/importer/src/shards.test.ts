@@ -154,6 +154,15 @@ describe('readShards', () => {
       );
     });
 
+    // Zod's records skip this key, so its value would be read unchecked.
+    it('when a file holds a `__proto__` key', async () => {
+      await expect(
+        readWith(PROPERTIES, (text) => text.replace('{', '{ "__proto__": 42,')),
+      ).rejects.toThrow(
+        'public/fusion-properties.json does not fit the shape the importer reads:\n✖ It holds a `__proto__` key',
+      );
+    });
+
     it('when the files do not hold the same shard codes', async () => {
       await expect(
         readWith('skyshards/src/desc.json', (text) =>

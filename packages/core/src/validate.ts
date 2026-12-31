@@ -2,6 +2,17 @@ import { z } from 'zod';
 import { MetaSchema, SnapshotSchema } from './snapshot.ts';
 
 /**
+ * Whether parsed JSON holds a `__proto__` key at any depth. Zod's records skip that key
+ * without checking its value, so content kept after a check must not hold one. The
+ * importer's `checked.ts` has the same rule, since the core's entries don't export it.
+ */
+const holdsProtoKey = (content: unknown): boolean =>
+  typeof content === 'object' &&
+  content !== null &&
+  (Object.hasOwn(content, '__proto__') ||
+    Object.values(content).some(holdsProtoKey));
+
+/**
  * Checks a parsed file against its schema, throwing an error that names the file and the
  * first thing wrong with it: a broken snapshot can hold thousands.
  */
@@ -10,11 +21,11 @@ function check<Schema extends z.ZodType>(
   content: unknown,
   name: string,
 ): asserts content is z.infer<Schema> {
-  const result = schema.safeParse(content);
-  if (!result.success) {
-    const problem = z.prettifyError({
-      issues: result.error.issues.slice(0, 1),
-    });
+  const { error } = schema.safeParse(content);
+  const problem = error
+    ? z.prettifyError({ issues: error.issues.slice(0, 1) })
+    : holdsProtoKey(content) && '✖ It holds a `__proto__` key';
+  if (problem) {
     throw new Error(`Invalid item-catalog records in ${name}.\n${problem}`);
   }
 }

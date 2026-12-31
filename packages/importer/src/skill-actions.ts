@@ -10,7 +10,7 @@ import type {
   XpAction,
   XpSkill,
 } from '@r0cksolid/emerald-core';
-import { firstProblem, fits } from './checked.ts';
+import { assertFits } from './checked.ts';
 import { fetchBytes, parseJson, sha1Of } from './minecraft/download.ts';
 import type { FetchBytes } from './minecraft/download.ts';
 
@@ -87,11 +87,11 @@ export function readSkillActions(
       cause: error,
     });
   }
-  if (!fits(ItemsResourceSchema, resource)) {
-    throw new Error(
-      `Hypixel served no usable items resource:\n${firstProblem(ItemsResourceSchema, resource)}`,
-    );
-  }
+  assertFits(
+    ItemsResourceSchema,
+    resource,
+    (problem) => `Hypixel served no usable items resource:\n${problem}`,
+  );
 
   const skillActions: SkillAction[] = [];
   const skipped: CoverageEntry[] = [];

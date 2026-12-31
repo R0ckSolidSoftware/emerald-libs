@@ -3,6 +3,17 @@ import { join } from 'node:path';
 import { z } from 'zod';
 
 /**
+ * Whether a value holds a `__proto__` key at any depth. Zod's records skip that key without
+ * checking what it holds, so a value kept after a check must not have one. The core's
+ * `validate.ts` has the same rule for the files it loads.
+ */
+const holdsProtoKey = (value: unknown): boolean =>
+  typeof value === 'object' &&
+  value !== null &&
+  (Object.hasOwn(value, '__proto__') ||
+    Object.values(value).some(holdsProtoKey));
+
+/**
  * Whether a value fits a schema. The importer keeps the value it checked and never Zod's
  * parsed copy, whose keys follow the schema's order: the data files would change with it.
  *
@@ -12,16 +23,38 @@ import { z } from 'zod';
 export const fits = <Schema extends z.ZodType>(
   schema: Schema,
   value: unknown,
-): value is z.infer<Schema> => schema.safeParse(value).success;
+): value is z.infer<Schema> => firstProblem(schema, value) === undefined;
 
-/** The first thing wrong with a value, in Zod's words, or `undefined` when it fits. */
-export function firstProblem(
-  schema: z.ZodType,
-  value: unknown,
-): string | undefined {
+/**
+ * The first thing wrong with a value, in Zod's words, or `undefined` when it fits. A value
+ * that holds a `__proto__` key never fits.
+ */
+function firstProblem(schema: z.ZodType, value: unknown): string | undefined {
   const { error } = schema.safeParse(value);
-  return error && z.prettifyError({ issues: error.issues.slice(0, 1) });
+  if (error) {
+    return z.prettifyError({ issues: error.issues.slice(0, 1) });
+  }
+  return holdsProtoKey(value) ? '✖ It holds a `__proto__` key' : undefined;
 }
+
+/**
+ * Throws unless a value fits a schema, which then gives the value its type.
+ *
+ * @param describe - Words the error from the first thing that does not fit.
+ */
+export function assertFits<Schema extends z.ZodType>(
+  schema: Schema,
+  value: unknown,
+  describe: (problem: string) => string,
+): asserts value is z.infer<Schema> {
+  const problem = firstProblem(schema, value);
+  if (problem !== undefined) {
+    throw new Error(describe(problem));
+  }
+}
+
+const offModel = (label: string, problem: string) =>
+  `${label} does not fit the model:\n${problem}`;
 
 /**
  * Checks one record against its model schema.
@@ -37,7 +70,7 @@ export function misfit(
   label: string,
 ): string | undefined {
   const problem = firstProblem(schema, record);
-  return problem && `${label} does not fit the model:\n${problem}`;
+  return problem && offModel(label, problem);
 }
 
 /**
@@ -52,10 +85,8 @@ export function checked<Schema extends z.ZodType>(
   value: unknown,
   label: string,
 ): z.infer<Schema> {
-  if (fits(schema, value)) {
-    return value;
-  }
-  throw new Error(misfit(schema, value, label));
+  assertFits(schema, value, (problem) => offModel(label, problem));
+  return value;
 }
 
 /**
@@ -77,10 +108,11 @@ export async function readJson<Shape extends z.ZodType>(
   const content: unknown = JSON.parse(
     await readFile(join(directory, file), 'utf8'),
   );
-  if (fits(shape, content)) {
-    return content;
-  }
-  throw new Error(
-    `${file} does not fit the shape the importer reads:\n${firstProblem(shape, content)}`,
+  assertFits(
+    shape,
+    content,
+    (problem) =>
+      `${file} does not fit the shape the importer reads:\n${problem}`,
   );
+  return content;
 }
