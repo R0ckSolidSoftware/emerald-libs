@@ -99,6 +99,11 @@ it.each([
   ['cut short', '{"quests":[{"item"'],
   // What a later version could store.
   ['in a newer shape', '{"quests":[{"item":"A","count":1,"have":{},"xp":3}]}'],
+  // Zod's records skip this key, so `false` would read as a tick.
+  [
+    'with a `__proto__` key',
+    '{"quests":[{"item":"A","count":1,"have":{"__proto__":false}}]}',
+  ],
   // One byte that is not UTF-8, which would read as another item's id.
   [
     'with a damaged character',
