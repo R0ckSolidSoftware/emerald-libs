@@ -1,6 +1,6 @@
 # 0007. Bundle TypeBox into the built core
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-30
 
 ## Context
