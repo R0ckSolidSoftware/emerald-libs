@@ -77,10 +77,10 @@ before(() => {
   mkdirSync(consumer);
   const core = pack(join(repository, 'packages/core'), 'core');
   const cli = pack(join(repository, 'apps/cli'), 'cli');
-  // TypeBox comes from its installed copy, so the install never needs the registry.
-  const typebox = pack(
-    realpathSync(join(repository, 'packages/core/node_modules/typebox')),
-    'typebox',
+  // Zod comes from its installed copy, so the install never needs the registry.
+  const zod = pack(
+    realpathSync(join(repository, 'packages/core/node_modules/zod')),
+    'zod',
   );
 
   writeFileSync(
@@ -88,7 +88,7 @@ before(() => {
     JSON.stringify({ name: 'consumer', private: true, type: 'module' }),
   );
   // A plain `--offline` install fails: pnpm needs registry metadata for `@r0cksolid/emerald-core`
-  // and `typebox` even when a tarball satisfies them. Overrides point both at the tarballs.
+  // and `zod` even when a tarball satisfies them. Overrides point both at the tarballs.
   // The consumer declares no `packageManager`, so pnpm doesn't resolve a version of itself
   // from the registry; the running pnpm is already the pinned one, as asserted below.
   writeFileSync(
@@ -96,7 +96,7 @@ before(() => {
     [
       'overrides:',
       `  '@r0cksolid/emerald-core': 'file:${core}'`,
-      `  typebox: 'file:${typebox}'`,
+      `  zod: 'file:${zod}'`,
       '',
     ].join('\n'),
   );
@@ -107,7 +107,7 @@ before(() => {
     `pnpm@${succeed(pnpm, ['--version'], consumer).trim()}`,
     packageManager,
   );
-  succeed(pnpm, ['add', '--offline', cli, core, typebox], consumer);
+  succeed(pnpm, ['add', '--offline', cli, core, zod], consumer);
 });
 
 after(() => rmSync(temporary, { recursive: true, force: true }));
@@ -180,10 +180,10 @@ test('each installed package carries the licences of the code it inlines', () =>
     );
   assert.match(
     noticesOf('@r0cksolid/emerald-core'),
-    /^typebox@\S+ \(MIT\)$[^]*Copyright[^]*Permission is hereby granted/m,
+    /^zod@\S+ \(MIT\)$[^]*Copyright[^]*Permission is hereby granted/m,
   );
   const notices = noticesOf('@r0cksolid/emerald-cli');
-  assert.match(notices, /^typebox@\S+ \(MIT\)$/m);
+  assert.match(notices, /^zod@\S+ \(MIT\)$/m);
   assert.match(notices, /^@earendil-works\/pi-tui@\S+ \(MIT\)$/m);
   // MIT requires each copyright and permission notice itself, not a mention of the licence.
   assert.match(notices, /Copyright \(c\) 2026 Earendil Inc\./);
@@ -228,20 +228,19 @@ test("the installed core's JavaScript answers as the sources do", async () => {
   assert.deepEqual(JSON.parse(output), JSON.parse(JSON.stringify(expected)));
 });
 
-test("a consumer's TypeBox composes the schemas the installed core exports", () => {
+test("a consumer's Zod composes the schemas the installed core exports", () => {
   writeFileSync(
     join(consumer, 'schemas.mjs'),
     [
       "import assert from 'node:assert/strict';",
-      "import { Type } from 'typebox';",
-      "import { Value } from 'typebox/value';",
+      "import { z } from 'zod';",
       "import { ItemSummarySchema } from '@r0cksolid/emerald-core';",
       "import { committedDataDirectory, loadItemCatalog } from '@r0cksolid/emerald-core/loader';",
       'const catalog = await loadItemCatalog(committedDataDirectory(), null);',
-      'const schema = Type.Object({ item: Type.Partial(ItemSummarySchema) });',
+      'const schema = z.object({ item: ItemSummarySchema.partial() });',
       "const { id, icon, category } = catalog.summaryOf('HYPERION');",
-      'assert.ok(Value.Check(schema, { item: { id, icon, category } }));',
-      "assert.ok(!Value.Check(schema, { item: { id, category: 'nonsense' } }));",
+      'assert.ok(schema.safeParse({ item: { id, icon, category } }).success);',
+      "assert.ok(!schema.safeParse({ item: { id, category: 'nonsense' } }).success);",
     ].join('\n'),
   );
   succeed(process.execPath, ['schemas.mjs'], consumer);
@@ -274,7 +273,8 @@ test('the installed loader validates only a snapshot that changed', () => {
       'assert.deepEqual(answersOf(await load()), answers);',
       'await writeFile(prepared, derived);',
       'hooks.deregister();',
-      "const names = ['snapshot.json', 'snapshot.meta.json'];",
+      "const firstFields = { 'snapshot.json': 'items', 'snapshot.meta.json': 'neuRevision' };",
+      'const names = Object.keys(firstFields);',
       'for (const name of names) {',
       '  const original = await readFile(join(committedDataDirectory(), name));',
       '  await writeFile(name, original);',
@@ -283,7 +283,11 @@ test('the installed loader validates only a snapshot that changed', () => {
       '  const original = await readFile(name);',
       '  const { schemaVersion } = JSON.parse(original);',
       '  await writeFile(name, JSON.stringify({ schemaVersion }));',
-      "  await assert.rejects(loadItemCatalog('.', null), { message: 'Invalid item-catalog records in ' + name + '.' });",
+      "  await assert.rejects(loadItemCatalog('.', null), (error) => {",
+      "    assert.ok(error.message.startsWith('Invalid item-catalog records in ' + name + '.'));",
+      '    assert.ok(error.message.endsWith(firstFields[name]));',
+      '    return true;',
+      '  });',
       '  await writeFile(name, original);',
       '}',
     ].join('\n'),
@@ -309,7 +313,8 @@ test("the installed core's declarations keep their real types", () => {
   writeFileSync(
     join(consumer, 'consumer.mts'),
     [
-      "import { itemPlan, itemWays, type ItemCatalog } from '@r0cksolid/emerald-core';",
+      "import { ItemSummarySchema, itemPlan, itemWays, type ItemCatalog } from '@r0cksolid/emerald-core';",
+      "import { z } from 'zod';",
       "import { committedDataDirectory, loadItemCatalog } from '@r0cksolid/emerald-core/loader';",
       'const catalog = await loadItemCatalog(committedDataDirectory(), null);',
       "const plan = itemPlan(catalog, 'REFINED_DIAMOND');",
@@ -322,7 +327,10 @@ test("the installed core's declarations keep their real types", () => {
       'const directory: number = committedDataDirectory();',
       '// @ts-expect-error Loading is asynchronous.',
       'const loaded: ItemCatalog = loadItemCatalog(committedDataDirectory(), null);',
-      'export { steps, directory, loaded };',
+      'const answer = z.object({ items: z.array(ItemSummarySchema) }).parse({ items: [] });',
+      "// @ts-expect-error A schema composed by the consumer's Zod keeps the core's types.",
+      'const composed: number = answer.items;',
+      'export { steps, directory, loaded, composed };',
       '',
     ].join('\n'),
   );

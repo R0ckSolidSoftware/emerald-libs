@@ -4,8 +4,7 @@ import { cpus, platform, release, totalmem } from 'node:os';
 import { performance } from 'node:perf_hooks';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { Type } from 'typebox';
-import { Value } from 'typebox/value';
+import { z } from 'zod';
 import type { SearchRow } from '../search-schema.ts';
 import { loadItemCatalog } from '../loader.ts';
 import { percentile } from './percentile.ts';
@@ -69,8 +68,8 @@ const WORKLOAD: readonly Case[] = [
 ];
 
 /** The part of a saved report that `--compare` reads: row identities in order, by case label. */
-const ResultsSchema = Type.Object({
-  results: Type.Record(Type.String(), Type.Array(Type.String())),
+const ResultsSchema = z.object({
+  results: z.record(z.string(), z.array(z.string())),
 });
 
 /**
@@ -119,17 +118,18 @@ async function compareResults(
   results: Record<string, string[]>,
 ): Promise<boolean> {
   const saved: unknown = JSON.parse(await readFile(path, 'utf8'));
-  if (!Value.Check(ResultsSchema, saved)) {
+  const { data: report } = ResultsSchema.safeParse(saved);
+  if (!report) {
     throw new Error(`${path} is not a search benchmark report.`);
   }
   let same = true;
-  for (const label of Object.keys(saved.results)) {
+  for (const label of Object.keys(report.results)) {
     if (!(label in results)) {
       console.log(`  ${label}: not in this run`);
     }
   }
   for (const [label, ids] of Object.entries(results)) {
-    const before = saved.results[label];
+    const before = report.results[label];
     if (before === undefined) {
       console.log(`  ${label}: not in ${path}`);
       continue;

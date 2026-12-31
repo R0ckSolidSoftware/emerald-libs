@@ -1,5 +1,4 @@
 import { readFileSync } from 'node:fs';
-import { Value } from 'typebox/value';
 import { MetaSchema, SCHEMA_VERSION, createItemCatalog } from '../src/index.ts';
 import type {
   CatalogOptions,
@@ -26,8 +25,7 @@ function readFixtureMeta(): Meta {
       'utf8',
     ),
   );
-  Value.Assert(MetaSchema, meta);
-  return meta;
+  return MetaSchema.parse(meta);
 }
 const FIXTURE_META = readFixtureMeta();
 

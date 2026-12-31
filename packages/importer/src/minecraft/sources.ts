@@ -1,9 +1,9 @@
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { unzipSync } from 'fflate';
-import { Value } from 'typebox/value';
 import { HypixelReleaseSchema } from '@r0cksolid/emerald-core';
 import type { HypixelRelease } from '@r0cksolid/emerald-core';
+import { fits } from '../checked.ts';
 import { at, cachedDownload, fetchJson } from './download.ts';
 import type { FetchBytes, FetchJson } from './download.ts';
 
@@ -14,7 +14,7 @@ const PACK_CACHE = join(tmpdir(), 'emerald-hypixel');
 /** Rejects malformed pins and URLs outside the exact deployment/format they name. */
 function checkPin(pin: HypixelRelease): void {
   const expected = `https://resourcepacks.hypixel.net/SkyBlock/${pin.deployId}/${pin.packFormat}.zip`;
-  if (!Value.Check(HypixelReleaseSchema, pin) || pin.url !== expected) {
+  if (!fits(HypixelReleaseSchema, pin) || pin.url !== expected) {
     throw new Error('Invalid official Hypixel pack pin.');
   }
 }
@@ -39,7 +39,7 @@ export async function resolveHypixelRelease(
     url: at(version, 'url'),
     sha1: at(version, 'hash'),
   };
-  if (at(page, 'success') !== true || !Value.Check(HypixelReleaseSchema, pin)) {
+  if (at(page, 'success') !== true || !fits(HypixelReleaseSchema, pin)) {
     throw new Error(
       `Hypixel lists no usable SkyBlock pack for format ${packFormat}.`,
     );

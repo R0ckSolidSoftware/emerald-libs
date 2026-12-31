@@ -1,6 +1,5 @@
 import { mkdir, mkdtemp, rename, rm, writeFile } from 'node:fs/promises';
 import { join, resolve, sep } from 'node:path';
-import { Value } from 'typebox/value';
 import {
   MetaSchema,
   SnapshotSchema,
@@ -10,7 +9,7 @@ import {
 import type { Snapshot } from '@r0cksolid/emerald-core';
 import { snapshotCounts } from './import.ts';
 import type { ImportResult } from './import.ts';
-import { misfit } from './checked.ts';
+import { fits, misfit } from './checked.ts';
 import {
   ICON_MANIFEST_FILE,
   canonicalJson,
@@ -46,10 +45,10 @@ export function checkImportRecords({
   meta: unknown;
   iconManifest: unknown;
 }): IconManifest {
-  if (!Value.Check(SnapshotSchema, snapshot)) {
+  if (!fits(SnapshotSchema, snapshot)) {
     throw new Error(misfit(SnapshotSchema, snapshot, 'Snapshot'));
   }
-  if (!Value.Check(MetaSchema, meta)) {
+  if (!fits(MetaSchema, meta)) {
     throw new Error(misfit(MetaSchema, meta, 'Meta'));
   }
   createItemCatalog(snapshot, meta);

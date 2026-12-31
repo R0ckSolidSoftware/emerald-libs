@@ -1,7 +1,5 @@
 import { createHash } from 'node:crypto';
-import { Type } from 'typebox';
-import type { Static } from 'typebox';
-import { Value } from 'typebox/value';
+import { z } from 'zod';
 import {
   DIGITS,
   HypixelReleaseSchema,
@@ -15,157 +13,111 @@ import {
   FaceSchema,
   VectorSchema,
 } from './minecraft/recipes.ts';
+import { fits } from './checked.ts';
 import { resourceId } from './minecraft/resources.ts';
 import type { FontGlyph } from './minecraft/glyphs.ts';
 import type { UnifontRelease } from './minecraft/unifont.ts';
 import type { IconResolution } from './icons.ts';
 
-const strict = { additionalProperties: false };
-const sha256 = Type.String({ pattern: '^[0-9a-f]{64}$' });
-const resource = Type.String({ minLength: 1, maxLength: 512 });
-const tint = Type.Object(
-  {
-    kind: Type.Literal('fixed'),
-    color: Type.String({ pattern: '^#[0-9a-f]{6}$' }),
-  },
-  strict,
-);
-const gui = Type.Object(
-  { rotation: VectorSchema, translation: VectorSchema, scale: VectorSchema },
-  strict,
-);
+const sha256 = z.string().regex(/^[0-9a-f]{64}$/);
+const resource = z.string().min(1).max(512);
+const tint = z.strictObject({
+  kind: z.literal('fixed'),
+  color: z.string().regex(/^#[0-9a-f]{6}$/),
+});
+const gui = z.strictObject({
+  rotation: VectorSchema,
+  translation: VectorSchema,
+  scale: VectorSchema,
+});
 const texture = {
   texture: resource,
   atlas: resource,
-  forceTranslucent: Type.Optional(Type.Boolean()),
+  forceTranslucent: z.boolean().exactOptional(),
 };
-const spritePart = Type.Object(
-  {
-    kind: Type.Literal('sprite'),
-    model: resource,
-    layers: Type.Array(
-      Type.Object({ ...texture, tint: Type.Optional(tint) }, strict),
-      { minItems: 1, maxItems: 4096 },
-    ),
-  },
-  strict,
-);
-const modelPart = Type.Object(
-  {
-    kind: Type.Literal('model'),
-    model: resource,
-    gui,
-    tints: Type.Array(tint),
-    elements: Type.Array(
-      Type.Object(
-        {
-          ...ElementSchema.properties,
-          faces: Type.Partial(
-            Type.Record(
-              DirectionSchema,
-              Type.Object({ ...FaceSchema.properties, ...texture }, strict),
-            ),
-            strict,
-          ),
-        },
-        strict,
-      ),
-      { minItems: 1, maxItems: 4096 },
-    ),
-  },
-  strict,
-);
-const parts = { minItems: 1, maxItems: 1024 };
+const spritePart = z.strictObject({
+  kind: z.literal('sprite'),
+  model: resource,
+  layers: z
+    .array(z.strictObject({ ...texture, tint: tint.exactOptional() }))
+    .min(1)
+    .max(4096),
+});
+const modelPart = z.strictObject({
+  kind: z.literal('model'),
+  model: resource,
+  gui,
+  tints: z.array(tint),
+  elements: z
+    .array(
+      z.strictObject({
+        ...ElementSchema.shape,
+        faces: z.partialRecord(
+          DirectionSchema,
+          z.strictObject({ ...FaceSchema.shape, ...texture }),
+        ),
+      }),
+    )
+    .min(1)
+    .max(4096),
+});
 /** A recipe draws all sprites at their native size, or renders all models at each size. */
-const recipeSchema = Type.Object(
-  {
-    parts: Type.Union([
-      Type.Array(spritePart, parts),
-      Type.Array(modelPart, parts),
-    ]),
-    frame: Type.Literal(0),
-    glint: Type.Literal(false),
-  },
-  strict,
-);
+const recipeSchema = z.strictObject({
+  parts: z.union([
+    z.array(spritePart).min(1).max(1024),
+    z.array(modelPart).min(1).max(1024),
+  ]),
+  frame: z.literal(0),
+  glint: z.literal(false),
+});
 
-const SourcesSchema = Type.Object(
-  {
-    neuRevision: Type.String({ minLength: 1 }),
-    minecraft: MetaSchema.properties.minecraft,
-    hypixel: HypixelReleaseSchema,
-  },
-  strict,
-);
+const SourcesSchema = z.strictObject({
+  neuRevision: z.string().min(1),
+  minecraft: MetaSchema.shape.minecraft,
+  hypixel: HypixelReleaseSchema,
+});
 /**
  * Which revision of the icon renderer draws generated icons, and at which model sizes: exactly
  * core's {@link MODEL_SIZES}, in order.
  */
-const RendererSchema = Type.Object(
-  {
-    revision: Type.Integer({ minimum: 1 }),
-    settings: Type.Object(
-      {
-        // One literal per size, so this schema or `RENDERER` stops compiling when `MODEL_SIZES`
-        // changes length.
-        modelSizes: Type.Tuple([
-          Type.Literal(MODEL_SIZES[0]),
-          Type.Literal(MODEL_SIZES[1]),
-        ]),
-      },
-      strict,
-    ),
-  },
-  strict,
-);
-const CatalogueSchema = Type.Object(
-  {
-    revision: Type.Integer({ minimum: 1 }),
-    conditions: Type.Literal(false),
-    selectors: Type.Literal('fallback'),
-    ranges: Type.Literal('fallback'),
-    frame: Type.Literal(0),
-    glint: Type.Literal(false),
-  },
-  strict,
-);
-const MappingSchema = Type.Object(
-  {
-    id: Type.String({ minLength: 1 }),
-    icon: Type.Union([
-      Type.Object(
-        {
-          kind: Type.Literal('generated'),
-          assetId: sha256,
-          renderKind: Type.Union([
-            Type.Literal('sprite'),
-            Type.Literal('model'),
-          ]),
-        },
-        strict,
-      ),
-      Type.Object(
-        {
-          kind: Type.Literal('head'),
-          skin: Type.String({ pattern: '^[0-9a-f]{1,64}$' }),
-        },
-        strict,
-      ),
-      Type.Object(
-        {
-          kind: Type.Literal('none'),
-          reason: Type.String({ minLength: 1 }),
-          missingSource: Type.Boolean(),
-        },
-        strict,
-      ),
-    ]),
-    fallbackReason: Type.Optional(Type.String({ minLength: 1 })),
-  },
-  strict,
-);
-const cells = Type.Integer({ minimum: 1, maximum: 256 });
-const cell = Type.Integer({ minimum: 0, maximum: 255 });
+const RendererSchema = z.strictObject({
+  revision: z.int().min(1),
+  settings: z.strictObject({
+    // One literal per size, so this schema or `RENDERER` stops compiling when `MODEL_SIZES`
+    // changes length.
+    modelSizes: z.tuple([z.literal(MODEL_SIZES[0]), z.literal(MODEL_SIZES[1])]),
+  }),
+});
+const CatalogueSchema = z.strictObject({
+  revision: z.int().min(1),
+  conditions: z.literal(false),
+  selectors: z.literal('fallback'),
+  ranges: z.literal('fallback'),
+  frame: z.literal(0),
+  glint: z.literal(false),
+});
+const MappingSchema = z.strictObject({
+  id: z.string().min(1),
+  icon: z.discriminatedUnion('kind', [
+    z.strictObject({
+      kind: z.literal('generated'),
+      assetId: sha256,
+      renderKind: z.enum(['sprite', 'model']),
+    }),
+    z.strictObject({
+      kind: z.literal('head'),
+      skin: z.string().regex(/^[0-9a-f]{1,64}$/),
+    }),
+    z.strictObject({
+      kind: z.literal('none'),
+      reason: z.string().min(1),
+      missingSource: z.boolean(),
+    }),
+  ]),
+  fallbackReason: z.string().min(1).exactOptional(),
+});
+const cells = z.int().min(1).max(256);
+const cell = z.int().min(0).max(255);
 /** Where a glyph sits on its font sheet: the sheet, its grid, and the cell. */
 const sheetCell = {
   texture: resource,
@@ -176,7 +128,7 @@ const sheetCell = {
 };
 /** What every glyph entry holds besides its source and recipe: the character and its asset id. */
 const glyphEntry = {
-  char: Type.String({ minLength: 1, maxLength: 2 }),
+  char: z.string().min(1).max(2),
   id: sha256,
 };
 /**
@@ -192,55 +144,39 @@ const glyphEntry = {
  *   not recorded.
  * - `unifont`: a Unifont bitmap, in its upper-case hex, drawn at a fixed scale.
  */
-const GlyphSchema = Type.Union([
-  Type.Object(
-    {
-      source: Type.Literal('pack'),
-      ...glyphEntry,
-      recipe: Type.Object({ ...sheetCell, scale: Type.Literal(2) }, strict),
-    },
-    strict,
-  ),
-  Type.Object(
-    {
-      source: Type.Literal('minecraft'),
-      ...glyphEntry,
-      recipe: Type.Object(
-        {
-          ...sheetCell,
-          ascent: Type.Integer({ minimum: -256, maximum: 256 }),
-          height: cells,
-        },
-        strict,
-      ),
-    },
-    strict,
-  ),
-  Type.Object(
-    {
-      source: Type.Literal('unifont'),
-      ...glyphEntry,
-      recipe: Type.Object(
-        { bits: Type.String({ pattern: '^(?:[0-9A-F]{32}){1,4}$' }) },
-        strict,
-      ),
-    },
-    strict,
-  ),
+const GlyphSchema = z.discriminatedUnion('source', [
+  z.strictObject({
+    source: z.literal('pack'),
+    ...glyphEntry,
+    recipe: z.strictObject({ ...sheetCell, scale: z.literal(2) }),
+  }),
+  z.strictObject({
+    source: z.literal('minecraft'),
+    ...glyphEntry,
+    recipe: z.strictObject({
+      ...sheetCell,
+      ascent: z.int().min(-256).max(256),
+      height: cells,
+    }),
+  }),
+  z.strictObject({
+    source: z.literal('unifont'),
+    ...glyphEntry,
+    recipe: z.strictObject({
+      bits: z.string().regex(/^(?:[0-9A-F]{32}){1,4}$/),
+    }),
+  }),
 ]);
-type Glyph = Static<typeof GlyphSchema>;
-const CountSchema = Type.Integer({ minimum: 0 });
-const CoverageSchema = Type.Object(
-  {
-    sprites: CountSchema,
-    models: CountSchema,
-    remoteHeads: CountSchema,
-    none: CountSchema,
-    fallbacks: CountSchema,
-    missingSources: CountSchema,
-  },
-  strict,
-);
+type Glyph = z.infer<typeof GlyphSchema>;
+const CountSchema = z.int().min(0);
+const CoverageSchema = z.strictObject({
+  sprites: CountSchema,
+  models: CountSchema,
+  remoteHeads: CountSchema,
+  none: CountSchema,
+  fallbacks: CountSchema,
+  missingSources: CountSchema,
+});
 /**
  * The build manifest: everything needed to draw each generated icon and glyph.
  *
@@ -249,38 +185,33 @@ const CoverageSchema = Type.Object(
  * before writing either. Its `schemaVersion` stays 1 across changes to its shape: it is
  * build-only, never packed, and always read by code from the same commit.
  */
-const ManifestSchema = Type.Object(
-  {
-    schemaVersion: Type.Literal(1),
-    sources: SourcesSchema,
-    renderer: RendererSchema,
-    catalogue: CatalogueSchema,
-    recipes: Type.Array(
-      Type.Object({ id: sha256, recipe: recipeSchema }, strict),
-    ),
-    items: Type.Array(MappingSchema),
-    glyphs: Type.Array(GlyphSchema),
-    /**
-     * The digits a stack count is drawn with, as glyphs of the same font, kept apart from
-     * `glyphs` because item text keeps its digits as text.
-     */
-    digits: Type.Array(GlyphSchema),
-    /**
-     * The Unifont the `unifont` glyphs come from.
-     *
-     * @remarks
-     * It sits beside `sources` rather than inside it because `sources` is part of every
-     * generated icon's identity: a pin added there would rename every icon, though no icon
-     * is drawn from Unifont.
-     */
-    unifont: MetaSchema.properties.unifont,
-    coverage: CoverageSchema,
-  },
-  strict,
-);
-export type IconManifest = Static<typeof ManifestSchema>;
-export type IconSources = Static<typeof SourcesSchema>;
-export type Renderer = Static<typeof RendererSchema>;
+const ManifestSchema = z.strictObject({
+  schemaVersion: z.literal(1),
+  sources: SourcesSchema,
+  renderer: RendererSchema,
+  catalogue: CatalogueSchema,
+  recipes: z.array(z.strictObject({ id: sha256, recipe: recipeSchema })),
+  items: z.array(MappingSchema),
+  glyphs: z.array(GlyphSchema),
+  /**
+   * The digits a stack count is drawn with, as glyphs of the same font, kept apart from
+   * `glyphs` because item text keeps its digits as text.
+   */
+  digits: z.array(GlyphSchema),
+  /**
+   * The Unifont the `unifont` glyphs come from.
+   *
+   * @remarks
+   * It sits beside `sources` rather than inside it because `sources` is part of every
+   * generated icon's identity: a pin added there would rename every icon, though no icon
+   * is drawn from Unifont.
+   */
+  unifont: MetaSchema.shape.unifont,
+  coverage: CoverageSchema,
+});
+export type IconManifest = z.infer<typeof ManifestSchema>;
+export type IconSources = z.infer<typeof SourcesSchema>;
+export type Renderer = z.infer<typeof RendererSchema>;
 
 /** The manifest's file in the data directory, written by the import beside the snapshot. */
 export const ICON_MANIFEST_FILE = 'icon-manifest.json';
@@ -301,7 +232,7 @@ export const RENDERER: Renderer = {
   revision: 1,
   settings: { modelSizes: [...MODEL_SIZES] },
 };
-const CATALOGUE: Static<typeof CatalogueSchema> = {
+const CATALOGUE: z.infer<typeof CatalogueSchema> = {
   revision: 1,
   conditions: false,
   selectors: 'fallback',
@@ -505,7 +436,7 @@ export function validateManifest(
   value: unknown,
   expectedItems?: readonly string[],
 ): IconManifest {
-  if (!Value.Check(ManifestSchema, value)) {
+  if (!fits(ManifestSchema, value)) {
     throw new Error('Invalid icon manifest.');
   }
   const { sources, renderer, catalogue } = value;
@@ -679,7 +610,7 @@ export function createManifest(
     switch (result.icon.kind) {
       case 'generated': {
         const recipe = withoutSourceComments(result.icon.recipe);
-        if (!Value.Check(recipeSchema, recipe)) {
+        if (!fits(recipeSchema, recipe)) {
           throw new Error(`Invalid rendering recipe for ${id}.`);
         }
         const assetId = assetIdentity({

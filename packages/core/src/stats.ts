@@ -1,5 +1,4 @@
-import { Type } from 'typebox';
-import type { Static } from 'typebox';
+import { z } from 'zod';
 
 /**
  * Minecraft's sixteen colour codes, the character after `§` in a formatting code, from
@@ -25,38 +24,30 @@ export const STAT_COLOURS = [
 ] as const;
 
 /** The game's colour for a stat: a Minecraft colour code; see {@link STAT_COLOURS}. */
-export const StatColourSchema = Type.Enum(STAT_COLOURS);
-export type StatColour = Static<typeof StatColourSchema>;
+export const StatColourSchema = z.enum(STAT_COLOURS);
+export type StatColour = z.infer<typeof StatColourSchema>;
 
 /** How the game marks one stat: its symbol and its colour. */
-export const StatLookSchema = Type.Object(
-  {
-    /**
-     * The symbol the lore writes before the stat's name: one code point that the glyph
-     * table draws, a pack-font glyph or an ordinary symbol such as `☯`.
-     */
-    glyph: Type.Optional(
-      Type.String({
-        pattern: String.raw`^(?:[^\uD800-\uDFFF]|[\uD800-\uDBFF][\uDC00-\uDFFF])$`,
-      }),
-    ),
-    /** The colour of the stat's values in the game's stat lines. */
-    colour: Type.Optional(StatColourSchema),
-  },
-  { additionalProperties: false },
-);
-export type StatLook = Static<typeof StatLookSchema>;
+export const StatLookSchema = z.strictObject({
+  /**
+   * The symbol the lore writes before the stat's name: one code point that the glyph
+   * table draws, a pack-font glyph or an ordinary symbol such as `☯`.
+   */
+  glyph: z
+    .string()
+    .regex(/^(?:[^\uD800-\uDFFF]|[\uD800-\uDBFF][\uDC00-\uDFFF])$/)
+    .exactOptional(),
+  /** The colour of the stat's values in the game's stat lines. */
+  colour: StatColourSchema.exactOptional(),
+});
+export type StatLook = z.infer<typeof StatLookSchema>;
 
 /**
  * The stat table: every stat name the lore's stat lines use, as written, mapped to how
  * the game marks it. The importer derives it from NEU's lore.
  */
-export const StatTableSchema = Type.Record(
-  Type.String({ minLength: 1 }),
-  StatLookSchema,
-  { additionalProperties: false },
-);
-export type StatTable = Static<typeof StatTableSchema>;
+export const StatTableSchema = z.record(z.string().min(1), StatLookSchema);
+export type StatTable = z.infer<typeof StatTableSchema>;
 
 /**
  * Rewrites each old stat symbol in lore with the pack glyph of the stat it marks, so

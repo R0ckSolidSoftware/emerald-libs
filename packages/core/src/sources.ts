@@ -1,7 +1,6 @@
 // The sources an enchanted book's lore names: reading its block, and the hand-kept table
 // that gives each source name its place in the taxonomy.
-import { Type } from 'typebox';
-import type { Static } from 'typebox';
+import { z } from 'zod';
 import { fromRoman } from './level-style.ts';
 import { perk, when } from './gates.ts';
 import type { EventTag } from './gates.ts';
@@ -12,11 +11,11 @@ import type { ListedMethod } from './ways.ts';
  * source's name, such as `Miria's Shop (Level 3+)` as the lore writes it, or `Kuudra`. It
  * has no odds, costs or inputs, because the text gives none.
  */
-export const ListedSourceSchema = Type.Object(
-  { kind: Type.Literal('listed'), name: Type.String({ minLength: 1 }) },
-  { additionalProperties: false },
-);
-export type ListedSource = Static<typeof ListedSourceSchema>;
+export const ListedSourceSchema = z.strictObject({
+  kind: z.literal('listed'),
+  name: z.string().min(1),
+});
+export type ListedSource = z.infer<typeof ListedSourceSchema>;
 
 /** One line of a source block: the source's name and the levels it gives, both included. */
 export type SourceLine = { name: string; from: number; to: number };

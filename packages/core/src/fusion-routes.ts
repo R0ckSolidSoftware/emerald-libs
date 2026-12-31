@@ -1,8 +1,7 @@
 // The cheapest way to get each shard, its own way or a fusion, by the shards a route
 // consumes, and the step and pairs a plan gives a shard from it. The planner is its only
 // caller.
-import { Type } from 'typebox';
-import type { Static } from 'typebox';
+import { z } from 'zod';
 import type { DeepReadonly, ItemCatalog } from './catalog.ts';
 import type { Fusion } from './fusion.ts';
 import type { ShardRecord } from './shard.ts';
@@ -14,15 +13,12 @@ import type { Way } from './ways.ts';
  * for (bought, traded or crafted), and those hunted every time. A Special gives 2 per
  * fusion, so any of them can be fractional.
  */
-export const ShardCostSchema = Type.Object(
-  {
-    chance: Type.Number({ minimum: 0 }),
-    paid: Type.Number({ minimum: 0 }),
-    guaranteed: Type.Number({ minimum: 0 }),
-  },
-  { additionalProperties: false },
-);
-export type ShardCost = DeepReadonly<Static<typeof ShardCostSchema>>;
+export const ShardCostSchema = z.strictObject({
+  chance: z.number().min(0),
+  paid: z.number().min(0),
+  guaranteed: z.number().min(0),
+});
+export type ShardCost = DeepReadonly<z.infer<typeof ShardCostSchema>>;
 
 /**
  * A pair that fuses into a shard: the two input shards in record order, each with the
@@ -30,16 +26,13 @@ export type ShardCost = DeepReadonly<Static<typeof ShardCostSchema>>;
  * `planned` is true only on the pair a Shard fusion step takes, so a material's options,
  * and those of a step that does not fuse, are all unplanned.
  */
-export const FusionOptionSchema = Type.Object(
-  {
-    inputs: Type.Tuple([ShardInputSchema, ShardInputSchema]),
-    outputCount: Type.Integer({ minimum: 1 }),
-    cost: ShardCostSchema,
-    planned: Type.Boolean(),
-  },
-  { additionalProperties: false },
-);
-export type FusionOption = DeepReadonly<Static<typeof FusionOptionSchema>>;
+export const FusionOptionSchema = z.strictObject({
+  inputs: z.tuple([ShardInputSchema, ShardInputSchema]),
+  outputCount: z.int().min(1),
+  cost: ShardCostSchema,
+  planned: z.boolean(),
+});
+export type FusionOption = DeepReadonly<z.infer<typeof FusionOptionSchema>>;
 
 /**
  * How many of a shard's cheapest pairs a plan lists. Three keeps plans small, since a
@@ -52,11 +45,12 @@ const FUSION_OPTIONS = 3;
  * inputs routed. A player who already holds other shards can pick another over the
  * plan's own route.
  */
-export const FusionOptionsSchema = Type.Optional(
-  Type.Immutable(
-    Type.Array(FusionOptionSchema, { minItems: 1, maxItems: FUSION_OPTIONS }),
-  ),
-);
+export const FusionOptionsSchema = z
+  .array(FusionOptionSchema)
+  .min(1)
+  .max(FUSION_OPTIONS)
+  .readonly()
+  .exactOptional();
 
 /**
  * A shard's best way without fusing, by the tier one of it costs: hunted every time, paid

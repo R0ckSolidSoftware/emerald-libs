@@ -18,8 +18,8 @@ import {
   resolveUnifont,
 } from './minecraft/unifont.ts';
 import { SnapshotSchema } from '@r0cksolid/emerald-core';
-import { Type } from 'typebox';
-import { Value } from 'typebox/value';
+import { z } from 'zod';
+import { fits } from './checked.ts';
 import { fetchCollections } from './collections.ts';
 import { fetchMobTables } from './mob-health.ts';
 import { fetchItemsResource } from './skill-actions.ts';
@@ -50,10 +50,10 @@ const MINECRAFT_VERSION = '26.3';
 const HYPIXEL_PACK_FORMAT = 97;
 
 /** The records of the sources that serve only their current version. */
-const CommittedRecordsSchema = Type.Object({
-  collections: SnapshotSchema.properties.collections,
-  skillActions: SnapshotSchema.properties.skillActions,
-  mobVariants: SnapshotSchema.properties.mobVariants,
+const CommittedRecordsSchema = z.object({
+  collections: SnapshotSchema.shape.collections,
+  skillActions: SnapshotSchema.shape.skillActions,
+  mobVariants: SnapshotSchema.shape.mobVariants,
 });
 
 /**
@@ -78,7 +78,7 @@ async function currentOnlySources(
   const snapshot: unknown = JSON.parse(
     await readFile(join(dataDirectory, 'snapshot.json'), 'utf8'),
   );
-  if (!Value.Check(CommittedRecordsSchema, snapshot)) {
+  if (!fits(CommittedRecordsSchema, snapshot)) {
     throw new Error(
       'The committed snapshot.json holds no usable collection, skill action and mob variant records.',
     );

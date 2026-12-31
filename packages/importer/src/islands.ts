@@ -1,4 +1,4 @@
-import { Type } from 'typebox';
+import { z } from 'zod';
 import type { Snapshot } from '@r0cksolid/emerald-core';
 import { readJson } from './checked.ts';
 
@@ -6,8 +6,8 @@ import { readJson } from './checked.ts';
 const ISLANDS_FILE = 'constants/islands.json';
 
 /** The part of NEU's islands file the importer reads: each island's name, by id. */
-const IslandsSchema = Type.Object({
-  area_names: Type.Record(Type.String(), Type.String({ minLength: 1 })),
+const IslandsSchema = z.object({
+  area_names: z.record(z.string(), z.string().min(1)),
 });
 
 /**

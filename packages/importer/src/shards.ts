@@ -1,6 +1,4 @@
-import { Type } from 'typebox';
-import type { Static } from 'typebox';
-import { Value } from 'typebox/value';
+import { z } from 'zod';
 import {
   SHARD_CATEGORIES,
   SHARD_RARITIES,
@@ -12,22 +10,22 @@ import type {
   ShardRequirement,
   ShardToken,
 } from '@r0cksolid/emerald-core';
-import { misfit, readJson } from './checked.ts';
+import { fits, misfit, readJson } from './checked.ts';
 import { rarityName, stripColors } from './formatting.ts';
 
 // Only the fields the importer reads are checked; SkyShards' fusion results, origins and
 // pair lists follow a rule the game disproved and are never read.
 
 /** SkyShards' Attribute Menu text: each shard's title and its lines as rich-text segments. */
-const DescSchema = Type.Record(
-  Type.String(),
-  Type.Object({
-    title: Type.String(),
-    how_to_hunt: Type.Array(
-      Type.Array(
-        Type.Object({
-          t: Type.String(),
-          obfuscated: Type.Optional(Type.Boolean()),
+const DescSchema = z.record(
+  z.string(),
+  z.object({
+    title: z.string(),
+    how_to_hunt: z.array(
+      z.array(
+        z.object({
+          t: z.string(),
+          obfuscated: z.boolean().exactOptional(),
         }),
       ),
     ),
@@ -37,38 +35,38 @@ const DescSchema = Type.Record(
 const DESC_FILE = 'src/desc.json';
 
 /** SkyShards' fusion facts. `name` is read only to resolve recipe tokens. */
-const PropertiesSchema = Type.Record(
-  Type.String(),
-  Type.Object({
-    name: Type.String({ minLength: 1 }),
-    category: Type.String(),
-    family: Type.Array(Type.String()),
-    fuse_amount: Type.Number(),
-    synthesized: Type.Boolean(),
-    chameleon: Type.Boolean(),
-    recipe_type: Type.Union([Type.Null(), Type.Literal('GENERIC_PLUS')]),
-    input1: Type.String(),
-    input2: Type.String(),
+const PropertiesSchema = z.record(
+  z.string(),
+  z.object({
+    name: z.string().min(1),
+    category: z.string(),
+    family: z.array(z.string()),
+    fuse_amount: z.number(),
+    synthesized: z.boolean(),
+    chameleon: z.boolean(),
+    recipe_type: z.literal('GENERIC_PLUS').nullable(),
+    input1: z.string(),
+    input2: z.string(),
   }),
 );
-type Properties = Static<typeof PropertiesSchema>[string];
+type Properties = z.infer<typeof PropertiesSchema>[string];
 /** Where the fusion facts live in a SkyShards checkout. */
 const PROPERTIES_FILE = 'public/fusion-properties.json';
 
 /** SkyShards' fusion data, read only for each shard's skill tab. */
-const DataSchema = Type.Object({
-  shards: Type.Record(Type.String(), Type.Object({ type: Type.String() })),
+const DataSchema = z.object({
+  shards: z.record(z.string(), z.object({ type: z.string() })),
 });
 /** Where the fusion data lives in a SkyShards checkout. */
 const DATA_FILE = 'public/fusion-data.json';
 
 /** NEU's shard constants, read only for each shard code's item id and ability name. */
-const NeuSchema = Type.Object({
-  attributes: Type.Array(
-    Type.Object({
-      shardId: Type.String(),
-      internalName: Type.String(),
-      abilityName: Type.String(),
+const NeuSchema = z.object({
+  attributes: z.array(
+    z.object({
+      shardId: z.string(),
+      internalName: z.string(),
+      abilityName: z.string(),
     }),
   ),
 });
@@ -311,7 +309,7 @@ export async function readShards(
       huntingLines: lines.filter((line) => !isFusingLine(line)),
       fusingLines: lines.filter(isFusingLine),
     };
-    if (Value.Check(ShardRecordSchema, candidate)) {
+    if (fits(ShardRecordSchema, candidate)) {
       return candidate;
     }
     throw new Error(misfit(ShardRecordSchema, candidate, label));

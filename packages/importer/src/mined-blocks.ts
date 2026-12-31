@@ -2,7 +2,7 @@
 // drops. They are the evidence for the Gathering way of a mined item no collection counts.
 import { readdir } from 'node:fs/promises';
 import { join, sep } from 'node:path';
-import { Type } from 'typebox';
+import { z } from 'zod';
 import { MinedBlockSchema } from '@r0cksolid/emerald-core';
 import type { CoverageEntry, MinedBlock } from '@r0cksolid/emerald-core';
 import { readJson } from './checked.ts';
@@ -16,10 +16,10 @@ const BLOCKS_DIRECTORY = 'mining/blocks';
  * writes `baseDrop` as an item id in its own form, a damage value after a hyphen
  * (`INK_SACK-4`). The block's appearances and strength are not read.
  */
-const BlockFileSchema = Type.Object({
-  name: MinedBlockSchema.properties.name,
-  baseDrop: MinedBlockSchema.properties.drop,
-  breakingPower: MinedBlockSchema.properties.breakingPower,
+const BlockFileSchema = z.object({
+  name: MinedBlockSchema.shape.name,
+  baseDrop: MinedBlockSchema.shape.drop,
+  breakingPower: MinedBlockSchema.shape.breakingPower,
 });
 
 /**

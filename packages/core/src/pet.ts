@@ -1,8 +1,7 @@
-import { Type } from 'typebox';
-import type { Static } from 'typebox';
+import { z } from 'zod';
 
 /** A whole pet level, from 1. */
-const LevelSchema = Type.Integer({ minimum: 1 });
+const LevelSchema = z.int().min(1);
 
 /**
  * A pet's values across its level range: for each placeholder in its lore, the value at
@@ -13,22 +12,15 @@ const LevelSchema = Type.Integer({ minimum: 1 });
  * The range is 1 to 100, or 101 to 200 for a pet whose values only start at level 101.
  * A value between the ends lies on the straight line between them: see {@link petValueAt}.
  */
-export const PetLevelsSchema = Type.Object(
-  {
-    min: LevelSchema,
-    max: LevelSchema,
-    values: Type.Record(
-      Type.String({ pattern: '^[A-Za-z0-9_]+$' }),
-      Type.Object(
-        { atMin: Type.Number(), atMax: Type.Number() },
-        { additionalProperties: false },
-      ),
-      { additionalProperties: false },
-    ),
-  },
-  { additionalProperties: false },
-);
-export type PetLevels = Static<typeof PetLevelsSchema>;
+export const PetLevelsSchema = z.strictObject({
+  min: LevelSchema,
+  max: LevelSchema,
+  values: z.record(
+    z.string().regex(/^[A-Za-z0-9_]+$/),
+    z.strictObject({ atMin: z.number(), atMax: z.number() }),
+  ),
+});
+export type PetLevels = z.infer<typeof PetLevelsSchema>;
 
 /**
  * Calculates a pet's value at a level, on the straight line between its two ends.

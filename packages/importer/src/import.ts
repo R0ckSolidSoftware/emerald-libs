@@ -201,10 +201,8 @@ function withoutRepeats(
  *
  * @remarks
  * NEU files are unvalidated, so a wrong-typed field can pass through a parser without a
- * throw. A recipe is checked against the schema of its own kind, because the recipe
- * union reports an error for every kind it is not. It has no id yet, since ordinals
- * span files; a stand-in takes its place, which loses nothing because the importer
- * builds every id itself.
+ * throw. A recipe has no id yet, since ordinals span files; a stand-in takes its place,
+ * which loses nothing because the importer builds every id itself.
  *
  * @param parsed - What the file contributes.
  * @returns The first record that does not fit the model and why, or `undefined`.
@@ -214,9 +212,7 @@ function findMisfit(parsed: ParsedFile): string | undefined {
     misfit(ItemSchema, parsed.item, `Item ${parsed.item.id}`),
     ...parsed.recipes.map((recipe) =>
       misfit(
-        RecipeSchema.anyOf.find(
-          (member) => member.properties.kind.const === recipe.kind,
-        ) ?? RecipeSchema,
+        RecipeSchema,
         { ...recipe, id: 'unnumbered' },
         `A ${recipe.kind} recipe for ${recipe.output}`,
       ),

@@ -10,7 +10,6 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { Value } from 'typebox/value';
 import { describe, expect, it } from 'vitest';
 import { generatedGlyphFile } from './icon-path.ts';
 import { committedDataDirectory, loadItemCatalog } from './loader.ts';
@@ -41,16 +40,19 @@ describe('loadItemCatalog', () => {
     }
   });
 
-  it('rejects malformed metadata, naming the file', async () => {
+  it('rejects malformed metadata, naming the file and only the first problem in it', async () => {
     const directory = await mkdtemp(join(tmpdir(), 'emerald-invalid-meta-'));
     try {
       await cp(fixture, directory, { recursive: true });
       const path = join(directory, 'snapshot.meta.json');
       const meta = JSON.parse(await readFile(path, 'utf8'));
       meta.counts.items = -1;
+      meta.counts.shards = -1;
       await writeFile(path, JSON.stringify(meta));
       await expect(loadItemCatalog(directory, null)).rejects.toThrow(
-        'Invalid item-catalog records in snapshot.meta.json.',
+        new Error(
+          'Invalid item-catalog records in snapshot.meta.json.\n✖ Too small: expected number to be >=0\n  → at counts.items',
+        ),
       );
     } finally {
       await rm(directory, { recursive: true, force: true });
@@ -334,7 +336,7 @@ describe('committed snapshot', () => {
       await readFile(join(committed, name), 'utf8'),
     );
 
-    expect([...Value.Errors(schema, content)]).toEqual([]);
+    expect(schema.safeParse(content).error?.issues).toBeUndefined();
   });
 });
 
@@ -383,6 +385,6 @@ describe('fixture snapshot', () => {
       await readFile(join(fixture, name), 'utf8'),
     );
 
-    expect([...Value.Errors(schema, content)]).toEqual([]);
+    expect(schema.safeParse(content).error?.issues).toBeUndefined();
   });
 });

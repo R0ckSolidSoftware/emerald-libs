@@ -1,5 +1,4 @@
-import { Type } from 'typebox';
-import type { Static } from 'typebox';
+import { z } from 'zod';
 import { IdSchema, ImmutableArray } from './model.ts';
 import { FamilyMemberSchema, ItemSummarySchema } from './summary.ts';
 
@@ -12,32 +11,23 @@ import { FamilyMemberSchema, ItemSummarySchema } from './summary.ts';
  * named, by a variant word, its id, or a name no other member shares; a page shows that
  * family open.
  */
-export const SearchRowSchema = Type.Union([
-  Type.Object(
-    { kind: Type.Literal('item'), item: ItemSummarySchema },
-    { additionalProperties: false },
-  ),
-  Type.Object(
-    {
-      kind: Type.Literal('family'),
-      key: Type.String({ minLength: 1 }),
-      members: Type.Immutable(Type.Array(FamilyMemberSchema, { minItems: 2 })),
-      target: Type.Optional(IdSchema),
-    },
-    { additionalProperties: false },
-  ),
+export const SearchRowSchema = z.discriminatedUnion('kind', [
+  z.strictObject({ kind: z.literal('item'), item: ItemSummarySchema }),
+  z.strictObject({
+    kind: z.literal('family'),
+    key: z.string().min(1),
+    members: z.array(FamilyMemberSchema).min(2).readonly(),
+    target: IdSchema.exactOptional(),
+  }),
 ]);
-export type SearchRow = Static<typeof SearchRowSchema>;
+export type SearchRow = z.infer<typeof SearchRowSchema>;
 
 /**
  * One page of search rows. `nextOffset` is the row offset of the next page, or `null`
  * when no further page exists.
  */
-export const SearchPageSchema = Type.Object(
-  {
-    rows: ImmutableArray(SearchRowSchema),
-    nextOffset: Type.Union([Type.Integer({ minimum: 0 }), Type.Null()]),
-  },
-  { additionalProperties: false },
-);
-export type SearchPage = Static<typeof SearchPageSchema>;
+export const SearchPageSchema = z.strictObject({
+  rows: ImmutableArray(SearchRowSchema),
+  nextOffset: z.int().min(0).nullable(),
+});
+export type SearchPage = z.infer<typeof SearchPageSchema>;

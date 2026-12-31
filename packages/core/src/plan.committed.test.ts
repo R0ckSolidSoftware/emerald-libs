@@ -4,8 +4,7 @@
 // the data changed or the rule is wrong before changing the assertion.
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import { Type } from 'typebox';
-import { Compile } from 'typebox/compile';
+import { z } from 'zod';
 import { describe, expect, it } from 'vitest';
 import { loadItemCatalog } from './loader.ts';
 import { isCurrency, ItemPlanSchema, itemPlan, rulesPayFor } from './plan.ts';
@@ -27,12 +26,13 @@ const materialOf = (id: string) =>
 
 describe('plans on the committed snapshot', () => {
   it("matches every item's ways and plan to their schemas", () => {
-    const ways = Compile(Type.Array(WaySchema));
-    const plans = Compile(ItemPlanSchema);
+    const ways = z.array(WaySchema);
     const invalid = items
       .map((item) => item.id)
       .filter(
-        (id) => !ways.Check(itemWays(catalog, id)) || !plans.Check(plan(id)),
+        (id) =>
+          !ways.safeParse(itemWays(catalog, id)).success ||
+          !ItemPlanSchema.safeParse(plan(id)).success,
       );
     expect(invalid).toEqual([]);
   });

@@ -1,5 +1,4 @@
-import { Type } from 'typebox';
-import type { Static } from 'typebox';
+import { z } from 'zod';
 import type { ItemCatalog } from './catalog.ts';
 import type { ItemDetails } from './details.ts';
 import type { Item } from './model.ts';
@@ -11,13 +10,12 @@ import type { StatColour, StatLook } from './stats.ts';
  * One character: one UTF-16 unit, or a surrogate pair for a character beyond the Basic
  * Multilingual Plane, such as 🦴 U+1F9B4.
  */
-const CharacterSchema = Type.String({
-  // A pair first: without the `u` flag `[\s\S]` matches one unit; with it, one code point.
-  pattern: String.raw`^(?:[\uD800-\uDBFF][\uDC00-\uDFFF]|[\s\S])$`,
-});
+const CharacterSchema = z
+  .string()
+  .regex(/^(?:[\uD800-\uDBFF][\uDC00-\uDFFF]|[\s\S])$/);
 
 /** The asset id of a finished `-glyph.png`. */
-const GlyphAssetIdSchema = Type.String({ pattern: '^[0-9a-f]{64}$' });
+const GlyphAssetIdSchema = z.string().regex(/^[0-9a-f]{64}$/);
 
 /**
  * The game font's glyphs: each symbol the page draws as Minecraft does, mapped to the asset
@@ -28,12 +26,8 @@ const GlyphAssetIdSchema = Type.String({ pattern: '^[0-9a-f]{64}$' });
  * to U+F8FF and the tick and cross on the same sheets, and each other symbol that item text
  * uses and the game draws from its own font sheets or GNU Unifont. A key is one code point.
  */
-export const GlyphTableSchema = Type.Record(
-  CharacterSchema,
-  GlyphAssetIdSchema,
-  { additionalProperties: false },
-);
-export type GlyphTable = Static<typeof GlyphTableSchema>;
+export const GlyphTableSchema = z.record(CharacterSchema, GlyphAssetIdSchema);
+export type GlyphTable = z.infer<typeof GlyphTableSchema>;
 
 /**
  * The game font's digits: each of {@link DIGITS} mapped to the asset id of its finished
@@ -44,12 +38,8 @@ export type GlyphTable = Static<typeof GlyphTableSchema>;
  * its digits as text: a page that replaced every character of the glyph table would
  * otherwise draw every number in lore in pixels. Every digit is present.
  */
-export const DigitTableSchema = Type.Record(
-  Type.Enum(DIGITS),
-  GlyphAssetIdSchema,
-  { additionalProperties: false },
-);
-export type DigitTable = Static<typeof DigitTableSchema>;
+export const DigitTableSchema = z.record(z.enum(DIGITS), GlyphAssetIdSchema);
+export type DigitTable = z.infer<typeof DigitTableSchema>;
 
 /**
  * One glyph as a page draws it: its `-glyph.png`'s asset id, and the PNG's width and height
@@ -60,41 +50,34 @@ export type DigitTable = Static<typeof DigitTableSchema>;
  * Glyph PNGs differ in size, as the game's glyphs do: a pack glyph is 14×14, while ❤ is
  * 16×18.
  */
-export const GlyphSchema = Type.Object(
-  {
-    assetId: GlyphAssetIdSchema,
-    width: Type.Integer({ minimum: 1 }),
-    height: Type.Integer({ minimum: 1 }),
-  },
-  { additionalProperties: false },
-);
-export type Glyph = Static<typeof GlyphSchema>;
+export const GlyphSchema = z.strictObject({
+  assetId: GlyphAssetIdSchema,
+  width: z.int().min(1),
+  height: z.int().min(1),
+});
+export type Glyph = z.infer<typeof GlyphSchema>;
 
 /**
  * The game font's digits as a page draws a stack count with them: each of {@link DIGITS}
  * with its `-glyph.png`'s asset id and size, as {@link GlyphSchema} gives them. Every digit
  * is present.
  */
-export const DigitGlyphsSchema = Type.Record(Type.Enum(DIGITS), GlyphSchema, {
-  additionalProperties: false,
-});
-export type DigitGlyphs = Static<typeof DigitGlyphsSchema>;
+export const DigitGlyphsSchema = z.record(z.enum(DIGITS), GlyphSchema);
+export type DigitGlyphs = z.infer<typeof DigitGlyphsSchema>;
 
 /**
  * One glyph as an item's page draws it: the catalogue's {@link GlyphSchema}, and the stat
  * colour it takes in item text when the stats that name it with a colour all give the
  * same one; see {@link itemGlyphs}.
  */
-export const ItemGlyphSchema = Type.Object(
-  { ...GlyphSchema.properties, colour: Type.Optional(StatColourSchema) },
-  { additionalProperties: false },
-);
+export const ItemGlyphSchema = z.strictObject({
+  ...GlyphSchema.shape,
+  colour: StatColourSchema.exactOptional(),
+});
 
 /** Glyphs by character, each with its PNG's size and any colour; see {@link ItemGlyphSchema}. */
-export const ItemGlyphsSchema = Type.Record(CharacterSchema, ItemGlyphSchema, {
-  additionalProperties: false,
-});
-export type ItemGlyphs = Static<typeof ItemGlyphsSchema>;
+export const ItemGlyphsSchema = z.record(CharacterSchema, ItemGlyphSchema);
+export type ItemGlyphs = z.infer<typeof ItemGlyphsSchema>;
 
 /**
  * Picks the glyphs an item's page draws, so its answer carries them, each with its stat

@@ -1,5 +1,4 @@
-import { Type } from 'typebox';
-import type { Static } from 'typebox';
+import { z } from 'zod';
 import { mobTypeLine } from './category.ts';
 import type { Item } from './model.ts';
 import { PetLevelsSchema } from './pet.ts';
@@ -7,81 +6,60 @@ import { StatLookSchema, packStatSymbols } from './stats.ts';
 import type { StatLook, StatTable } from './stats.ts';
 
 /** Plain text that keeps the game's private-use characters, so a page can draw them as glyphs. */
-const GameTextSchema = Type.String();
+const GameTextSchema = z.string();
 
 /**
  * Game text of one or more lines, each `\n` ending a sentence, as {@link joinLines} joins
  * them. A page shows each break as a new line, such as with `white-space: pre-line`.
  */
-const LinesSchema = Type.String();
+const LinesSchema = z.string();
 
 /** A lore line that states a property of the item, such as `* Soulbound *`. */
-export const MarkerSchema = Type.Union([
-  Type.Literal('soulbound'),
-  Type.Literal('co-op-soulbound'),
-  Type.Literal('consumed-on-use'),
-  Type.Literal('accessory-bag'),
-  Type.Literal('combinable-in-anvil'),
-  Type.Literal('collection-item'),
-  Type.Literal('upgradable-at-kat'),
-  Type.Literal('animated-skin'),
+export const MarkerSchema = z.enum([
+  'soulbound',
+  'co-op-soulbound',
+  'consumed-on-use',
+  'accessory-bag',
+  'combinable-in-anvil',
+  'collection-item',
+  'upgradable-at-kat',
+  'animated-skin',
 ]);
-export type Marker = Static<typeof MarkerSchema>;
+export type Marker = z.infer<typeof MarkerSchema>;
 
 /**
  * A short fact the lore states: a requirement to use the item, that it can be reforged,
  * how many gemstone slots it has, a marker line, or an enchanted book's "Applied To" or
  * "Conflicts" list, each list item as written.
  */
-export const DetailTagSchema = Type.Union([
-  Type.Object(
-    { kind: Type.Literal('marker'), marker: MarkerSchema },
-    { additionalProperties: false },
-  ),
-  Type.Object(
-    {
-      kind: Type.Literal('applies-to'),
-      targets: Type.Immutable(Type.Array(Type.String())),
-    },
-    { additionalProperties: false },
-  ),
-  Type.Object(
-    {
-      kind: Type.Literal('conflicts'),
-      with: Type.Immutable(Type.Array(Type.String())),
-    },
-    { additionalProperties: false },
-  ),
-  Type.Object(
-    { kind: Type.Literal('requirement'), text: GameTextSchema },
-    { additionalProperties: false },
-  ),
-  Type.Object(
-    { kind: Type.Literal('reforgeable') },
-    { additionalProperties: false },
-  ),
-  Type.Object(
-    {
-      kind: Type.Literal('gem-slots'),
-      count: Type.Integer({ minimum: 0 }),
-    },
-    { additionalProperties: false },
-  ),
+export const DetailTagSchema = z.discriminatedUnion('kind', [
+  z.strictObject({ kind: z.literal('marker'), marker: MarkerSchema }),
+  z.strictObject({
+    kind: z.literal('applies-to'),
+    targets: z.array(z.string()).readonly(),
+  }),
+  z.strictObject({
+    kind: z.literal('conflicts'),
+    with: z.array(z.string()).readonly(),
+  }),
+  z.strictObject({ kind: z.literal('requirement'), text: GameTextSchema }),
+  z.strictObject({ kind: z.literal('reforgeable') }),
+  z.strictObject({
+    kind: z.literal('gem-slots'),
+    count: z.int().min(0),
+  }),
 ]);
-export type DetailTag = Static<typeof DetailTagSchema>;
+export type DetailTag = z.infer<typeof DetailTagSchema>;
 
 /**
  * One stat the lore states, as {@link ItemDetailsSchema}'s `stats` and a stat list hold
  * it.
  */
-const StatRowSchema = Type.Object(
-  {
-    label: Type.String(),
-    value: Type.String(),
-    ...StatLookSchema.properties,
-  },
-  { additionalProperties: false },
-);
+const StatRowSchema = z.strictObject({
+  label: z.string(),
+  value: z.string(),
+  ...StatLookSchema.shape,
+});
 
 /**
  * One paragraph of lore below the stats: an ability, a list of stats, or text that no
@@ -100,38 +78,24 @@ const StatRowSchema = Type.Object(
  * run, as lines, such as `At 250 Accessory Power:`, and empty when the run opens the
  * paragraph.
  */
-export const DetailBlockSchema = Type.Union([
-  Type.Object(
-    {
-      kind: Type.Literal('ability'),
-      trigger: Type.String(),
-      name: Type.String(),
-      body: LinesSchema,
-      costs: Type.Immutable(
-        Type.Array(
-          Type.Object(
-            { label: Type.String(), value: GameTextSchema },
-            { additionalProperties: false },
-          ),
-        ),
-      ),
-    },
-    { additionalProperties: false },
-  ),
-  Type.Object(
-    {
-      kind: Type.Literal('stats'),
-      title: LinesSchema,
-      stats: Type.Immutable(Type.Array(StatRowSchema)),
-    },
-    { additionalProperties: false },
-  ),
-  Type.Object(
-    { kind: Type.Literal('text'), body: LinesSchema },
-    { additionalProperties: false },
-  ),
+export const DetailBlockSchema = z.discriminatedUnion('kind', [
+  z.strictObject({
+    kind: z.literal('ability'),
+    trigger: z.string(),
+    name: z.string(),
+    body: LinesSchema,
+    costs: z
+      .array(z.strictObject({ label: z.string(), value: GameTextSchema }))
+      .readonly(),
+  }),
+  z.strictObject({
+    kind: z.literal('stats'),
+    title: LinesSchema,
+    stats: z.array(StatRowSchema).readonly(),
+  }),
+  z.strictObject({ kind: z.literal('text'), body: LinesSchema }),
 ]);
-export type DetailBlock = Static<typeof DetailBlockSchema>;
+export type DetailBlock = z.infer<typeof DetailBlockSchema>;
 
 /**
  * An item's lore read into structure: see {@link itemDetails}.
@@ -143,17 +107,14 @@ export type DetailBlock = Static<typeof DetailBlockSchema>;
  * them. `pet`, present only on a pet whose text holds placeholders, gives their values,
  * so a page fills them in at any level of the pet's range.
  */
-export const ItemDetailsSchema = Type.Object(
-  {
-    type: Type.String(),
-    stats: Type.Immutable(Type.Array(StatRowSchema)),
-    tags: Type.Immutable(Type.Array(DetailTagSchema)),
-    blocks: Type.Immutable(Type.Array(DetailBlockSchema)),
-    pet: Type.Optional(PetLevelsSchema),
-  },
-  { additionalProperties: false },
-);
-export type ItemDetails = Static<typeof ItemDetailsSchema>;
+export const ItemDetailsSchema = z.strictObject({
+  type: z.string(),
+  stats: z.array(StatRowSchema).readonly(),
+  tags: z.array(DetailTagSchema).readonly(),
+  blocks: z.array(DetailBlockSchema).readonly(),
+  pet: PetLevelsSchema.exactOptional(),
+});
+export type ItemDetails = z.infer<typeof ItemDetailsSchema>;
 type Stat = ItemDetails['stats'][number];
 
 /**

@@ -1,16 +1,12 @@
 // Level curves: how much XP each level takes, and the level a total XP reaches.
-import { Type } from 'typebox';
-import type { Static } from 'typebox';
+import { z } from 'zod';
 import type { DeepReadonly } from './catalog.ts';
 
 /** A positive whole amount of XP, small enough to count exactly. */
-export const XpSchema = Type.Integer({
-  minimum: 1,
-  maximum: Number.MAX_SAFE_INTEGER,
-});
+export const XpSchema = z.int().min(1).max(Number.MAX_SAFE_INTEGER);
 
 /** A whole level, from 0. */
-const LevelSchema = Type.Integer({ minimum: 0 });
+const LevelSchema = z.int().min(0);
 
 /**
  * A level curve: the total XP each level needs up to its cap, level 1 first, as a slayer
@@ -22,43 +18,34 @@ const LevelSchema = Type.Integer({ minimum: 0 });
  * `checkLevelCurve` checks. Past the cap, every level takes `overflowXp` more, up to
  * the largest total a number holds exactly.
  */
-export const LevelCurveSchema = Type.Object(
-  {
-    levels: Type.Immutable(Type.Array(XpSchema, { minItems: 1 })),
-    overflowXp: XpSchema,
-  },
-  { additionalProperties: false },
-);
-export type LevelCurve = DeepReadonly<Static<typeof LevelCurveSchema>>;
+export const LevelCurveSchema = z.strictObject({
+  levels: z.array(XpSchema).min(1).readonly(),
+  overflowXp: XpSchema,
+});
+export type LevelCurve = DeepReadonly<z.infer<typeof LevelCurveSchema>>;
 
 /** Where a total XP stands on a curve: its level, and its progress towards the next. */
-export const LevelProgressSchema = Type.Object(
-  {
-    level: LevelSchema,
-    /** The XP past the total that `level` takes. */
-    xpIntoLevel: Type.Number({ minimum: 0 }),
-    /** The XP the next level takes, from the start of `level`. */
-    xpForNextLevel: XpSchema,
-  },
-  { additionalProperties: false },
-);
-export type LevelProgress = DeepReadonly<Static<typeof LevelProgressSchema>>;
+export const LevelProgressSchema = z.strictObject({
+  level: LevelSchema,
+  /** The XP past the total that `level` takes. */
+  xpIntoLevel: z.number().min(0),
+  /** The XP the next level takes, from the start of `level`. */
+  xpForNextLevel: XpSchema,
+});
+export type LevelProgress = DeepReadonly<z.infer<typeof LevelProgressSchema>>;
 
 /**
  * What it takes to reach a level from some XP, shaped as a slayer goal is: the XP given,
  * the level, the XP still needed, and where the XP given stands.
  */
-export const LevelGoalSchema = Type.Object(
-  {
-    xp: Type.Number({ minimum: 0 }),
-    level: LevelSchema,
-    /** The XP still needed, 0 once `level` is reached. */
-    xpNeeded: Type.Number({ minimum: 0 }),
-    start: LevelProgressSchema,
-  },
-  { additionalProperties: false },
-);
-export type LevelGoal = DeepReadonly<Static<typeof LevelGoalSchema>>;
+export const LevelGoalSchema = z.strictObject({
+  xp: z.number().min(0),
+  level: LevelSchema,
+  /** The XP still needed, 0 once `level` is reached. */
+  xpNeeded: z.number().min(0),
+  start: LevelProgressSchema,
+});
+export type LevelGoal = DeepReadonly<z.infer<typeof LevelGoalSchema>>;
 
 /**
  * Calculates the total XP to reach a level from 0 XP.

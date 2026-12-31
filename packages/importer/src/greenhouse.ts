@@ -1,4 +1,4 @@
-import { Type } from 'typebox';
+import { z } from 'zod';
 import {
   MutationRecordSchema,
   PlantSiteSchema,
@@ -17,20 +17,18 @@ import { misfit, readJson } from './checked.ts';
 
 /** Where a SkyShards-Greenhouse plant can stand. */
 const SiteShape = {
-  size: PlantSiteSchema.properties.size,
+  size: PlantSiteSchema.shape.size,
   ground: SurfaceSchema,
 };
 /** SkyShards-Greenhouse's plant data, read for each plant's site and spawn conditions. */
-const DataSchema = Type.Object({
-  crops: Type.Record(Type.String(), Type.Object(SiteShape)),
-  mutations: Type.Record(
-    Type.String(),
-    Type.Object({
+const DataSchema = z.object({
+  crops: z.record(z.string(), z.object(SiteShape)),
+  mutations: z.record(
+    z.string(),
+    z.object({
       ...SiteShape,
-      requirements: Type.Array(
-        Type.Object({ crop: Type.String(), count: Type.Integer() }),
-      ),
-      special: Type.Optional(Type.String()),
+      requirements: z.array(z.object({ crop: z.string(), count: z.int() })),
+      special: z.string().exactOptional(),
     }),
   ),
 });

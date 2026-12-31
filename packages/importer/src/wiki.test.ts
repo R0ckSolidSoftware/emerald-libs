@@ -28,7 +28,12 @@ function fakeWiki(
           .map(([from, to]) => ({ from, to })),
         pages: found.map(({ title, revision, text }) => ({
           title,
-          revisions: [{ revid: revision, slots: { main: { content: text } } }],
+          revisions: [
+            {
+              revid: revision,
+              slots: { main: text === undefined ? {} : { content: text } },
+            },
+          ],
         })),
       },
     };

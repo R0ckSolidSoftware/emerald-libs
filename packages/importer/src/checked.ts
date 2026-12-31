@@ -1,7 +1,27 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import type { Static, TSchema } from 'typebox';
-import { Value } from 'typebox/value';
+import { z } from 'zod';
+
+/**
+ * Whether a value fits a schema. The importer keeps the value it checked and never Zod's
+ * parsed copy, whose keys follow the schema's order: the data files would change with it.
+ *
+ * @param schema - A schema that transforms nothing, so a value that fits has its type.
+ * @param value - The value to check.
+ */
+export const fits = <Schema extends z.ZodType>(
+  schema: Schema,
+  value: unknown,
+): value is z.infer<Schema> => schema.safeParse(value).success;
+
+/** The first thing wrong with a value, in Zod's words, or `undefined` when it fits. */
+export function firstProblem(
+  schema: z.ZodType,
+  value: unknown,
+): string | undefined {
+  const { error } = schema.safeParse(value);
+  return error && z.prettifyError({ issues: error.issues.slice(0, 1) });
+}
 
 /**
  * Checks one record against its model schema.
@@ -12,15 +32,12 @@ import { Value } from 'typebox/value';
  * @returns The first thing wrong with the record, or `undefined` when it fits.
  */
 export function misfit(
-  schema: TSchema,
+  schema: z.ZodType,
   record: unknown,
   label: string,
 ): string | undefined {
-  const [error] = Value.Errors(schema, record);
-  return (
-    error &&
-    `${label} does not fit the model: ${error.instancePath} ${error.message}`
-  );
+  const problem = firstProblem(schema, record);
+  return problem && `${label} does not fit the model:\n${problem}`;
 }
 
 /**
@@ -30,23 +47,22 @@ export function misfit(
  * @param directory - The checkout.
  * @param file - The file's path in the checkout, which names it in an error.
  * @param shape - The fields the importer reads.
- * @returns The file's content.
+ * @returns The file's content, with any fields the shape doesn't list.
  * @throws Error when the file is missing, is not JSON, or does not fit the shape; a shape
  * error names the file and the path into it.
  */
-export async function readJson<Shape extends TSchema>(
+export async function readJson<Shape extends z.ZodType>(
   directory: string,
   file: string,
   shape: Shape,
-): Promise<Static<Shape>> {
+): Promise<z.infer<Shape>> {
   const content: unknown = JSON.parse(
     await readFile(join(directory, file), 'utf8'),
   );
-  if (Value.Check(shape, content)) {
+  if (fits(shape, content)) {
     return content;
   }
-  const [error] = Value.Errors(shape, content);
   throw new Error(
-    `${file} does not fit the shape the importer reads: ${error?.instancePath} ${error?.message}`,
+    `${file} does not fit the shape the importer reads:\n${firstProblem(shape, content)}`,
   );
 }

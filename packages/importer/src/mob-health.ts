@@ -1,8 +1,6 @@
 // A mob's health, which only the wiki states: NEU's mob files have none. The wiki's pages
 // store what their mob templates say in two tables, and this joins those to NEU's variants.
-import { Type } from 'typebox';
-import type { Static } from 'typebox';
-import { Value } from 'typebox/value';
+import { z } from 'zod';
 import { fromRoman } from '@r0cksolid/emerald-core';
 import type {
   CoverageEntry,
@@ -11,46 +9,46 @@ import type {
   MobHealth,
   MobVariant,
 } from '@r0cksolid/emerald-core';
-import { misfit } from './checked.ts';
+import { fits, misfit } from './checked.ts';
 import { fetchBytes } from './minecraft/download.ts';
 import type { FetchBytes } from './minecraft/download.ts';
 import { newestRevision, pageTitleOf, readTable } from './wiki.ts';
 
 /** The fields of a `{{Mob Variants}}` tier the importer reads. */
-const VariantSchema = Type.Object({
+const VariantSchema = z.object({
   /** Its own name, where the page's tiers have several, in wikitext. */
-  name: Type.Optional(Type.String()),
+  name: z.string().exactOptional(),
   /** The game's id, which starts with `MASTER_` for a Master Mode tier. */
-  id: Type.Optional(Type.String()),
-  level: Type.String(),
-  slayer_tier: Type.Optional(Type.String()),
-  spawn_location: Type.Optional(Type.String()),
-  stats: Type.Object({ health: Type.Optional(Type.String()) }),
+  id: z.string().exactOptional(),
+  level: z.string(),
+  slayer_tier: z.string().exactOptional(),
+  spawn_location: z.string().exactOptional(),
+  stats: z.object({ health: z.string().exactOptional() }),
 });
 
 /** The JSON of a `mob_variants` row: one `{{Mob Variants}}`, a mob's tiers by number. */
-const VariantsSchema = Type.Object({
-  name: Type.String(),
-  variants: Type.Record(Type.String(), VariantSchema),
+const VariantsSchema = z.object({
+  name: z.string(),
+  variants: z.record(z.string(), VariantSchema),
 });
 
-const VariantRowsSchema = Type.Array(
-  Type.Object({ page_name: Type.String(), json: Type.String() }),
+const VariantRowsSchema = z.array(
+  z.object({ page_name: z.string(), json: z.string() }),
 );
 
 /** A `mob_stats` row: one mob's infobox, whose level and health can be ranges. */
-const StatRowsSchema = Type.Array(
-  Type.Object({
-    page_name: Type.String(),
-    mob: Type.String(),
-    levels: Type.Optional(Type.String()),
-    stats_json: Type.Optional(Type.String()),
+const StatRowsSchema = z.array(
+  z.object({
+    page_name: z.string(),
+    mob: z.string(),
+    levels: z.string().exactOptional(),
+    stats_json: z.string().exactOptional(),
   }),
 );
 /** The JSON of a row's `stats_json`. The wiki writes a mob without stats as a list. */
-const StatsSchema = Type.Union([
-  Type.Object({ health: Type.Optional(Type.String()) }),
-  Type.Tuple([]),
+const StatsSchema = z.union([
+  z.object({ health: z.string().exactOptional() }),
+  z.tuple([]),
 ]);
 
 /** The wiki's two tables of mobs, as served, with the pin of what was served. */
@@ -164,8 +162,8 @@ function checked<Shape extends Parameters<typeof misfit>[0]>(
   shape: Shape,
   value: unknown,
   label: string,
-): Static<Shape> {
-  if (!Value.Check(shape, value)) {
+): z.infer<Shape> {
+  if (!fits(shape, value)) {
     throw new Error(misfit(shape, value, label));
   }
   return value;

@@ -1,9 +1,8 @@
 // The Hypixel SkyBlock Wiki, which its community edits: the reader of its pages, each
 // pinned by revision, and the notice that travels with what the import takes from it.
-import { Type } from 'typebox';
-import { Value } from 'typebox/value';
+import { z } from 'zod';
 import type { Meta } from '@r0cksolid/emerald-core';
-import { misfit } from './checked.ts';
+import { fits, misfit } from './checked.ts';
 import { fetchJson, parseJson, sha1Of } from './minecraft/download.ts';
 import type { FetchBytes, FetchJson } from './minecraft/download.ts';
 
@@ -66,35 +65,35 @@ export type WikiReader = (
 ) => Promise<readonly WikiPage[]>;
 
 /** A title the wiki reads as another: spelled its own way, or redirected. */
-const RenamesSchema = Type.Optional(
-  Type.Array(Type.Object({ from: Type.String(), to: Type.String() })),
-);
+const RenamesSchema = z
+  .array(z.object({ from: z.string(), to: z.string() }))
+  .exactOptional();
 
 /** The part of the wiki's answer the reader uses. A revision it hides has no content. */
-const AnswerSchema = Type.Object({
-  continue: Type.Optional(Type.Unknown()),
-  query: Type.Object({
+const AnswerSchema = z.object({
+  continue: z.unknown().exactOptional(),
+  query: z.object({
     normalized: RenamesSchema,
     redirects: RenamesSchema,
-    pages: Type.Optional(
-      Type.Array(
-        Type.Object({
-          title: Type.String(),
-          revisions: Type.Optional(
-            Type.Array(
-              Type.Object({
-                revid: Type.Integer({ minimum: 1 }),
-                slots: Type.Object({
-                  main: Type.Object({
-                    content: Type.Optional(Type.String()),
+    pages: z
+      .array(
+        z.object({
+          title: z.string(),
+          revisions: z
+            .array(
+              z.object({
+                revid: z.int().min(1),
+                slots: z.object({
+                  main: z.object({
+                    content: z.string().exactOptional(),
                   }),
                 }),
               }),
-            ),
-          ),
+            )
+            .exactOptional(),
         }),
-      ),
-    ),
+      )
+      .exactOptional(),
   }),
 });
 
@@ -125,7 +124,7 @@ async function ask(
       [by]: values.slice(start, start + BATCH).join('|'),
     });
     const answer = await read(`${WIKI}/api.php?${parameters}`, HEADERS);
-    if (!Value.Check(AnswerSchema, answer)) {
+    if (!fits(AnswerSchema, answer)) {
       throw new Error(misfit(AnswerSchema, answer, "The wiki's answer"));
     }
     if (answer.continue !== undefined) {
@@ -237,7 +236,7 @@ export function wikiReader(
 const ROWS = 5000;
 
 /** The part of an answer about a table the reader uses. An error's answer has no rows. */
-const TableSchema = Type.Object({ bucket: Type.Array(Type.Unknown()) });
+const TableSchema = z.object({ bucket: z.array(z.unknown()) });
 
 /** Asks the wiki for JSON, as bytes, so its SHA-1 is of the body as served. */
 const askBytes = (read: FetchBytes, parameters: Record<string, string>) =>
@@ -270,7 +269,7 @@ export async function readTable(
       query: `bucket('${table}').select(${select}).limit(${ROWS}).offset(${rows.length}).run()`,
     });
     const answer = parseJson(body);
-    if (!Value.Check(TableSchema, answer)) {
+    if (!fits(TableSchema, answer)) {
       throw new Error(
         misfit(TableSchema, answer, `The wiki's answer about ${table}`),
       );
@@ -284,11 +283,9 @@ export async function readTable(
   }
 }
 
-const RecentChangesSchema = Type.Object({
-  query: Type.Object({
-    recentchanges: Type.Tuple([
-      Type.Object({ revid: Type.Integer({ minimum: 1 }) }),
-    ]),
+const RecentChangesSchema = z.object({
+  query: z.object({
+    recentchanges: z.tuple([z.object({ revid: z.int().min(1) })]),
   }),
 });
 
@@ -307,7 +304,7 @@ export async function newestRevision(read: FetchBytes): Promise<number> {
       rclimit: '1',
     }),
   );
-  if (!Value.Check(RecentChangesSchema, answer)) {
+  if (!fits(RecentChangesSchema, answer)) {
     throw new Error(
       misfit(RecentChangesSchema, answer, "The wiki's newest change"),
     );

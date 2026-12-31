@@ -1,7 +1,6 @@
 // The recipes one step back from an item's own, so a page plans a forge's or a Kat
 // upgrade's earlier steps from one answer.
-import { Type } from 'typebox';
-import type { Static } from 'typebox';
+import { z } from 'zod';
 import type { DeepReadonly, ItemCatalog } from './catalog.ts';
 import { petInputOf } from './family.ts';
 import {
@@ -42,11 +41,11 @@ export function forgedInputsOf(
 }
 
 /** One upgrade of a Kat chain: the recipe and the pet it upgrades, its pet input. */
-export const KatChainStepSchema = Type.Object(
-  { recipe: KatRecipeSchema, petInput: IdSchema },
-  { additionalProperties: false },
-);
-export type KatChainStep = DeepReadonly<Static<typeof KatChainStepSchema>>;
+export const KatChainStepSchema = z.strictObject({
+  recipe: KatRecipeSchema,
+  petInput: IdSchema,
+});
+export type KatChainStep = DeepReadonly<z.infer<typeof KatChainStepSchema>>;
 
 /**
  * A pet's Kat chain and how to buy the chain's lowest pet, so a page plans the whole
@@ -57,14 +56,11 @@ export type KatChainStep = DeepReadonly<Static<typeof KatChainStepSchema>>;
  * from; `offers` holds every NPC offer for the lowest step's pet input. Both are empty
  * when there is no Kat recipe, or it has no pet input.
  */
-export const KatChainSchema = Type.Object(
-  {
-    steps: ImmutableArray(KatChainStepSchema),
-    offers: ImmutableArray(NpcRecipeSchema),
-  },
-  { additionalProperties: false },
-);
-export type KatChain = DeepReadonly<Static<typeof KatChainSchema>>;
+export const KatChainSchema = z.strictObject({
+  steps: ImmutableArray(KatChainStepSchema),
+  offers: ImmutableArray(NpcRecipeSchema),
+});
+export type KatChain = DeepReadonly<z.infer<typeof KatChainSchema>>;
 
 /** The Kat recipe a chain walk follows: the item's first. */
 const firstKatRecipe = (recipes: Recipes) =>

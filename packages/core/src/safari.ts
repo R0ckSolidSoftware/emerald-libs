@@ -1,40 +1,27 @@
 // How an attribute shard is got in the Critter Safari, read from its Attribute Menu line.
 // The item catalog doc says why the Safari is its own method rather than Hunting.
-import { Type } from 'typebox';
-import type { Static } from 'typebox';
+import { z } from 'zod';
 
 /** One way to get a shard in the Critter Safari, and the biome it happens in. */
-export const SafariSchema = Type.Union([
+export const SafariSchema = z.discriminatedUnion('kind', [
   // "Catch a Flitter with a Critter Capsule in the Cavern Biome of the Critter Safari."
-  Type.Object(
-    {
-      kind: Type.Literal('capsule'),
-      critter: Type.String(),
-      biome: Type.String(),
-    },
-    { additionalProperties: false },
-  ),
+  z.strictObject({
+    kind: z.literal('capsule'),
+    critter: z.string(),
+    biome: z.string(),
+  }),
   // "Play Hide and Seek with Hideyho in the Haunted Biome of the Critter Safari."
-  Type.Object(
-    {
-      kind: Type.Literal('hideAndSeek'),
-      critter: Type.String(),
-      biome: Type.String(),
-    },
-    { additionalProperties: false },
-  ),
+  z.strictObject({
+    kind: z.literal('hideAndSeek'),
+    critter: z.string(),
+    biome: z.string(),
+  }),
   // "Floor Drop in the Forest Biome of the Critter Safari."
-  Type.Object(
-    { kind: Type.Literal('floorDrop'), biome: Type.String() },
-    { additionalProperties: false },
-  ),
+  z.strictObject({ kind: z.literal('floorDrop'), biome: z.string() }),
   // "Critter Safari.", which names neither critter nor biome.
-  Type.Object(
-    { kind: Type.Literal('unstated') },
-    { additionalProperties: false },
-  ),
+  z.strictObject({ kind: z.literal('unstated') }),
 ]);
-export type Safari = Static<typeof SafariSchema>;
+export type Safari = z.infer<typeof SafariSchema>;
 
 /**
  * Reads an Attribute Menu line that names the Critter Safari, such as `Floor Drop in Icy

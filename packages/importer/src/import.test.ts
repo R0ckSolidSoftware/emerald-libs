@@ -11,7 +11,6 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { strToU8, zipSync } from 'fflate';
-import { Value } from 'typebox/value';
 import { describe, expect, it } from 'vitest';
 import {
   KUUDRA_TIERS,
@@ -528,7 +527,8 @@ describe('importDirectory', () => {
             index === 0 ? { ...item, wikiLinks: ['ftp://wiki'] } : item,
           ),
         },
-        error: /^Snapshot does not fit the model: \/items\/0\/wikiLinks\/0 /,
+        error:
+          /^Snapshot does not fit the model:\n✖ .*\n {2}→ at items\[0\]\.wikiLinks\[0\]$/,
       },
       {
         snapshot: {
@@ -680,7 +680,7 @@ describe('importDirectory', () => {
         assetId: result.iconManifest?.recipes[0]?.id,
         variant: 'native',
       });
-      expect(Value.Check(SnapshotSchema, result.snapshot)).toBe(true);
+      expect(SnapshotSchema.safeParse(result.snapshot).success).toBe(true);
       const ordinary = await importDirectory(shardless, importedAt);
       expect(result.snapshotJson).not.toBe(ordinary.snapshotJson);
     } finally {
@@ -1806,7 +1806,9 @@ describe('importDirectory', () => {
     expect(second.metaJson).toBe(first.metaJson);
     expect(JSON.parse(first.snapshotJson)).toEqual(first.snapshot);
     expect(JSON.parse(first.metaJson)).toEqual(first.meta);
-    expect([...Value.Errors(SnapshotSchema, first.snapshot)]).toEqual([]);
+    expect(
+      SnapshotSchema.safeParse(first.snapshot).error?.issues,
+    ).toBeUndefined();
     // File-name order decides item order, whatever order the file system lists them in.
     const ids = first.snapshot.items.map((item) => item.id);
     expect(ids).toEqual([...ids].sort());
@@ -1884,7 +1886,7 @@ describe('importDirectory', () => {
       Object.fromEntries(iconManifest.glyphs.map(({ char, id }) => [char, id])),
     );
     // A character beyond the Basic Multilingual Plane is one key of the table.
-    expect(Value.Check(SnapshotSchema, snapshot)).toBe(true);
+    expect(SnapshotSchema.safeParse(snapshot).success).toBe(true);
     expect(meta.unifont).toEqual(minecraft.unifont.pin);
     expect(iconManifest.unifont).toEqual(minecraft.unifont.pin);
   });
@@ -2327,7 +2329,7 @@ describe('importDirectory', () => {
         kind: 'file',
         file: 'items/HALF.json',
         reason:
-          'A forge recipe for HALF does not fit the model: /durationSeconds must be integer',
+          'A forge recipe for HALF does not fit the model:\n✖ Invalid input: expected int, received number\n  → at durationSeconds',
       });
     });
 

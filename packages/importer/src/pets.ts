@@ -1,39 +1,29 @@
-import { Type } from 'typebox';
-import type { Static } from 'typebox';
+import { z } from 'zod';
 import { RARITIES } from '@r0cksolid/emerald-core';
 import type { Item, PetLevels } from '@r0cksolid/emerald-core';
 import { readJson } from './checked.ts';
 
 /** One end of a petnums entry: the numbered values in order, and the named ones. */
-const NumsSchema = Type.Object(
-  {
-    otherNums: Type.Array(Type.Number()),
-    statNums: Type.Record(Type.String(), Type.Number()),
-  },
-  { additionalProperties: false },
-);
-type Nums = Static<typeof NumsSchema>;
+const NumsSchema = z.strictObject({
+  otherNums: z.array(z.number()),
+  statNums: z.record(z.string(), z.number()),
+});
+type Nums = z.infer<typeof NumsSchema>;
 
 /**
  * One pet at one rarity in petnums: its values at level 1 and level 100, and for a pet
  * whose values start later, the levels they span instead, such as `101:200:1`.
  */
-const EntrySchema = Type.Object(
-  {
-    '1': NumsSchema,
-    '100': NumsSchema,
-    stats_levelling_curve: Type.Optional(Type.String()),
-  },
-  { additionalProperties: false },
-);
-type Entry = Static<typeof EntrySchema>;
+const EntrySchema = z.strictObject({
+  '1': NumsSchema,
+  '100': NumsSchema,
+  stats_levelling_curve: z.string().exactOptional(),
+});
+type Entry = z.infer<typeof EntrySchema>;
 
 /** NEU's `constants/petnums.json`: pet, then rarity name, then {@link EntrySchema}. */
-const PetNumsSchema = Type.Record(
-  Type.String(),
-  Type.Record(Type.String(), EntrySchema),
-);
-export type PetNums = Static<typeof PetNumsSchema>;
+const PetNumsSchema = z.record(z.string(), z.record(z.string(), EntrySchema));
+export type PetNums = z.infer<typeof PetNumsSchema>;
 
 /** Where petnums lives in a NEU checkout. */
 const PETNUMS_FILE = 'constants/petnums.json';

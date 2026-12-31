@@ -1,8 +1,7 @@
 // When an Obtain way is open: the named events and mayor perks that gate it, the hand-kept
 // maps that gate ways with them, and the one rule that merges them. A listed source's own
 // gates are in its table in `sources.ts`. Nothing here computes when an event next opens.
-import { Type } from 'typebox';
-import type { Static } from 'typebox';
+import { z } from 'zod';
 import type { DeepReadonly } from './catalog.ts';
 import type { MobType } from './category.ts';
 import type { Recipe } from './model.ts';
@@ -23,13 +22,10 @@ export const SKYBLOCK_MONTHS = [
   'Late Winter',
 ] as const;
 
-const SkyBlockDateSchema = Type.Object(
-  {
-    month: Type.Enum(SKYBLOCK_MONTHS),
-    day: Type.Integer({ minimum: 1, maximum: 31 }),
-  },
-  { additionalProperties: false },
-);
+const SkyBlockDateSchema = z.strictObject({
+  month: z.enum(SKYBLOCK_MONTHS),
+  day: z.int().min(1).max(31),
+});
 
 /**
  * When an event recurs, as a rule, never a computed next time:
@@ -39,48 +35,36 @@ const SkyBlockDateSchema = Type.Object(
  * - `realMonthly`: starts on a day of each real month at a time in an IANA time zone.
  *   It stores no length, which can differ from one month's event to the next.
  */
-export const EventPeriodSchema = Type.Union([
-  Type.Object(
-    {
-      kind: Type.Literal('skyblockWindow'),
-      start: SkyBlockDateSchema,
-      end: SkyBlockDateSchema,
-    },
-    { additionalProperties: false },
-  ),
-  Type.Object(
-    {
-      kind: Type.Literal('skyblockYearCycle'),
-      every: Type.Integer({ minimum: 1 }),
-      phase: Type.Integer({ minimum: 0 }),
-    },
-    { additionalProperties: false },
-  ),
-  Type.Object(
-    {
-      kind: Type.Literal('realMonthly'),
-      day: Type.Integer({ minimum: 1, maximum: 31 }),
-      time: Type.String({ pattern: '^[0-2][0-9]:[0-5][0-9]$' }),
-      timeZone: Type.String({ minLength: 1 }),
-    },
-    { additionalProperties: false },
-  ),
+export const EventPeriodSchema = z.discriminatedUnion('kind', [
+  z.strictObject({
+    kind: z.literal('skyblockWindow'),
+    start: SkyBlockDateSchema,
+    end: SkyBlockDateSchema,
+  }),
+  z.strictObject({
+    kind: z.literal('skyblockYearCycle'),
+    every: z.int().min(1),
+    phase: z.int().min(0),
+  }),
+  z.strictObject({
+    kind: z.literal('realMonthly'),
+    day: z.int().min(1).max(31),
+    time: z.string().regex(/^[0-2][0-9]:[0-5][0-9]$/),
+    timeZone: z.string().min(1),
+  }),
 ]);
-export type EventPeriod = Static<typeof EventPeriodSchema>;
+export type EventPeriod = z.infer<typeof EventPeriodSchema>;
 
 /**
  * A named event: the clock it runs on, and its period when a cited source settles it.
  * The SkyBlock clock runs 20 real minutes per SkyBlock day; the real clock is the
  * calendar.
  */
-export const GameEventSchema = Type.Object(
-  {
-    clock: Type.Union([Type.Literal('skyblock'), Type.Literal('real')]),
-    period: Type.Optional(EventPeriodSchema),
-  },
-  { additionalProperties: false },
-);
-export type GameEvent = Static<typeof GameEventSchema>;
+export const GameEventSchema = z.strictObject({
+  clock: z.enum(['skyblock', 'real']),
+  period: EventPeriodSchema.exactOptional(),
+});
+export type GameEvent = z.infer<typeof GameEventSchema>;
 
 /** Every event a way can be tagged with. Only events the gate maps or the source table use are listed. */
 export const EVENT_NAMES = [
@@ -185,17 +169,11 @@ export type MayorPerk = (typeof MAYOR_PERKS)[number];
  * - `when`: only during the event.
  * - `mayorPerk`: only while the perk is active.
  */
-export const EventTagSchema = Type.Union([
-  Type.Object(
-    { kind: Type.Literal('when'), event: Type.Enum(EVENT_NAMES) },
-    { additionalProperties: false },
-  ),
-  Type.Object(
-    { kind: Type.Literal('mayorPerk'), perk: Type.Enum(MAYOR_PERKS) },
-    { additionalProperties: false },
-  ),
+export const EventTagSchema = z.discriminatedUnion('kind', [
+  z.strictObject({ kind: z.literal('when'), event: z.enum(EVENT_NAMES) }),
+  z.strictObject({ kind: z.literal('mayorPerk'), perk: z.enum(MAYOR_PERKS) }),
 ]);
-export type EventTag = Static<typeof EventTagSchema>;
+export type EventTag = z.infer<typeof EventTagSchema>;
 
 export const when = (event: EventName): EventTag => ({ kind: 'when', event });
 export const perk = (name: MayorPerk): EventTag => ({

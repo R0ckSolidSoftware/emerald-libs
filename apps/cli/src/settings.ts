@@ -11,7 +11,7 @@ export type Settings = { readonly levels?: LevelStyle };
 
 /**
  * Whether a value is settings, and nothing else. Every command reads the settings, so this
- * is written out: loading TypeBox to check one field would take longer than the command.
+ * is written out: loading Zod to check one field would take longer than the command.
  */
 const isSettings = (value: unknown): value is Settings =>
   typeof value === 'object' &&

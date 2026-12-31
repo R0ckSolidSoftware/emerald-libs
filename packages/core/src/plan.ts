@@ -1,7 +1,6 @@
 // An item's plan: the steps that make it, inputs first, and the materials they stop at.
 // It reads each item's ways from the ways query and does no I/O.
-import { Type } from 'typebox';
-import type { Static } from 'typebox';
+import { z } from 'zod';
 import type { DeepReadonly, ItemCatalog } from './catalog.ts';
 import { IdSchema, ImmutableArray, NpcRecipeSchema } from './model.ts';
 import type { Fusion } from './fusion.ts';
@@ -27,10 +26,7 @@ export const isCurrency = (catalog: ItemCatalog, id: string): boolean =>
   catalog.item(id)?.lore.includes('Used for NEU NPC-Shops') ?? false;
 
 /** An item and how many of it. */
-const ItemCountSchema = Type.Object(
-  { id: IdSchema, count: Type.Integer({ minimum: 1 }) },
-  { additionalProperties: false },
-);
+const ItemCountSchema = z.strictObject({ id: IdSchema, count: z.int().min(1) });
 
 /**
  * One step of a plan: the way chosen for an item, a recipe or Shard fusion way (see
@@ -41,38 +37,32 @@ const ItemCountSchema = Type.Object(
  * text. `otherWays` are the ways that give the item and the plan did not choose,
  * unexpanded. A shard's `fusionOptions` are its cheapest pairs.
  */
-export const PlanStepSchema = Type.Object(
-  {
-    item: IdSchema,
-    way: StepWaySchema,
-    count: Type.Integer({ minimum: 1 }),
-    runs: Type.Integer({ minimum: 1 }),
-    outputCount: Type.Integer({ minimum: 1 }),
-    inputs: ImmutableArray(ItemCountSchema),
-    currencies: ImmutableArray(ItemCountSchema),
-    coins: Type.Number({ minimum: 0 }),
-    durationSeconds: Type.Integer({ minimum: 0 }),
-    requirement: Type.Optional(Type.String()),
-    otherWays: ImmutableArray(WaySchema),
-    fusionOptions: FusionOptionsSchema,
-  },
-  { additionalProperties: false },
-);
-export type PlanStep = DeepReadonly<Static<typeof PlanStepSchema>>;
+export const PlanStepSchema = z.strictObject({
+  item: IdSchema,
+  way: StepWaySchema,
+  count: z.int().min(1),
+  runs: z.int().min(1),
+  outputCount: z.int().min(1),
+  inputs: ImmutableArray(ItemCountSchema),
+  currencies: ImmutableArray(ItemCountSchema),
+  coins: z.number().min(0),
+  durationSeconds: z.int().min(0),
+  requirement: z.string().exactOptional(),
+  otherWays: ImmutableArray(WaySchema),
+  fusionOptions: FusionOptionsSchema,
+});
+export type PlanStep = DeepReadonly<z.infer<typeof PlanStepSchema>>;
 
 /**
  * What buying a collected material instead would take: the NPC offer, its runs for the
  * material's count, and their coins.
  */
-export const PurchaseSchema = Type.Object(
-  {
-    offer: NpcRecipeSchema,
-    runs: Type.Integer({ minimum: 1 }),
-    coins: Type.Number({ minimum: 0 }),
-  },
-  { additionalProperties: false },
-);
-export type Purchase = DeepReadonly<Static<typeof PurchaseSchema>>;
+export const PurchaseSchema = z.strictObject({
+  offer: NpcRecipeSchema,
+  runs: z.int().min(1),
+  coins: z.number().min(0),
+});
+export type Purchase = DeepReadonly<z.infer<typeof PurchaseSchema>>;
 
 /**
  * An item no step makes: how many of it the plan needs, and every way that gives it. An
@@ -80,46 +70,37 @@ export type Purchase = DeepReadonly<Static<typeof PurchaseSchema>>;
  * planned. A collected material (see {@link itemPlan}) carries `purchase` when an NPC sells
  * it for coins; the totals leave that price out. A shard's `fusionOptions` are its cheapest pairs.
  */
-export const PlanMaterialSchema = Type.Object(
-  {
-    item: IdSchema,
-    count: Type.Integer({ minimum: 1 }),
-    ways: ImmutableArray(WaySchema),
-    purchase: Type.Optional(PurchaseSchema),
-    fusionOptions: FusionOptionsSchema,
-  },
-  { additionalProperties: false },
-);
-export type PlanMaterial = DeepReadonly<Static<typeof PlanMaterialSchema>>;
+export const PlanMaterialSchema = z.strictObject({
+  item: IdSchema,
+  count: z.int().min(1),
+  ways: ImmutableArray(WaySchema),
+  purchase: PurchaseSchema.exactOptional(),
+  fusionOptions: FusionOptionsSchema,
+});
+export type PlanMaterial = DeepReadonly<z.infer<typeof PlanMaterialSchema>>;
 
 /**
  * What a plan's steps need together: coins, each currency in the order the steps first
  * name it, and station time, at the snapshot's base values. They are requirements, not a
  * shopping list.
  */
-export const PlanTotalsSchema = Type.Object(
-  {
-    coins: Type.Number({ minimum: 0 }),
-    currencies: ImmutableArray(ItemCountSchema),
-    durationSeconds: Type.Integer({ minimum: 0 }),
-  },
-  { additionalProperties: false },
-);
-export type PlanTotals = DeepReadonly<Static<typeof PlanTotalsSchema>>;
+export const PlanTotalsSchema = z.strictObject({
+  coins: z.number().min(0),
+  currencies: ImmutableArray(ItemCountSchema),
+  durationSeconds: z.int().min(0),
+});
+export type PlanTotals = DeepReadonly<z.infer<typeof PlanTotalsSchema>>;
 
 /**
  * An item's plan: its steps, inputs first and the item last, each item once, its
  * materials, and their totals.
  */
-export const ItemPlanSchema = Type.Object(
-  {
-    steps: ImmutableArray(PlanStepSchema),
-    materials: ImmutableArray(PlanMaterialSchema),
-    totals: PlanTotalsSchema,
-  },
-  { additionalProperties: false },
-);
-export type ItemPlan = DeepReadonly<Static<typeof ItemPlanSchema>>;
+export const ItemPlanSchema = z.strictObject({
+  steps: ImmutableArray(PlanStepSchema),
+  materials: ImmutableArray(PlanMaterialSchema),
+  totals: PlanTotalsSchema,
+});
+export type ItemPlan = DeepReadonly<z.infer<typeof ItemPlanSchema>>;
 
 /**
  * A way with one list of costs: a Make station's recipe, or an NPC offer or trade. A

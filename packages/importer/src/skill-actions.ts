@@ -1,8 +1,7 @@
 // Hypixel's items resource: among much else, the skill XP an item earns for each action,
 // such as breaking its block. It is the evidence for the Gathering way of an aggregate
 // collection's member, and the data a skill XP calculator needs.
-import { Type } from 'typebox';
-import { Value } from 'typebox/value';
+import { z } from 'zod';
 import { XP_ACTIONS, XP_SKILLS } from '@r0cksolid/emerald-core';
 import type {
   CoverageEntry,
@@ -11,6 +10,7 @@ import type {
   XpAction,
   XpSkill,
 } from '@r0cksolid/emerald-core';
+import { firstProblem, fits } from './checked.ts';
 import { fetchBytes, parseJson, sha1Of } from './minecraft/download.ts';
 import type { FetchBytes } from './minecraft/download.ts';
 
@@ -21,18 +21,15 @@ const ITEMS_API = 'https://api.hypixel.net/v2/resources/skyblock/items';
  * The fields of the resource the importer reads. An item's `experience` maps a skill, in
  * lower case, to the XP each action earns in it.
  */
-const ItemsResourceSchema = Type.Object({
-  success: Type.Literal(true),
-  lastUpdated: Type.Integer({ minimum: 0 }),
-  items: Type.Array(
-    Type.Object({
-      id: Type.String({ minLength: 1 }),
-      experience: Type.Optional(
-        Type.Record(
-          Type.String(),
-          Type.Record(Type.String(), Type.Number({ minimum: 0 })),
-        ),
-      ),
+const ItemsResourceSchema = z.object({
+  success: z.literal(true),
+  lastUpdated: z.int().min(0),
+  items: z.array(
+    z.object({
+      id: z.string().min(1),
+      experience: z
+        .record(z.string(), z.record(z.string(), z.number().min(0)))
+        .exactOptional(),
     }),
   ),
 });
@@ -90,10 +87,9 @@ export function readSkillActions(
       cause: error,
     });
   }
-  if (!Value.Check(ItemsResourceSchema, resource)) {
-    const [error] = Value.Errors(ItemsResourceSchema, resource);
+  if (!fits(ItemsResourceSchema, resource)) {
     throw new Error(
-      `Hypixel served no usable items resource: ${error?.instancePath} ${error?.message}`,
+      `Hypixel served no usable items resource:\n${firstProblem(ItemsResourceSchema, resource)}`,
     );
   }
 
