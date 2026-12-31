@@ -98,7 +98,7 @@ export function checked<Schema extends z.ZodType>(
  * @param shape - The fields the importer reads.
  * @returns The file's content, with any fields the shape doesn't list.
  * @throws Error when the file is missing, is not JSON, or does not fit the shape; a shape
- * error names the file and the path into it.
+ * error names the file and the first thing that does not fit.
  */
 export async function readJson<Shape extends z.ZodType>(
   directory: string,
