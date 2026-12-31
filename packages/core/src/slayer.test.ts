@@ -87,11 +87,15 @@ describe('slayerGoal', () => {
     ],
     [
       { xp: -1, level: 7 },
-      'The XP must be a whole number of at least 0, not -1.',
+      'The XP must be a whole number from 0 to 9007199254740991, not -1.',
     ],
     [
       { xp: 0.5, level: 7 },
-      'The XP must be a whole number of at least 0, not 0.5.',
+      'The XP must be a whole number from 0 to 9007199254740991, not 0.5.',
+    ],
+    [
+      { xp: 2 ** 53, level: 7 },
+      'The XP must be a whole number from 0 to 9007199254740991, not 9007199254740992.',
     ],
   ])('rejects %o', (goal, message) => {
     expect(() => slayerGoal(catalog, 'zombie', goal)).toThrow(

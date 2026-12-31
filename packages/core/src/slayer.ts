@@ -95,8 +95,8 @@ const costTimes = (cost: DeepReadonly<Cost>, times: number): Cost =>
  * @returns The XP still needed, and for each tier, lowest first, the bosses and their
  * cost; no tiers when no XP is needed.
  * @throws Error when the catalog has no record of the slayer.
- * @throws RangeError for XP that is not a whole number of at least 0, or a level that is
- * not a whole number within the slayer's levels.
+ * @throws RangeError for XP that is not a whole number from 0 to
+ * `Number.MAX_SAFE_INTEGER`, or a level that is not a whole number within the slayer's levels.
  */
 export function slayerGoal(
   catalog: ItemCatalog,
@@ -107,9 +107,9 @@ export function slayerGoal(
   if (!record) {
     throw new Error(`The snapshot has no ${slayer} slayer.`);
   }
-  if (!Number.isInteger(xp) || xp < 0) {
+  if (!Number.isSafeInteger(xp) || xp < 0) {
     throw new RangeError(
-      `The XP must be a whole number of at least 0, not ${xp}.`,
+      `The XP must be a whole number from 0 to ${Number.MAX_SAFE_INTEGER}, not ${xp}.`,
     );
   }
   const total = record.levels[level - 1];
