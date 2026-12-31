@@ -1,12 +1,15 @@
 import { z } from 'zod';
 import { MetaSchema, SnapshotSchema } from './snapshot.ts';
-import type { Meta, Snapshot } from './snapshot.ts';
 
 /**
  * Checks a parsed file against its schema, throwing an error that names the file and the
  * first thing wrong with it: a broken snapshot can hold thousands.
  */
-function check(schema: z.ZodType, content: unknown, name: string): void {
+function check<Schema extends z.ZodType>(
+  schema: Schema,
+  content: unknown,
+  name: string,
+): asserts content is z.infer<Schema> {
   const result = schema.safeParse(content);
   if (!result.success) {
     const problem = z.prettifyError({
@@ -26,6 +29,5 @@ function check(schema: z.ZodType, content: unknown, name: string): void {
 export function checkRecords(snapshot: unknown, meta: unknown) {
   check(SnapshotSchema, snapshot, 'snapshot.json');
   check(MetaSchema, meta, 'snapshot.meta.json');
-  // The schemas transform nothing, so content that passes already has their types.
-  return { snapshot: snapshot as Snapshot, meta: meta as Meta };
+  return { snapshot, meta };
 }

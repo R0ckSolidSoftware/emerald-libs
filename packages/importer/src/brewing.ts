@@ -3,7 +3,7 @@
 import { z } from 'zod';
 import { completenessOf, toRoman } from '@r0cksolid/emerald-core';
 import type { BrewRecipe, Item } from '@r0cksolid/emerald-core';
-import { fits, misfit } from './checked.ts';
+import { checked } from './checked.ts';
 import { readLuaTable } from './lua.ts';
 import type { WikiReader } from './wiki.ts';
 
@@ -178,12 +178,11 @@ export async function readBrewing(
     [POTIONS_MODULE],
     [AWKWARD_POTION],
   ]);
-  const potions = readLuaTable(module?.text ?? '');
-  if (!fits(PotionsSchema, potions)) {
-    throw new Error(
-      misfit(PotionsSchema, potions, `The wiki page ${POTIONS_MODULE}`),
-    );
-  }
+  const potions = checked(
+    PotionsSchema,
+    readLuaTable(module?.text ?? ''),
+    `The wiki page ${POTIONS_MODULE}`,
+  );
 
   const ids = new Set(items.map(({ id }) => id));
   const named = (name: string) =>

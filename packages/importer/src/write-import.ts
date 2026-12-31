@@ -9,7 +9,7 @@ import {
 import type { Snapshot } from '@r0cksolid/emerald-core';
 import { snapshotCounts } from './import.ts';
 import type { ImportResult } from './import.ts';
-import { fits, misfit } from './checked.ts';
+import { checked } from './checked.ts';
 import {
   ICON_MANIFEST_FILE,
   canonicalJson,
@@ -36,21 +36,13 @@ import { LEADING_SYMBOL } from './stat-table.ts';
  * @throws Error naming the first check that fails; a schema misfit names its path, and a
  * catalog rule fails with the catalog's own message.
  */
-export function checkImportRecords({
-  snapshot,
-  meta,
-  iconManifest,
-}: {
+export function checkImportRecords(records: {
   snapshot: unknown;
   meta: unknown;
   iconManifest: unknown;
 }): IconManifest {
-  if (!fits(SnapshotSchema, snapshot)) {
-    throw new Error(misfit(SnapshotSchema, snapshot, 'Snapshot'));
-  }
-  if (!fits(MetaSchema, meta)) {
-    throw new Error(misfit(MetaSchema, meta, 'Meta'));
-  }
+  const snapshot = checked(SnapshotSchema, records.snapshot, 'Snapshot');
+  const meta = checked(MetaSchema, records.meta, 'Meta');
   createItemCatalog(snapshot, meta);
   checkStatNames(snapshot);
   const [recorded, counted] = [meta.counts, snapshotCounts(snapshot)].map(
@@ -62,7 +54,7 @@ export function checkImportRecords({
     );
   }
   const manifest = validateManifest(
-    iconManifest,
+    records.iconManifest,
     snapshot.items.map(({ id }) => id),
   );
   checkDisplayIcons(snapshot, manifest);

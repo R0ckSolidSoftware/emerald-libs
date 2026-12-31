@@ -41,6 +41,24 @@ export function misfit(
 }
 
 /**
+ * Checks a value against its schema.
+ *
+ * @param label - Names the value in the error.
+ * @returns The value itself, never Zod's copy; see {@link fits}.
+ * @throws Error naming the first thing that does not fit.
+ */
+export function checked<Schema extends z.ZodType>(
+  schema: Schema,
+  value: unknown,
+  label: string,
+): z.infer<Schema> {
+  if (fits(schema, value)) {
+    return value;
+  }
+  throw new Error(misfit(schema, value, label));
+}
+
+/**
  * Reads one JSON file of a source checkout and checks it against the shape the importer
  * reads.
  *

@@ -21,7 +21,7 @@ The records and answers have [Zod](https://zod.dev) schemas beside their types, 
 npm install @r0cksolid/emerald-core
 ```
 
-Zod 4 is a peer dependency, from the version its `package.json` names or later. npm and pnpm install it for you unless your project already has it. The core's code carries the parts of Zod it uses and never loads the installed copy; only the type declarations use that one, so your code and the core share its types and you can compose the core's schemas into your own.
+Zod 4 is a peer dependency, from the version its `package.json` names or later. npm and pnpm install it for you unless your project already has it; with Yarn, add `zod` yourself. A project on Zod 3 has to move to 4 first. The core's code carries the parts of Zod it uses and never loads the installed copy; only the type declarations use that one, so your code and the core share its types and you can compose the core's schemas into your own.
 
 In a browser, a Content-Security-Policy without `unsafe-eval` reports one violation when the core is imported, because Zod tries whether it may compile its checks. The core works all the same, with checks that aren't compiled. To avoid the report, call `z.config({ jitless: true })` in a module you import before the core; the setting reaches the core's copy of Zod too.
 
@@ -64,7 +64,7 @@ console.log(plan.totals); // { coins: 0, currencies: [], durationSeconds: 57600 
 
 Load the catalog once and keep it: it indexes the records once, some of them on first use, and its answers never change afterwards. A newer snapshot means a new catalog.
 
-Outside Node, read `snapshot.json` and `snapshot.meta.json` yourself and pass their contents to `createItemCatalog(snapshot, meta, options?)` from the main entry. It trusts its input, so check the records against `SnapshotSchema` and `MetaSchema` first, for example with `SnapshotSchema.safeParse(snapshot)`. Pass on the records you read rather than the copy Zod returns, whose arrays are frozen.
+Outside Node, read `snapshot.json` and `snapshot.meta.json` yourself and pass their contents to `createItemCatalog(snapshot, meta, options?)` from the main entry. It trusts its input, so check the records first and pass on what `SnapshotSchema.parse(snapshot)` and `MetaSchema.parse(meta)` return.
 
 Recipes carry a `completeness`, and a plan expands only complete ones. `itemPlan`, `greenhouseLayout` and `slayerGoal` throw on input they can't answer; their doc comments list when.
 

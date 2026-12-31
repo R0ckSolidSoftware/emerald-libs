@@ -9,7 +9,7 @@ import type {
   MobHealth,
   MobVariant,
 } from '@r0cksolid/emerald-core';
-import { fits, misfit } from './checked.ts';
+import { checked } from './checked.ts';
 import { fetchBytes } from './minecraft/download.ts';
 import type { FetchBytes } from './minecraft/download.ts';
 import { newestRevision, pageTitleOf, readTable } from './wiki.ts';
@@ -155,18 +155,6 @@ function placesOf(location: string, id: string): readonly Place[] {
       ? []
       : [{ floor, master }],
   );
-}
-
-/** Checks parsed wiki data, or throws naming what does not fit. */
-function checked<Shape extends Parameters<typeof misfit>[0]>(
-  shape: Shape,
-  value: unknown,
-  label: string,
-): z.infer<Shape> {
-  if (!fits(shape, value)) {
-    throw new Error(misfit(shape, value, label));
-  }
-  return value;
 }
 
 /** Groups tiers by the title of their page. */

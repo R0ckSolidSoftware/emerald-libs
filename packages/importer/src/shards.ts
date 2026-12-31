@@ -10,7 +10,7 @@ import type {
   ShardRequirement,
   ShardToken,
 } from '@r0cksolid/emerald-core';
-import { fits, misfit, readJson } from './checked.ts';
+import { checked, readJson } from './checked.ts';
 import { rarityName, stripColors } from './formatting.ts';
 
 // Only the fields the importer reads are checked; SkyShards' fusion results, origins and
@@ -309,10 +309,7 @@ export async function readShards(
       huntingLines: lines.filter((line) => !isFusingLine(line)),
       fusingLines: lines.filter(isFusingLine),
     };
-    if (fits(ShardRecordSchema, candidate)) {
-      return candidate;
-    }
-    throw new Error(misfit(ShardRecordSchema, candidate, label));
+    return checked(ShardRecordSchema, candidate, label);
   }
 
   return Object.entries(properties)

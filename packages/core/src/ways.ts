@@ -427,7 +427,7 @@ export type ListedWay = WayOf<'listed'>;
  * Anvil combination, brew, NPC offer or trade, or a shard's Shard fusion way. The planner builds
  * no other.
  */
-export const StepWaySchema = z.union([
+export const StepWaySchema = z.discriminatedUnion('method', [
   OfferWaySchema,
   CraftRecipeWaySchema,
   ForgingWaySchema,

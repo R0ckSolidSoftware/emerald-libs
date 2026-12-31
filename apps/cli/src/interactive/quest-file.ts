@@ -44,9 +44,7 @@ const QuestsSchema = z.strictObject({
       item: z.string(),
       count: z.int().min(1).max(MAX_COUNT),
       have: z.record(z.string(), z.literal(true)),
-      counts: z
-        .record(z.string(), z.int().min(1).max(Number.MAX_SAFE_INTEGER))
-        .exactOptional(),
+      counts: z.record(z.string(), z.int().min(1)).exactOptional(),
     }),
   ),
   xp: z.record(z.string(), z.int().min(0).max(MAX_XP)).exactOptional(),

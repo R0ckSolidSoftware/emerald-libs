@@ -3,7 +3,7 @@
 import { z } from 'zod';
 import { DUNGEON_CHESTS, toRoman } from '@r0cksolid/emerald-core';
 import type { DungeonChestLoot, Item } from '@r0cksolid/emerald-core';
-import { fits, misfit } from './checked.ts';
+import { checked } from './checked.ts';
 import { chanceOf, itemFinder } from './loot-table.ts';
 import type { ItemFinder } from './loot-table.ts';
 import type { WikiPage, WikiReader } from './wiki.ts';
@@ -83,10 +83,11 @@ function dungeonRows(
     throw new Error(`The wiki page ${title} holds no chest loot.`);
   }
   return entries.map((entry): DungeonChestLoot => {
-    const row = parametersOf(entry.slice(0, entry.indexOf('\n}}')));
-    if (!fits(EntrySchema, row)) {
-      throw new Error(misfit(EntrySchema, row, `A row of ${title}`));
-    }
+    const row = checked(
+      EntrySchema,
+      parametersOf(entry.slice(0, entry.indexOf('\n}}'))),
+      `A row of ${title}`,
+    );
     if (
       Number(row.floor) !== floor ||
       (row.master_mode !== undefined) !== masterMode

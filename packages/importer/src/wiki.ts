@@ -2,7 +2,7 @@
 // pinned by revision, and the notice that travels with what the import takes from it.
 import { z } from 'zod';
 import type { Meta } from '@r0cksolid/emerald-core';
-import { fits, misfit } from './checked.ts';
+import { checked } from './checked.ts';
 import { fetchJson, parseJson, sha1Of } from './minecraft/download.ts';
 import type { FetchBytes, FetchJson } from './minecraft/download.ts';
 
@@ -123,10 +123,11 @@ async function ask(
       ...(by === 'titles' && { redirects: '1' }),
       [by]: values.slice(start, start + BATCH).join('|'),
     });
-    const answer = await read(`${WIKI}/api.php?${parameters}`, HEADERS);
-    if (!fits(AnswerSchema, answer)) {
-      throw new Error(misfit(AnswerSchema, answer, "The wiki's answer"));
-    }
+    const answer = checked(
+      AnswerSchema,
+      await read(`${WIKI}/api.php?${parameters}`, HEADERS),
+      "The wiki's answer",
+    );
     if (answer.continue !== undefined) {
       throw new Error('The wiki answered only part of a request for pages.');
     }
@@ -268,12 +269,11 @@ export async function readTable(
       action: 'bucket',
       query: `bucket('${table}').select(${select}).limit(${ROWS}).offset(${rows.length}).run()`,
     });
-    const answer = parseJson(body);
-    if (!fits(TableSchema, answer)) {
-      throw new Error(
-        misfit(TableSchema, answer, `The wiki's answer about ${table}`),
-      );
-    }
+    const answer = checked(
+      TableSchema,
+      parseJson(body),
+      `The wiki's answer about ${table}`,
+    );
     // A short answer is not taken for the last, since the wiki may cap a request lower.
     if (answer.bucket.length === 0) {
       return { rows, sha1: sha1Of(Buffer.concat(bodies)) };
@@ -295,20 +295,18 @@ const RecentChangesSchema = z.object({
  * @throws Error when the wiki names none.
  */
 export async function newestRevision(read: FetchBytes): Promise<number> {
-  const answer = parseJson(
-    await askBytes(read, {
-      action: 'query',
-      list: 'recentchanges',
-      rctype: 'edit|new',
-      rcprop: 'ids',
-      rclimit: '1',
-    }),
+  const body = await askBytes(read, {
+    action: 'query',
+    list: 'recentchanges',
+    rctype: 'edit|new',
+    rcprop: 'ids',
+    rclimit: '1',
+  });
+  const answer = checked(
+    RecentChangesSchema,
+    parseJson(body),
+    "The wiki's newest change",
   );
-  if (!fits(RecentChangesSchema, answer)) {
-    throw new Error(
-      misfit(RecentChangesSchema, answer, "The wiki's newest change"),
-    );
-  }
   return answer.query.recentchanges[0].revid;
 }
 

@@ -2,8 +2,8 @@
 import { z } from 'zod';
 import type { DeepReadonly } from './catalog.ts';
 
-/** A positive whole amount of XP, small enough to count exactly. */
-export const XpSchema = z.int().min(1).max(Number.MAX_SAFE_INTEGER);
+/** A positive whole amount of XP, which `z.int()` keeps small enough to count exactly. */
+export const XpSchema = z.int().min(1);
 
 /** A whole level, from 0. */
 const LevelSchema = z.int().min(0);
