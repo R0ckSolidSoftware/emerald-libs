@@ -1,12 +1,7 @@
 {
   "itemid": "minecraft:lily_of_the_valley",
   "displayname": "§9Lonelily",
-  "lore": [
-    "§7Complete Visitor Beth's quest to",
-    "§7Analyze this crop!",
-    "",
-    "§9§lRARE MUTATION"
-  ],
+  "lore": ["§7Complete Visitor Beth's quest to", "§7Analyze this crop!", "", "§9§lRARE MUTATION"],
   "internalname": "LONELILY",
   "crafttext": "",
   "info": []

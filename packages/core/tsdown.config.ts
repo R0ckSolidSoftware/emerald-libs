@@ -1,6 +1,6 @@
-import { prepared, snapshotDefines } from '../../snapshot.config.ts';
-import { thirdPartyNotices } from '../../third-party-notices.config.ts';
-import { defineConfig } from 'tsdown';
+import { prepared, snapshotDefines } from '../../snapshot.config.ts'
+import { thirdPartyNotices } from '../../third-party-notices.config.ts'
+import { defineConfig } from 'tsdown'
 
 // Builds the published copy of `@r0cksolid/emerald-core`: ESM and declarations for its two public
 // entries into `dist/`, with `prepared.json`, what the loader needs of the snapshot at once.
@@ -28,8 +28,8 @@ export default defineConfig({
           type: 'asset',
           fileName: 'prepared.json',
           source: prepared,
-        });
+        })
       },
     },
   ],
-});
+})

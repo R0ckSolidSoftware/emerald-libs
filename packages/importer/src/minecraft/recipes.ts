@@ -1,19 +1,19 @@
-import { z } from 'zod';
-import { fits } from '../checked.ts';
-import { tintOf } from './definitions.ts';
-import type { LayerTint } from './definitions.ts';
-import { resourceId } from './resources.ts';
-import type { Resources } from './resources.ts';
+import { z } from 'zod'
+import { fits } from '../checked.ts'
+import { tintOf } from './definitions.ts'
+import type { LayerTint } from './definitions.ts'
+import { resourceId } from './resources.ts'
+import type { Resources } from './resources.ts'
 
-const MAX_REFERENCE_DEPTH = 64;
-const MAX_CATALOGUE_NODES = 1024;
+const MAX_REFERENCE_DEPTH = 64
+const MAX_CATALOGUE_NODES = 1024
 
-export const VectorSchema = z.tuple([z.number(), z.number(), z.number()]);
+export const VectorSchema = z.tuple([z.number(), z.number(), z.number()])
 const TransformSchema = z.object({
   rotation: VectorSchema.exactOptional(),
   translation: VectorSchema.exactOptional(),
   scale: VectorSchema.exactOptional(),
-});
+})
 const TextureSchema = z.union([
   z.string(),
   z.object({
@@ -21,16 +21,16 @@ const TextureSchema = z.union([
     atlas: z.string().exactOptional(),
     force_translucent: z.boolean().exactOptional(),
   }),
-]);
-const DIRECTIONS = ['north', 'south', 'east', 'west', 'up', 'down'] as const;
-export const DirectionSchema = z.enum(DIRECTIONS);
+])
+const DIRECTIONS = ['north', 'south', 'east', 'west', 'up', 'down'] as const
+export const DirectionSchema = z.enum(DIRECTIONS)
 export const FaceSchema = z.object({
   texture: z.string(),
   uv: z.tuple([z.number(), z.number(), z.number(), z.number()]).exactOptional(),
   rotation: z.literal([0, 90, 180, 270]).exactOptional(),
   cullface: DirectionSchema.exactOptional(),
   tintindex: z.int().min(-1).exactOptional(),
-});
+})
 export const ElementSchema = z.object({
   from: VectorSchema,
   to: VectorSchema,
@@ -45,7 +45,7 @@ export const ElementSchema = z.object({
   shade: z.boolean().exactOptional(),
   light_emission: z.int().min(0).max(15).exactOptional(),
   faces: z.partialRecord(DirectionSchema, FaceSchema),
-});
+})
 const ModelSchema = z.object({
   parent: z.string().exactOptional(),
   textures: z.record(z.string(), TextureSchema).exactOptional(),
@@ -60,155 +60,126 @@ const ModelSchema = z.object({
     )
     .max(4096)
     .exactOptional(),
-});
-type Model = z.infer<typeof ModelSchema>;
+})
+type Model = z.infer<typeof ModelSchema>
 
 /** Inventory rotation in degrees, translation in model units, and scale factors. */
 export type GuiTransform = {
-  rotation: [number, number, number];
-  translation: [number, number, number];
-  scale: [number, number, number];
-};
+  rotation: [number, number, number]
+  translation: [number, number, number]
+  scale: [number, number, number]
+}
 /** A texture's physical resource and the atlas which admits its sprite. */
 export type RecipeTexture = {
-  texture: string;
-  atlas: string;
-  forceTranslucent?: boolean;
-};
+  texture: string
+  atlas: string
+  forceTranslucent?: boolean
+}
 /** One complete sprite selected by a catalogue definition, drawn unposed and unlit. */
 export type SpriteRecipe = {
-  kind: 'sprite';
-  model: string;
-  layers: (RecipeTexture & { tint?: LayerTint })[];
-};
+  kind: 'sprite'
+  model: string
+  layers: (RecipeTexture & { tint?: LayerTint })[]
+}
 /**
  * Actual cuboids and their resolved face textures under the model's GUI pose, always lit
  * from the side; the renderer derives omitted UVs.
  */
 export type GeometryRecipe = {
-  kind: 'model';
-  model: string;
+  kind: 'model'
+  model: string
   elements: (Omit<z.infer<typeof ElementSchema>, 'faces'> & {
     faces: Partial<
       Record<
         z.infer<typeof DirectionSchema>,
         z.infer<typeof FaceSchema> & {
-          atlas: string;
-          forceTranslucent?: boolean;
+          atlas: string
+          forceTranslucent?: boolean
         }
       >
-    >;
-  })[];
-  gui: GuiTransform;
-  tints: LayerTint[];
-};
-type ModelRecipe = SpriteRecipe | GeometryRecipe;
+    >
+  })[]
+  gui: GuiTransform
+  tints: LayerTint[]
+}
+type ModelRecipe = SpriteRecipe | GeometryRecipe
 /**
  * The complete fixed catalogue view; animation and glint are deliberately static. Its parts
  * are all sprites, drawn at their native size, or all models, rendered at each model size.
  */
 export type RenderingRecipe = {
-  parts: SpriteRecipe[] | GeometryRecipe[];
-  frame: 0;
-  glint: false;
-};
+  parts: SpriteRecipe[] | GeometryRecipe[]
+  frame: 0
+  glint: false
+}
 
 /** Narrows source JSON without accepting arrays as objects. */
 function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
 /** Supports literal resource characters and one .* wildcard without executing source regexes. */
-function atlasFilter(
-  pattern: unknown,
-  atlas: string,
-): (value: string) => boolean {
+function atlasFilter(pattern: unknown, atlas: string): (value: string) => boolean {
   if (pattern === undefined) {
-    return () => true;
+    return () => true
   }
   if (typeof pattern !== 'string' || pattern.length > 256) {
-    throw new Error(`Unsupported atlas filter in ${atlas}.`);
+    throw new Error(`Unsupported atlas filter in ${atlas}.`)
   }
-  const segments = pattern.split('.*');
-  if (
-    segments.length > 2 ||
-    segments.some((segment) => !/^(?:[a-z0-9_/-]|\\[.-])*$/.test(segment))
-  ) {
-    throw new Error(`Unsupported atlas filter in ${atlas}.`);
+  const segments = pattern.split('.*')
+  if (segments.length > 2 || segments.some((segment) => !/^(?:[a-z0-9_/-]|\\[.-])*$/.test(segment))) {
+    throw new Error(`Unsupported atlas filter in ${atlas}.`)
   }
-  const [prefix = '', suffix = ''] = segments.map((segment) =>
-    segment.replaceAll(/\\([.-])/g, '$1'),
-  );
+  const [prefix = '', suffix = ''] = segments.map((segment) => segment.replaceAll(/\\([.-])/g, '$1'))
   return segments.length === 1
     ? (value) => value === prefix
-    : (value) =>
-        value.length >= prefix.length + suffix.length &&
-        value.startsWith(prefix) &&
-        value.endsWith(suffix);
+    : (value) => value.length >= prefix.length + suffix.length && value.startsWith(prefix) && value.endsWith(suffix)
 }
 
 /** Resolves the atlas's supported directory/single mapping to the source PNG. */
-function atlasTexture(
-  sprite: string,
-  atlas: string,
-  resources: Resources,
-): string | undefined {
-  const definition = resources.json('atlases', atlas);
+function atlasTexture(sprite: string, atlas: string, resources: Resources): string | undefined {
+  const definition = resources.json('atlases', atlas)
   if (!isRecord(definition) || !Array.isArray(definition.sources)) {
-    return undefined;
+    return undefined
   }
-  const [namespace, path] = sprite.split(':');
-  let texture: string | undefined;
+  const [namespace, path] = sprite.split(':')
+  let texture: string | undefined
   for (const source of definition.sources) {
     if (!isRecord(source) || typeof source.type !== 'string') {
-      throw new Error(`Malformed atlas ${atlas}.`);
+      throw new Error(`Malformed atlas ${atlas}.`)
     }
-    const type = resourceId(source.type);
+    const type = resourceId(source.type)
     if (type === 'minecraft:directory') {
-      if (
-        typeof source.source !== 'string' ||
-        typeof source.prefix !== 'string' ||
-        !path
-      ) {
-        throw new Error(`Malformed atlas directory in ${atlas}.`);
+      if (typeof source.source !== 'string' || typeof source.prefix !== 'string' || !path) {
+        throw new Error(`Malformed atlas directory in ${atlas}.`)
       }
       if (path.startsWith(source.prefix)) {
-        const candidate = resourceId(
-          `${namespace}:${source.source}/${path.slice(source.prefix.length)}`,
-        );
+        const candidate = resourceId(`${namespace}:${source.source}/${path.slice(source.prefix.length)}`)
         if (resources.texture(candidate)) {
-          texture = candidate;
+          texture = candidate
         }
       }
     } else if (type === 'minecraft:single') {
       if (typeof source.resource !== 'string') {
-        throw new Error(`Malformed atlas single in ${atlas}.`);
+        throw new Error(`Malformed atlas single in ${atlas}.`)
       }
-      const candidate = resourceId(source.resource);
-      const alias =
-        typeof source.sprite === 'string'
-          ? resourceId(source.sprite)
-          : candidate;
+      const candidate = resourceId(source.resource)
+      const alias = typeof source.sprite === 'string' ? resourceId(source.sprite) : candidate
       if (alias === sprite && resources.texture(candidate)) {
-        texture = candidate;
+        texture = candidate
       }
     } else if (type === 'minecraft:filter') {
       if (!isRecord(source.pattern)) {
-        throw new Error(`Malformed atlas filter in ${atlas}.`);
+        throw new Error(`Malformed atlas filter in ${atlas}.`)
       }
-      const namespaceMatches = atlasFilter(source.pattern.namespace, atlas);
-      const pathMatches = atlasFilter(source.pattern.path, atlas);
-      if (
-        namespace &&
-        path &&
-        namespaceMatches(namespace) &&
-        pathMatches(path)
-      ) {
-        texture = undefined;
+      const namespaceMatches = atlasFilter(source.pattern.namespace, atlas)
+      const pathMatches = atlasFilter(source.pattern.path, atlas)
+      if (namespace && path && namespaceMatches(namespace) && pathMatches(path)) {
+        texture = undefined
       }
     }
   }
-  return texture;
+  return texture
 }
 
 /** Resolves aliases and preserves the atlas rather than guessing a sprite filename. */
@@ -218,33 +189,28 @@ function textureIn(
   resources: Resources,
   preferredAtlas: string,
 ): RecipeTexture {
-  const seen = new Set<string>();
-  let current = slot;
-  let value = textures[current];
+  const seen = new Set<string>()
+  let current = slot
+  let value = textures[current]
   while (typeof value === 'string' && value.startsWith('#')) {
     if (seen.has(current) || seen.size >= MAX_REFERENCE_DEPTH) {
-      throw new Error(`Cyclic texture reference at #${slot}.`);
+      throw new Error(`Cyclic texture reference at #${slot}.`)
     }
-    seen.add(current);
-    current = value.slice(1);
-    value = textures[current];
+    seen.add(current)
+    current = value.slice(1)
+    value = textures[current]
   }
   if (value === undefined) {
-    throw new Error(`Missing texture slot #${current}.`);
+    throw new Error(`Missing texture slot #${current}.`)
   }
-  const sprite = resourceId(typeof value === 'string' ? value : value.sprite);
-  const explicitAtlas = typeof value === 'string' ? undefined : value.atlas;
+  const sprite = resourceId(typeof value === 'string' ? value : value.sprite)
+  const explicitAtlas = typeof value === 'string' ? undefined : value.atlas
   const atlases =
     explicitAtlas === undefined
-      ? [
-          preferredAtlas,
-          preferredAtlas === 'minecraft:items'
-            ? 'minecraft:blocks'
-            : 'minecraft:items',
-        ]
-      : [resourceId(explicitAtlas)];
+      ? [preferredAtlas, preferredAtlas === 'minecraft:items' ? 'minecraft:blocks' : 'minecraft:items']
+      : [resourceId(explicitAtlas)]
   for (const atlas of atlases) {
-    const texture = atlasTexture(sprite, atlas, resources);
+    const texture = atlasTexture(sprite, atlas, resources)
     if (texture) {
       return {
         texture,
@@ -253,36 +219,33 @@ function textureIn(
           value.force_translucent !== undefined && {
             forceTranslucent: value.force_translucent,
           }),
-      };
+      }
     }
   }
-  throw new Error(`Missing or unsupported atlas sprite ${sprite}.`);
+  throw new Error(`Missing or unsupported atlas sprite ${sprite}.`)
 }
 
 /** Reads child-to-parent data until an ordinary root or the generated sprite builtin. */
-function modelChain(
-  id: string,
-  resources: Resources,
-): { chain: Model[]; generated: boolean } {
-  const chain: Model[] = [];
-  const seen = new Set<string>();
-  let name = resourceId(id);
+function modelChain(id: string, resources: Resources): { chain: Model[]; generated: boolean } {
+  const chain: Model[] = []
+  const seen = new Set<string>()
+  let name = resourceId(id)
   while (name !== 'minecraft:builtin/generated') {
     if (seen.has(name) || seen.size >= MAX_REFERENCE_DEPTH) {
-      throw new Error(`Cyclic or excessive model inheritance at ${name}.`);
+      throw new Error(`Cyclic or excessive model inheritance at ${name}.`)
     }
-    seen.add(name);
-    const model = resources.json('models', name);
+    seen.add(name)
+    const model = resources.json('models', name)
     if (!fits(ModelSchema, model)) {
-      throw new Error(`Missing or malformed model ${name}.`);
+      throw new Error(`Missing or malformed model ${name}.`)
     }
-    chain.push(model);
+    chain.push(model)
     if (model.parent === undefined) {
-      break;
+      break
     }
-    name = resourceId(model.parent);
+    name = resourceId(model.parent)
   }
-  return { chain, generated: name === 'minecraft:builtin/generated' };
+  return { chain, generated: name === 'minecraft:builtin/generated' }
 }
 
 /**
@@ -291,34 +254,24 @@ function modelChain(
  * @throws Error for a part the renderer can't draw, such as a posed sprite or a front-lit
  * model, so the item falls back as for any unsupported model.
  */
-function modelRecipe(
-  id: string,
-  tints: LayerTint[],
-  resources: Resources,
-): ModelRecipe {
-  const { chain, generated } = modelChain(id, resources);
+function modelRecipe(id: string, tints: LayerTint[], resources: Resources): ModelRecipe {
+  const { chain, generated } = modelChain(id, resources)
   const textures: NonNullable<Model['textures']> = Object.fromEntries(
     chain.toReversed().flatMap((model) => Object.entries(model.textures ?? {})),
-  );
-  const guiSource = chain.find((model) => model.display?.gui !== undefined)
-    ?.display?.gui;
+  )
+  const guiSource = chain.find((model) => model.display?.gui !== undefined)?.display?.gui
   const gui: GuiTransform = {
     rotation: guiSource?.rotation ?? [0, 0, 0],
     translation: guiSource?.translation ?? [0, 0, 0],
     scale: guiSource?.scale ?? [1, 1, 1],
-  };
-  const elements = chain.find(
-    (model) => model.elements !== undefined,
-  )?.elements;
+  }
+  const elements = chain.find((model) => model.elements !== undefined)?.elements
   if (elements !== undefined) {
     if (elements.length === 0) {
-      throw new Error(`Empty model geometry in ${id}.`);
+      throw new Error(`Empty model geometry in ${id}.`)
     }
-    if (
-      chain.find((model) => model.gui_light !== undefined)?.gui_light ===
-      'front'
-    ) {
-      throw new Error(`Unsupported front-lit model ${id}.`);
+    if (chain.find((model) => model.gui_light !== undefined)?.gui_light === 'front') {
+      throw new Error(`Unsupported front-lit model ${id}.`)
     }
     return {
       kind: 'model',
@@ -326,58 +279,43 @@ function modelRecipe(
       gui,
       tints,
       elements: elements.map((source) => {
-        const { shade_direction_override: _, ...element } = source;
+        const { shade_direction_override: _, ...element } = source
         if (
           Object.keys(element.faces).length === 0 ||
-          element.from.some(
-            (value, index) => value > (element.to[index] ?? value),
-          )
+          element.from.some((value, index) => value > (element.to[index] ?? value))
         ) {
-          throw new Error(`Malformed element geometry in ${id}.`);
+          throw new Error(`Malformed element geometry in ${id}.`)
         }
         const faces = Object.fromEntries(
           Object.entries(element.faces).map(([direction, face]) => {
             if (!face) {
-              throw new Error(`Missing face ${direction} in ${id}.`);
+              throw new Error(`Missing face ${direction} in ${id}.`)
             }
             const texture = face.texture.startsWith('#')
-              ? textureIn(
-                  face.texture.slice(1),
-                  textures,
-                  resources,
-                  'minecraft:blocks',
-                )
-              : textureIn(
-                  'direct',
-                  { direct: face.texture },
-                  resources,
-                  'minecraft:blocks',
-                );
-            return [direction, { ...face, ...texture }];
+              ? textureIn(face.texture.slice(1), textures, resources, 'minecraft:blocks')
+              : textureIn('direct', { direct: face.texture }, resources, 'minecraft:blocks')
+            return [direction, { ...face, ...texture }]
           }),
-        );
-        return { ...element, faces };
+        )
+        return { ...element, faces }
       }),
-    };
+    }
   }
   if (!generated) {
-    throw new Error(`Unsupported model geometry ${id}.`);
+    throw new Error(`Unsupported model geometry ${id}.`)
   }
   const slots = Object.keys(textures)
     .filter((key) => /^layer\d+$/.test(key))
-    .sort((a, b) => Number(a.slice(5)) - Number(b.slice(5)));
-  if (
-    slots.length === 0 ||
-    slots.some((slot, index) => slot !== `layer${index}`)
-  ) {
-    throw new Error(`Missing sprite layer in ${id}.`);
+    .sort((a, b) => Number(a.slice(5)) - Number(b.slice(5)))
+  if (slots.length === 0 || slots.some((slot, index) => slot !== `layer${index}`)) {
+    throw new Error(`Missing sprite layer in ${id}.`)
   }
   if (
     gui.rotation.some((value) => value !== 0) ||
     gui.translation.some((value) => value !== 0) ||
     gui.scale.some((value) => value !== 1)
   ) {
-    throw new Error(`Unsupported posed sprite ${id}.`);
+    throw new Error(`Unsupported posed sprite ${id}.`)
   }
   return {
     kind: 'sprite',
@@ -386,7 +324,7 @@ function modelRecipe(
       ...textureIn(slot, textures, resources, 'minecraft:items'),
       ...(tints[index] && { tint: tints[index] }),
     })),
-  };
+  }
 }
 
 /**
@@ -395,64 +333,61 @@ function modelRecipe(
  * @throws Error for a view the renderer can't draw, including one that mixes sprite and
  * model parts.
  */
-export function resolveDefinition(
-  id: string,
-  resources: Resources,
-): RenderingRecipe {
-  const definition = resources.json('items', id);
-  let nodes = 0;
+export function resolveDefinition(id: string, resources: Resources): RenderingRecipe {
+  const definition = resources.json('items', id)
+  let nodes = 0
   const walk = (node: unknown, depth = 0): ModelRecipe[] => {
     if (++nodes > MAX_CATALOGUE_NODES || depth > MAX_REFERENCE_DEPTH) {
-      throw new Error(`Excessive catalogue definition ${id}.`);
+      throw new Error(`Excessive catalogue definition ${id}.`)
     }
     if (!isRecord(node) || typeof node.type !== 'string') {
-      throw new Error(`Missing or malformed item definition ${id}.`);
+      throw new Error(`Missing or malformed item definition ${id}.`)
     }
     switch (resourceId(node.type)) {
       case 'minecraft:model': {
         if (typeof node.model !== 'string') {
-          throw new Error(`Missing model in ${id}.`);
+          throw new Error(`Missing model in ${id}.`)
         }
         if (node.tints !== undefined && !Array.isArray(node.tints)) {
-          throw new Error(`Malformed model tints in ${id}.`);
+          throw new Error(`Malformed model tints in ${id}.`)
         }
         const tints = (node.tints ?? []).map((value: unknown) => {
-          const tint = tintOf(value);
+          const tint = tintOf(value)
           if (!tint) {
-            throw new Error(`Unsupported model tint in ${id}.`);
+            throw new Error(`Unsupported model tint in ${id}.`)
           }
-          return tint;
-        });
-        return [modelRecipe(node.model, tints, resources)];
+          return tint
+        })
+        return [modelRecipe(node.model, tints, resources)]
       }
       case 'minecraft:condition':
-        return walk(node.on_false, depth + 1);
+        return walk(node.on_false, depth + 1)
       case 'minecraft:select':
       case 'minecraft:range_dispatch':
         if (node.fallback === undefined) {
-          throw new Error(`Missing catalogue fallback in ${id}.`);
+          throw new Error(`Missing catalogue fallback in ${id}.`)
         }
-        return walk(node.fallback, depth + 1);
+        return walk(node.fallback, depth + 1)
       case 'minecraft:composite':
         if (!Array.isArray(node.models) || node.models.length === 0) {
-          throw new Error(`Malformed composite in ${id}.`);
+          throw new Error(`Malformed composite in ${id}.`)
         }
-        return node.models.flatMap((child: unknown) => walk(child, depth + 1));
+        return node.models.flatMap((child: unknown) => walk(child, depth + 1))
       case 'minecraft:empty':
-        return [];
+        return []
       default:
-        throw new Error(`Unsupported item definition ${node.type} in ${id}.`);
+        throw new Error(`Unsupported item definition ${node.type} in ${id}.`)
     }
-  };
-  const parts = walk(isRecord(definition) ? definition.model : undefined);
-  const sprites = parts.filter((part) => part.kind === 'sprite');
-  const models = parts.filter((part) => part.kind === 'model');
+  }
+  const parts = walk(isRecord(definition) ? definition.model : undefined)
+  const sprites = parts.filter((part) => part.kind === 'sprite')
+  const models = parts.filter((part) => part.kind === 'model')
   if (sprites.length > 0 && models.length > 0) {
-    throw new Error(`Unsupported mix of sprite and model parts in ${id}.`);
+    throw new Error(`Unsupported mix of sprite and model parts in ${id}.`)
   }
   return {
     parts: models.length > 0 ? models : sprites,
     frame: 0,
     glint: false,
-  };
+  }
 }

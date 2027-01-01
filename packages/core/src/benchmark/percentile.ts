@@ -10,13 +10,13 @@
  */
 export function percentile(samples: readonly number[], p: number): number {
   if (samples.length === 0) {
-    throw new Error('No samples to take a percentile of.');
+    throw new Error('No samples to take a percentile of.')
   }
   if (!(p > 0 && p <= 100)) {
-    throw new RangeError(`Percentile ${p} is outside (0, 100].`);
+    throw new RangeError(`Percentile ${p} is outside (0, 100].`)
   }
-  const sorted = samples.toSorted((a, b) => a - b);
-  const rank = Math.ceil((p / 100) * sorted.length);
+  const sorted = samples.toSorted((a, b) => a - b)
+  const rank = Math.ceil((p / 100) * sorted.length)
   // The checks above keep the rank within 1..n; the fallback only satisfies indexed access.
-  return sorted[rank - 1] ?? Number.NaN;
+  return sorted[rank - 1] ?? Number.NaN
 }

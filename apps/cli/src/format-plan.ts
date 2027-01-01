@@ -1,13 +1,6 @@
-import { stripVTControlCharacters } from 'node:util';
-import { forgeReduction, forgeTime } from '@r0cksolid/emerald-core';
-import type {
-  ForgeSetup,
-  ItemPlan,
-  PlanMaterial,
-  PlanStep,
-  StepWay,
-  Way,
-} from '@r0cksolid/emerald-core';
+import { stripVTControlCharacters } from 'node:util'
+import { forgeReduction, forgeTime } from '@r0cksolid/emerald-core'
+import type { ForgeSetup, ItemPlan, PlanMaterial, PlanStep, StepWay, Way } from '@r0cksolid/emerald-core'
 import {
   durationText,
   firstWay,
@@ -17,17 +10,16 @@ import {
   plural,
   tagsText,
   waySource,
-} from './format-ways.ts';
-import { textNamer } from './namer.ts';
-import type { Name, NameLookups } from './namer.ts';
-import * as style from './style.ts';
+} from './format-ways.ts'
+import { textNamer } from './namer.ts'
+import type { Name, NameLookups } from './namer.ts'
+import * as style from './style.ts'
 
 /** A count of an item, such as `128 Raw Chicken`. */
-const counted = (count: number, id: string, name: Name) =>
-  `${number(count)} ${name(id)}`;
+const counted = (count: number, id: string, name: Name) => `${number(count)} ${name(id)}`
 
 /** How many of a method's sources a Gather line names before `+N more`. */
-const SOURCES_SHOWN = 2;
+const SOURCES_SHOWN = 2
 
 /**
  * A material's {@link firstWay} in a few words: its method, then up to two of that method's
@@ -35,9 +27,9 @@ const SOURCES_SHOWN = 2;
  * Enderman, Zealot +N more`; `no known way` when it has none.
  */
 function gatherText(ways: readonly Way[], name: Name): string {
-  const first = firstWay(ways);
+  const first = firstWay(ways)
   if (!first) {
-    return 'no known way';
+    return 'no known way'
   }
   const sources = [
     ...new Set(
@@ -46,45 +38,41 @@ function gatherText(ways: readonly Way[], name: Name): string {
         .map((way) => waySource(way, name))
         .filter(Boolean),
     ),
-  ];
-  const method = METHOD_NAMES[first.method];
+  ]
+  const method = METHOD_NAMES[first.method]
   if (sources.length === 0) {
-    return method;
+    return method
   }
-  const more =
-    sources.length > SOURCES_SHOWN
-      ? ` +${sources.length - SOURCES_SHOWN} more`
-      : '';
-  return `${method}: ${sources.slice(0, SOURCES_SHOWN).join(', ')}${more}`;
+  const more = sources.length > SOURCES_SHOWN ? ` +${sources.length - SOURCES_SHOWN} more` : ''
+  return `${method}: ${sources.slice(0, SOURCES_SHOWN).join(', ')}${more}`
 }
 
 /** A step's way as a verb around the item it makes, such as `Buy 640 Flint from Pat`. */
 function actionText(way: StepWay, item: string): string {
   if (way.evidence === 'fusion') {
-    return `Fuse ${item}`;
+    return `Fuse ${item}`
   }
-  const { record } = way;
+  const { record } = way
   switch (record.kind) {
     case 'craft':
-      return `Craft ${item}`;
+      return `Craft ${item}`
     case 'forge':
-      return `Forge ${item}`;
+      return `Forge ${item}`
     case 'kat':
-      return `Upgrade with Kat to ${item}`;
+      return `Upgrade with Kat to ${item}`
     case 'anvil':
-      return `Combine ${item}`;
+      return `Combine ${item}`
     case 'brew':
-      return `Brew ${item}`;
+      return `Brew ${item}`
     case 'npc':
-      return `Buy ${item} from ${record.seller.displayName}`;
+      return `Buy ${item} from ${record.seller.displayName}`
     case 'trade':
-      return `Trade for ${item}`;
+      return `Trade for ${item}`
   }
 }
 
 /** A step's runs, such as ` (64 runs)`, when they differ from its count; else nothing. */
-const runsText = ({ runs, count }: PlanStep) =>
-  runs === count ? '' : ` (${plural(runs, 'run')})`;
+const runsText = ({ runs, count }: PlanStep) => (runs === count ? '' : ` (${plural(runs, 'run')})`)
 
 /**
  * What a step takes over all its runs, such as ` ← 1 Tiger · Common, 15,000 coins · 1d`.
@@ -93,22 +81,16 @@ const runsText = ({ runs, count }: PlanStep) =>
  * listed, so one with none, an NPC's free offer, is ` ← free`.
  */
 function takesText(step: PlanStep, name: Name): string {
-  const { inputs, currencies, coins, durationSeconds, runs } = step;
-  const pair = step.fusionOptions?.find((option) => option.planned)?.inputs;
+  const { inputs, currencies, coins, durationSeconds, runs } = step
+  const pair = step.fusionOptions?.find((option) => option.planned)?.inputs
   const items = pair
-    ? [
-        pair
-          .map(({ id, amount }) => counted(amount * runs, id, name))
-          .join(' + '),
-      ]
-    : [...inputs, ...currencies].map(({ id, count }) =>
-        counted(count, id, name),
-      );
-  const costs = [...items, ...(coins > 0 ? [plural(coins, 'coin')] : [])];
+    ? [pair.map(({ id, amount }) => counted(amount * runs, id, name)).join(' + ')]
+    : [...inputs, ...currencies].map(({ id, count }) => counted(count, id, name))
+  const costs = [...items, ...(coins > 0 ? [plural(coins, 'coin')] : [])]
   return [
     ` ← ${costs.join(', ') || 'free'}`,
     ...(durationSeconds > 0 ? [` · ${durationText(durationSeconds)}`] : []),
-  ].join('');
+  ].join('')
 }
 
 /**
@@ -121,16 +103,14 @@ function takesText(step: PlanStep, name: Name): string {
  */
 function otherPairLines(step: PlanStep, name: Name, indent: string): string[] {
   if (step.way.evidence !== 'fusion') {
-    return [];
+    return []
   }
-  const others = (step.fusionOptions ?? []).filter(({ planned }) => !planned);
-  return fusionOptionLines(others, name).map(
-    ({ text }) => `${indent}${style.dim('or')} ${text}`,
-  );
+  const others = (step.fusionOptions ?? []).filter(({ planned }) => !planned)
+  return fusionOptionLines(others, name).map(({ text }) => `${indent}${style.dim('or')} ${text}`)
 }
 
 /** The text's width as a terminal shows it, colour codes left out. */
-const shownWidth = (text: string) => stripVTControlCharacters(text).length;
+const shownWidth = (text: string) => stripVTControlCharacters(text).length
 
 /** The Gather section's lines: one per material, its count and name in columns. */
 function gatherLines(materials: readonly PlanMaterial[], name: Name): string[] {
@@ -138,31 +118,26 @@ function gatherLines(materials: readonly PlanMaterial[], name: Name): string[] {
     count: number(material.count),
     name: name(material.item),
     material,
-  }));
-  const countWidth = Math.max(...rows.map((row) => row.count.length));
-  const nameWidth = Math.max(...rows.map((row) => shownWidth(row.name)));
+  }))
+  const countWidth = Math.max(...rows.map((row) => row.count.length))
+  const nameWidth = Math.max(...rows.map((row) => shownWidth(row.name)))
   return rows.map(({ count, name: shown, material }) => {
-    const bought = material.purchase;
+    const bought = material.purchase
     const buy = bought
       ? ` · ${style.dim(`or buy for ${plural(bought.coins, 'coin')} from ${bought.offer.seller.displayName}`)}`
-      : '';
-    const pad = ' '.repeat(nameWidth - shownWidth(shown));
-    return `  ${count.padStart(countWidth)}  ${shown}${pad}  ${gatherText(material.ways, name)}${buy}`;
-  });
+      : ''
+    const pad = ' '.repeat(nameWidth - shownWidth(shown))
+    return `  ${count.padStart(countWidth)}  ${shown}${pad}  ${gatherText(material.ways, name)}${buy}`
+  })
 }
 
 /** A requirement without the `Requires` its text opens with, as Needs lists it. */
-export const needed = (requirement: string) =>
-  requirement.replace(/^Requires:?\s*/, '');
+export const needed = (requirement: string) => requirement.replace(/^Requires:?\s*/, '')
 
 /** What a plan's steps need unlocked, as Needs lists it: each requirement once, in step order. */
 export const needsOf = (steps: readonly PlanStep[]): readonly string[] => [
-  ...new Set(
-    steps.flatMap((step) =>
-      step.requirement ? [needed(step.requirement)] : [],
-    ),
-  ),
-];
+  ...new Set(steps.flatMap((step) => (step.requirement ? [needed(step.requirement)] : []))),
+]
 
 /**
  * The forge time of a plan's forge steps for a setup, such as `11d 9h forge time (7 slots,
@@ -170,18 +145,16 @@ export const needsOf = (steps: readonly PlanStep[]): readonly string[] => [
  * has no forge step.
  */
 function forgeText(plan: ItemPlan, setup: ForgeSetup): string[] {
-  const { seconds, steps } = forgeTime(plan, setup);
+  const { seconds, steps } = forgeTime(plan, setup)
   if (steps.length === 0) {
-    return [];
+    return []
   }
-  const reduction = forgeReduction(setup);
+  const reduction = forgeReduction(setup)
   const details = [
     plural(setup.slots, 'slot'),
-    ...(reduction > 0
-      ? [`−${reduction.toLocaleString('en', { maximumFractionDigits: 1 })}%`]
-      : []),
-  ].join(', ');
-  return [`${durationText(seconds)} forge time ${style.dim(`(${details})`)}`];
+    ...(reduction > 0 ? [`−${reduction.toLocaleString('en', { maximumFractionDigits: 1 })}%`] : []),
+  ].join(', ')
+  return [`${durationText(seconds)} forge time ${style.dim(`(${details})`)}`]
 }
 
 /**
@@ -209,33 +182,31 @@ export function formatPlan(
   catalog: NameLookups,
   forge?: ForgeSetup,
 ): string {
-  const namer = textNamer(catalog);
-  const name = namer.named;
-  const { steps, materials, totals } = plan;
+  const namer = textNamer(catalog)
+  const name = namer.named
+  const { steps, materials, totals } = plan
   const times = [
-    ...(totals.durationSeconds > 0
-      ? [`${durationText(totals.durationSeconds)} station time`]
-      : []),
+    ...(totals.durationSeconds > 0 ? [`${durationText(totals.durationSeconds)} station time`] : []),
     ...(forge ? forgeText(plan, forge) : []),
-  ].join(', ');
+  ].join(', ')
   const costs = [
     ...(totals.coins > 0 ? [plural(totals.coins, 'coin')] : []),
     ...totals.currencies.map((each) => counted(each.count, each.id, name)),
     ...(times ? [times] : []),
-  ];
+  ]
   const summary = [
     ...costs,
     ...(steps.length > 0 ? [plural(steps.length, 'step')] : []),
     ...(materials.length > 0 ? [plural(materials.length, 'material')] : []),
-  ].join(' · ');
+  ].join(' · ')
   const lines = [
     `${count > 1 ? `${number(count)} × ` : ''}${namer.titled(id)}`,
     `${summary}${costs.length > 0 ? `  ${style.dim('(base values)')}` : ''}`,
-  ];
+  ]
 
-  const needs = needsOf(steps);
+  const needs = needsOf(steps)
   if (needs.length > 0) {
-    lines.push('', style.heading('Needs'), `  ${needs.join(' · ')}`);
+    lines.push('', style.heading('Needs'), `  ${needs.join(' · ')}`)
   }
 
   if (materials.length > 0) {
@@ -244,21 +215,19 @@ export function formatPlan(
       style.heading('Gather'),
       ...gatherLines(materials, name),
       `  ${style.dim('Every way to get one: emerald ways <name>')}`,
-    );
+    )
   }
 
   if (steps.length > 0) {
-    lines.push('', style.heading('Steps'));
+    lines.push('', style.heading('Steps'))
   }
-  const width = String(steps.length).length;
+  const width = String(steps.length).length
   steps.forEach((step, index) => {
-    const requirement = step.requirement
-      ? `  ${style.dim(step.requirement)}`
-      : '';
+    const requirement = step.requirement ? `  ${style.dim(step.requirement)}` : ''
     lines.push(
       `  ${`${index + 1}.`.padStart(width + 1)} ${actionText(step.way, counted(step.count, step.item, name))}${runsText(step)}${takesText(step, name)}${tagsText(step.way, style)}${requirement}`,
       ...otherPairLines(step, name, ' '.repeat(width + 4)),
-    );
-  });
-  return lines.join('\n');
+    )
+  })
+  return lines.join('\n')
 }

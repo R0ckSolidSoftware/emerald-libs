@@ -1,39 +1,23 @@
 // The taxonomy of how an item comes to exist, and the query that sorts an item's records
 // into it. Records keep their snapshot shapes; only their place is derived here, and a
 // book's listed sources, which come from its lore.
-import { z } from 'zod';
-import { groupBy } from './catalog.ts';
-import type { DeepReadonly, ItemCatalog } from './catalog.ts';
-import {
-  DungeonChestLootSchema,
-  KuudraChestLootSchema,
-  sortChestLoot,
-} from './chest-loot.ts';
-import type { ChestLoot } from './chest-loot.ts';
-import { CollectionSchema } from './collections.ts';
-import { MinedBlockSchema } from './mined-blocks.ts';
-import { SkillActionSchema } from './skill-actions.ts';
-import type { SkillAction } from './skill-actions.ts';
-import { sortDropSources } from './drops.ts';
-import {
-  dropGatesOf,
-  EventTagSchema,
-  huntGatesOf,
-  listedGatesOf,
-  mergeGates,
-  offerGatesOf,
-} from './gates.ts';
-import type { EventTag } from './gates.ts';
-import { bookName, earlierTierInputOf } from './family.ts';
-import type { FusionPair } from './fusion.ts';
-import {
-  HUNT_LINE_SOURCES,
-  HuntSchema,
-  huntOf,
-  huntsOfDrop,
-} from './hunting.ts';
-import type { ChestPlace, Hunt } from './hunting.ts';
-import { SafariSchema, safariOf } from './safari.ts';
+import { z } from 'zod'
+import { groupBy } from './catalog.ts'
+import type { DeepReadonly, ItemCatalog } from './catalog.ts'
+import { DungeonChestLootSchema, KuudraChestLootSchema, sortChestLoot } from './chest-loot.ts'
+import type { ChestLoot } from './chest-loot.ts'
+import { CollectionSchema } from './collections.ts'
+import { MinedBlockSchema } from './mined-blocks.ts'
+import { SkillActionSchema } from './skill-actions.ts'
+import type { SkillAction } from './skill-actions.ts'
+import { sortDropSources } from './drops.ts'
+import { dropGatesOf, EventTagSchema, huntGatesOf, listedGatesOf, mergeGates, offerGatesOf } from './gates.ts'
+import type { EventTag } from './gates.ts'
+import { bookName, earlierTierInputOf } from './family.ts'
+import type { FusionPair } from './fusion.ts'
+import { HUNT_LINE_SOURCES, HuntSchema, huntOf, huntsOfDrop } from './hunting.ts'
+import type { ChestPlace, Hunt } from './hunting.ts'
+import { SafariSchema, safariOf } from './safari.ts'
 import {
   AnvilRecipeSchema,
   BrewRecipeSchema,
@@ -45,10 +29,10 @@ import {
   KatRecipeSchema,
   NpcRecipeSchema,
   TradeRecipeSchema,
-} from './model.ts';
-import type { AnvilRecipe, DropSource, Recipe } from './model.ts';
-import type { ShardRecord } from './shard.ts';
-import { ListedSourceSchema, sourceLinesOf, SOURCE_PLACES } from './sources.ts';
+} from './model.ts'
+import type { AnvilRecipe, DropSource, Recipe } from './model.ts'
+import type { ShardRecord } from './shard.ts'
+import { ListedSourceSchema, sourceLinesOf, SOURCE_PLACES } from './sources.ts'
 
 /**
  * Obtain's groups and each group's methods, in taxonomy order.
@@ -77,11 +61,10 @@ export const OBTAIN_GROUPS = {
   ],
   buy: ['bazaarAndAuctionHouse', 'npcShopsAndTrades', 'darkAuction'],
   openAndBreakDown: ['openingContainers'],
-} as const;
-export type ObtainGroup = keyof typeof OBTAIN_GROUPS;
-type MethodOf<Group extends ObtainGroup> =
-  (typeof OBTAIN_GROUPS)[Group][number];
-export type ObtainMethod = MethodOf<ObtainGroup>;
+} as const
+export type ObtainGroup = keyof typeof OBTAIN_GROUPS
+type MethodOf<Group extends ObtainGroup> = (typeof OBTAIN_GROUPS)[Group][number]
+export type ObtainMethod = MethodOf<ObtainGroup>
 
 /**
  * Make's stations, in taxonomy order. Each makes a new catalog id, but for the Enchantment
@@ -95,8 +78,8 @@ export const MAKE_STATIONS = [
   'enchantmentTable',
   'anvil',
   'brewing',
-] as const;
-export type MakeStation = (typeof MAKE_STATIONS)[number];
+] as const
+export type MakeStation = (typeof MAKE_STATIONS)[number]
 
 /**
  * The methods a book's listed source can land under: Obtain's by group, then Make's
@@ -129,21 +112,17 @@ export const LISTED_METHODS = {
   make: ['crafting', 'enchantmentTable'],
 } as const satisfies {
   readonly obtain: {
-    readonly [Group in ObtainGroup]?: readonly MethodOf<Group>[];
-  };
-  readonly make: readonly MakeStation[];
-};
-type ListedGroup = keyof typeof LISTED_METHODS.obtain;
+    readonly [Group in ObtainGroup]?: readonly MethodOf<Group>[]
+  }
+  readonly make: readonly MakeStation[]
+}
+type ListedGroup = keyof typeof LISTED_METHODS.obtain
 /** The methods a listed source can land under. */
-export type ListedMethod =
-  | (typeof LISTED_METHODS.obtain)[ListedGroup][number]
-  | (typeof LISTED_METHODS.make)[number];
+export type ListedMethod = (typeof LISTED_METHODS.obtain)[ListedGroup][number] | (typeof LISTED_METHODS.make)[number]
 
 /** Whether a listed method is one of `methods`, such as one Obtain group's. */
-const isListedIn = <Method extends ListedMethod>(
-  methods: readonly Method[],
-  method: ListedMethod,
-): method is Method => (methods as readonly ListedMethod[]).includes(method);
+const isListedIn = <Method extends ListedMethod>(methods: readonly Method[], method: ListedMethod): method is Method =>
+  (methods as readonly ListedMethod[]).includes(method)
 
 /**
  * Whether each station is plannable: the same inputs always give the same output, on
@@ -158,27 +137,24 @@ export const PLANNABLE: Readonly<Record<MakeStation, boolean>> = {
   enchantmentTable: false,
   anvil: true,
   brewing: true,
-};
+}
 
 /**
  * A recipe's tag when it takes an earlier tier of its output, such as a lower pet rarity,
  * minion tier or book level (see {@link earlierTierInputOf}). A Make way and an NPC offer
  * or trade can both carry it.
  */
-const UpgradeTagSchema = z.strictObject({ kind: z.literal('upgrade') });
+const UpgradeTagSchema = z.strictObject({ kind: z.literal('upgrade') })
 
-type UpgradeTag = z.infer<typeof UpgradeTagSchema>;
+type UpgradeTag = z.infer<typeof UpgradeTagSchema>
 
 /** The facts a Make way can carry: only `upgrade`. */
-export const MakeTagSchema = z.discriminatedUnion('kind', [UpgradeTagSchema]);
-export type MakeTag = z.infer<typeof MakeTagSchema>;
+export const MakeTagSchema = z.discriminatedUnion('kind', [UpgradeTagSchema])
+export type MakeTag = z.infer<typeof MakeTagSchema>
 
 /** The facts an Obtain way can carry: its gates (see {@link EventTagSchema}) and `upgrade`. */
-export const ObtainTagSchema = z.discriminatedUnion('kind', [
-  EventTagSchema,
-  UpgradeTagSchema,
-]);
-export type ObtainTag = z.infer<typeof ObtainTagSchema>;
+export const ObtainTagSchema = z.discriminatedUnion('kind', [EventTagSchema, UpgradeTagSchema])
+export type ObtainTag = z.infer<typeof ObtainTagSchema>
 
 /**
  * Whether a tag gates its way. Every kind has a case and there is no default, so a new tag
@@ -188,14 +164,14 @@ export function isGate(tag: ObtainTag): tag is EventTag {
   switch (tag.kind) {
     case 'when':
     case 'mayorPerk':
-      return true;
+      return true
     case 'upgrade':
-      return false;
+      return false
   }
 }
 
 /** Whether a way is always open: no tag gates it. The planner and its tests judge ways by it. */
-export const isOpen = (way: Way): boolean => !way.tags.some(isGate);
+export const isOpen = (way: Way): boolean => !way.tags.some(isGate)
 
 /** What a way's record is (see {@link WaySchema}). */
 export type WayEvidence =
@@ -208,7 +184,7 @@ export type WayEvidence =
   | 'hunt'
   | 'safari'
   | 'fusion'
-  | 'listed';
+  | 'listed'
 
 /**
  * A way under Obtain, holding one record of a method its method schema takes. Nothing ties
@@ -233,7 +209,7 @@ const obtainArm = <
     evidence: z.literal(evidence),
     record,
     tags: ImmutableArray(ObtainTagSchema),
-  });
+  })
 
 /** A way under Obtain, holding one record of its method, of the kind its evidence names. */
 const obtainWay = <
@@ -246,23 +222,16 @@ const obtainWay = <
   method: Method,
   evidence: Kind,
   record: RecordSchema,
-) => obtainArm(group, z.literal(method), evidence, record);
+) => obtainArm(group, z.literal(method), evidence, record)
 
 /** A listed source under Obtain, its method any of the group's `methods`. */
-const listedArm = <
-  Group extends ObtainGroup,
-  Methods extends readonly MethodOf<Group>[],
->(
+const listedArm = <Group extends ObtainGroup, Methods extends readonly MethodOf<Group>[]>(
   group: Group,
   methods: Methods,
-) => obtainArm(group, z.enum(methods), 'listed', ListedSourceSchema);
+) => obtainArm(group, z.enum(methods), 'listed', ListedSourceSchema)
 
 /** A way under Make, holding one record of its station, of the kind its evidence names. */
-const makeWay = <
-  Station extends MakeStation,
-  Kind extends WayEvidence,
-  RecordSchema extends z.ZodType,
->(
+const makeWay = <Station extends MakeStation, Kind extends WayEvidence, RecordSchema extends z.ZodType>(
   station: Station,
   evidence: Kind,
   record: RecordSchema,
@@ -274,39 +243,34 @@ const makeWay = <
     plannable: z.boolean(),
     record,
     tags: ImmutableArray(MakeTagSchema),
-  });
+  })
 
 /** One input of a fusion: a shard's item id, and how many of it the Fusion Machine takes. */
 export const ShardInputSchema = z.strictObject({
   id: IdSchema,
   amount: z.int().min(1),
-});
-export type ShardInput = z.infer<typeof ShardInputSchema>;
+})
+export type ShardInput = z.infer<typeof ShardInputSchema>
 
 /** Two shards the Fusion Machine fuses, the origin first, then its partner. */
-export const ShardPairSchema = z
-  .tuple([ShardInputSchema, ShardInputSchema])
-  .readonly();
-export type ShardPair = z.infer<typeof ShardPairSchema>;
+export const ShardPairSchema = z.tuple([ShardInputSchema, ShardInputSchema]).readonly()
+export type ShardPair = z.infer<typeof ShardPairSchema>
 
 /** A shard as a way states it: its id and the amount the machine takes. */
 const shardInput = ({ id, inputAmount }: ShardRecord): ShardInput => ({
   id,
   amount: inputAmount,
-});
+})
 
 /** A fusion pair as a way states it: each shard's id and the amount the machine takes. */
-const shardPair = ({ origin, partner }: FusionPair): ShardPair => [
-  shardInput(origin),
-  shardInput(partner),
-];
+const shardPair = ({ origin, partner }: FusionPair): ShardPair => [shardInput(origin), shardInput(partner)]
 
 /** A skill action of breaking the item's block: the only action that is a Gathering way. */
 const BlockBreakSchema = z.strictObject({
   ...SkillActionSchema.shape,
   action: z.literal('BREAK_BLOCK'),
-});
-type BlockBreak = z.infer<typeof BlockBreakSchema>;
+})
+type BlockBreak = z.infer<typeof BlockBreakSchema>
 
 const ActivityWaySchema = z.union([
   obtainWay('activities', 'slayers', 'drop', DropSourceSchema),
@@ -337,31 +301,23 @@ const ActivityWaySchema = z.union([
   ),
   // One way to get a shard in the Critter Safari, read from its Attribute Menu line.
   obtainWay('activities', 'critterSafari', 'safari', SafariSchema),
-]);
+])
 const OfferWaySchema = obtainWay(
   'buy',
   'npcShopsAndTrades',
   'recipe',
   z.discriminatedUnion('kind', [NpcRecipeSchema, TradeRecipeSchema]),
-);
-const BuyWaySchema = z.union([
-  OfferWaySchema,
-  listedArm('buy', LISTED_METHODS.obtain.buy),
-]);
-const OpenWaySchema = obtainWay(
-  'openAndBreakDown',
-  'openingContainers',
-  'drop',
-  DropSourceSchema,
-);
-const CraftRecipeWaySchema = makeWay('crafting', 'recipe', CraftRecipeSchema);
+)
+const BuyWaySchema = z.union([OfferWaySchema, listedArm('buy', LISTED_METHODS.obtain.buy)])
+const OpenWaySchema = obtainWay('openAndBreakDown', 'openingContainers', 'drop', DropSourceSchema)
+const CraftRecipeWaySchema = makeWay('crafting', 'recipe', CraftRecipeSchema)
 const CraftingWaySchema = z.union([
   CraftRecipeWaySchema,
   // Make's listed sources keep one arm per station, among the station's ways.
   makeWay('crafting', 'listed', ListedSourceSchema),
-]);
-const ForgingWaySchema = makeWay('forging', 'recipe', ForgeRecipeSchema);
-const KatWaySchema = makeWay('kat', 'recipe', KatRecipeSchema);
+])
+const ForgingWaySchema = makeWay('forging', 'recipe', ForgeRecipeSchema)
+const KatWaySchema = makeWay('kat', 'recipe', KatRecipeSchema)
 /**
  * A shard's fusion, as one fact about the item: the menu lines wording its Special
  * recipe, and the pairs whose ID fusion or Chameleon fusion makes it, kept apart. Both
@@ -376,15 +332,11 @@ const ShardFusionWaySchema = makeWay(
     idOrigins: ImmutableArray(ShardPairSchema),
     chameleonOrigins: ImmutableArray(ShardPairSchema),
   }),
-);
+)
 
-const EnchantmentTableWaySchema = makeWay(
-  'enchantmentTable',
-  'listed',
-  ListedSourceSchema,
-);
-const AnvilWaySchema = makeWay('anvil', 'recipe', AnvilRecipeSchema);
-const BrewingWaySchema = makeWay('brewing', 'recipe', BrewRecipeSchema);
+const EnchantmentTableWaySchema = makeWay('enchantmentTable', 'listed', ListedSourceSchema)
+const AnvilWaySchema = makeWay('anvil', 'recipe', AnvilRecipeSchema)
+const BrewingWaySchema = makeWay('brewing', 'recipe', BrewRecipeSchema)
 
 /**
  * One way to get an item: its place in the taxonomy, what its record is, the record it
@@ -407,20 +359,19 @@ export const WaySchema = z.union([
   EnchantmentTableWaySchema,
   AnvilWaySchema,
   BrewingWaySchema,
-]);
-export type Way = DeepReadonly<z.infer<typeof WaySchema>>;
-type WayOf<Kind extends WayEvidence> = Extract<Way, { evidence: Kind }>;
+])
+export type Way = DeepReadonly<z.infer<typeof WaySchema>>
+type WayOf<Kind extends WayEvidence> = Extract<Way, { evidence: Kind }>
 
 /**
  * Whether a way gives the item itself. The Enchantment Table doesn't: it takes no plain
  * book and only puts the enchantment on gear, so its row says where the enchantment comes
  * from, not the book. An item is obtainable when some way of it passes this.
  */
-export const givesItem = (way: Way): boolean =>
-  way.method !== 'enchantmentTable';
+export const givesItem = (way: Way): boolean => way.method !== 'enchantmentTable'
 
 /** A way holding a listed source. */
-export type ListedWay = WayOf<'listed'>;
+export type ListedWay = WayOf<'listed'>
 
 /**
  * The ways a plan step takes: a recipe way, whose record is a craft, forge, Kat upgrade,
@@ -435,21 +386,16 @@ export const StepWaySchema = z.discriminatedUnion('method', [
   AnvilWaySchema,
   BrewingWaySchema,
   ShardFusionWaySchema,
-]);
-export type StepWay = DeepReadonly<z.infer<typeof StepWaySchema>>;
+])
+export type StepWay = DeepReadonly<z.infer<typeof StepWaySchema>>
 
-const obtain = <
-  Group extends ObtainGroup,
-  Method extends MethodOf<Group>,
-  Kind extends WayEvidence,
-  Data,
->(
+const obtain = <Group extends ObtainGroup, Method extends MethodOf<Group>, Kind extends WayEvidence, Data>(
   group: Group,
   method: Method,
   evidence: Kind,
   record: Data,
   tags: readonly ObtainTag[] = [],
-) => ({ branch: 'obtain' as const, group, method, evidence, record, tags });
+) => ({ branch: 'obtain' as const, group, method, evidence, record, tags })
 
 const make = <Station extends MakeStation, Kind extends WayEvidence, Data>(
   method: Station,
@@ -463,42 +409,33 @@ const make = <Station extends MakeStation, Kind extends WayEvidence, Data>(
   plannable: PLANNABLE[method],
   record,
   tags,
-});
+})
 
-type RecipeWay = WayOf<'recipe'>;
+type RecipeWay = WayOf<'recipe'>
 
 /**
  * Places one recipe in the taxonomy, tagging it as an upgrade when it takes an earlier
  * tier of its output. Every recipe kind has a case, so a new kind fails to
  * compile here until it has a place.
  */
-function recipeWay(
-  catalog: ItemCatalog,
-  recipe: DeepReadonly<Recipe>,
-): RecipeWay {
-  const upgrade: UpgradeTag[] = earlierTierInputOf(
-    recipe,
-    (id) => catalog.summaryOf(id)?.family,
-  )
+function recipeWay(catalog: ItemCatalog, recipe: DeepReadonly<Recipe>): RecipeWay {
+  const upgrade: UpgradeTag[] = earlierTierInputOf(recipe, (id) => catalog.summaryOf(id)?.family)
     ? [{ kind: 'upgrade' }]
-    : [];
+    : []
   switch (recipe.kind) {
     case 'craft':
-      return make('crafting', 'recipe', recipe, upgrade);
+      return make('crafting', 'recipe', recipe, upgrade)
     case 'forge':
-      return make('forging', 'recipe', recipe, upgrade);
+      return make('forging', 'recipe', recipe, upgrade)
     case 'kat':
-      return make('kat', 'recipe', recipe, upgrade);
+      return make('kat', 'recipe', recipe, upgrade)
     case 'anvil':
-      return make('anvil', 'recipe', recipe, upgrade);
+      return make('anvil', 'recipe', recipe, upgrade)
     case 'brew':
-      return make('brewing', 'recipe', recipe, upgrade);
+      return make('brewing', 'recipe', recipe, upgrade)
     case 'npc':
     case 'trade':
-      return obtain('buy', 'npcShopsAndTrades', 'recipe', recipe, [
-        ...offerGatesOf(recipe),
-        ...upgrade,
-      ]);
+      return obtain('buy', 'npcShopsAndTrades', 'recipe', recipe, [...offerGatesOf(recipe), ...upgrade])
   }
 }
 
@@ -506,18 +443,16 @@ function recipeWay(
  * Whether an Anvil has a book to start from: the level below has a way that gives it, down
  * any number of combinations. A chain that starts from no book leads nowhere.
  */
-const hasBookBelow = (
-  catalog: ItemCatalog,
-  { costs }: DeepReadonly<AnvilRecipe>,
-): boolean => costs.every(({ id }) => itemWays(catalog, id).some(givesItem));
+const hasBookBelow = (catalog: ItemCatalog, { costs }: DeepReadonly<AnvilRecipe>): boolean =>
+  costs.every(({ id }) => itemWays(catalog, id).some(givesItem))
 
 /** Places a row of a reward chest's loot table under what ends at the chest. */
 function chestWay(row: DeepReadonly<ChestLoot>): WayOf<'chest'> {
   switch (row.kind) {
     case 'dungeon':
-      return obtain('activities', 'dungeons', 'chest', row);
+      return obtain('activities', 'dungeons', 'chest', row)
     case 'kuudra':
-      return obtain('activities', 'kuudra', 'chest', row);
+      return obtain('activities', 'kuudra', 'chest', row)
   }
 }
 
@@ -528,15 +463,15 @@ const CONTAINERS: ReadonlySet<string> = new Set([
   'WHITE_GIFT',
   'PARTY_GIFT',
   'SEAL_TREAT_BAG',
-]);
+])
 /** A slayer boss's mob id, such as `REVENANT_HORROR_3_BOSS`. */
-const SLAYER_BOSS = /_\d_BOSS$/;
+const SLAYER_BOSS = /_\d_BOSS$/
 
-type DropWay = WayOf<'drop'>;
+type DropWay = WayOf<'drop'>
 
 /** Whether NEU's drop is loot of a floor boss's chest, which its `Chest Price:` note says. */
 export const isChestDrop = ({ notes }: DeepReadonly<DropSource>): boolean =>
-  notes.some((note) => note.startsWith('Chest Price:'));
+  notes.some((note) => note.startsWith('Chest Price:'))
 
 /**
  * Places one drop source in the taxonomy by the first rule it matches.
@@ -561,72 +496,48 @@ export const isChestDrop = ({ notes }: DeepReadonly<DropSource>): boolean =>
  * place, such as the five mineshaft mobs. The drop's mob types and requirement lines tag
  * it with the events and perks that gate it.
  */
-function dropWay(
-  catalog: ItemCatalog,
-  source: DeepReadonly<DropSource>,
-): DropWay {
-  const { mob, mobRequirements } = source;
-  const summary = catalog.summaryOf(mob.itemId);
-  const tags = dropGatesOf(source, summary?.mobTypes);
+function dropWay(catalog: ItemCatalog, source: DeepReadonly<DropSource>): DropWay {
+  const { mob, mobRequirements } = source
+  const summary = catalog.summaryOf(mob.itemId)
+  const tags = dropGatesOf(source, summary?.mobTypes)
   if (isChestDrop(source) || mob.islandId === 'dungeon') {
-    return obtain('activities', 'dungeons', 'drop', source, tags);
+    return obtain('activities', 'dungeons', 'drop', source, tags)
   }
   if (
     SLAYER_BOSS.test(mob.itemId) ||
-    (summary?.mobKind === 'Miniboss' &&
-      catalog.item(mob.itemId)?.lore.some((line) => line.includes('Quest')))
+    (summary?.mobKind === 'Miniboss' && catalog.item(mob.itemId)?.lore.some((line) => line.includes('Quest')))
   ) {
-    return obtain('activities', 'slayers', 'drop', source, tags);
+    return obtain('activities', 'slayers', 'drop', source, tags)
   }
   if (mobRequirements.some((line) => line.includes('Glacite Mineshafts'))) {
-    return obtain('activities', 'glaciteMineshafts', 'drop', source, tags);
+    return obtain('activities', 'glaciteMineshafts', 'drop', source, tags)
   }
-  if (
-    mobRequirements.some((line) => line.startsWith('Tree Gifts are bundles'))
-  ) {
-    return obtain('activities', 'treeGifts', 'drop', source, tags);
+  if (mobRequirements.some((line) => line.startsWith('Tree Gifts are bundles'))) {
+    return obtain('activities', 'treeGifts', 'drop', source, tags)
   }
   if (CONTAINERS.has(mob.itemId)) {
-    return obtain(
-      'openAndBreakDown',
-      'openingContainers',
-      'drop',
-      source,
-      tags,
-    );
+    return obtain('openAndBreakDown', 'openingContainers', 'drop', source, tags)
   }
-  return obtain('activities', 'mobDrops', 'drop', source, tags);
+  return obtain('activities', 'mobDrops', 'drop', source, tags)
 }
 
 /**
  * Whether an item has a drop from, or an NPC offer by, one of `ids`: a way that already
  * states a source naming them.
  */
-const hasWayFrom = (
-  catalog: ItemCatalog,
-  id: string,
-  ids: readonly string[],
-): boolean =>
+const hasWayFrom = (catalog: ItemCatalog, id: string, ids: readonly string[]): boolean =>
   catalog.dropSourcesFor(id).some(({ mob }) => ids.includes(mob.itemId)) ||
-  catalog
-    .recipesFor(id)
-    .some((recipe) => recipe.kind === 'npc' && ids.includes(recipe.seller.id));
+  catalog.recipesFor(id).some((recipe) => recipe.kind === 'npc' && ids.includes(recipe.seller.id))
 
 /** Whether a reward chest of a place holds an item. */
-const isInChestOf = (
-  catalog: ItemCatalog,
-  id: string,
-  place: ChestPlace,
-): boolean =>
+const isInChestOf = (catalog: ItemCatalog, id: string, place: ChestPlace): boolean =>
   catalog
     .chestLootFor(id)
     .some((row) =>
       place.kind === 'dungeon'
-        ? row.kind === 'dungeon' &&
-          row.floor === place.floor &&
-          row.masterMode === place.masterMode
+        ? row.kind === 'dungeon' && row.floor === place.floor && row.masterMode === place.masterMode
         : row.kind === 'kuudra',
-    );
+    )
 
 /**
  * A shard's Hunting ways: each set method its hunted drop tables name, once per mob, best
@@ -645,8 +556,8 @@ function huntingWays(
   catalog: ItemCatalog,
   id: string,
   hunted: readonly {
-    readonly source: DeepReadonly<DropSource>;
-    readonly hunts: readonly Hunt[];
+    readonly source: DeepReadonly<DropSource>
+    readonly hunts: readonly Hunt[]
   }[],
   lines: readonly string[],
 ): (WayOf<'hunt'> | ListedWay)[] {
@@ -657,14 +568,11 @@ function huntingWays(
         .map((hunt) => ({
           hunt,
           mob: source.mob,
-          tags: dropGatesOf(
-            source,
-            catalog.summaryOf(source.mob.itemId)?.mobTypes,
-          ),
+          tags: dropGatesOf(source, catalog.summaryOf(source.mob.itemId)?.mobTypes),
         })),
     ),
     ({ hunt, mob }) => [JSON.stringify([hunt, mob.itemId])],
-  );
+  )
   const otherTwins = groupBy(
     [
       ...lines.map((line) => ({
@@ -672,59 +580,46 @@ function huntingWays(
         tags: huntGatesOf(id, line),
       })),
       ...hunted.flatMap(({ hunts }) =>
-        hunts
-          .filter((hunt) => hunt.kind === 'other')
-          .map((hunt) => ({ hunt, tags: huntGatesOf(id) })),
+        hunts.filter((hunt) => hunt.kind === 'other').map((hunt) => ({ hunt, tags: huntGatesOf(id) })),
       ),
     ],
     ({ hunt }) => [JSON.stringify(hunt)],
-  );
+  )
   const fromMobs = [...mobTwins.values()].map((twins) => {
-    const [{ hunt, mob }] = twins;
-    const dropped = otherTwins.get(JSON.stringify(hunt)) ?? [];
+    const [{ hunt, mob }] = twins
+    const dropped = otherTwins.get(JSON.stringify(hunt)) ?? []
     return obtain(
       'activities',
       'hunting',
       'hunt',
       { hunt, mob },
       mergeGates(...[...twins, ...dropped].map(({ tags }) => tags)),
-    );
-  });
-  const stated = new Set(
-    fromMobs.map((way) => JSON.stringify(way.record.hunt)),
-  );
+    )
+  })
+  const stated = new Set(fromMobs.map((way) => JSON.stringify(way.record.hunt)))
   return [
     ...fromMobs,
     ...[...otherTwins]
       .filter(([key]) => !stated.has(key))
       .flatMap(([, twins]): (WayOf<'hunt'> | ListedWay)[] => {
-        const [{ hunt }] = twins;
-        const tags = mergeGates(...twins.map((twin) => twin.tags));
-        const asWritten = obtain(
-          'activities',
-          'hunting',
-          'hunt',
-          { hunt },
-          tags,
-        );
-        const named =
-          hunt.kind === 'other' ? HUNT_LINE_SOURCES.get(hunt.text) : undefined;
+        const [{ hunt }] = twins
+        const tags = mergeGates(...twins.map((twin) => twin.tags))
+        const asWritten = obtain('activities', 'hunting', 'hunt', { hunt }, tags)
+        const named = hunt.kind === 'other' ? HUNT_LINE_SOURCES.get(hunt.text) : undefined
         if (!named) {
-          return [asWritten];
+          return [asWritten]
         }
         if (named.kind === 'stated') {
-          return hasWayFrom(catalog, id, named.ids) ? [] : [asWritten];
+          return hasWayFrom(catalog, id, named.ids) ? [] : [asWritten]
         }
         if (named.kind === 'chests') {
-          return named.places.every((place) => isInChestOf(catalog, id, place))
-            ? []
-            : [asWritten];
+          return named.places.every((place) => isInChestOf(catalog, id, place)) ? [] : [asWritten]
         }
         return named.ways
           .filter((way) => !hasWayFrom(catalog, id, way.ids))
-          .map((way) => listedWay(way.method, way.name, tags));
+          .map((way) => listedWay(way.method, way.name, tags))
       }),
-  ];
+  ]
 }
 
 /**
@@ -733,19 +628,15 @@ function huntingWays(
  * a new group fails to compile here until it has a branch. Only an Obtain way can be
  * gated, so a Make way takes no tags.
  */
-function listedWay(
-  method: ListedMethod,
-  name: string,
-  tags: readonly ObtainTag[],
-): ListedWay {
-  const record = { kind: 'listed', name } as const;
+function listedWay(method: ListedMethod, name: string, tags: readonly ObtainTag[]): ListedWay {
+  const record = { kind: 'listed', name } as const
   if (isListedIn(LISTED_METHODS.obtain.activities, method)) {
-    return obtain('activities', method, 'listed', record, tags);
+    return obtain('activities', method, 'listed', record, tags)
   }
   if (isListedIn(LISTED_METHODS.obtain.buy, method)) {
-    return obtain('buy', method, 'listed', record, tags);
+    return obtain('buy', method, 'listed', record, tags)
   }
-  return make(method, 'listed', record);
+  return make(method, 'listed', record)
 }
 
 /**
@@ -760,50 +651,35 @@ function listedWay(
  * Any other item has none.
  */
 function listedWays(catalog: ItemCatalog, id: string): readonly ListedWay[] {
-  const item = catalog.item(id);
-  const book = item && bookName(item);
+  const item = catalog.item(id)
+  const book = item && bookName(item)
   if (!book) {
-    return [];
+    return []
   }
-  const crafted = catalog
-    .recipesFor(id)
-    .some((recipe) => recipe.kind === 'craft');
-  const looted = new Set<ListedMethod>(
-    catalog.chestLootFor(id).map((row) => chestWay(row).method),
-  );
+  const crafted = catalog.recipesFor(id).some((recipe) => recipe.kind === 'craft')
+  const looted = new Set<ListedMethod>(catalog.chestLootFor(id).map((row) => chestWay(row).method))
   return sourceLinesOf(item.lore).flatMap(({ name, from, to }) => {
-    const place = SOURCE_PLACES.get(name);
+    const place = SOURCE_PLACES.get(name)
     if (place?.kind !== 'way' || book.order < from || book.order > to) {
-      return [];
+      return []
     }
-    const { method, ids } = place;
-    if (
-      hasWayFrom(catalog, id, ids) ||
-      (method === 'crafting' && crafted) ||
-      looted.has(method)
-    ) {
-      return [];
+    const { method, ids } = place
+    if (hasWayFrom(catalog, id, ids) || (method === 'crafting' && crafted) || looted.has(method)) {
+      return []
     }
-    const gates = listedGatesOf(
-      place,
-      (named) => catalog.summaryOf(named)?.mobTypes,
-    );
-    return [listedWay(method, name, gates)];
-  });
+    const gates = listedGatesOf(place, (named) => catalog.summaryOf(named)?.mobTypes)
+    return [listedWay(method, name, gates)]
+  })
 }
 
 /** Every method, in taxonomy order: Obtain's by group, then Make's stations. */
-const TAXONOMY_ORDER: readonly Way['method'][] = [
-  ...Object.values(OBTAIN_GROUPS).flat(),
-  ...MAKE_STATIONS,
-];
+const TAXONOMY_ORDER: readonly Way['method'][] = [...Object.values(OBTAIN_GROUPS).flat(), ...MAKE_STATIONS]
 
 /** The lore line, as the snapshot stores it, that marks an item some collection counts. */
-const COLLECTION_ITEM_LINE = 'Collection Item';
+const COLLECTION_ITEM_LINE = 'Collection Item'
 
-const isBlockBreak = (
-  action: DeepReadonly<SkillAction>,
-): action is DeepReadonly<BlockBreak> => action.action === 'BREAK_BLOCK';
+const isBlockBreak = (action: DeepReadonly<SkillAction>): action is DeepReadonly<BlockBreak> =>
+  action.action === 'BREAK_BLOCK'
 
 /**
  * An item's Gathering ways, as {@link itemWays} states the rule: its collection, unless it
@@ -811,26 +687,24 @@ const isBlockBreak = (
  * is a collection item, each block-breaking skill action it earns XP for.
  */
 function gatheringWays(catalog: ItemCatalog, id: string): Way[] {
-  const collection = catalog.collectionOf(id);
+  const collection = catalog.collectionOf(id)
   if (collection !== undefined) {
     if (collection.skill === 'COMBAT') {
-      return [];
+      return []
     }
-    return [obtain('activities', 'gathering', 'collection', collection)];
+    return [obtain('activities', 'gathering', 'collection', collection)]
   }
-  const blocks = catalog.minedBlocksOf(id);
+  const blocks = catalog.minedBlocksOf(id)
   if (blocks.length > 0) {
-    return blocks.map((block) =>
-      obtain('activities', 'gathering', 'block', block),
-    );
+    return blocks.map((block) => obtain('activities', 'gathering', 'block', block))
   }
   if (!catalog.item(id)?.lore.includes(COLLECTION_ITEM_LINE)) {
-    return [];
+    return []
   }
   return catalog
     .skillActionsOf(id)
     .filter(isBlockBreak)
-    .map((action) => obtain('activities', 'gathering', 'skillAction', action));
+    .map((action) => obtain('activities', 'gathering', 'skillAction', action))
 }
 
 /**
@@ -841,8 +715,7 @@ function gatheringWays(catalog: ItemCatalog, id: string): Way[] {
  * @param catalog - The item catalog.
  * @param id - The item's id.
  */
-export const isGathered = (catalog: ItemCatalog, id: string): boolean =>
-  gatheringWays(catalog, id).length > 0;
+export const isGathered = (catalog: ItemCatalog, id: string): boolean => gatheringWays(catalog, id).length > 0
 
 /**
  * Sorts an item's records into the taxonomy.
@@ -880,27 +753,22 @@ export const isGathered = (catalog: ItemCatalog, id: string): boolean =>
  * the item up.
  */
 export function itemWays(catalog: ItemCatalog, id: string): readonly Way[] {
-  const origins = catalog.shardOf(id);
+  const origins = catalog.shardOf(id)
   const fuses =
     origins !== undefined &&
-    (origins.shard.fusingLines.length > 0 ||
-      origins.idOrigins.length > 0 ||
-      origins.chameleonOrigins.length > 0);
+    (origins.shard.fusingLines.length > 0 || origins.idOrigins.length > 0 || origins.chameleonOrigins.length > 0)
   const sources = sortDropSources(catalog.dropSourcesFor(id)).map((source) => ({
     source,
     hunts: huntsOfDrop(catalog, source),
-  }));
+  }))
   const menu = (origins?.shard.huntingLines ?? []).map((line) => ({
     line,
     safari: safariOf(line),
-  }));
-  const chests = sortChestLoot(catalog.chestLootFor(id)).map(chestWay);
-  const inDungeon = chests.some((way) => way.method === 'dungeons');
-  const drops = sources.filter(
-    ({ source, hunts }) =>
-      hunts.length === 0 && !(inDungeon && isChestDrop(source)),
-  );
-  const dropNotes = new Set(drops.flatMap(({ source }) => source.notes));
+  }))
+  const chests = sortChestLoot(catalog.chestLootFor(id)).map(chestWay)
+  const inDungeon = chests.some((way) => way.method === 'dungeons')
+  const drops = sources.filter(({ source, hunts }) => hunts.length === 0 && !(inDungeon && isChestDrop(source)))
+  const dropNotes = new Set(drops.flatMap(({ source }) => source.notes))
 
   // The sort is stable, so the ways of one method keep the order they are listed in here.
   const ways: readonly Way[] = [
@@ -911,18 +779,12 @@ export function itemWays(catalog: ItemCatalog, id: string): readonly Way[] {
       catalog,
       id,
       sources.filter(({ hunts }) => hunts.length > 0),
-      menu.flatMap(({ line, safari }) =>
-        safari || dropNotes.has(line) ? [] : [line],
-      ),
+      menu.flatMap(({ line, safari }) => (safari || dropNotes.has(line) ? [] : [line])),
     ),
-    ...menu.flatMap(({ safari }) =>
-      safari ? [obtain('activities', 'critterSafari', 'safari', safari)] : [],
-    ),
+    ...menu.flatMap(({ safari }) => (safari ? [obtain('activities', 'critterSafari', 'safari', safari)] : [])),
     ...catalog
       .recipesFor(id)
-      .filter(
-        (recipe) => recipe.kind !== 'anvil' || hasBookBelow(catalog, recipe),
-      )
+      .filter((recipe) => recipe.kind !== 'anvil' || hasBookBelow(catalog, recipe))
       .map((recipe) => recipeWay(catalog, recipe)),
     ...listedWays(catalog, id),
     ...(fuses
@@ -934,9 +796,6 @@ export function itemWays(catalog: ItemCatalog, id: string): readonly Way[] {
           }),
         ]
       : []),
-  ];
-  return ways.toSorted(
-    (a, b) =>
-      TAXONOMY_ORDER.indexOf(a.method) - TAXONOMY_ORDER.indexOf(b.method),
-  );
+  ]
+  return ways.toSorted((a, b) => TAXONOMY_ORDER.indexOf(a.method) - TAXONOMY_ORDER.indexOf(b.method))
 }

@@ -1,21 +1,15 @@
 // Where the interactive mode keeps what the player opened, and the XP they entered, between
 // runs: `quests.json`, beside the settings. It is a file of its own, so a damaged one never stops a command that reads
 // the settings.
-import { isUtf8 } from 'node:buffer';
-import {
-  mkdirSync,
-  readFileSync,
-  renameSync,
-  rmSync,
-  writeFileSync,
-} from 'node:fs';
-import { dirname } from 'node:path';
-import { z } from 'zod';
-import { messageOf } from '../command.ts';
-import { configPath, isMissing, parseJson } from '../config-files.ts';
-import { MAX_XP } from './levels.ts';
-import { MAX_COUNT } from './opened.ts';
-import type { Opened, Saved } from './opened.ts';
+import { isUtf8 } from 'node:buffer'
+import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { dirname } from 'node:path'
+import { z } from 'zod'
+import { messageOf } from '../command.ts'
+import { configPath, isMissing, parseJson } from '../config-files.ts'
+import { MAX_XP } from './levels.ts'
+import { MAX_COUNT } from './opened.ts'
+import type { Opened, Saved } from './opened.ts'
 
 /**
  * Keeps what is {@link Saved} between runs. It is synchronous, so a save is on disk before
@@ -27,10 +21,10 @@ export type QuestStore = {
    *
    * @throws Error naming what could not be read.
    */
-  readonly read: () => Saved | undefined;
+  readonly read: () => Saved | undefined
   /** Saves everything over what was saved before, or throws and leaves that whole. */
-  readonly save: (saved: Saved) => void;
-};
+  readonly save: (saved: Saved) => void
+}
 
 /**
  * `have` maps each ticked item to `true`, as many as the quest needs, and `counts` each item
@@ -48,13 +42,12 @@ const QuestsSchema = z.strictObject({
     }),
   ),
   xp: z.record(z.string(), z.int().min(0).max(MAX_XP)).exactOptional(),
-});
+})
 
-const isQuests = (value: unknown): value is z.infer<typeof QuestsSchema> =>
-  QuestsSchema.safeParse(value).success;
+const isQuests = (value: unknown): value is z.infer<typeof QuestsSchema> => QuestsSchema.safeParse(value).success
 
 /** Where the quests are saved. */
-export const questFilePath = () => configPath('quests.json');
+export const questFilePath = () => configPath('quests.json')
 
 /**
  * The user's own quests, in {@link questFilePath}. A file edited by hand can list an item and
@@ -62,69 +55,63 @@ export const questFilePath = () => configPath('quests.json');
  */
 export const questFile: QuestStore = {
   read() {
-    const path = questFilePath();
-    let bytes;
+    const path = questFilePath()
+    let bytes
     try {
-      bytes = readFileSync(path);
+      bytes = readFileSync(path)
     } catch (error) {
       if (isMissing(error)) {
-        return undefined;
+        return undefined
       }
-      throw new Error(`${path} can't be read: ${messageOf(error)}`);
+      throw new Error(`${path} can't be read: ${messageOf(error)}`)
     }
     // Decoding replaces a byte that isn't UTF-8, which would turn a tick into another item's.
-    const saved = isUtf8(bytes)
-      ? parseJson(isQuests, bytes.toString('utf8'))
-      : undefined;
+    const saved = isUtf8(bytes) ? parseJson(isQuests, bytes.toString('utf8')) : undefined
     if (!saved) {
-      throw new Error(
-        `${path} holds no quests this version can read. Fix, move or delete it.`,
-      );
+      throw new Error(`${path} holds no quests this version can read. Fix, move or delete it.`)
     }
     const quests = new Map<
       string,
       Opened & {
-        readonly done: Set<string>;
-        readonly counts: Map<string, number>;
+        readonly done: Set<string>
+        readonly counts: Map<string, number>
       }
-    >();
+    >()
     for (const { item, count, have, counts = {} } of saved.quests) {
-      const key = `${count} ${item}`;
+      const key = `${count} ${item}`
       const quest = quests.get(key) ?? {
         id: item,
         count,
         done: new Set(),
         counts: new Map(),
-      };
-      Object.keys(have).forEach((ticked) => quest.done.add(ticked));
-      Object.entries(counts).forEach(([id, held]) =>
-        quest.counts.set(id, held),
-      );
-      quests.set(key, quest);
+      }
+      Object.keys(have).forEach((ticked) => quest.done.add(ticked))
+      Object.entries(counts).forEach(([id, held]) => quest.counts.set(id, held))
+      quests.set(key, quest)
     }
     return {
       opened: [...quests.values()],
       xp: new Map(Object.entries(saved.xp ?? {})),
-    };
+    }
   },
   save({ opened, xp }) {
-    const path = questFilePath();
+    const path = questFilePath()
     const quests = opened.map(({ id, count, done, counts }) => ({
       item: id,
       count,
       have: Object.fromEntries([...done].map((each) => [each, true])),
       ...(counts.size > 0 && { counts: Object.fromEntries(counts) }),
-    }));
-    const content = { quests, xp: Object.fromEntries(xp) };
-    mkdirSync(dirname(path), { recursive: true });
+    }))
+    const content = { quests, xp: Object.fromEntries(xp) }
+    mkdirSync(dirname(path), { recursive: true })
     // Renaming a finished file into place means a reader, or a crash, never meets half of one.
-    const temporary = `${path}.${process.pid}.tmp`;
+    const temporary = `${path}.${process.pid}.tmp`
     try {
-      writeFileSync(temporary, `${JSON.stringify(content, null, 2)}\n`);
-      renameSync(temporary, path);
+      writeFileSync(temporary, `${JSON.stringify(content, null, 2)}\n`)
+      renameSync(temporary, path)
     } catch (error) {
-      rmSync(temporary, { force: true });
-      throw error;
+      rmSync(temporary, { force: true })
+      throw error
     }
   },
-};
+}

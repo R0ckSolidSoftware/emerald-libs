@@ -1,52 +1,39 @@
 // Hypixel's collections resource: the items a player collects in bulk, by skill. It is the
 // evidence for each item's Gathering way, except Combat's, whose items come from mobs.
-import { SKILLS } from '@r0cksolid/emerald-core';
-import type {
-  Collection,
-  CoverageEntry,
-  Meta,
-  Skill,
-} from '@r0cksolid/emerald-core';
-import { at, fetchBytes, parseJson, sha1Of } from './minecraft/download.ts';
-import type { FetchBytes } from './minecraft/download.ts';
+import { SKILLS } from '@r0cksolid/emerald-core'
+import type { Collection, CoverageEntry, Meta, Skill } from '@r0cksolid/emerald-core'
+import { at, fetchBytes, parseJson, sha1Of } from './minecraft/download.ts'
+import type { FetchBytes } from './minecraft/download.ts'
 
 /** Public and keyless; read on every import, since Hypixel serves only its current version. */
-const COLLECTIONS_API =
-  'https://api.hypixel.net/v2/resources/skyblock/collections';
+const COLLECTIONS_API = 'https://api.hypixel.net/v2/resources/skyblock/collections'
 
 /**
  * Collection entries that stand for several items, not one: every gemstone, and both
  * mushroom colours. Each of those items has its own catalog id. NEU has an item file for
  * each aggregate too, which the import leaves out, since no player can hold one.
  */
-export const COLLECTION_AGGREGATES: ReadonlySet<string> = new Set([
-  'GEMSTONE_COLLECTION',
-  'MUSHROOM_COLLECTION',
-]);
+export const COLLECTION_AGGREGATES: ReadonlySet<string> = new Set(['GEMSTONE_COLLECTION', 'MUSHROOM_COLLECTION'])
 
 /** The resource's body, as bytes, so its SHA-1 is of the body as served. */
-export const fetchCollections = (read: FetchBytes = fetchBytes) =>
-  read(COLLECTIONS_API);
+export const fetchCollections = (read: FetchBytes = fetchBytes) => read(COLLECTIONS_API)
 
-const isSkill = (key: string): key is Skill =>
-  (SKILLS as readonly string[]).includes(key);
+const isSkill = (key: string): key is Skill => (SKILLS as readonly string[]).includes(key)
 
 /** The object of an object-valued field, or `undefined`. */
 const objectAt = (value: unknown, key: string) => {
-  const found = at(value, key);
-  return typeof found === 'object' && found !== null && !Array.isArray(found)
-    ? found
-    : undefined;
-};
+  const found = at(value, key)
+  return typeof found === 'object' && found !== null && !Array.isArray(found) ? found : undefined
+}
 
 /** The skipped entry for a collection item NEU has no item file for. */
 const missing = (item: string, skill: Skill): CoverageEntry => ({
   kind: 'collection',
   file: 'collections',
   reason: `${skill[0]}${skill.slice(1).toLowerCase()} collection item ${item} has no item file.`,
-});
+})
 
-const skillOrder = (collection: Collection) => SKILLS.indexOf(collection.skill);
+const skillOrder = (collection: Collection) => SKILLS.indexOf(collection.skill)
 
 /**
  * Reads the collections resource into one record per collection item.
@@ -67,24 +54,24 @@ export function readCollections(
   body: Uint8Array,
   hasItemFile: (id: string) => boolean,
 ): {
-  pin: Meta['collections'];
-  collections: Collection[];
-  skipped: CoverageEntry[];
+  pin: Meta['collections']
+  collections: Collection[]
+  skipped: CoverageEntry[]
 } {
-  let resource: unknown;
+  let resource: unknown
   try {
-    resource = parseJson(body);
+    resource = parseJson(body)
   } catch (error) {
     throw new Error('Hypixel served no readable collections resource.', {
       cause: error,
-    });
+    })
   }
-  const version = at(resource, 'version');
-  const skills = objectAt(resource, 'collections');
+  const version = at(resource, 'version')
+  const skills = objectAt(resource, 'collections')
   const sections = Object.entries(skills ?? {}).map(([key, section]) => ({
     key,
     items: objectAt(section, 'items'),
-  }));
+  }))
   if (
     at(resource, 'success') !== true ||
     typeof version !== 'string' ||
@@ -93,35 +80,29 @@ export function readCollections(
   ) {
     throw new Error(
       'Hypixel served no usable collections resource: it must succeed and list each skill with its items.',
-    );
+    )
   }
 
-  const collections: Collection[] = [];
-  const skipped: CoverageEntry[] = [];
+  const collections: Collection[] = []
+  const skipped: CoverageEntry[] = []
   for (const { key, items } of sections) {
     if (!isSkill(key)) {
-      throw new Error(
-        `Hypixel's collections name the skill ${key}, which the model does not know.`,
-      );
+      throw new Error(`Hypixel's collections name the skill ${key}, which the model does not know.`)
     }
     for (const id of Object.keys(items ?? {})) {
       if (COLLECTION_AGGREGATES.has(id)) {
-        continue;
+        continue
       }
-      const item = id.replaceAll(':', '-');
+      const item = id.replaceAll(':', '-')
       if (hasItemFile(item)) {
-        collections.push({ item, skill: key });
+        collections.push({ item, skill: key })
       } else {
-        skipped.push(missing(item, key));
+        skipped.push(missing(item, key))
       }
     }
   }
-  collections.sort(
-    (a, b) =>
-      skillOrder(a) - skillOrder(b) ||
-      (a.item < b.item ? -1 : a.item > b.item ? 1 : 0),
-  );
-  return { pin: { version, sha1: sha1Of(body) }, collections, skipped };
+  collections.sort((a, b) => skillOrder(a) - skillOrder(b) || (a.item < b.item ? -1 : a.item > b.item ? 1 : 0))
+  return { pin: { version, sha1: sha1Of(body) }, collections, skipped }
 }
 
 /**
@@ -133,10 +114,10 @@ export function readCollections(
 export type CollectionsSource =
   | { readonly kind: 'served'; readonly body: Uint8Array }
   | {
-      readonly kind: 'recorded';
-      readonly pin: Meta['collections'];
-      readonly collections: readonly Collection[];
-    };
+      readonly kind: 'recorded'
+      readonly pin: Meta['collections']
+      readonly collections: readonly Collection[]
+    }
 
 /**
  * The collection records of an import, with the pin they come from.
@@ -151,13 +132,11 @@ export function collectionsOf(
   hasItemFile: (id: string) => boolean,
 ): ReturnType<typeof readCollections> {
   if (source.kind === 'served') {
-    return readCollections(source.body, hasItemFile);
+    return readCollections(source.body, hasItemFile)
   }
   return {
     pin: source.pin,
     collections: source.collections.filter(({ item }) => hasItemFile(item)),
-    skipped: source.collections
-      .filter(({ item }) => !hasItemFile(item))
-      .map(({ item, skill }) => missing(item, skill)),
-  };
+    skipped: source.collections.filter(({ item }) => !hasItemFile(item)).map(({ item, skill }) => missing(item, skill)),
+  }
 }

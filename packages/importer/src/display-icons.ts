@@ -1,37 +1,29 @@
-import { DigitTableSchema } from '@r0cksolid/emerald-core';
-import type {
-  DigitTable,
-  GlyphTable,
-  Icon,
-  Snapshot,
-} from '@r0cksolid/emerald-core';
-import { fits } from './checked.ts';
-import { canonicalJson } from './manifest.ts';
-import type { IconManifest } from './manifest.ts';
-import { planOutputs } from './output-plan.ts';
+import { DigitTableSchema } from '@r0cksolid/emerald-core'
+import type { DigitTable, GlyphTable, Icon, Snapshot } from '@r0cksolid/emerald-core'
+import { fits } from './checked.ts'
+import { canonicalJson } from './manifest.ts'
+import type { IconManifest } from './manifest.ts'
+import { planOutputs } from './output-plan.ts'
 
 /** Projects validated build mappings into the geometry-free display contract. */
 export function displayIcons(manifest: IconManifest): Map<string, Icon> {
-  const recipes = new Map(manifest.recipes.map((entry) => [entry.id, entry]));
+  const recipes = new Map(manifest.recipes.map((entry) => [entry.id, entry]))
   return new Map(
     manifest.items.map(({ id, icon }): [string, Icon] => {
       if (icon.kind === 'none') {
-        return [id, { kind: 'none' }];
+        return [id, { kind: 'none' }]
       }
       if (icon.kind === 'head') {
-        return [id, { kind: 'head', skin: icon.skin }];
+        return [id, { kind: 'head', skin: icon.skin }]
       }
-      const entry = recipes.get(icon.assetId);
+      const entry = recipes.get(icon.assetId)
       if (!entry) {
-        throw new Error(`Unknown generated asset for ${id}.`);
+        throw new Error(`Unknown generated asset for ${id}.`)
       }
-      const variant =
-        planOutputs(entry, manifest.renderer)[0]?.kind === 'native'
-          ? 'native'
-          : 'sized';
-      return [id, { kind: 'generated', assetId: icon.assetId, variant }];
+      const variant = planOutputs(entry, manifest.renderer)[0]?.kind === 'native' ? 'native' : 'sized'
+      return [id, { kind: 'generated', assetId: icon.assetId, variant }]
     }),
-  );
+  )
 }
 
 /**
@@ -41,7 +33,7 @@ export function displayIcons(manifest: IconManifest): Map<string, Icon> {
  * @returns Each glyph's asset id by its character.
  */
 export function glyphTable(manifest: IconManifest): GlyphTable {
-  return Object.fromEntries(manifest.glyphs.map(({ char, id }) => [char, id]));
+  return Object.fromEntries(manifest.glyphs.map(({ char, id }) => [char, id]))
 }
 
 /**
@@ -52,35 +44,28 @@ export function glyphTable(manifest: IconManifest): GlyphTable {
  * @throws Error unless the manifest lists every digit.
  */
 export function digitTable(manifest: IconManifest): DigitTable {
-  const table = Object.fromEntries(
-    manifest.digits.map(({ char, id }) => [char, id]),
-  );
+  const table = Object.fromEntries(manifest.digits.map(({ char, id }) => [char, id]))
   if (!fits(DigitTableSchema, table)) {
-    throw new Error('The icon manifest does not list every digit.');
+    throw new Error('The icon manifest does not list every digit.')
   }
-  return table;
+  return table
 }
 
 /**
  * Rejects snapshots that disagree with their manifest's exact display outcomes, glyphs and
  * digits.
  */
-export function checkDisplayIcons(
-  snapshot: Snapshot,
-  manifest: IconManifest,
-): void {
-  const icons = displayIcons(manifest);
+export function checkDisplayIcons(snapshot: Snapshot, manifest: IconManifest): void {
+  const icons = displayIcons(manifest)
   for (const item of snapshot.items) {
     if (canonicalJson(item.icon) !== canonicalJson(icons.get(item.id))) {
-      throw new Error(
-        `Snapshot icon and manifest mapping disagree for ${item.id}.`,
-      );
+      throw new Error(`Snapshot icon and manifest mapping disagree for ${item.id}.`)
     }
   }
   if (canonicalJson(snapshot.glyphs) !== canonicalJson(glyphTable(manifest))) {
-    throw new Error('Snapshot glyphs and manifest glyphs disagree.');
+    throw new Error('Snapshot glyphs and manifest glyphs disagree.')
   }
   if (canonicalJson(snapshot.digits) !== canonicalJson(digitTable(manifest))) {
-    throw new Error('Snapshot digits and manifest digits disagree.');
+    throw new Error('Snapshot digits and manifest digits disagree.')
   }
 }

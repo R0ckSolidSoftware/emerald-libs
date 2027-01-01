@@ -1,9 +1,9 @@
 // The fixture snapshot, extended in memory with a mob that has variants and a shard to hunt,
 // a slayer boss's lore, a mob whose lore names its one type, and an NPC's own item, which
 // the fixture lacks.
-import { readFile } from 'node:fs/promises';
-import { fileURLToPath } from 'node:url';
-import { CRAFT_SLOTS, createItemCatalog } from '@r0cksolid/emerald-core';
+import { readFile } from 'node:fs/promises'
+import { fileURLToPath } from 'node:url'
+import { CRAFT_SLOTS, createItemCatalog } from '@r0cksolid/emerald-core'
 import type {
   Item,
   ItemCatalog,
@@ -12,22 +12,18 @@ import type {
   MobVariant,
   Snapshot,
   StoredDropSource,
-} from '@r0cksolid/emerald-core';
-import type { Row } from './quest.ts';
-import { initialState, reduce } from './state.ts';
-import type { Action, State } from './state.ts';
+} from '@r0cksolid/emerald-core'
+import type { Row } from './quest.ts'
+import { initialState, reduce } from './state.ts'
+import type { Action, State } from './state.ts'
 
-const fixture = new URL(
-  '../../../../packages/core/testing/snapshot/',
-  import.meta.url,
-);
-const read = async (name: string) =>
-  JSON.parse(await readFile(fileURLToPath(new URL(name, fixture)), 'utf8'));
-const snapshot: Snapshot = await read('snapshot.json');
-const meta: Meta = await read('snapshot.meta.json');
+const fixture = new URL('../../../../packages/core/testing/snapshot/', import.meta.url)
+const read = async (name: string) => JSON.parse(await readFile(fileURLToPath(new URL(name, fixture)), 'utf8'))
+const snapshot: Snapshot = await read('snapshot.json')
+const meta: Meta = await read('snapshot.meta.json')
 
 /** A shard of the fixture's, which Zealot's hunts catch. */
-export const SHARD = 'ATTRIBUTE_SHARD_FORTUNATE_FARMER;1';
+export const SHARD = 'ATTRIBUTE_SHARD_FORTUNATE_FARMER;1'
 
 const item = (id: string, displayName: string, lore: string[]): Item => ({
   id,
@@ -36,7 +32,7 @@ const item = (id: string, displayName: string, lore: string[]): Item => ({
   icon: { kind: 'none' },
   wikiLinks: [],
   lore,
-});
+})
 
 const zealot = (table: number, displayName: string): MobVariant => ({
   id: `ZEALOT_MONSTER__${table}`,
@@ -44,32 +40,21 @@ const zealot = (table: number, displayName: string): MobVariant => ({
   displayName,
   level: 55,
   requirements: ['Requirements:', ' - Combat Level 12'],
-});
+})
 
-const drop = (
-  table: number,
-  dropped: string,
-  percent: number,
-  notes: string[] = [],
-): StoredDropSource => ({
+const drop = (table: number, dropped: string, percent: number, notes: string[] = []): StoredDropSource => ({
   item: dropped,
   mob: `ZEALOT_MONSTER__${table}`,
   minCount: 1,
   maxCount: 1,
   chance: { kind: 'parsed', percent },
   notes,
-});
+})
 
 /** The fixture's records, plus a complete craft of each key from one each of its ids. Ids the fixture lacks get a stub item. */
-export const catalogOfCrafts = (
-  crafts: ReadonlyMap<string, readonly string[]>,
-) => {
-  const known = new Set(snapshot.items.map(({ id }) => id));
-  const ids = new Set(
-    [...crafts.keys(), ...[...crafts.values()].flat()].filter(
-      (id) => !known.has(id),
-    ),
-  );
+export const catalogOfCrafts = (crafts: ReadonlyMap<string, readonly string[]>) => {
+  const known = new Set(snapshot.items.map(({ id }) => id))
+  const ids = new Set([...crafts.keys(), ...[...crafts.values()].flat()].filter((id) => !known.has(id)))
   return createItemCatalog(
     {
       ...snapshot,
@@ -83,15 +68,15 @@ export const catalogOfCrafts = (
           outputCount: 1,
           completeness: { status: 'complete' as const },
           costs: CRAFT_SLOTS.flatMap((slot, index) => {
-            const id = inputs[index];
-            return id ? [{ kind: 'item' as const, id, count: 1, slot }] : [];
+            const id = inputs[index]
+            return id ? [{ kind: 'item' as const, id, count: 1, slot }] : []
           }),
         })),
       ],
     },
     meta,
-  );
-};
+  )
+}
 
 /**
  * The fixture catalog, with Zealot (two variants), Zombie and the Mine Merchant as
@@ -118,11 +103,7 @@ export const catalogIn = (levels?: LevelStyle) =>
         ]),
         item('MINE_MERCHANT_NPC', 'Mine Merchant (NPC)', ['Sells gems.']),
       ],
-      mobVariants: [
-        ...snapshot.mobVariants,
-        zealot(0, 'Zealot'),
-        zealot(1, 'Zealot (Special)'),
-      ],
+      mobVariants: [...snapshot.mobVariants, zealot(0, 'Zealot'), zealot(1, 'Zealot (Special)')],
       dropSources: [
         ...snapshot.dropSources,
         drop(0, 'REFINED_DIAMOND', 2),
@@ -143,10 +124,10 @@ export const catalogIn = (levels?: LevelStyle) =>
     },
     meta,
     { levels },
-  );
+  )
 
 /** The fixture catalog in the default level style. */
-export const catalog = catalogIn();
+export const catalog = catalogIn()
 
 /**
  * The quest for the first search row of `query`, with the ways of its first row that `is`
@@ -154,23 +135,16 @@ export const catalog = catalogIn();
  *
  * @throws When the search opens no quest, or no row matches.
  */
-export function waysOf(
-  catalog: ItemCatalog,
-  query: string,
-  is: (row: Row) => boolean,
-): State {
+export function waysOf(catalog: ItemCatalog, query: string, is: (row: Row) => boolean): State {
   const play = (from: State, actions: Action[]) =>
-    actions.reduce((state, action) => reduce(catalog, state, action), from);
-  const quest = play(initialState(catalog), [
-    { type: 'type', text: query },
-    { type: 'open' },
-  ]);
+    actions.reduce((state, action) => reduce(catalog, state, action), from)
+  const quest = play(initialState(catalog), [{ type: 'type', text: query }, { type: 'open' }])
   if (quest.screen.kind !== 'quest') {
-    throw new Error(`"${query}" opened a ${quest.screen.kind}`);
+    throw new Error(`"${query}" opened a ${quest.screen.kind}`)
   }
-  const by = quest.screen.quest.rows.findIndex(is);
+  const by = quest.screen.quest.rows.findIndex(is)
   if (by < 0) {
-    throw new Error(`no row of the quest for "${query}" matches`);
+    throw new Error(`no row of the quest for "${query}" matches`)
   }
-  return play(quest, [{ type: 'move', by }, { type: 'open' }]);
+  return play(quest, [{ type: 'move', by }, { type: 'open' }])
 }

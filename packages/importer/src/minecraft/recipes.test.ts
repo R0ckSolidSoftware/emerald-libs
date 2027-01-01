@@ -1,7 +1,7 @@
-import { strToU8, zipSync } from 'fflate';
-import { expect, it } from 'vitest';
-import { resourceArchive } from './resources.ts';
-import { resolveDefinition } from './recipes.ts';
+import { strToU8, zipSync } from 'fflate'
+import { expect, it } from 'vitest'
+import { resourceArchive } from './resources.ts'
+import { resolveDefinition } from './recipes.ts'
 
 /** Original model data and placeholder texture bytes, with no upstream artwork. */
 function fixture(json: Record<string, unknown>, textures: string[] = []) {
@@ -17,17 +17,10 @@ function fixture(json: Record<string, unknown>, textures: string[] = []) {
           sources: [{ type: 'directory', source: 'block', prefix: 'block/' }],
         }),
       ),
-      ...Object.fromEntries(
-        Object.entries(json).map(([path, value]) => [
-          path,
-          strToU8(JSON.stringify(value)),
-        ]),
-      ),
-      ...Object.fromEntries(
-        textures.map((path) => [path, new Uint8Array([1])]),
-      ),
+      ...Object.fromEntries(Object.entries(json).map(([path, value]) => [path, strToU8(JSON.stringify(value))])),
+      ...Object.fromEntries(textures.map((path) => [path, new Uint8Array([1])])),
     }),
-  ]);
+  ])
 }
 
 it('supports bounded atlas filters and rejects expressions that can backtrack', () => {
@@ -49,14 +42,10 @@ it('supports bounded atlas filters and rejects expressions that can backtrack', 
         },
       },
       ['assets/minecraft/textures/item/aaaaaaaab.png'],
-    );
-  expect(() => resolveDefinition('test', filtered('item/.*b'))).toThrow(
-    /sprite/,
-  );
-  expect(() => resolveDefinition('test', filtered('item/(a+)+'))).toThrow(
-    /Unsupported atlas filter/,
-  );
-});
+    )
+  expect(() => resolveDefinition('test', filtered('item/.*b'))).toThrow(/sprite/)
+  expect(() => resolveDefinition('test', filtered('item/(a+)+'))).toThrow(/Unsupported atlas filter/)
+})
 
 it('inherits the vanilla sprite shape while preserving custom overrides, every layer and tints', () => {
   const resources = fixture(
@@ -91,7 +80,7 @@ it('inherits the vanilla sprite shape while preserving custom overrides, every l
       'assets/minecraft/textures/item/overlay.png',
       'assets/hypixel_skyblock/textures/item/detail.png',
     ],
-  );
+  )
   expect(resolveDefinition('hypixel_skyblock:item/phone', resources)).toEqual({
     frame: 0,
     glint: false,
@@ -110,23 +99,17 @@ it('inherits the vanilla sprite shape while preserving custom overrides, every l
         ],
       },
     ],
-  });
-});
+  })
+})
 
 it('preserves layered atlas membership, explicit sprite mappings, filters and translucency', () => {
   const base = zipSync({
     'assets/minecraft/atlases/items.json': strToU8(
       '{"sources":[{"type":"directory","source":"item","prefix":"item/"}]}',
     ),
-    'assets/minecraft/models/item/generated.json': strToU8(
-      '{"parent":"builtin/generated"}',
-    ),
-    'assets/minecraft/items/normal.json': strToU8(
-      '{"model":{"type":"model","model":"item/normal"}}',
-    ),
-    'assets/minecraft/items/blocked.json': strToU8(
-      '{"model":{"type":"model","model":"item/blocked"}}',
-    ),
+    'assets/minecraft/models/item/generated.json': strToU8('{"parent":"builtin/generated"}'),
+    'assets/minecraft/items/normal.json': strToU8('{"model":{"type":"model","model":"item/normal"}}'),
+    'assets/minecraft/items/blocked.json': strToU8('{"model":{"type":"model","model":"item/blocked"}}'),
     'assets/minecraft/models/item/normal.json': strToU8(
       '{"parent":"item/generated","textures":{"layer0":"item/normal"}}',
     ),
@@ -135,7 +118,7 @@ it('preserves layered atlas membership, explicit sprite mappings, filters and tr
     ),
     'assets/minecraft/textures/item/normal.png': new Uint8Array([1]),
     'assets/minecraft/textures/item/blocked.png': new Uint8Array([1]),
-  });
+  })
   const pack = zipSync({
     'assets/minecraft/atlases/items.json': strToU8(
       '{"sources":[{"type":"single","resource":"hypixel_skyblock:odd/art","sprite":"hypixel_skyblock:item/special"},{"type":"filter","pattern":{"namespace":"minecraft","path":"item/blocked"}}]}',
@@ -147,14 +130,12 @@ it('preserves layered atlas membership, explicit sprite mappings, filters and tr
       '{"parent":"item/generated","textures":{"layer0":{"sprite":"hypixel_skyblock:item/special","atlas":"minecraft:items","force_translucent":true}}}',
     ),
     'assets/hypixel_skyblock/textures/odd/art.png': new Uint8Array([2]),
-  });
-  const read = resourceArchive([base, pack]);
+  })
+  const read = resourceArchive([base, pack])
   expect(resolveDefinition('normal', read).parts[0]).toMatchObject({
     layers: [{ texture: 'minecraft:item/normal' }],
-  });
-  expect(
-    resolveDefinition('hypixel_skyblock:special', read).parts[0],
-  ).toMatchObject({
+  })
+  expect(resolveDefinition('hypixel_skyblock:special', read).parts[0]).toMatchObject({
     layers: [
       {
         texture: 'hypixel_skyblock:odd/art',
@@ -162,16 +143,16 @@ it('preserves layered atlas membership, explicit sprite mappings, filters and tr
         forceTranslucent: true,
       },
     ],
-  });
-  expect(() => resolveDefinition('blocked', read)).toThrow(/sprite/);
-});
+  })
+  expect(() => resolveDefinition('blocked', read)).toThrow(/sprite/)
+})
 
 it('rejects cyclic, missing, malformed and unsafe source references instead of accepting partial models', () => {
   const definition = {
     'assets/minecraft/items/bad.json': {
       model: { type: 'model', model: 'item/bad' },
     },
-  };
+  }
   const cases = [
     { 'assets/minecraft/models/item/bad.json': { parent: 'item/bad' } },
     { 'assets/minecraft/models/item/bad.json': { parent: 'item/missing' } },
@@ -195,13 +176,11 @@ it('rejects cyclic, missing, malformed and unsafe source references instead of a
         display: { gui: { rotation: [1, 2] } },
       },
     },
-  ];
+  ]
   for (const json of cases) {
-    expect(() =>
-      resolveDefinition('bad', fixture({ ...definition, ...json })),
-    ).toThrow();
+    expect(() => resolveDefinition('bad', fixture({ ...definition, ...json }))).toThrow()
   }
-});
+})
 
 it('retains inherited stair and fence geometry, face UVs, rotations and child element overrides, without the GUI shade direction', () => {
   const lower = {
@@ -215,7 +194,7 @@ it('retains inherited stair and fence geometry, face UVs, rotations and child el
         tintindex: 0,
       },
     },
-  };
+  }
   const upper = {
     from: [0, 8, 8],
     to: [16, 16, 16],
@@ -223,7 +202,7 @@ it('retains inherited stair and fence geometry, face UVs, rotations and child el
     shade: false,
     shade_direction_override: 'up',
     faces: { up: { texture: '#top' } },
-  };
+  }
   const files = {
     'assets/minecraft/items/stairs.json': {
       model: {
@@ -262,12 +241,10 @@ it('retains inherited stair and fence geometry, face UVs, rotations and child el
         },
       ],
     },
-  };
-  const resources = fixture(files, [
-    'assets/minecraft/textures/block/stone.png',
-  ]);
-  const stairs = resolveDefinition('stairs', resources).parts[0];
-  const { shade_direction_override: _, ...drawn } = upper;
+  }
+  const resources = fixture(files, ['assets/minecraft/textures/block/stone.png'])
+  const stairs = resolveDefinition('stairs', resources).parts[0]
+  const { shade_direction_override: _, ...drawn } = upper
   expect(stairs).toEqual({
     kind: 'model',
     model: 'minecraft:block/stairs',
@@ -295,15 +272,15 @@ it('retains inherited stair and fence geometry, face UVs, rotations and child el
         },
       },
     ],
-  });
+  })
   expect(resolveDefinition('fence', resources).parts[0]).toMatchObject({
     kind: 'model',
     elements: [
       { from: [6, 0, 6], to: [10, 16, 10] },
       { from: [0, 6, 7], to: [6, 9, 9] },
     ],
-  });
-});
+  })
+})
 
 it('resolves every composite part through false and fallback branches and refuses incomplete compositions', () => {
   const files = {
@@ -343,15 +320,10 @@ it('resolves every composite part through false and fallback branches and refuse
       parent: 'item/generated',
       textures: { layer0: 'item/blue' },
     },
-  };
-  const textures = [
-    'assets/minecraft/textures/item/red.png',
-    'assets/minecraft/textures/item/blue.png',
-  ];
-  const recipe = resolveDefinition('composed', fixture(files, textures));
-  expect(
-    recipe.parts.map((part) => (part.kind === 'sprite' ? part.layers : [])),
-  ).toEqual([
+  }
+  const textures = ['assets/minecraft/textures/item/red.png', 'assets/minecraft/textures/item/blue.png']
+  const recipe = resolveDefinition('composed', fixture(files, textures))
+  expect(recipe.parts.map((part) => (part.kind === 'sprite' ? part.layers : []))).toEqual([
     [{ texture: 'minecraft:item/red', atlas: 'minecraft:items' }],
     [
       {
@@ -360,10 +332,8 @@ it('resolves every composite part through false and fallback branches and refuse
         tint: { kind: 'dye', default: '#123456' },
       },
     ],
-  ]);
-  expect(() =>
-    resolveDefinition('composed', fixture(files, textures.slice(0, 1))),
-  ).toThrow(/sprite.*blue/);
+  ])
+  expect(() => resolveDefinition('composed', fixture(files, textures.slice(0, 1)))).toThrow(/sprite.*blue/)
   const noFallback = fixture({
     'assets/minecraft/items/missing.json': {
       model: {
@@ -371,6 +341,6 @@ it('resolves every composite part through false and fallback branches and refuse
         cases: [{ model: { type: 'model', model: 'item/red' } }],
       },
     },
-  });
-  expect(() => resolveDefinition('missing', noFallback)).toThrow(/fallback/i);
-});
+  })
+  expect(() => resolveDefinition('missing', noFallback)).toThrow(/fallback/i)
+})

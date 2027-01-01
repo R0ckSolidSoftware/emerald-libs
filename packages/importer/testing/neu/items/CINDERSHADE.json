@@ -1,12 +1,7 @@
 {
   "itemid": "minecraft:crimson_fungus",
   "displayname": "§aCindershade",
-  "lore": [
-    "§7Complete Visitor Beth's quest to",
-    "§7Analyze this crop!",
-    "",
-    "§a§lUNCOMMON MUTATION"
-  ],
+  "lore": ["§7Complete Visitor Beth's quest to", "§7Analyze this crop!", "", "§a§lUNCOMMON MUTATION"],
   "internalname": "CINDERSHADE",
   "crafttext": "",
   "info": []

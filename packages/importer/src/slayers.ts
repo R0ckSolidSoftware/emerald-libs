@@ -1,15 +1,15 @@
-import { z } from 'zod';
-import { SLAYERS } from '@r0cksolid/emerald-core';
-import type { Cost, Slayer, SlayerRecord } from '@r0cksolid/emerald-core';
-import { readJson } from './checked.ts';
+import { z } from 'zod'
+import { SLAYERS } from '@r0cksolid/emerald-core'
+import type { Cost, Slayer, SlayerRecord } from '@r0cksolid/emerald-core'
+import { readJson } from './checked.ts'
 
 /** Where NEU states each slayer's levels, boss XP, highest tier and boss name. */
-const LEVELING_FILE = 'constants/leveling.json';
+const LEVELING_FILE = 'constants/leveling.json'
 /** Where NEU states what starting a boss costs, by tier. */
-const MISC_FILE = 'constants/misc.json';
+const MISC_FILE = 'constants/misc.json'
 
 /** A list of positive whole numbers, such as XP or coin amounts. */
-const PositiveIntegersSchema = z.array(z.int().min(1));
+const PositiveIntegersSchema = z.array(z.int().min(1))
 
 /** The part of NEU's leveling file the importer reads, each keyed by slayer. */
 const LevelingSchema = z.object({
@@ -21,10 +21,10 @@ const LevelingSchema = z.object({
   slayer_to_highest_tier: z.record(z.string(), z.int().min(1)),
   /** Each boss's shown name, to its slayer. */
   fancy_name_to_slayer: z.record(z.string(), z.string()),
-});
+})
 
 /** The part of NEU's misc file the importer reads: the coins to start a boss, tier 1 first. */
-const MiscSchema = z.object({ slayer_cost: PositiveIntegersSchema });
+const MiscSchema = z.object({ slayer_cost: PositiveIntegersSchema })
 
 /**
  * Level totals NEU gets wrong, by slayer: the first totals NEU gives, and the right ones.
@@ -36,17 +36,15 @@ const MiscSchema = z.object({ slayer_cost: PositiveIntegersSchema });
  * community wiki's Spider Slayer page (https://hypixelskyblock.minecraft.wiki/w/Spider_Slayer)
  * gives 10 and 25.
  */
-const LEVEL_CORRECTIONS: ReadonlyMap<
-  Slayer,
-  { readonly wrong: readonly number[]; readonly right: readonly number[] }
-> = new Map([['spider', { wrong: [5, 15], right: [10, 25] }]]);
+const LEVEL_CORRECTIONS: ReadonlyMap<Slayer, { readonly wrong: readonly number[]; readonly right: readonly number[] }> =
+  new Map([['spider', { wrong: [5, 15], right: [10, 25] }]])
 
-const coins = (amount: number): Cost => ({ kind: 'coins', amount });
+const coins = (amount: number): Cost => ({ kind: 'coins', amount })
 const motes = (count: number): Cost => ({
   kind: 'item',
   id: 'SKYBLOCK_MOTE',
   count,
-});
+})
 
 /**
  * What starting a boss costs, tier 1 first, for a slayer whose costs NEU gets wrong. NEU
@@ -61,7 +59,7 @@ const motes = (count: number): Cost => ({
 const OWN_COSTS: Partial<Record<Slayer, readonly Cost[]>> = {
   blaze: [10_000, 25_000, 60_000, 150_000].map(coins),
   vampire: [2000, 4000, 5000, 7000, 10_000].map(motes),
-};
+}
 
 /**
  * Finds the highest tier of a boss NEU has an item file for, or 0 with none: each file's
@@ -69,23 +67,17 @@ const OWN_COSTS: Partial<Record<Slayer, readonly Cost[]>> = {
  * `SVEN_PACKMASTER_5_BOSS`. A lower tier's file need not be there, since the import can
  * leave out a file it can't read.
  */
-function highestBossFileTier(
-  name: string,
-  itemIds: ReadonlySet<string>,
-): number {
-  const prefix = `${name.toUpperCase().replaceAll(' ', '_')}_`;
+function highestBossFileTier(name: string, itemIds: ReadonlySet<string>): number {
+  const prefix = `${name.toUpperCase().replaceAll(' ', '_')}_`
   const tiers = [...itemIds].flatMap((id) => {
     const tier =
-      id.startsWith(prefix) && id.endsWith('_BOSS')
-        ? Number(id.slice(prefix.length, -'_BOSS'.length))
-        : Number.NaN;
-    return Number.isInteger(tier) && tier > 0 ? [tier] : [];
-  });
-  return Math.max(0, ...tiers);
+      id.startsWith(prefix) && id.endsWith('_BOSS') ? Number(id.slice(prefix.length, -'_BOSS'.length)) : Number.NaN
+    return Number.isInteger(tier) && tier > 0 ? [tier] : []
+  })
+  return Math.max(0, ...tiers)
 }
 
-const isSlayer = (key: string): key is Slayer =>
-  (SLAYERS as readonly string[]).includes(key);
+const isSlayer = (key: string): key is Slayer => (SLAYERS as readonly string[]).includes(key)
 
 /**
  * Reads every slayer's record from NEU's constants.
@@ -107,66 +99,46 @@ const isSlayer = (key: string): key is Slayer =>
  * lacks one it does, when a slayer has no boss name or two, or when its boss XP or cost
  * list is shorter than its highest tier.
  */
-export async function readSlayers(
-  directory: string,
-  itemIds: ReadonlySet<string>,
-): Promise<SlayerRecord[]> {
-  const leveling = await readJson(directory, LEVELING_FILE, LevelingSchema);
-  const { slayer_cost: coinCosts } = await readJson(
-    directory,
-    MISC_FILE,
-    MiscSchema,
-  );
+export async function readSlayers(directory: string, itemIds: ReadonlySet<string>): Promise<SlayerRecord[]> {
+  const leveling = await readJson(directory, LEVELING_FILE, LevelingSchema)
+  const { slayer_cost: coinCosts } = await readJson(directory, MISC_FILE, MiscSchema)
   const unknown = [
     ...Object.keys(leveling.slayer_xp),
     ...Object.keys(leveling.slayer_to_highest_tier),
     ...Object.keys(leveling.slayer_boss_xp_type),
     ...Object.values(leveling.fancy_name_to_slayer),
-  ].find((key) => !isSlayer(key));
+  ].find((key) => !isSlayer(key))
   if (unknown !== undefined) {
     throw new Error(
       `${LEVELING_FILE} gives slayer ${unknown}, which SLAYERS in packages/core/src/slayer.ts doesn't list.`,
-    );
+    )
   }
   return SLAYERS.map((slayer): SlayerRecord => {
-    const levels = leveling.slayer_xp[slayer];
-    const statedTier = leveling.slayer_to_highest_tier[slayer];
+    const levels = leveling.slayer_xp[slayer]
+    const statedTier = leveling.slayer_to_highest_tier[slayer]
     if (levels === undefined || statedTier === undefined) {
-      throw new Error(
-        `${LEVELING_FILE} gives no levels or highest tier for slayer ${slayer}.`,
-      );
+      throw new Error(`${LEVELING_FILE} gives no levels or highest tier for slayer ${slayer}.`)
     }
-    const names = Object.entries(leveling.fancy_name_to_slayer).flatMap(
-      ([name, key]) => (key === slayer ? [name] : []),
-    );
-    const [name] = names;
+    const names = Object.entries(leveling.fancy_name_to_slayer).flatMap(([name, key]) => (key === slayer ? [name] : []))
+    const [name] = names
     if (name === undefined || names.length > 1) {
-      throw new Error(
-        `${LEVELING_FILE} gives slayer ${slayer} ${names.length} boss names, not one.`,
-      );
+      throw new Error(`${LEVELING_FILE} gives slayer ${slayer} ${names.length} boss names, not one.`)
     }
-    const highestTier = Math.max(
-      statedTier,
-      highestBossFileTier(name, itemIds),
-    );
-    const bossXp =
-      leveling.slayer_boss_xp_type[slayer] ?? leveling.slayer_boss_xp;
-    const costs = OWN_COSTS[slayer] ?? coinCosts.map(coins);
+    const highestTier = Math.max(statedTier, highestBossFileTier(name, itemIds))
+    const bossXp = leveling.slayer_boss_xp_type[slayer] ?? leveling.slayer_boss_xp
+    const costs = OWN_COSTS[slayer] ?? coinCosts.map(coins)
     const tiers = bossXp.slice(0, highestTier).flatMap((xp, index) => {
-      const cost = costs[index];
-      return cost ? [{ tier: index + 1, xp, cost }] : [];
-    });
+      const cost = costs[index]
+      return cost ? [{ tier: index + 1, xp, cost }] : []
+    })
     if (tiers.length < highestTier) {
-      throw new Error(
-        `Slayer ${slayer} has ${highestTier} tiers, but boss XP and a cost for only ${tiers.length}.`,
-      );
+      throw new Error(`Slayer ${slayer} has ${highestTier} tiers, but boss XP and a cost for only ${tiers.length}.`)
     }
-    const correction = LEVEL_CORRECTIONS.get(slayer);
+    const correction = LEVEL_CORRECTIONS.get(slayer)
     const corrected =
-      correction &&
-      correction.wrong.every((total, index) => levels[index] === total)
+      correction && correction.wrong.every((total, index) => levels[index] === total)
         ? [...correction.right, ...levels.slice(correction.wrong.length)]
-        : levels;
-    return { id: slayer, name, levels: corrected, tiers };
-  });
+        : levels
+    return { id: slayer, name, levels: corrected, tiers }
+  })
 }

@@ -1,7 +1,7 @@
 // The records a snapshot holds. An incompatible change here needs a `SCHEMA_VERSION` bump
 // in `snapshot-file.ts`.
-import { z } from 'zod';
-import { PetLevelsSchema } from './pet.ts';
+import { z } from 'zod'
+import { PetLevelsSchema } from './pet.ts'
 
 export const RARITIES = [
   'COMMON',
@@ -16,24 +16,14 @@ export const RARITIES = [
   'ULTIMATE',
   'ADMIN',
   'UNKNOWN',
-] as const;
-export const RaritySchema = z.enum(RARITIES);
-export type Rarity = z.infer<typeof RaritySchema>;
+] as const
+export const RaritySchema = z.enum(RARITIES)
+export type Rarity = z.infer<typeof RaritySchema>
 
 /** Crafting grid positions, row letter then column number. */
-export const CRAFT_SLOTS = [
-  'A1',
-  'A2',
-  'A3',
-  'B1',
-  'B2',
-  'B3',
-  'C1',
-  'C2',
-  'C3',
-] as const;
+export const CRAFT_SLOTS = ['A1', 'A2', 'A3', 'B1', 'B2', 'B3', 'C1', 'C2', 'C3'] as const
 
-export type CraftSlot = (typeof CRAFT_SLOTS)[number];
+export type CraftSlot = (typeof CRAFT_SLOTS)[number]
 
 /**
  * An array schema whose inferred type is `readonly`.
@@ -44,14 +34,13 @@ export type CraftSlot = (typeof CRAFT_SLOTS)[number];
  *
  * @param items - The schema of one element.
  */
-export const ImmutableArray = <Items extends z.ZodType>(items: Items) =>
-  z.array(items).readonly();
+export const ImmutableArray = <Items extends z.ZodType>(items: Items) => z.array(items).readonly()
 
 /** A NEU internal name. Every `id` on an item, cost, seller, mob, or shard is one. */
-export const IdSchema = z.string().min(1);
-const CountSchema = z.int().min(1);
+export const IdSchema = z.string().min(1)
+const CountSchema = z.int().min(1)
 /** An island as NEU names it, such as `foraging_3`: a key of the snapshot's `islands`. */
-export const IslandIdSchema = z.string().min(1);
+export const IslandIdSchema = z.string().min(1)
 
 /** Finished local PNG, fixed-host remote head, or an explicit rarity glyph. */
 export const IconSchema = z.discriminatedUnion('kind', [
@@ -65,8 +54,8 @@ export const IconSchema = z.discriminatedUnion('kind', [
     skin: z.string().regex(/^[0-9a-f]{1,64}$/),
   }),
   z.strictObject({ kind: z.literal('none') }),
-]);
-export type Icon = z.infer<typeof IconSchema>;
+])
+export type Icon = z.infer<typeof IconSchema>
 
 /** Display name and lore are stored as plain text without formatting codes. */
 export const ItemSchema = z.strictObject({
@@ -89,38 +78,35 @@ export const ItemSchema = z.strictObject({
    * lore keeps the placeholders as written.
    */
   petLevels: PetLevelsSchema.exactOptional(),
-});
-export type Item = z.infer<typeof ItemSchema>;
+})
+export type Item = z.infer<typeof ItemSchema>
 
 const itemCostProperties = {
   kind: z.literal('item'),
   id: IdSchema,
   count: CountSchema,
-};
-const ItemCostSchema = z.strictObject(itemCostProperties);
+}
+const ItemCostSchema = z.strictObject(itemCostProperties)
 const CoinCostSchema = z.strictObject({
   kind: z.literal('coins'),
   amount: z.number().gt(0),
-});
+})
 /** Coins are an amount, never an item; no `SKYBLOCK_COIN` item exists. */
-export const CostSchema = z.discriminatedUnion('kind', [
-  ItemCostSchema,
-  CoinCostSchema,
-]);
-export type Cost = z.infer<typeof CostSchema>;
+export const CostSchema = z.discriminatedUnion('kind', [ItemCostSchema, CoinCostSchema])
+export type Cost = z.infer<typeof CostSchema>
 
 /** A craft ingredient is an item cost placed in one grid slot. */
 export const CraftCostSchema = z.strictObject({
   ...itemCostProperties,
   slot: z.enum(CRAFT_SLOTS),
-});
-export type CraftCost = z.infer<typeof CraftCostSchema>;
+})
+export type CraftCost = z.infer<typeof CraftCostSchema>
 /** A ranged trade costs between `count` and `maxCount` of its item. */
 export const TradeCostSchema = z.strictObject({
   ...itemCostProperties,
   maxCount: CountSchema.exactOptional(),
-});
-export type TradeCost = z.infer<typeof TradeCostSchema>;
+})
+export type TradeCost = z.infer<typeof TradeCostSchema>
 
 /**
  * One cost of a recipe that the snapshot does not represent faithfully.
@@ -143,8 +129,8 @@ export const RecipeIssueSchema = z.discriminatedUnion('kind', [
     id: IdSchema,
     slot: z.enum(CRAFT_SLOTS).exactOptional(),
   }),
-]);
-export type RecipeIssue = z.infer<typeof RecipeIssueSchema>;
+])
+export type RecipeIssue = z.infer<typeof RecipeIssueSchema>
 
 /**
  * Whether a recipe's supported source fields were all represented.
@@ -162,8 +148,8 @@ export const CompletenessSchema = z.discriminatedUnion('status', [
     status: z.literal('incomplete'),
     issues: z.array(RecipeIssueSchema).min(1).readonly(),
   }),
-]);
-export type Completeness = z.infer<typeof CompletenessSchema>;
+])
+export type Completeness = z.infer<typeof CompletenessSchema>
 
 /**
  * States a recipe's completeness from its issues.
@@ -172,9 +158,7 @@ export type Completeness = z.infer<typeof CompletenessSchema>;
  * @returns `complete` when there are none, else `incomplete` with all of them.
  */
 export function completenessOf(issues: readonly RecipeIssue[]): Completeness {
-  return issues.length > 0
-    ? { status: 'incomplete', issues: [...issues] }
-    : { status: 'complete' };
+  return issues.length > 0 ? { status: 'incomplete', issues: [...issues] } : { status: 'complete' }
 }
 
 /**
@@ -193,7 +177,7 @@ const recipeProperties = {
   outputCount: CountSchema,
   unlockText: z.string().exactOptional(),
   completeness: CompletenessSchema,
-};
+}
 
 // One schema per recipe kind, so a contract can nest a single kind.
 
@@ -202,8 +186,8 @@ export const CraftRecipeSchema = z.strictObject({
   kind: z.literal('craft'),
   ...recipeProperties,
   costs: ImmutableArray(CraftCostSchema),
-});
-export type CraftRecipe = z.infer<typeof CraftRecipeSchema>;
+})
+export type CraftRecipe = z.infer<typeof CraftRecipeSchema>
 
 /** A Forge recipe, with its duration and the HotM tier it may require. */
 export const ForgeRecipeSchema = z.strictObject({
@@ -212,8 +196,8 @@ export const ForgeRecipeSchema = z.strictObject({
   costs: ImmutableArray(CostSchema),
   durationSeconds: z.int().min(0),
   hotmTier: z.int().min(1).exactOptional(),
-});
-export type ForgeRecipe = z.infer<typeof ForgeRecipeSchema>;
+})
+export type ForgeRecipe = z.infer<typeof ForgeRecipeSchema>
 
 /** A Kat upgrade of a pet. */
 export const KatRecipeSchema = z.strictObject({
@@ -221,8 +205,8 @@ export const KatRecipeSchema = z.strictObject({
   ...recipeProperties,
   costs: ImmutableArray(CostSchema),
   durationSeconds: z.int().min(0),
-});
-export type KatRecipe = z.infer<typeof KatRecipeSchema>;
+})
+export type KatRecipe = z.infer<typeof KatRecipeSchema>
 
 /** An NPC's offer. */
 export const NpcRecipeSchema = z.strictObject({
@@ -230,32 +214,32 @@ export const NpcRecipeSchema = z.strictObject({
   ...recipeProperties,
   costs: ImmutableArray(CostSchema),
   seller: z.strictObject({ id: IdSchema, displayName: z.string() }),
-});
-export type NpcRecipe = z.infer<typeof NpcRecipeSchema>;
+})
+export type NpcRecipe = z.infer<typeof NpcRecipeSchema>
 
 /** A trade, which has no seller. */
 export const TradeRecipeSchema = z.strictObject({
   kind: z.literal('trade'),
   ...recipeProperties,
   costs: ImmutableArray(TradeCostSchema),
-});
-export type TradeRecipe = z.infer<typeof TradeRecipeSchema>;
+})
+export type TradeRecipe = z.infer<typeof TradeRecipeSchema>
 
 /** Two enchanted books of one level combined in an Anvil into one of the next level. */
 export const AnvilRecipeSchema = z.strictObject({
   kind: z.literal('anvil'),
   ...recipeProperties,
   costs: ImmutableArray(ItemCostSchema),
-});
-export type AnvilRecipe = z.infer<typeof AnvilRecipeSchema>;
+})
+export type AnvilRecipe = z.infer<typeof AnvilRecipeSchema>
 
 /** Base potions and one ingredient, brewed into a full Brewing Stand of potions. */
 export const BrewRecipeSchema = z.strictObject({
   kind: z.literal('brew'),
   ...recipeProperties,
   costs: ImmutableArray(ItemCostSchema),
-});
-export type BrewRecipe = z.infer<typeof BrewRecipeSchema>;
+})
+export type BrewRecipe = z.infer<typeof BrewRecipeSchema>
 
 /** Every kind has `costs`, so callers iterate one field; only the entry shape differs. */
 export const RecipeSchema = z.discriminatedUnion('kind', [
@@ -266,9 +250,9 @@ export const RecipeSchema = z.discriminatedUnion('kind', [
   BrewRecipeSchema,
   NpcRecipeSchema,
   TradeRecipeSchema,
-]);
-export type Recipe = z.infer<typeof RecipeSchema>;
-export type RecipeKind = Recipe['kind'];
+])
+export type Recipe = z.infer<typeof RecipeSchema>
+export type RecipeKind = Recipe['kind']
 /** Every recipe kind, in the order pages group them. The meta counts are keyed by it. */
 export const RECIPE_KINDS = [
   'craft',
@@ -278,7 +262,7 @@ export const RECIPE_KINDS = [
   'brew',
   'npc',
   'trade',
-] as const satisfies readonly RecipeKind[];
+] as const satisfies readonly RecipeKind[]
 
 /** A mob variant's names and level. A mob is not an item, so its names live here. */
 const mobProperties = {
@@ -288,7 +272,7 @@ const mobProperties = {
   itemId: IdSchema,
   displayName: z.string(),
   level: z.int().min(0).exactOptional(),
-};
+}
 
 /** What one drop row says about its own drop, apart from the item and the mob. */
 const dropProperties = {
@@ -311,7 +295,7 @@ const dropProperties = {
   qualifier: z.string().exactOptional(),
   /** Plain lines attached to this drop. */
   notes: ImmutableArray(z.string()),
-};
+}
 
 /**
  * One mob dropping one item, as the catalog answers it: a stored drop row joined with its
@@ -333,8 +317,8 @@ export const DropSourceSchema = z.strictObject({
   ...dropProperties,
   /** Plain lines attached to the mob, applying to all of its drops. */
   mobRequirements: ImmutableArray(z.string()),
-});
-export type DropSource = z.infer<typeof DropSourceSchema>;
+})
+export type DropSource = z.infer<typeof DropSourceSchema>
 
 /**
  * A health of a mob, by the community wiki: `min` and `max` are equal unless it states a
@@ -349,8 +333,8 @@ export const MobHealthSchema = z.strictObject({
   floor: z.int().min(0).max(7).exactOptional(),
   /** Present when that floor is one of Master Mode. */
   masterMode: z.literal(true).exactOptional(),
-});
-export type MobHealth = z.infer<typeof MobHealthSchema>;
+})
+export type MobHealth = z.infer<typeof MobHealthSchema>
 
 /**
  * One mob variant, a mob's drop table, which the snapshot stores once for all of its drop
@@ -370,8 +354,8 @@ export const MobVariantSchema = z.strictObject({
   health: ImmutableArray(MobHealthSchema).exactOptional(),
   /** Plain lines attached to the mob, applying to all of its drops. */
   requirements: ImmutableArray(z.string()),
-});
-export type MobVariant = z.infer<typeof MobVariantSchema>;
+})
+export type MobVariant = z.infer<typeof MobVariantSchema>
 
 /** A drop source as the snapshot stores it, naming its mob variant by id. */
 export const StoredDropSourceSchema = z.strictObject({
@@ -379,5 +363,5 @@ export const StoredDropSourceSchema = z.strictObject({
   /** The `id` of its {@link MobVariantSchema} record. */
   mob: IdSchema,
   ...dropProperties,
-});
-export type StoredDropSource = z.infer<typeof StoredDropSourceSchema>;
+})
+export type StoredDropSource = z.infer<typeof StoredDropSourceSchema>

@@ -1,10 +1,10 @@
 // How an attribute shard is hunted: one method per line, read from the wording the
 // Attribute Menu and NEU's drop notes share.
-import { z } from 'zod';
-import type { DeepReadonly, ItemCatalog } from './catalog.ts';
-import type { DungeonChestLoot, KuudraChestLoot } from './chest-loot.ts';
-import type { DropSource } from './model.ts';
-import type { ListedMethod } from './ways.ts';
+import { z } from 'zod'
+import type { DeepReadonly, ItemCatalog } from './catalog.ts'
+import type { DungeonChestLoot, KuudraChestLoot } from './chest-loot.ts'
+import type { DropSource } from './model.ts'
+import type { ListedMethod } from './ways.ts'
 
 /**
  * One way to hunt a shard. A line in none of the set wordings is `other`, kept as written,
@@ -23,8 +23,8 @@ export const HuntSchema = z.discriminatedUnion('kind', [
   // using Salts.": Salts only raise Charm Chance, so both name the one method.
   z.strictObject({ kind: z.literal('charm'), mobs: z.string() }),
   z.strictObject({ kind: z.literal('other'), text: z.string() }),
-]);
-export type Hunt = z.infer<typeof HuntSchema>;
+])
+export type Hunt = z.infer<typeof HuntSchema>
 
 /**
  * Reads one line naming a hunting method, such as `Place Hunting Traps in Spring Path.`
@@ -38,28 +38,24 @@ export function huntOf(line: string): Hunt {
   const text = line
     .trim()
     .replace(/\s*\(Guaranteed Drop\)$/, '')
-    .replace(/\s*\.$/, '');
-  const tool = /^Catch with (?:an? )?(.+)$/.exec(text)?.[1];
+    .replace(/\s*\.$/, '')
+  const tool = /^Catch with (?:an? )?(.+)$/.exec(text)?.[1]
   if (tool) {
-    return { kind: 'catch', tool };
+    return { kind: 'catch', tool }
   }
-  const trap = /^Place (?:Hunting )?Traps in (.+?)\s*\.?\s*(?:\((.+)\))?$/.exec(
-    text,
-  );
+  const trap = /^Place (?:Hunting )?Traps in (.+?)\s*\.?\s*(?:\((.+)\))?$/.exec(text)
   if (trap?.[1]) {
     return {
       kind: 'trap',
       place: trap[1],
       ...(trap[2] && { condition: trap[2] }),
-    };
+    }
   }
-  const charm =
-    /^Charm (.+)$/.exec(text)?.[1] ??
-    /^Kill (.+?) while using\s+Salts$/.exec(text)?.[1];
+  const charm = /^Charm (.+)$/.exec(text)?.[1] ?? /^Kill (.+?) while using\s+Salts$/.exec(text)?.[1]
   if (charm) {
-    return { kind: 'charm', mobs: charm };
+    return { kind: 'charm', mobs: charm }
   }
-  return { kind: 'other', text: line.trim() };
+  return { kind: 'other', text: line.trim() }
 }
 
 /**
@@ -67,15 +63,13 @@ export function huntOf(line: string): Hunt {
  * or an NPC offer by, one of its `ids` already states it.
  */
 export type HuntLineWay = {
-  readonly method: ListedMethod;
-  readonly name: string;
-  readonly ids: readonly string[];
-};
+  readonly method: ListedMethod
+  readonly name: string
+  readonly ids: readonly string[]
+}
 
 /** Whose reward chests a hunting line names: a Catacombs floor's in one mode, or Kuudra's. */
-export type ChestPlace =
-  | Pick<DungeonChestLoot, 'kind' | 'floor' | 'masterMode'>
-  | Pick<KuudraChestLoot, 'kind'>;
+export type ChestPlace = Pick<DungeonChestLoot, 'kind' | 'floor' | 'masterMode'> | Pick<KuudraChestLoot, 'kind'>
 
 /**
  * What an `other` hunting line names. A `stated` line repeats a way a drop from, or an NPC
@@ -86,39 +80,39 @@ export type ChestPlace =
 export type HuntLineSources =
   | { readonly kind: 'stated'; readonly ids: readonly string[] }
   | { readonly kind: 'chests'; readonly places: readonly ChestPlace[] }
-  | { readonly kind: 'listed'; readonly ways: readonly HuntLineWay[] };
+  | { readonly kind: 'listed'; readonly ways: readonly HuntLineWay[] }
 
 const shop = (seller: string): HuntLineSources => ({
   kind: 'stated',
   ids: [seller],
-});
+})
 const listed = (...ways: readonly HuntLineWay[]): HuntLineSources => ({
   kind: 'listed',
   ways,
-});
+})
 const chests = (...places: readonly ChestPlace[]): HuntLineSources => ({
   kind: 'chests',
   places,
-});
+})
 const floor = (number: number): ChestPlace => ({
   kind: 'dungeon',
   floor: number,
   masterMode: false,
-});
+})
 const masterFloor = (number: number): ChestPlace => ({
   kind: 'dungeon',
   floor: number,
   masterMode: true,
-});
+})
 /** A tree gift, named as its drop table is. */
 const treeGift = (name: string, mob: string): HuntLineWay => ({
   method: 'treeGifts',
   name,
   ids: [mob],
-});
-const FIG = treeGift('Fig Tree Gift', 'SKYBLOCK_FIG_TREE_GIFTS');
-const MANGROVE = treeGift('Mangrove Tree Gift', 'SKYBLOCK_MANGROVE_TREE_GIFTS');
-const HELIX = treeGift('Helix Tree Gift', 'SKYBLOCK_HELIX_TREE_GIFTS');
+})
+const FIG = treeGift('Fig Tree Gift', 'SKYBLOCK_FIG_TREE_GIFTS')
+const MANGROVE = treeGift('Mangrove Tree Gift', 'SKYBLOCK_MANGROVE_TREE_GIFTS')
+const HELIX = treeGift('Helix Tree Gift', 'SKYBLOCK_HELIX_TREE_GIFTS')
 
 /**
  * The sources an `other` hunting line names, by its exact wording, whether a menu line or a
@@ -132,10 +126,7 @@ export const HUNT_LINE_SOURCES: ReadonlyMap<string, HuntLineSources> = new Map([
   ["Purchased in Miria's Shop.", shop('MIRIA_NPC')],
   ['Purchased in the Bits Shop.', shop('ELIZABETH_NPC')],
   // Its Mining Fiesta condition is not lost: `OFFER_TAGS` gates Brynmor's offer by it.
-  [
-    "Purchased from Brynmor's Shop while Mayor Cole's Mining Fiesta perk is active.",
-    shop('BRYNMOR_NPC'),
-  ],
+  ["Purchased from Brynmor's Shop while Mayor Cole's Mining Fiesta perk is active.", shop('BRYNMOR_NPC')],
   [
     'Dropped by Tier IV/V Slayer Bosses (except Riftstalker Bloodfiend) at Slayer LVL 5.',
     {
@@ -156,14 +147,11 @@ export const HUNT_LINE_SOURCES: ReadonlyMap<string, HuntLineSources> = new Map([
   ['Obtained from Master Catacombs Floor II.', chests(masterFloor(2))],
   ['Obtained from Master Catacombs Floor IV.', chests(masterFloor(4))],
   ['Obtained from Master Catacombs Floor VII.', chests(masterFloor(7))],
-  [
-    'Obtained from Catacombs Floor VII and Master Catacombs Floor VII.',
-    chests(floor(7), masterFloor(7)),
-  ],
+  ['Obtained from Catacombs Floor VII and Master Catacombs Floor VII.', chests(floor(7), masterFloor(7))],
   ['Obtained from Kuudra.', chests({ kind: 'kuudra' })],
   ['Found in Helix Tree Gifts.', listed(HELIX)],
   ['Found in Fig and Mangrove Tree Gifts.', listed(FIG, MANGROVE)],
-]);
+])
 
 /**
  * What a drop's notes say about hunting its shard, when it is a hunt rather than a drop: an
@@ -175,17 +163,10 @@ export const HUNT_LINE_SOURCES: ReadonlyMap<string, HuntLineSources> = new Map([
  * else to get the shard rather than how to hunt this mob. A fusion note is left out, as
  * the shard's fusing lines state it. Empty for a drop.
  */
-export function huntsOfDrop(
-  catalog: ItemCatalog,
-  source: DeepReadonly<DropSource>,
-): readonly Hunt[] {
+export function huntsOfDrop(catalog: ItemCatalog, source: DeepReadonly<DropSource>): readonly Hunt[] {
   if (catalog.summaryOf(source.item)?.category !== 'shard') {
-    return [];
+    return []
   }
-  const hunts = source.notes
-    .map(huntOf)
-    .filter(
-      (hunt) => !(hunt.kind === 'other' && hunt.text.startsWith('Fusing')),
-    );
-  return hunts.some((hunt) => hunt.kind !== 'other') ? hunts : [];
+  const hunts = source.notes.map(huntOf).filter((hunt) => !(hunt.kind === 'other' && hunt.text.startsWith('Fusing')))
+  return hunts.some((hunt) => hunt.kind !== 'other') ? hunts : []
 }

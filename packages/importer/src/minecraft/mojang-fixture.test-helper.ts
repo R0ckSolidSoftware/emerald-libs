@@ -1,10 +1,9 @@
-import { createHash } from 'node:crypto';
-import { strToU8 } from 'fflate';
-import type { FetchBytes } from './download.ts';
+import { createHash } from 'node:crypto'
+import { strToU8 } from 'fflate'
+import type { FetchBytes } from './download.ts'
 
 /** Where {@link mojangFetch}'s manifest says Minecraft 26.3's version JSON is. */
-export const VERSION_URL =
-  'https://piston-meta.mojang.com/v1/packages/x/26.3.json';
+export const VERSION_URL = 'https://piston-meta.mojang.com/v1/packages/x/26.3.json'
 
 /**
  * Serves Mojang's version manifest, listing 26.3 at {@link VERSION_URL} with its SHA-1,
@@ -20,8 +19,8 @@ export function mojangFetch(
   entry: object = {},
   pages: Readonly<Record<string, Uint8Array>> = {},
 ): FetchBytes {
-  const versionBytes = strToU8(JSON.stringify(version));
-  const sha1 = createHash('sha1').update(versionBytes).digest('hex');
+  const versionBytes = strToU8(JSON.stringify(version))
+  const sha1 = createHash('sha1').update(versionBytes).digest('hex')
   const served: Record<string, Uint8Array> = {
     'https://piston-meta.mojang.com/mc/game/version_manifest_v2.json': strToU8(
       JSON.stringify({
@@ -30,12 +29,12 @@ export function mojangFetch(
     ),
     [VERSION_URL]: versionBytes,
     ...pages,
-  };
+  }
   return async (url) => {
-    const page = served[url];
+    const page = served[url]
     if (!page) {
-      throw new Error(`Unexpected request for ${url}.`);
+      throw new Error(`Unexpected request for ${url}.`)
     }
-    return page;
-  };
+    return page
+  }
 }

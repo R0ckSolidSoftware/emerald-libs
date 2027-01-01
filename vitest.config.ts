@@ -1,6 +1,6 @@
-import { configDefaults, defineConfig } from 'vitest/config';
+import { configDefaults, defineConfig } from 'vitest/config'
 
-const packageTest = 'apps/cli/package.test.ts';
+const packageTest = 'apps/cli/package.test.ts'
 
 export default defineConfig({
   test: {
@@ -34,4 +34,4 @@ export default defineConfig({
       },
     ],
   },
-});
+})

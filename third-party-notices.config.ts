@@ -1,6 +1,6 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
-import type { TsdownPlugin } from 'tsdown';
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import type { TsdownPlugin } from 'tsdown'
 
 /**
  * The directory of the installed package a bundled module comes from, or `undefined` for
@@ -8,46 +8,34 @@ import type { TsdownPlugin } from 'tsdown';
  * segment names the package.
  */
 function packageRootOf(moduleId: string): string | undefined {
-  const parts = moduleId.split(/[\\/]/);
-  const at = parts.lastIndexOf('node_modules');
+  const parts = moduleId.split(/[\\/]/)
+  const at = parts.lastIndexOf('node_modules')
   if (at === -1) {
-    return undefined;
+    return undefined
   }
-  const width = parts[at + 1]?.startsWith('@') ? 2 : 1;
-  return parts.slice(0, at + 1 + width).join('/');
+  const width = parts[at + 1]?.startsWith('@') ? 2 : 1
+  return parts.slice(0, at + 1 + width).join('/')
 }
 
-type Manifest = { name: string; version: string; license?: string };
+type Manifest = { name: string; version: string; license?: string }
 
 /**
  * Licence texts for bundled packages that ship none, copied from the upstream release they
  * were published from. A file is named `<name with / as +>@<version>.txt`, so a version bump
  * fails the build until its licence is copied again.
  */
-const VENDORED_LICENCES = new URL('./apps/cli/licences/', import.meta.url);
+const VENDORED_LICENCES = new URL('./apps/cli/licences/', import.meta.url)
 
 /** One package's entry: its own licence file, else the vendored copy of its licence. */
 function noticeOf(root: string): string {
-  const { name, version, license }: Manifest = JSON.parse(
-    readFileSync(join(root, 'package.json'), 'utf8'),
-  );
-  const licenceFile = readdirSync(root).find((file) =>
-    /^licen[cs]e/i.test(file),
-  );
-  const vendored = new URL(
-    `${name.replace('/', '+')}@${version}.txt`,
-    VENDORED_LICENCES,
-  );
+  const { name, version, license }: Manifest = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
+  const licenceFile = readdirSync(root).find((file) => /^licen[cs]e/i.test(file))
+  const vendored = new URL(`${name.replace('/', '+')}@${version}.txt`, VENDORED_LICENCES)
   if (licenceFile === undefined && !existsSync(vendored)) {
-    throw new Error(
-      `${name}@${version} ships no licence file. Copy its licence into apps/cli/licences/.`,
-    );
+    throw new Error(`${name}@${version} ships no licence file. Copy its licence into apps/cli/licences/.`)
   }
-  const body = readFileSync(
-    licenceFile === undefined ? vendored : join(root, licenceFile),
-    'utf8',
-  ).trim();
-  return `${name}@${version} (${license})\n\n${body}`;
+  const body = readFileSync(licenceFile === undefined ? vendored : join(root, licenceFile), 'utf8').trim()
+  return `${name}@${version} (${license})\n\n${body}`
 }
 
 /**
@@ -63,7 +51,7 @@ export const thirdPartyNotices: TsdownPlugin = {
         .flatMap((file) => (file.type === 'chunk' ? file.moduleIds : []))
         .map(packageRootOf)
         .filter((root) => root !== undefined),
-    );
+    )
     this.emitFile({
       type: 'asset',
       fileName: 'THIRD-PARTY-NOTICES.txt',
@@ -71,6 +59,6 @@ export const thirdPartyNotices: TsdownPlugin = {
         .sort()
         .map(noticeOf)
         .join(`\n\n${'-'.repeat(72)}\n\n`),
-    });
+    })
   },
-};
+}

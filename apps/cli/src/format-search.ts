@@ -1,6 +1,6 @@
-import type { SearchPage } from '@r0cksolid/emerald-core';
-import { rarityName } from './namer.ts';
-import * as style from './style.ts';
+import type { SearchPage } from '@r0cksolid/emerald-core'
+import { rarityName } from './namer.ts'
+import * as style from './style.ts'
 
 /**
  * Prints a search page as text: an item row as its shown name, then its id, dimmed, then
@@ -15,21 +15,21 @@ import * as style from './style.ts';
 export function formatSearch({ rows, nextOffset }: SearchPage): string {
   const lines = rows.flatMap((row): string[] => {
     if (row.kind === 'item') {
-      const { id, displayName, category } = row.item;
-      const kind = category === 'item' ? '' : `  ${style.dim(category)}`;
-      return [`${style.title(displayName)}  ${style.dim(id)}${kind}`];
+      const { id, displayName, category } = row.item
+      const kind = category === 'item' ? '' : `  ${style.dim(category)}`
+      return [`${style.title(displayName)}  ${style.dim(id)}${kind}`]
     }
-    const [first] = row.members;
+    const [first] = row.members
     return [
       `${style.heading(first?.family.base ?? row.key)}  ${style.dim(`${first?.category ?? ''} family`)}`,
       ...row.members.map(
         ({ id, displayName, rarity }) =>
           `${id === row.target ? '>' : ' '} ${style.title(displayName)}  ${style.dim(id)}  ${style.dim(rarityName(rarity))}`,
       ),
-    ];
-  });
+    ]
+  })
   if (nextOffset !== null) {
-    lines.push(style.dim(`more: --offset ${nextOffset}`));
+    lines.push(style.dim(`more: --offset ${nextOffset}`))
   }
-  return lines.join('\n');
+  return lines.join('\n')
 }

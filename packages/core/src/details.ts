@@ -1,18 +1,18 @@
-import { z } from 'zod';
-import { mobTypeLine } from './category.ts';
-import type { Item } from './model.ts';
-import { PetLevelsSchema } from './pet.ts';
-import { StatLookSchema, packStatSymbols } from './stats.ts';
-import type { StatLook, StatTable } from './stats.ts';
+import { z } from 'zod'
+import { mobTypeLine } from './category.ts'
+import type { Item } from './model.ts'
+import { PetLevelsSchema } from './pet.ts'
+import { StatLookSchema, packStatSymbols } from './stats.ts'
+import type { StatLook, StatTable } from './stats.ts'
 
 /** Plain text that keeps the game's private-use characters, so a page can draw them as glyphs. */
-const GameTextSchema = z.string();
+const GameTextSchema = z.string()
 
 /**
  * Game text of one or more lines, each `\n` ending a sentence, as {@link joinLines} joins
  * them. A page shows each break as a new line, such as with `white-space: pre-line`.
  */
-const LinesSchema = z.string();
+const LinesSchema = z.string()
 
 /** A lore line that states a property of the item, such as `* Soulbound *`. */
 export const MarkerSchema = z.enum([
@@ -24,8 +24,8 @@ export const MarkerSchema = z.enum([
   'collection-item',
   'upgradable-at-kat',
   'animated-skin',
-]);
-export type Marker = z.infer<typeof MarkerSchema>;
+])
+export type Marker = z.infer<typeof MarkerSchema>
 
 /**
  * A short fact the lore states: a requirement to use the item, that it can be reforged,
@@ -48,8 +48,8 @@ export const DetailTagSchema = z.discriminatedUnion('kind', [
     kind: z.literal('gem-slots'),
     count: z.int().min(0),
   }),
-]);
-export type DetailTag = z.infer<typeof DetailTagSchema>;
+])
+export type DetailTag = z.infer<typeof DetailTagSchema>
 
 /**
  * One stat the lore states, as {@link ItemDetailsSchema}'s `stats` and a stat list hold
@@ -59,7 +59,7 @@ const StatRowSchema = z.strictObject({
   label: z.string(),
   value: z.string(),
   ...StatLookSchema.shape,
-});
+})
 
 /**
  * One paragraph of lore below the stats: an ability, a list of stats, or text that no
@@ -84,9 +84,7 @@ export const DetailBlockSchema = z.discriminatedUnion('kind', [
     trigger: z.string(),
     name: z.string(),
     body: LinesSchema,
-    costs: z
-      .array(z.strictObject({ label: z.string(), value: GameTextSchema }))
-      .readonly(),
+    costs: z.array(z.strictObject({ label: z.string(), value: GameTextSchema })).readonly(),
   }),
   z.strictObject({
     kind: z.literal('stats'),
@@ -94,8 +92,8 @@ export const DetailBlockSchema = z.discriminatedUnion('kind', [
     stats: z.array(StatRowSchema).readonly(),
   }),
   z.strictObject({ kind: z.literal('text'), body: LinesSchema }),
-]);
-export type DetailBlock = z.infer<typeof DetailBlockSchema>;
+])
+export type DetailBlock = z.infer<typeof DetailBlockSchema>
 
 /**
  * An item's lore read into structure: see {@link itemDetails}.
@@ -113,9 +111,9 @@ export const ItemDetailsSchema = z.strictObject({
   tags: z.array(DetailTagSchema).readonly(),
   blocks: z.array(DetailBlockSchema).readonly(),
   pet: PetLevelsSchema.exactOptional(),
-});
-export type ItemDetails = z.infer<typeof ItemDetailsSchema>;
-type Stat = ItemDetails['stats'][number];
+})
+export type ItemDetails = z.infer<typeof ItemDetailsSchema>
+type Stat = ItemDetails['stats'][number]
 
 /**
  * Reads an item's lore into its type, stats, tags, abilities, stat lists and text
@@ -137,49 +135,49 @@ export function itemDetails(
   item: Pick<Item, 'lore' | 'petType' | 'petLevels'>,
   table: Readonly<StatTable>,
 ): ItemDetails {
-  const { type, lore } = splitRarityLine(packStatSymbols(item.lore, table));
-  const stats: Stat[] = [];
-  const tags: DetailTag[] = [];
-  const blocks: DetailBlock[] = [];
-  let opening = true;
+  const { type, lore } = splitRarityLine(packStatSymbols(item.lore, table))
+  const stats: Stat[] = []
+  const tags: DetailTag[] = []
+  const blocks: DetailBlock[] = []
+  let opening = true
   for (const [index, paragraph] of paragraphs(lore).entries()) {
     // A pet's lore opens with its kind, such as "Mining Mount", ahead of its stats.
-    const lines = item.petType && index === 0 ? paragraph.slice(1) : paragraph;
+    const lines = item.petType && index === 0 ? paragraph.slice(1) : paragraph
     // Readers that claim a whole paragraph run first, then those that claim single lines
     // or a wrapped requirement's lines.
     if (isControlHint(lines)) {
-      continue;
+      continue
     }
-    const list = listTagOf(lines);
+    const list = listTagOf(lines)
     if (list) {
-      tags.push(list);
-      continue;
+      tags.push(list)
+      continue
     }
-    const rest: string[] = [];
+    const rest: string[] = []
     for (const unit of tagUnits(lines)) {
-      const tag = tagOf(unit);
+      const tag = tagOf(unit)
       if (tag) {
-        tags.push(tag);
+        tags.push(tag)
       } else if (!REDUNDANT_LINES.has(unit)) {
-        rest.push(unit);
+        rest.push(unit)
       }
     }
     if (rest.length === 0) {
-      continue;
+      continue
     }
-    const ability = abilityOf(rest);
+    const ability = abilityOf(rest)
     if (ability) {
-      opening = false;
-      blocks.push(ability);
-      continue;
+      opening = false
+      blocks.push(ability)
+      continue
     }
-    const read = rest.map(statOf);
+    const read = rest.map(statOf)
     if (opening && read.every((stat): stat is Stat => stat !== undefined)) {
-      stats.push(...read.map((stat) => styledStat(stat, table)));
-      continue;
+      stats.push(...read.map((stat) => styledStat(stat, table)))
+      continue
     }
-    opening = false;
-    blocks.push(...textBlocks(rest, table));
+    opening = false
+    blocks.push(...textBlocks(rest, table))
   }
   return {
     type,
@@ -187,7 +185,7 @@ export function itemDetails(
     tags,
     blocks,
     ...(item.petLevels && { pet: item.petLevels }),
-  };
+  }
 }
 
 /**
@@ -199,7 +197,7 @@ export function itemDetails(
  * closes with it.
  */
 const RARITY_LINE =
-  /^(?:VERY SPECIAL|COMMON|UNCOMMON|RARE|EPIC|LEGENDARY|MYTHIC|DIVINE|SPECIAL|ULTIMATE|ADMIN)(?: (.*))?$/;
+  /^(?:VERY SPECIAL|COMMON|UNCOMMON|RARE|EPIC|LEGENDARY|MYTHIC|DIVINE|SPECIAL|ULTIMATE|ADMIN)(?: (.*))?$/
 
 /**
  * Takes the closing rarity line off the lore, reading the type from it.
@@ -209,33 +207,31 @@ const RARITY_LINE =
  * the rarity, and the lore without that line.
  */
 function splitRarityLine(lore: readonly string[]): {
-  type: string;
-  lore: readonly string[];
+  type: string
+  lore: readonly string[]
 } {
-  const last = lore.findLastIndex((line) => line.trim() !== '');
-  const match = RARITY_LINE.exec(lore[last]?.trim() ?? '');
+  const last = lore.findLastIndex((line) => line.trim() !== '')
+  const match = RARITY_LINE.exec(lore[last]?.trim() ?? '')
   if (!match) {
-    return { type: '', lore };
+    return { type: '', lore }
   }
-  const type = (match[1] ?? '')
-    .toLowerCase()
-    .replaceAll(/\b\p{L}/gu, (letter) => letter.toUpperCase());
-  return { type, lore: lore.toSpliced(last, 1) };
+  const type = (match[1] ?? '').toLowerCase().replaceAll(/\b\p{L}/gu, (letter) => letter.toUpperCase())
+  return { type, lore: lore.toSpliced(last, 1) }
 }
 
 /** A gemstone slot line, such as `Gemstones: [] [⚔]`: one bracket group per slot. */
-const GEM_SLOTS_LINE = /^Gemstones:(?: *\[[^\]]*\])+ *$/;
+const GEM_SLOTS_LINE = /^Gemstones:(?: *\[[^\]]*\])+ *$/
 /** The line that says an item can be reforged. */
-const REFORGEABLE_LINE = 'This item can be reforged!';
+const REFORGEABLE_LINE = 'This item can be reforged!'
 /**
  * A requirement, with or without a leading symbol such as ☠, captured without a final full
  * stop. It may span lines, as {@link tagUnits} joins a wrapped one.
  */
-const REQUIREMENT_LINE = /^(?:[^\p{L}\s]+ )?Requires (.+?)\.?$/su;
+const REQUIREMENT_LINE = /^(?:[^\p{L}\s]+ )?Requires (.+?)\.?$/su
 /** A line that ends a sentence. */
-const SENTENCE_END = /[.!?]$/;
+const SENTENCE_END = /[.!?]$/
 /** A sentence or heading that ends inside a text, not at its end, so the text holds more than one. */
-const INNER_END = /[.!?:] /;
+const INNER_END = /[.!?:] /
 
 /** Each marker's line, as the game writes it; keyed by marker so none can be missing. */
 const MARKER_LINES: Readonly<Record<Marker, string>> = {
@@ -247,7 +243,7 @@ const MARKER_LINES: Readonly<Record<Marker, string>> = {
   'collection-item': 'Collection Item',
   'upgradable-at-kat': 'Can be upgraded at Kat in The Hub!',
   'animated-skin': 'This skin is animated!',
-};
+}
 
 /** The marker each marker line states, for lookup by line. */
 const MARKER_BY_LINE: ReadonlyMap<string, Marker> = new Map(
@@ -256,13 +252,13 @@ const MARKER_BY_LINE: ReadonlyMap<string, Marker> = new Map(
     // `Object.entries` widens keys to string; MARKER_LINES's keys are exactly the markers.
     marker as Marker,
   ]),
-);
+)
 
 /**
  * Lines that add nothing on a web page, dropped wherever they appear. "Reforge Stone"
  * opens a reforge stone's lore, and its type line already says it.
  */
-const REDUNDANT_LINES: ReadonlySet<string> = new Set(['Reforge Stone']);
+const REDUNDANT_LINES: ReadonlySet<string> = new Set(['Reforge Stone'])
 
 /**
  * The click sentences that only tell the player how to use an item in the game, which a
@@ -298,10 +294,10 @@ const CONTROL_HINTS: ReadonlySet<string> = new Set([
   'Right-click to send to Hunting Box!',
   'Right-click to view recipes!',
   'Shift Right-click to move all!',
-]);
+])
 
 /** The space after a sentence's closing "!", where a paragraph of hints splits. */
-const AFTER_EXCLAMATION = /(?<=!) +/;
+const AFTER_EXCLAMATION = /(?<=!) +/
 
 /**
  * Tells whether a paragraph is an in-game control hint such as "Right-click to open!".
@@ -313,7 +309,7 @@ function isControlHint(lines: readonly string[]): boolean {
   return lines
     .join(' ')
     .split(AFTER_EXCLAMATION)
-    .every((sentence) => CONTROL_HINTS.has(sentence));
+    .every((sentence) => CONTROL_HINTS.has(sentence))
 }
 
 /**
@@ -324,21 +320,18 @@ function isControlHint(lines: readonly string[]): boolean {
  * empty, or any other line does not start with "- ", so a mixed paragraph stays text.
  */
 function listTagOf(lines: readonly string[]): DetailTag | undefined {
-  const [heading = '', ...entries] = lines;
-  if (
-    entries.length === 0 ||
-    !entries.every((entry) => entry.startsWith('- '))
-  ) {
-    return undefined;
+  const [heading = '', ...entries] = lines
+  if (entries.length === 0 || !entries.every((entry) => entry.startsWith('- '))) {
+    return undefined
   }
-  const items = entries.map((entry) => entry.slice(2));
+  const items = entries.map((entry) => entry.slice(2))
   switch (heading) {
     case 'Applied To:':
-      return { kind: 'applies-to', targets: items };
+      return { kind: 'applies-to', targets: items }
     case 'Conflicts:':
-      return { kind: 'conflicts', with: items };
+      return { kind: 'conflicts', with: items }
     default:
-      return undefined;
+      return undefined
   }
 }
 
@@ -354,21 +347,17 @@ function listTagOf(lines: readonly string[]): DetailTag | undefined {
  * `Requires level 0` above its `Helmet` line does.
  */
 function tagUnits(lines: readonly string[]): string[] {
-  const units: string[] = [];
-  let at = 0;
+  const units: string[] = []
+  let at = 0
   while (at < lines.length) {
-    const line = lines[at] ?? '';
-    const wraps = REQUIREMENT_LINE.test(line) && !SENTENCE_END.test(line);
-    const end = wraps
-      ? lines.findIndex(
-          (later, index) => index > at && SENTENCE_END.test(later),
-        )
-      : -1;
-    const next = end === -1 ? at + 1 : end + 1;
-    units.push(lines.slice(at, next).join('\n'));
-    at = next;
+    const line = lines[at] ?? ''
+    const wraps = REQUIREMENT_LINE.test(line) && !SENTENCE_END.test(line)
+    const end = wraps ? lines.findIndex((later, index) => index > at && SENTENCE_END.test(later)) : -1
+    const next = end === -1 ? at + 1 : end + 1
+    units.push(lines.slice(at, next).join('\n'))
+    at = next
   }
-  return units;
+  return units
 }
 
 /**
@@ -379,37 +368,32 @@ function tagUnits(lines: readonly string[]): string[] {
  * another sentence, or a heading over a list, is none, so the unit stays text whole.
  */
 function tagOf(unit: string): DetailTag | undefined {
-  const marker = MARKER_BY_LINE.get(unit);
+  const marker = MARKER_BY_LINE.get(unit)
   if (marker) {
-    return { kind: 'marker', marker };
+    return { kind: 'marker', marker }
   }
   if (GEM_SLOTS_LINE.test(unit)) {
-    return { kind: 'gem-slots', count: unit.split('[').length - 1 };
+    return { kind: 'gem-slots', count: unit.split('[').length - 1 }
   }
   if (unit === REFORGEABLE_LINE) {
-    return { kind: 'reforgeable' };
+    return { kind: 'reforgeable' }
   }
-  const requirement = REQUIREMENT_LINE.exec(unit)?.[1]?.replaceAll('\n', ' ');
+  const requirement = REQUIREMENT_LINE.exec(unit)?.[1]?.replaceAll('\n', ' ')
   return requirement === undefined || INNER_END.test(requirement)
     ? undefined
-    : { kind: 'requirement', text: requirement };
+    : { kind: 'requirement', text: requirement }
 }
 
 /** An ability paragraph's first line: the heading, then the name and any trigger. */
-const ABILITY_HEADING =
-  /^(Ability|Item Ability|Full Set Bonus|Piece Bonus): *(.*)$/;
+const ABILITY_HEADING = /^(Ability|Item Ability|Full Set Bonus|Piece Bonus): *(.*)$/
 /** The headings whose trigger is written after the name, in capitals. */
-const TRIGGERED_HEADINGS: ReadonlySet<string> = new Set([
-  'Ability',
-  'Item Ability',
-]);
+const TRIGGERED_HEADINGS: ReadonlySet<string> = new Set(['Ability', 'Item Ability'])
 /** A trigger such as `RIGHT CLICK`, which follows the name after two or more spaces. */
-const TRIGGER = /^[A-Z][A-Z ]*$/;
+const TRIGGER = /^[A-Z][A-Z ]*$/
 /** A set bonus's piece counter, such as `(0/4)`, ending the heading. */
-const PIECE_COUNTER = /\(\d+\/\d+\)$/;
+const PIECE_COUNTER = /\(\d+\/\d+\)$/
 /** An ability's cost line; the value is everything after the label, as written. */
-const COST_LINE =
-  /^(Mana Cost|Cooldown|Soulflow Cost|Health Cost|Vitality Cost|Coin Cost): (.+)$/;
+const COST_LINE = /^(Mana Cost|Cooldown|Soulflow Cost|Health Cost|Vitality Cost|Coin Cost): (.+)$/
 
 /**
  * Reads a paragraph as an ability, when its first line is an ability heading.
@@ -419,29 +403,27 @@ const COST_LINE =
  * Its effect is the lines after the heading that are not cost lines.
  */
 function abilityOf(lines: readonly string[]): DetailBlock | undefined {
-  const [, heading, written] = ABILITY_HEADING.exec(lines[0] ?? '') ?? [];
+  const [, heading, written] = ABILITY_HEADING.exec(lines[0] ?? '') ?? []
   if (heading === undefined || written === undefined) {
-    return undefined;
+    return undefined
   }
-  const withoutCounter = written.replace(PIECE_COUNTER, '').trimEnd();
-  const costs: { label: string; value: string }[] = [];
-  const effect: string[] = [];
+  const withoutCounter = written.replace(PIECE_COUNTER, '').trimEnd()
+  const costs: { label: string; value: string }[] = []
+  const effect: string[] = []
   for (const line of lines.slice(1)) {
-    const [, label, value] = COST_LINE.exec(line) ?? [];
+    const [, label, value] = COST_LINE.exec(line) ?? []
     if (label !== undefined && value !== undefined) {
-      costs.push({ label, value });
+      costs.push({ label, value })
     } else {
-      effect.push(line);
+      effect.push(line)
     }
   }
   return {
     kind: 'ability',
-    ...(TRIGGERED_HEADINGS.has(heading)
-      ? splitTrigger(withoutCounter)
-      : { trigger: heading, name: withoutCounter }),
+    ...(TRIGGERED_HEADINGS.has(heading) ? splitTrigger(withoutCounter) : { trigger: heading, name: withoutCounter }),
     body: joinLines(effect),
     costs,
-  };
+  }
 }
 
 /**
@@ -455,21 +437,21 @@ function abilityOf(lines: readonly string[]): DetailBlock | undefined {
  * ending in a run of spaces, which would take quadratic time on a line of many spaces.
  */
 function splitTrigger(written: string): { trigger: string; name: string } {
-  const gap = written.lastIndexOf('  ');
-  const capitals = gap === -1 ? '' : written.slice(gap + 2);
+  const gap = written.lastIndexOf('  ')
+  const capitals = gap === -1 ? '' : written.slice(gap + 2)
   if (!TRIGGER.test(capitals)) {
-    return { trigger: 'Ability', name: written };
+    return { trigger: 'Ability', name: written }
   }
   return {
     trigger: capitals.charAt(0) + capitals.slice(1).toLowerCase(),
     name: written.slice(0, gap).trimEnd(),
-  };
+  }
 }
 
 /** A `Name: value` stat line. */
-const STAT_LINE = /^([^:]+): (.+)$/;
+const STAT_LINE = /^([^:]+): (.+)$/
 /** A tool's `Breaking Power N` line, the one stat written without a colon. */
-const BREAKING_POWER_LINE = /^Breaking Power (\d+)$/;
+const BREAKING_POWER_LINE = /^Breaking Power (\d+)$/
 
 /**
  * Reads one line as a stat.
@@ -481,23 +463,21 @@ const BREAKING_POWER_LINE = /^Breaking Power (\d+)$/;
  */
 function statOf(line: string): Stat | undefined {
   if (mobTypeLine(line) !== undefined) {
-    return undefined;
+    return undefined
   }
-  const power = BREAKING_POWER_LINE.exec(line)?.[1];
+  const power = BREAKING_POWER_LINE.exec(line)?.[1]
   if (power !== undefined) {
-    return { label: 'Breaking Power', value: power };
+    return { label: 'Breaking Power', value: power }
   }
-  const [, label, value] = STAT_LINE.exec(line) ?? [];
-  return label === undefined || value === undefined
-    ? undefined
-    : { label, value };
+  const [, label, value] = STAT_LINE.exec(line) ?? []
+  return label === undefined || value === undefined ? undefined : { label, value }
 }
 
 /**
  * A stat list's line, such as `+55.08❤ Health` or `+5% ☣ Crit Chance`: a signed number or
  * a pet's placeholder, an optional `%`, an optional glyph, then the stat's name.
  */
-const LISTED_STAT_LINE = /^([+-](?:\d[\d,.]*|\{\w+\})%?) *(\S)? +(.+)$/u;
+const LISTED_STAT_LINE = /^([+-](?:\d[\d,.]*|\{\w+\})%?) *(\S)? +(.+)$/u
 
 /**
  * Looks a stat's name up in the stat table.
@@ -506,18 +486,15 @@ const LISTED_STAT_LINE = /^([+-](?:\d[\d,.]*|\{\w+\})%?) *(\S)? +(.+)$/u;
  * @param label - The stat's name, as written.
  * @returns Its glyph and colour, or `undefined` when the table lacks it.
  */
-function lookOf(
-  table: Readonly<StatTable>,
-  label: string,
-): StatLook | undefined {
-  return Object.hasOwn(table, label) ? table[label] : undefined;
+function lookOf(table: Readonly<StatTable>, label: string): StatLook | undefined {
+  return Object.hasOwn(table, label) ? table[label] : undefined
 }
 
 /**
  * A stat label that writes a glyph before the stat's name, such as Health's U+E010, then
  * `Health`.
  */
-const GLYPH_LABEL = /^(\S) (.+)$/u;
+const GLYPH_LABEL = /^(\S) (.+)$/u
 
 /**
  * Gives a stat its look from the stat table.
@@ -532,11 +509,11 @@ const GLYPH_LABEL = /^(\S) (.+)$/u;
  * @returns The stat with its glyph and colour, when the table has them.
  */
 function styledStat(stat: Stat, table: Readonly<StatTable>): Stat {
-  const [, glyph, name] = GLYPH_LABEL.exec(stat.label) ?? [];
-  const named = name === undefined ? undefined : lookOf(table, name);
+  const [, glyph, name] = GLYPH_LABEL.exec(stat.label) ?? []
+  const named = name === undefined ? undefined : lookOf(table, name)
   return name !== undefined && named?.glyph === glyph
     ? { label: name, value: stat.value, ...named }
-    : { ...stat, ...lookOf(table, stat.label) };
+    : { ...stat, ...lookOf(table, stat.label) }
 }
 
 /**
@@ -548,18 +525,13 @@ function styledStat(stat: Stat, table: Readonly<StatTable>): Stat {
  * stat and the line writes the same glyph as the table, or none where the table has none.
  * So `+12h Alchemy Level` and `+1x Damage` are no stat lines.
  */
-function listedStatOf(
-  line: string,
-  table: Readonly<StatTable>,
-): Stat | undefined {
-  const [, value, glyph, label] = LISTED_STAT_LINE.exec(line) ?? [];
+function listedStatOf(line: string, table: Readonly<StatTable>): Stat | undefined {
+  const [, value, glyph, label] = LISTED_STAT_LINE.exec(line) ?? []
   if (value === undefined || label === undefined) {
-    return undefined;
+    return undefined
   }
-  const look = lookOf(table, label);
-  return look === undefined || look.glyph !== glyph
-    ? undefined
-    : { label, value, ...look };
+  const look = lookOf(table, label)
+  return look === undefined || look.glyph !== glyph ? undefined : { label, value, ...look }
 }
 
 /**
@@ -575,32 +547,29 @@ function listedStatOf(
  * @param table - The stat table, which names the stats a run can hold.
  * @returns The blocks, in lore order, holding every line once.
  */
-function textBlocks(
-  lines: readonly string[],
-  table: Readonly<StatTable>,
-): DetailBlock[] {
-  const blocks: DetailBlock[] = [];
-  let text: string[] = [];
-  let run: Stat[] = [];
+function textBlocks(lines: readonly string[], table: Readonly<StatTable>): DetailBlock[] {
+  const blocks: DetailBlock[] = []
+  let text: string[] = []
+  let run: Stat[] = []
   for (const line of lines) {
-    const stat = listedStatOf(line, table);
+    const stat = listedStatOf(line, table)
     if (stat) {
-      run.push(stat);
-      continue;
+      run.push(stat)
+      continue
     }
     if (run.length > 0) {
-      blocks.push({ kind: 'stats', title: joinLines(text), stats: run });
-      text = [];
-      run = [];
+      blocks.push({ kind: 'stats', title: joinLines(text), stats: run })
+      text = []
+      run = []
     }
-    text.push(line);
+    text.push(line)
   }
   if (run.length > 0) {
-    blocks.push({ kind: 'stats', title: joinLines(text), stats: run });
+    blocks.push({ kind: 'stats', title: joinLines(text), stats: run })
   } else {
-    blocks.push({ kind: 'text', body: joinLines(text) });
+    blocks.push({ kind: 'text', body: joinLines(text) })
   }
-  return blocks;
+  return blocks
 }
 
 /**
@@ -608,7 +577,7 @@ function textBlocks(
  * item after a heading ending in ":" or after another item. A wrapped dash, as in
  * `Stinks up your entire accessory bag` / `- somebody …`, is no item.
  */
-const MID_SENTENCE_BREAK = /(?<![.!?])\n(?!- )|(?<![.!?:]|^- .*)\n(?=- )/gm;
+const MID_SENTENCE_BREAK = /(?<![.!?])\n(?!- )|(?<![.!?:]|^- .*)\n(?=- )/gm
 
 /**
  * Joins a paragraph's lore lines into one text, keeping a line break only after a line
@@ -623,7 +592,7 @@ const MID_SENTENCE_BREAK = /(?<![.!?])\n(?!- )|(?<![.!?:]|^- .*)\n(?=- )/gm;
  * @returns The text, such as `Heal 10❤ per hit.\nDeal +200% damage to ☠ Undead mobs.`
  */
 function joinLines(lines: readonly string[]): string {
-  return lines.join('\n').replaceAll(MID_SENTENCE_BREAK, ' ');
+  return lines.join('\n').replaceAll(MID_SENTENCE_BREAK, ' ')
 }
 
 /**
@@ -633,13 +602,13 @@ function joinLines(lines: readonly string[]): string {
  * @returns Each paragraph's lines, trimmed, without empty paragraphs.
  */
 function paragraphs(lore: readonly string[]): string[][] {
-  const found: string[][] = [[]];
+  const found: string[][] = [[]]
   for (const line of lore.map((line) => line.trim())) {
     if (line === '') {
-      found.push([]);
+      found.push([])
     } else {
-      found.at(-1)?.push(line);
+      found.at(-1)?.push(line)
     }
   }
-  return found.filter((lines) => lines.length > 0);
+  return found.filter((lines) => lines.length > 0)
 }

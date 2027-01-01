@@ -1,26 +1,16 @@
-import { mkdir, mkdtemp, rename, rm, writeFile } from 'node:fs/promises';
-import { join, resolve, sep } from 'node:path';
-import {
-  MetaSchema,
-  SnapshotSchema,
-  createItemCatalog,
-  itemDetails,
-} from '@r0cksolid/emerald-core';
-import type { Snapshot } from '@r0cksolid/emerald-core';
-import { snapshotCounts } from './import.ts';
-import type { ImportResult } from './import.ts';
-import { checked } from './checked.ts';
-import {
-  ICON_MANIFEST_FILE,
-  canonicalJson,
-  checkManifestPins,
-  validateManifest,
-} from './manifest.ts';
-import type { IconManifest } from './manifest.ts';
-import { checkDisplayIcons } from './display-icons.ts';
-import { DATA_SOURCES } from './data-sources.ts';
-import type { SourceNotices } from './data-sources.ts';
-import { LEADING_SYMBOL } from './stat-table.ts';
+import { mkdir, mkdtemp, rename, rm, writeFile } from 'node:fs/promises'
+import { join, resolve, sep } from 'node:path'
+import { MetaSchema, SnapshotSchema, createItemCatalog, itemDetails } from '@r0cksolid/emerald-core'
+import type { Snapshot } from '@r0cksolid/emerald-core'
+import { snapshotCounts } from './import.ts'
+import type { ImportResult } from './import.ts'
+import { checked } from './checked.ts'
+import { ICON_MANIFEST_FILE, canonicalJson, checkManifestPins, validateManifest } from './manifest.ts'
+import type { IconManifest } from './manifest.ts'
+import { checkDisplayIcons } from './display-icons.ts'
+import { DATA_SOURCES } from './data-sources.ts'
+import type { SourceNotices } from './data-sources.ts'
+import { LEADING_SYMBOL } from './stat-table.ts'
 
 /**
  * Checks a snapshot, its meta and its icon manifest against their schemas and against
@@ -37,30 +27,22 @@ import { LEADING_SYMBOL } from './stat-table.ts';
  * or the meta's schema names the first thing that does not fit, a malformed manifest only
  * that it is invalid, and a catalog rule fails with the catalog's own message.
  */
-export function checkImportRecords(records: {
-  snapshot: unknown;
-  meta: unknown;
-  iconManifest: unknown;
-}): IconManifest {
-  const snapshot = checked(SnapshotSchema, records.snapshot, 'Snapshot');
-  const meta = checked(MetaSchema, records.meta, 'Meta');
-  createItemCatalog(snapshot, meta);
-  checkStatNames(snapshot);
-  const [recorded, counted] = [meta.counts, snapshotCounts(snapshot)].map(
-    canonicalJson,
-  );
+export function checkImportRecords(records: { snapshot: unknown; meta: unknown; iconManifest: unknown }): IconManifest {
+  const snapshot = checked(SnapshotSchema, records.snapshot, 'Snapshot')
+  const meta = checked(MetaSchema, records.meta, 'Meta')
+  createItemCatalog(snapshot, meta)
+  checkStatNames(snapshot)
+  const [recorded, counted] = [meta.counts, snapshotCounts(snapshot)].map(canonicalJson)
   if (recorded !== counted) {
-    throw new Error(
-      `The meta's counts ${recorded} disagree with the snapshot's ${counted}.`,
-    );
+    throw new Error(`The meta's counts ${recorded} disagree with the snapshot's ${counted}.`)
   }
   const manifest = validateManifest(
     records.iconManifest,
     snapshot.items.map(({ id }) => id),
-  );
-  checkDisplayIcons(snapshot, manifest);
-  checkManifestPins(manifest, meta);
-  return manifest;
+  )
+  checkDisplayIcons(snapshot, manifest)
+  checkManifestPins(manifest, meta)
+  return manifest
 }
 
 /**
@@ -72,39 +54,27 @@ export function checkImportRecords(records: {
  * @throws Error naming the first key or label that breaks either rule.
  */
 function checkStatNames({ items, stats }: Snapshot): void {
-  const symbolled = Object.keys(stats).find((name) =>
-    LEADING_SYMBOL.test(name),
-  );
+  const symbolled = Object.keys(stats).find((name) => LEADING_SYMBOL.test(name))
   if (symbolled !== undefined) {
-    throw new Error(`The stat ${symbolled} keeps its lore symbol in its name.`);
+    throw new Error(`The stat ${symbolled} keeps its lore symbol in its name.`)
   }
   const missing = items
     .flatMap((item) => {
-      const details = itemDetails(item, stats);
-      return [
-        ...details.stats,
-        ...details.blocks.flatMap((block) =>
-          block.kind === 'stats' ? block.stats : [],
-        ),
-      ];
+      const details = itemDetails(item, stats)
+      return [...details.stats, ...details.blocks.flatMap((block) => (block.kind === 'stats' ? block.stats : []))]
     })
-    .find(({ label }) => !Object.hasOwn(stats, label));
+    .find(({ label }) => !Object.hasOwn(stats, label))
   if (missing) {
-    throw new Error(
-      `The lore reads a stat ${missing.label}, which the stat table lacks.`,
-    );
+    throw new Error(`The lore reads a stat ${missing.label}, which the stat table lacks.`)
   }
 }
 
 /** A notice's text; a notice read as bytes must be valid UTF-8. */
 const noticeText = (notice: string | Uint8Array) =>
-  typeof notice === 'string'
-    ? notice
-    : new TextDecoder('utf-8', { fatal: true }).decode(notice);
+  typeof notice === 'string' ? notice : new TextDecoder('utf-8', { fatal: true }).decode(notice)
 
 /** An array as canonical JSON, one entry per line. */
-const arrayText = (entries: unknown[]) =>
-  '[\n' + entries.map((entry) => canonicalJson(entry)).join(',\n') + '\n]';
+const arrayText = (entries: unknown[]) => '[\n' + entries.map((entry) => canonicalJson(entry)).join(',\n') + '\n]'
 
 /**
  * Validates and stages the import before changing published files. The manifest is
@@ -114,55 +84,47 @@ const arrayText = (entries: unknown[]) =>
  * @param notices - Each data source's original notice, already read from its verified
  * archive or checkout; each is written to the source's notice file.
  */
-export async function writeImport(
-  directory: string,
-  result: ImportResult,
-  notices: SourceNotices,
-): Promise<void> {
-  const manifest = checkImportRecords(result);
+export async function writeImport(directory: string, result: ImportResult, notices: SourceNotices): Promise<void> {
+  const manifest = checkImportRecords(result)
   if (
-    canonicalJson(JSON.parse(result.snapshotJson)) !==
-      canonicalJson(result.snapshot) ||
+    canonicalJson(JSON.parse(result.snapshotJson)) !== canonicalJson(result.snapshot) ||
     canonicalJson(JSON.parse(result.metaJson)) !== canonicalJson(result.meta)
   ) {
-    throw new Error('Import text and records disagree.');
+    throw new Error('Import text and records disagree.')
   }
   const noticeFiles = DATA_SOURCES.map(({ id, name, noticeFile }) => {
     if (!noticeText(notices[id]).trim()) {
-      throw new Error(`Missing ${name} notice.`);
+      throw new Error(`Missing ${name} notice.`)
     }
-    return [noticeFile, notices[id]] as const;
-  });
+    return [noticeFile, notices[id]] as const
+  })
   const manifestJson =
     '{\n' +
     Object.entries(manifest)
       .map(
-        ([key, value]) =>
-          JSON.stringify(key) +
-          ':' +
-          (Array.isArray(value) ? arrayText(value) : canonicalJson(value)),
+        ([key, value]) => JSON.stringify(key) + ':' + (Array.isArray(value) ? arrayText(value) : canonicalJson(value)),
       )
       .join(',\n') +
-    '\n}\n';
+    '\n}\n'
   const files: readonly (readonly [string, string | Uint8Array])[] = [
     ['snapshot.json', result.snapshotJson],
     ['snapshot.meta.json', result.metaJson],
     ...noticeFiles,
     [ICON_MANIFEST_FILE, manifestJson],
-  ];
-  await mkdir(directory, { recursive: true });
-  const staging = await mkdtemp(join(resolve(directory), '.items-import-'));
+  ]
+  await mkdir(directory, { recursive: true })
+  const staging = await mkdtemp(join(resolve(directory), '.items-import-'))
   if (!resolve(staging).startsWith(resolve(directory) + sep)) {
-    throw new Error('Unsafe import staging cleanup path.');
+    throw new Error('Unsafe import staging cleanup path.')
   }
   try {
     for (const [name, content] of files) {
-      await writeFile(join(staging, name), content);
+      await writeFile(join(staging, name), content)
     }
     for (const [name] of files) {
-      await rename(join(staging, name), join(directory, name));
+      await rename(join(staging, name), join(directory, name))
     }
   } finally {
-    await rm(staging, { recursive: true, force: true });
+    await rm(staging, { recursive: true, force: true })
   }
 }

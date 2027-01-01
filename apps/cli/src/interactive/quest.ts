@@ -1,66 +1,56 @@
 // A quest: an item's plan as a checklist to tick off, one row per item. Pure: the state
 // holds a quest and what the player has of its items, and the view draws them.
-import { itemPlan } from '@r0cksolid/emerald-core';
-import type {
-  FusionOption,
-  ItemCatalog,
-  PlanStep,
-  Purchase,
-  Way,
-} from '@r0cksolid/emerald-core';
+import { itemPlan } from '@r0cksolid/emerald-core'
+import type { FusionOption, ItemCatalog, PlanStep, Purchase, Way } from '@r0cksolid/emerald-core'
 
 /**
  * One row of the checklist: an item the plan gets, how many of it, and the steps that
  * take it. A row is keyed by its item, since the plan gets each item once.
  */
 export type Row = {
-  readonly item: string;
+  readonly item: string
   /** How many of it the plan gets, whatever the player has. */
-  readonly count: number;
+  readonly count: number
   /** The items whose steps take it, in the plan's order; none for the quest's item. */
-  readonly usedBy: readonly string[];
+  readonly usedBy: readonly string[]
 } & (
   | { readonly kind: 'step'; readonly step: PlanStep }
   | {
-      readonly kind: 'material';
-      readonly ways: readonly Way[];
+      readonly kind: 'material'
+      readonly ways: readonly Way[]
       /** What buying the plan's count of it would take, when it is a collection item. */
-      readonly purchase: Purchase | undefined;
+      readonly purchase: Purchase | undefined
       /** A shard's cheapest pairs, as its plan lists them. */
-      readonly fusionOptions: readonly FusionOption[] | undefined;
+      readonly fusionOptions: readonly FusionOption[] | undefined
     }
   | { readonly kind: 'currency' }
-);
+)
 
 /** A count of an item to get, as a checklist of everything its plan gets. */
 export type Quest = {
-  readonly item: string;
-  readonly count: number;
+  readonly item: string
+  readonly count: number
   /**
    * The materials, then the currencies, then the steps in the plan's order, which puts
    * each step after its inputs and the quest's item last.
    */
-  readonly rows: readonly Row[];
-};
+  readonly rows: readonly Row[]
+}
 
 /**
  * Builds the quest for a count of an item from its plan.
  *
  * @throws As {@link itemPlan} does, for an unknown id or a count out of range.
  */
-export function questOf(
-  catalog: ItemCatalog,
-  item: string,
-  count: number,
-): Quest {
-  const plan = itemPlan(catalog, item, count);
-  const usedBy = new Map<string, string[]>();
+export function questOf(catalog: ItemCatalog, item: string, count: number): Quest {
+  const plan = itemPlan(catalog, item, count)
+  const usedBy = new Map<string, string[]>()
   for (const step of plan.steps) {
     for (const part of [...step.inputs, ...step.currencies]) {
-      usedBy.set(part.id, [...(usedBy.get(part.id) ?? []), step.item]);
+      usedBy.set(part.id, [...(usedBy.get(part.id) ?? []), step.item])
     }
   }
-  const users = (id: string) => usedBy.get(id) ?? [];
+  const users = (id: string) => usedBy.get(id) ?? []
   return {
     item,
     count,
@@ -88,7 +78,7 @@ export function questOf(
         step,
       })),
     ],
-  };
+  }
 }
 
 /** What a quest has left with some of its items in hand. */
@@ -97,18 +87,18 @@ export type Remaining = {
    * How many of each row's item are still to get, by item: none once the player has what
    * the steps that take it still need.
    */
-  readonly rest: ReadonlyMap<string, number>;
+  readonly rest: ReadonlyMap<string, number>
   /** The runs each step still takes, by item. */
-  readonly runs: ReadonlyMap<string, number>;
-  readonly coins: number;
-  readonly seconds: number;
+  readonly runs: ReadonlyMap<string, number>
+  readonly coins: number
+  readonly seconds: number
   /** The steps with something left to make. */
-  readonly steps: number;
+  readonly steps: number
   /** The materials and currencies with something left to get. */
-  readonly materials: number;
+  readonly materials: number
   /** The rows with nothing left. */
-  readonly finished: number;
-};
+  readonly finished: number
+}
 
 /**
  * What is left of a quest with `have` in hand: how many of an item the player has, by item.
@@ -125,32 +115,25 @@ export type Remaining = {
  * offer. It stays here while the quest is its only caller; a second caller should get it
  * from the core instead, for example as a count in hand that `itemPlan` takes.
  */
-export function remaining(
-  quest: Quest,
-  have: ReadonlyMap<string, number>,
-): Remaining {
-  const need = new Map([[quest.item, quest.count]]);
-  const add = (id: string, count: number) =>
-    need.set(id, (need.get(id) ?? 0) + count);
-  const missing = (id: string) =>
-    Math.max(0, (need.get(id) ?? 0) - (have.get(id) ?? 0));
-  const runs = new Map<string, number>();
-  let coins = 0;
-  let seconds = 0;
-  const steps = quest.rows.flatMap((row) =>
-    row.kind === 'step' ? [row.step] : [],
-  );
+export function remaining(quest: Quest, have: ReadonlyMap<string, number>): Remaining {
+  const need = new Map([[quest.item, quest.count]])
+  const add = (id: string, count: number) => need.set(id, (need.get(id) ?? 0) + count)
+  const missing = (id: string) => Math.max(0, (need.get(id) ?? 0) - (have.get(id) ?? 0))
+  const runs = new Map<string, number>()
+  let coins = 0
+  let seconds = 0
+  const steps = quest.rows.flatMap((row) => (row.kind === 'step' ? [row.step] : []))
   for (const step of steps.toReversed()) {
-    const left = Math.ceil(missing(step.item) / step.outputCount);
-    runs.set(step.item, left);
+    const left = Math.ceil(missing(step.item) / step.outputCount)
+    runs.set(step.item, left)
     for (const part of [...step.inputs, ...step.currencies]) {
-      add(part.id, (part.count / step.runs) * left);
+      add(part.id, (part.count / step.runs) * left)
     }
-    coins += (step.coins / step.runs) * left;
-    seconds += (step.durationSeconds / step.runs) * left;
+    coins += (step.coins / step.runs) * left
+    seconds += (step.durationSeconds / step.runs) * left
   }
-  const rest = new Map(quest.rows.map((row) => [row.item, missing(row.item)]));
-  const open = quest.rows.filter((row) => (rest.get(row.item) ?? 0) > 0);
+  const rest = new Map(quest.rows.map((row) => [row.item, missing(row.item)]))
+  const open = quest.rows.filter((row) => (rest.get(row.item) ?? 0) > 0)
   return {
     rest,
     runs,
@@ -159,5 +142,5 @@ export function remaining(
     steps: open.filter((row) => row.kind === 'step').length,
     materials: open.filter((row) => row.kind !== 'step').length,
     finished: quest.rows.length - open.length,
-  };
+  }
 }

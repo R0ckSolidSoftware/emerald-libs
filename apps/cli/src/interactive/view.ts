@@ -2,18 +2,18 @@
 // size. The adapter supplies the Paint, and hands what the frame reports back to the reducer.
 // The frame owns the layout: it gives each screen its rows and each overlay a box, and each
 // surface draws in that room in its own module under `view/`, with the helpers of `view/kit.ts`.
-import type { ItemCatalog } from '@r0cksolid/emerald-core';
-import { inHand } from './opened.ts';
-import { remaining } from './quest.ts';
-import { progressOf, waysOn } from './state.ts';
-import type { PageSize, PageSizes, State, Viewed } from './state.ts';
-import type { Paint } from './theme.ts';
-import { kitOf } from './view/kit.ts';
-import { levelsView } from './view/levels.ts';
-import { pageView } from './view/page.ts';
-import { enterHint, paletteView } from './view/palette.ts';
-import { questView } from './view/quest.ts';
-import { waysView } from './view/ways.ts';
+import type { ItemCatalog } from '@r0cksolid/emerald-core'
+import { inHand } from './opened.ts'
+import { remaining } from './quest.ts'
+import { progressOf, waysOn } from './state.ts'
+import type { PageSize, PageSizes, State, Viewed } from './state.ts'
+import type { Paint } from './theme.ts'
+import { kitOf } from './view/kit.ts'
+import { levelsView } from './view/levels.ts'
+import { pageView } from './view/page.ts'
+import { enterHint, paletteView } from './view/palette.ts'
+import { questView } from './view/quest.ts'
+import { waysView } from './view/ways.ts'
 
 /**
  * A drawn frame: exactly `height` lines, and what the reducer keeps of it (see
@@ -27,35 +27,34 @@ import { waysView } from './view/ways.ts';
  * selected row, such as the splash or a palette with no result.
  */
 export type Frame = Viewed & {
-  readonly lines: readonly string[];
-  readonly dropped: number;
-  readonly selectedLine: number | undefined;
-};
+  readonly lines: readonly string[]
+  readonly dropped: number
+  readonly selectedLine: number | undefined
+}
 
 /** A page of `rows` each way, for a list whose window no table chrome breaks up. */
-const evenly = (rows: number): PageSize => ({ up: rows, down: rows });
+const evenly = (rows: number): PageSize => ({ up: rows, down: rows })
 
 /** Where an overlay sits: from line `top`, `rows` lines tall. */
-type Box = { readonly top: number; readonly rows: number };
+type Box = { readonly top: number; readonly rows: number }
 
 /** The palette's box: from below the screen's title, near the top, to the last line. */
 function paletteBox(height: number): Box {
-  const top = Math.max(2, Math.floor(height * 0.14));
-  return { top, rows: height - top };
+  const top = Math.max(2, Math.floor(height * 0.14))
+  return { top, rows: height - top }
 }
 
 /** The ways overlay's box: below the screen's title, leaving a margin above the bottom. */
-const waysBox = (height: number): Box => ({ top: 2, rows: height - 4 });
+const waysBox = (height: number): Box => ({ top: 2, rows: height - 4 })
 
 /** The smallest window the screens and overlays are laid out for. */
-export const MIN_SIZE = { width: 40, height: 15 } as const;
+export const MIN_SIZE = { width: 40, height: 15 } as const
 
 /** A window's size in columns and lines. */
-type Size = { readonly width: number; readonly height: number };
+type Size = { readonly width: number; readonly height: number }
 
 /** Whether a window is smaller than {@link MIN_SIZE}, so a frame shows only that. */
-export const isTooSmall = ({ width, height }: Size) =>
-  width < MIN_SIZE.width || height < MIN_SIZE.height;
+export const isTooSmall = ({ width, height }: Size) => width < MIN_SIZE.width || height < MIN_SIZE.height
 
 /**
  * Draws one frame of a state. At every size from {@link MIN_SIZE} up, the frame drops
@@ -75,48 +74,34 @@ export const isTooSmall = ({ width, height }: Size) =>
  * @param size - The window's size in columns and lines.
  * @param paint - Draws styles and measures text; the adapter's, or a test's.
  */
-export function drawFrame(
-  catalog: ItemCatalog,
-  state: State,
-  size: Size,
-  paint: Paint,
-): Frame {
-  const { width, height } = size;
-  const kit = kitOf(catalog, paint, state.warning);
-  const { screen } = state;
-  const open = waysOn(screen);
+export function drawFrame(catalog: ItemCatalog, state: State, size: Size, paint: Paint): Frame {
+  const { width, height } = size
+  const kit = kitOf(catalog, paint, state.warning)
+  const { screen } = state
+  const open = waysOn(screen)
   if (isTooSmall(size)) {
-    const notice = [
-      `${MIN_SIZE.width} × ${MIN_SIZE.height} is the smallest window.`,
-      'Ctrl+C quits.',
-    ];
+    const notice = [`${MIN_SIZE.width} × ${MIN_SIZE.height} is the smallest window.`, 'Ctrl+C quits.']
     return {
-      lines: Array.from({ length: height }, (_, index) =>
-        kit.fill(kit.t.muted(notice[index] ?? ''), width),
-      ),
+      lines: Array.from({ length: height }, (_, index) => kit.fill(kit.t.muted(notice[index] ?? ''), width)),
       scroll: 'scroll' in screen ? screen.scroll : 0,
       waysScroll: open?.scroll ?? 0,
       tooSmall: true,
       dropped: 0,
       selectedLine: undefined,
       pageSizes: { screen: undefined, palette: undefined, ways: undefined },
-    };
+    }
   }
   // The screen under the overlays, as its kind draws it.
   const drawScreen = () => {
     switch (screen.kind) {
       case 'home':
         return {
-          lines: questView(kit).splash(
-            width,
-            height,
-            enterHint(catalog, state),
-          ),
+          lines: questView(kit).splash(width, height, enterHint(catalog, state)),
           scroll: 0,
           selectedLine: undefined,
           pageSize: undefined,
           dropped: 0,
-        };
+        }
       case 'quest': {
         const quest = questView(kit).quest(
           screen,
@@ -125,63 +110,50 @@ export function drawFrame(
           state.history.length > 0,
           width,
           height,
-        );
-        return { ...quest, dropped: 0 };
+        )
+        return { ...quest, dropped: 0 }
       }
       case 'levels': {
-        const page = levelsView(kit).levels(screen, state.xp, width, height);
-        return { ...page, dropped: 0 };
+        const page = levelsView(kit).levels(screen, state.xp, width, height)
+        return { ...page, dropped: 0 }
       }
       default:
-        return pageView(kit).page(screen, width, height);
+        return pageView(kit).page(screen, width, height)
     }
-  };
-  const drawn = drawScreen();
+  }
+  const drawn = drawScreen()
   // A line index, if it made it into the window.
-  const kept = (line: number | undefined) =>
-    line !== undefined && line < height ? line : undefined;
+  const kept = (line: number | undefined) => (line !== undefined && line < height ? line : undefined)
   // Every line is filled to the full width on the canvas before an overlay covers part
   // of it, so the line's background carries on past the overlay's right edge.
-  let lines = drawn.lines.slice(0, height).map((line) => kit.fill(line, width));
-  let dropped = drawn.dropped + Math.max(0, drawn.lines.length - height);
-  let selectedLine = kept(drawn.selectedLine);
-  let waysScroll = 0;
+  let lines = drawn.lines.slice(0, height).map((line) => kit.fill(line, width))
+  let dropped = drawn.dropped + Math.max(0, drawn.lines.length - height)
+  let selectedLine = kept(drawn.selectedLine)
+  let waysScroll = 0
   let pageSizes: PageSizes = {
     screen: drawn.pageSize,
     palette: undefined,
     ways: undefined,
-  };
+  }
   if (state.palette) {
-    const { top, rows } = paletteBox(height);
-    const box = paletteView(kit).palette(state, width, rows);
-    const laid = kit.over(lines, box.lines, top, width);
-    lines = laid.lines;
-    dropped += laid.dropped;
-    selectedLine = kept(
-      box.selectedLine === undefined ? undefined : top + box.selectedLine,
-    );
-    pageSizes = { ...pageSizes, palette: evenly(box.pageSize) };
+    const { top, rows } = paletteBox(height)
+    const box = paletteView(kit).palette(state, width, rows)
+    const laid = kit.over(lines, box.lines, top, width)
+    lines = laid.lines
+    dropped += laid.dropped
+    selectedLine = kept(box.selectedLine === undefined ? undefined : top + box.selectedLine)
+    pageSizes = { ...pageSizes, palette: evenly(box.pageSize) }
   }
   if (screen.kind === 'quest' && open) {
-    const { top, rows } = waysBox(height);
-    const { rest } = remaining(
-      screen.quest,
-      inHand(progressOf(state, screen.quest)),
-    );
-    const box = waysView(kit).ways(
-      open,
-      rest.get(open.row.item) ?? 0,
-      width,
-      rows,
-    );
-    waysScroll = box.scroll;
-    const laid = kit.over(lines, box.lines, top, width);
-    lines = laid.lines;
-    dropped += laid.dropped;
-    selectedLine = kept(
-      box.selectedLine === undefined ? undefined : top + box.selectedLine,
-    );
-    pageSizes = { ...pageSizes, ways: box.pageSize };
+    const { top, rows } = waysBox(height)
+    const { rest } = remaining(screen.quest, inHand(progressOf(state, screen.quest)))
+    const box = waysView(kit).ways(open, rest.get(open.row.item) ?? 0, width, rows)
+    waysScroll = box.scroll
+    const laid = kit.over(lines, box.lines, top, width)
+    lines = laid.lines
+    dropped += laid.dropped
+    selectedLine = kept(box.selectedLine === undefined ? undefined : top + box.selectedLine)
+    pageSizes = { ...pageSizes, ways: box.pageSize }
   }
   return {
     lines,
@@ -191,5 +163,5 @@ export function drawFrame(
     dropped,
     selectedLine,
     pageSizes,
-  };
+  }
 }

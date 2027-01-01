@@ -1,9 +1,9 @@
 // Decides when what the player opened, and the XP they entered, is read from its QuestStore
 // and saved to it. It knows nothing of the terminal, so it stays when the terminal library
 // changes.
-import { findOpened, NO_PROGRESS, NOTHING_SAVED, remember } from './opened.ts';
-import type { Opened, Progress, Saved } from './opened.ts';
-import type { QuestStore } from './quest-file.ts';
+import { findOpened, NO_PROGRESS, NOTHING_SAVED, remember } from './opened.ts'
+import type { Opened, Progress, Saved } from './opened.ts'
+import type { QuestStore } from './quest-file.ts'
 
 /**
  * A value this window changed and has not saved: the one it had seen in the store, and the one
@@ -12,27 +12,27 @@ import type { QuestStore } from './quest-file.ts';
  * window's.
  */
 type Change<Value> = {
-  readonly seen: Value | undefined;
-  readonly now: Value | undefined;
-};
-type Changes<Value> = ReadonlyMap<string, Change<Value>>;
+  readonly seen: Value | undefined
+  readonly now: Value | undefined
+}
+type Changes<Value> = ReadonlyMap<string, Change<Value>>
 
 /** What this window changed in one quest or page: opened it, if nothing else. */
 type Edit = {
-  readonly id: string;
-  readonly count: number;
-  readonly ticks: Changes<true>;
-  readonly counts: Changes<number>;
-};
+  readonly id: string
+  readonly count: number
+  readonly ticks: Changes<true>
+  readonly counts: Changes<number>
+}
 
 /** What there is to show after an action, and why it isn't saved, if it isn't. */
 export type Kept = Saved & {
   readonly failure?: {
     /** A few words for the screen. */
-    readonly warning: string;
-    readonly error: unknown;
-  };
-};
+    readonly warning: string
+    readonly error: unknown
+  }
+}
 
 /**
  * The changes with those between `before` and `after` added. A value changed again is one
@@ -46,10 +46,10 @@ function withChanges<Value>(
   const changed = [...new Set([...before.keys(), ...after.keys()])]
     .filter((key) => before.get(key) !== after.get(key))
     .map((key): [string, Change<Value>] => {
-      const { seen } = changes.get(key) ?? { seen: before.get(key) };
-      return [key, { seen, now: after.get(key) }];
-    });
-  return new Map([...changes, ...changed]);
+      const { seen } = changes.get(key) ?? { seen: before.get(key) }
+      return [key, { seen, now: after.get(key) }]
+    })
+  return new Map([...changes, ...changed])
 }
 
 /**
@@ -57,103 +57,76 @@ function withChanges<Value>(
  * still the one this window saw, so once another is found in its place, or none, clearing it
  * is dropped for good: the same value found later is another window's.
  */
-function stillDue<Value>(
-  held: ReadonlyMap<string, Value>,
-  changes: Changes<Value>,
-): Changes<Value> {
+function stillDue<Value>(held: ReadonlyMap<string, Value>, changes: Changes<Value>): Changes<Value> {
   return new Map(
     [...changes]
       .map(([key, { seen, now }]): [string, Change<Value>] => {
-        const found = held.get(key);
-        return [
-          key,
-          { seen: found === seen || found === now ? found : undefined, now },
-        ];
+        const found = held.get(key)
+        return [key, { seen: found === seen || found === now ? found : undefined, now }]
       })
       .filter(([, { seen, now }]) => seen !== undefined || now !== undefined),
-  );
+  )
 }
 
 /** The values held with the changes {@link stillDue} made to them. */
-function replay<Value>(
-  held: ReadonlyMap<string, Value>,
-  changes: Changes<Value>,
-): ReadonlyMap<string, Value> {
-  const values = new Map(held);
+function replay<Value>(held: ReadonlyMap<string, Value>, changes: Changes<Value>): ReadonlyMap<string, Value> {
+  const values = new Map(held)
   changes.forEach(({ now }, key) => {
     if (now !== undefined) {
-      values.set(key, now);
+      values.set(key, now)
     } else {
-      values.delete(key);
+      values.delete(key)
     }
-  });
-  return values;
+  })
+  return values
 }
 
-const ticksOf = ({ done }: Progress): ReadonlyMap<string, true> =>
-  new Map([...done].map((item) => [item, true]));
+const ticksOf = ({ done }: Progress): ReadonlyMap<string, true> => new Map([...done].map((item) => [item, true]))
 
 /**
  * The edits with what changed between two lists added, the latest last. An entry that changed
  * is a new object.
  */
-function withEdits(
-  edits: readonly Edit[],
-  before: readonly Opened[],
-  after: readonly Opened[],
-): readonly Edit[] {
-  const unchanged = new Set(before);
+function withEdits(edits: readonly Edit[], before: readonly Opened[], after: readonly Opened[]): readonly Edit[] {
+  const unchanged = new Set(before)
   return after
     .filter((entry) => !unchanged.has(entry))
     .toReversed()
     .reduce((all, entry) => {
-      const { id, count } = entry;
-      const earlier = all.find(
-        (edit) => edit.id === id && edit.count === count,
-      );
-      const shown = findOpened(before, id, count) ?? NO_PROGRESS;
+      const { id, count } = entry
+      const earlier = all.find((edit) => edit.id === id && edit.count === count)
+      const shown = findOpened(before, id, count) ?? NO_PROGRESS
       return [
         ...all.filter((edit) => edit !== earlier),
         {
           id,
           count,
-          ticks: withChanges(
-            earlier?.ticks ?? new Map(),
-            ticksOf(shown),
-            ticksOf(entry),
-          ),
-          counts: withChanges(
-            earlier?.counts ?? new Map(),
-            shown.counts,
-            entry.counts,
-          ),
+          ticks: withChanges(earlier?.ticks ?? new Map(), ticksOf(shown), ticksOf(entry)),
+          counts: withChanges(earlier?.counts ?? new Map(), shown.counts, entry.counts),
         },
-      ];
-    }, edits);
+      ]
+    }, edits)
 }
 
 /** An edit with only the changes {@link stillDue} to the list a read found. */
 function editDue(opened: readonly Opened[], edit: Edit): Edit {
-  const held = findOpened(opened, edit.id, edit.count) ?? NO_PROGRESS;
+  const held = findOpened(opened, edit.id, edit.count) ?? NO_PROGRESS
   return {
     ...edit,
     ticks: stillDue(ticksOf(held), edit.ticks),
     counts: stillDue(held.counts, edit.counts),
-  };
+  }
 }
 
 /** The list with an edit made to it, whatever else its quest has ticked or counted. */
-function replayEdit(
-  opened: readonly Opened[],
-  { id, count, ticks, counts }: Edit,
-): readonly Opened[] {
-  const held = findOpened(opened, id, count) ?? NO_PROGRESS;
+function replayEdit(opened: readonly Opened[], { id, count, ticks, counts }: Edit): readonly Opened[] {
+  const held = findOpened(opened, id, count) ?? NO_PROGRESS
   return remember(opened, {
     id,
     count,
     done: new Set(replay(ticksOf(held), ticks).keys()),
     counts: replay(held.counts, counts),
-  });
+  })
 }
 
 /**
@@ -171,44 +144,44 @@ function replayEdit(
  * call. A store that can't be read is never saved over.
  */
 export function questKeeper(store: QuestStore) {
-  let unsaved: readonly Edit[] = [];
-  let unsavedXp: Changes<number> = new Map();
+  let unsaved: readonly Edit[] = []
+  let unsavedXp: Changes<number> = new Map()
   return (before: Saved, { opened, xp }: Saved): Kept => {
-    unsaved = withEdits(unsaved, before.opened, opened);
-    unsavedXp = withChanges(unsavedXp, before.xp, xp);
-    let held;
+    unsaved = withEdits(unsaved, before.opened, opened)
+    unsavedXp = withChanges(unsavedXp, before.xp, xp)
+    let held
     try {
-      held = store.read();
+      held = store.read()
     } catch (error) {
       return {
         opened,
         xp,
         failure: { warning: "not saved: quests can't be read", error },
-      };
+      }
     }
-    const { opened: heldOpened, xp: heldXp } = held ?? NOTHING_SAVED;
-    unsaved = unsaved.map((edit) => editDue(heldOpened, edit));
-    unsavedXp = stillDue(heldXp, unsavedXp);
+    const { opened: heldOpened, xp: heldXp } = held ?? NOTHING_SAVED
+    unsaved = unsaved.map((edit) => editDue(heldOpened, edit))
+    unsavedXp = stillDue(heldXp, unsavedXp)
     // With nothing stored, or no longer, what this window has is all there is.
     const kept: Saved = held
       ? {
           opened: unsaved.reduce(replayEdit, held.opened),
           xp: replay(held.xp, unsavedXp),
         }
-      : { opened, xp };
+      : { opened, xp }
     if (unsaved.length === 0 && unsavedXp.size === 0) {
-      return kept;
+      return kept
     }
     try {
-      store.save(kept);
-      unsaved = [];
-      unsavedXp = new Map();
-      return kept;
+      store.save(kept)
+      unsaved = []
+      unsavedXp = new Map()
+      return kept
     } catch (error) {
       return {
         ...kept,
         failure: { warning: "not saved: quests can't be written", error },
-      };
+      }
     }
-  };
+  }
 }

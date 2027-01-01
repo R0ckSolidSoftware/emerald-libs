@@ -206,9 +206,7 @@
         "",
         "LEGENDARY"
       ],
-      "wikiLinks": [
-        "https://hypixelskyblock.minecraft.wiki/w/Golden_Dragon_Pet"
-      ],
+      "wikiLinks": ["https://hypixelskyblock.minecraft.wiki/w/Golden_Dragon_Pet"],
       "icon": {
         "kind": "generated",
         "assetId": "3333333333333333333333333333333333333333333333333333333333333333",
@@ -616,9 +614,7 @@
         "❣ Requires Heart of the Mountain Tier 5.",
         "EPIC DRILL"
       ],
-      "wikiLinks": [
-        "https://hypixelskyblock.minecraft.wiki/w/Titanium_Drill_DR-X355"
-      ],
+      "wikiLinks": ["https://hypixelskyblock.minecraft.wiki/w/Titanium_Drill_DR-X355"],
       "icon": {
         "kind": "generated",
         "assetId": "1111111111111111111111111111111111111111111111111111111111111111",
@@ -642,9 +638,7 @@
         "This item can be reforged!",
         "RARE SWORD"
       ],
-      "wikiLinks": [
-        "https://hypixelskyblock.minecraft.wiki/w/Aspect_of_the_End"
-      ],
+      "wikiLinks": ["https://hypixelskyblock.minecraft.wiki/w/Aspect_of_the_End"],
       "icon": {
         "kind": "generated",
         "assetId": "4444444444444444444444444444444444444444444444444444444444444444",
@@ -697,9 +691,7 @@
         "☠ Requires Zombie Slayer 8.",
         "LEGENDARY SWORD"
       ],
-      "wikiLinks": [
-        "https://hypixelskyblock.minecraft.wiki/w/Halberd_of_the_Shredded"
-      ],
+      "wikiLinks": ["https://hypixelskyblock.minecraft.wiki/w/Halberd_of_the_Shredded"],
       "icon": {
         "kind": "generated",
         "assetId": "5555555555555555555555555555555555555555555555555555555555555555",
@@ -806,9 +798,7 @@
         "",
         "EPIC"
       ],
-      "wikiLinks": [
-        "https://hypixelskyblock.minecraft.wiki/w/Revenant_Catalyst"
-      ],
+      "wikiLinks": ["https://hypixelskyblock.minecraft.wiki/w/Revenant_Catalyst"],
       "icon": {
         "kind": "generated",
         "assetId": "4444444444444444444444444444444444444444444444444444444444444444",
@@ -851,9 +841,7 @@
       "displayName": "Enchanted Diamond",
       "rarity": "UNCOMMON",
       "lore": ["Collection Item", "", "UNCOMMON ORE"],
-      "wikiLinks": [
-        "https://hypixelskyblock.minecraft.wiki/w/Enchanted_Diamond"
-      ],
+      "wikiLinks": ["https://hypixelskyblock.minecraft.wiki/w/Enchanted_Diamond"],
       "icon": {
         "kind": "generated",
         "assetId": "4444444444444444444444444444444444444444444444444444444444444444",
@@ -880,9 +868,7 @@
         "Works while in Accessory Bag!",
         "RARE ACCESSORY"
       ],
-      "wikiLinks": [
-        "https://hypixelskyblock.minecraft.wiki/w/Fermento_Artifact"
-      ],
+      "wikiLinks": ["https://hypixelskyblock.minecraft.wiki/w/Fermento_Artifact"],
       "icon": { "kind": "none" }
     },
     {
@@ -1342,12 +1328,7 @@
       "id": "DEAD_PLANT",
       "displayName": "Dead Plant",
       "rarity": "UNCOMMON",
-      "lore": [
-        "Once full of life, now a reminder of",
-        "your terrible gardening skills.",
-        "",
-        "UNCOMMON"
-      ],
+      "lore": ["Once full of life, now a reminder of", "your terrible gardening skills.", "", "UNCOMMON"],
       "wikiLinks": [],
       "icon": {
         "kind": "none"
@@ -1434,9 +1415,7 @@
       "outputCount": 1,
       "unlockText": "Requires: HotM 2",
       "completeness": { "status": "complete" },
-      "costs": [
-        { "kind": "item", "id": "ENCHANTED_DIAMOND_BLOCK", "count": 2 }
-      ],
+      "costs": [{ "kind": "item", "id": "ENCHANTED_DIAMOND_BLOCK", "count": 2 }],
       "durationSeconds": 28800,
       "hotmTier": 2
     },
@@ -1455,9 +1434,7 @@
           }
         ]
       },
-      "costs": [
-        { "kind": "item", "id": "REFINED_DIAMOND", "count": 3, "slot": "B2" }
-      ]
+      "costs": [{ "kind": "item", "id": "REFINED_DIAMOND", "count": 3, "slot": "B2" }]
     },
     {
       "kind": "forge",
@@ -1530,9 +1507,7 @@
       "output": "ACACIA_GENERATOR_2",
       "outputCount": 1,
       "completeness": { "status": "complete" },
-      "costs": [
-        { "kind": "item", "id": "ACACIA_GENERATOR_1", "count": 1, "slot": "B2" }
-      ]
+      "costs": [{ "kind": "item", "id": "ACACIA_GENERATOR_1", "count": 1, "slot": "B2" }]
     },
     {
       "kind": "kat",
@@ -1673,9 +1648,7 @@
         "genericPlus": false
       },
       "huntingLines": [],
-      "fusingLines": [
-        "Fusing Forest Category and Common with Uncommon or higher."
-      ]
+      "fusingLines": ["Fusing Forest Category and Common with Uncommon or higher."]
     },
     {
       "id": "ATTRIBUTE_SHARD_FORTUNATE_FARMER;1",
@@ -1715,11 +1688,7 @@
         ],
         "genericPlus": false
       },
-      "huntingLines": [
-        "Catch with Pocket Black Hole.",
-        "Catch with Lasso.",
-        "Charm Earthworm."
-      ],
+      "huntingLines": ["Catch with Pocket Black Hole.", "Catch with Lasso.", "Charm Earthworm."],
       "fusingLines": ["Fusing Bug Family with Mining Attribute Category."]
     },
     {
@@ -1733,9 +1702,7 @@
       "inputAmount": 5,
       "synthesizable": true,
       "chameleonable": true,
-      "huntingLines": [
-        "Purchased from Brynmor's Shop while Mayor Cole's Mining Fiesta perk is active."
-      ],
+      "huntingLines": ["Purchased from Brynmor's Shop while Mayor Cole's Mining Fiesta perk is active."],
       "fusingLines": []
     },
     {
@@ -1869,9 +1836,7 @@
       "id": "WITHERBLOOM",
       "size": 1,
       "surface": "soul_sand",
-      "requirements": [
-        { "plant": { "kind": "item", "id": "DEAD_PLANT" }, "count": 4 }
-      ]
+      "requirements": [{ "plant": { "kind": "item", "id": "DEAD_PLANT" }, "count": 4 }]
     },
     {
       "id": "CINDERSHADE",
@@ -1892,9 +1857,7 @@
       "id": "DUSTGRAIN",
       "size": 1,
       "surface": "farmland",
-      "requirements": [
-        { "plant": { "kind": "item", "id": "WHEAT" }, "count": 2 }
-      ]
+      "requirements": [{ "plant": { "kind": "item", "id": "WHEAT" }, "count": 2 }]
     },
     {
       "id": "SHADEVINE",
