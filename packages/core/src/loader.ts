@@ -35,26 +35,20 @@ type Shipped = { snapshot: Snapshot; meta: Meta; prepared: PreparedSnapshot }
 // Replaced by both package builds. The sources always run the full checks.
 declare const EMERALD_DATA: Readonly<Record<keyof Shipped, string>>
 
-/** Whether these are the bytes of the file the build recorded, wherever they were read from. */
-const isShipped = (file: keyof Shipped, bytes: Buffer) =>
-  typeof EMERALD_DATA === 'object' && hash('sha256', bytes) === EMERALD_DATA[file]
+/** A file's bytes, and its content, which is parsed on first use. */
+type DataFile<Content> = { readonly bytes: Buffer; readonly parse: () => Content }
 
-/** A file's bytes, and the content parsed from them. */
-type DataFile<Content> = { readonly bytes: Buffer; readonly content: Content }
-
-const parsedFile = (bytes: Buffer, name: string): DataFile<Versioned> => ({
-  bytes,
-  content: parseVersioned(bytes.toString(), name),
-})
+const dataFile = (directory: string, name: string): DataFile<Versioned> => {
+  const bytes = readFileSync(join(directory, name))
+  return { bytes, parse: once(() => parseVersioned(bytes.toString(), name)) }
+}
 
 /**
- * Whether a parsed file holds what the build checked: the same bytes parse to the same
- * content, so it has the type the build's checks gave it.
+ * Whether these are the bytes of the file the build recorded, wherever they were read from.
+ * The same bytes parse to the same content, so it has the type the build's checks gave it.
  */
-const holdsShipped = <Name extends keyof Shipped>(
-  name: Name,
-  file: DataFile<unknown>,
-): file is DataFile<Shipped[Name]> => isShipped(name, file.bytes)
+const isShipped = <Name extends keyof Shipped>(name: Name, file: DataFile<unknown>): file is DataFile<Shipped[Name]> =>
+  typeof EMERALD_DATA === 'object' && hash('sha256', file.bytes) === EMERALD_DATA[name]
 
 /**
  * Reads what the build derived from the shipped snapshot, or `undefined` when that file is
@@ -66,8 +60,12 @@ function readPrepared(): PreparedSnapshot | undefined {
       new URL('dist/prepared.json', import.meta.resolve('@r0cksolid/emerald-core/package.json')),
     )
     // The build writes it as ASCII.
-    const file: DataFile<unknown> = { bytes, content: JSON.parse(bytes.toString('latin1')) }
-    return holdsShipped('prepared', file) ? file.content : undefined
+    const parse = () => {
+      const content: unknown = JSON.parse(bytes.toString('latin1'))
+      return content
+    }
+    const file: DataFile<unknown> = { bytes, parse }
+    return isShipped('prepared', file) ? file.parse() : undefined
   } catch {
     return undefined
   }
@@ -79,27 +77,21 @@ function readPrepared(): PreparedSnapshot | undefined {
  * chunks of an asynchronous read does.
  */
 async function readRecords(directory: string) {
-  const data = readFileSync(join(directory, 'snapshot.json'))
-  const shipped = isShipped('snapshot', data)
-  // Parsed before the meta is read, so a broken snapshot is reported first.
-  const parsed = shipped ? undefined : parsedFile(data, 'snapshot.json')
-  const meta = parsedFile(readFileSync(join(directory, 'snapshot.meta.json')), 'snapshot.meta.json')
-  // The build ran checkRecords and createItemCatalog on these exact files.
-  if (shipped && holdsShipped('meta', meta)) {
+  const snapshot = dataFile(directory, 'snapshot.json')
+  const shipped = isShipped('snapshot', snapshot)
+  if (!shipped) {
+    // Parsed before the meta is read, so a broken snapshot is reported first.
+    snapshot.parse()
+  }
+  const meta = dataFile(directory, 'snapshot.meta.json')
+  if (shipped && isShipped('meta', meta)) {
+    // The build ran checkRecords and createItemCatalog on these exact files.
     const prepared = readPrepared()
-    if (prepared) {
-      const records = openPrepared(data, prepared)
-      return { snapshot: records.snapshot, meta: meta.content, records }
-    }
-    const snapshot = parsedFile(data, 'snapshot.json')
-    // True for the bytes `shipped` tested; it gives their content its type.
-    if (holdsShipped('snapshot', snapshot)) {
-      return { snapshot: snapshot.content, meta: meta.content, records: recordsOf(snapshot.content) }
-    }
+    const records = prepared ? openPrepared(snapshot.bytes, prepared) : recordsOf(snapshot.parse())
+    return { snapshot: records.snapshot, meta: meta.parse(), records }
   }
   const { checkRecords } = await import('./validate.ts')
-  // A shipped snapshot beside another meta isn't parsed yet.
-  return checkRecords((parsed ?? parsedFile(data, 'snapshot.json')).content, meta.content)
+  return checkRecords(snapshot.parse(), meta.parse())
 }
 
 /** The eight bytes every PNG starts with. */
