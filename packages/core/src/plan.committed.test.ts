@@ -25,6 +25,8 @@ const materialOf = (id: string) =>
   plan(id).materials.find((material) => material.item === id);
 
 describe('plans on the committed snapshot', () => {
+  // Checking every way and plan takes seconds, mostly in `WaySchema`: Zod tries the arms of
+  // a union without a tag one by one.
   it("matches every item's ways and plan to their schemas", () => {
     const ways = z.array(WaySchema);
     const invalid = items
@@ -35,7 +37,7 @@ describe('plans on the committed snapshot', () => {
           !ItemPlanSchema.safeParse(plan(id)).success,
       );
     expect(invalid).toEqual([]);
-  });
+  }, 20_000);
 
   it('leaves EMERALD a material listing its villager trades', () => {
     const trades = materialOf('EMERALD')?.ways.filter(
