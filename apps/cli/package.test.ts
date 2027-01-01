@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import type { SpawnSyncOptions } from 'node:child_process';
 import {
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
@@ -264,6 +265,26 @@ test("the installed core's JavaScript answers as the sources do", async () => {
   const output = succeed(process.execPath, ['runtime.mjs'], consumer);
   // oxlint-disable-next-line unicorn/prefer-structured-clone -- the round trip drops undefined fields, as the consumer's JSON output does.
   assert.deepEqual(JSON.parse(output), JSON.parse(JSON.stringify(expected)));
+});
+
+// The workspace resolves the sources, so only the package shows an entry its build left out.
+test('the installed core ships every entry the sources have', () => {
+  const exportsOf = (
+    directory: string,
+  ): Record<string, string | Record<string, string>> =>
+    JSON.parse(readFileSync(join(directory, 'package.json'), 'utf8')).exports;
+  const core = join(consumer, 'node_modules/@r0cksolid/emerald-core');
+  const shipped = exportsOf(core);
+  assert.deepEqual(
+    Object.keys(shipped),
+    Object.keys(exportsOf(join(repository, 'packages/core'))),
+  );
+  const missing = Object.values(shipped)
+    .flatMap((target) =>
+      typeof target === 'string' ? [target] : Object.values(target),
+    )
+    .filter((target) => !existsSync(join(core, target)));
+  assert.deepEqual(missing, []);
 });
 
 test('an installed module answers alone, from its own code and data', () => {

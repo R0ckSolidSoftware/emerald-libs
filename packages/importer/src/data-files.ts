@@ -22,10 +22,12 @@ const linedText = (content: object) =>
  * Writes the data files' text. The importer builds every record with a fixed key order, so
  * importing the same input gives the same text.
  *
- * @returns Each file's name and its content.
+ * @returns Each file's content by its name.
  */
-export const dataTexts = (data: CatalogData): [string, string][] => [
-  [DATA_FILES.snapshot, linedText(data.snapshot)],
-  [DATA_FILES.greenhouse, linedText(data.greenhouse)],
-  [DATA_FILES.meta, `${JSON.stringify(data.meta, null, 2)}\n`],
-];
+export const dataTexts = (
+  data: CatalogData,
+): Record<(typeof DATA_FILES)[keyof CatalogData], string> => ({
+  [DATA_FILES.snapshot]: linedText(data.snapshot),
+  [DATA_FILES.greenhouse]: linedText(data.greenhouse),
+  [DATA_FILES.meta]: `${JSON.stringify(data.meta, null, 2)}\n`,
+});

@@ -1,7 +1,7 @@
 import { SCHEMA_VERSION } from './shared/schema-version.ts';
 
 /**
- * Parses one snapshot file and checks its schema version. Nothing else is checked.
+ * Parses one data file and checks its schema version. Nothing else is checked.
  *
  * @param text - The JSON to parse.
  * @param name - The file to name in errors.
@@ -14,7 +14,7 @@ export function parseVersioned(text: string, name: string): unknown {
   try {
     content = JSON.parse(text);
   } catch (error) {
-    // A bare SyntaxError does not say which of the two files is broken.
+    // A bare SyntaxError does not say which file is broken.
     throw new Error(
       `Item-catalog file ${name} could not be parsed: ${String(error)}`,
       { cause: error },

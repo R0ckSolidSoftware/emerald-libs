@@ -1,12 +1,12 @@
 {
-  // Type-checks the main entry, the modules' entries and every file they reach with no Node or DOM types, so a
-  // Node global (`process`, `Buffer`) or a web-only one (`fetch`, `console`) there is a
-  // compile error. The root tsconfig still checks these files with Node's types.
+  // Type-checks the main entry, the modules' entries and every file they reach with no Node
+  // or DOM types, so a Node global (`process`, `Buffer`) or a web-only one (`fetch`,
+  // `console`) there is a compile error. The root tsconfig still checks these files with
+  // Node's types.
   "extends": "../../tsconfig.json",
   "compilerOptions": {
     "lib": ["ES2023"],
     "types": []
   },
-  "files": ["src/index.ts", "src/greenhouse/index.ts"],
-  "include": []
+  "include": ["src/index.ts", "src/*/index.ts"]
 }

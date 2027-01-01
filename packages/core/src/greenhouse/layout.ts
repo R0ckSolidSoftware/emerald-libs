@@ -72,7 +72,7 @@ export function layoutOf(
   const target = { x: corner, z: corner, size, surface };
   const needs = mutation.requirements.map(({ plant, count }) => {
     const site = siteOf(plant);
-    // The importer refuses a requirement on a plant without a record, so this never throws.
+    // Records must give every required plant a record; see `createGreenhouse`.
     if (!site) {
       throw new Error(`${id} requires a plant with no record.`);
     }

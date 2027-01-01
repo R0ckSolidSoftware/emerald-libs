@@ -356,11 +356,8 @@ describe('importDirectory', () => {
     const iconManifest = imported.iconManifest;
     const result = imported;
     try {
-      for (const file of [
-        'snapshot.json',
-        'snapshot.meta.json',
-        'icon-manifest.json',
-      ]) {
+      const files = [...Object.values(DATA_FILES), 'icon-manifest.json'];
+      for (const file of files) {
         await writeFile(join(directory, file), 'old generation');
       }
       const invalid = [
@@ -379,11 +376,7 @@ describe('importDirectory', () => {
             notices,
           ),
         ).rejects.toThrow(/manifest|mapping/);
-        for (const file of [
-          'snapshot.json',
-          'snapshot.meta.json',
-          'icon-manifest.json',
-        ]) {
+        for (const file of files) {
           expect(await readFile(join(directory, file), 'utf8')).toBe(
             'old generation',
           );
@@ -454,9 +447,9 @@ describe('importDirectory', () => {
           await readFile(join(directory, 'icon-manifest.json'), 'utf8'),
         ),
       ).toEqual(iconManifest);
-      expect(await readFile(join(directory, 'snapshot.json'), 'utf8')).toBe(
-        dataTexts(result)[0]?.[1],
-      );
+      for (const [file, text] of Object.entries(dataTexts(result))) {
+        expect(await readFile(join(directory, file), 'utf8')).toBe(text);
+      }
       for (const { id, noticeFile } of DATA_SOURCES) {
         expect(await readFile(join(directory, noticeFile))).toEqual(
           Buffer.from(notices[id]),
@@ -537,7 +530,7 @@ describe('importDirectory', () => {
       },
     ];
     try {
-      for (const file of ['snapshot.json', 'snapshot.meta.json']) {
+      for (const file of Object.values(DATA_FILES)) {
         await writeFile(join(directory, file), 'old generation');
       }
       for (const { error, ...records } of faults) {
@@ -552,7 +545,7 @@ describe('importDirectory', () => {
             notices,
           ),
         ).rejects.toThrow(error);
-        for (const file of ['snapshot.json', 'snapshot.meta.json']) {
+        for (const file of Object.values(DATA_FILES)) {
           expect(await readFile(join(directory, file), 'utf8')).toBe(
             'old generation',
           );
@@ -1789,12 +1782,11 @@ describe('importDirectory', () => {
     const first = await importDirectory(sources, importedAt);
     const second = await importDirectory(sources, importedAt);
 
-    const texts = new Map(dataTexts(first));
-    expect(dataTexts(second)).toEqual([...texts]);
-    const textOf = (file: string) => texts.get(file) ?? '';
-    expect(JSON.parse(textOf(DATA_FILES.snapshot))).toEqual(first.snapshot);
-    expect(JSON.parse(textOf(DATA_FILES.meta))).toEqual(first.meta);
-    expect(JSON.parse(textOf(DATA_FILES.greenhouse))).toEqual(first.greenhouse);
+    const texts = dataTexts(first);
+    expect(dataTexts(second)).toEqual(texts);
+    expect(JSON.parse(texts[DATA_FILES.snapshot])).toEqual(first.snapshot);
+    expect(JSON.parse(texts[DATA_FILES.meta])).toEqual(first.meta);
+    expect(JSON.parse(texts[DATA_FILES.greenhouse])).toEqual(first.greenhouse);
     expect(
       SnapshotSchema.safeParse(first.snapshot).error?.issues,
     ).toBeUndefined();
@@ -1802,7 +1794,7 @@ describe('importDirectory', () => {
     const ids = first.snapshot.items.map((item) => item.id);
     expect(ids).toEqual([...ids].sort());
     // One record per line keeps a data refresh reviewable as a diff.
-    expect(textOf(DATA_FILES.snapshot).split('\n')).toContain(
+    expect(texts[DATA_FILES.snapshot].split('\n')).toContain(
       `${JSON.stringify(first.snapshot.items[0])},`,
     );
     expect(first.meta).toMatchObject({

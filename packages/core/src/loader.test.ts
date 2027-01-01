@@ -253,19 +253,25 @@ describe('loadItemCatalog', () => {
     });
   });
 
-  it("reads a module's file when its lookups are first used", async () => {
+  it("reads a module's file when its lookups are first used, refusing another schema version", async () => {
     const directory = await mkdtemp(join(tmpdir(), 'emerald-module-file-'));
     try {
       await cp(fixture, directory, { recursive: true });
       const catalog = await loadItemCatalog(directory, null);
       const path = join(directory, 'greenhouse.json');
       const content = JSON.parse(await readFile(path, 'utf8'));
-      const plants = content.mutations.slice(0, 1);
-      await writeFile(path, JSON.stringify({ ...content, mutations: plants }));
+      const write = (changed: object) =>
+        writeFile(path, JSON.stringify({ ...content, ...changed }));
+      await write({ schemaVersion: SCHEMA_VERSION - 1 });
+      expect(() => catalog.greenhouse).toThrow(
+        `Unsupported item-catalog schema version ${SCHEMA_VERSION - 1} in greenhouse.json`,
+      );
 
-      expect(catalog.greenhouse.all()).toEqual(plants);
+      const mutations = content.mutations.slice(0, 1);
+      await write({ mutations });
+      expect(catalog.greenhouse.all()).toEqual(mutations);
       await rm(path);
-      expect(catalog.greenhouse.all()).toEqual(plants);
+      expect(catalog.greenhouse.all()).toEqual(mutations);
     } finally {
       await rm(directory, { recursive: true, force: true });
     }

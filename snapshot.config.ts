@@ -2,6 +2,7 @@ import { deepStrictEqual } from 'node:assert/strict';
 import { hash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { createItemCatalog } from './packages/core/src/catalog.ts';
+import { GreenhouseDataSchema } from './packages/core/src/greenhouse/schema.ts';
 import { openPrepared } from './packages/core/src/prepared.ts';
 import type { PreparedSnapshot } from './packages/core/src/prepared.ts';
 import { searchRecords } from './packages/core/src/search.ts';
@@ -21,10 +22,13 @@ const { snapshot, meta } = checkRecords(
 createItemCatalog({
   snapshot,
   meta,
-  greenhouse: JSON.parse(
-    readFileSync(
-      new URL('./packages/core/data/greenhouse.json', import.meta.url),
-      'utf8',
+  // The catalog trusts a module's records, so the build checks them here.
+  greenhouse: GreenhouseDataSchema.parse(
+    JSON.parse(
+      readFileSync(
+        new URL('./packages/core/data/greenhouse.json', import.meta.url),
+        'utf8',
+      ),
     ),
   ),
 });

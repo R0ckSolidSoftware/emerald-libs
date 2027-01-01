@@ -17,17 +17,21 @@ export type Greenhouse = {
   /** Every mutation, in the source's order. */
   readonly all: () => DeepReadonly<MutationRecord[]>;
   /** The mutation with this id: its size, its surface and what it spawns from. */
-  readonly get: (id: string) => DeepReadonly<MutationRecord> | undefined;
+  readonly get: (
+    mutationId: string,
+  ) => DeepReadonly<MutationRecord> | undefined;
   /**
    * Where a plant can stand, a mutation or not. It takes a plant rather than an id, so it
    * can answer for Fire. Every plant a requirement names has an answer.
    */
-  readonly siteOf: (plant: DeepReadonly<Plant>) => PlantSite | undefined;
+  readonly siteOf: (
+    plant: DeepReadonly<Plant>,
+  ) => DeepReadonly<PlantSite> | undefined;
   /**
    * How to spawn the mutation with this id: a layout of plants to place around it, or its
-   * special rule.
+   * special rule. Throws an error naming the mutation when no layout fits the grid.
    */
-  readonly layoutFor: (id: string) => GreenhouseLayout | undefined;
+  readonly layoutFor: (mutationId: string) => GreenhouseLayout | undefined;
 };
 
 /** A plant's identity, which no item id can share with Fire. */
@@ -37,8 +41,9 @@ const plantKey = (plant: DeepReadonly<Plant>) =>
 /**
  * Builds the Greenhouse's lookups, each index on first use.
  *
- * @param records - The content of `greenhouse.json`, which is trusted as it is: the importer
- * checks it, and other records can be checked with `GreenhouseDataSchema`.
+ * @param records - The content of `greenhouse.json`, which the importer checked. The lookups
+ * trust it, so other records must pass `GreenhouseDataSchema`, give each mutation an id of its
+ * own and every required plant a record, and not require one plant twice for one mutation.
  */
 export function createGreenhouse({
   mutations,

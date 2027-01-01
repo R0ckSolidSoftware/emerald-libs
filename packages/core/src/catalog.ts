@@ -132,7 +132,10 @@ export type ItemCatalog = {
    * no island.
    */
   readonly npcOf: (id: string) => DeepReadonly<NpcPlace> | undefined;
-  /** The Greenhouse's mutations and plants. */
+  /**
+   * The Greenhouse's mutations and plants. In a catalog from `loadItemCatalog`, its first use
+   * reads `greenhouse.json`, and throws when the file can't be read.
+   */
   readonly greenhouse: Greenhouse;
   /** Every slayer's record, in `SLAYERS` order; `slayerGoal` answers what a level takes. */
   readonly slayers: DeepReadonly<SlayerRecord[]>;

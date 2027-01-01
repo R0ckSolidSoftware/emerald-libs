@@ -79,7 +79,7 @@ export async function writeImport(
       .join(',\n') +
     '\n}\n';
   const files: readonly (readonly [string, string | Uint8Array])[] = [
-    ...dataTexts(data),
+    ...Object.entries(dataTexts(data)),
     ...noticeFiles,
     [ICON_MANIFEST_FILE, manifestJson],
   ];

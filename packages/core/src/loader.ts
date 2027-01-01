@@ -159,9 +159,10 @@ async function glyphSize(directory: string, file: string): Promise<GlyphSize> {
  * @param options - How to write levels; see `CatalogOptions`. Glyph sizes come from the
  * generated images.
  * @returns Lookups that build the search index on first use for prevalidated data.
- * A module's file is not checked beyond its `schemaVersion`.
- * @throws The file system's error when either file cannot be read. Error naming the file
- * when it cannot be parsed, its `schemaVersion` is not `SCHEMA_VERSION`, or its
+ * A module's file is not checked beyond its `schemaVersion`, and the first use of its group
+ * throws when it cannot be read or parsed, or has another version.
+ * @throws The file system's error when either snapshot file cannot be read. Error naming the
+ * file when it cannot be parsed, its `schemaVersion` is not `SCHEMA_VERSION`, or its
  * records are malformed. Any error `createItemCatalog` throws. With a generated-image
  * directory, also Error when the directory or a PNG the snapshot names is missing, not a
  * directory or regular file, or reached through a symlink or junction, with the reason
@@ -174,11 +175,13 @@ export async function loadItemCatalog(
 ): Promise<ItemCatalog> {
   const read = await readRecords(directory);
   const { snapshot } = read;
+  // A module's file is read later, when the working directory may have changed.
+  const from = resolve(directory);
   const data: CatalogData = {
     snapshot,
     meta: read.meta,
     get greenhouse() {
-      return readModule<GreenhouseData>(directory, 'greenhouse.json');
+      return readModule<GreenhouseData>(from, 'greenhouse.json');
     },
   };
   const index = (all: CatalogOptions) =>

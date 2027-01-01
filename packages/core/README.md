@@ -27,7 +27,7 @@ In a browser, a Content-Security-Policy without `unsafe-eval` reports one violat
 
 The package is ESM only and ships type declarations. Its entries:
 
-- `@r0cksolid/emerald-core`, the main entry: the catalog, every query, the schemas and their types. It imports nothing from Node, so it runs in any JavaScript runtime.
+- `@r0cksolid/emerald-core`, the main entry: the catalog, every query, and the schemas and types that no other entry has. It imports nothing from Node, so it runs in any JavaScript runtime.
 - `@r0cksolid/emerald-core/loader`: `loadItemCatalog`, which reads a snapshot from disk, and `committedDataDirectory`, which finds the snapshot this package ships. It needs Node.
 - `@r0cksolid/emerald-core/greenhouse`: the Greenhouse's lookups, schemas and types. Like the main entry, it imports nothing from Node.
 - `@r0cksolid/emerald-core/data/greenhouse.json`: the Greenhouse's records, typed as `GreenhouseData`.
@@ -62,11 +62,11 @@ console.log(
 console.log(plan.totals); // { coins: 0, currencies: [], durationSeconds: 57600 }
 ```
 
-`loadItemCatalog(directory, generatedDirectory, options?)` checks `snapshot.json` and `snapshot.meta.json` against their schemas, unless they are the shipped ones, which were checked when the package was built. `greenhouse.json` is read when `catalog.greenhouse` is first used, and only its version is checked. It fails, naming the file, when one is missing, cannot be parsed, or has another schema version. Its second argument is never optional. With `null`, no image is read, the catalog's glyph table is empty and its `digits` are `undefined`. With a directory of the generated icon and glyph PNGs, every PNG the snapshot names must be in it, and each glyph's and digit's size is read from its file. The options' `levels` writes the levels of runes, enchanted books and minions as `roman`, the default, or `number`.
+`loadItemCatalog(directory, generatedDirectory, options?)` checks `snapshot.json` and `snapshot.meta.json` against their schemas, unless they are the shipped ones, which were checked when the package was built. It fails, naming the file, when one is missing, cannot be parsed, or has another schema version. `greenhouse.json` is read when `catalog.greenhouse` is first used, so that is when it fails for the same reasons; its records aren't checked. Its second argument is never optional. With `null`, no image is read, the catalog's glyph table is empty and its `digits` are `undefined`. With a directory of the generated icon and glyph PNGs, every PNG the snapshot names must be in it, and each glyph's and digit's size is read from its file. The options' `levels` writes the levels of runes, enchanted books and minions as `roman`, the default, or `number`.
 
 Load the catalog once and keep it: it indexes the records once, some of them on first use, and its answers never change afterwards. A newer snapshot means a new catalog.
 
-Outside Node, read the three files yourself and pass their contents to `createItemCatalog({ snapshot, meta, greenhouse }, options?)` from the main entry. It trusts its input, so check records that aren't the shipped ones first, and pass on what `SnapshotSchema`, `MetaSchema` and `GreenhouseDataSchema` return from `parse`.
+Outside Node, read the three files yourself and pass their contents to `createItemCatalog({ snapshot, meta, greenhouse }, options?)` from the main entry. It trusts its input, so check records that aren't the shipped ones first, and pass on what `SnapshotSchema`, `MetaSchema` and `GreenhouseDataSchema`, from the `/greenhouse` entry, return from `parse`. The doc comment of `createGreenhouse` lists what else its records must keep.
 
 Recipes carry a `completeness`, and a plan expands only complete ones. `itemPlan` and `slayerGoal` throw on input they can't answer; their doc comments list when.
 
