@@ -1,4 +1,4 @@
-import type { SearchPage } from '@r0cksolid/emerald-core'
+import type { SearchPage } from '@r0cksolid/emerald-core/items'
 import { rarityName } from './namer.ts'
 import { style } from './style.ts'
 

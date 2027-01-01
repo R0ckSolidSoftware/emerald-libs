@@ -1,20 +1,19 @@
 import { expect, it } from 'vitest'
-import type { Item } from '@r0cksolid/emerald-core'
+import type { SourceItem } from './items.ts'
 import { readAnvil } from './anvil.ts'
 
 /** The books of an enchantment at levels I to `levels`, with one line of sources. */
-const books = (enchantment: string, levels: number, source: string): Array<Item> =>
+const books = (enchantment: string, levels: number, source: string): Array<SourceItem> =>
   Array.from({ length: levels }, (_, index) => ({
     id: `${enchantment};${index + 1}`,
     displayName: 'Enchanted Book',
     rarity: 'COMMON',
     lore: ['Combinable in Anvil', '', `Growth ${index + 1}`, '', 'Sources:', ` - ${source}`],
     wikiLinks: [],
-    icon: { kind: 'none' },
   }))
 
 /** Reads the books against a wiki whose every page has this text after its infobox. */
-const read = (items: ReadonlyArray<Item>, text: string) =>
+const read = (items: ReadonlyArray<SourceItem>, text: string) =>
   readAnvil(items, async (requests) =>
     requests.map(([title = '']) => ({
       title,

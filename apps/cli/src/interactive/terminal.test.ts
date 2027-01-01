@@ -1,15 +1,14 @@
 import { setTimeout as delay } from 'node:timers/promises'
-import { fileURLToPath } from 'node:url'
 import { stripVTControlCharacters } from 'node:util'
 import type { Terminal } from '@earendil-works/pi-tui'
-import { loadItemCatalog } from '@r0cksolid/emerald-core/loader'
+import { createItemCatalog } from '@r0cksolid/emerald-core'
 import { expect, it } from 'vitest'
 import type { Saved } from './opened.ts'
 import type { QuestStore } from './quest-file.ts'
+import { fixtureData } from './data.test-helper.ts'
 import { runInteractive } from './terminal.ts'
 
-const fixture = fileURLToPath(new URL('../../../../packages/core/testing/snapshot/', import.meta.url))
-const catalog = await loadItemCatalog(fixture, null)
+const catalog = createItemCatalog(fixtureData())
 
 /** A terminal of `rows` lines that records what is drawn and lets the test press keys. */
 function fakeTerminal(rows = 20) {
@@ -160,11 +159,14 @@ it('pages one entry when a key arrives after a resize but before its redraw', as
 it('hands the terminal back with its cursor shown when drawing fails', async () => {
   const failing = {
     ...catalog,
-    summaryOf: (id: string) => {
-      if (id === 'TIGER;4') {
-        throw new Error('broken record')
-      }
-      return catalog.summaryOf(id)
+    items: {
+      ...catalog.items,
+      get: (id: string) => {
+        if (id === 'TIGER;4') {
+          throw new Error('broken record')
+        }
+        return catalog.items.get(id)
+      },
     },
   }
   const fake = fakeTerminal()

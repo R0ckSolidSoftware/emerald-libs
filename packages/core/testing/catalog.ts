@@ -1,62 +1,30 @@
 import { readFileSync } from 'node:fs'
-import { MetaSchema, SCHEMA_VERSION, createItemCatalog } from '../src/index.ts'
-import type {
-  CatalogOptions,
-  DigitTable,
-  DropSource,
-  Item,
-  ItemCatalog,
-  Meta,
-  MobVariant,
-  Snapshot,
-  StoredDropSource,
-} from '../src/index.ts'
+import { MetaSchema, SCHEMA_VERSION, createItemCatalog, toRoman } from '../src/index.ts'
+import type { CatalogData, CatalogOptions, ItemCatalog, ItemRecipe, Meta } from '../src/index.ts'
+import type { FamilyTag, ItemRecord, LoreRecord, Rarity } from '../src/items/index.ts'
+import type { DropSource, MobsData, MobVariantRecord, StoredDropSource } from '../src/mobs/index.ts'
 
 /**
- * Provenance for catalogs built in tests: the snapshot fixture's meta, so a schema change
- * edits that one file. It is checked strictly, as the loader checks a meta, so a stale
- * fixture fails rather than being converted. Nothing checks it against the records a test
- * names.
+ * Provenance for catalogs built in tests: the fixture's meta, so a schema change edits that one
+ * file. Nothing checks it against the records a test names.
  */
 function readFixtureMeta(): Meta {
-  const meta: unknown = JSON.parse(readFileSync(new URL('snapshot/snapshot.meta.json', import.meta.url), 'utf8'))
+  const meta: unknown = JSON.parse(readFileSync(new URL('snapshot/meta.json', import.meta.url), 'utf8'))
   return MetaSchema.parse(meta)
 }
 const FIXTURE_META = readFixtureMeta()
 
-/** The made-up asset every digit of a test catalog names. */
-export const TEST_DIGIT_ASSET = 'b'.repeat(64)
-
-/** The digit table of catalogs built in tests. */
-const DIGIT_TABLE: DigitTable = {
-  '0': TEST_DIGIT_ASSET,
-  '1': TEST_DIGIT_ASSET,
-  '2': TEST_DIGIT_ASSET,
-  '3': TEST_DIGIT_ASSET,
-  '4': TEST_DIGIT_ASSET,
-  '5': TEST_DIGIT_ASSET,
-  '6': TEST_DIGIT_ASSET,
-  '7': TEST_DIGIT_ASSET,
-  '8': TEST_DIGIT_ASSET,
-  '9': TEST_DIGIT_ASSET,
-}
-
 /**
- * Splits drop sources as the catalog answers them into the snapshot's mob variants and
- * stored drop rows.
+ * Splits drop sources as the catalog answers them into the mob variants and drops that
+ * `mobs.json` stores.
  *
- * @param drops - The drop sources, any number of them per mob variant. A mob's island is
- * stored by its id; its name is the island table's to give.
- * @returns One variant per mob id, and a row per drop source.
- * @throws Error when a mob gives an island name without its id, which would store no
- * island, or when two drop sources give one mob id different variants.
+ * @param dropSources - The drop sources, any number of them per mob variant.
+ * @returns One variant per mob id, and a drop per drop source.
+ * @throws Error when two drop sources give one mob id different variants.
  */
-function storedDrops(drops: ReadonlyArray<DropSource>): Pick<Snapshot, 'mobVariants' | 'dropSources'> {
-  const variants = new Map<string, MobVariant>()
-  const rows = drops.map(({ item, mob: { island, ...mob }, mobRequirements, ...details }): StoredDropSource => {
-    if (island !== undefined && mob.islandId === undefined) {
-      throw new Error(`The test gives mob ${mob.id} the island ${island} but no islandId, so it would get no island.`)
-    }
+function storedDrops(dropSources: ReadonlyArray<DropSource>): Pick<MobsData, 'variants' | 'drops'> {
+  const variants = new Map<string, MobVariantRecord>()
+  const drops = dropSources.map(({ item, mob, mobRequirements, ...details }): StoredDropSource => {
     const variant = { ...mob, requirements: mobRequirements }
     const known = variants.get(mob.id)
     if (known && JSON.stringify(known) !== JSON.stringify(variant)) {
@@ -65,63 +33,139 @@ function storedDrops(drops: ReadonlyArray<DropSource>): Pick<Snapshot, 'mobVaria
     variants.set(mob.id, variant)
     return { item, mob: mob.id, ...details }
   })
-  return { mobVariants: [...variants.values()], dropSources: rows }
+  return { variants: [...variants.values()], drops }
 }
+
+/** An item as a test names it: its record in `items.json`, with what `lore.json` says of it. */
+export type TestItem = ItemRecord & { readonly lore?: LoreRecord['lines'] }
 
 /**
  * Builds a catalog in memory from the records a test names; every other list is empty.
- * Drop sources are named as the catalog answers them, and stored as the snapshot holds
- * them.
+ * Drop sources and recipes are named as the catalog answers them, and stored as the data
+ * files hold them: an item's lore as a record of `lore.json`, an NPC's offer, one of the
+ * recipes, as one of `npcs.json`, and a Kat upgrade as one of `pets.json`, which also holds
+ * each item of category `pet` unless the test gives its own pets.
  *
- * @param records - The snapshot records to index.
+ * @param records - The records to index. Those of `levels.json`, `loot.json` and `shards.json`
+ * are under `levels`, `loot` and `shards`.
  * @param options - What to build the catalog with, as `createItemCatalog` takes it.
  */
 export function testCatalog(
   {
     dropSources = [],
-    islands = {},
-    ...records
+    items = [],
+    levels,
+    loot,
+    pets,
+    recipes = [],
+    shards = [],
+    stats = {},
+    collections = [],
+    minedBlocks = [],
   }: Partial<
-    Omit<Snapshot, 'schemaVersion' | 'mobVariants' | 'dropSources'> & {
+    Pick<CatalogData['items'], 'collections' | 'minedBlocks'> & {
+      items: ReadonlyArray<TestItem>
+      stats: CatalogData['lore']['stats']
       dropSources: ReadonlyArray<DropSource>
+      recipes: ReadonlyArray<ItemRecipe>
+      levels: Partial<CatalogData['levels']>
+      loot: Pick<CatalogData['loot'], 'rows'>
+      pets: CatalogData['pets']['pets']
+      shards: CatalogData['shards']['shards']
     }
   > = {},
   options?: CatalogOptions,
 ): ItemCatalog {
   return createItemCatalog(
     {
-      schemaVersion: SCHEMA_VERSION,
-      items: [],
-      recipes: [],
-      ...storedDrops(dropSources),
-      islands,
-      npcs: [],
-      shards: [],
-      collections: [],
-      minedBlocks: [],
-      skillActions: [],
-      chestLoot: [],
-      catacombs: { levels: [50], overflowXp: 75 },
-      floorXp: [],
-      mutations: [],
-      plants: [],
-      slayers: [],
-      glyphs: {},
-      digits: DIGIT_TABLE,
-      stats: {},
-      ...records,
+      meta: FIXTURE_META,
+      items: {
+        schemaVersion: SCHEMA_VERSION,
+        items: items.map(({ lore: _lore, ...record }) => record),
+        collections,
+        minedBlocks,
+      },
+      lore: {
+        schemaVersion: SCHEMA_VERSION,
+        lore: items.map(({ id, category, lore = [] }) => ({
+          id,
+          lines: lore,
+          wikiLinks: [],
+          ...(category === 'pet' && { pet: true }),
+        })),
+        stats,
+      },
+      greenhouse: { schemaVersion: SCHEMA_VERSION, mutations: [], plants: [] },
+      levels: {
+        schemaVersion: SCHEMA_VERSION,
+        slayers: [],
+        catacombs: { levels: [50], overflowXp: 75 },
+        floorXp: [],
+        skillActions: [],
+        ...levels,
+      },
+      loot: { schemaVersion: SCHEMA_VERSION, rows: [], ...loot },
+      shards: { schemaVersion: SCHEMA_VERSION, shards },
+      npcs: {
+        schemaVersion: SCHEMA_VERSION,
+        places: [],
+        offers: recipes.filter((recipe) => recipe.kind === 'npc'),
+      },
+      pets: {
+        schemaVersion: SCHEMA_VERSION,
+        pets: pets ?? items.flatMap(({ id, category, lore = [] }) => (category === 'pet' ? [{ id, lore }] : [])),
+        upgrades: recipes.filter((recipe) => recipe.kind === 'kat'),
+      },
+      recipes: {
+        schemaVersion: SCHEMA_VERSION,
+        recipes: recipes.filter((recipe) => recipe.kind !== 'kat' && recipe.kind !== 'npc'),
+      },
+      mobs: { schemaVersion: SCHEMA_VERSION, ...storedDrops(dropSources) },
     },
-    FIXTURE_META,
     options,
   )
 }
 
-/** An item with one line of lore, no wiki links and no icon. */
-export const testItem = (id: string, displayName: string, rarity: Item['rarity'] = 'RARE'): Item => ({
+/** An ordinary item, in no family and without lore. */
+export const testItem = (id: string, displayName: string, rarity: Rarity = 'RARE'): TestItem => ({
   id,
   displayName,
   rarity,
-  lore: ['A line of lore.'],
-  wikiLinks: [],
-  icon: { kind: 'none' },
+  category: 'item',
 })
+
+/** The tag of a family member whose id is the family's, a separator, then the member's order. */
+function familyOf(kind: FamilyTag['kind'], id: string, base: string): FamilyTag {
+  const [, family, order] = /^(.+?)(?:;|_GENERATOR_)([0-9]+)$/.exec(id) ?? []
+  return { kind, key: `${kind}:${family}`, base, order: Number(order) }
+}
+
+/** A pet, such as `testPet('BEE;4', 'Bee', 'LEGENDARY')`. */
+export const testPet = (id: string, name: string, rarity?: Rarity): TestItem => ({
+  ...testItem(id, name, rarity),
+  category: 'pet',
+  family: familyOf('pet', id, name),
+})
+
+/** A minion, such as `testMinion('ACACIA_GENERATOR_2', 'Acacia Minion')`, named with its tier. */
+export function testMinion(id: string, base: string, rarity?: Rarity): TestItem {
+  const family = familyOf('minion', id, base)
+  return { ...testItem(id, `${base} ${toRoman(family.order)}`, rarity), category: 'minion', family }
+}
+
+/**
+ * An enchanted book, such as `testBook('SMITE;7', 'Smite')`, its name with its level in its lore.
+ *
+ * @param effect - The lore after the name.
+ */
+export function testBook(id: string, base: string, rarity?: Rarity, effect: ReadonlyArray<string> = []): TestItem {
+  const family = familyOf('book', id, base)
+  const shownName = `${base} ${toRoman(family.order)}`
+  return {
+    ...testItem(id, 'Enchanted Book', rarity),
+    shownName,
+    category: 'enchantedBook',
+    family,
+    lore: ['Combinable in Anvil', '', shownName, ...effect],
+  }
+}

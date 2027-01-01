@@ -1,7 +1,7 @@
 // What the ways overlay holds for a checklist row, read from the catalog: every way to get its
 // item, a shard's fusion options, and what uses it. The view draws these rows, and the
 // reducer moves over them and opens what they name.
-import { givesItem, itemWays } from '@r0cksolid/emerald-core'
+import { givesItem, itemUses, itemWays } from '@r0cksolid/emerald-core'
 import type { ItemCatalog } from '@r0cksolid/emerald-core'
 import { fusionOptionLines, NO_WAY, waySections } from '../format-ways.ts'
 import type { Among, Line, Target, WayNamer, WayStyles } from '../format-ways.ts'
@@ -28,22 +28,24 @@ export const bossId = (name: string, tier: number) => `${name.toUpperCase().repl
  * page, is its highest tier: that one drops the most, and no way says which tier it means.
  */
 function whoIs(catalog: ItemCatalog, name: string, among: Among): Target | undefined {
-  const slayer = catalog.slayers.find((each) => each.name === name)
+  const slayer = catalog.levels.slayers().find((each) => each.name === name)
   if (slayer) {
     return { id: bossId(name, slayer.tiers.length) }
   }
   // The search reads names that differ only in case alike, so no cut-off is sure to keep
   // every exact match.
-  const [only, ...others] = catalog
+  const [only, ...others] = catalog.items
     .search(name, Infinity, 0, { categories: among })
     .rows.flatMap((row) => (row.kind === 'item' && row.item.displayName === name ? [row.item.id] : []))
   if (only !== undefined) {
     return others.length === 0 ? { id: only } : undefined
   }
-  const [variant, ...rest] = catalog.mobVariants.filter(({ displayName }) => displayName === name)
-  return variant && rest.every(({ itemId }) => itemId === variant.itemId)
-    ? { id: variant.itemId, table: variant.id }
-    : undefined
+  const [target, ...rest] = catalog.mobs
+    .all()
+    .flatMap(({ id, variants }) =>
+      variants.filter(({ displayName }) => displayName === name).map((variant) => ({ id, table: variant.id })),
+    )
+  return target && rest.every(({ id }) => id === target.id) ? target : undefined
 }
 
 /**
@@ -51,12 +53,12 @@ function whoIs(catalog: ItemCatalog, name: string, among: Among): Target | undef
  * drop table that is an item with no way, such as Lapis Corpse.
  */
 function leads(catalog: ItemCatalog, { id, table }: Target): boolean {
-  if (catalog.summaryOf(id) === undefined) {
+  if (catalog.items.get(id) === undefined) {
     return false
   }
   switch (destinationOf(catalog, id)) {
     case 'mob':
-      return catalog.dropsOf(id).length > 0
+      return catalog.mobs.get(id)?.variants.some(({ drops }) => drops.length > 0) ?? false
     case 'noWay':
       return table === undefined
     default:
@@ -81,11 +83,11 @@ export function waysSectionsOf(
 ): ReadonlyArray<WaysSection> {
   const ways = itemWays(catalog, row.item)
   const listed = waySections(ways, styles, names, {
-    special: catalog.shardOf(row.item)?.shard.recipe,
+    special: catalog.shards.get(row.item)?.recipe,
     whoIs: (name, among) => whoIs(catalog, name, among),
   })
   const options = row.kind === 'material' ? row.fusionOptions : row.kind === 'step' ? row.step.fusionOptions : undefined
-  const uses = [...new Set(catalog.usesOf(row.item).map((recipe) => recipe.output))]
+  const uses = [...new Set(itemUses(catalog, row.item).map((recipe) => recipe.output))]
   const shown = uses.slice(0, USES_SHOWN)
   const more = uses.length > shown.length ? styles.dim(` +${uses.length - shown.length} more`) : ''
   const sections: Array<WaysSection> = [

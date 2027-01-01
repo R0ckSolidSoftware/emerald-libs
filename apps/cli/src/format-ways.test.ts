@@ -1,4 +1,5 @@
-import type { DungeonChestLoot, KuudraChestLoot, Way } from '@r0cksolid/emerald-core'
+import type { Way } from '@r0cksolid/emerald-core'
+import type { DungeonChestLoot, KuudraChestLoot } from '@r0cksolid/emerald-core/loot'
 import { expect, it } from 'vitest'
 import { plural, waySections } from './format-ways.ts'
 

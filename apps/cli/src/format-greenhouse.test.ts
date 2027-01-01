@@ -1,5 +1,5 @@
-import type { PlacedPlant } from '@r0cksolid/emerald-core'
-import { committedDataDirectory, loadItemCatalog } from '@r0cksolid/emerald-core/loader'
+import type { PlacedPlant } from '@r0cksolid/emerald-core/greenhouse'
+import { loadItemCatalog } from '@r0cksolid/emerald-core/loader'
 import { describe, expect, it } from 'vitest'
 import { formatGreenhouse } from './format-greenhouse.ts'
 
@@ -12,7 +12,7 @@ const noctilume = (x: number, z: number): PlacedPlant => ({
   mutation: true,
 })
 
-const catalog = await loadItemCatalog(committedDataDirectory(), null)
+const catalog = loadItemCatalog()
 
 describe('formatGreenhouse', () => {
   it('gives each large plant its own letter, so neighbours of one kind stay apart', () => {

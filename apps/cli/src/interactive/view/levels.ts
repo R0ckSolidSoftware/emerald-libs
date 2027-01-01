@@ -1,7 +1,7 @@
 // The page of a slayer, or of Catacombs or a dungeon class: the player's XP, the level to
 // reach and what is left to it.
-import { slayerLevel } from '@r0cksolid/emerald-core'
-import type { SlayerGoal } from '@r0cksolid/emerald-core'
+import { slayerLevel } from '@r0cksolid/emerald-core/levels'
+import type { SlayerGoal } from '@r0cksolid/emerald-core/levels'
 import { costText } from '../../format-slayer.ts'
 import { number } from '../../format-ways.ts'
 import { slayerTitle } from '../../level-names.ts'

@@ -1,4 +1,4 @@
-import { FORGE_SLOTS, QUICK_FORGE_LEVELS, itemPlan } from '@r0cksolid/emerald-core'
+import { FORGE_SLOTS, QUICK_FORGE_LEVELS, itemPlan } from '@r0cksolid/emerald-core/plan'
 import { UsageError, defineCommand, readOption, wholeNumber, wholeNumberIn } from './command.ts'
 import { formatPlan } from './format-plan.ts'
 
@@ -48,7 +48,7 @@ export const plan = defineCommand({
     }
     if (slots !== undefined && json) {
       throw new UsageError(
-        "--slots, --quick-forge and --cole apply to text output; for JSON, forgeTime in @r0cksolid/emerald-core answers a plan's forge time.",
+        "--slots, --quick-forge and --cole apply to text output; for JSON, forgeTime in @r0cksolid/emerald-core/plan answers a plan's forge time.",
       )
     }
     return { json, count, slots, quickForge, cole }

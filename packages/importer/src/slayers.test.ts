@@ -100,7 +100,9 @@ describe('readSlayers', () => {
         readWith((leveling) => {
           leveling.slayer_xp.golem = [1, 2]
         }),
-      ).rejects.toThrow(`${LEVELING} gives slayer golem, which SLAYERS in packages/core/src/slayer.ts doesn't list.`)
+      ).rejects.toThrow(
+        `${LEVELING} gives slayer golem, which SLAYERS in packages/core/src/levels/slayer.ts doesn't list.`,
+      )
     })
 
     it('when a boss XP list names a slayer SLAYERS does not list', async () => {
@@ -108,7 +110,9 @@ describe('readSlayers', () => {
         readWith((leveling) => {
           leveling.slayer_boss_xp_type.vampier = [1, 2]
         }),
-      ).rejects.toThrow(`${LEVELING} gives slayer vampier, which SLAYERS in packages/core/src/slayer.ts doesn't list.`)
+      ).rejects.toThrow(
+        `${LEVELING} gives slayer vampier, which SLAYERS in packages/core/src/levels/slayer.ts doesn't list.`,
+      )
     })
 
     it('when a tier has no boss XP', async () => {

@@ -1,22 +1,17 @@
-import { readFile } from 'node:fs/promises'
-import { join } from 'node:path'
 import { itemWays } from '@r0cksolid/emerald-core'
-import type { Snapshot } from '@r0cksolid/emerald-core'
-import { committedDataDirectory, loadItemCatalog } from '@r0cksolid/emerald-core/loader'
+import { loadItemCatalog } from '@r0cksolid/emerald-core/loader'
 import { expect, it } from 'vitest'
 import { destinationOf, mobOf, noWayOf, pageOf } from './pages.ts'
 import { rowTargets } from './ways.ts'
 
-const catalog = await loadItemCatalog(committedDataDirectory(), null)
-const { mobVariants }: Snapshot = JSON.parse(await readFile(join(committedDataDirectory(), 'snapshot.json'), 'utf8'))
+const catalog = loadItemCatalog()
 
 // NEU's hunting notes are prose its editors write by hand, and wrap over lines, so a
 // refresh can bring a wording or a wrap the reader splits wrongly.
 it('reads every hunting note on the committed mobs as one known method', () => {
-  const mobs = new Set(mobVariants.map((variant) => variant.itemId))
-  const hunts = [...mobs].flatMap((id) =>
-    mobOf(catalog, id).variants.flatMap((variant) => variant.hunts.map((row) => row.hunt)),
-  )
+  const hunts = catalog.mobs
+    .all()
+    .flatMap(({ id }) => mobOf(catalog, id).variants.flatMap((variant) => variant.hunts.map((row) => row.hunt)))
   expect(hunts.length).toBeGreaterThan(100)
   expect(new Set(hunts.flatMap((hunt) => (hunt.kind === 'catch' ? [hunt.tool] : [])))).toEqual(
     new Set(['Lasso', 'Fishing Net', 'Pocket Black Hole']),

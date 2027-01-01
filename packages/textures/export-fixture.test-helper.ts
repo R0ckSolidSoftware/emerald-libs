@@ -22,8 +22,9 @@ export const fixtureNotice = (name: SourceName) => `Original ${name} fixture not
  * @param renderer - The renderer descriptor the manifest's ids name.
  */
 export async function exportFixture(root: string, missingTexture = false, renderer: Renderer = RENDERER) {
-  const dataDirectory = join(root, 'data')
-  await mkdir(dataDirectory, { recursive: true })
+  const dataDirectories = { core: join(root, 'data/core'), icons: join(root, 'data/icons') }
+  await mkdir(dataDirectories.core, { recursive: true })
+  await mkdir(dataDirectories.icons)
   const png = Buffer.from(
     'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAGElEQVQImWP4LyL3X8PIpoEBBKJS8v4DADJYBXLV0CnmAAAAAElFTkSuQmCC',
     'base64',
@@ -67,9 +68,11 @@ export async function exportFixture(root: string, missingTexture = false, render
     sources,
     renderer,
   })
-  await writeFile(join(dataDirectory, ICON_MANIFEST_FILE), JSON.stringify(manifest))
-  for (const { name, noticeFile } of DATA_SOURCES) {
-    await writeFile(join(dataDirectory, noticeFile), fixtureNotice(name))
+  await writeFile(join(dataDirectories.icons, ICON_MANIFEST_FILE), JSON.stringify(manifest))
+  for (const { name, noticeFile, packages } of DATA_SOURCES) {
+    for (const to of packages) {
+      await writeFile(join(dataDirectories[to], noticeFile), fixtureNotice(name))
+    }
   }
   // Typed by name: the core's declaration build checks every file in the root tsconfig,
   // and an inferred `Response` from undici-types can't be named there.
@@ -86,7 +89,7 @@ export async function exportFixture(root: string, missingTexture = false, render
     pack,
     sources,
     locations: {
-      dataDirectory,
+      dataDirectories,
       cacheRoot: join(root, 'cache'),
       publicationRoot: join(root, 'published'),
       outputRoot: join(root, 'export'),

@@ -6,18 +6,19 @@
 
 ## Repo map
 
-| Package             | Published                         | Owns                                                                                                       | Start at                                               |
-| ------------------- | --------------------------------- | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
-| `packages/core`     | Yes, as `@r0cksolid/emerald-core` | The model's schemas, the snapshot format, `ItemCatalog` and its queries, the committed snapshot in `data/` | `src/index.ts`, `createItemCatalog`, `loadItemCatalog` |
-| `apps/cli`          | Yes, as `@r0cksolid/emerald-cli`  | The `emerald` command and its interactive mode                                                             | `COMMANDS`, then `reduce` for the interactive mode     |
-| `packages/importer` | No                                | `pnpm items:import`, the only writer of `packages/core/data/`                                              | `DATA_SOURCES`, `importDirectory`, `writeImport`       |
-| `packages/textures` | No                                | `pnpm textures`, which draws the item icons and glyphs as PNGs                                             | `runAssets`, `buildIcons`                              |
+| Package             | Published                          | Owns                                                                                                                                           | Start at                                                                  |
+| ------------------- | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| `packages/core`     | Yes, as `@r0cksolid/emerald-core`  | The model's schemas, the data files' format, `ItemCatalog` and its queries, the committed snapshot in `data/`, split into a module per subject | `ItemCatalog`, `loadItemCatalog`, then a module's `src/<module>/index.ts` |
+| `apps/cli`          | Yes, as `@r0cksolid/emerald-cli`   | The `emerald` command and its interactive mode                                                                                                 | `COMMANDS`, then `reduce` for the interactive mode                        |
+| `packages/icons`    | Yes, as `@r0cksolid/emerald-icons` | The items' icons and the game font's glyphs, matched to the core's items by id                                                                 | `src/index.ts`, `createIcons`, `loadIcons`                                |
+| `packages/importer` | No                                 | `pnpm items:import`, the only writer of `packages/core/data/` and `packages/icons/data/`                                                       | `DATA_SOURCES`, `importDirectory`, `writeImport`                          |
+| `packages/textures` | No                                 | `pnpm textures`, which draws the item icons and glyphs as PNGs                                                                                 | `runAssets`, `buildIcons`                                                 |
 
-The core's main entry imports nothing from Node; file access lives in its `./loader` entry. Apps under `apps/` consume the core through those public entries only. [Architecture](docs/ARCHITECTURE.md#workspace-boundaries) owns these boundaries and how they are enforced.
+Every entry of the core and the icons but `./loader` imports nothing from Node; file access lives in the loaders. A module of the core imports only its own files and `src/shared/`. The icons depend on the core, never the other way round. Apps under `apps/` consume both through their public entries only. [Architecture](docs/ARCHITECTURE.md#workspace-boundaries) owns these boundaries and how they are enforced.
 
 Docs, by question:
 
-- How the workspace is divided and why: [Architecture](docs/ARCHITECTURE.md).
+- How the workspace and the core's modules are divided and why: [Architecture](docs/ARCHITECTURE.md).
 - How to set up, test, release and benchmark: [Develop emerald-libs](docs/DEVELOPMENT.md).
 - What the snapshot holds, how to refresh it, and the rules the core derives: [Item catalog](docs/ITEMS.md), with [Attribute shards](docs/SHARDS.md) and [Greenhouse](docs/GREENHOUSE.md).
 - How icons and glyphs are resolved and drawn: [Item icons and glyphs](docs/ICONS.md).
@@ -33,4 +34,4 @@ Docs, by question:
 
 - Give each fact one owner, and link to that owner from every other place instead of restating it. When behaviour changes, edit the owner.
 - Let code own what it can state itself: tables, lists, names, numeric limits and output. Keep a function's contract, meaning its ordered rules and its error modes, in its doc comment. Use docs to explain the model, the contract between packages, and why.
-- For a number derived from the snapshot, point to `snapshot.meta.json` when the meta records it. Otherwise state the revision of each source it was counted from, as the meta records it, or leave the number out.
+- For a number derived from the snapshot, point to `packages/core/data/meta.json` when the meta records it. Otherwise state the revision of each source it was counted from, as the meta records it, or leave the number out.

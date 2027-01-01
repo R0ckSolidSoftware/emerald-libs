@@ -1,0 +1,682 @@
+{
+  "schemaVersion": 20,
+  "lore": [
+    { "id": "TIMBER_CRATE", "lines": ["Holds a stack of logs.", "COMMON"], "wikiLinks": [] },
+    { "id": "TIMBERMAN_NPC", "lines": ["Sells axes.", "UNCOMMON"], "wikiLinks": [] },
+    { "id": "TIMBER_SKIN", "lines": ["Changes how your axe looks.", "", "EPIC COSMETIC"], "wikiLinks": [] },
+    {
+      "id": "REFINED_DIAMOND",
+      "lines": ["A diamond of exceptional purity.", "EPIC"],
+      "wikiLinks": ["https://wiki.hypixel.net/Refined_Diamond"]
+    },
+    { "id": "ENCHANTED_DIAMOND_BLOCK", "lines": ["RARE"], "wikiLinks": [] },
+    { "id": "DIAMONITE", "lines": ["LEGENDARY"], "wikiLinks": [] },
+    { "id": "SHEEP;0", "lines": ["COMMON"], "wikiLinks": [] },
+    { "id": "SHEEP;1", "lines": ["UNCOMMON"], "wikiLinks": [] },
+    { "id": "EMERALD", "lines": ["COMMON"], "wikiLinks": [] },
+    { "id": "LOG-1", "lines": ["COMMON"], "wikiLinks": [] },
+    { "id": "MUMMY_CANDLE", "lines": ["RARE"], "wikiLinks": [] },
+    { "id": "TRAINING_DUMMY", "lines": ["UNCOMMON"], "wikiLinks": [] },
+    { "id": "GARLIC_FLAVORED_GUMMY_BEAR", "lines": ["EPIC"], "wikiLinks": [] },
+    { "id": "EERIE;0", "lines": ["COMMON"], "wikiLinks": [], "pet": true },
+    { "id": "EERIE;2", "lines": ["RARE"], "wikiLinks": [], "pet": true },
+    { "id": "EERIE;4", "lines": ["LEGENDARY"], "wikiLinks": [], "pet": true },
+    {
+      "id": "GOLDEN_DRAGON;4",
+      "lines": [
+        "Combat Pet",
+        "",
+        "Strength: +{STRENGTH}",
+        "Attack Speed: +{BONUS_ATTACK_SPEED}%",
+        "Magic Find: +{MAGIC_FIND}",
+        "",
+        "Gold's Power",
+        "Increase the potency of Midas'",
+        "Sword and Midas Staff's Greed Ability",
+        "by {0}%.",
+        "",
+        "Shining Scales",
+        "Grants +11.1 Strength and +2.2",
+        "Magic Find to your pet for each digit",
+        "in your Gold Collection.",
+        "(Max 100M collection)",
+        "",
+        "Dragon's Greed",
+        "Grants +{1}% Strength per 5",
+        "Magic Find. (Max +{2}%)",
+        "",
+        "Legendary Treasure",
+        "Gain {3}% damage for every million",
+        "coins in your bank. (Max {4}%)",
+        "",
+        "Symbiosis",
+        "If you own a level 200 Golden",
+        "Dragon, gain +5 coins per monster",
+        "kill for every other unique maxed",
+        "Combat Pet that you own.",
+        "",
+        "Right-click to add this pet to your pet menu!",
+        "",
+        "LEGENDARY"
+      ],
+      "wikiLinks": ["https://hypixelskyblock.minecraft.wiki/w/Golden_Dragon_Pet"],
+      "pet": true
+    },
+    { "id": "FRACTURED_MONTEZUMA_SOUL;2", "lines": ["RARE"], "wikiLinks": [] },
+    { "id": "FRACTURED_MONTEZUMA_SOUL;3", "lines": ["EPIC"], "wikiLinks": [] },
+    { "id": "ANTLERS_RUNE;1", "lines": ["COMMON"], "wikiLinks": [] },
+    { "id": "ANTLERS_RUNE;2", "lines": ["UNCOMMON"], "wikiLinks": [] },
+    { "id": "ACACIA_GENERATOR_1", "lines": ["RARE"], "wikiLinks": [] },
+    { "id": "ACACIA_GENERATOR_2", "lines": ["RARE"], "wikiLinks": [] },
+    { "id": "ACACIA_GENERATOR_3", "lines": ["RARE"], "wikiLinks": [] },
+    { "id": "ACACIA_GENERATOR_5", "lines": ["RARE"], "wikiLinks": [] },
+    { "id": "COBBLESTONE_GENERATOR_1", "lines": ["RARE"], "wikiLinks": [] },
+    { "id": "OBSIDIAN_GENERATOR_1", "lines": ["RARE"], "wikiLinks": [] },
+    { "id": "GLOWSTONE_GENERATOR_1", "lines": ["RARE"], "wikiLinks": [] },
+    { "id": "GRAVEL_GENERATOR_1", "lines": ["RARE"], "wikiLinks": [] },
+    { "id": "SAND_GENERATOR_1", "lines": ["RARE"], "wikiLinks": [] },
+    { "id": "CLAY_GENERATOR_1", "lines": ["RARE"], "wikiLinks": [] },
+    { "id": "ICE_GENERATOR_1", "lines": ["RARE"], "wikiLinks": [] },
+    { "id": "SNOW_GENERATOR_1", "lines": ["RARE"], "wikiLinks": [] },
+    { "id": "COAL_GENERATOR_1", "lines": ["RARE"], "wikiLinks": [] },
+    { "id": "IRON_GENERATOR_1", "lines": ["RARE"], "wikiLinks": [] },
+    { "id": "GOLD_GENERATOR_1", "lines": ["RARE"], "wikiLinks": [] },
+    { "id": "LAPIS_GENERATOR_1", "lines": ["RARE"], "wikiLinks": [] },
+    { "id": "REDSTONE_GENERATOR_1", "lines": ["RARE"], "wikiLinks": [] },
+    { "id": "QUARTZ_GENERATOR_1", "lines": ["RARE"], "wikiLinks": [] },
+    { "id": "WHEAT_GENERATOR_1", "lines": ["RARE"], "wikiLinks": [] },
+    { "id": "MELON_GENERATOR_1", "lines": ["RARE"], "wikiLinks": [] },
+    { "id": "PUMPKIN_GENERATOR_1", "lines": ["RARE"], "wikiLinks": [] },
+    { "id": "CARROT_GENERATOR_1", "lines": ["RARE"], "wikiLinks": [] },
+    { "id": "POTATO_GENERATOR_1", "lines": ["RARE"], "wikiLinks": [] },
+    { "id": "CACTUS_GENERATOR_1", "lines": ["RARE"], "wikiLinks": [] },
+    { "id": "COCOA_GENERATOR_1", "lines": ["RARE"], "wikiLinks": [] },
+    { "id": "SUGAR_CANE_GENERATOR_1", "lines": ["RARE"], "wikiLinks": [] },
+    { "id": "MUSHROOM_GENERATOR_1", "lines": ["RARE"], "wikiLinks": [] },
+    { "id": "OAK_GENERATOR_1", "lines": ["RARE"], "wikiLinks": [] },
+    { "id": "BIRCH_GENERATOR_1", "lines": ["RARE"], "wikiLinks": [] },
+    { "id": "JUNGLE_GENERATOR_1", "lines": ["RARE"], "wikiLinks": [] },
+    { "id": "PAPER", "lines": ["Original paper fixture"], "wikiLinks": [] },
+    {
+      "id": "ARMADILLO;2",
+      "lines": [
+        "Mining Mount",
+        "",
+        "Defense: +{DEFENSE}",
+        "",
+        "Ridable",
+        "Right-click your summoned pet to",
+        "ride it! Moves faster based on your",
+        " Speed.",
+        "",
+        "Tunneller",
+        "While in the Crystal Hollows, this Pet",
+        "breaks all blocks in its path using",
+        "your held item.",
+        "",
+        "Rolling Miner",
+        "Every {0} seconds, the next",
+        "Gemstone you mine gives 2x drops",
+        "",
+        "Right-click to add this pet to your pet menu!",
+        "",
+        "Can be upgraded at Kat in The Hub!",
+        "RARE"
+      ],
+      "wikiLinks": ["https://hypixelskyblock.minecraft.wiki/w/Armadillo_Pet"],
+      "pet": true
+    },
+    {
+      "id": "REAPER_SWORD",
+      "lines": [
+        "Damage: +120",
+        "Strength: +100",
+        "Intelligence: +200",
+        "Gemstones: []",
+        "",
+        "Heal 10❤ per hit.",
+        "Deal +200% damage to  Undead mobs.",
+        "Gain +45☯ Combat Wisdom against ",
+        "Undead mobs.",
+        "",
+        "This item can be reforged!",
+        "☠ Requires Zombie Slayer 6.",
+        "EPIC SWORD"
+      ],
+      "wikiLinks": ["https://hypixelskyblock.minecraft.wiki/w/Reaper_Falchion"]
+    },
+    {
+      "id": "TITANIUM_DRILL_1",
+      "lines": [
+        "Breaking Power 7",
+        "",
+        "Damage: +75",
+        "Mining Speed: +700",
+        "Mining Fortune: +25",
+        "",
+        "Fuel Tank: Not Installed",
+        "Increases fuel capacity with part",
+        "installed.",
+        "",
+        "Drill Engine: Not Installed",
+        "Increases  Mining Speed with part",
+        "installed.",
+        "",
+        "Upgrade Module: Not Installed",
+        "Applies a passive upgrade with part",
+        "installed.",
+        "",
+        "Apply Drill Parts to this Drill by",
+        "talking to a Drill Mechanic!",
+        "",
+        "Fuel: 3,000/3k",
+        "",
+        "This item can be reforged!",
+        "❣ Requires Heart of the Mountain Tier 5.",
+        "EPIC DRILL"
+      ],
+      "wikiLinks": ["https://hypixelskyblock.minecraft.wiki/w/Titanium_Drill_DR-X355"]
+    },
+    {
+      "id": "ASPECT_OF_THE_END",
+      "lines": [
+        "Damage: +100",
+        "Strength: +100",
+        "Gemstones: []",
+        "",
+        "Ability: Instant Transmission  RIGHT CLICK",
+        "Teleport 8 blocks ahead of you and",
+        "gain +50  Speed for 3 seconds.",
+        "Mana Cost: 50",
+        "",
+        "This item can be reforged!",
+        "RARE SWORD"
+      ],
+      "wikiLinks": ["https://hypixelskyblock.minecraft.wiki/w/Aspect_of_the_End"]
+    },
+    {
+      "id": "HOLY_ICE",
+      "lines": [
+        "Ability: Splash Yo Face  RIGHT CLICK",
+        "For the next 1.5s, reduce ❤ damage taken by",
+        "80%.",
+        "Mana Cost: 20",
+        "Cooldown: 4s",
+        "",
+        "RARE"
+      ],
+      "wikiLinks": ["https://hypixelskyblock.minecraft.wiki/w/Holy_Ice"]
+    },
+    {
+      "id": "AXE_OF_THE_SHREDDED",
+      "lines": [
+        "Damage: +140",
+        "Strength: +115",
+        "Gemstones: [] [⚔]",
+        "",
+        "Heal 25❤ per hit.",
+        "Deal +250% damage to  Undead mobs.",
+        "Gain +45☯ Combat Wisdom against ",
+        "Undead mobs.",
+        "",
+        "Ability: Throw  RIGHT CLICK",
+        "Throw your Halberd, damaging all",
+        "enemies in its path, dealing 10% melee",
+        "damage. Consecutive throws cost 2x",
+        "more mana and deal 2x more damage",
+        "than the previous. (max 16x)",
+        "Mana Cost: 20",
+        "",
+        "This item can be reforged!",
+        "☠ Requires Zombie Slayer 8.",
+        "LEGENDARY SWORD"
+      ],
+      "wikiLinks": ["https://hypixelskyblock.minecraft.wiki/w/Halberd_of_the_Shredded"]
+    },
+    {
+      "id": "ABYSSAL_BOOTS",
+      "lines": [
+        "Health: +120",
+        "Defense: +110",
+        "Sea Creature Chance: +2%",
+        "Respiration: +5",
+        "Pressure Resistance: +20",
+        "Gemstones: [] []",
+        "",
+        "Full Set Bonus: One with the Fish (0/4)",
+        "Grants the ability to breathe",
+        "permanently while underwater.",
+        "",
+        "Tiered Bonus: Deep Sea Diver (0/4)",
+        "Grants +0 Treasure Chance while",
+        "underwater.",
+        "",
+        "This item can be reforged!",
+        "❣ Requires Fishing Skill 22.",
+        "LEGENDARY BOOTS"
+      ],
+      "wikiLinks": ["https://hypixelskyblock.minecraft.wiki/w/Abyssal_Boots"]
+    },
+    {
+      "id": "SHADY_RING",
+      "lines": [
+        "Accessory Power: +5",
+        "",
+        "Get 1% off on most shops.",
+        "",
+        "* Soulbound *",
+        "Works while in Accessory Bag!",
+        "UNCOMMON ACCESSORY"
+      ],
+      "wikiLinks": ["https://hypixelskyblock.minecraft.wiki/w/Shady_Ring"]
+    },
+    {
+      "id": "LIFE_STEAL;3",
+      "lines": [
+        "Combinable in Anvil",
+        "",
+        "Life Steal III",
+        "Heal 7.2❤ every time you hit a mob.",
+        "",
+        "Source:",
+        "I-III: Enchantment Table",
+        "IV: Spooky Festival",
+        "IV-V: Experiments",
+        "IV-V: Bazaar",
+        "",
+        "Applied To:",
+        "- Sword",
+        "- Fishing Weapon",
+        "- Longsword",
+        "- Gauntlet",
+        "",
+        "Conflicts:",
+        "- Drain",
+        "- Mana Steal",
+        "",
+        "COMMON"
+      ],
+      "wikiLinks": ["https://hypixelskyblock.minecraft.wiki/w/Life_Steal"]
+    },
+    {
+      "id": "REVENANT_CATALYST",
+      "lines": [
+        "Drops rarely from Revenant Horror",
+        "when you are at least Zombie Slayer",
+        "LVL 6.",
+        "",
+        "Catalysts upgrade other items!",
+        "",
+        "Right-click to view recipes!",
+        "",
+        "EPIC"
+      ],
+      "wikiLinks": ["https://hypixelskyblock.minecraft.wiki/w/Revenant_Catalyst"]
+    },
+    {
+      "id": "BLOOMING_THORNS",
+      "lines": [
+        "Reforge Stone",
+        "Combinable in Anvil",
+        "",
+        "Applies the Thorny reforge when",
+        "combined with equipment.",
+        "",
+        "Thorny (Legendary):",
+        "Overbloom: +1.25",
+        "Farming Fortune: +10",
+        "",
+        "Thorny Bonus",
+        "Grants an additional +0.1",
+        "Overbloom per tier of Thorns on all",
+        "of your armor pieces.",
+        "",
+        "❣ Requires Mining Skill 24.",
+        "",
+        "EPIC REFORGE STONE"
+      ],
+      "wikiLinks": ["https://hypixelskyblock.minecraft.wiki/w/Blooming_Thorns"]
+    },
+    {
+      "id": "ENCHANTED_DIAMOND",
+      "lines": ["Collection Item", "", "UNCOMMON ORE"],
+      "wikiLinks": ["https://hypixelskyblock.minecraft.wiki/w/Enchanted_Diamond"]
+    },
+    {
+      "id": "FERMENTO_ARTIFACT",
+      "lines": [
+        "Wheat Fortune: +30",
+        "Carrot Fortune: +30",
+        "Potato Fortune: +30",
+        "Pumpkin Fortune: +30",
+        "Sugar Cane Fortune: +30",
+        "Melon Slice Fortune: +30",
+        "Cactus Fortune: +30",
+        "Cocoa Beans Fortune: +30",
+        "Mushroom Fortune: +30",
+        "Nether Wart Fortune: +30",
+        "Accessory Power: +8",
+        "",
+        "Works while in Accessory Bag!",
+        "RARE ACCESSORY"
+      ],
+      "wikiLinks": ["https://hypixelskyblock.minecraft.wiki/w/Fermento_Artifact"]
+    },
+    { "id": "TIGER;0", "lines": ["COMMON"], "wikiLinks": [], "pet": true },
+    { "id": "TIGER;1", "lines": ["UNCOMMON"], "wikiLinks": [], "pet": true },
+    { "id": "TIGER;2", "lines": ["RARE"], "wikiLinks": [], "pet": true },
+    { "id": "TIGER;3", "lines": ["EPIC"], "wikiLinks": [], "pet": true },
+    { "id": "TIGER;4", "lines": ["LEGENDARY"], "wikiLinks": [], "pet": true },
+    { "id": "RAW_CHICKEN", "lines": ["COMMON"], "wikiLinks": [] },
+    { "id": "ENCHANTED_RAW_CHICKEN", "lines": ["UNCOMMON"], "wikiLinks": [] },
+    {
+      "id": "ATTRIBUTE_SHARD_NATURE_ELEMENTAL;1",
+      "lines": [
+        "Nature Elemental I",
+        "Grants +2  Health.",
+        "",
+        "You can Syphon this shard from",
+        "your Hunting Box.",
+        "",
+        "Right-click to send to Hunting Box!",
+        "Shift Right-click to move all!",
+        "",
+        "COMMON FOREST SHARD (ID C1)"
+      ],
+      "wikiLinks": ["https://hypixelskyblock.minecraft.wiki/w/Grove_Shard"]
+    },
+    {
+      "id": "ATTRIBUTE_SHARD_FORTUNATE_FARMER;1",
+      "lines": [
+        "Fortunate Farmer I",
+        "Grants +2.5  Farming Fortune.",
+        "",
+        "You can Syphon this shard from",
+        "your Hunting Box.",
+        "",
+        "Right-click to send to Hunting Box!",
+        "Shift Right-click to move all!",
+        "",
+        "COMMON FOREST SHARD (ID C13)"
+      ],
+      "wikiLinks": ["https://hypixelskyblock.minecraft.wiki/w/Fly_Shard"]
+    },
+    {
+      "id": "ATTRIBUTE_SHARD_INFILTRATION;1",
+      "lines": [
+        "Infiltration I",
+        "Grants +3  Farming Fortune if",
+        "your Garden Plot currently has a ",
+        "Pest in it.",
+        "",
+        "You can Syphon this shard from",
+        "your Hunting Box.",
+        "",
+        "Right-click to send to Hunting Box!",
+        "Shift Right-click to move all!",
+        "",
+        "❣ Requires Hunting Skill 5.",
+        "UNCOMMON FOREST SHARD (ID U40)"
+      ],
+      "wikiLinks": ["https://hypixelskyblock.minecraft.wiki/w/Earthworm_Shard"]
+    },
+    {
+      "id": "ATTRIBUTE_SHARD_FIESTA_FORTUNE;1",
+      "lines": [
+        "Fiesta Fortune I",
+        "Grants +5  Gemstone Fortune while",
+        "Mayor Cole's Mining Fiesta perk is",
+        "active.",
+        "",
+        "You can Syphon this shard from",
+        "your Hunting Box.",
+        "",
+        "Right-click to send to Hunting Box!",
+        "Shift Right-click to move all!",
+        "",
+        "❣ Requires Hunting Skill 5.",
+        "UNCOMMON FOREST SHARD (ID U73)"
+      ],
+      "wikiLinks": ["https://hypixelskyblock.minecraft.wiki/w/Packrat_Shard"]
+    },
+    {
+      "id": "ATTRIBUTE_SHARD_SPRAYONATOR_SERENDIPITY;1",
+      "lines": [
+        "Sprayonator Serendipity I",
+        "Grants a +1% chance for  Pests to",
+        "drop an extra Sprayonator Material.",
+        "",
+        "You can Syphon this shard from",
+        "your Hunting Box.",
+        "",
+        "Right-click to send to Hunting Box!",
+        "Shift Right-click to move all!",
+        "",
+        "❣ Requires Hunting Skill 5.",
+        "UNCOMMON FOREST SHARD (ID U91)"
+      ],
+      "wikiLinks": ["https://hypixelskyblock.minecraft.wiki/w/Rat_Shard"]
+    },
+    {
+      "id": "ATTRIBUTE_SHARD_SPIDER_ESSENCE;1",
+      "lines": [
+        "Essence of Arthropods I",
+        "Gain +1% more Spider Essence.",
+        "",
+        "You can Syphon this shard from",
+        "your Hunting Box.",
+        "",
+        "Right-click to send to Hunting Box!",
+        "Shift Right-click to move all!",
+        "",
+        "❣ Requires Hunting Skill 10.",
+        "RARE COMBAT SHARD (ID R24)"
+      ],
+      "wikiLinks": ["https://hypixelskyblock.minecraft.wiki/w/Arachne_Shard"]
+    },
+    {
+      "id": "ATTRIBUTE_SHARD_UNDEAD_ESSENCE;1",
+      "lines": [
+        "Essence of Unliving I",
+        "Gain +1% more Undead Essence.",
+        "",
+        "You can Syphon this shard from",
+        "your Hunting Box.",
+        "",
+        "Right-click to send to Hunting Box!",
+        "Shift Right-click to move all!",
+        "",
+        "❣ Requires Hunting Skill 10.",
+        "RARE COMBAT SHARD (ID R27)"
+      ],
+      "wikiLinks": ["https://hypixelskyblock.minecraft.wiki/w/Revenant_Shard"]
+    },
+    {
+      "id": "ATTRIBUTE_SHARD_CATACOMBS_CAP;1",
+      "lines": [
+        "Catacombs Cap I",
+        "Increases your  Speed Cap by +5",
+        "while in The Catacombs.",
+        "",
+        "You can Syphon this shard from",
+        "your Hunting Box.",
+        "",
+        "Right-click to send to Hunting Box!",
+        "Shift Right-click to move all!",
+        "",
+        "❣ Requires Hunting Skill 10.",
+        "RARE COMBAT SHARD (ID R28)"
+      ],
+      "wikiLinks": ["https://hypixelskyblock.minecraft.wiki/w/Folf_Shard"]
+    },
+    {
+      "id": "ATTRIBUTE_SHARD_DEADEYE;1",
+      "lines": [
+        "Deadeye I",
+        "Increases damage from ranged",
+        "weapons by +2.5%.",
+        "",
+        "You can Syphon this shard from",
+        "your Hunting Box.",
+        "",
+        "Right-click to send to Hunting Box!",
+        "Shift Right-click to move all!",
+        "",
+        "RARE COMBAT SHARD (ID R30)"
+      ],
+      "wikiLinks": ["https://hypixelskyblock.minecraft.wiki/w/Skeletor_Shard"]
+    },
+    {
+      "id": "ATTRIBUTE_SHARD_REPTILOID;1",
+      "lines": [
+        "Reptiloid I",
+        "Fusing a Chameleon with a Shard",
+        "grants the next 3 Shards from that",
+        "Shard's ID line as a result.",
+        "",
+        "Right-click to send to Hunting Box!",
+        "Shift Right-click to move all!",
+        "",
+        "LEGENDARY FOREST SHARD (ID L4)"
+      ],
+      "wikiLinks": ["https://hypixelskyblock.minecraft.wiki/w/Chameleon_Shard"]
+    },
+    {
+      "id": "ASHWREATH",
+      "lines": [
+        "It rises from ashen ground, gray",
+        "and whispering.",
+        "",
+        "Complete Visitor Beth's quest to",
+        "Analyze this crop!",
+        "",
+        "COMMON MUTATION"
+      ],
+      "wikiLinks": []
+    },
+    {
+      "id": "WITHERBLOOM",
+      "lines": [
+        "A plant that only thrives in the",
+        "presence of decay, its petals",
+        "growing strong where life once was.",
+        "Only death thrives the living.",
+        "",
+        "Complete Visitor Beth's quest to",
+        "Analyze this crop!",
+        "",
+        "COMMON MUTATION"
+      ],
+      "wikiLinks": []
+    },
+    {
+      "id": "CINDERSHADE",
+      "lines": [
+        "A hazy flower that glows like dying",
+        "embers, stuck somewhere between",
+        "fire and life.",
+        "",
+        "Complete Visitor Beth's quest to",
+        "Analyze this crop!",
+        "",
+        "UNCOMMON MUTATION"
+      ],
+      "wikiLinks": []
+    },
+    {
+      "id": "LONELILY",
+      "lines": [
+        "A delicate flower that only blooms",
+        "when left alone, thriving in the",
+        "stillness of its own space.",
+        "",
+        "Complete Visitor Beth's quest to",
+        "Analyze this crop!",
+        "",
+        "COMMON MUTATION"
+      ],
+      "wikiLinks": []
+    },
+    {
+      "id": "DUSTGRAIN",
+      "lines": [
+        "Fragile and dry, it crumbles with the",
+        "slightest touch.",
+        "",
+        "Complete Visitor Beth's quest to",
+        "Analyze this crop!",
+        "",
+        "COMMON MUTATION"
+      ],
+      "wikiLinks": []
+    },
+    {
+      "id": "SHADEVINE",
+      "lines": [
+        "Tough and tangled, it grows where",
+        "few others can.",
+        "",
+        "Complete Visitor Beth's quest to",
+        "Analyze this crop!",
+        "",
+        "COMMON MUTATION"
+      ],
+      "wikiLinks": []
+    },
+    {
+      "id": "DUSKBLOOM",
+      "lines": [
+        "It turns to neither day nor night,",
+        "lost somewhere in between.",
+        "",
+        "Complete Visitor Beth's quest to",
+        "Analyze this crop!",
+        "",
+        "UNCOMMON MUTATION"
+      ],
+      "wikiLinks": []
+    },
+    {
+      "id": "NOCTILUME",
+      "lines": [
+        "A delicate flower that needs just",
+        "the right balance of day and night,",
+        "changing colors to show when it's",
+        "craving more light or darkness.",
+        "",
+        "Complete Visitor Beth's quest to",
+        "Analyze this crop!",
+        "",
+        "RARE MUTATION"
+      ],
+      "wikiLinks": []
+    },
+    { "id": "NETHER_STALK", "lines": ["Brewing Ingredient", "Collection Item", "", "COMMON"], "wikiLinks": [] },
+    {
+      "id": "DEAD_PLANT",
+      "lines": ["Once full of life, now a reminder of", "your terrible gardening skills.", "", "UNCOMMON"],
+      "wikiLinks": []
+    },
+    { "id": "WHEAT", "lines": ["Collection Item", "", "COMMON"], "wikiLinks": [] },
+    { "id": "CACTUS", "lines": ["Brewing Ingredient", "Collection Item", "", "COMMON"], "wikiLinks": [] },
+    { "id": "SUGAR_CANE", "lines": ["Collection Item", "", "COMMON"], "wikiLinks": [] },
+    { "id": "MOONFLOWER", "lines": ["Collection Item", "", "COMMON"], "wikiLinks": [] },
+    { "id": "DOUBLE_PLANT", "lines": ["Collection Item", "", "COMMON"], "wikiLinks": [] }
+  ],
+  "stats": {
+    "Accessory Power": { "colour": "6" },
+    "Attack Speed": { "glyph": "", "colour": "e" },
+    "Breaking Power": {},
+    "Damage": { "glyph": "", "colour": "c" },
+    "Defense": { "glyph": "", "colour": "a" },
+    "Health": { "glyph": "", "colour": "c" },
+    "Intelligence": { "glyph": "", "colour": "b" },
+    "Magic Find": { "glyph": "", "colour": "b" },
+    "Mining Fortune": { "glyph": "", "colour": "6" },
+    "Mining Speed": { "glyph": "", "colour": "6" },
+    "Pressure Resistance": { "glyph": "", "colour": "9" },
+    "Respiration": { "glyph": "", "colour": "3" },
+    "Sea Creature Chance": { "glyph": "", "colour": "3" },
+    "Strength": { "glyph": "", "colour": "c" }
+  }
+}

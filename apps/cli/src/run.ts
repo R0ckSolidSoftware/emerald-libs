@@ -1,10 +1,10 @@
 // The CLI's command table: `emerald <command> [arguments]`. Each subcommand is one module listed
 // here, and all but `config` are declared with defineCommand. It also starts the interactive
 // mode, which bare `emerald` in a terminal opens instead.
-import { committedDataDirectory, loadItemCatalog } from '@r0cksolid/emerald-core/loader'
+import { loadItemCatalog } from '@r0cksolid/emerald-core/loader'
 import manifest from '../package.json' with { type: 'json' }
 import { EXIT_CODES, examplesHelp, messageOf, UsageError } from './command.ts'
-import type { Command } from './command.ts'
+import type { Command, LoadCatalog } from './command.ts'
 import { config } from './config.ts'
 import { greenhouse } from './greenhouse.ts'
 import { plan } from './plan.ts'
@@ -43,17 +43,17 @@ const usage = [
  * Runs `emerald` with the arguments after the program name, printing to the console.
  * `main.ts` calls it for the real command; tests call it in-process.
  *
+ * @param argv - The arguments.
+ * @param load - Opens the catalog to answer from; a test passes one over other data.
  * @returns The exit code: 0 success, 1 an unanswerable request, 2 a usage error.
  */
-export async function run(argv: ReadonlyArray<string>): Promise<number> {
+export async function run(argv: ReadonlyArray<string>, load: LoadCatalog = loadItemCatalog): Promise<number> {
   const [name, ...args] = argv
   const command = name === undefined ? undefined : COMMANDS.get(name)
   if (name === undefined && process.stdin.isTTY && process.stdout.isTTY) {
     try {
       const { levels } = await readSettings()
-      const catalog = await loadItemCatalog(committedDataDirectory(), null, {
-        levels,
-      })
+      const catalog = load({ levels })
       // Loaded only here, so a subcommand never loads the terminal library.
       const { runInteractive } = await import('./interactive/terminal.ts')
       const { questFile } = await import('./interactive/quest-file.ts')
@@ -77,7 +77,7 @@ export async function run(argv: ReadonlyArray<string>): Promise<number> {
   }
   if (command) {
     try {
-      await command.run(args)
+      await command.run(args, load)
       return 0
     } catch (error) {
       console.error(`emerald ${command.name}: ${messageOf(error)}`)

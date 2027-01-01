@@ -2,6 +2,7 @@ import { mkdtemp, rename, rm, lstat } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join, basename, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
+import { dataDirectoriesIn } from '../importer/src/data-files.ts'
 import { absent, managedPath, managedRoot } from './assets.ts'
 import { exportAssets } from './export.ts'
 import { checkGolden, recordGolden } from './golden.ts'
@@ -90,7 +91,7 @@ export async function runAssets(args: Array<string>, root: string, exporter: Exp
   try {
     const output = join(work, 'export')
     const result = await exporter({
-      dataDirectory: join(root, 'packages/core/data'),
+      dataDirectories: dataDirectoriesIn(root),
       cacheRoot: ICON_CACHE,
       publicationRoot: join(work, 'publication'),
       outputRoot: output,

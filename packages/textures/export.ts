@@ -1,6 +1,7 @@
 import type { BuildDependencies } from './build.ts'
 import { copyFile, readFile, readdir, writeFile } from 'node:fs/promises'
 import { basename, dirname, join } from 'node:path'
+import type { DataDirectories } from '../importer/src/data-files.ts'
 import { DATA_SOURCES } from '../importer/src/data-sources.ts'
 import type { ArchiveSourceId } from '../importer/src/data-sources.ts'
 import { ICON_MANIFEST_FILE, canonicalJson } from '../importer/src/manifest.ts'
@@ -13,7 +14,7 @@ import { buildIcons } from './build.ts'
 import { validateForRenderer } from './generate.ts'
 import { writeGlyphs } from './glyphs.ts'
 export type ExportLocations = {
-  dataDirectory: string
+  dataDirectories: DataDirectories
   cacheRoot: string
   publicationRoot: string
   outputRoot: string
@@ -24,15 +25,15 @@ export type ExportLocations = {
  * Exports checked finished assets and notices for development and application packaging.
  *
  * @remarks
- * Reads only `icon-manifest.json` and the notice files from the data directory, never the
- * snapshot. The manifest is validated without the snapshot's items: its agreement with
- * the snapshot (item coverage, display icons, source pins) is checked by the import
- * before it writes either file, not here. A manifest for another renderer descriptor is
+ * Reads only `icon-manifest.json` and the notice files from the data directories, never the
+ * records. The manifest is validated without the snapshot's items: its agreement with the
+ * records (item coverage, display icons, source pins) is checked by the import before it
+ * writes any file, not here. A manifest for another renderer descriptor is
  * refused before anything is written.
  */
 export async function exportAssets(locations: ExportLocations, dependencies: BuildDependencies = {}) {
   const manifest = validateForRenderer(
-    JSON.parse(await readFile(join(locations.dataDirectory, ICON_MANIFEST_FILE), 'utf8')),
+    JSON.parse(await readFile(join(locations.dataDirectories.icons, ICON_MANIFEST_FILE), 'utf8')),
   )
   const outputRoot = await managedRoot(locations.outputRoot)
   if ((await readdir(outputRoot)).length) {
@@ -64,7 +65,10 @@ export async function exportAssets(locations: ExportLocations, dependencies: Bui
   const archiveNotices: Readonly<Record<ArchiveSourceId, string>> = source.notices
   const sourceNotices = await Promise.all(
     DATA_SOURCES.map(async (dataSource) => {
-      const notice = await readFile(join(locations.dataDirectory, dataSource.noticeFile), 'utf8')
+      const notice = await readFile(
+        join(locations.dataDirectories[dataSource.packages[0]], dataSource.noticeFile),
+        'utf8',
+      )
       if (dataSource.check === 'archive' && notice !== archiveNotices[dataSource.id]) {
         throw new Error(
           `The ${dataSource.name} notice differs from the acquired archive's; review notices during a source refresh.`,

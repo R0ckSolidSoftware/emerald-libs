@@ -4,8 +4,7 @@ import { z } from 'zod'
 
 /**
  * Whether a value holds a `__proto__` key at any depth. Zod's records skip that key without
- * checking what it holds, so a value kept after a check must not have one. The core's
- * `validate.ts` has the same rule for the files it loads.
+ * checking what it holds, so a value kept after a check must not have one.
  */
 const holdsProtoKey = (value: unknown): boolean =>
   typeof value === 'object' &&

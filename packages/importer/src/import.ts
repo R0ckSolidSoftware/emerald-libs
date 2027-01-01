@@ -4,26 +4,15 @@ import { isDeepStrictEqual } from 'node:util'
 import {
   bookName,
   completenessOf,
-  isLevelledBook,
-  ItemSchema,
+  ItemRecipeSchema,
   MetaSchema,
-  MobVariantSchema,
-  NpcRecordSchema,
-  RecipeSchema,
   SCHEMA_VERSION,
-  StoredDropSourceSchema,
   unplacedSourceLines,
 } from '@r0cksolid/emerald-core'
-import type {
-  CoverageEntry,
-  Item,
-  Meta,
-  Recipe,
-  RecipeIssue,
-  RecipeKind,
-  Snapshot,
-  HypixelRelease,
-} from '@r0cksolid/emerald-core'
+import type { CoverageEntry, Meta, RecipeIssue, RecipeKind, HypixelRelease } from '@r0cksolid/emerald-core'
+import { MobVariantRecordSchema, StoredDropSourceSchema } from '@r0cksolid/emerald-core/mobs'
+import { NpcRecordSchema } from '@r0cksolid/emerald-core/npcs'
+import type { Icon, IconsData } from '@r0cksolid/emerald-icons'
 import type { MinecraftRelease } from './minecraft/jar.ts'
 import type { Resources } from './minecraft/resources.ts'
 import type { UnifontBitmaps, UnifontRelease } from './minecraft/unifont.ts'
@@ -45,18 +34,21 @@ import { COLLECTION_AGGREGATES, collectionsOf } from './collections.ts'
 import type { CollectionsSource } from './collections.ts'
 import { mobHealthOf } from './mob-health.ts'
 import type { MobHealthSource } from './mob-health.ts'
-import { petLevelsOf, readPetNums } from './pets.ts'
+import { petRecordsOf, readPetNums, unusableUpgrades } from './pets.ts'
 import { readGreenhouse } from './greenhouse.ts'
-import { readIslands, unnamedIslands } from './islands.ts'
+import { islandName, readIslands } from './islands.ts'
 import { readCatacombs } from './leveling.ts'
 import { readMinedBlocks } from './mined-blocks.ts'
 import { readShards } from './shards.ts'
 import { readSlayers } from './slayers.ts'
 import { skillActionsOf } from './skill-actions.ts'
 import type { SkillActionsSource } from './skill-actions.ts'
+import type { ImportData } from './data-files.ts'
 import { byCheckout } from './data-sources.ts'
 import type { CheckoutSourceId } from './data-sources.ts'
 import { statTable } from './stat-table.ts'
+import { isLevelledBook } from './family.ts'
+import { SourceItemSchema, itemRecordsOf, loreRecordOf } from './items.ts'
 import { itemFileOf, parseFile } from './neu.ts'
 import type { ParsedFile, UnnumberedRecipe } from './neu.ts'
 import type { WikiPage, WikiReader } from './wiki.ts'
@@ -134,7 +126,9 @@ const compareText = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0)
  * @param recipes - The recipes in the order that decides their ordinals.
  * @returns The same recipes with ids, in the same order.
  */
-function numberRecipes(recipes: ReadonlyArray<UnnumberedRecipe>): Array<Recipe> {
+function numberRecipes<Unnumbered extends UnnumberedRecipe>(
+  recipes: ReadonlyArray<Unnumbered>,
+): Array<Unnumbered & { id: string }> {
   const next = new Map<string, number>()
   return recipes.map((recipe) => {
     const prefix = `${recipe.output}:${recipe.kind}`
@@ -190,6 +184,9 @@ function withoutRepeats(recipes: ReadonlyArray<UnnumberedRecipe>): Array<Unnumbe
   return [...byText.values()]
 }
 
+/** An NPC's record before its island is named. */
+const UnnamedPlaceSchema = NpcRecordSchema.omit({ island: true })
+
 /**
  * Checks everything one file contributes, so nothing invalid is ever written.
  *
@@ -203,88 +200,50 @@ function withoutRepeats(recipes: ReadonlyArray<UnnumberedRecipe>): Array<Unnumbe
  */
 function findMisfit(parsed: ParsedFile): string | undefined {
   return [
-    misfit(ItemSchema, parsed.item, `Item ${parsed.item.id}`),
+    misfit(SourceItemSchema, parsed.item, `Item ${parsed.item.id}`),
     ...parsed.recipes.map((recipe) =>
-      misfit(RecipeSchema, { ...recipe, id: 'unnumbered' }, `A ${recipe.kind} recipe for ${recipe.output}`),
+      misfit(ItemRecipeSchema, { ...recipe, id: 'unnumbered' }, `A ${recipe.kind} recipe for ${recipe.output}`),
     ),
-    ...parsed.mobVariants.map((variant) => misfit(MobVariantSchema, variant, `The mob variant ${variant.id}`)),
+    ...parsed.mobVariants.map((variant) => misfit(MobVariantRecordSchema, variant, `The mob variant ${variant.id}`)),
     ...parsed.dropSources.map((source) =>
       misfit(StoredDropSourceSchema, source, `The drop of ${source.item} by ${source.mob}`),
     ),
-    parsed.npc && misfit(NpcRecordSchema, parsed.npc, `The place of NPC ${parsed.npc.id}`),
+    parsed.npc && misfit(UnnamedPlaceSchema, parsed.npc, `The place of NPC ${parsed.npc.id}`),
   ].find((problem) => problem !== undefined)
 }
 
-/** Records as JSON, one per line, separated by commas. */
-const recordLines = (records: ReadonlyArray<unknown>) => records.map((record) => JSON.stringify(record)).join(',\n')
-
 /**
- * Writes a snapshot with one record per line, so a data refresh is a reviewable diff
- * at close to minified size.
+ * Counts what the data files hold, as the meta records it. The meta writer and the write
+ * gate both use it, so a meta whose counts disagree with the records cannot be written.
  *
- * @param snapshot - The snapshot to write.
- * @returns The file content. The importer builds every record with a fixed key order,
- * so importing the same input gives the same text.
- */
-function serializeSnapshot(snapshot: Snapshot): string {
-  return [
-    `{"schemaVersion":${snapshot.schemaVersion},`,
-    '"items":[',
-    `${recordLines(snapshot.items)}],`,
-    '"recipes":[',
-    `${recordLines(snapshot.recipes)}],`,
-    '"mobVariants":[',
-    `${recordLines(snapshot.mobVariants)}],`,
-    '"dropSources":[',
-    `${recordLines(snapshot.dropSources)}],`,
-    `"islands":${JSON.stringify(snapshot.islands)},`,
-    '"npcs":[',
-    `${recordLines(snapshot.npcs)}],`,
-    '"shards":[',
-    `${recordLines(snapshot.shards)}],`,
-    '"collections":[',
-    `${recordLines(snapshot.collections)}],`,
-    '"minedBlocks":[',
-    `${recordLines(snapshot.minedBlocks)}],`,
-    '"skillActions":[',
-    `${recordLines(snapshot.skillActions)}],`,
-    '"chestLoot":[',
-    `${recordLines(snapshot.chestLoot)}],`,
-    `"catacombs":${JSON.stringify(snapshot.catacombs)},`,
-    '"floorXp":[',
-    `${recordLines(snapshot.floorXp)}],`,
-    '"mutations":[',
-    `${recordLines(snapshot.mutations)}],`,
-    '"plants":[',
-    `${recordLines(snapshot.plants)}],`,
-    '"slayers":[',
-    `${recordLines(snapshot.slayers)}],`,
-    `"glyphs":${JSON.stringify(snapshot.glyphs)},`,
-    `"digits":${JSON.stringify(snapshot.digits)},`,
-    `"stats":${JSON.stringify(snapshot.stats)}}`,
-    '',
-  ].join('\n')
-}
-
-/**
- * Counts what a snapshot holds, as its meta records it. The meta writer and the write
- * gate both use it, so a meta whose counts disagree with its snapshot cannot be written.
- *
- * @param snapshot - The snapshot to count.
+ * @param data - The records to count.
  * @returns The meta's `counts`.
  */
-export function snapshotCounts(snapshot: Snapshot): Meta['counts'] {
-  const countOf = (kind: RecipeKind) => snapshot.recipes.filter((recipe) => recipe.kind === kind).length
-  const iconsOf = (kind: Item['icon']['kind']) => snapshot.items.filter((item) => item.icon.kind === kind).length
+export function dataCounts({
+  items,
+  greenhouse,
+  levels,
+  loot,
+  shards,
+  npcs,
+  pets,
+  recipes,
+  mobs,
+  icons,
+}: Omit<ImportData, 'meta'>): Meta['counts'] {
+  const all = [...recipes.recipes, ...pets.upgrades, ...npcs.offers]
+  const countOf = (kind: RecipeKind) => all.filter((recipe) => recipe.kind === kind).length
+  const pictures = Object.values(icons.icons)
+  const iconsOf = (kind: Icon['kind']) => pictures.filter((icon) => icon.kind === kind).length
   return {
-    items: snapshot.items.length,
-    dropSources: snapshot.dropSources.length,
-    shards: snapshot.shards.length,
-    collections: snapshot.collections.length,
-    minedBlocks: snapshot.minedBlocks.length,
-    skillActions: snapshot.skillActions.length,
-    chestLoot: snapshot.chestLoot.length,
-    mutations: snapshot.mutations.length,
+    items: items.items.length,
+    dropSources: mobs.drops.length,
+    shards: shards.shards.length,
+    collections: items.collections.length,
+    minedBlocks: items.minedBlocks.length,
+    skillActions: levels.skillActions.length,
+    chestLoot: loot.rows.length,
+    mutations: greenhouse.mutations.length,
     // Spelled out so a new recipe kind fails to compile here.
     recipes: {
       craft: countOf('craft'),
@@ -295,7 +254,7 @@ export function snapshotCounts(snapshot: Snapshot): Meta['counts'] {
       npc: countOf('npc'),
       trade: countOf('trade'),
     },
-    incompleteRecipes: snapshot.recipes.filter((recipe) => recipe.completeness.status === 'incomplete').length,
+    incompleteRecipes: all.filter((recipe) => recipe.completeness.status === 'incomplete').length,
     icons: {
       generated: iconsOf('generated'),
       head: iconsOf('head'),
@@ -305,9 +264,9 @@ export function snapshotCounts(snapshot: Snapshot): Meta['counts'] {
 }
 
 /**
- * Builds the meta that is written next to a snapshot.
+ * Builds the meta that is written next to the data files.
  *
- * @param snapshot - The snapshot to count.
+ * @param data - The records to count.
  * @param sources - Where its data comes from; meta records each source's pin.
  * @param importedAt - When the import ran.
  * @param skipped - Everything the import left out.
@@ -315,10 +274,10 @@ export function snapshotCounts(snapshot: Snapshot): Meta['counts'] {
  * records come from, and the wiki pages it read. They are passed apart from `sources`
  * because a served resource has no pin until {@link collectionsOf} or {@link skillActionsOf}
  * reads it, and the wiki none until a page is asked for.
- * @returns The meta, with its counts from {@link snapshotCounts}.
+ * @returns The meta, with its counts from {@link dataCounts}.
  */
-function describeSnapshot(
-  snapshot: Snapshot,
+function describeData(
+  data: Omit<ImportData, 'meta'>,
   sources: ImportSources,
   importedAt: string,
   skipped: ReadonlyArray<CoverageEntry>,
@@ -332,7 +291,7 @@ function describeSnapshot(
     unifont: sources.minecraft.unifont.pin,
     hypixel: sources.minecraft.official.pin,
     ...resourcePins,
-    counts: snapshotCounts(snapshot),
+    counts: dataCounts(data),
     skipped,
   }
 }
@@ -439,7 +398,7 @@ async function importFile(itemsDirectory: string, name: string, source: Minecraf
   }
   try {
     const json = itemFileOf(content)
-    const parsed = parseFile(json, { kind: 'none' })
+    const parsed = parseFile(json)
     const failure = findMisfit(parsed)
     return failure === undefined
       ? {
@@ -454,13 +413,9 @@ async function importFile(itemsDirectory: string, name: string, source: Minecraf
   }
 }
 
-/** A finished import: the records, and the exact text of the two files to write. */
-export type ImportResult = {
-  snapshot: Snapshot
-  meta: Meta
-  snapshotJson: string
-  metaJson: string
-  /** Validated build-only resolutions; not serialized into the display snapshot. */
+/** A finished import: the data files' records, and what the build needs beside them. */
+export type ImportResult = ImportData & {
+  /** Validated build-only resolutions; not serialized into the icons' data. */
   resolvedIcons: Map<string, IconResolution>
   /** Build-only recipes used to produce the finished display PNGs. */
   iconManifest: IconManifest
@@ -472,34 +427,35 @@ export type ImportResult = {
 export type ImportWarning = { file: string; reason: string }
 
 /**
- * Imports a NEU repository checkout into a snapshot and its meta.
+ * Imports a NEU repository checkout into the records of each data file, and their meta.
  *
  * @remarks
  * It records facts and selects nothing: every recipe and offer is kept, once if NEU
- * repeats it, except the crafts of {@link REMOVED_CRAFTS}, and whatever cannot be
- * represented is listed in `meta.skipped`. One policy covers every way a file can go
+ * repeats it, except the crafts of {@link REMOVED_CRAFTS} and the Kat upgrades that
+ * {@link unusableUpgrades} finds, and whatever cannot be represented is listed in
+ * `meta.skipped`. One policy covers every way a file can go
  * wrong: it is left out whole and listed, whether it cannot be read, has another shape
  * than the importer reads, or yields a record that does not fit the model. A fault in the
  * importer itself shows up as many failed files, which the ratio below rejects. The item
  * files of {@link COLLECTION_AGGREGATES} and {@link NON_ITEMS} are left out unlisted, since
  * they are no items.
  * Nothing is written here, so a rejected import leaves an existing snapshot untouched.
- * The same input gives the same text.
+ * The same input gives the same records.
  *
  * @param sources - What the import reads; see {@link ImportSources}.
  * @param importedAt - When the import ran, as meta records it.
- * @returns The validated snapshot and meta, with their file content.
+ * @returns The validated records of each data file.
  * @throws Error when no item file can be imported, when more than
  * {@link MAX_FAILED_FILE_RATIO} of them fail, when two files name the same item, when a
  * levelled book's lore breaks the layout its name is read from or holds a source line with
  * no place, when a pet's placeholder has no value in petnums or a petnums entry is used by
- * no pet, when NEU has changed or dropped a craft of {@link REMOVED_CRAFTS}, when NEU's
- * slayer constants break a rule {@link readSlayers} names, when the SkyShards or
- * SkyShards-Greenhouse data does not match NEU, when the collections or items resource or
- * the wiki's tables of mobs are unusable, when a wiki page it needs is missing or
- * unreadable, as {@link readAnvil} says of an enchantment's, {@link readBrewing} of the
- * potions', {@link readDungeonLoot} and {@link readKuudraLoot} of the chests' and
- * {@link readFloorXp} of the floors', or when the mining blocks directory is missing or one
+ * no pet, when NEU does not name an NPC's or a mob's island, when NEU has changed or dropped
+ * a craft of {@link REMOVED_CRAFTS}, when NEU's slayer constants break a rule {@link readSlayers}
+ * names, when the SkyShards or SkyShards-Greenhouse data does not match NEU, when the
+ * collections or items resource or the wiki's tables of mobs are unusable, when a wiki page
+ * it needs is missing or unreadable, as {@link readAnvil} says of an enchantment's,
+ * {@link readBrewing} of the potions', {@link readDungeonLoot} and {@link readKuudraLoot} of
+ * the chests' and {@link readFloorXp} of the floors', or when the mining blocks directory is missing or one
  * of its files is malformed.
  */
 export async function importDirectory(sources: ImportSources, importedAt: string): Promise<ImportResult> {
@@ -547,7 +503,7 @@ export async function importDirectory(sources: ImportSources, importedAt: string
     itemIds.add(item.id)
     // A book's in-game name is read from its lore, so a changed layout must not
     // silently rename every book.
-    if (isLevelledBook(item) && !bookName(item)) {
+    if (isLevelledBook(item) && !bookName(item.id, item.lore)) {
       throw new Error(
         `Enchanted book ${item.id} lacks the expected lore: "Combinable in Anvil", a blank line, then its name and level. Its id must also give a level from 1 to 3999.`,
       )
@@ -570,23 +526,35 @@ export async function importDirectory(sources: ImportSources, importedAt: string
 
   const items = parsed.map(({ item }) => item)
   const shards = await readShards(skyshards.directory, neu.directory, itemIds)
-  const { mutations, plants } = await readGreenhouse(
+  const greenhouseRecords = await readGreenhouse(
     greenhouse.directory,
     new Map(parsed.map(({ item }) => [item.id, item.lore])),
   )
   const islands = await readIslands(neu.directory)
+  const places = parsed.flatMap(({ npc }) =>
+    npc ? [{ ...npc, island: islandName(islands, npc.islandId, `NPC ${npc.id}`) }] : [],
+  )
   const slayers = await readSlayers(neu.directory, itemIds)
   const catacombs = await readCatacombs(neu.directory)
   const anvil = await readAnvil(items, wiki)
   const brews = await readBrewing(items, wiki)
-  const chestLoot = [...(await readDungeonLoot(items, wiki)), ...(await readKuudraLoot(items, wiki))]
+  const lootRows = [...(await readDungeonLoot(items, wiki)), ...(await readKuudraLoot(items, wiki))]
   const floorXp = await readFloorXp(wiki)
-  const mobs = mobHealthOf(
+  const mobHealth = mobHealthOf(
     sources.mobHealth,
-    parsed.flatMap((file) => file.mobVariants),
+    parsed
+      .flatMap((file) => file.mobVariants)
+      .map(({ islandId, requirements, ...variant }) => ({
+        ...variant,
+        ...(islandId !== undefined && {
+          island: islandName(islands, islandId, `mob variant ${variant.id}`),
+          islandId,
+        }),
+        requirements,
+      })),
     items,
   )
-  const petLevels = petLevelsOf(items, await readPetNums(neu.directory))
+  const pets = petRecordsOf(items, await readPetNums(neu.directory))
 
   // A recipe or drop is looked up by its item, so one whose item has no item file could
   // never be shown. NEU's coins are the usual case: mobs drop them, and no item exists.
@@ -619,11 +587,21 @@ export async function importDirectory(sources: ImportSources, importedAt: string
       })),
   ])
   const removedCrafts = removedCraftsOf(parsed)
+  const unusableKat = unusableUpgrades(
+    parsed
+      .flatMap((file) => file.recipes)
+      .filter((recipe) => recipe.kind === 'kat')
+      .filter((recipe) => hasItemFile(recipe.output)),
+    pets,
+    items,
+  )
   const unnumbered = withoutRepeats([
     ...parsed
       .flatMap((file) => file.recipes)
       .flatMap((recipe) =>
-        hasItemFile(recipe.output) && !removedCrafts.has(recipe) ? [withUnknownItems(recipe, hasItemFile)] : [],
+        hasItemFile(recipe.output) && !removedCrafts.has(recipe) && !unusableKat.has(recipe)
+          ? [withUnknownItems(recipe, hasItemFile)]
+          : [],
       ),
     ...anvil.recipes,
     ...brews,
@@ -666,38 +644,22 @@ export async function importDirectory(sources: ImportSources, importedAt: string
       digits: fontDigits(minecraft.official.resources, minecraft.unifont.bitmaps),
     },
   )
-  const icons = displayIcons(iconManifest)
-  const glyphs = glyphTable(iconManifest)
-  const { stats, skipped: statCoverage } = statTable(parsed, glyphs)
-  const snapshot: Snapshot = {
+  const mapped = displayIcons(iconManifest)
+  const icons: IconsData = {
     schemaVersion: SCHEMA_VERSION,
-    items: parsed.map(({ item }) => {
-      const icon = icons.get(item.id)
-      if (!icon) {
-        throw new Error(`Missing display mapping for ${item.id}.`)
-      }
-      const levels = petLevels.get(item.id)
-      return { ...item, icon, ...(levels && { petLevels: levels }) }
-    }),
-    recipes: numberRecipes([...unnumbered.filter((recipe) => recipe.kind !== 'npc'), ...offers]),
-    mobVariants: mobs.mobVariants,
-    dropSources: parsed.flatMap((file) => file.dropSources).filter((source) => hasItemFile(source.item)),
-    islands,
-    npcs: parsed.flatMap(({ npc }) => npc ?? []),
-    shards,
-    collections: gathered.collections,
-    minedBlocks: mined.minedBlocks,
-    skillActions: experience.skillActions,
-    chestLoot,
-    catacombs,
-    floorXp,
-    mutations,
-    plants,
-    slayers,
-    glyphs,
+    icons: Object.fromEntries(
+      items.map(({ id }) => {
+        const icon = mapped.get(id)
+        if (!icon) {
+          throw new Error(`Missing display mapping for ${id}.`)
+        }
+        return [id, icon]
+      }),
+    ),
+    glyphs: glyphTable(iconManifest),
     digits: digitTable(iconManifest),
-    stats,
   }
+  const { stats, skipped: statCoverage } = statTable(parsed, icons.glyphs)
 
   const skipped: Array<CoverageEntry> = [
     ...failed.map(({ file, failure }) => ({
@@ -712,21 +674,62 @@ export async function importDirectory(sources: ImportSources, importedAt: string
       file,
       reason: `The game removed the craft of this book: ${output}`,
     })),
+    ...parsed.flatMap(({ file, recipes }) =>
+      recipes.flatMap((recipe): Array<CoverageEntry> => {
+        const reason = unusableKat.get(recipe)
+        return reason === undefined ? [] : [{ kind: 'recipe', file, reason }]
+      }),
+    ),
     ...statCoverage,
     ...gathered.skipped,
     ...mined.skipped,
     ...experience.skipped,
     ...anvil.skipped,
-    ...mobs.skipped,
+    ...mobHealth.skipped,
   ]
-  const meta = describeSnapshot(snapshot, sources, importedAt, skipped, {
+  const data: Omit<ImportData, 'meta'> = {
+    items: {
+      schemaVersion: SCHEMA_VERSION,
+      items: itemRecordsOf(items),
+      collections: gathered.collections,
+      minedBlocks: mined.minedBlocks,
+    },
+    lore: { schemaVersion: SCHEMA_VERSION, lore: items.map(loreRecordOf), stats },
+    greenhouse: { schemaVersion: SCHEMA_VERSION, ...greenhouseRecords },
+    levels: {
+      schemaVersion: SCHEMA_VERSION,
+      slayers,
+      catacombs,
+      floorXp,
+      skillActions: experience.skillActions,
+    },
+    loot: { schemaVersion: SCHEMA_VERSION, rows: lootRows },
+    shards: { schemaVersion: SCHEMA_VERSION, shards },
+    npcs: { schemaVersion: SCHEMA_VERSION, places, offers: numberRecipes(offers) },
+    pets: {
+      schemaVersion: SCHEMA_VERSION,
+      pets,
+      upgrades: numberRecipes(unnumbered.filter((recipe) => recipe.kind === 'kat')),
+    },
+    recipes: {
+      schemaVersion: SCHEMA_VERSION,
+      recipes: numberRecipes(unnumbered.filter((recipe) => recipe.kind !== 'kat' && recipe.kind !== 'npc')),
+    },
+    mobs: {
+      schemaVersion: SCHEMA_VERSION,
+      variants: mobHealth.variants,
+      drops: parsed.flatMap((file) => file.dropSources).filter((source) => hasItemFile(source.item)),
+    },
+    icons,
+  }
+  const meta = describeData(data, sources, importedAt, skipped, {
     collections: gathered.pin,
     itemsResource: experience.pin,
     wiki: {
       pages: Object.fromEntries(
         wikiPages.map(({ title, revision }) => [title, revision] as const).sort(([a], [b]) => compareText(a, b)),
       ),
-      mobs: mobs.pin,
+      mobs: mobHealth.pin,
     },
   })
   const metaProblem = misfit(MetaSchema, meta, 'Meta')
@@ -735,16 +738,10 @@ export async function importDirectory(sources: ImportSources, importedAt: string
   }
 
   return {
-    snapshot,
+    ...data,
     meta,
-    snapshotJson: serializeSnapshot(snapshot),
-    metaJson: `${JSON.stringify(meta, null, 2)}\n`,
     resolvedIcons,
     iconManifest,
-    warnings: parsed.flatMap(({ file, warnings, npc, mobVariants }) =>
-      [...warnings, ...unnamedIslands(islands, [npc?.islandId, ...mobVariants.map(({ islandId }) => islandId)])].map(
-        (reason) => ({ file, reason }),
-      ),
-    ),
+    warnings: parsed.flatMap(({ file, warnings }) => warnings.map((reason) => ({ file, reason }))),
   }
 }

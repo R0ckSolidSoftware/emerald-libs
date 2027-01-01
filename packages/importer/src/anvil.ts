@@ -1,11 +1,13 @@
 // Combining enchanted books in an Anvil. Two books of one level make one of the next, up to
 // the enchantment's Anvil cap, which only the wiki states, in one sentence on its page.
 import { bookName, completenessOf, fromRoman, sourceLinesOf } from '@r0cksolid/emerald-core'
-import type { AnvilRecipe, BookName, CoverageEntry, Item } from '@r0cksolid/emerald-core'
+import type { BookName, CoverageEntry } from '@r0cksolid/emerald-core'
+import type { SourceItem } from './items.ts'
+import type { AnvilRecipe } from '@r0cksolid/emerald-core/recipes'
 import type { WikiPage, WikiReader } from './wiki.ts'
 
 /** One level of an enchantment's books. */
-type Book = BookName & Pick<Item, 'id' | 'lore'>
+type Book = BookName & Pick<SourceItem, 'id' | 'lore'>
 
 /** Levels that combine: two books of a level from `from` make the next, up to `to`. */
 type Range = { readonly from: number; readonly to: number }
@@ -98,9 +100,9 @@ function rangesOf(cap: Range | undefined, tableMax: number): ReadonlyArray<Range
 }
 
 /** The levelled books by enchantment, for each enchantment with several, in id order. */
-function bookFamilies(items: ReadonlyArray<Item>): ReadonlyArray<readonly [string, ReadonlyArray<Book>]> {
+function bookFamilies(items: ReadonlyArray<SourceItem>): ReadonlyArray<readonly [string, ReadonlyArray<Book>]> {
   const books = items.flatMap((item): Array<Book> => {
-    const name = bookName(item)
+    const name = bookName(item.id, item.lore)
     return name ? [{ ...name, id: item.id, lore: item.lore }] : []
   })
   return [...new Set(books.map(({ enchantment }) => enchantment))]
@@ -135,7 +137,7 @@ function bookFamilies(items: ReadonlyArray<Item>): ReadonlyArray<readonly [strin
  * enchantment the Enchantment Table doesn't give.
  */
 export async function readAnvil(
-  items: ReadonlyArray<Item>,
+  items: ReadonlyArray<SourceItem>,
   wiki: WikiReader,
 ): Promise<{
   recipes: Array<Omit<AnvilRecipe, 'id'>>

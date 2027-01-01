@@ -4,8 +4,17 @@ import { defineConfig } from 'oxlint'
 /** An app uses the core through its public entries; a path into `packages/` would bypass them. */
 const packagePaths = { regex: '(^|/)packages/' }
 
+/** The files of a package that read from disk. */
+const fileAccess = { regex: '(^|/)(loader|images)([.]ts)?$' }
+
+/** What a module of the core may not reach: anything above its directory except `shared/`. */
+const otherModules = { group: ['../**', '!../shared/**'] }
+
+/** The core's plan, which is built on the main entry's files, so none of them may reach it. */
+const plan = { regex: '/plan(/|$)' }
+
 /**
- * Cloudflare's preset, whose rules all apply as published. Only the five kinds of exception
+ * Cloudflare's preset, whose rules all apply as published. Only the four kinds of exception
  * below differ from it, and an `oxlint-disable` comment would be another.
  */
 export default defineConfig({
@@ -22,17 +31,96 @@ export default defineConfig({
     'unicorn/numeric-separators-style': ['error', { hexadecimal: { minimumDigits: 5, groupLength: 2 } }],
   },
   overrides: [
-    // 3. The boundaries between the packages, which the preset can't know.
+    // 3. The boundaries between the packages and between the core's modules, which the preset
+    // can't know.
     {
       // Browsers and other non-Node callers import the main entry and everything it
       // reaches; file access lives in the loader, which would carry Node imports in with it.
-      files: ['packages/core/src/**/*.ts'],
-      // Node-only: the loader itself, the benchmark, and tests.
-      excludeFiles: ['packages/core/src/loader.ts', 'packages/core/src/benchmark/**', 'packages/core/src/**/*.test.ts'],
+      files: ['packages/core/src/**/*.ts', 'packages/icons/src/**/*.ts'],
+      // Node-only: the loaders themselves, the benchmark, and tests.
+      excludeFiles: [
+        'packages/core/src/loader.ts',
+        'packages/icons/src/loader.ts',
+        'packages/icons/src/images.ts',
+        'packages/core/src/benchmark/**',
+        'packages/{core,icons}/src/**/*.test.ts',
+      ],
       rules: {
         'import/no-nodejs-modules': 'error',
-        'no-restricted-imports': ['error', { patterns: [{ regex: '(^|/)loader([.]ts)?$' }] }],
+        'no-restricted-imports': ['error', { patterns: [fileAccess] }],
       },
+    },
+    {
+      // The icons package's lookups take only types from its schemas, as the core's modules do.
+      files: ['packages/icons/src/*.ts'],
+      excludeFiles: [
+        'packages/icons/src/index.ts',
+        'packages/icons/src/loader.ts',
+        'packages/icons/src/images.ts',
+        'packages/icons/src/*.test.ts',
+      ],
+      rules: {
+        'no-restricted-imports': [
+          'error',
+          { patterns: [{ regex: '/schema[.]ts$', allowTypeImports: true }, fileAccess] },
+        ],
+      },
+    },
+    {
+      files: ['packages/core/src/*.ts'],
+      excludeFiles: ['packages/core/src/*.test.ts'],
+      rules: { 'no-restricted-imports': ['error', { patterns: [fileAccess, plan] }] },
+    },
+    {
+      // A module, a directory of its own here, imports only its own files and `shared/`, so
+      // its entry never brings in another module's code or data. Its lookup code takes only
+      // types from a schema file: Zod builds every schema on import, which no lookup needs.
+      files: ['packages/core/src/*/**/*.ts'],
+      excludeFiles: [
+        'packages/core/src/benchmark/**',
+        'packages/core/src/plan/**',
+        'packages/core/src/*/index.ts',
+        'packages/core/src/*/schema.ts',
+        'packages/core/src/**/*.test.ts',
+      ],
+      rules: {
+        'no-restricted-imports': [
+          'error',
+          {
+            patterns: [
+              // First, because a group's exception ends the matching.
+              { regex: '/schema[.]ts$', allowTypeImports: true },
+              { regex: '^[^.]' },
+              otherModules,
+            ],
+          },
+        ],
+      },
+    },
+    {
+      files: ['packages/core/src/*/index.ts', 'packages/core/src/*/schema.ts'],
+      excludeFiles: ['packages/core/src/plan/**'],
+      rules: { 'no-restricted-imports': ['error', { patterns: [{ regex: '^@' }, otherModules] }] },
+    },
+    {
+      // The plan reads every module through the catalog and the ways, so it imports what the
+      // main entry's files do. Its lookup code takes only types from a schema file as well.
+      files: ['packages/core/src/plan/*.ts'],
+      excludeFiles: [
+        'packages/core/src/plan/index.ts',
+        'packages/core/src/plan/schema.ts',
+        'packages/core/src/plan/*.test.ts',
+      ],
+      rules: {
+        'no-restricted-imports': [
+          'error',
+          { patterns: [{ regex: '[/-]schemas?[.]ts$', allowTypeImports: true }, { regex: '^[^.]' }, fileAccess] },
+        ],
+      },
+    },
+    {
+      files: ['packages/core/src/plan/index.ts', 'packages/core/src/plan/schema.ts'],
+      rules: { 'no-restricted-imports': ['error', { patterns: [{ regex: '^@' }, fileAccess] }] },
     },
     {
       files: ['apps/**/*.ts'],
@@ -61,15 +149,6 @@ export default defineConfig({
       // A test's helpers sit beside the cases that use them.
       files: ['**/*.test.ts', '**/*.test-helper.ts'],
       rules: { 'unicorn/consistent-function-scoping': 'off' },
-    },
-
-    // 5. Records whose bytes the build already checked.
-    {
-      // The loader opens a prepared snapshot only when its bytes match the build's hash, so
-      // the records parsed from them have the types the build checked. Checking them again
-      // would load Zod and nearly double the time a command takes.
-      files: ['packages/core/src/prepared.ts'],
-      rules: { 'typescript/no-unsafe-type-assertion': 'off' },
     },
   ],
 })

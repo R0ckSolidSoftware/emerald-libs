@@ -17,5 +17,5 @@ coverage/
 /build/
 **/.emerald-assets-*/
 
-# Staging that a killed `pnpm items:import` leaves in packages/core/data/
+# Staging that a killed `pnpm items:import` leaves in a package's data/
 **/.items-import-*/

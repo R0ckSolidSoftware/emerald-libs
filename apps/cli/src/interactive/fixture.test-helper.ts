@@ -1,32 +1,36 @@
-// The fixture snapshot, extended in memory with a mob that has variants and a shard to hunt,
+// The fixture data, extended in memory with a mob that has variants and a shard to hunt,
 // a slayer boss's lore, a mob whose lore names its one type, and an NPC's own item, which
 // the fixture lacks.
-import { readFile } from 'node:fs/promises'
-import { fileURLToPath } from 'node:url'
-import { CRAFT_SLOTS, MetaSchema, SnapshotSchema, createItemCatalog } from '@r0cksolid/emerald-core'
-import type { Item, ItemCatalog, LevelStyle, MobVariant, StoredDropSource } from '@r0cksolid/emerald-core'
+import { CRAFT_SLOTS, createItemCatalog } from '@r0cksolid/emerald-core'
+import type { CatalogData, ItemCatalog, LevelStyle } from '@r0cksolid/emerald-core'
+import type { ItemRecord } from '@r0cksolid/emerald-core/items'
+import type { MobVariantRecord, StoredDropSource } from '@r0cksolid/emerald-core/mobs'
+import { fixtureData } from './data.test-helper.ts'
 import type { Row } from './quest.ts'
 import { initialState, reduce } from './state.ts'
 import type { Action, State } from './state.ts'
 
-const fixture = new URL('../../../../packages/core/testing/snapshot/', import.meta.url)
-const read = (name: string) => readFile(fileURLToPath(new URL(name, fixture)), 'utf8')
-const snapshot = SnapshotSchema.parse(JSON.parse(await read('snapshot.json')))
-const meta = MetaSchema.parse(JSON.parse(await read('snapshot.meta.json')))
+const data = fixtureData()
+const { recipes, mobs } = data
 
 /** A shard of the fixture's, which Zealot's hunts catch. */
 export const SHARD = 'ATTRIBUTE_SHARD_FORTUNATE_FARMER;1'
 
-const item = (id: string, displayName: string, lore: Array<string>): Item => ({
-  id,
-  displayName,
-  rarity: 'UNKNOWN',
-  icon: { kind: 'none' },
-  wikiLinks: [],
-  lore,
+type AddedItem = Omit<ItemRecord, 'rarity'> & { readonly lore: ReadonlyArray<string> }
+
+/** The fixture's items and their lore, with some added. */
+const withItems = (added: ReadonlyArray<AddedItem>): Pick<CatalogData, 'items' | 'lore'> => ({
+  items: {
+    ...data.items,
+    items: [...data.items.items, ...added.map(({ lore: _, ...record }) => ({ ...record, rarity: 'UNKNOWN' as const }))],
+  },
+  lore: {
+    ...data.lore,
+    lore: [...data.lore.lore, ...added.map(({ id, lore }) => ({ id, lines: lore, wikiLinks: [] }))],
+  },
 })
 
-const zealot = (table: number, displayName: string): MobVariant => ({
+const zealot = (table: number, displayName: string): MobVariantRecord => ({
   id: `ZEALOT_MONSTER__${table}`,
   itemId: 'ZEALOT_MONSTER',
   displayName,
@@ -45,14 +49,15 @@ const drop = (table: number, dropped: string, percent: number, notes: Array<stri
 
 /** The fixture's records, plus a complete craft of each key from one each of its ids. Ids the fixture lacks get a stub item. */
 export const catalogOfCrafts = (crafts: ReadonlyMap<string, ReadonlyArray<string>>) => {
-  const known = new Set(snapshot.items.map(({ id }) => id))
+  const known = new Set(data.items.items.map(({ id }) => id))
   const ids = new Set([...crafts.keys(), ...[...crafts.values()].flat()].filter((id) => !known.has(id)))
-  return createItemCatalog(
-    {
-      ...snapshot,
-      items: [...snapshot.items, ...[...ids].map((id) => item(id, id, []))],
+  return createItemCatalog({
+    ...data,
+    ...withItems([...ids].map((id) => ({ id, displayName: id, category: 'item', lore: [] }))),
+    recipes: {
+      ...recipes,
       recipes: [
-        ...snapshot.recipes,
+        ...recipes.recipes,
         ...[...crafts].map(([output, inputs]) => ({
           kind: 'craft' as const,
           id: `${output}:craft:0`,
@@ -66,8 +71,7 @@ export const catalogOfCrafts = (crafts: ReadonlyMap<string, ReadonlyArray<string
         })),
       ],
     },
-    meta,
-  )
+  })
 }
 
 /**
@@ -77,44 +81,57 @@ export const catalogOfCrafts = (crafts: ReadonlyMap<string, ReadonlyArray<string
 export const catalogIn = (levels?: LevelStyle) =>
   createItemCatalog(
     {
-      ...snapshot,
-      items: [
-        ...snapshot.items,
-        item('ZEALOT_MONSTER', 'Zealot (Monster)', [
-          'Found exclusively in the Dragon’s Nest.',
-          'Mob Types: Ender',
-          'MONSTER',
-        ]),
-        // As the snapshot holds it, with the type's glyph.
-        item('ZOMBIE_MONSTER', 'Zombie (Monster)', [
-          'Mob Type: \uE084 Undead',
-          '',
-          'Brains.',
-          '',
-          'Found on Private Islands.',
-        ]),
-        item('MINE_MERCHANT_NPC', 'Mine Merchant (NPC)', ['Sells gems.']),
-      ],
-      mobVariants: [...snapshot.mobVariants, zealot(0, 'Zealot'), zealot(1, 'Zealot (Special)')],
-      dropSources: [
-        ...snapshot.dropSources,
-        drop(0, 'REFINED_DIAMOND', 2),
-        drop(0, 'EMERALD', 100),
-        // NEU lists one drop twice.
-        drop(0, 'EMERALD', 100),
-        // A count that can be zero makes the odds per kill unknown.
-        { ...drop(0, 'DIAMONITE', 100), minCount: 0, maxCount: 2 },
-        // Beside its methods, a hunted table's notes can word a fusion or another way in.
-        drop(0, SHARD, 100, [
-          'Catch with Pocket Black Hole.',
-          'Kill Zealot while using Salts.',
-          'Fusing Zealot Shard with Ender Category.',
-          'Obtained from Pandas on Galatea.',
-        ]),
-        drop(1, 'EMERALD', 100),
-      ],
+      ...data,
+      ...withItems([
+        {
+          id: 'ZEALOT_MONSTER',
+          displayName: 'Zealot (Monster)',
+          shownName: 'Zealot',
+          category: 'mob',
+          mobKind: 'Monster',
+          mobTypes: ['Ender'],
+          lore: ['Found exclusively in the Dragon’s Nest.', 'Mob Types: Ender', 'MONSTER'],
+        },
+        {
+          id: 'ZOMBIE_MONSTER',
+          displayName: 'Zombie (Monster)',
+          shownName: 'Zombie',
+          category: 'mob',
+          mobKind: 'Monster',
+          mobTypes: ['Undead'],
+          // The game draws a glyph before the type.
+          lore: ['Mob Type: \uE084 Undead', '', 'Brains.', '', 'Found on Private Islands.'],
+        },
+        {
+          id: 'MINE_MERCHANT_NPC',
+          displayName: 'Mine Merchant (NPC)',
+          shownName: 'Mine Merchant',
+          category: 'npc',
+          lore: ['Sells gems.'],
+        },
+      ]),
+      mobs: {
+        ...mobs,
+        variants: [...mobs.variants, zealot(0, 'Zealot'), zealot(1, 'Zealot (Special)')],
+        drops: [
+          ...mobs.drops,
+          drop(0, 'REFINED_DIAMOND', 2),
+          drop(0, 'EMERALD', 100),
+          // NEU lists one drop twice.
+          drop(0, 'EMERALD', 100),
+          // A count that can be zero makes the odds per kill unknown.
+          { ...drop(0, 'DIAMONITE', 100), minCount: 0, maxCount: 2 },
+          // Beside its methods, a hunted table's notes can word a fusion or another way in.
+          drop(0, SHARD, 100, [
+            'Catch with Pocket Black Hole.',
+            'Kill Zealot while using Salts.',
+            'Fusing Zealot Shard with Ender Category.',
+            'Obtained from Pandas on Galatea.',
+          ]),
+          drop(1, 'EMERALD', 100),
+        ],
+      },
     },
-    meta,
     { levels },
   )
 

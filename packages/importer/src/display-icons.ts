@@ -1,5 +1,5 @@
-import { DigitTableSchema } from '@r0cksolid/emerald-core'
-import type { DigitTable, GlyphTable, Icon, Snapshot } from '@r0cksolid/emerald-core'
+import { DigitTableSchema } from '@r0cksolid/emerald-icons'
+import type { DigitTable, GlyphTable, Icon, IconsData } from '@r0cksolid/emerald-icons'
 import { fits } from './checked.ts'
 import { canonicalJson } from './manifest.ts'
 import type { IconManifest } from './manifest.ts'
@@ -27,7 +27,7 @@ export function displayIcons(manifest: IconManifest): Map<string, Icon> {
 }
 
 /**
- * Projects the manifest's glyphs into the snapshot's glyph table.
+ * Projects the manifest's glyphs into the icons' glyph table.
  *
  * @param manifest - A validated manifest.
  * @returns Each glyph's asset id by its character.
@@ -37,7 +37,7 @@ export function glyphTable(manifest: IconManifest): GlyphTable {
 }
 
 /**
- * Projects the manifest's digits into the snapshot's digit table.
+ * Projects the manifest's digits into the icons' digit table.
  *
  * @param manifest - A validated manifest.
  * @returns Each digit's asset id by the digit.
@@ -52,20 +52,21 @@ export function digitTable(manifest: IconManifest): DigitTable {
 }
 
 /**
- * Rejects snapshots that disagree with their manifest's exact display outcomes, glyphs and
- * digits.
+ * Rejects icons that disagree with their manifest's exact display outcomes, glyphs and
+ * digits, and a set of icons that isn't the manifest's items'.
  */
-export function checkDisplayIcons(snapshot: Snapshot, manifest: IconManifest): void {
-  const icons = displayIcons(manifest)
-  for (const item of snapshot.items) {
-    if (canonicalJson(item.icon) !== canonicalJson(icons.get(item.id))) {
-      throw new Error(`Snapshot icon and manifest mapping disagree for ${item.id}.`)
+export function checkDisplayIcons({ icons, glyphs, digits }: IconsData, manifest: IconManifest): void {
+  const mapped = displayIcons(manifest)
+  for (const id of new Set([...Object.keys(icons), ...mapped.keys()])) {
+    const [icon, mapping] = [icons[id], mapped.get(id)]
+    if (!icon || !mapping || canonicalJson(icon) !== canonicalJson(mapping)) {
+      throw new Error(`The icon and the manifest mapping disagree for ${id}.`)
     }
   }
-  if (canonicalJson(snapshot.glyphs) !== canonicalJson(glyphTable(manifest))) {
-    throw new Error('Snapshot glyphs and manifest glyphs disagree.')
+  if (canonicalJson(glyphs) !== canonicalJson(glyphTable(manifest))) {
+    throw new Error('The glyph table and the manifest glyphs disagree.')
   }
-  if (canonicalJson(snapshot.digits) !== canonicalJson(digitTable(manifest))) {
-    throw new Error('Snapshot digits and manifest digits disagree.')
+  if (canonicalJson(digits) !== canonicalJson(digitTable(manifest))) {
+    throw new Error('The digit table and the manifest digits disagree.')
   }
 }

@@ -1,16 +1,14 @@
-import { readFile } from 'node:fs/promises'
-import { join } from 'node:path'
 import { createItemCatalog } from '@r0cksolid/emerald-core'
-import type { Meta, Snapshot } from '@r0cksolid/emerald-core'
-import { committedDataDirectory, loadItemCatalog } from '@r0cksolid/emerald-core/loader'
+import { loadItemCatalog } from '@r0cksolid/emerald-core/loader'
 import { describe, expect, it } from 'vitest'
 import { namerOf } from '../namer.ts'
+import { committedData } from './data.test-helper.ts'
 import { waysOf } from './fixture.test-helper.ts'
 import { reduce, waysOn } from './state.ts'
 import type { Action, State } from './state.ts'
 import { waysSectionsOf } from './ways.ts'
 
-const catalog = await loadItemCatalog(committedDataDirectory(), null)
+const catalog = loadItemCatalog()
 const plain = (text: string) => text
 
 /** The overlay's rows for an item, each with the ids it leads to. */
@@ -59,21 +57,23 @@ it.each([
 })
 
 describe('a name that others share', () => {
-  /** The ids a row leads to once the snapshot also holds an NPC of each name. */
-  const idsAmong = async (item: string, says: string, names: Array<string>) => {
-    const read = (name: string) => readFile(join(committedDataDirectory(), name), 'utf8')
-    const snapshot: Snapshot = JSON.parse(await read('snapshot.json'))
-    const meta: Meta = JSON.parse(await read('snapshot.meta.json'))
-    const others = snapshot.items
+  /** The ids a row leads to once the data also holds an NPC of each name. */
+  const idsAmong = (item: string, says: string, names: Array<string>) => {
+    const data = committedData()
+    const others = data.items.items
       .filter(({ id }) => id === 'RUSTY_NPC')
       .flatMap((rusty) =>
         names.map((name, index) => ({
           ...rusty,
           id: `A${index}_OTHER_NPC`,
           displayName: `${name} (NPC)`,
+          shownName: name,
         })),
       )
-    const shared = createItemCatalog({ ...snapshot, items: [...snapshot.items, ...others] }, meta)
+    const shared = createItemCatalog({
+      ...data,
+      items: { ...data.items, items: [...data.items.items, ...others] },
+    })
     return rowsOf(item, shared).find(({ text }) => text === says)?.ids
   }
 
@@ -82,14 +82,12 @@ describe('a name that others share', () => {
     // The search reads all three alike, and can rank the other spelling first.
     ['beside another spelling', ['rusty', 'Rusty']],
   ])('leads nowhere when two NPCs share it, %s', async (_, names) => {
-    expect(await idsAmong('TELEKINESIS;1', 'Rusty', names)).toEqual([])
+    expect(idsAmong('TELEKINESIS;1', 'Rusty', names)).toEqual([])
   })
 
   it('leads a Charm hunt to a mob, never to an NPC of the same name', async () => {
-    expect(await idsAmong('ATTRIBUTE_SHARD_WITCHS_FORTUNE;1', 'Charm · Sea Witch', ['Sea Witch'])).toEqual([
-      'SEA_WITCH_SC',
-    ])
-    expect(await idsAmong('ATTRIBUTE_SHARD_MANA_REGENERATION;1', 'Charm · Atom', ['Atom'])).toEqual([])
+    expect(idsAmong('ATTRIBUTE_SHARD_WITCHS_FORTUNE;1', 'Charm · Sea Witch', ['Sea Witch'])).toEqual(['SEA_WITCH_SC'])
+    expect(idsAmong('ATTRIBUTE_SHARD_MANA_REGENERATION;1', 'Charm · Atom', ['Atom'])).toEqual([])
   })
 })
 

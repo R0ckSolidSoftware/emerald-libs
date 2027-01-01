@@ -1,7 +1,9 @@
 // What the readers of the wiki's loot tables share: finding the items the tables name, and
 // reading their chances.
-import { bookName, itemCategory } from '@r0cksolid/emerald-core'
-import type { ChestLoot, Item } from '@r0cksolid/emerald-core'
+import { bookName } from '@r0cksolid/emerald-core'
+import { itemCategory } from './category.ts'
+import type { SourceItem } from './items.ts'
+import type { ChestLoot } from '@r0cksolid/emerald-core/loot'
 
 /** Finds the ids of the items a loot table names. Each throws when it isn't exactly one. */
 export type ItemFinder = {
@@ -13,8 +15,8 @@ export type ItemFinder = {
 }
 
 /** Binds an {@link ItemFinder} to the items of an import. */
-export function itemFinder(items: ReadonlyArray<Item>): ItemFinder {
-  const only = (what: string, fits: (item: Item) => boolean) => {
+export function itemFinder(items: ReadonlyArray<SourceItem>): ItemFinder {
+  const only = (what: string, fits: (item: SourceItem) => boolean) => {
     const [item, ...others] = items.filter(fits)
     if (!item || others.length > 0) {
       throw new Error(`Chest loot names ${what}, which ${item ? 'several items are' : 'no item is'}.`)
@@ -25,7 +27,7 @@ export function itemFinder(items: ReadonlyArray<Item>): ItemFinder {
     named: (name) => only(name, ({ displayName }) => displayName === name),
     book: (name, level) =>
       only(`the book ${name} ${level}`, (item) => {
-        const book = bookName(item)
+        const book = bookName(item.id, item.lore)
         return book?.name === name && book.order === level
       }),
     pet: (name, rarity) =>

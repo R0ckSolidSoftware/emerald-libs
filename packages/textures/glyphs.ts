@@ -1,6 +1,6 @@
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { generatedGlyphFile } from '../core/src/icon-path.ts'
+import { generatedGlyphFile } from '@r0cksolid/emerald-icons'
 import type { IconManifest } from '../importer/src/manifest.ts'
 import type { Resources } from '../importer/src/minecraft/resources.ts'
 import { crop, pad, resize, trimToInk } from './image-ops.ts'

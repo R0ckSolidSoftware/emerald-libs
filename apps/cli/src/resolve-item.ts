@@ -1,5 +1,6 @@
-import { isStarred } from '@r0cksolid/emerald-core'
-import type { ItemCatalog, ItemSummary, RelatedItem, SearchRow } from '@r0cksolid/emerald-core'
+import type { ItemCatalog } from '@r0cksolid/emerald-core'
+import { isStarred } from '@r0cksolid/emerald-core/items'
+import type { ItemSummary, RelatedItem, SearchRow } from '@r0cksolid/emerald-core/items'
 import { rarityName } from './namer.ts'
 
 /** The most items a failed lookup lists. */
@@ -43,12 +44,12 @@ const itemsIn = (row: SearchRow): ReadonlyArray<ItemSummary> => (row.kind === 'i
  * prints its rarity, and a mob of its name, such as the Uncommon `BAT_MONSTER`, may share
  * it. Any other argument names none.
  */
-function labelled(catalog: Pick<ItemCatalog, 'search'>, query: string): Array<ItemSummary> {
+function labelled(catalog: Pick<ItemCatalog, 'items'>, query: string): Array<ItemSummary> {
   const [name = '', rarity, ...rest] = query.split('·').map(folded)
   if (rarity === undefined || rest.length > 0 || name === '') {
     return []
   }
-  return catalog
+  return catalog.items
     .search(name, Number.MAX_SAFE_INTEGER, 0)
     .rows.flatMap(itemsIn)
     .filter(
@@ -62,10 +63,10 @@ function labelled(catalog: Pick<ItemCatalog, 'search'>, query: string): Array<It
  * item shares: its last word is an id, written exactly, and the words before it fold to that
  * item's shown name. Any other argument names none.
  */
-function withId(catalog: Pick<ItemCatalog, 'summaryOf'>, query: string): RelatedItem | undefined {
+function withId(catalog: Pick<ItemCatalog, 'items'>, query: string): RelatedItem | undefined {
   const words = query.trim().split(/\s+/)
   const id = words.pop()
-  const item = id === undefined ? undefined : catalog.summaryOf(id)
+  const item = id === undefined ? undefined : catalog.items.get(id)
   return item && folded(item.displayName) === folded(words.join(' ')) ? item : undefined
 }
 
@@ -96,15 +97,15 @@ function withId(catalog: Pick<ItemCatalog, 'summaryOf'>, query: string): Related
  * name names or the search targets, else up to {@link SHOWN} of the search's best matches
  * as suggestions.
  */
-export function resolveItem(catalog: Pick<ItemCatalog, 'search' | 'summaryOf'>, query: string): RelatedItem {
-  const exact = catalog.summaryOf(query.trim()) ?? withId(catalog, query)
+export function resolveItem(catalog: Pick<ItemCatalog, 'items'>, query: string): RelatedItem {
+  const exact = catalog.items.get(query.trim()) ?? withId(catalog, query)
   if (exact) {
     return exact
   }
   const label = labelled(catalog, query)
 
   const words = query.replaceAll(PRINTED_SEPARATOR, ' ').trim().replaceAll(/\s+/g, ' ')
-  const { rows } = catalog.search(words, Number.MAX_SAFE_INTEGER, 0)
+  const { rows } = catalog.items.search(words, Number.MAX_SAFE_INTEGER, 0)
   const matches = rows.flatMap(itemsIn)
   const name = folded(words)
   const id = words.toLowerCase()
@@ -123,7 +124,7 @@ export function resolveItem(catalog: Pick<ItemCatalog, 'search' | 'summaryOf'>, 
   if (items.length > 1) {
     throw new Error(`"${query}" names ${items.length} items:${candidates(items)}`)
   }
-  const item = items[0] && catalog.summaryOf(items[0].id)
+  const item = items[0] && catalog.items.get(items[0].id)
   if (item) {
     return item
   }

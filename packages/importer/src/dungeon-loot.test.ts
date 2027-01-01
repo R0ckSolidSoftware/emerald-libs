@@ -1,14 +1,13 @@
 import { expect, it } from 'vitest'
-import type { Item } from '@r0cksolid/emerald-core'
+import type { SourceItem } from './items.ts'
 import { readDungeonLoot } from './dungeon-loot.ts'
 
-const item = (id: string, displayName: string, fields: Partial<Item> = {}): Item => ({
+const item = (id: string, displayName: string, fields: Partial<SourceItem> = {}): SourceItem => ({
   id,
   displayName,
   rarity: 'COMMON',
   lore: [],
   wikiLinks: [],
-  icon: { kind: 'none' },
   ...fields,
 })
 

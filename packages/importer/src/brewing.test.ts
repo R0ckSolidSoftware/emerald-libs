@@ -1,14 +1,13 @@
 import { expect, it } from 'vitest'
-import type { Item } from '@r0cksolid/emerald-core'
+import type { SourceItem } from './items.ts'
 import { readBrewing } from './brewing.ts'
 
-const item = (id: string, displayName: string, lore: Array<string> = []): Item => ({
+const item = (id: string, displayName: string, lore: Array<string> = []): SourceItem => ({
   id,
   displayName,
   rarity: 'COMMON',
   lore,
   wikiLinks: [],
-  icon: { kind: 'none' },
 })
 
 const potions = (effect: string, id: string, levels: ReadonlyArray<string>) =>

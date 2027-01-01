@@ -70,7 +70,7 @@ describe('the palette', () => {
 
   it("ranks rows as the core's search does, a family as one row whose variant ←/→ picks", () => {
     const tiger = after([type('tiger')])
-    expect(tiger.palette?.entries).toHaveLength(catalog.search('tiger', 40, 0).rows.length)
+    expect(tiger.palette?.entries).toHaveLength(catalog.items.search('tiger', 40, 0).rows.length)
     const [family] = tiger.palette?.entries ?? []
     expect(family).toMatchObject({ kind: 'family', selected: 0 })
 

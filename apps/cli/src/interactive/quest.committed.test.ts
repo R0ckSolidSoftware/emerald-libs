@@ -1,20 +1,22 @@
-import { readFile } from 'node:fs/promises'
-import { join } from 'node:path'
-import { itemPlan } from '@r0cksolid/emerald-core'
-import type { Snapshot } from '@r0cksolid/emerald-core'
-import { committedDataDirectory, loadItemCatalog } from '@r0cksolid/emerald-core/loader'
+import { itemPlan } from '@r0cksolid/emerald-core/plan'
+import { loadItemCatalog } from '@r0cksolid/emerald-core/loader'
 import { expect, it } from 'vitest'
 import { number } from '../format-ways.ts'
 import { questOf, remaining } from './quest.ts'
 
-const catalog = await loadItemCatalog(committedDataDirectory(), null)
-const { recipes }: Snapshot = JSON.parse(await readFile(join(committedDataDirectory(), 'snapshot.json'), 'utf8'))
+const catalog = loadItemCatalog()
 
 /**
- * Every committed recipe's output and every shard, each once. Recipes make few shards,
- * since no recipe records a fusion, so the shards bring the fusion steps.
+ * The output of every committed recipe, Kat upgrade and NPC offer, and every shard, each once. Recipes
+ * make few shards, since no recipe records a fusion, so the shards bring the fusion steps.
  */
-const targets = [...new Set([...recipes.map((recipe) => recipe.output), ...catalog.shards.map((shard) => shard.id)])]
+const targets = [
+  ...new Set([
+    ...[...catalog.recipes.all(), ...catalog.npcs.all().flatMap(({ offers }) => offers)].map(({ output }) => output),
+    ...catalog.pets.all().flatMap(({ id }) => catalog.pets.katChainTo(id).map(({ recipe }) => recipe.output)),
+    ...catalog.shards.all().map((shard) => shard.id),
+  ]),
+]
 
 // Re-deriving every row from the steps' runs must land on the plan's own counts, which
 // covers recipes that make more than one a run and fusions that make two.

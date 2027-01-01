@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { SCHEMA_VERSION } from '@r0cksolid/emerald-core'
-import type { Snapshot } from '@r0cksolid/emerald-core'
+import type { IconsData } from '@r0cksolid/emerald-icons'
 import { checkDisplayIcons, digitTable } from './display-icons.ts'
 import { fixtureManifest } from './manifest-fixture.test-helper.ts'
 import type { FontGlyph } from './minecraft/glyphs.ts'
@@ -37,31 +37,15 @@ describe('digitTable', () => {
 })
 
 describe('checkDisplayIcons', () => {
-  it("refuses a snapshot whose digits differ from the manifest's", () => {
+  it("refuses a digit table whose digits differ from the manifest's", () => {
     const manifest = digitManifest('0123456789')
     const digits = digitTable(manifest)
-    const snapshot: Snapshot = {
+    const icons: IconsData = {
       schemaVersion: SCHEMA_VERSION,
-      items: [],
-      recipes: [],
-      mobVariants: [],
-      dropSources: [],
-      islands: {},
-      npcs: [],
-      shards: [],
-      collections: [],
-      minedBlocks: [],
-      skillActions: [],
-      chestLoot: [],
-      catacombs: { levels: [50], overflowXp: 75 },
-      floorXp: [],
-      mutations: [],
-      plants: [],
-      slayers: [],
+      icons: {},
       glyphs: {},
       digits: { ...digits, '7': digits['1'] },
-      stats: {},
     }
-    expect(() => checkDisplayIcons(snapshot, manifest)).toThrow('Snapshot digits and manifest digits disagree.')
+    expect(() => checkDisplayIcons(icons, manifest)).toThrow('The digit table and the manifest digits disagree.')
   })
 })

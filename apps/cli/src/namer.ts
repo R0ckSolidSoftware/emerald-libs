@@ -1,11 +1,12 @@
 // How emerald names items, for the commands' text and the interactive mode alike: by shown
 // name, plus what tells it apart when another item anywhere in the catalog shares that name.
 // Whether a name is shared is a fixed fact of the id, so an item reads the same everywhere.
-import type { ItemCatalog, NpcRecipe, Rarity } from '@r0cksolid/emerald-core'
+import type { ItemCatalog, Rarity } from '@r0cksolid/emerald-core'
+import type { NpcRecipe } from '@r0cksolid/emerald-core/npcs'
 import { style } from './style.ts'
 
 /** What a namer looks up: names, rarities and shared names, and where an NPC stands. */
-export type NameLookups = Pick<ItemCatalog, 'summaryOf' | 'sharesName' | 'npcOf'>
+export type NameLookups = Pick<ItemCatalog, 'items' | 'npcs'>
 
 /** How a line names an item, such as a namer's `named`. */
 export type Name = (id: string) => string
@@ -43,11 +44,11 @@ export const placed = (name: string, island: string | undefined) =>
  */
 export function namerOf(catalog: NameLookups, styles: NameStyles) {
   /** An item's shown name; its id when the catalog lacks it. */
-  const nameOf = (id: string) => catalog.summaryOf(id)?.displayName ?? id
+  const nameOf = (id: string) => catalog.items.get(id)?.displayName ?? id
 
-  const rarityOf = (id: string): Rarity => catalog.summaryOf(id)?.rarity ?? 'UNKNOWN'
+  const rarityOf = (id: string): Rarity => catalog.items.get(id)?.rarity ?? 'UNKNOWN'
 
-  const isPet = (id: string) => catalog.summaryOf(id)?.category === 'pet'
+  const isPet = (id: string) => catalog.items.get(id)?.category === 'pet'
 
   /** A pet's rarity, after its name. */
   const petRarity = (id: string) => ` ${styles.aside(`· ${rarityName(rarityOf(id))}`)}`
@@ -58,7 +59,7 @@ export function namerOf(catalog: NameLookups, styles: NameStyles) {
    */
   function shown(id: string, bold: boolean): string {
     const name = styles.name(nameOf(id), rarityOf(id), bold)
-    if (!catalog.sharesName(id)) {
+    if (!catalog.items.sharesName(id)) {
       return name
     }
     return isPet(id) ? name + petRarity(id) : `${name}  ${styles.aside(id)}`
@@ -69,7 +70,7 @@ export function namerOf(catalog: NameLookups, styles: NameStyles) {
    * unless the name is the same, such as TNT's.
    */
   function titled(id: string): string {
-    const rarity = isPet(id) && catalog.sharesName(id) ? petRarity(id) : ''
+    const rarity = isPet(id) && catalog.items.sharesName(id) ? petRarity(id) : ''
     const aside = nameOf(id) === id ? '' : `  ${styles.aside(id)}`
     return `${styles.name(nameOf(id), rarityOf(id), true)}${rarity}${aside}`
   }
@@ -81,7 +82,7 @@ export function namerOf(catalog: NameLookups, styles: NameStyles) {
     bolded: (id: string) => shown(id, true),
     titled,
     /** An NPC offer's seller, then the island it stands on, such as `Pearl Dealer · Hub`. */
-    seller: ({ id, displayName }: NpcRecipe['seller']) => placed(displayName, catalog.npcOf(id)?.island),
+    seller: ({ id, displayName }: NpcRecipe['seller']) => placed(displayName, catalog.npcs.get(id)?.place?.island),
   }
 }
 

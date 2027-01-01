@@ -1,6 +1,11 @@
-import { STAT_COLOURS, codePointLabel, isPrivateUse, itemDetails } from '@r0cksolid/emerald-core'
-import type { CoverageEntry, GlyphTable, Item, StatColour, StatLook, StatTable } from '@r0cksolid/emerald-core'
+import type { CoverageEntry } from '@r0cksolid/emerald-core'
+import { STAT_COLOURS, isPrivateUse, loreDetails } from '@r0cksolid/emerald-core/items'
+import type { StatColour, StatLook, StatTable } from '@r0cksolid/emerald-core/items'
+import { codePointLabel } from '@r0cksolid/emerald-icons'
+import type { GlyphTable } from '@r0cksolid/emerald-icons'
 import { stripDecoration } from './formatting.ts'
+import { loreRecordOf } from './items.ts'
+import type { SourceItem } from './items.ts'
 
 /**
  * The fortune families: each crop, tree, metal or block whose "<member> Fortune" stat
@@ -40,7 +45,7 @@ export type StatSource = {
   /** The file, as `meta.skipped` names it. */
   file: string
   /** The parsed item, whose stripped lore and pet type decide its stats. */
-  item: Pick<Item, 'lore' | 'petType'>
+  item: SourceItem
   /** The item's lore as NEU stores it, with its formatting codes. */
   rawLore: ReadonlyArray<string>
 }
@@ -60,7 +65,7 @@ export type StatTableResult = {
  * Derives the stat table from NEU's lore: each stat's name, glyph and colour.
  *
  * @remarks
- * The names are every stat label {@link itemDetails} reads from any item, without a
+ * The names are every stat label {@link loreDetails} reads from any item, without a
  * symbol the label writes before the name; see {@link statLines}.
  *
  * A stat's colour is the code most of its stat lines give their value, in lines written
@@ -75,8 +80,8 @@ export type StatTableResult = {
  * gets no glyph, so a new crop or metal shows up on the next import.
  *
  * A stat's raw line is found again by its plain text, which relies on three invariants:
- * - `Item.lore` is {@link stripDecoration} of the raw lines, so a raw line, stripped and
- *   trimmed, is the line {@link itemDetails} read;
+ * - `SourceItem.lore` is {@link stripDecoration} of the raw lines, so a raw line, stripped and
+ *   trimmed, is the line {@link loreDetails} read;
  * - `<label>: <value>` rebuilds that line, so a stat read another way, such as
  *   `Breaking Power 7`, finds no line and takes no colour from it;
  * - the first line that matches is the stat's line, which holds because no item repeats
@@ -85,7 +90,7 @@ export type StatTableResult = {
  * A line that is not found counts for no colour, silently.
  *
  * @param sources - Every imported item file, in file order.
- * @param glyphs - The snapshot's glyph table; a character outside it is no glyph.
+ * @param glyphs - The icons' glyph table; a character outside it is no glyph.
  * @returns The table, keyed in UTF-16 code unit order with each look's keys in the order
  * glyph, colour, so the same input gives the same text; and the coverage entries, stat by
  * stat in that order, each stat's glyph entry before its colour entries.
@@ -128,7 +133,7 @@ type Preceding = ReadonlyMap<string, ReadonlyMap<string, number>>
  * Reads every stat line of every source.
  *
  * @remarks
- * It reads each item's stats through {@link itemDetails} with an empty stat table: it
+ * It reads each item's stats through {@link loreDetails} with an empty stat table: it
  * wants the stats unstyled, as the lore writes them, since the table is what it derives.
  * With no table, a label keeps any symbol the lore writes before the name, as a mob's
  * `❤ Health: 55,000` does, so the symbol and its space are dropped from the stat's name;
@@ -147,7 +152,7 @@ function statLines(sources: ReadonlyArray<StatSource>): {
   const firstFile = new Map<string, string>()
   const colourLines = new Map<string, Array<ColourLine>>()
   for (const { file, item, rawLore } of sources) {
-    for (const { label, value } of itemDetails(item, {}).stats) {
+    for (const { label, value } of loreDetails(loreRecordOf(item), {}).stats) {
       const name = label.replace(LEADING_SYMBOL, '')
       if (!firstFile.has(name)) {
         firstFile.set(name, file)
@@ -171,7 +176,7 @@ function statLines(sources: ReadonlyArray<StatSource>): {
  * @param name - The stat.
  * @param preceding - The characters that precede each stat name; see
  * {@link precedingSymbols}.
- * @param glyphs - The snapshot's glyph table.
+ * @param glyphs - The icons' glyph table.
  * @param file - The file the stat is first read from, which a coverage entry names.
  * @returns The glyph, if any; and one entry when the stat is a fortune with no pack glyph
  * of its own and no listed family.

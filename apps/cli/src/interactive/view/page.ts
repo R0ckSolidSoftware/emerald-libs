@@ -1,7 +1,9 @@
 // A page: its title, facts and the tables of its sections, which scroll as one list under one
 // cursor.
-import { dropOddsKind } from '@r0cksolid/emerald-core'
-import type { DeepReadonly, DropSource, MobHealth, NpcRecipe, Recipe } from '@r0cksolid/emerald-core'
+import type { DeepReadonly, ItemRecipe } from '@r0cksolid/emerald-core'
+import { dropOddsKind } from '@r0cksolid/emerald-core/mobs'
+import type { MobHealth, StoredDropSource } from '@r0cksolid/emerald-core/mobs'
+import type { NpcRecipe } from '@r0cksolid/emerald-core/npcs'
 import { greenhouseKey, ruleSentence, surfaceText } from '../../format-greenhouse.ts'
 import { huntParts, nounFor, number, waySections } from '../../format-ways.ts'
 import { noteText, rowItems, sectionsOf } from '../pages.ts'
@@ -58,7 +60,7 @@ type PageLayout = {
 }
 
 /** How a recipe uses an item, for the Used in table: bought from its seller, or the recipe's kind. */
-function howUsed(recipe: DeepReadonly<Recipe>): string {
+function howUsed(recipe: DeepReadonly<ItemRecipe>): string {
   return recipe.kind === 'npc' ? `buy · ${recipe.seller.displayName}` : recipe.kind
 }
 
@@ -72,7 +74,7 @@ export function pageView(kit: Kit) {
    * `?` when the source gives none, or `odds unknown` when {@link dropOddsKind} says the
    * percentage isn't the odds.
    */
-  function odds(drop: DeepReadonly<DropSource>): string {
+  function odds(drop: DeepReadonly<StoredDropSource>): string {
     const { chance } = drop
     if (chance.kind === 'raw') {
       return t.subtle(chance.text)
@@ -170,7 +172,7 @@ export function pageView(kit: Kit) {
         }
       }
       case 'uses': {
-        const takes = (recipe: DeepReadonly<Recipe>) =>
+        const takes = (recipe: DeepReadonly<ItemRecipe>) =>
           recipe.costs.reduce((sum, each) => sum + (each.kind === 'item' && each.id === id ? each.count : 0), 0)
         return {
           heading: 'Used in',
@@ -191,7 +193,7 @@ export function pageView(kit: Kit) {
       case 'mob': {
         const { mob } = screen
         const variant = mob.variants[screen.variant]
-        const summary = catalog.summaryOf(mob.id)
+        const summary = catalog.items.get(mob.id)
         // Absent when the lore does not say, and empty when the game says it has none.
         const types = summary?.mobTypes
         const level = variant?.level === undefined ? '' : `Lv ${variant.level}`

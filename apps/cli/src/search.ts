@@ -34,7 +34,7 @@ export const search = defineCommand({
     offset: readOption(given, 'offset', wholeNumber(0)),
   }),
   async run({ values, argument, catalog }) {
-    const page = catalog.search(argument, values.limit, values.offset)
+    const page = catalog.items.search(argument, values.limit, values.offset)
     if (values.json) {
       console.log(JSON.stringify(page, null, 2))
     } else if (page.rows.length > 0) {

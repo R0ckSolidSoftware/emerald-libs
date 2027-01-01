@@ -1,6 +1,6 @@
 // The palette: a search box over the screen, its results and what Enter on one does.
-import { familyVariants } from '@r0cksolid/emerald-core'
 import type { ItemCatalog } from '@r0cksolid/emerald-core'
+import { familyVariants } from '@r0cksolid/emerald-core/items'
 import { number } from '../../format-ways.ts'
 import { levelKind } from '../levels.ts'
 import { inHand, isStarted } from '../opened.ts'
@@ -61,7 +61,9 @@ export function paletteView(kit: Kit) {
   function familyText(entry: Extract<Entry, { kind: 'family' }>, label: string, isSelected: boolean): string {
     type Member = (typeof entry.members)[number]
     const word = (member: Member) =>
-      member.family.kind === 'pet' ? rarityName(member.rarity) : familyVariants([member.family], catalog.levels)
+      member.family.kind === 'pet'
+        ? rarityName(member.rarity)
+        : familyVariants([member.family], catalog.items.levelStyle())
     const first = entry.members[0]
     const last = entry.members.at(-1)
     const picked = entry.members[entry.selected]

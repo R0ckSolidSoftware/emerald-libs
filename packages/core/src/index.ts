@@ -1,332 +1,88 @@
 // The public API: re-exports only, listing every public name by module. A module's other
 // exports are internal to the package: helpers that exist only for sibling modules stay
 // off this list.
+export { createItemCatalog, type CatalogData, type CatalogOptions, type ItemCatalog } from './catalog.ts'
+export { bookName, type BookName } from './book-name.ts'
+export { itemDetails } from './details.ts'
+export { ItemDetailsSchema, type ItemDetails } from './details-schema.ts'
+export { EVENT_NAMES, EVENTS, MAYOR_PERKS, SKYBLOCK_MONTHS, type EventName, type MayorPerk } from './gates.ts'
 export {
-  createItemCatalog,
-  type CatalogOptions,
-  type DeepReadonly,
-  type GlyphSize,
-  type ItemCatalog,
-} from './catalog.ts'
-// `summarize` stays internal: a catalog's summaries carry the category. `itemCategory` is for
-// code with no catalog, such as the importer.
-export {
-  isStarred,
-  itemCategory,
-  ITEM_CATEGORIES,
-  MOB_KINDS,
-  MOB_TYPES,
-  mobTypeLine,
-  type ItemCategory,
-  type MobKind,
-  type MobType,
-} from './category.ts'
-export { DIGITS, codePointLabel } from './characters.ts'
-export { CollectionSchema, SKILLS, type Collection, type Skill } from './collections.ts'
-export {
-  DetailBlockSchema,
-  DetailTagSchema,
-  ItemDetailsSchema,
-  MarkerSchema,
-  itemDetails,
-  type DetailBlock,
-  type DetailTag,
-  type ItemDetails,
-  type Marker,
-} from './details.ts'
-export { dropOddsKind, mobId, sortDropSources, type DropOddsKind } from './drops.ts'
-export {
-  KatChainSchema,
-  KatChainStepSchema,
-  forgedInputsOf,
-  katChainOf,
-  type KatChain,
-  type KatChainStep,
-} from './earlier-steps.ts'
-export {
-  EVENT_NAMES,
-  EVENTS,
   EventPeriodSchema,
-  GameEventSchema,
-  MAYOR_PERKS,
   EventTagSchema,
-  SKYBLOCK_MONTHS,
-  type EventName,
+  GameEventSchema,
   type EventPeriod,
-  type GameEvent,
-  type MayorPerk,
   type EventTag,
-} from './gates.ts'
-export { bookName, familyVariants, isLevelledBook, type BookName, type FamilyEvidence } from './family.ts'
-export {
-  FORGE_SLOTS,
-  ForgeStepTimeSchema,
-  ForgeTimeSchema,
-  QUICK_FORGE_LEVELS,
-  forgeReduction,
-  forgeTime,
-  type ForgeSetup,
-  type ForgeStepTime,
-  type ForgeTime,
-} from './forge-time.ts'
-export { SHARD_RARITIES } from './fusion.ts'
-export type { Fusion, FusionKind, FusionPair, ShardOrigins } from './fusion.ts'
-// `ShardCostSchema` and shard routing stay internal: a cost is read from a plan's options.
-export { FusionOptionSchema, type FusionOption } from './fusion-routes.ts'
-export {
-  DigitGlyphsSchema,
-  DigitTableSchema,
-  GlyphSchema,
-  GlyphTableSchema,
-  ItemGlyphSchema,
-  ItemGlyphsSchema,
-  itemGlyphs,
-  type DigitGlyphs,
-  type DigitTable,
-  type Glyph,
-  type GlyphTable,
-  type ItemGlyphs,
-} from './glyphs.ts'
-export {
-  MutationRecordSchema,
-  PlantRecordSchema,
-  PlantSchema,
-  PlantSiteSchema,
-  RequirementSchema,
-  SPECIAL_RULES,
-  SURFACES,
-  SpecialRuleSchema,
-  SurfaceSchema,
-  type MutationRecord,
-  type Plant,
-  type PlantRecord,
-  type PlantSite,
-  type Requirement,
-  type SpecialRule,
-  type Surface,
-} from './greenhouse.ts'
-// `ringSlots` stays internal: a layout's plants already stand in its target's ring.
-export {
-  FootprintSchema,
-  GreenhouseLayoutSchema,
-  PlacedPlantSchema,
-  greenhouseLayout,
-  type Footprint,
-  type GreenhouseLayout,
-  type PlacedPlant,
-} from './greenhouse-layout.ts'
-export { HuntSchema, huntsOfDrop, type Hunt } from './hunting.ts'
-export {
-  GENERATED_ICON_PATH_PREFIX,
-  generatedGlyphFile,
-  generatedIconFile,
-  generatedIconPath,
-  isGeneratedIconFile,
-  MODEL_SIZES,
-  type ModelSize,
-} from './icon-path.ts'
-export { FloorXpSchema, type FloorXp } from './floor-xp.ts'
-export {
-  LevelCurveSchema,
-  LevelGoalSchema,
-  LevelProgressSchema,
-  levelForXp,
-  levelGoal,
-  xpForLevel,
-  type LevelCurve,
-  type LevelGoal,
-  type LevelProgress,
-} from './level-curve.ts'
+  type GameEvent,
+} from './gates-schema.ts'
+export { huntsOfDrop } from './hunting.ts'
+// `itemRecipes` stays internal: `itemWays` answers what makes an item.
+export { RECIPE_KINDS, itemUses, type RecipeKind } from './item-recipes.ts'
 // `styledName` stays internal: a catalog's answers already carry styled names.
 // `fromRoman` and `toRoman` are for the importer, which matches levels to names.
-export { DEFAULT_LEVEL_STYLE, LEVEL_STYLES, fromRoman, isLevelStyle, toRoman, type LevelStyle } from './level-style.ts'
 export {
-  ChestLootSchema,
-  DUNGEON_CHESTS,
-  DungeonChestLootSchema,
-  KUUDRA_TIERS,
-  KuudraChestLootSchema,
-  type ChestLoot,
-  type DungeonChestLoot,
-  type KuudraChestLoot,
-  type KuudraTier,
-} from './chest-loot.ts'
-export { MinedBlockSchema, type MinedBlock } from './mined-blocks.ts'
-export {
-  CRAFT_SLOTS,
-  CompletenessSchema,
-  CostSchema,
-  AnvilRecipeSchema,
-  BrewRecipeSchema,
-  CraftCostSchema,
-  CraftRecipeSchema,
-  DropSourceSchema,
-  ForgeRecipeSchema,
-  IconSchema,
-  IdSchema,
-  ImmutableArray,
-  ItemSchema,
-  KatRecipeSchema,
-  MobHealthSchema,
-  MobVariantSchema,
-  NpcRecipeSchema,
-  RARITIES,
-  RECIPE_KINDS,
-  RaritySchema,
-  RecipeIssueSchema,
-  RecipeSchema,
-  StoredDropSourceSchema,
-  TradeCostSchema,
-  TradeRecipeSchema,
-  completenessOf,
-  type AnvilRecipe,
-  type BrewRecipe,
-  type Completeness,
-  type Cost,
-  type CraftCost,
-  type CraftRecipe,
-  type CraftSlot,
-  type DropSource,
-  type ForgeRecipe,
-  type Icon,
-  type Item,
-  type KatRecipe,
-  type MobHealth,
-  type MobVariant,
-  type NpcRecipe,
-  type Rarity,
-  type Recipe,
-  type RecipeIssue,
-  type RecipeKind,
-  type StoredDropSource,
-  type TradeCost,
-  type TradeRecipe,
-} from './model.ts'
-export { PetLevelsSchema, petValueAt, type PetLevels } from './pet.ts'
-export { NpcRecordSchema, type Coordinates, type NpcPlace, type NpcRecord } from './places.ts'
-export {
-  ItemPlanSchema,
-  itemPlan,
-  PlanMaterialSchema,
-  PlanStepSchema,
-  PlanTotalsSchema,
-  priceFor,
-  PurchaseSchema,
-  type ItemPlan,
-  type PlanMaterial,
-  type PlanStep,
-  type PlanTotals,
-  type Purchase,
-} from './plan.ts'
-export { SafariSchema, type Safari } from './safari.ts'
-export { SearchPageSchema, SearchRowSchema, type SearchPage, type SearchRow } from './search-schema.ts'
-export type { SearchFilter } from './search.ts'
-export {
-  SHARD_CATEGORIES,
-  SKILL_TABS,
-  ShardCategorySchema,
-  ShardRaritySchema,
-  ShardRecipeSchema,
-  ShardRecordSchema,
-  ShardRequirementSchema,
-  ShardTokenSchema,
-  SkillTabSchema,
-  type ShardCategory,
-  type ShardRarity,
-  type ShardRecipe,
-  type ShardRecord,
-  type ShardRequirement,
-  type ShardToken,
-  type SkillTab,
-} from './shard.ts'
-export {
-  SkillActionSchema,
-  XP_ACTIONS,
-  XP_SKILLS,
-  type SkillAction,
-  type XpAction,
-  type XpSkill,
-} from './skill-actions.ts'
-export {
-  SLAYERS,
-  SlayerGoalSchema,
-  SlayerGoalTierSchema,
-  SlayerRecordSchema,
-  SlayerTierSchema,
-  slayerGoal,
-  slayerLevel,
-  type Slayer,
-  type SlayerGoal,
-  type SlayerGoalTier,
-  type SlayerRecord,
-  type SlayerTier,
-} from './slayer.ts'
+  DEFAULT_LEVEL_STYLE,
+  LEVEL_STYLES,
+  fromRoman,
+  isLevelStyle,
+  toRoman,
+  type LevelStyle,
+} from './shared/level-style.ts'
+export { ItemRecipeSchema, type ItemRecipe } from './item-recipes-schema.ts'
 export {
   CoverageEntrySchema,
   HypixelReleaseSchema,
   MetaSchema,
-  SCHEMA_VERSION,
-  SnapshotSchema,
   type CoverageEntry,
   type HypixelRelease,
   type Meta,
-  type Snapshot,
-} from './snapshot.ts'
-export {
-  ListedSourceSchema,
-  sourceLinesOf,
-  unplacedSourceLines,
-  type ListedSource,
-  type SourceLine,
-} from './sources.ts'
-export {
-  STAT_COLOURS,
-  StatColourSchema,
-  StatLookSchema,
-  StatTableSchema,
-  isPrivateUse,
-  type StatColour,
-  type StatLook,
-  type StatTable,
-} from './stats.ts'
-export {
-  ItemCategorySchema,
-  MobKindSchema,
-  MobTypeSchema,
-  LevelStyleSchema,
-  FamilyTagSchema,
-  type FamilyTag,
-  FamilyMemberSchema,
-  ItemSummarySchema,
-  RelatedItemSchema,
-  toSummary,
-  type FamilyMember,
-  type ItemSummary,
-  type RelatedItem,
-} from './summary.ts'
+} from './meta.ts'
+export { sourceLinesOf, unplacedSourceLines, type SourceLine } from './sources.ts'
 // `PLANNABLE` stays internal: a way's own `plannable` flag answers it.
 export {
   LISTED_METHODS,
   MAKE_STATIONS,
-  MakeTagSchema,
   OBTAIN_GROUPS,
-  ObtainTagSchema,
-  ShardInputSchema,
-  ShardPairSchema,
-  StepWaySchema,
-  WaySchema,
   givesItem,
   itemWays,
   type ListedMethod,
   type ListedWay,
   type MakeStation,
-  type MakeTag,
   type ObtainGroup,
   type ObtainMethod,
+} from './ways.ts'
+export {
+  HuntSchema,
+  ListedSourceSchema,
+  MakeTagSchema,
+  ObtainTagSchema,
+  SafariSchema,
+  ShardInputSchema,
+  ShardPairSchema,
+  WaySchema,
+  type Hunt,
+  type ListedSource,
+  type MakeTag,
   type ObtainTag,
+  type Safari,
   type ShardInput,
   type ShardPair,
-  type StepWay,
   type Way,
   type WayEvidence,
-} from './ways.ts'
+} from './ways-schema.ts'
+export type { DeepReadonly } from './shared/deep-readonly.ts'
+export { RARITIES, type Rarity } from './shared/rarities.ts'
+export { CRAFT_SLOTS, completenessOf, type CraftSlot } from './shared/recipe.ts'
+export {
+  CompletenessSchema,
+  CostSchema,
+  FamilyTagSchema,
+  IdSchema,
+  ImmutableArray,
+  RaritySchema,
+  RecipeIssueSchema,
+  type Completeness,
+  type Cost,
+  type FamilyTag,
+  type RecipeIssue,
+} from './shared/schema.ts'
+export { SCHEMA_VERSION } from './shared/schema-version.ts'

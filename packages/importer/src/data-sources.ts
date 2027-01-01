@@ -1,4 +1,5 @@
 import type { Meta } from '@r0cksolid/emerald-core'
+import type { DataPackage } from './data-files.ts'
 import type { IconManifest } from './manifest.ts'
 import { assetObjectUrl } from './minecraft/unifont.ts'
 
@@ -10,7 +11,7 @@ type TextField = {
 /**
  * A git checkout source: where the command clones it from, and the meta fields that record
  * the revision it cloned and that revision's commit date. Its `meta` keys name the matching
- * fields of the import's `Checkout`, which `describeSnapshot` reads them from. The fields
+ * fields of the import's `Checkout`, which `describeData` reads them from. The fields
  * are named `<source>Revision` and `<source>CommitDate`, because the Refresh items workflow
  * (`.github/workflows/refresh-items.yml`) finds the revisions by that suffix.
  */
@@ -35,8 +36,10 @@ type DataSource = {
   readonly id: string
   /** The source as an error message names it. */
   readonly name: string
-  /** The file beside the snapshot that holds its original notice. */
+  /** The file that holds its original notice, beside the data of each package in `packages`. */
   readonly noticeFile: string
+  /** The packages whose data comes from it, each of which ships its notice. */
+  readonly packages: readonly [DataPackage, ...ReadonlyArray<DataPackage>]
   /** The line above its notice in the asset `index.txt`. */
   readonly heading: string
   /** Its credit lines in the asset `index.txt`, from the manifest's recorded pins. */
@@ -63,6 +66,8 @@ export const DATA_SOURCES = [
     id: 'neu',
     name: 'NEU',
     noticeFile: 'LICENSE',
+    // The icons of player heads are skins its item files name.
+    packages: ['core', 'icons'],
     heading: 'NEU MIT notice',
     credits: ({ sources }) => [
       `NEU source: https://github.com/NotEnoughUpdates/NotEnoughUpdates-REPO/tree/${sources.neuRevision}`,
@@ -76,6 +81,7 @@ export const DATA_SOURCES = [
     id: 'skyshards',
     name: 'SkyShards',
     noticeFile: 'LICENSE.skyshards',
+    packages: ['core'],
     heading:
       'SkyShards MIT notice, for the shard fusion data and Attribute Menu text from https://github.com/Campionnn/SkyShards',
     // SkyShards supplies the shard records, not pictures, so only its notice travels.
@@ -88,6 +94,7 @@ export const DATA_SOURCES = [
     id: 'skyshards-greenhouse',
     name: 'SkyShards-Greenhouse',
     noticeFile: 'LICENSE.skyshards-greenhouse',
+    packages: ['core'],
     heading:
       'SkyShards-Greenhouse MIT notice, for the Greenhouse plant data from https://github.com/Campionnn/SkyShards-Greenhouse',
     // Like SkyShards, it supplies records, not pictures.
@@ -103,6 +110,7 @@ export const DATA_SOURCES = [
     id: 'minecraft',
     name: 'Minecraft',
     noticeFile: 'LICENSE.minecraft',
+    packages: ['icons'],
     heading: 'Original Minecraft notice',
     credits: ({ sources: { minecraft } }) => [
       `Minecraft ${minecraft.version}: ${minecraft.jarUrl} (SHA-1 ${minecraft.jarSha1})`,
@@ -115,6 +123,7 @@ export const DATA_SOURCES = [
     id: 'hypixel',
     name: 'Hypixel',
     noticeFile: 'LICENSE.hypixel',
+    packages: ['icons'],
     heading: 'Original Hypixel licence and credit',
     credits: ({ sources: { hypixel } }) => [`Hypixel SkyBlock pack: ${hypixel.url} (SHA-1 ${hypixel.sha1})`],
     check: 'archive',
@@ -123,6 +132,7 @@ export const DATA_SOURCES = [
     id: 'unifont',
     name: 'Unifont',
     noticeFile: 'LICENSE.unifont',
+    packages: ['icons'],
     heading: 'Original GNU Unifont licence',
     credits: ({ sources, unifont }) => [
       `GNU Unifont, as Minecraft ${sources.minecraft.version} ships it in asset index ${unifont.assetIndexId} (SHA-1 ${unifont.assetIndexSha1}): ${assetObjectUrl(unifont.sha1)} (SHA-1 ${unifont.sha1}). Glyph PNGs drawn from its bitmaps stay under its font licence below: the SIL Open Font License 1.1, or the GNU GPL version 2 or later with the font embedding exception.`,
@@ -135,6 +145,7 @@ export const DATA_SOURCES = [
     id: 'wiki',
     name: 'Hypixel SkyBlock Wiki',
     noticeFile: 'LICENSE.wiki',
+    packages: ['core'],
     heading: 'Hypixel SkyBlock Wiki notice, for the records adapted from https://hypixelskyblock.minecraft.wiki',
     // Like SkyShards, it supplies records, not pictures.
     credits: () => [],
@@ -202,7 +213,7 @@ const holdsEach = <Key extends CheckoutKey, Value>(
  *
  * @param keys - What to name each source's properties by, in the order they are added. The
  * meta is written in insertion order, so `['revision', 'commitDate']` keeps each source's
- * revision beside its commit date in `snapshot.meta.json`; two separate calls would reorder
+ * revision beside its commit date in `meta.json`; two separate calls would reorder
  * the committed file.
  * @param value - The value of one source's property for one key.
  * @returns The properties of every checkout source, in registry order.

@@ -1,6 +1,6 @@
 // The pages of slayers, Catacombs and the dungeon classes, over the committed snapshot, whose
 // levels and bosses the fixture lacks.
-import { committedDataDirectory, loadItemCatalog } from '@r0cksolid/emerald-core/loader'
+import { loadItemCatalog } from '@r0cksolid/emerald-core/loader'
 import { expect, it } from 'vitest'
 import { MAX_XP } from './levels.ts'
 import { plain } from './paint.test-helper.ts'
@@ -9,7 +9,7 @@ import type { Action, State } from './state.ts'
 import type { Paint } from './theme.ts'
 import { drawFrame, MIN_SIZE } from './view.ts'
 
-const catalog = await loadItemCatalog(committedDataDirectory(), null)
+const catalog = loadItemCatalog()
 
 const after = (actions: Array<Action>, from: State = initialState(catalog)) =>
   actions.reduce<State>((state, action) => reduce(catalog, state, action), from)
@@ -32,7 +32,7 @@ const lines = (state: State) =>
 /** The palette's rows for a query, and the core's search rows for it. */
 const palette = (query: string) => ({
   rows: after([type(query)]).palette?.entries.map(entryId) ?? [],
-  found: catalog
+  found: catalog.items
     .search(query, 40, 0)
     .rows.map((row) => (row.kind === 'item' ? row.item.id : (row.target ?? row.members[0]?.id ?? ''))),
 })
@@ -53,7 +53,7 @@ it('puts the page a query names exactly first, above the rows the search still f
 })
 
 it('puts the pages a query is part of a name of right below the top result', () => {
-  const slayers = catalog.slayers.map(({ id }) => id)
+  const slayers = catalog.levels.slayers().map(({ id }) => id)
   for (const [query, pages] of [
     ['cata', ['catacombs']],
     [' sven pack', ['wolf']],
@@ -92,7 +92,7 @@ it("counts a slayer's bosses to the level ←/→ picks, from the total typed", 
 })
 
 it("opens the selected tier's boss, and Esc returns to its row", () => {
-  for (const { id, name, tiers } of catalog.slayers) {
+  for (const { id, name, tiers } of catalog.levels.slayers()) {
     const row = page(id, last)
     const boss = after([open], row)
     expect(boss.screen, name).toMatchObject({
@@ -303,10 +303,12 @@ it('keeps the total within what can be saved when another window changes the lev
 
 it('draws every page whole in the smallest window, with its numbers uncut', () => {
   const states = [
-    ...catalog.slayers.flatMap(({ id }) => [
-      page(id, right, right, right, right, right, right, right, right, last),
-      page(id, type('999999999999')),
-    ]),
+    ...catalog.levels
+      .slayers()
+      .flatMap(({ id }) => [
+        page(id, right, right, right, right, right, right, right, right, last),
+        page(id, type('999999999999')),
+      ]),
     page('catacombs', type('569809639'), open),
     page('mage', type('2386038')),
   ]

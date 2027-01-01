@@ -1,12 +1,11 @@
-// What every `emerald` subcommand shares: parsing its arguments, `--snapshot`, `--levels` and
-// loading the catalog, finding the item an argument names, and `--help`. A command declares
-// its argument and options once with defineCommand, and its own code only answers the request.
-import { resolve } from 'node:path'
+// What every `emerald` subcommand shares: parsing its arguments, `--levels` and loading the
+// catalog, finding the item an argument names, and `--help`. A command declares its argument
+// and options once with defineCommand, and its own code only answers the request.
 import { parseArgs } from 'node:util'
 import type { ParseArgsOptionDescriptor } from 'node:util'
 import { LEVEL_STYLES, isLevelStyle } from '@r0cksolid/emerald-core'
-import type { ItemCatalog, RelatedItem } from '@r0cksolid/emerald-core'
-import { committedDataDirectory, loadItemCatalog } from '@r0cksolid/emerald-core/loader'
+import type { CatalogOptions, ItemCatalog } from '@r0cksolid/emerald-core'
+import type { RelatedItem } from '@r0cksolid/emerald-core/items'
 import { resolveItem } from './resolve-item.ts'
 import { readSettings } from './settings.ts'
 
@@ -26,17 +25,12 @@ export const examplesHelp = (examples: ReadonlyArray<string>) => [
 /** A command's option: its `parseArgs` config, and how `--help` describes it. */
 type OptionSpec = ParseArgsOptionDescriptor & {
   readonly description: string
-  /** The value's name in `--help`, such as `dir` for `--snapshot <dir>`. */
+  /** The value's name in `--help`, such as `style` for `--levels <style>`. */
   readonly value?: string
 }
 
 /** The options every command takes. */
 const SHARED_OPTIONS = {
-  snapshot: {
-    type: 'string',
-    value: 'dir',
-    description: 'Load this snapshot directory instead of the committed one.',
-  },
   levels: {
     type: 'string',
     value: 'style',
@@ -151,6 +145,9 @@ type Context<Read> = {
   readonly item: (query: string) => RelatedItem
 }
 
+/** Loads the catalog a command answers from, with its levels written in one style. */
+export type LoadCatalog = (options: CatalogOptions) => ItemCatalog
+
 /** A subcommand, as `run.ts` runs it. */
 export type Command = {
   readonly name: string
@@ -165,15 +162,14 @@ export type Command = {
    * Answers the request, or throws: a {@link UsageError} exits 2, and anything else,
    * such as an unknown item or an unreadable snapshot, exits 1.
    */
-  readonly run: (args: ReadonlyArray<string>) => Promise<void>
+  readonly run: (args: ReadonlyArray<string>, load: LoadCatalog) => Promise<void>
 }
 
 /**
  * Declares a subcommand. The returned command parses its arguments, prints `--help`,
- * runs the argument's `parse` step and the command's `read` step, loads the catalog from
- * `--snapshot` or the committed snapshot, in the level style of `--levels` or the saved
- * setting, and then calls `run`. Everything before the load rejects bad input as a usage
- * error even when the snapshot can't be read.
+ * runs the argument's `parse` step and the command's `read` step, loads the catalog in the
+ * level style of `--levels` or the saved setting, and then calls `run`. Everything before the
+ * load rejects bad input as a usage error even when the snapshot can't be read.
  *
  * @param spec - The command's name, summary, its one argument (several words when
  * `variadic`), its examples, its own options, and what it does with them.
@@ -230,7 +226,7 @@ export function defineCommand<const Options extends Record<string, OptionSpec>, 
     name: spec.name,
     summary: spec.summary,
     examples: spec.examples,
-    async run(args) {
+    async run(args, load) {
       let parsed
       try {
         parsed = parseArgs<Config<Options>>({
@@ -246,7 +242,6 @@ export function defineCommand<const Options extends Record<string, OptionSpec>, 
       // options are always in the config, so they are always typed this way.
       const shared = values as {
         help?: boolean
-        snapshot?: string
         levels?: string
       }
       if (shared.help) {
@@ -262,19 +257,15 @@ export function defineCommand<const Options extends Record<string, OptionSpec>, 
       }
       const text = positionals.join(' ')
       const argument = spec.argument.parse?.(text) ?? text
-      if (shared.snapshot === '') {
-        throw new UsageError('--snapshot needs a directory.')
-      }
       if (shared.levels !== undefined && !isLevelStyle(shared.levels)) {
         throw new UsageError(`--levels must be ${LEVEL_STYLES.join(' or ')}, not "${shared.levels}".`)
       }
       const read = spec.read(values)
 
-      const directory = resolve(shared.snapshot ?? committedDataDirectory())
       // Passing --levels skips the file, so a script that pins its style can't be stopped
       // by a bad one.
       const levels = shared.levels ?? (await readSettings()).levels
-      const catalog = await loadItemCatalog(directory, null, { levels })
+      const catalog = load({ levels })
       await spec.run({
         values: read,
         argument,

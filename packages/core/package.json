@@ -9,18 +9,69 @@
     "directory": "packages/core"
   },
   "type": "module",
+  "sideEffects": false,
   "engines": {
     "node": ">=26"
   },
   "files": [
     "dist",
-    "data/snapshot.json",
-    "data/snapshot.meta.json",
-    "data/LICENSE*"
+    "data/*.json",
+    "data/LICENSE*",
+    "data-types"
   ],
   "exports": {
     ".": "./src/index.ts",
     "./loader": "./src/loader.ts",
+    "./items": "./src/items/index.ts",
+    "./greenhouse": "./src/greenhouse/index.ts",
+    "./levels": "./src/levels/index.ts",
+    "./loot": "./src/loot/index.ts",
+    "./shards": "./src/shards/index.ts",
+    "./npcs": "./src/npcs/index.ts",
+    "./pets": "./src/pets/index.ts",
+    "./recipes": "./src/recipes/index.ts",
+    "./mobs": "./src/mobs/index.ts",
+    "./plan": "./src/plan/index.ts",
+    "./data/items.json": {
+      "types": "./data-types/items.d.ts",
+      "default": "./data/items.json"
+    },
+    "./data/lore.json": {
+      "types": "./data-types/lore.d.ts",
+      "default": "./data/lore.json"
+    },
+    "./data/greenhouse.json": {
+      "types": "./data-types/greenhouse.d.ts",
+      "default": "./data/greenhouse.json"
+    },
+    "./data/levels.json": {
+      "types": "./data-types/levels.d.ts",
+      "default": "./data/levels.json"
+    },
+    "./data/loot.json": {
+      "types": "./data-types/loot.d.ts",
+      "default": "./data/loot.json"
+    },
+    "./data/shards.json": {
+      "types": "./data-types/shards.d.ts",
+      "default": "./data/shards.json"
+    },
+    "./data/npcs.json": {
+      "types": "./data-types/npcs.d.ts",
+      "default": "./data/npcs.json"
+    },
+    "./data/pets.json": {
+      "types": "./data-types/pets.d.ts",
+      "default": "./data/pets.json"
+    },
+    "./data/recipes.json": {
+      "types": "./data-types/recipes.d.ts",
+      "default": "./data/recipes.json"
+    },
+    "./data/mobs.json": {
+      "types": "./data-types/mobs.d.ts",
+      "default": "./data/mobs.json"
+    },
     "./package.json": "./package.json"
   },
   "publishConfig": {
@@ -33,6 +84,86 @@
       "./loader": {
         "types": "./dist/loader.d.mts",
         "default": "./dist/loader.mjs"
+      },
+      "./items": {
+        "types": "./dist/items.d.mts",
+        "default": "./dist/items.mjs"
+      },
+      "./greenhouse": {
+        "types": "./dist/greenhouse.d.mts",
+        "default": "./dist/greenhouse.mjs"
+      },
+      "./levels": {
+        "types": "./dist/levels.d.mts",
+        "default": "./dist/levels.mjs"
+      },
+      "./loot": {
+        "types": "./dist/loot.d.mts",
+        "default": "./dist/loot.mjs"
+      },
+      "./shards": {
+        "types": "./dist/shards.d.mts",
+        "default": "./dist/shards.mjs"
+      },
+      "./npcs": {
+        "types": "./dist/npcs.d.mts",
+        "default": "./dist/npcs.mjs"
+      },
+      "./pets": {
+        "types": "./dist/pets.d.mts",
+        "default": "./dist/pets.mjs"
+      },
+      "./recipes": {
+        "types": "./dist/recipes.d.mts",
+        "default": "./dist/recipes.mjs"
+      },
+      "./mobs": {
+        "types": "./dist/mobs.d.mts",
+        "default": "./dist/mobs.mjs"
+      },
+      "./plan": {
+        "types": "./dist/plan.d.mts",
+        "default": "./dist/plan.mjs"
+      },
+      "./data/items.json": {
+        "types": "./data-types/items.d.ts",
+        "default": "./data/items.json"
+      },
+      "./data/lore.json": {
+        "types": "./data-types/lore.d.ts",
+        "default": "./data/lore.json"
+      },
+      "./data/greenhouse.json": {
+        "types": "./data-types/greenhouse.d.ts",
+        "default": "./data/greenhouse.json"
+      },
+      "./data/levels.json": {
+        "types": "./data-types/levels.d.ts",
+        "default": "./data/levels.json"
+      },
+      "./data/loot.json": {
+        "types": "./data-types/loot.d.ts",
+        "default": "./data/loot.json"
+      },
+      "./data/shards.json": {
+        "types": "./data-types/shards.d.ts",
+        "default": "./data/shards.json"
+      },
+      "./data/npcs.json": {
+        "types": "./data-types/npcs.d.ts",
+        "default": "./data/npcs.json"
+      },
+      "./data/pets.json": {
+        "types": "./data-types/pets.d.ts",
+        "default": "./data/pets.json"
+      },
+      "./data/recipes.json": {
+        "types": "./data-types/recipes.d.ts",
+        "default": "./data/recipes.json"
+      },
+      "./data/mobs.json": {
+        "types": "./data-types/mobs.d.ts",
+        "default": "./data/mobs.json"
       },
       "./package.json": "./package.json"
     }

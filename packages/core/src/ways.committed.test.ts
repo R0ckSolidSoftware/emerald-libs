@@ -1,32 +1,22 @@
 // The drop rules, the event map and the source table key on text NEU editors write by
 // hand, so they are checked against the committed snapshot: a refresh that moves a named
 // mob, splits a table, or renames a mapped seller, line or source fails here.
-import { readFile } from 'node:fs/promises'
-import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { HUNT_LINE_TAGS, HUNT_SHARD_TAGS, OFFER_TAGS, REQUIREMENT_TAGS, SELLER_TAGS } from './gates.ts'
-import { KUUDRA_TIERS } from './chest-loot.ts'
-import { MOB_TYPES, mobTypeLine } from './category.ts'
-import { isLevelledBook } from './family.ts'
+import { MOB_TYPES } from './items/constants.ts'
+import { mobTypeLine } from './items/mob-types.ts'
 import { HUNT_LINE_SOURCES, huntsOfDrop } from './hunting.ts'
 import { loadItemCatalog } from './loader.ts'
-import type { Snapshot } from './snapshot.ts'
 import { SOURCE_PLACES, sourceLinesOf, unplacedSourceLines } from './sources.ts'
 import { isChestDrop, itemWays } from './ways.ts'
 
-const committed = fileURLToPath(new URL('../data/', import.meta.url))
-const catalog = await loadItemCatalog(committed, null)
-const {
-  chestLoot,
-  mobVariants,
-  dropSources,
-  items,
-  recipes,
-  shards,
-}: Pick<Snapshot, 'chestLoot' | 'mobVariants' | 'dropSources' | 'items' | 'recipes' | 'shards'> = JSON.parse(
-  await readFile(`${committed}snapshot.json`, 'utf8'),
-)
-const droppedItems = new Set(dropSources.map((source) => source.item))
+const catalog = loadItemCatalog()
+const items = catalog.items.all()
+const { linesOf } = catalog.lore
+const shards = catalog.shards.all()
+const mobs = catalog.mobs.all()
+const stored = mobs.flatMap(({ variants }) => variants.flatMap(({ drops }) => drops))
+const droppedItems = new Set(stored.map((drop) => drop.item))
 
 /** The methods each drop table's drops were placed under, by table id. */
 const methodsByTable = new Map<string, Set<string>>()
@@ -51,7 +41,8 @@ describe('drop attribution on the committed snapshot', () => {
     ['GREEN_GIFT', 'openingContainers'],
     ['ZOMBIE_MONSTER', 'mobDrops'],
   ])('places every drop of %s under %s', (mob, method) => {
-    const tables = [...new Set(catalog.dropsOf(mob).map((source) => source.mob.id))]
+    const variants = catalog.mobs.get(mob)?.variants ?? []
+    const tables = variants.filter(({ drops }) => drops.length > 0).map(({ id }) => id)
     expect(tables).not.toEqual([])
     for (const table of tables) {
       expect([...(methodsByTable.get(table) ?? [])]).toEqual([method])
@@ -62,7 +53,7 @@ describe('drop attribution on the committed snapshot', () => {
     // A shard's table that is a hunt is a Hunting way instead, and a floor boss's chests are
     // the chest loot's ways.
     const drops = [...droppedItems]
-      .flatMap((item) => catalog.dropSourcesFor(item))
+      .flatMap((item) => catalog.mobs.dropSourcesFor(item))
       .filter((source) => huntsOfDrop(catalog, source).length === 0 && !isChestDrop(source))
     expect(methodsByTable.size).toBe(new Set(drops.map((source) => source.mob.id)).size)
     const split = [...methodsByTable].filter(([, methods]) => methods.size > 1)
@@ -77,10 +68,10 @@ describe('drop attribution on the committed snapshot', () => {
       const methods = [...(methodsByTable.get(table) ?? [])]
       return methods.length > 0 && methods.every((method) => notForMobs.has(method))
     }
-    const unmarked = mobVariants
-      .filter(({ itemId }) => catalog.summaryOf(itemId)?.category !== 'mob')
-      .filter(({ id }) => !placedAsNotMob(id))
-      .map(({ itemId }) => itemId)
+    const unmarked = mobs
+      .filter(({ id }) => catalog.items.get(id)?.category !== 'mob')
+      .filter(({ variants }) => !variants.every((variant) => placedAsNotMob(variant.id)))
+      .map(({ id }) => id)
     expect(unmarked).toEqual([])
   })
 })
@@ -88,10 +79,11 @@ describe('drop attribution on the committed snapshot', () => {
 describe('event tags on the committed snapshot', () => {
   // A renamed NPC or a reworded line would silently stop tagging, so each key must occur.
   it('finds every requirement line, hunting line, seller and offer the tag map names', () => {
-    const lines = new Set(mobVariants.flatMap((variant) => variant.requirements))
+    const lines = new Set(mobs.flatMap(({ variants }) => variants.flatMap((variant) => variant.requirements)))
     const huntingLines = new Set(shards.flatMap((shard) => shard.huntingLines))
-    const offers = recipes.flatMap((recipe) => (recipe.kind === 'npc' ? [`${recipe.seller.id} ${recipe.output}`] : []))
-    const sellers = new Set(offers.map((offer) => offer.split(' ')[0]))
+    const npcs = catalog.npcs.all().filter(({ offers }) => offers.length > 0)
+    const sellers = new Set(npcs.map(({ id }) => id))
+    const offers = new Set(npcs.flatMap(({ id, offers }) => offers.map(({ output }) => `${id} ${output}`)))
     expect([...REQUIREMENT_TAGS.keys()].filter((line) => !lines.has(line))).toEqual([])
     expect([...HUNT_LINE_TAGS.keys(), ...HUNT_LINE_SOURCES.keys()].filter((line) => !huntingLines.has(line))).toEqual(
       [],
@@ -100,12 +92,12 @@ describe('event tags on the committed snapshot', () => {
     const named = [...OFFER_TAGS].flatMap(([seller, outputs]) =>
       [...outputs.keys()].map((output) => `${seller} ${output}`),
     )
-    expect(named.filter((offer) => !offers.includes(offer))).toEqual([])
+    expect(named.filter((offer) => !offers.has(offer))).toEqual([])
   })
 
   // The gate keys on the closed type list, so a new type would otherwise go unread.
   it('names only the mob types MOB_TYPES lists', () => {
-    const named = new Set(items.flatMap(({ lore }) => lore.flatMap((line) => mobTypeLine(line) ?? [])))
+    const named = new Set(items.flatMap(({ id }) => linesOf(id).flatMap((line) => mobTypeLine(line) ?? [])))
     const listed = new Set<string>(MOB_TYPES)
     expect([...named].filter((name) => !listed.has(name))).toEqual([])
   })
@@ -113,10 +105,9 @@ describe('event tags on the committed snapshot', () => {
   // A refresh that adds a Mythological mob would otherwise leave its shard ungated.
   it('gates exactly the shards named after a Mythological mob', () => {
     const shardNames = new Set(
-      items.flatMap(({ id }) => {
-        const summary = catalog.summaryOf(id)
-        return summary?.mobTypes?.includes('Mythological') ? [`${summary.displayName} Shard`] : []
-      }),
+      items.flatMap(({ displayName, mobTypes }) =>
+        mobTypes?.includes('Mythological') ? [`${displayName} Shard`] : [],
+      ),
     )
     const named = items.filter(({ displayName }) => shardNames.has(displayName)).map(({ id }) => id)
     expect(named.toSorted()).toEqual([...HUNT_SHARD_TAGS.keys()].toSorted())
@@ -138,7 +129,7 @@ describe('event tags on the committed snapshot', () => {
         itemWays(catalog, item).flatMap((way) =>
           way.evidence === 'drop' &&
           way.tags.some((tag) => tag.kind === 'mayorPerk' && tag.perk === 'Mythological Ritual')
-            ? [catalog.summaryOf(way.record.mob.itemId)?.displayName ?? 'no mob']
+            ? [catalog.items.get(way.record.mob.itemId)?.displayName ?? 'no mob']
             : [],
         ),
       ),
@@ -214,29 +205,29 @@ describe('menu lines that are not hunting on the committed snapshot', () => {
 })
 
 describe('listed sources on the committed snapshot', () => {
-  const books = items.filter(isLevelledBook)
+  const books = items.filter(({ id, category }) => category === 'enchantedBook' && id.includes(';'))
   const listedOf = (id: string) => itemWays(catalog, id).filter((way) => way.evidence === 'listed')
 
   // Silex and Forest's Favor occur only out of any book's level, so every line counts.
   it('finds every row of the source table on a book', () => {
-    const names = new Set(books.flatMap(({ lore }) => sourceLinesOf(lore).map(({ name }) => name)))
+    const names = new Set(books.flatMap(({ id }) => sourceLinesOf(linesOf(id)).map(({ name }) => name)))
     expect([...SOURCE_PLACES.keys()].filter((name) => !names.has(name))).toEqual([])
   })
 
   it('names only catalog items in the source table', () => {
     const ids = [...SOURCE_PLACES.values()].flatMap((place) => (place.kind === 'way' ? place.ids : []))
-    expect(ids.filter((id) => !catalog.item(id))).toEqual([])
+    expect(ids.filter((id) => !catalog.items.get(id))).toEqual([])
   })
 
   // A book that loses its heading has no line left for the import to reject.
   it('finds a source block on every book', () => {
-    const bare = books.filter(({ lore }) => sourceLinesOf(lore).length === 0)
+    const bare = books.filter(({ id }) => sourceLinesOf(linesOf(id)).length === 0)
     expect(bare.map(({ id }) => id)).toEqual([])
   })
 
   // The import rejects these, but the table is edited by hand between imports.
   it("places every line of every book's source block", () => {
-    expect(books.flatMap(({ lore }) => unplacedSourceLines(lore))).toEqual([])
+    expect(books.flatMap(({ id }) => unplacedSourceLines(linesOf(id)))).toEqual([])
   })
 
   it.each([
@@ -278,7 +269,7 @@ describe('crafted books on the committed snapshot', () => {
   it('crafts no book whose recipe the game removed, and still SPIKED_HOOK;6', () => {
     const crafts = (id: string) => itemWays(catalog, id).some((way) => way.method === 'crafting')
     const books = ['LIFE_STEAL;2', 'LUCK;4', 'POWER;4', 'VENOMOUS;4']
-    expect(books.filter((id) => !catalog.item(id))).toEqual([])
+    expect(books.filter((id) => !catalog.items.get(id))).toEqual([])
     expect(books.filter(crafts)).toEqual([])
     expect(crafts('SPIKED_HOOK;6')).toBe(true)
   })
@@ -301,18 +292,18 @@ describe('the Anvil on the committed snapshot', () => {
 
   // The Enchantment Table alone lists levels I to V, and it gives no book to start from.
   it('answers no combination for a book whose lower levels nothing gives', () => {
-    expect(catalog.recipesFor('AIMING;5').map(({ kind }) => kind)).toEqual(['anvil'])
+    expect(catalog.recipes.recipesFor('AIMING;5').map(({ kind }) => kind)).toEqual(['anvil'])
     expect(anvilWaysOf('AIMING;5')).toEqual([])
   })
 
   // An upgrade item, such as Vibrant Coral, takes a book past the Anvil's cap.
   it('combines no book into a level an upgrade item gives', () => {
     const upgraded = items
-      .filter(({ id, lore }) => {
+      .filter(({ id }) => {
         const level = Number(id.split(';')[1])
         return (
           anvilWaysOf(id).length > 0 &&
-          sourceLinesOf(lore).some(
+          sourceLinesOf(linesOf(id)).some(
             ({ name, from, to }) => SOURCE_PLACES.get(name)?.kind === 'upgrade' && from <= level && level <= to,
           )
         )
@@ -340,23 +331,20 @@ describe('chest loot on the committed snapshot', () => {
       'NECRON_BOSS',
     ]
     const drops = bosses.flatMap((boss, index) =>
-      catalog
-        .dropsOf(boss)
-        .filter(isChestDrop)
-        .map(({ item, mob }) => ({
+      (catalog.mobs.get(boss)?.variants ?? []).flatMap(({ displayName, drops: dropped }) =>
+        dropped.filter(isChestDrop).map(({ item }) => ({
           item,
           floor: index + 1,
-          masterMode: mob.displayName.endsWith('(Master Mode)'),
+          masterMode: displayName.endsWith('(Master Mode)'),
         })),
+      ),
     )
-    expect(drops).toHaveLength(
-      dropSources.filter(({ notes }) => notes.some((note) => note.startsWith('Chest Price:'))).length,
-    )
+    expect(drops).toHaveLength(stored.filter(isChestDrop).length)
     expect(
       drops.filter(
         ({ item, floor, masterMode }) =>
-          !catalog
-            .chestLootFor(item)
+          !catalog.loot
+            .lootFor(item)
             .some((row) => row.kind === 'dungeon' && row.floor === floor && row.masterMode === masterMode),
       ),
     ).toEqual([])
@@ -383,17 +371,6 @@ describe('chest loot on the committed snapshot', () => {
       },
       { floor: 7, masterMode: false, chest: 'Bedrock', percent: 0.1067 },
     ])
-  })
-
-  // The page gives each slot's rows as shares of one roll, so a lost row leaves a gap.
-  it.each(KUUDRA_TIERS)("fills both slots of the %s tier's paid chest", (tier) => {
-    for (const slot of [1, 2]) {
-      const percents = chestLoot.flatMap((row) =>
-        row.kind === 'kuudra' && row.tier === tier && row.slot === slot ? [row.percent] : [],
-      )
-      const total = percents.reduce((sum, percent) => sum + percent, 0)
-      expect(Math.round(total)).toBe(100)
-    }
   })
 
   it("finds STRONG_MANA;5 in the Infernal tier's paid chest, for its key", () => {

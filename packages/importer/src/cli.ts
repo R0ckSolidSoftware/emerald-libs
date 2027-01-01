@@ -8,12 +8,14 @@ import { downloadJar, resolveRelease } from './minecraft/jar.ts'
 import { resourceArchive } from './minecraft/resources.ts'
 import { acquireHypixel, minecraftLicense, resolveHypixelRelease, unifontLicense } from './minecraft/sources.ts'
 import { downloadUnifont, readUnifont, resolveUnifont } from './minecraft/unifont.ts'
-import { SnapshotSchema } from '@r0cksolid/emerald-core'
-import { z } from 'zod'
+import { ItemsDataSchema } from '@r0cksolid/emerald-core/items'
+import { LevelsDataSchema } from '@r0cksolid/emerald-core/levels'
+import { MobsDataSchema } from '@r0cksolid/emerald-core/mobs'
 import { fits } from './checked.ts'
 import { fetchCollections } from './collections.ts'
 import { fetchMobTables } from './mob-health.ts'
 import { fetchItemsResource } from './skill-actions.ts'
+import { dataDirectoriesIn, dataFile } from './data-files.ts'
 import { byCheckout, CHECKOUT_SOURCES } from './data-sources.ts'
 import type { CheckoutEntry } from './data-sources.ts'
 import { isMissing } from './errors.ts'
@@ -24,7 +26,8 @@ import { WIKI_NOTICE, wikiReader } from './wiki.ts'
 import type { OfficialPins } from './recorded-pins.ts'
 import { writeImport } from './write-import.ts'
 
-const dataDirectory = fileURLToPath(new URL('../../core/data/', import.meta.url))
+const dataDirectories = dataDirectoriesIn(fileURLToPath(new URL('../../../', import.meta.url)))
+const dataDirectory = dataDirectories.core
 
 /**
  * The Minecraft release whose client jar pictures the items. When changing it, qualify
@@ -38,21 +41,19 @@ const MINECRAFT_VERSION = '26.3'
 /** The official pack format qualified against this Minecraft release. */
 const HYPIXEL_PACK_FORMAT = 97
 
-/** The records of the sources that serve only their current version. */
-const CommittedRecordsSchema = z.object({
-  collections: SnapshotSchema.shape.collections,
-  skillActions: SnapshotSchema.shape.skillActions,
-  mobVariants: SnapshotSchema.shape.mobVariants,
-})
+// The records of the sources that serve only their current version, in the committed data files.
+const CommittedItemsSchema = ItemsDataSchema.pick({ collections: true }).strip()
+const CommittedLevelsSchema = LevelsDataSchema.pick({ skillActions: true }).strip()
+const CommittedMobsSchema = MobsDataSchema.pick({ variants: true }).strip()
 
 /**
  * Where the records of the sources that serve only their current version come from,
  * Hypixel's collections and items resources and the wiki's tables of mobs: the sources as
- * served now, or, for a recorded import, the records the committed snapshot holds with the
- * pins its meta records. A meta that records no tables of mobs has them read now.
+ * served now, or, for a recorded import, the records the committed data files hold with the
+ * pins the meta records. A meta that records no tables of mobs has them read now.
  *
  * @param recorded - The recorded inputs, for a recorded import.
- * @throws Error when a recorded import finds no usable records in the committed snapshot.
+ * @throws Error when a recorded import finds no usable records in the committed data files.
  */
 async function currentOnlySources(
   recorded: ReturnType<typeof recordedPins> | undefined,
@@ -64,26 +65,28 @@ async function currentOnlySources(
       mobHealth: { kind: 'served', tables: await fetchMobTables() },
     }
   }
-  const snapshot: unknown = JSON.parse(await readFile(join(dataDirectory, 'snapshot.json'), 'utf8'))
-  if (!fits(CommittedRecordsSchema, snapshot)) {
-    throw new Error('The committed snapshot.json holds no usable collection, skill action and mob variant records.')
+  const items: unknown = JSON.parse(await readFile(join(dataDirectory, dataFile('items')), 'utf8'))
+  const levels: unknown = JSON.parse(await readFile(join(dataDirectory, dataFile('levels')), 'utf8'))
+  const mobs: unknown = JSON.parse(await readFile(join(dataDirectory, dataFile('mobs')), 'utf8'))
+  if (!fits(CommittedItemsSchema, items) || !fits(CommittedLevelsSchema, levels) || !fits(CommittedMobsSchema, mobs)) {
+    throw new Error('The committed data files hold no usable collection, skill action and mob variant records.')
   }
   return {
     collections: {
       kind: 'recorded',
       pin: recorded.collections,
-      collections: snapshot.collections,
+      collections: items.collections,
     },
     skillActions: {
       kind: 'recorded',
       pin: recorded.itemsResource,
-      skillActions: snapshot.skillActions,
+      skillActions: levels.skillActions,
     },
     mobHealth: recorded.wiki.mobs
       ? {
           kind: 'recorded',
           pin: recorded.wiki.mobs,
-          mobVariants: snapshot.mobVariants,
+          variants: mobs.variants,
           skipped: recorded.skipped,
         }
       : { kind: 'served', tables: await fetchMobTables() },
@@ -173,8 +176,8 @@ const headOf = (clone: string) => ({
  *
  * @remarks
  * The clones are always fresh, shallow and removed afterwards. Nothing in the data
- * directory is touched until the import has been validated and the licences read, so a
- * failed clone or a rejected import leaves the old snapshot.
+ * directories is touched until the import has been validated and the licences read, so a
+ * failed clone or a rejected import leaves the old data.
  *
  * By default this is a deliberate refresh: each checkout source at its default branch's
  * HEAD, with the {@link latestPins}. With `recorded`, every input is the one the committed
@@ -197,7 +200,7 @@ async function run(neuRepository: string | undefined, recorded: boolean): Promis
   }
   try {
     const recordedInputs = recorded
-      ? recordedPins(JSON.parse(await readFile(join(dataDirectory, 'snapshot.meta.json'), 'utf8')))
+      ? recordedPins(JSON.parse(await readFile(join(dataDirectory, dataFile('meta')), 'utf8')))
       : undefined
     const { release, hypixel: pin, unifont: unifontPin } = recordedInputs ?? (await latestPins())
 
@@ -252,7 +255,7 @@ async function run(neuRepository: string | undefined, recorded: boolean): Promis
       new Date().toISOString(),
     )
     // Publication validates every record and notice before staging any output.
-    await writeImport(dataDirectory, result, {
+    await writeImport(dataDirectories, result, {
       ...byCheckoutId(({ notice }) => notice),
       minecraft: jarLicense,
       hypixel: pack.license,
@@ -283,7 +286,7 @@ async function run(neuRepository: string | undefined, recorded: boolean): Promis
     console.log(
       `Icons from Minecraft ${release.version}: ${(((generated + head) / meta.counts.items) * 100).toFixed(1)}% pictured, ${none} show the rarity glyph.`,
     )
-    console.log(`${meta.skipped.length} skipped entries are listed in snapshot.meta.json.`)
+    console.log(`${meta.skipped.length} skipped entries are listed in ${dataFile('meta')}.`)
     // Warnings quote NEU text, so control characters are replaced before they reach
     // the terminal.
     for (const { file, reason } of result.warnings) {

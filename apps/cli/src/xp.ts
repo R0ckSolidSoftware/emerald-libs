@@ -1,4 +1,4 @@
-import { levelGoal, xpForLevel } from '@r0cksolid/emerald-core'
+import { xpForLevel } from '@r0cksolid/emerald-core/levels'
 import { UsageError, defineCommand, readOption, wholeNumber, xpAmount } from './command.ts'
 import { number } from './format-ways.ts'
 import { CURVE_NAMES } from './level-names.ts'
@@ -63,9 +63,9 @@ export const xp = defineCommand({
     return { json, xp: earned, from, level }
   },
   async run({ values, argument, catalog }) {
-    const curve = catalog.catacombs
-    const goal = levelGoal(curve, {
-      xp: values.xp ?? xpForLevel(curve, values.from ?? 0),
+    const { catacombs, catacombsGoal } = catalog.levels
+    const goal = catacombsGoal({
+      xp: values.xp ?? xpForLevel(catacombs(), values.from ?? 0),
       level: values.level,
     })
     if (values.json) {

@@ -9,8 +9,9 @@
   },
   "scripts": {
     "build:core": "pnpm --filter @r0cksolid/emerald-core build",
+    "build:icons": "pnpm --filter @r0cksolid/emerald-icons build",
     "build:cli": "pnpm --filter @r0cksolid/emerald-cli build",
-    "typecheck": "tsc --noEmit && tsc --noEmit -p packages/core/tsconfig.main.json",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p packages/core/tsconfig.main.json && tsc --noEmit -p packages/icons/tsconfig.main.json",
     "lint": "oxlint --deny-warnings",
     "prepare": "node .husky/install.mjs",
     "format": "oxfmt",

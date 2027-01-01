@@ -1,19 +1,20 @@
-// Proves the packed packages work once installed: packs `@r0cksolid/emerald-core` and `@r0cksolid/emerald-cli`
-// (each `prepack` builds), installs them into a fresh directory without the registry, then
-// runs the installed `emerald` and a consumer of the installed core, and typechecks that
-// consumer. It covers the build, the `exports` swap, the packed files, the data lookup and
+// Proves the packed packages work once installed: packs `@r0cksolid/emerald-core`,
+// `@r0cksolid/emerald-icons` and `@r0cksolid/emerald-cli` (each `prepack` builds), installs
+// them into a fresh directory without the registry, then runs the installed `emerald` and a
+// consumer of the installed core and icons, and typechecks that consumer. It covers the build, the `exports` swap, the packed files, the data lookup and
 // the declarations, none of which the source-based suite sees. Run with `pnpm test:package`,
 // which supplies the pinned pnpm.
 import { spawnSync } from 'node:child_process'
 import type { SpawnSyncOptions } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
-import { mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, expect, test } from 'vitest'
 import { fileURLToPath } from 'node:url'
-import { itemPlan, itemWays } from '@r0cksolid/emerald-core'
-import { committedDataDirectory, loadItemCatalog } from '@r0cksolid/emerald-core/loader'
+import { itemWays } from '@r0cksolid/emerald-core'
+import { itemPlan } from '@r0cksolid/emerald-core/plan'
+import { loadItemCatalog } from '@r0cksolid/emerald-core/loader'
 
 const repository = fileURLToPath(new URL('../../', import.meta.url))
 // Only named here: a run that skips every test in this file never calls the hooks that
@@ -47,6 +48,38 @@ const fromSource = (...args: Array<string>) =>
   })
 const installed = (...args: Array<string>) => run(pnpm, ['exec', 'emerald', ...args], { cwd: consumer })
 
+/**
+ * Runs code in the consumer and lists what it loads from the installed packages: the source
+ * files their chunks were built from, the packages those inline, and the data files it imports.
+ */
+function loadedBy(code: string): { sources: Array<string>; inlined: Array<string>; data: Array<string> } {
+  const script = join(consumer, 'loaded.mjs')
+  writeFileSync(
+    script,
+    [
+      "import { writeFileSync } from 'node:fs';",
+      "import { registerHooks } from 'node:module';",
+      'const urls = [];',
+      'registerHooks({ load(url, context, next) { urls.push(url); return next(url, context); } });',
+      "process.on('exit', () => writeFileSync('loaded.json', JSON.stringify(urls)));",
+      code,
+    ].join('\n'),
+  )
+  succeed(process.execPath, [script], consumer)
+  const urls: Array<string> = JSON.parse(readFileSync(join(consumer, 'loaded.json'), 'utf8'))
+  const files = urls.filter((url) => url.includes('/@r0cksolid/'))
+  // The build names each source file in a comment above its code.
+  const namedBy = (pattern: RegExp) =>
+    files
+      .filter((url) => url.endsWith('.mjs'))
+      .flatMap((url) => [...readFileSync(fileURLToPath(url), 'utf8').matchAll(pattern)].map(([, name]) => name ?? ''))
+  return {
+    sources: namedBy(/^\/\/ (?:\.\.\/\.\.\/packages\/core\/)?src\/(\S+\.ts)$/gm),
+    inlined: [...new Set(namedBy(/^\/\/ \S*\/node_modules\/((?:@[^/]+\/)?[^/]+)\/\S+$/gm))],
+    data: files.flatMap((url) => (url.endsWith('.json') ? [url.slice(url.lastIndexOf('/') + 1)] : [])),
+  }
+}
+
 /** Packs the package in `directory` into a folder of its own and returns the tarball's path. */
 function pack(directory: string, label: string): string {
   const destination = join(tarballs, label)
@@ -63,6 +96,7 @@ beforeAll(() => {
   }
   mkdirSync(consumer, { recursive: true })
   const core = pack(join(repository, 'packages/core'), 'core')
+  const icons = pack(join(repository, 'packages/icons'), 'icons')
   const cli = pack(join(repository, 'apps/cli'), 'cli')
   // Zod comes from its installed copy, so the install never needs the registry.
   const zod = pack(realpathSync(join(repository, 'packages/core/node_modules/zod')), 'zod')
@@ -78,7 +112,7 @@ beforeAll(() => {
   )
   const { packageManager } = JSON.parse(readFileSync(join(repository, 'package.json'), 'utf8'))
   expect(`pnpm@${succeed(pnpm, ['--version'], consumer).trim()}`).toBe(packageManager)
-  succeed(pnpm, ['add', '--offline', cli, core, zod], consumer)
+  succeed(pnpm, ['add', '--offline', cli, core, icons, zod], consumer)
 })
 
 afterAll(() => rmSync(temporary, { recursive: true, force: true }))
@@ -96,28 +130,35 @@ test('the installed emerald answers as the sources do', () => {
   }
 })
 
-test('the installed emerald answers with a saved setting and an edited snapshot', () => {
-  const snapshot = join(consumer, 'node_modules/@r0cksolid/emerald-core/data/snapshot.json')
-  const shipped = readFileSync(snapshot, 'utf8')
+test('the installed emerald answers with a saved setting', () => {
+  try {
+    expect(installed('config', 'levels', 'number').status).toBe(0)
+    expect(installed('ways', 'SHARPNESS;7').stdout).toMatch(/^Sharpness 7 /)
+  } finally {
+    rmSync(env.XDG_CONFIG_HOME, { recursive: true, force: true })
+  }
+})
+
+// Each file is read when something first needs it, so one that a search has no use for can't
+// stop it. The loader the command inlines knows the shipped files by their hashes.
+test('the installed emerald searches without the lore, and names a data file that was changed', () => {
+  const lore = join(consumer, 'node_modules/@r0cksolid/emerald-core/data/lore.json')
+  const shipped = readFileSync(lore, 'utf8')
   // Removed before it is written, since pnpm may link an installed file to its shared store.
   const replace = (text: string) => {
-    rmSync(snapshot, { force: true })
-    writeFileSync(snapshot, text)
-  }
-  const answer = (...args: Array<string>) => {
-    const { status, stdout, stderr } = installed(...args)
-    expect(status, String(stderr)).toBe(0)
-    return String(stdout)
+    rmSync(lore, { force: true })
+    writeFileSync(lore, text)
   }
   try {
-    answer('config', 'levels', 'number')
-    expect(answer('ways', 'SHARPNESS;7')).toMatch(/^Sharpness 7 /)
-    // A changed snapshot is validated, which loads a chunk no other command here does.
-    replace(shipped.replace('"displayName":"Refined Diamond"', '"displayName":"Edited Diamond"'))
-    expect(answer('ways', 'REFINED_DIAMOND')).toMatch(/^Edited Diamond /)
+    replace(shipped.replace('"lines":["', '"lines":["Edited. '))
+    expect(installed('search', 'hyperion')).toMatchObject({ status: 0, stderr: '' })
+    expect(installed('ways', 'hyperion')).toMatchObject({
+      status: 1,
+      stdout: '',
+      stderr: 'emerald ways: The data file lore.json of @r0cksolid/emerald-core is not the one this version ships.\n',
+    })
   } finally {
     replace(shipped)
-    rmSync(env.XDG_CONFIG_HOME, { recursive: true, force: true })
   }
 })
 
@@ -136,9 +177,9 @@ test('the installed emerald prints the version it was packed at', () => {
 test('each installed package carries the licences of the code it inlines', () => {
   const noticesOf = (name: string) =>
     readFileSync(join(consumer, 'node_modules', name, 'dist/THIRD-PARTY-NOTICES.txt'), 'utf8')
-  expect(noticesOf('@r0cksolid/emerald-core')).toMatch(
-    /^zod@\S+ \(MIT\)$[^]*Copyright[^]*Permission is hereby granted/m,
-  )
+  for (const name of ['@r0cksolid/emerald-core', '@r0cksolid/emerald-icons']) {
+    expect(noticesOf(name)).toMatch(/^zod@\S+ \(MIT\)$[^]*Copyright[^]*Permission is hereby granted/m)
+  }
   const notices = noticesOf('@r0cksolid/emerald-cli')
   expect(notices).toMatch(/^zod@\S+ \(MIT\)$/m)
   expect(notices).toMatch(/^@earendil-works\/pi-tui@\S+ \(MIT\)$/m)
@@ -151,10 +192,10 @@ test('each installed package carries the licences of the code it inlines', () =>
 })
 
 // pnpm packs the repository's licence into a package that has no licence file of its own.
-// The core's `data/LICENSE` is NEU's and counts as one, so the core keeps a copy.
+// The `data/LICENSE` of the core and the icons is NEU's and counts as one, so each keeps a copy.
 test("each installed package carries the repository's licence", () => {
   const licence = readFileSync(join(repository, 'LICENSE'), 'utf8')
-  for (const name of ['@r0cksolid/emerald-core', '@r0cksolid/emerald-cli']) {
+  for (const name of ['@r0cksolid/emerald-core', '@r0cksolid/emerald-icons', '@r0cksolid/emerald-cli']) {
     expect(
       readFileSync(join(consumer, 'node_modules', name, 'LICENSE'), 'utf8'),
       `${name} ships no copy of the repository's LICENSE`,
@@ -162,22 +203,115 @@ test("each installed package carries the repository's licence", () => {
   }
 })
 
-test("the installed core's JavaScript answers as the sources do", async () => {
+// The export's tests cover what each notice says; these are the files a consumer receives.
+test('each installed package ships its data with the notices of its sources, and nothing else', () => {
+  const dataOf = (name: string) => readdirSync(join(consumer, 'node_modules', name, 'data')).sort()
+  expect(dataOf('@r0cksolid/emerald-icons')).toEqual([
+    'LICENSE',
+    'LICENSE.hypixel',
+    'LICENSE.minecraft',
+    'LICENSE.unifont',
+    'icons.json',
+  ])
+  expect(dataOf('@r0cksolid/emerald-core').filter((file) => file.startsWith('LICENSE'))).toEqual([
+    'LICENSE',
+    'LICENSE.skyshards',
+    'LICENSE.skyshards-greenhouse',
+    'LICENSE.wiki',
+  ])
+})
+
+test("the installed core's JavaScript answers as the sources do", () => {
   writeFileSync(
     join(consumer, 'runtime.mjs'),
     [
-      "import { itemPlan, itemWays } from '@r0cksolid/emerald-core';",
-      "import { committedDataDirectory, loadItemCatalog } from '@r0cksolid/emerald-core/loader';",
-      'const catalog = await loadItemCatalog(committedDataDirectory(), null);',
+      "import { itemWays } from '@r0cksolid/emerald-core';",
+      "import { itemPlan } from '@r0cksolid/emerald-core/plan';",
+      "import { loadItemCatalog } from '@r0cksolid/emerald-core/loader';",
+      'const catalog = loadItemCatalog();',
       "const answers = [itemPlan(catalog, 'REFINED_DIAMOND'), itemWays(catalog, 'PIGGY_BANK')];",
       'console.log(JSON.stringify(answers));',
       '',
     ].join('\n'),
   )
-  const catalog = await loadItemCatalog(committedDataDirectory(), null)
+  const catalog = loadItemCatalog()
   const expected = [itemPlan(catalog, 'REFINED_DIAMOND'), itemWays(catalog, 'PIGGY_BANK')]
   const output = succeed(process.execPath, ['runtime.mjs'], consumer)
   expect(output).toBe(`${JSON.stringify(expected)}\n`)
+})
+
+// The workspace resolves the sources, so only the package shows an entry its build left out.
+test.each(['core', 'icons'])('the installed %s package ships every entry the sources have', (name) => {
+  const exportsOf = (directory: string) => {
+    const manifest: { exports: Record<string, string | Record<string, string>> } = JSON.parse(
+      readFileSync(join(directory, 'package.json'), 'utf8'),
+    )
+    return manifest.exports
+  }
+  const directory = join(consumer, `node_modules/@r0cksolid/emerald-${name}`)
+  const shipped = exportsOf(directory)
+  expect(Object.keys(shipped)).toEqual(Object.keys(exportsOf(join(repository, 'packages', name))))
+  const missing = Object.values(shipped)
+    .flatMap((target) => (typeof target === 'string' ? [target] : Object.values(target)))
+    .filter((target) => !existsSync(join(directory, target)))
+  expect(missing).toEqual([])
+})
+
+test('an installed module answers alone, from its own code and data', () => {
+  const { sources, data } = loadedBy(
+    [
+      "const { createGreenhouse } = await import('@r0cksolid/emerald-core/greenhouse');",
+      "const { default: data } = await import('@r0cksolid/emerald-core/data/greenhouse.json', { with: { type: 'json' } });",
+      "if (createGreenhouse(data).layoutFor('CINDERSHADE')?.kind !== 'layout') throw new Error('no layout');",
+    ].join('\n'),
+  )
+  expect(sources).toContain('greenhouse/greenhouse.ts')
+  expect(sources.filter((source) => !/^(greenhouse|shared)\//.test(source))).toEqual([])
+  expect(data).toEqual(['greenhouse.json'])
+})
+
+// The loader knows the shipped files by their hashes, so no answer needs Zod or a schema, and
+// loading them would make up most of a command's start.
+test.each([
+  ['search', 'hyperion'],
+  ['ways', 'hyperion'],
+  ['plan', 'hyperion'],
+  ['greenhouse', 'duskbloom'],
+])('the installed emerald answers %s without Zod or a schema', (...args) => {
+  const { sources, inlined } = loadedBy(
+    [
+      `process.argv.splice(2, Infinity, ...${JSON.stringify(args)});`,
+      "await import('./node_modules/@r0cksolid/emerald-cli/dist/main.mjs');",
+    ].join('\n'),
+  )
+  expect(sources).toContain('loader.ts')
+  expect(sources.filter((source) => /schemas?\.ts$/.test(source))).toEqual([])
+  expect(inlined).not.toContain('zod')
+})
+
+// The loader checks its data by hash, so neither Zod nor the schemas have a use there.
+test('the installed icons load from their own data alone, without Zod, and refuse a changed file', () => {
+  const { sources, inlined } = loadedBy(
+    [
+      "import assert from 'node:assert/strict';",
+      "import { readFileSync, rmSync } from 'node:fs';",
+      "const { loadIcons } = await import('@r0cksolid/emerald-icons/loader');",
+      "assert.equal((await loadIcons(null)).iconOf('DIAMOND')?.kind, 'generated');",
+      "const file = new URL('data/icons.json', import.meta.resolve('@r0cksolid/emerald-icons/package.json'));",
+      'const shipped = readFileSync(file);',
+      '// Removed before it is written, since pnpm may link an installed file to its shared store.',
+      'const replace = (content) => { rmSync(file, { force: true }); writeFileSync(file, content); };',
+      'try {',
+      '  replace(shipped.toString().replace(\'"native"\', \'"sized"\'));',
+      String.raw`  await assert.rejects(loadIcons(null), /icons\.json of @r0cksolid\/emerald-icons/);`,
+      '} finally {',
+      '  replace(shipped);',
+      '}',
+    ].join('\n'),
+  )
+  expect(sources).toContain('loader.ts')
+  expect(sources).not.toContain('schema.ts')
+  expect(inlined).toEqual([])
 })
 
 test("a consumer's Zod composes the schemas the installed core exports", () => {
@@ -186,107 +320,136 @@ test("a consumer's Zod composes the schemas the installed core exports", () => {
     [
       "import assert from 'node:assert/strict';",
       "import { z } from 'zod';",
-      "import { ItemSummarySchema } from '@r0cksolid/emerald-core';",
-      "import { committedDataDirectory, loadItemCatalog } from '@r0cksolid/emerald-core/loader';",
-      'const catalog = await loadItemCatalog(committedDataDirectory(), null);',
+      "import { ItemSummarySchema } from '@r0cksolid/emerald-core/items';",
+      "import { loadItemCatalog } from '@r0cksolid/emerald-core/loader';",
+      'const catalog = loadItemCatalog();',
       'const schema = z.object({ item: ItemSummarySchema.partial() });',
-      "const { id, icon, category } = catalog.summaryOf('HYPERION');",
-      'assert.ok(schema.safeParse({ item: { id, icon, category } }).success);',
+      "const { id, rarity, category } = catalog.items.get('HYPERION');",
+      'assert.ok(schema.safeParse({ item: { id, rarity, category } }).success);',
       "assert.ok(!schema.safeParse({ item: { id, category: 'nonsense' } }).success);",
     ].join('\n'),
   )
   succeed(process.execPath, ['schemas.mjs'], consumer)
 })
 
-test('the installed loader validates only a snapshot that changed', () => {
-  writeFileSync(
-    join(consumer, 'validation.mjs'),
+test('the installed core loads without Zod or a schema, and refuses each data file that was changed', () => {
+  const { sources, inlined } = loadedBy(
     [
       "import assert from 'node:assert/strict';",
-      "import { readFile, rm, writeFile } from 'node:fs/promises';",
-      "import { join } from 'node:path';",
-      "import { registerHooks } from 'node:module';",
-      'const hooks = registerHooks({ resolve(name, context, next) {',
-      "  assert.ok(!name.includes('validate'), 'loaded the validators for prevalidated data');",
-      '  return next(name, context);',
-      '} });',
-      "const { committedDataDirectory, loadItemCatalog } = await import('@r0cksolid/emerald-core/loader');",
-      'const load = () => loadItemCatalog(committedDataDirectory(), null);',
-      "const answersOf = (catalog) => [catalog.search('sharpness 7', 5, 0), catalog.recipesFor('REFINED_DIAMOND')];",
-      'const answers = answersOf(await load());',
-      '// What the build derived is only a shortcut: damaged or missing, the snapshot it checked still answers.',
-      "const prepared = join(committedDataDirectory(), '../dist/prepared.json');",
-      'const derived = await readFile(prepared);',
-      '// Removed before it is written, since pnpm may link an installed file to its shared store.',
-      'await rm(prepared);',
-      "await writeFile(prepared, derived.toString().replace('Sharpness', 'Bluntness'));",
-      'assert.deepEqual(answersOf(await load()), answers);',
-      'await rm(prepared);',
-      'assert.deepEqual(answersOf(await load()), answers);',
-      'await writeFile(prepared, derived);',
-      'hooks.deregister();',
-      "const firstFields = { 'snapshot.json': 'items', 'snapshot.meta.json': 'neuRevision' };",
-      'const names = Object.keys(firstFields);',
-      'for (const name of names) {',
-      '  const original = await readFile(join(committedDataDirectory(), name));',
-      '  await writeFile(name, original);',
-      '}',
-      'for (const name of names) {',
-      '  const original = await readFile(name);',
-      '  const { schemaVersion } = JSON.parse(original);',
-      '  await writeFile(name, JSON.stringify({ schemaVersion }));',
-      "  await assert.rejects(loadItemCatalog('.', null), (error) => {",
-      "    assert.ok(error.message.startsWith('Invalid item-catalog records in ' + name + '.'));",
-      '    assert.ok(error.message.endsWith(firstFields[name]));',
-      '    return true;',
-      '  });',
-      '  await writeFile(name, original);',
+      "import { readFileSync, rmSync } from 'node:fs';",
+      "const { loadItemCatalog } = await import('@r0cksolid/emerald-core/loader');",
+      "const core = import.meta.resolve('@r0cksolid/emerald-core/package.json');",
+      'for (const name of Object.keys(loadItemCatalog())) {',
+      '  const file = new URL(`data/${name}.json`, core);',
+      '  const shipped = readFileSync(file);',
+      '  // Removed before it is written, since pnpm may link an installed file to its shared store.',
+      '  const replace = (content) => { rmSync(file, { force: true }); writeFileSync(file, content); };',
+      '  assert.ok(loadItemCatalog()[name]);',
+      '  try {',
+      '    replace(`${shipped} `);',
+      '    assert.throws(() => loadItemCatalog()[name], { message: `The data file ${name}.json of @r0cksolid/emerald-core is not the one this version ships.` });',
+      '  } finally {',
+      '    replace(shipped);',
+      '  }',
       '}',
     ].join('\n'),
   )
-  succeed(process.execPath, ['validation.mjs'], consumer)
+  expect(sources).toContain('loader.ts')
+  expect(sources.filter((source) => /schemas?\.ts$/.test(source))).toEqual([])
+  expect(inlined).toEqual([])
 })
 
-test("the installed core's declarations keep their real types", () => {
-  writeFileSync(
-    join(consumer, 'tsconfig.json'),
-    JSON.stringify({
-      compilerOptions: {
-        module: 'nodenext',
-        strict: true,
-        noEmit: true,
-        skipLibCheck: true,
-        types: [],
-      },
-      files: ['consumer.mts'],
-    }),
+// A bundler can leave out a file nothing is used from, but not a schema that shares one with a query.
+test('the installed core keeps the code of the ways and the plan apart from Zod and the schemas', () => {
+  const { sources, inlined } = loadedBy(
+    "await import(new URL('dist/queries.mjs', import.meta.resolve('@r0cksolid/emerald-core/package.json')));",
   )
+  expect(sources).toEqual(expect.arrayContaining(['ways.ts', 'plan/plan.ts']))
+  expect(sources.filter((source) => /schemas?\.ts$/.test(source))).toEqual([])
+  expect(inlined).toEqual([])
+})
+
+test("the installed core's and icons' declarations keep their real types", () => {
   // Each @ts-expect-error is unused, and fails the check, if its type became `any`.
   writeFileSync(
     join(consumer, 'consumer.mts'),
     [
-      "import { ItemSummarySchema, itemPlan, itemWays, type ItemCatalog } from '@r0cksolid/emerald-core';",
+      "import { itemWays } from '@r0cksolid/emerald-core';",
+      "import { itemPlan } from '@r0cksolid/emerald-core/plan';",
+      "import { ItemSummarySchema, createItems, createLore } from '@r0cksolid/emerald-core/items';",
+      "import itemsData from '@r0cksolid/emerald-core/data/items.json' with { type: 'json' };",
+      "import loreData from '@r0cksolid/emerald-core/data/lore.json' with { type: 'json' };",
       "import { z } from 'zod';",
-      "import { committedDataDirectory, loadItemCatalog } from '@r0cksolid/emerald-core/loader';",
-      'const catalog = await loadItemCatalog(committedDataDirectory(), null);',
+      "import data from '@r0cksolid/emerald-core/data/greenhouse.json' with { type: 'json' };",
+      "import levelsData from '@r0cksolid/emerald-core/data/levels.json' with { type: 'json' };",
+      "import lootData from '@r0cksolid/emerald-core/data/loot.json' with { type: 'json' };",
+      "import shardsData from '@r0cksolid/emerald-core/data/shards.json' with { type: 'json' };",
+      "import npcsData from '@r0cksolid/emerald-core/data/npcs.json' with { type: 'json' };",
+      "import petsData from '@r0cksolid/emerald-core/data/pets.json' with { type: 'json' };",
+      "import recipesData from '@r0cksolid/emerald-core/data/recipes.json' with { type: 'json' };",
+      "import mobsData from '@r0cksolid/emerald-core/data/mobs.json' with { type: 'json' };",
+      "import { createGreenhouse } from '@r0cksolid/emerald-core/greenhouse';",
+      "import { createLevels } from '@r0cksolid/emerald-core/levels';",
+      "import { createLoot } from '@r0cksolid/emerald-core/loot';",
+      "import { createShards } from '@r0cksolid/emerald-core/shards';",
+      "import { createNpcs } from '@r0cksolid/emerald-core/npcs';",
+      "import { createPets } from '@r0cksolid/emerald-core/pets';",
+      "import { createRecipes } from '@r0cksolid/emerald-core/recipes';",
+      "import { createMobs } from '@r0cksolid/emerald-core/mobs';",
+      "import { createIcons } from '@r0cksolid/emerald-icons';",
+      "import iconsData from '@r0cksolid/emerald-icons/data/icons.json' with { type: 'json' };",
+      "import { loadIcons } from '@r0cksolid/emerald-icons/loader';",
+      "import { loadItemCatalog } from '@r0cksolid/emerald-core/loader';",
+      'const catalog = loadItemCatalog();',
       "const plan = itemPlan(catalog, 'REFINED_DIAMOND');",
       "const ways = itemWays(catalog, 'REFINED_DIAMOND');",
       '// @ts-expect-error A plan lists its steps.',
       'const steps: number = plan.steps;',
       '// @ts-expect-error Ways are read-only.',
       'ways[0] = ways[0];',
-      '// @ts-expect-error The data directory is a path.',
-      'const directory: number = committedDataDirectory();',
-      '// @ts-expect-error Loading is asynchronous.',
-      'const loaded: ItemCatalog = loadItemCatalog(committedDataDirectory(), null);',
+      "// @ts-expect-error An item's rarity is one of a few words.",
+      "const rarity: number | undefined = catalog.items.get('HYPERION')?.rarity;",
       'const answer = z.object({ items: z.array(ItemSummarySchema) }).parse({ items: [] });',
       "// @ts-expect-error A schema composed by the consumer's Zod keeps the core's types.",
       'const composed: number = answer.items[0].id;',
       // Fails if the type became `unknown`, which the line above lets through.
       'const id: string = answer.items[0].id;',
-      'export { steps, directory, loaded, composed, id };',
+      '// The data file fits its create function only while its declaration names the real types.',
+      'const items = createItems(itemsData);',
+      'const lore = createLore(loreData);',
+      'const greenhouse = createGreenhouse(data);',
+      'const levels = createLevels(levelsData);',
+      'const loot = createLoot(lootData);',
+      'const shards = createShards(shardsData);',
+      'const npcs = createNpcs(npcsData);',
+      'const pets = createPets(petsData);',
+      'const recipes = createRecipes(recipesData);',
+      'const mobs = createMobs(mobsData);',
+      'const icons = createIcons(iconsData);',
+      "// @ts-expect-error An item's icon is a picture, a head or none.",
+      "const icon: number = (await loadIcons(null)).iconOf('DIAMOND');",
+      '// The core and the icons agree on the stat table they share.',
+      "const glyphs = icons.itemGlyphs({ displayName: '', lore: [] }, { stats: [] }, catalog.lore.statStyles());",
+      '// @ts-expect-error A data file keeps the types of its records.',
+      'const surface: number = data.plants[0]?.surface;',
+      'export { steps, rarity, composed, id, items, lore, greenhouse, levels, loot, shards, npcs, pets, recipes, mobs, icon, glyphs, surface };',
       '',
     ].join('\n'),
   )
-  succeed(process.execPath, [join(repository, 'node_modules/typescript/bin/tsc'), '-p', consumer], consumer)
+  for (const resolution of [{ module: 'nodenext' }, { module: 'preserve', moduleResolution: 'bundler' }]) {
+    writeFileSync(
+      join(consumer, 'tsconfig.json'),
+      JSON.stringify({
+        compilerOptions: {
+          ...resolution,
+          strict: true,
+          noEmit: true,
+          skipLibCheck: true,
+          types: [],
+        },
+        files: ['consumer.mts'],
+      }),
+    )
+    succeed(process.execPath, [join(repository, 'node_modules/typescript/bin/tsc'), '-p', consumer], consumer)
+  }
 })

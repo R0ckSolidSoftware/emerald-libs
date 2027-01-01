@@ -1,4 +1,4 @@
-import type { ShardRecord } from '../src/shard.ts'
+import type { ShardRecord } from '../src/shards/schema.ts'
 
 /**
  * Real records of the shards the fusion tests name, hand-picked from SkyShards at commit

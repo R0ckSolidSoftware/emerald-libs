@@ -1,7 +1,7 @@
 // The XP a run of each Catacombs floor gives before bonuses, which only the wiki states, in the
 // infobox of the floor's page.
 import { toRoman } from '@r0cksolid/emerald-core'
-import type { FloorXp } from '@r0cksolid/emerald-core'
+import type { FloorXp } from '@r0cksolid/emerald-core/levels'
 import type { WikiPage, WikiReader } from './wiki.ts'
 
 const FLOORS = [1, 2, 3, 4, 5, 6, 7].map((floor) => ({

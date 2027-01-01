@@ -1,5 +1,6 @@
-import type { Cost, DeepReadonly, ItemCatalog, SlayerGoal, SlayerRecord } from '@r0cksolid/emerald-core'
-import { slayerLevel } from '@r0cksolid/emerald-core'
+import type { Cost, DeepReadonly, ItemCatalog } from '@r0cksolid/emerald-core'
+import { slayerLevel } from '@r0cksolid/emerald-core/levels'
+import type { SlayerGoal, SlayerRecord } from '@r0cksolid/emerald-core/levels'
 import { number, plural } from './format-ways.ts'
 import { slayerTitle } from './level-names.ts'
 import { textNamer } from './namer.ts'

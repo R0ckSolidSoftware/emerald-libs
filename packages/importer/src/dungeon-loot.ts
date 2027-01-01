@@ -1,8 +1,10 @@
 // The loot of the Catacombs' reward chests, which only the wiki states whole: one page per
 // floor and mode, with a table per chest.
 import { z } from 'zod'
-import { DUNGEON_CHESTS, toRoman } from '@r0cksolid/emerald-core'
-import type { DungeonChestLoot, Item } from '@r0cksolid/emerald-core'
+import { toRoman } from '@r0cksolid/emerald-core'
+import type { SourceItem } from './items.ts'
+import { DUNGEON_CHESTS } from '@r0cksolid/emerald-core/loot'
+import type { DungeonChestLoot } from '@r0cksolid/emerald-core/loot'
 import { checked } from './checked.ts'
 import { chanceOf, itemFinder } from './loot-table.ts'
 import type { ItemFinder } from './loot-table.ts'
@@ -115,7 +117,7 @@ function dungeonRows(
  * @throws Error when a row isn't in the known form, or names what isn't exactly one item.
  */
 export async function readDungeonLoot(
-  items: ReadonlyArray<Item>,
+  items: ReadonlyArray<SourceItem>,
   wiki: WikiReader,
 ): Promise<ReadonlyArray<DungeonChestLoot>> {
   const find = itemFinder(items)

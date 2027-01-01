@@ -1,17 +1,11 @@
-import { dropOddsKind, givesItem, toRoman } from '@r0cksolid/emerald-core'
-import type {
-  DropSource,
-  FusionOption,
-  Hunt,
-  ObtainGroup,
-  Recipe,
-  Safari,
-  ShardPair,
-  ShardRecipe,
-  Skill,
-  Way,
-  XpSkill,
-} from '@r0cksolid/emerald-core'
+import { givesItem, toRoman } from '@r0cksolid/emerald-core'
+import type { Skill } from '@r0cksolid/emerald-core/items'
+import type { XpSkill } from '@r0cksolid/emerald-core/levels'
+import { dropOddsKind } from '@r0cksolid/emerald-core/mobs'
+import type { DropSource } from '@r0cksolid/emerald-core/mobs'
+import type { ShardRecipe } from '@r0cksolid/emerald-core/shards'
+import type { Hunt, ItemRecipe, ObtainGroup, Safari, ShardPair, Way } from '@r0cksolid/emerald-core'
+import type { FusionOption } from '@r0cksolid/emerald-core/plan'
 import { placed, textNamer } from './namer.ts'
 import type { Name, NameLookups, Namer } from './namer.ts'
 import { style } from './style.ts'
@@ -126,7 +120,7 @@ export type ProseLookups = {
  * 500 coins`, or `free` without any, and each item once. An incomplete recipe's costs are
  * partial, so it is never `free`.
  */
-function costsLine({ costs, completeness }: Pick<Recipe, 'costs' | 'completeness'>, name: Name): Line {
+function costsLine({ costs, completeness }: Pick<ItemRecipe, 'costs' | 'completeness'>, name: Name): Line {
   if (costs.length === 0 && completeness.status === 'complete') {
     return plainLine('free')
   }
@@ -249,7 +243,7 @@ function safariParts(safari: Safari): { method: string; note: string } {
 
 /** A recipe's notes for after its costs: what it makes beyond one, and what it needs. */
 function recipeNotes(
-  recipe: Pick<Recipe, 'outputCount' | 'unlockText' | 'completeness'>,
+  recipe: Pick<ItemRecipe, 'outputCount' | 'unlockText' | 'completeness'>,
   styles: WayStyles,
 ): Array<string> {
   return [

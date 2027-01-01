@@ -1,29 +1,21 @@
 import { z } from 'zod'
-import {
-  CRAFT_SLOTS,
-  MOB_KINDS,
-  RARITIES,
-  completenessOf,
-  itemCategory,
-  mobId,
-  mobTypeLine,
-} from '@r0cksolid/emerald-core'
+import { CRAFT_SLOTS, RARITIES, completenessOf } from '@r0cksolid/emerald-core'
 import type {
   Completeness,
   Cost,
   CoverageEntry,
-  CraftCost,
   CraftSlot,
-  Icon,
-  Item,
-  MobVariant,
-  NpcRecord,
+  ItemRecipe,
   Rarity,
-  Recipe,
   RecipeIssue,
-  StoredDropSource,
-  TradeCost,
 } from '@r0cksolid/emerald-core'
+import { MOB_KINDS, mobTypeLine } from '@r0cksolid/emerald-core/items'
+import { mobId } from '@r0cksolid/emerald-core/mobs'
+import type { MobVariantRecord, StoredDropSource } from '@r0cksolid/emerald-core/mobs'
+import type { NpcRecord } from '@r0cksolid/emerald-core/npcs'
+import type { CraftCost, TradeCost } from '@r0cksolid/emerald-core/recipes'
+import { itemCategory } from './category.ts'
+import type { SourceItem } from './items.ts'
 import { isJsonObject } from './json.ts'
 import type { Json } from './json.ts'
 import { stripDecoration, rarityName, stripColors } from './formatting.ts'
@@ -249,22 +241,25 @@ function numberOf(field: string, value: unknown): number {
 type DistributiveOmit<Type, Key extends PropertyKey> = Type extends unknown ? Omit<Type, Key> : never
 
 /** A recipe before the importer numbers it; ordinals span files. */
-export type UnnumberedRecipe = DistributiveOmit<Recipe, 'id'>
+export type UnnumberedRecipe = DistributiveOmit<ItemRecipe, 'id'>
 
 /** A coverage entry before the importer adds the source file. */
 export type Skip = Omit<CoverageEntry, 'file'>
 
+/** Where an NPC stands, before the importer names its island. */
+type UnnamedPlace = Omit<NpcRecord, 'island'>
+
 /** What one NEU item file contributes to the snapshot. */
 export type ParsedFile = {
-  item: Item
+  item: SourceItem
   /** In source order. */
   recipes: Array<UnnumberedRecipe>
-  /** One per drops entry, in source order. */
-  mobVariants: Array<MobVariant>
+  /** One per drops entry, in source order, its island not yet named. */
+  mobVariants: Array<MobVariantRecord>
   /** In source order. */
   dropSources: Array<StoredDropSource>
   /** Where the file's NPC stands, when the file is an NPC's and NEU gives its island. */
-  npc?: NpcRecord
+  npc?: UnnamedPlace
   skipped: Array<Skip>
   /** Source facts that disagree, where the file is kept as it is; for the operator. */
   warnings: Array<string>
@@ -510,7 +505,8 @@ function parseForge(recipe: NeuForgeRecipe, file: NeuItemFile, report: Report): 
  * @param entry - The NEU Kat entry.
  * @param report - Receives the entry when it names no output pet, and each unusable cost.
  * @returns The Kat recipe, incomplete without its input pet or with a cost that cannot
- * be represented, or `undefined` after reporting.
+ * be represented, or `undefined` after reporting. Whether it costs the one pet it must is the
+ * whole import's to check, since only that knows every pet.
  */
 function parseKat(entry: NeuKatEntry, report: Report): UnnumberedRecipe | undefined {
   const { output } = entry
@@ -822,7 +818,7 @@ function parseDrops(
   file: NeuItemFile,
   report: Report,
   warn: Warn,
-): { variant: MobVariant; drops: Array<StoredDropSource> } {
+): { variant: MobVariantRecord; drops: Array<StoredDropSource> } {
   const sourceName = stripDecoration(recipe.name ?? file.displayname ?? file.internalname)
     .trim()
     .replace(KIND_SUFFIX, '')
@@ -884,7 +880,7 @@ function parseDrops(
  * @returns The NPC's island, with its coordinates when the file gives all three, or
  * `undefined` when the item is no NPC or the file gives no island.
  */
-function npcOf(file: NeuItemFile, item: Item): NpcRecord | undefined {
+function npcOf(file: NeuItemFile, item: SourceItem): UnnamedPlace | undefined {
   const { island: islandId, x, y, z } = file
   if (islandId === undefined || itemCategory(item) !== 'npc') {
     return undefined
@@ -931,13 +927,12 @@ function petInfoOf(nbttag: string): { type: string; tier?: Rarity } | undefined 
  * Parses one NEU item file.
  *
  * @param json - The content of the file, from {@link itemFileOf}.
- * @param icon - How the item is pictured, which depends on the Minecraft jar as well.
  * @returns The item the file describes, the recipes it lists, and what was left out.
  * @throws Error when an entry of `recipes` is `null`, or when a field that the item, a kept
  * recipe, a mob variant, a kept drop or the NPC takes its value from has a shape that can't
  * give it. So a file that {@link itemFileOf} accepts can still be refused here.
  */
-export function parseFile(json: NeuItemFile, icon: Icon): ParsedFile {
+export function parseFile(json: NeuItemFile): ParsedFile {
   const rawName = json.displayname ?? json.internalname
   const lore = json.lore ?? []
   const skipped: Array<Skip> = []
@@ -987,7 +982,7 @@ export function parseFile(json: NeuItemFile, icon: Icon): ParsedFile {
   const hasPetName = PET_LEVEL_PREFIX.test(plainName)
   const pet = hasPetName ? petInfoOf(String(json.nbttag ?? '')) : undefined
   const loreRarity = deriveRarity(lore, rawName)
-  const item: Item = {
+  const item: SourceItem = {
     id: json.internalname,
     displayName: plainName.replace(PET_LEVEL_PREFIX, ''),
     // Some pets' lore names no rarity; their NBT still does.
@@ -1004,7 +999,6 @@ export function parseFile(json: NeuItemFile, icon: Icon): ParsedFile {
       }
       return []
     }),
-    icon,
     ...(pet && { petType: pet.type }),
   }
   const npc = npcOf(json, item)

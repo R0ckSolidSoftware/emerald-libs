@@ -1,5 +1,5 @@
-import { slayerGoal, slayerLevel } from '@r0cksolid/emerald-core'
 import type { ItemCatalog } from '@r0cksolid/emerald-core'
+import { slayerLevel } from '@r0cksolid/emerald-core/levels'
 import { UsageError, defineCommand, readOption, wholeNumber, xpAmount } from './command.ts'
 import { formatSlayer } from './format-slayer.ts'
 
@@ -11,13 +11,13 @@ import { formatSlayer } from './format-slayer.ts'
  */
 function findSlayer(catalog: ItemCatalog, query: string) {
   const wanted = query.toLowerCase()
-  const record = catalog.slayers.find(({ id, name }) => id === wanted || name.toLowerCase() === wanted)
+  const slayers = catalog.levels.slayers()
+  const record = slayers.find(({ id, name }) => id === wanted || name.toLowerCase() === wanted)
   if (!record) {
     throw new Error(
-      [
-        `no slayer is named "${query}". The slayers are:`,
-        ...catalog.slayers.map(({ id, name }) => `  ${name}  ${id}`),
-      ].join('\n'),
+      [`no slayer is named "${query}". The slayers are:`, ...slayers.map(({ id, name }) => `  ${name}  ${id}`)].join(
+        '\n',
+      ),
     )
   }
   return record
@@ -96,7 +96,7 @@ export const slayer = defineCommand({
     // Level 0 has no total of its own: it starts at 0 XP.
     const xp = values.from === undefined ? (values.xp ?? 0) : (levels[values.from - 1] ?? 0)
     const level = values.level ?? Math.min(slayerLevel(record, xp) + 1, levels.length)
-    const answer = slayerGoal(catalog, record.id, { xp, level })
+    const answer = catalog.levels.slayerGoal(record.id, { xp, level })
     if (values.json) {
       console.log(JSON.stringify(answer, null, 2))
       return

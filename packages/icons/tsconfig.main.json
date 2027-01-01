@@ -1,0 +1,10 @@
+{
+  // Type-checks the main entry and every file it reaches with no Node or DOM types, as
+  // `packages/core/tsconfig.main.json` does for the core's entries.
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2023"],
+    "types": []
+  },
+  "include": ["src/index.ts"]
+}

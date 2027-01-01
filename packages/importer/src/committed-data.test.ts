@@ -2,20 +2,31 @@ import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { expect, it } from 'vitest'
-import { MetaSchema, SnapshotSchema, createItemCatalog } from '@r0cksolid/emerald-core'
-import { readJson } from './checked.ts'
+import { createItemCatalog } from '@r0cksolid/emerald-core'
 import { rarityName } from './formatting.ts'
+import { DATA_NAMES, ICONS_FILE, dataDirectoriesIn, dataFile } from './data-files.ts'
+import type { ImportData } from './data-files.ts'
 import { ICON_MANIFEST_FILE } from './manifest.ts'
 import { checkImportRecords } from './write-import.ts'
 
-const dataDirectory = fileURLToPath(new URL('../../core/data/', import.meta.url))
+const directories = dataDirectoriesIn(fileURLToPath(new URL('../../../', import.meta.url)))
 
-const snapshot = await readJson(dataDirectory, 'snapshot.json', SnapshotSchema)
-const meta = await readJson(dataDirectory, 'snapshot.meta.json', MetaSchema)
+const read = async (directory: string, file: string) => {
+  const content: unknown = JSON.parse(await readFile(join(directory, file), 'utf8'))
+  return content
+}
 
-it('keeps the committed snapshot, meta and icon manifest in agreement', async () => {
-  const iconManifest: unknown = JSON.parse(await readFile(join(dataDirectory, ICON_MANIFEST_FILE), 'utf8'))
-  expect(() => checkImportRecords({ snapshot, meta, iconManifest })).not.toThrow()
+// The first test checks each file against its schema.
+const data: ImportData = {
+  ...Object.fromEntries(
+    await Promise.all(DATA_NAMES.map(async (name) => [name, await read(directories.core, dataFile(name))])),
+  ),
+  icons: await read(directories.icons, ICONS_FILE),
+}
+
+it('keeps the committed data files and icon manifest in agreement', async () => {
+  const iconManifest = await read(directories.icons, ICON_MANIFEST_FILE)
+  expect(() => checkImportRecords({ ...data, iconManifest })).not.toThrow()
 })
 
 // The Griffin pet's lore counts the Mythological mob types each rarity digs up. Each such
@@ -23,9 +34,9 @@ it('keeps the committed snapshot, meta and icon manifest in agreement', async ()
 // count is both its number of mobs and its number of tiers. A game change to the tier
 // names then fails here instead of mislabelling mobs.
 it("names one tier of as many mobs per Griffin rarity as the Griffin's lore counts", async () => {
-  const { items, mobVariants } = snapshot
+  const catalog = createItemCatalog(data)
   const named = (rarity: string) => {
-    const tiers = mobVariants.filter((variant) => variant.requirements.includes(`${rarityName(rarity)} Griffin`))
+    const tiers = data.mobs.variants.filter((variant) => variant.requirements.includes(`${rarityName(rarity)} Griffin`))
     return {
       tiers: tiers.length,
       mobs: new Set(tiers.map((tier) => tier.itemId)).size,
@@ -36,35 +47,35 @@ it("names one tier of as many mobs per Griffin rarity as the Griffin's lore coun
     const count = Number(lore.map((line) => /^(\d+) types of .*Mythological mobs can$/.exec(line)).find(Boolean)?.[1])
     return { tiers: count, mobs: count }
   }
-  const griffins = items.filter((item) => item.petType === 'GRIFFIN')
+  const griffins = catalog.items.all().filter(({ id }) => id.startsWith('GRIFFIN;'))
   expect(griffins).toHaveLength(6)
   expect(Object.fromEntries(griffins.map(({ rarity }) => [rarity, named(rarity)]))).toEqual(
-    Object.fromEntries(griffins.map(({ rarity, lore }) => [rarity, counted(lore)])),
+    Object.fromEntries(griffins.map(({ id, rarity }) => [rarity, counted(catalog.lore.linesOf(id))])),
   )
 })
 
 // NEU keeps an item file for each of these, and no player can hold one. A mayor's file is an
 // NPC's, whatever its suffix says of the mayor.
 it('holds no GUI button or test entry, and files every mayor under NPCs', async () => {
-  const catalog = createItemCatalog(snapshot, meta)
+  const catalog = createItemCatalog(data)
   expect(
     ['SKYBLOCK_MENU', 'SWAPPABLE_PREVIEW', 'TEST_BUCKET_PLEASE_IGNORE', 'MAXED_ENCHANT_BOOK'].filter((id) =>
-      catalog.item(id),
+      catalog.items.get(id),
     ),
   ).toEqual([])
-  expect(catalog.summaryOf('SCORPIUS_SPECIAL_MAYOR_MONSTER')).toMatchObject({
+  expect(catalog.items.get('SCORPIUS_SPECIAL_MAYOR_MONSTER')).toMatchObject({
     displayName: 'Scorpius',
     category: 'npc',
     badge: 'mayor',
   })
-  expect(catalog.npcOf('SCORPIUS_SPECIAL_MAYOR_MONSTER')).toEqual({
+  expect(catalog.npcs.get('SCORPIUS_SPECIAL_MAYOR_MONSTER')?.place).toEqual({
     island: 'Hub',
     coordinates: { x: -8, y: 45, z: -115 },
   })
 })
 
 it('holds no two recipes that are equal apart from their id', async () => {
-  const { recipes } = snapshot
+  const recipes = [...data.recipes.recipes, ...data.pets.upgrades, ...data.npcs.offers]
   const seen = new Map<string, string>()
   const repeats = recipes.flatMap(({ id, ...recipe }) => {
     const text = JSON.stringify(recipe)
@@ -106,10 +117,10 @@ const KNOWN_NAMES: Readonly<Record<string, ReadonlyArray<string>>> = {
 // NEU writes a drop table's name by hand, apart from its mob's item, so a new typo there
 // fails here instead of shipping.
 it("names every mob variant as its mob's item does, or as a name known to be right", async () => {
-  const catalog = createItemCatalog(snapshot, meta)
-  const unknown = snapshot.mobVariants.filter(({ itemId, displayName }) => {
+  const catalog = createItemCatalog(data)
+  const unknown = data.mobs.variants.filter(({ itemId, displayName }) => {
     const name = displayName.replace(TIER_PREFIX, '').replace(MASTER_MODE, '')
-    return name !== catalog.summaryOf(itemId)?.displayName && !KNOWN_NAMES[itemId]?.includes(name)
+    return name !== catalog.items.get(itemId)?.displayName && !KNOWN_NAMES[itemId]?.includes(name)
   })
   expect(unknown.map(({ itemId, displayName }) => `${itemId}: ${displayName}`)).toEqual([])
 })
@@ -117,7 +128,7 @@ it("names every mob variant as its mob's item does, or as a name known to be rig
 // These take the Enchantment Table's highest level as their Anvil cap. A name that leaves or
 // joins the list means a page's words changed, so read the page before changing the list.
 it('lists every enchantment whose wiki page states no Anvil cap', async () => {
-  const { skipped } = meta
+  const { skipped } = data.meta
   expect(skipped.filter(({ kind }) => kind === 'anvilCap').map(({ file }) => file)).toEqual([
     'Dragon Tracer',
     'Angler',
@@ -150,7 +161,7 @@ it('lists every enchantment whose wiki page states no Anvil cap', async () => {
 // before changing it, since a health joined to the wrong mob is worse than none. The meta
 // has each tier's health.
 it('lists every mob variant and wiki page whose health joins nothing', async () => {
-  const { skipped } = meta
+  const { skipped } = data.meta
   const entries = skipped.filter(({ kind }) => kind === 'mobHealth')
   const variants: Record<string, Array<string>> = {}
   const pages: Array<string> = []
@@ -280,7 +291,7 @@ it('lists every mob variant and wiki page whose health joins nothing', async () 
 // The wiki states no base XP for Master Mode IV to VII. A floor gains one, or one changes,
 // when an editor writes it, so a refresh shows here.
 it("holds the Catacombs' base XP for the floors the wiki states it for", async () => {
-  const { floorXp } = snapshot
+  const { floorXp } = data.levels
   expect(floorXp.map(({ floor, masterMode, baseXp }) => [`${masterMode ? 'M' : 'F'}${floor}`, baseXp])).toEqual([
     ['F1', 80],
     ['M1', 10_000],

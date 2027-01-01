@@ -1,6 +1,8 @@
 import { z } from 'zod'
 import { RARITIES } from '@r0cksolid/emerald-core'
-import type { Item, PetLevels } from '@r0cksolid/emerald-core'
+import type { SourceItem } from './items.ts'
+import type { ItemRecord } from '@r0cksolid/emerald-core/items'
+import type { KatRecipe, PetLevels, PetRecord } from '@r0cksolid/emerald-core/pets'
 import { readJson } from './checked.ts'
 
 /** One end of a petnums entry: the numbered values in order, and the named ones. */
@@ -67,7 +69,7 @@ const LEVELLING_CURVE = /^(\d+):(\d+):1$/
  * @param item - The item; its display name and lore are its text.
  * @returns Each placeholder's name without braces, once, in the order the text first uses it.
  */
-function placeholdersOf(item: Pick<Item, 'displayName' | 'lore'>): Array<string> {
+function placeholdersOf(item: Pick<SourceItem, 'displayName' | 'lore'>): Array<string> {
   const names = [item.displayName, ...item.lore].flatMap((text) =>
     [...text.matchAll(PLACEHOLDER)].flatMap(([, name]) =>
       name === undefined || name === LEVEL_PLACEHOLDER ? [] : [name],
@@ -124,11 +126,11 @@ function rangeOf(entry: Entry, label: string): Pick<PetLevels, 'min' | 'max'> {
  * @param items - Every imported item.
  * @param petnums - NEU's per-level pet values; see {@link readPetNums}.
  * @returns Each pet's levels by item id, for every item whose text holds a value placeholder.
- * @throws Error naming the item when one of its placeholders has no value, and naming the
- * pet and rarity when a petnums entry is used by no item or has a curve it cannot read.
+ * @throws Error naming the item when it is no pet or one of its placeholders has no value, and
+ * naming the pet and rarity when a petnums entry is used by no item or has a curve it cannot read.
  */
-export function petLevelsOf(
-  items: ReadonlyArray<Pick<Item, 'id' | 'displayName' | 'lore'>>,
+function petLevelsOf(
+  items: ReadonlyArray<Pick<SourceItem, 'id' | 'displayName' | 'lore' | 'petType'>>,
   petnums: PetNums,
 ): Map<string, PetLevels> {
   const levels = new Map<string, PetLevels>()
@@ -140,12 +142,12 @@ export function petLevelsOf(
       continue
     }
     const [, pet = '', index] = PET_ID.exec(item.id) ?? []
-    const rarity = index === undefined ? undefined : RARITIES[Number(index)]
+    const rarity = item.petType === undefined || index === undefined ? undefined : RARITIES[Number(index)]
     /** Fails the import over a placeholder of this item that has no value. */
     const unresolved = (name: string) =>
       new Error(
         rarity === undefined
-          ? `Item ${item.id} has the placeholder {${name}}, but its id names no pet and rarity.`
+          ? `Item ${item.id} has the placeholder {${name}}, but it is no pet, or its id names no rarity.`
           : `Pet ${item.id} has the placeholder {${name}}, which petnums does not give for ${pet} at ${rarity}.`,
       )
     const entry = rarity === undefined ? undefined : own(own(petnums, pet) ?? {}, rarity)
@@ -172,4 +174,72 @@ export function petLevelsOf(
     }
   }
   return levels
+}
+
+/**
+ * Builds the record of every item that is a pet: one the importer gave a `petType`.
+ *
+ * @param items - Every imported item.
+ * @param petnums - NEU's per-level pet values; see {@link readPetNums}.
+ * @returns One record per pet, in the items' order.
+ * @throws Error as {@link petLevelsOf} does.
+ */
+export function petRecordsOf(items: ReadonlyArray<SourceItem>, petnums: PetNums): Array<PetRecord> {
+  const levels = petLevelsOf(items, petnums)
+  return items.flatMap(({ id, petType, lore }) => {
+    if (petType === undefined) {
+      return []
+    }
+    const petLevels = levels.get(id)
+    return [{ id, lore, ...(petLevels && { levels: petLevels }) }]
+  })
+}
+
+/** A Kat upgrade as {@link unusableUpgrades} reads it, numbered or not. */
+type Upgrade = Pick<KatRecipe, 'output' | 'costs'>
+
+/**
+ * Finds the Kat upgrades a Kat chain can't follow. Each upgrade must make a pet and cost exactly
+ * one pet, of a lower rarity, so the chain goes on from that pet and ends. Of the upgrades to one
+ * pet that do, only the first can be used.
+ *
+ * @param upgrades - The upgrades, in the data's order.
+ * @param pets - Every pet.
+ * @param items - Every item, for the pets' rarities.
+ * @returns Why each unusable upgrade is one, by the upgrade, in the order given.
+ */
+export function unusableUpgrades(
+  upgrades: ReadonlyArray<Upgrade>,
+  pets: ReadonlyArray<Pick<PetRecord, 'id'>>,
+  items: ReadonlyArray<Pick<ItemRecord, 'id' | 'rarity'>>,
+): ReadonlyMap<Upgrade, string> {
+  const petIds = new Set(pets.map(({ id }) => id))
+  const ranks = new Map(
+    items.flatMap(({ id, rarity }) => (petIds.has(id) ? [[id, RARITIES.indexOf(rarity)] as const] : [])),
+  )
+  const made = new Set<string>()
+  const problemOf = ({ output, costs }: Upgrade): string | undefined => {
+    const rank = ranks.get(output)
+    if (rank === undefined) {
+      return 'makes no pet'
+    }
+    const [input, ...others] = costs.flatMap((cost) => (cost.kind === 'item' ? (ranks.get(cost.id) ?? []) : []))
+    if (input === undefined || others.length > 0) {
+      return "doesn't cost exactly one pet"
+    }
+    if (input >= rank) {
+      return "doesn't cost a pet of a lower rarity"
+    }
+    return made.has(output) ? 'comes after another upgrade to that pet' : undefined
+  }
+  const unusable = new Map<Upgrade, string>()
+  for (const upgrade of upgrades) {
+    const problem = problemOf(upgrade)
+    if (problem === undefined) {
+      made.add(upgrade.output)
+    } else {
+      unusable.set(upgrade, `The Kat upgrade to ${upgrade.output} ${problem}.`)
+    }
+  }
+  return unusable
 }

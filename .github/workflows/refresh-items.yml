@@ -49,7 +49,7 @@ jobs:
         run: pnpm textures --record
       - name: Push the refreshed snapshot
         run: |
-          meta=packages/core/data/snapshot.meta.json
+          meta=packages/core/data/meta.json
           # Every import stamps when it ran and read the wiki, and any edit to the wiki moves
           # its newest revision, so those alone are no refresh.
           stamps='del(.importedAt, .wiki.mobs.fetchedAt, .wiki.mobs.newestRevision)'

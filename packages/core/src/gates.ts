@@ -1,10 +1,10 @@
 // When an Obtain way is open: the named events and mayor perks that gate it, the hand-kept
 // maps that gate ways with them, and the one rule that merges them. A listed source's own
 // gates are in its table in `sources.ts`. Nothing here computes when an event next opens.
-import { z } from 'zod'
-import type { DeepReadonly } from './catalog.ts'
-import type { MobType } from './category.ts'
-import type { Recipe } from './model.ts'
+import type { DeepReadonly } from './shared/deep-readonly.ts'
+import type { EventTag, GameEvent } from './gates-schema.ts'
+import type { MobType } from './items/constants.ts'
+import type { ItemRecipe } from './item-recipes-schema.ts'
 
 /** The SkyBlock months in calendar order; each has 31 days. */
 export const SKYBLOCK_MONTHS = [
@@ -21,50 +21,6 @@ export const SKYBLOCK_MONTHS = [
   'Winter',
   'Late Winter',
 ] as const
-
-const SkyBlockDateSchema = z.strictObject({
-  month: z.enum(SKYBLOCK_MONTHS),
-  day: z.int().min(1).max(31),
-})
-
-/**
- * When an event recurs, as a rule, never a computed next time:
- *
- * - `skyblockWindow`: from one SkyBlock date to another, both included, every year.
- * - `skyblockYearCycle`: the whole SkyBlock year, when `year % every == phase`.
- * - `realMonthly`: starts on a day of each real month at a time in an IANA time zone.
- *   It stores no length, which can differ from one month's event to the next.
- */
-export const EventPeriodSchema = z.discriminatedUnion('kind', [
-  z.strictObject({
-    kind: z.literal('skyblockWindow'),
-    start: SkyBlockDateSchema,
-    end: SkyBlockDateSchema,
-  }),
-  z.strictObject({
-    kind: z.literal('skyblockYearCycle'),
-    every: z.int().min(1),
-    phase: z.int().min(0),
-  }),
-  z.strictObject({
-    kind: z.literal('realMonthly'),
-    day: z.int().min(1).max(31),
-    time: z.string().regex(/^[0-2][0-9]:[0-5][0-9]$/),
-    timeZone: z.string().min(1),
-  }),
-])
-export type EventPeriod = z.infer<typeof EventPeriodSchema>
-
-/**
- * A named event: the clock it runs on, and its period when a cited source settles it.
- * The SkyBlock clock runs 20 real minutes per SkyBlock day; the real clock is the
- * calendar.
- */
-export const GameEventSchema = z.strictObject({
-  clock: z.enum(['skyblock', 'real']),
-  period: EventPeriodSchema.exactOptional(),
-})
-export type GameEvent = z.infer<typeof GameEventSchema>
 
 /** Every event a way can be tagged with. Only events the gate maps or the source table use are listed. */
 export const EVENT_NAMES = [
@@ -162,18 +118,6 @@ export const MAYOR_PERKS = [
   'Mythological Ritual',
 ] as const
 export type MayorPerk = (typeof MAYOR_PERKS)[number]
-
-/**
- * When an Obtain way is open:
- *
- * - `when`: only during the event.
- * - `mayorPerk`: only while the perk is active.
- */
-export const EventTagSchema = z.discriminatedUnion('kind', [
-  z.strictObject({ kind: z.literal('when'), event: z.enum(EVENT_NAMES) }),
-  z.strictObject({ kind: z.literal('mayorPerk'), perk: z.enum(MAYOR_PERKS) }),
-])
-export type EventTag = z.infer<typeof EventTagSchema>
 
 export const when = (event: EventName): EventTag => ({ kind: 'when', event })
 export const perk = (name: MayorPerk): EventTag => ({
@@ -342,7 +286,7 @@ export function huntGatesOf(shard: string, line?: string): Array<EventTag> {
  * @param recipe - A recipe; only an NPC offer can be gated.
  * @returns Each gate once, the offer's first.
  */
-export function offerGatesOf(recipe: DeepReadonly<Recipe>): Array<EventTag> {
+export function offerGatesOf(recipe: DeepReadonly<ItemRecipe>): Array<EventTag> {
   if (recipe.kind !== 'npc') {
     return []
   }
