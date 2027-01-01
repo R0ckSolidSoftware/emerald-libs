@@ -22,7 +22,7 @@ Docs, by question:
 - How to set up, test, release and benchmark: [Develop emerald-libs](docs/DEVELOPMENT.md).
 - What the snapshot holds, how to refresh it, and the rules the core derives: [Item catalog](docs/ITEMS.md), with [Attribute shards](docs/SHARDS.md) and [Greenhouse](docs/GREENHOUSE.md).
 - How icons and glyphs are resolved and drawn: [Item icons and glyphs](docs/ICONS.md).
-- What a package offers its callers, and its internals: the `README.md` in its directory.
+- What a package offers its callers, and its internals: the `README.md` in its directory. A published package keeps it short, and its guides are in [`docs/wiki/`](docs/wiki/Home.md), which each release copies to the GitHub wiki.
 - Why a hard-to-reverse choice was made: [`docs/adr/`](docs/adr/).
 
 ## Persistent artifacts

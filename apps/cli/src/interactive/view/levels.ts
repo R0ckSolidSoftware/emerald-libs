@@ -18,9 +18,9 @@ import type { Kit } from './kit.ts'
 
 /** A curve page's row labels, by row. */
 const LABELS: Readonly<Record<(typeof CURVE_ROWS)[number], string>> = {
-  level: 'Level',
+  level: 'Your level',
   xp: 'XP into it',
-  reach: 'Reach',
+  reach: 'Goal',
 }
 
 /** The level pages, drawn with a kit. */
@@ -193,10 +193,7 @@ export function levelsView(kit: Kit) {
       )
     if (goal.tiers.length === 0) {
       return {
-        lines: [
-          haveLine(goal.level, paint.width(have)),
-          line('Reach', t.success(`Level ${goal.level} is the highest`)),
-        ],
+        lines: [haveLine(goal.level, paint.width(have)), line('Goal', t.success(`Level ${goal.level} is the highest`))],
         selected: undefined,
         keys: [['0–9', 'your XP']],
       }
@@ -207,7 +204,7 @@ export function levelsView(kit: Kit) {
       haveLine(slayerLevel(slayer, xp), room),
       withLeft(
         // Level with the line above, unless a long number being typed there leaves no room.
-        [pad(reach, room), reach].map((each) => line('Reach', `${each}  `)),
+        [pad(reach, room), reach].map((each) => line('Goal', `${each}  `)),
         goal.xpNeeded,
         width,
       ),

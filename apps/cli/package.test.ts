@@ -374,7 +374,7 @@ test("the installed core's and icons' declarations keep their real types", () =>
   writeFileSync(
     join(consumer, 'consumer.mts'),
     [
-      "import { itemWays } from '@r0cksolid/emerald-core';",
+      "import { createItemCatalog, itemWays } from '@r0cksolid/emerald-core';",
       "import { itemPlan } from '@r0cksolid/emerald-core/plan';",
       "import { ItemSummarySchema, createItems, createLore } from '@r0cksolid/emerald-core/items';",
       "import itemsData from '@r0cksolid/emerald-core/data/items.json' with { type: 'json' };",
@@ -388,6 +388,7 @@ test("the installed core's and icons' declarations keep their real types", () =>
       "import petsData from '@r0cksolid/emerald-core/data/pets.json' with { type: 'json' };",
       "import recipesData from '@r0cksolid/emerald-core/data/recipes.json' with { type: 'json' };",
       "import mobsData from '@r0cksolid/emerald-core/data/mobs.json' with { type: 'json' };",
+      "import metaData from '@r0cksolid/emerald-core/data/meta.json' with { type: 'json' };",
       "import { createGreenhouse } from '@r0cksolid/emerald-core/greenhouse';",
       "import { createLevels } from '@r0cksolid/emerald-core/levels';",
       "import { createLoot } from '@r0cksolid/emerald-core/loot';",
@@ -425,6 +426,7 @@ test("the installed core's and icons' declarations keep their real types", () =>
       'const pets = createPets(petsData);',
       'const recipes = createRecipes(recipesData);',
       'const mobs = createMobs(mobsData);',
+      'const whole = createItemCatalog({ items: itemsData, lore: loreData, greenhouse: data, levels: levelsData, loot: lootData, shards: shardsData, npcs: npcsData, pets: petsData, recipes: recipesData, mobs: mobsData, meta: metaData });',
       'const icons = createIcons(iconsData);',
       "// @ts-expect-error An item's icon is a picture, a head or none.",
       "const icon: number = (await loadIcons(null)).iconOf('DIAMOND');",
@@ -432,7 +434,7 @@ test("the installed core's and icons' declarations keep their real types", () =>
       "const glyphs = icons.itemGlyphs({ displayName: '', lore: [] }, { stats: [] }, catalog.lore.statStyles());",
       '// @ts-expect-error A data file keeps the types of its records.',
       'const surface: number = data.plants[0]?.surface;',
-      'export { steps, rarity, composed, id, items, lore, greenhouse, levels, loot, shards, npcs, pets, recipes, mobs, icon, glyphs, surface };',
+      'export { steps, rarity, composed, id, items, lore, greenhouse, levels, loot, shards, npcs, pets, recipes, mobs, whole, icon, glyphs, surface };',
       '',
     ].join('\n'),
   )

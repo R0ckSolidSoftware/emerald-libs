@@ -12,7 +12,8 @@ name: Release
 # publish job, which runs nothing but npm, can mint one. A package's
 # first version is published by hand, because a trusted publisher can only be configured for
 # a package that exists; docs/DEVELOPMENT.md describes both. Once npm has the version, the
-# Icons workflow exports the icons again and publishes the image tagged with the version.
+# Icons workflow exports the icons again and publishes the image tagged with the version, and
+# the wiki job copies docs/wiki to the GitHub wiki.
 on:
   push:
     tags: ['v*']
@@ -161,3 +162,40 @@ jobs:
     uses: ./.github/workflows/icons.yml
     with:
       version: ${{ needs.tag.outputs.version }}
+
+  # Makes the wiki an exact copy of docs/wiki, so it describes the released version. GitHub
+  # creates the wiki's repository only when someone saves its first page in the browser.
+  wiki:
+    name: Update the wiki
+    needs: npm
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      # A wiki is pushed to with the repository's own write permission.
+      contents: write
+    steps:
+      - name: Check out the pages
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: docs/wiki
+      - name: Copy the pages to the wiki
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh auth setup-git
+          wiki="$RUNNER_TEMP/wiki"
+          git clone --depth 1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.wiki.git" "$wiki" ||
+            { echo "::error::The wiki has no pages yet. Save a first page in the browser, then rerun this job."; exit 1; }
+          git -C "$wiki" rm --quiet -r .
+          cp docs/wiki/*.md "$wiki/"
+          cd "$wiki"
+          git add --all
+          if git diff --cached --quiet; then
+            echo "The wiki is already up to date." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit --message "Updated the pages to $GITHUB_REF_NAME"
+          git push

@@ -78,16 +78,16 @@ it("counts a slayer's bosses to the level ←/→ picks, from the total typed", 
   expect(lines(saved)).toEqual(
     expect.arrayContaining([
       '  You have  150,000 XP   Level 7',
-      '  Reach     ‹ Level 8 ›  250,000 XP left',
+      '  Goal      ‹ Level 8 ›  250,000 XP left',
       expect.stringMatching(/^ {3}Tier 5 +1,500 +167 +16,700,000$/),
     ]),
   )
   // Neither below the next level nor above the highest.
   expect(lines(after([left], saved))).toEqual(lines(saved))
-  expect(lines(after([right, right, right], saved))).toContain('  Reach     ‹ Level 9 ›  850,000 XP left')
-  // Reach is the next level again on another visit, and once the XP passes the one picked.
+  expect(lines(after([right, right, right], saved))).toContain('  Goal      ‹ Level 9 ›  850,000 XP left')
+  // The goal is the next level again on another visit, and once the XP passes the one picked.
   for (const next of [after([right, back, type('wolf'), open], saved), page('wolf', right, type('150k'), open)]) {
-    expect(lines(next)).toContain('  Reach     ‹ Level 8 ›  250,000 XP left')
+    expect(lines(next)).toContain('  Goal      ‹ Level 8 ›  250,000 XP left')
   }
 })
 
@@ -117,9 +117,9 @@ it('rolls XP past what a Catacombs level needs over into the next ones', () => {
   const total = page('catacombs', type('12,345,678'), open)
   expect(lines(total)).toEqual(
     expect.arrayContaining([
-      '   Level       ‹ 34 ›',
+      '   Your level  ‹ 34 ›',
       '▌  XP into it  2,386,038 / 3,300,000',
-      '   Reach       ‹ 35 ›   913,962 XP left',
+      '   Goal        ‹ 35 ›   913,962 XP left',
     ]),
   )
   expect(total.xp).toEqual(new Map([['catacombs', 12_345_678]]))
@@ -133,30 +133,29 @@ it('changes the level of the row it is on, keeping the XP into it within the lev
   const level = page('catacombs', type('12,345,678'), open, move(-1))
   const lower = after([left], level)
   expect(lines(lower)).toEqual(
-    expect.arrayContaining(['▌  Level       ‹ 33 ›', '   XP into it  2,386,038 / 2,500,000']),
+    expect.arrayContaining(['▌  Your level  ‹ 33 ›', '   XP into it  2,386,038 / 2,500,000']),
   )
   expect(lines(after([left], lower))).toContain('   XP into it  1,899,999 / 1,900,000')
   const reach = after([move(2), right, right], level)
   expect(lines(reach)).toEqual(
-    expect.arrayContaining(['   Level       ‹ 34 ›', expect.stringMatching(/^▌ {2}Reach {7}‹ 37 › /)]),
+    expect.arrayContaining(['   Your level  ‹ 34 ›', expect.stringMatching(/^▌ {2}Goal {8}‹ 37 › /)]),
   )
 })
 
-it('types a level in the Level and Reach rows, and the nearest one for one out of range', () => {
+it('types a level in the level and goal rows, and the nearest one for one out of range', () => {
   const start = page('catacombs', type('100'), open, move(-1))
   const typing = after([type('34')], start)
-  expect(lines(typing)).toContain('▌  Level       ✎ 34')
+  expect(lines(typing)).toContain('▌  Your level  ✎ 34')
   // The XP into the level typed over, 50 past level 1, stays.
   const level = after([open], typing)
-  expect(lines(level)).toEqual(expect.arrayContaining(['▌  Level       ‹ 34 ›', '   XP into it  50 / 3,300,000']))
-  const reach = (text: string) =>
-    lines(after([move(2), type(text), open], level)).find((line) => line.includes('Reach'))
-  expect(reach('40')).toBe('▌  Reach       ‹ 40 ›   41,599,950 XP left')
+  expect(lines(level)).toEqual(expect.arrayContaining(['▌  Your level  ‹ 34 ›', '   XP into it  50 / 3,300,000']))
+  const reach = (text: string) => lines(after([move(2), type(text), open], level)).find((line) => line.includes('Goal'))
+  expect(reach('40')).toBe('▌  Goal        ‹ 40 ›   41,599,950 XP left')
   // Below the level, the next one; past the curve's end, the last.
-  expect(reach('12')).toBe('▌  Reach       ‹ 35 ›   3,299,950 XP left')
-  expect(reach('999999')).toMatch(/^▌ {2}Reach {7}‹ 5,0\d\d › /)
+  expect(reach('12')).toBe('▌  Goal        ‹ 35 ›   3,299,950 XP left')
+  expect(reach('999999')).toMatch(/^▌ {2}Goal {8}‹ 5,0\d\d › /)
   expect(lines(after([type('999999'), open], level))).toContainEqual(
-    expect.stringMatching(/^▌ {2}Level {7}‹ 5,0\d\d ›$/),
+    expect.stringMatching(/^▌ {2}Your level {2}‹ 5,0\d\d ›$/),
   )
   // An erased number, and a cancelled one, change nothing.
   const erased: Action = { type: 'erase', what: 'all' }
@@ -171,7 +170,7 @@ it('counts the runs of each floor to the level, from the XP typed for one', () =
   const floorVII = onFloor(6)
   expect(lines(floorVII)).toEqual(
     expect.arrayContaining([
-      '   Reach       ‹ 30 ›   2,458,900 XP left',
+      '   Goal        ‹ 30 ›   2,458,900 XP left',
       // The wiki's base XP for a run, until the player types their own; 491.8 runs is 492.
       expect.stringMatching(/^ {3}Floor VI +~5,000 +~492$/),
       expect.stringMatching(/^▌ {2}Floor VII +~30,000 +~82$/),
@@ -218,9 +217,9 @@ it('draws every row of the Catacombs page as it is moved over in the smallest wi
     }
   }
   const names = [
-    'Level',
+    'Your level',
     'XP into it',
-    'Reach',
+    'Goal',
     ...['Floor', 'Master Mode'].flatMap((mode) =>
       ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'].map((n) => `${mode} ${n}`),
     ),
@@ -321,7 +320,7 @@ it('draws every page whole in the smallest window, with its numbers uncut', () =
   }
   // The farthest goals from no XP.
   for (const [level, left] of [
-    ['548', /‹ 548 › +100,169,809,640 left *$/m],
+    ['548', /‹ 548 › +100,169,809,640 XP left *$/m],
     ['999999', /‹ 5,0\d\d › +1,\d{3},\d{3},\d{3},\d{3} *$/m],
   ] as const) {
     const far = page('catacombs', move(1), type(level), open)
