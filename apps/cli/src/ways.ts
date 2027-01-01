@@ -17,6 +17,7 @@ export const ways = defineCommand({
       description: "Print the ways query's answer as JSON.",
     },
   },
+  read: (values) => values,
   async run({ values, argument, catalog, item }) {
     const found = item(argument)
     const answer = itemWays(catalog, found.id)

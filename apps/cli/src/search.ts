@@ -1,4 +1,4 @@
-import { defineCommand, wholeNumber } from './command.ts'
+import { defineCommand, readOption, wholeNumber } from './command.ts'
 import { formatSearch } from './format-search.ts'
 
 /**
@@ -19,17 +19,20 @@ export const search = defineCommand({
       type: 'string',
       value: 'n',
       default: '25',
-      parse: wholeNumber(1),
       description: 'The most rows to print.',
     },
     offset: {
       type: 'string',
       value: 'n',
       default: '0',
-      parse: wholeNumber(0),
       description: 'How many of the best rows to skip, for the next page.',
     },
   },
+  read: ({ json, limit, offset }) => ({
+    json,
+    limit: readOption('limit', limit, wholeNumber(1)),
+    offset: readOption('offset', offset, wholeNumber(0)),
+  }),
   async run({ values, argument, catalog }) {
     const page = catalog.search(argument, values.limit, values.offset)
     if (values.json) {

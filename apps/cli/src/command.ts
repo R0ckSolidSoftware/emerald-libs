@@ -23,27 +23,12 @@ export const examplesHelp = (examples: ReadonlyArray<string>) => [
   ...examples.map((example) => `  ${example}`),
 ]
 
-/**
- * A command's option: its `parseArgs` config, how `--help` describes it, and for a single
- * string option an optional `parse` step.
- */
+/** A command's option: its `parseArgs` config, and how `--help` describes it. */
 type OptionSpec = ParseArgsOptionDescriptor & {
   readonly description: string
   /** The value's name in `--help`, such as `dir` for `--snapshot <dir>`. */
   readonly value?: string
-} & (
-    | { readonly parse?: never }
-    | {
-        readonly type: 'string'
-        readonly multiple?: false
-        /**
-         * Turns the value into what the command uses, such as a number. It runs before
-         * the catalog loads, and throws a {@link UsageError} for a bad value, whose
-         * message follows the option's name: `--limit must be …`.
-         */
-        readonly parse: (value: string) => unknown
-      }
-  )
+}
 
 /** The options every command takes. */
 const SHARED_OPTIONS = {
@@ -67,11 +52,38 @@ export class UsageError extends Error {}
 export const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error))
 
 /**
+ * Reads a string option's value as what the command uses, such as a number. A command calls
+ * it in its `read` step.
+ *
+ * @param name - The option's name.
+ * @param text - Its value; one not given stays `undefined`.
+ * @param parse - Turns the value into the result, or throws a {@link UsageError}, whose
+ * message follows the option's name: `--limit must be …`.
+ */
+export function readOption<Result>(name: string, text: string, parse: (text: string) => Result): Result
+export function readOption<Result>(
+  name: string,
+  text: string | undefined,
+  parse: (text: string) => Result,
+): Result | undefined
+export function readOption<Result>(name: string, text: string | undefined, parse: (text: string) => Result) {
+  if (text === undefined) {
+    return undefined
+  }
+  try {
+    return parse(text)
+  } catch (error) {
+    // Only a bad value is the user's mistake; anything else is a bug, exit 1.
+    throw error instanceof UsageError ? new UsageError(`--${name} ${error.message}`) : error
+  }
+}
+
+/**
  * Parses a whole number of at least `min`, for an option such as `--limit`. A number
  * too large to hold exactly is rejected too.
  *
  * @param min - The smallest value allowed.
- * @returns The option's `parse` step.
+ * @returns A parser for {@link readOption}.
  */
 export const wholeNumber = (min: number) => (text: string) => {
   const value = Number(text)
@@ -102,22 +114,19 @@ export const wholeNumberIn =
     return Number(text)
   }
 
-type Values<Options> = ReturnType<typeof parseArgs<{ options: Options & typeof SHARED_OPTIONS }>>['values']
-
-/** A command's option values, each option with a `parse` step holding what it returns. */
-type ParsedValues<Options extends Record<string, OptionSpec>> = {
-  readonly [Key in keyof Values<Options>]: Key extends keyof Options
-    ? Options[Key] extends { parse: (value: string) => infer Result }
-      ? undefined extends Values<Options>[Key]
-        ? Result | undefined
-        : Result
-      : Values<Options>[Key]
-    : Values<Options>[Key]
+/** How a command's arguments are parsed: its own options and the shared ones. */
+type Config<Options extends Record<string, OptionSpec>> = {
+  args: Array<string>
+  options: Options & typeof SHARED_OPTIONS
+  allowPositionals: true
 }
 
-/** What a command's `run` gets: its parsed options, its argument, and the catalog. */
-type Context<Options extends Record<string, OptionSpec>> = {
-  readonly values: ParsedValues<Options>
+/** A command's option values, as `parseArgs` gives them. */
+type Values<Options extends Record<string, OptionSpec>> = ReturnType<typeof parseArgs<Config<Options>>>['values']
+
+/** What a command's `run` gets: what it read from its options, its argument, and the catalog. */
+type Context<Read> = {
+  readonly values: Read
   /**
    * The command's argument, as its `parse` step returns it, or else as given; a variadic
    * one is its words joined with spaces.
@@ -152,15 +161,14 @@ export type Command = {
 
 /**
  * Declares a subcommand. The returned command parses its arguments, prints `--help`,
- * runs the argument's and each option's `parse` step, calls `check` if the command has
- * one, loads the catalog from `--snapshot` or the committed snapshot, in the level style
+ * runs the argument's `parse` step and the command's `read` step, loads the catalog from `--snapshot` or the committed snapshot, in the level style
  * of `--levels` or the saved setting, and then calls `run`. Everything before the load
  * rejects bad input as a usage error even when the snapshot can't be read.
  *
  * @param spec - The command's name, summary, its one argument (several words when
  * `variadic`), its examples, its own options, and what it does with them.
  */
-export function defineCommand<const Options extends Record<string, OptionSpec>>(spec: {
+export function defineCommand<const Options extends Record<string, OptionSpec>, Read>(spec: {
   readonly name: string
   readonly summary: string
   readonly argument: {
@@ -177,12 +185,13 @@ export function defineCommand<const Options extends Record<string, OptionSpec>>(
   readonly examples: Command['examples']
   readonly options: Options
   /**
-   * Rejects a combination of options with a {@link UsageError}. It runs after each
-   * option's `parse` step and before the catalog loads, so a usage error shows even
-   * when the snapshot can't be read.
+   * Turns the option values into what `run` takes, with {@link readOption} for a value that
+   * isn't used as text, and rejects a bad value or combination with a {@link UsageError}. It
+   * runs before the catalog loads, so a usage error shows even when the snapshot can't be
+   * read.
    */
-  readonly check?: (values: ParsedValues<Options>) => void
-  readonly run: (context: Context<Options>) => Promise<void>
+  readonly read: (values: Values<Options>) => Read
+  readonly run: (context: Context<Read>) => Promise<void>
 }): Command {
   const options = { ...spec.options, ...SHARED_OPTIONS }
   const usage = `Usage: emerald ${spec.name} <${spec.argument.name}>${spec.argument.variadic ? '...' : ''} [options]`
@@ -214,7 +223,7 @@ export function defineCommand<const Options extends Record<string, OptionSpec>>(
     async run(args) {
       let parsed
       try {
-        parsed = parseArgs({
+        parsed = parseArgs<Config<Options>>({
           args: [...args],
           options,
           allowPositionals: true,
@@ -249,26 +258,7 @@ export function defineCommand<const Options extends Record<string, OptionSpec>>(
       if (shared.levels !== undefined && !isLevelStyle(shared.levels)) {
         throw new UsageError(`--levels must be ${LEVEL_STYLES.join(' or ')}, not "${shared.levels}".`)
       }
-      const parsedValues: Record<string, unknown> = { ...values }
-      for (const [name, option] of Object.entries(spec.options)) {
-        const value = parsedValues[name]
-        if (!option.parse || typeof value !== 'string') {
-          continue
-        }
-        try {
-          parsedValues[name] = option.parse(value)
-        } catch (error) {
-          // Only a bad value is the user's mistake; anything else is a bug, exit 1.
-          if (!(error instanceof UsageError)) {
-            throw error
-          }
-          throw new UsageError(`--${name} ${error.message}`)
-        }
-      }
-      // Built from `values` by each option's own parse step, which is what ParsedValues
-      // states; TypeScript can't follow that through the loop.
-      const commandValues = parsedValues as ParsedValues<Options>
-      spec.check?.(commandValues)
+      const read = spec.read(values)
 
       const directory = resolve(shared.snapshot ?? committedDataDirectory())
       // Passing --levels skips the file, so a script that pins its style can't be stopped
@@ -276,7 +266,7 @@ export function defineCommand<const Options extends Record<string, OptionSpec>>(
       const levels = shared.levels ?? (await readSettings()).levels
       const catalog = await loadItemCatalog(directory, null, { levels })
       await spec.run({
-        values: commandValues,
+        values: read,
         argument,
         catalog,
         item: (query) => resolveItem(catalog, query),

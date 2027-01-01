@@ -14,7 +14,9 @@ const isSettings = (value: unknown): value is Settings =>
   typeof value === 'object' &&
   value !== null &&
   !Array.isArray(value) &&
-  Object.entries(value).every(([key, setting]) => key === 'levels' && isLevelStyle(setting))
+  Object.entries(value).every(
+    ([key, setting]: [string, unknown]) => key === 'levels' && typeof setting === 'string' && isLevelStyle(setting),
+  )
 
 /** Where the settings live, as {@link configPath} places it. */
 export const settingsPath = () => configPath('settings.json')

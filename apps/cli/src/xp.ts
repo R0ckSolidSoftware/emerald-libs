@@ -1,5 +1,5 @@
 import { levelGoal, xpForLevel } from '@r0cksolid/emerald-core'
-import { UsageError, defineCommand, wholeNumber, xpAmount } from './command.ts'
+import { UsageError, defineCommand, readOption, wholeNumber, xpAmount } from './command.ts'
 import { number } from './format-ways.ts'
 import { CURVE_NAMES } from './level-names.ts'
 
@@ -40,26 +40,27 @@ export const xp = defineCommand({
     xp: {
       type: 'string',
       value: 'n',
-      parse: xpAmount,
       description: 'The XP already earned (default: 0).',
     },
     from: {
       type: 'string',
       value: 'level',
-      parse: wholeNumber(0),
       description: 'Start from the start of this level, in place of --xp.',
     },
     level: {
       type: 'string',
       value: 'n',
-      parse: wholeNumber(0),
       description: 'The level to reach (default: the next one).',
     },
   },
-  check({ xp: earned, from }) {
+  read({ json, ...given }) {
+    const earned = readOption('xp', given.xp, xpAmount)
+    const from = readOption('from', given.from, wholeNumber(0))
+    const level = readOption('level', given.level, wholeNumber(0))
     if (earned !== undefined && from !== undefined) {
       throw new UsageError('--from and --xp both say where to start; give one.')
     }
+    return { json, xp: earned, from, level }
   },
   async run({ values, argument, catalog }) {
     const curve = catalog.catacombs
