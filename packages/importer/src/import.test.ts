@@ -424,7 +424,7 @@ describe('importDirectory', () => {
   it('refuses to write records the catalog rejects, wrong counts, or a schema misfit, naming the fault', async () => {
     const directory = await mkdtemp(join(tmpdir(), 'emerald-import-gate-'))
     const result = await importWith({})
-    const { snapshot, meta, greenhouse, levels, npcs } = result
+    const { snapshot, meta, greenhouse, levels, npcs, pets } = result
     const faults: Array<Partial<CatalogData> & { error: string | RegExp }> = [
       {
         snapshot: {
@@ -459,6 +459,10 @@ describe('importDirectory', () => {
       {
         npcs: { ...npcs, places: [...npcs.places, ...npcs.places] },
         error: 'The NPC ADVENTURER_NPC has more than one record.',
+      },
+      {
+        pets: { ...pets, pets: [...pets.pets, ...pets.pets] },
+        error: 'The pet ARMADILLO;2 has more than one record.',
       },
       {
         meta: {
@@ -840,10 +844,9 @@ describe('importDirectory', () => {
   })
 
   it('parses a forge recipe with its HotM tier and a Kat upgrade with its coins', async () => {
-    const { snapshot } = await importDirectory(sources, importedAt)
-    const recipe = (id: string) => snapshot.recipes.find((entry) => entry.id === id)
+    const { snapshot, pets } = await importDirectory(sources, importedAt)
 
-    expect(recipe('REFINED_DIAMOND:forge:0')).toEqual({
+    expect(snapshot.recipes.find(({ id }) => id === 'REFINED_DIAMOND:forge:0')).toEqual({
       kind: 'forge',
       id: 'REFINED_DIAMOND:forge:0',
       output: 'REFINED_DIAMOND',
@@ -857,19 +860,21 @@ describe('importDirectory', () => {
         { kind: 'coins', amount: 5000 },
       ],
     })
-    expect(recipe('SHEEP;1:kat:0')).toEqual({
-      kind: 'kat',
-      id: 'SHEEP;1:kat:0',
-      output: 'SHEEP;1',
-      outputCount: 1,
-      durationSeconds: 3600,
-      completeness: { status: 'complete' },
-      costs: [
-        { kind: 'item', id: 'SHEEP;0', count: 1 },
-        { kind: 'item', id: 'ENCHANTED_DIAMOND', count: 8 },
-        { kind: 'coins', amount: 25_000 },
-      ],
-    })
+    expect(pets.upgrades).toEqual([
+      {
+        kind: 'kat',
+        id: 'SHEEP;1:kat:0',
+        output: 'SHEEP;1',
+        outputCount: 1,
+        durationSeconds: 3600,
+        completeness: { status: 'complete' },
+        costs: [
+          { kind: 'item', id: 'SHEEP;0', count: 1 },
+          { kind: 'item', id: 'ENCHANTED_DIAMOND', count: 8 },
+          { kind: 'coins', amount: 25_000 },
+        ],
+      },
+    ])
   })
 
   it('numbers the NPC offers for one output by seller and then cost', async () => {
@@ -1446,7 +1451,7 @@ describe('importDirectory', () => {
   })
 
   it('keeps a recipe with a cost it cannot represent as incomplete, with its valid costs', async () => {
-    const { snapshot, npcs, meta } = await importWith({
+    const { snapshot, pets, npcs, meta } = await importWith({
       'ODDITY.json': JSON.stringify({
         internalname: 'ODDITY',
         recipes: [
@@ -1481,8 +1486,8 @@ describe('importDirectory', () => {
         ],
       }),
     })
-    const recipes = [...snapshot.recipes, ...npcs.offers].flatMap(({ id, output, costs, completeness }) =>
-      output === 'ODDITY' ? [{ id, costs, completeness }] : [],
+    const recipes = [...snapshot.recipes, ...pets.upgrades, ...npcs.offers].flatMap(
+      ({ id, output, costs, completeness }) => (output === 'ODDITY' ? [{ id, costs, completeness }] : []),
     )
 
     expect(recipes).toEqual([
@@ -1494,6 +1499,31 @@ describe('importDirectory', () => {
           issues: [{ kind: 'invalid-cost', text: 'DIAMOND:lots' }],
         },
       },
+      {
+        id: 'ODDITY:trade:0',
+        costs: [],
+        completeness: {
+          status: 'incomplete',
+          issues: [{ kind: 'invalid-cost', text: 'SKYBLOCK_COIN:3' }],
+        },
+      },
+      {
+        id: 'ODDITY:trade:1',
+        costs: [],
+        completeness: {
+          status: 'incomplete',
+          issues: [{ kind: 'missing-cost' }],
+        },
+      },
+      {
+        id: 'ODDITY:trade:2',
+        costs: [],
+        completeness: {
+          status: 'incomplete',
+          issues: [{ kind: 'missing-cost' }],
+        },
+      },
+      // Offers order by seller and then cost, so the one without costs comes first.
       {
         id: 'ODDITY:kat:0',
         costs: [{ kind: 'item', id: 'DIAMOND', count: 1 }],
@@ -1523,31 +1553,6 @@ describe('importDirectory', () => {
           issues: [{ kind: 'invalid-cost', text: 'lots' }],
         },
       },
-      {
-        id: 'ODDITY:trade:0',
-        costs: [],
-        completeness: {
-          status: 'incomplete',
-          issues: [{ kind: 'invalid-cost', text: 'SKYBLOCK_COIN:3' }],
-        },
-      },
-      {
-        id: 'ODDITY:trade:1',
-        costs: [],
-        completeness: {
-          status: 'incomplete',
-          issues: [{ kind: 'missing-cost' }],
-        },
-      },
-      {
-        id: 'ODDITY:trade:2',
-        costs: [],
-        completeness: {
-          status: 'incomplete',
-          issues: [{ kind: 'missing-cost' }],
-        },
-      },
-      // Offers order by seller and then cost, so the one without costs comes first.
       {
         id: 'ODDITY:npc:0',
         costs: [],
@@ -1673,6 +1678,7 @@ describe('importDirectory', () => {
     expect(JSON.parse(texts[DATA_FILES.loot])).toEqual(first.loot)
     expect(JSON.parse(texts[DATA_FILES.shards])).toEqual(first.shards)
     expect(JSON.parse(texts[DATA_FILES.npcs])).toEqual(first.npcs)
+    expect(JSON.parse(texts[DATA_FILES.pets])).toEqual(first.pets)
     expect(SnapshotSchema.safeParse(first.snapshot).error?.issues).toBeUndefined()
     // File-name order decides item order, whatever order the file system lists them in.
     const ids = first.snapshot.items.map((item) => item.id)
@@ -1930,11 +1936,11 @@ describe('importDirectory', () => {
   })
 
   it("stores each pet's placeholder values at both ends of its level range, 101 to 200 for a curved dragon", async () => {
-    const { snapshot } = await importDirectory(sources, importedAt)
-    const item = (id: string) => snapshot.items.find((entry) => entry.id === id)
+    const { pets } = await importDirectory(sources, importedAt)
+    const pet = (id: string) => pets.pets.find((entry) => entry.id === id)
 
     // The values petnums gives the Rare Armadillo, one of them falling with level.
-    expect(item('ARMADILLO;2')?.petLevels).toEqual({
+    expect(pet('ARMADILLO;2')?.levels).toEqual({
       min: 1,
       max: 100,
       values: {
@@ -1943,7 +1949,7 @@ describe('importDirectory', () => {
       },
     })
     // The Legendary Golden Dragon's "101:200:1" curve.
-    expect(item('GOLDEN_DRAGON;4')?.petLevels).toEqual({
+    expect(pet('GOLDEN_DRAGON;4')?.levels).toEqual({
       min: 101,
       max: 200,
       values: {
@@ -1958,20 +1964,27 @@ describe('importDirectory', () => {
       },
     })
     // The lore keeps its placeholders, and a pet without any has no values.
-    expect(item('ARMADILLO;2')?.lore).toContain('Defense: +{DEFENSE}')
-    expect(item('SHEEP;0')).not.toHaveProperty('petLevels')
+    expect(pet('ARMADILLO;2')?.lore).toContain('Defense: +{DEFENSE}')
+    // The only rarity of its pet here has no family either.
+    expect(pet('ARMADILLO;2')).not.toHaveProperty('family')
+    expect(pet('SHEEP;0')).toEqual({
+      id: 'SHEEP;0',
+      family: { kind: 'pet', key: 'pet:SHEEP', base: 'Sheep', order: 0 },
+      lore: ['Alchemy Pet', '', 'COMMON'],
+    })
   })
 
   it("reads a pet's rarity past Mythic from its id, as NEU numbers the Special Phoenix 7", async () => {
     const petnums = await readPetNums(fixture)
     const nums = { otherNums: [], statNums: { STRENGTH: 1 } }
-    const { snapshot } = await importWith(
+    const { pets } = await importWith(
       {
         'PHOENIX;7.json': JSON.stringify({
           internalname: 'PHOENIX;7',
           displayname: '§7[Lvl {LVL}] §cPhoenix',
           lore: ['§7Strength: §c+{STRENGTH}', '', '§c§lSPECIAL PET'],
           itemid: 'minecraft:skull',
+          nbttag: String.raw`{ExtraAttributes:{id:"PHOENIX;7",petInfo:"{\"type\":\"PHOENIX\"}"}}`,
         }),
       },
       {
@@ -1980,7 +1993,7 @@ describe('importDirectory', () => {
       },
     )
 
-    expect(snapshot.items.find(({ id }) => id === 'PHOENIX;7')?.petLevels).toEqual({
+    expect(pets.pets.find(({ id }) => id === 'PHOENIX;7')?.levels).toEqual({
       min: 1,
       max: 100,
       values: { STRENGTH: { atMin: 1, atMax: 1 } },
@@ -2181,12 +2194,13 @@ describe('importDirectory', () => {
       const diamond = await diamondFile()
       const plain = await importWith({})
 
-      const { snapshot, npcs, meta } = await importWith({
+      const { snapshot, pets, npcs, meta } = await importWith({
         'DIAMOND.json': JSON.stringify({ ...diamond, recipes: [recipe] }),
       })
 
       expect(snapshot.items).toEqual(plain.snapshot.items)
       expect(snapshot.recipes).toEqual(plain.snapshot.recipes)
+      expect(pets).toEqual(plain.pets)
       expect(npcs.offers).toEqual(plain.npcs.offers)
       expect(meta.skipped).toContainEqual({ kind, file: 'items/DIAMOND.json', reason })
     })
@@ -2234,6 +2248,13 @@ describe('importDirectory', () => {
       ).rejects.toThrow(
         'Pet ARMADILLO;2 has the placeholder {SPEED}, which petnums does not give for ARMADILLO at RARE.',
       )
+    })
+
+    it('rejects the import when an item that is no pet has a value placeholder', async () => {
+      const diamond = await diamondFile()
+      await expect(
+        importWith({ 'DIAMOND.json': JSON.stringify({ ...diamond, lore: ['Speed: +{SPEED}'] }) }),
+      ).rejects.toThrow('Item DIAMOND has the placeholder {SPEED}, but it is no pet, or its id names no rarity.')
     })
 
     it('rejects the import when a petnums entry is never used, naming the pet', async () => {

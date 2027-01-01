@@ -206,7 +206,8 @@ describe('plans on the committed snapshot', () => {
   // unpacking pairs and self-loops by rule; any other loop is new and needs a look.
   it('has no loops among expanding recipes but unpacking pairs and self-loops', () => {
     const offers = catalog.npcs.all().flatMap((npc) => npc.offers)
-    const expanding = [...recipes, ...offers].flatMap((recipe) => {
+    const upgrades = catalog.pets.all().flatMap(({ id }) => catalog.recipesFor(id).filter(({ kind }) => kind === 'kat'))
+    const expanding = [...recipes, ...upgrades, ...offers].flatMap((recipe) => {
       const fixed = recipe.kind !== 'trade' || recipe.costs.every((cost) => (cost.maxCount ?? cost.count) <= cost.count)
       if (recipe.completeness.status !== 'complete' || !fixed || isCurrency(catalog, recipe.output)) {
         return []

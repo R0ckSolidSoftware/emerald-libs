@@ -6,7 +6,8 @@ import type { LevelStyle } from './shared/level-style.ts'
 import type { Item } from './model.ts'
 import type { Rarity } from './shared/rarities.ts'
 import type { SearchPage, SearchRow } from './search-schema.ts'
-import type { FamilyTag, ItemSummary } from './summary.ts'
+import type { FamilyTag } from './shared/schema.ts'
+import type { ItemSummary } from './summary.ts'
 
 /**
  * What a search keeps, before ranking and paging. Each list keeps an item matching any

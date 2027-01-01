@@ -212,21 +212,7 @@
         "assetId": "3333333333333333333333333333333333333333333333333333333333333333",
         "variant": "native"
       },
-      "petType": "GOLDEN_DRAGON",
-      "petLevels": {
-        "min": 101,
-        "max": 200,
-        "values": {
-          "0": { "atMin": 5.05, "atMax": 10 },
-          "1": { "atMin": 0.25, "atMax": 0.5 },
-          "2": { "atMin": 2.5, "atMax": 5 },
-          "3": { "atMin": 0.125, "atMax": 0.25 },
-          "4": { "atMin": 126.2, "atMax": 250 },
-          "STRENGTH": { "atMin": 25, "atMax": 50 },
-          "BONUS_ATTACK_SPEED": { "atMin": 25, "atMax": 50 },
-          "MAGIC_FIND": { "atMin": 5, "atMax": 10 }
-        }
-      }
+      "petType": "GOLDEN_DRAGON"
     },
     {
       "id": "FRACTURED_MONTEZUMA_SOUL;2",
@@ -546,15 +532,7 @@
         "assetId": "3333333333333333333333333333333333333333333333333333333333333333",
         "variant": "native"
       },
-      "petType": "ARMADILLO",
-      "petLevels": {
-        "min": 1,
-        "max": 100,
-        "values": {
-          "0": { "atMin": 59.8, "atMax": 40 },
-          "DEFENSE": { "atMin": 2, "atMax": 200 }
-        }
-      }
+      "petType": "ARMADILLO"
     },
     {
       "id": "REAPER_SWORD",
@@ -1449,18 +1427,6 @@
       "durationSeconds": 3600
     },
     {
-      "kind": "kat",
-      "id": "SHEEP;1:kat:0",
-      "output": "SHEEP;1",
-      "outputCount": 1,
-      "completeness": { "status": "complete" },
-      "costs": [
-        { "kind": "item", "id": "SHEEP;0", "count": 1 },
-        { "kind": "coins", "amount": 25000 }
-      ],
-      "durationSeconds": 3600
-    },
-    {
       "kind": "trade",
       "id": "EMERALD:trade:0",
       "output": "EMERALD",
@@ -1475,55 +1441,6 @@
       "outputCount": 1,
       "completeness": { "status": "complete" },
       "costs": [{ "kind": "item", "id": "ACACIA_GENERATOR_1", "count": 1, "slot": "B2" }]
-    },
-    {
-      "kind": "kat",
-      "id": "TIGER;1:kat:0",
-      "output": "TIGER;1",
-      "outputCount": 1,
-      "completeness": { "status": "complete" },
-      "costs": [
-        { "kind": "item", "id": "TIGER;0", "count": 1 },
-        { "kind": "coins", "amount": 15000 }
-      ],
-      "durationSeconds": 86400
-    },
-    {
-      "kind": "kat",
-      "id": "TIGER;2:kat:0",
-      "output": "TIGER;2",
-      "outputCount": 1,
-      "completeness": { "status": "complete" },
-      "costs": [
-        { "kind": "item", "id": "TIGER;1", "count": 1 },
-        { "kind": "coins", "amount": 75000 }
-      ],
-      "durationSeconds": 172800
-    },
-    {
-      "kind": "kat",
-      "id": "TIGER;3:kat:0",
-      "output": "TIGER;3",
-      "outputCount": 1,
-      "completeness": { "status": "complete" },
-      "costs": [
-        { "kind": "item", "id": "TIGER;2", "count": 1 },
-        { "kind": "coins", "amount": 900000 }
-      ],
-      "durationSeconds": 604800
-    },
-    {
-      "kind": "kat",
-      "id": "TIGER;4:kat:0",
-      "output": "TIGER;4",
-      "outputCount": 1,
-      "completeness": { "status": "complete" },
-      "costs": [
-        { "kind": "item", "id": "TIGER;3", "count": 1 },
-        { "kind": "item", "id": "ENCHANTED_RAW_CHICKEN", "count": 1024 },
-        { "kind": "coins", "amount": 14000000 }
-      ],
-      "durationSeconds": 1036800
     }
   ],
   "mobVariants": [

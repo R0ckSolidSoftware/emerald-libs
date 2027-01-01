@@ -1,6 +1,7 @@
 import { z } from 'zod'
-import { RARITIES } from '@r0cksolid/emerald-core'
-import type { Item, PetLevels } from '@r0cksolid/emerald-core'
+import { RARITIES, familyTags } from '@r0cksolid/emerald-core'
+import type { Item } from '@r0cksolid/emerald-core'
+import type { PetLevels, PetRecord } from '@r0cksolid/emerald-core/pets'
 import { readJson } from './checked.ts'
 
 /** One end of a petnums entry: the numbered values in order, and the named ones. */
@@ -124,11 +125,11 @@ function rangeOf(entry: Entry, label: string): Pick<PetLevels, 'min' | 'max'> {
  * @param items - Every imported item.
  * @param petnums - NEU's per-level pet values; see {@link readPetNums}.
  * @returns Each pet's levels by item id, for every item whose text holds a value placeholder.
- * @throws Error naming the item when one of its placeholders has no value, and naming the
- * pet and rarity when a petnums entry is used by no item or has a curve it cannot read.
+ * @throws Error naming the item when it is no pet or one of its placeholders has no value, and
+ * naming the pet and rarity when a petnums entry is used by no item or has a curve it cannot read.
  */
-export function petLevelsOf(
-  items: ReadonlyArray<Pick<Item, 'id' | 'displayName' | 'lore'>>,
+function petLevelsOf(
+  items: ReadonlyArray<Pick<Item, 'id' | 'displayName' | 'lore' | 'petType'>>,
   petnums: PetNums,
 ): Map<string, PetLevels> {
   const levels = new Map<string, PetLevels>()
@@ -140,12 +141,12 @@ export function petLevelsOf(
       continue
     }
     const [, pet = '', index] = PET_ID.exec(item.id) ?? []
-    const rarity = index === undefined ? undefined : RARITIES[Number(index)]
+    const rarity = item.petType === undefined || index === undefined ? undefined : RARITIES[Number(index)]
     /** Fails the import over a placeholder of this item that has no value. */
     const unresolved = (name: string) =>
       new Error(
         rarity === undefined
-          ? `Item ${item.id} has the placeholder {${name}}, but its id names no pet and rarity.`
+          ? `Item ${item.id} has the placeholder {${name}}, but it is no pet, or its id names no rarity.`
           : `Pet ${item.id} has the placeholder {${name}}, which petnums does not give for ${pet} at ${rarity}.`,
       )
     const entry = rarity === undefined ? undefined : own(own(petnums, pet) ?? {}, rarity)
@@ -172,4 +173,25 @@ export function petLevelsOf(
     }
   }
   return levels
+}
+
+/**
+ * Builds the record of every item that is a pet: one the importer gave a `petType`.
+ *
+ * @param items - Every imported item.
+ * @param petnums - NEU's per-level pet values; see {@link readPetNums}.
+ * @returns One record per pet, in the items' order.
+ * @throws Error as {@link petLevelsOf} does.
+ */
+export function petRecordsOf(items: ReadonlyArray<Omit<Item, 'icon'>>, petnums: PetNums): Array<PetRecord> {
+  const levels = petLevelsOf(items, petnums)
+  const families = familyTags(items)
+  return items.flatMap(({ id, petType, lore }) => {
+    if (petType === undefined) {
+      return []
+    }
+    const family = families.get(id)
+    const petLevels = levels.get(id)
+    return [{ id, ...(family && { family }), lore, ...(petLevels && { levels: petLevels }) }]
+  })
 }

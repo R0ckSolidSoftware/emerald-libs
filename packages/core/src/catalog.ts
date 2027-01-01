@@ -16,6 +16,9 @@ import type { ShardsData } from './shards/schema.ts'
 import { createNpcs } from './npcs/npcs.ts'
 import type { Npcs } from './npcs/npcs.ts'
 import type { NpcsData } from './npcs/schema.ts'
+import { createPets } from './pets/pets.ts'
+import type { Pets } from './pets/pets.ts'
+import type { PetsData } from './pets/schema.ts'
 import { DEFAULT_LEVEL_STYLE } from './shared/level-style.ts'
 import type { LevelStyle } from './shared/level-style.ts'
 import type { MinedBlock } from './mined-blocks.ts'
@@ -30,6 +33,7 @@ import type { SearchPage } from './search-schema.ts'
 import type { Meta, Snapshot } from './snapshot.ts'
 import type { StatTable } from './stats.ts'
 import type { RelatedItem } from './summary.ts'
+import { joinUses } from './uses.ts'
 
 /** A glyph PNG's width and height in pixels, as read from its header. */
 export type GlyphSize = Pick<Glyph, 'width' | 'height'>
@@ -61,11 +65,14 @@ export type ItemCatalog = {
   readonly stats: DeepReadonly<StatTable>
   /** The item with this id. */
   readonly item: (id: string) => DeepReadonly<Item> | undefined
-  /** Every recipe that produces the item, in the data's order, NPC offers last. */
+  /**
+   * Every recipe that produces the item, in the data's order, with a pet's Kat upgrade and then
+   * NPC offers last.
+   */
   readonly recipesFor: (id: string) => DeepReadonly<Array<Recipe>>
   /**
-   * Every recipe whose costs include the item, in the data's order, NPC offers last. Drop
-   * sources are not uses.
+   * Every recipe whose costs include the item: recipes by output, Kat upgrades among them,
+   * then Anvil and brewing recipes, then NPC offers. Drop sources are not uses.
    */
   readonly usesOf: (id: string) => DeepReadonly<Array<Recipe>>
   /** Every mob drop of the item, in snapshot order: the mobs that drop it. */
@@ -103,6 +110,8 @@ export type ItemCatalog = {
   readonly shards: Shards
   /** The NPCs: where they stand, and what they sell. */
   readonly npcs: Npcs
+  /** The pets: their lore at any level, and the upgrades Kat makes between them. */
+  readonly pets: Pets
   /**
    * One page of rows for the items whose display name or id best matches the query:
    * at most `limit` rows, best first, after skipping the best `offset` rows. Matching
@@ -330,6 +339,7 @@ export type CatalogData = {
   readonly loot: LootData
   readonly shards: ShardsData
   readonly npcs: NpcsData
+  readonly pets: PetsData
 }
 
 /**
@@ -410,6 +420,7 @@ export function indexCatalog(
   const loot = once(() => createLoot(data.loot))
   const shards = once(() => createShards(data.shards))
   const npcs = once(() => createNpcs(data.npcs))
+  const pets = once(() => createPets(data.pets))
 
   return {
     meta: data.meta,
@@ -420,8 +431,15 @@ export function indexCatalog(
       return snapshot.stats
     },
     item,
-    recipesFor: (id) => [...(recipes()(id) ?? []), ...npcs().offersFor(id)],
-    usesOf: (id) => [...(uses().get(id) ?? []), ...npcs().offersUsing(id)],
+    recipesFor: (id) => [
+      ...(recipes()(id) ?? []),
+      ...pets()
+        .katChainTo(id)
+        .slice(-1)
+        .map(({ recipe }) => recipe),
+      ...npcs().offersFor(id),
+    ],
+    usesOf: (id) => joinUses(uses().get(id) ?? [], pets().katUpgradesUsing(id), npcs().offersUsing(id)),
     dropSourcesFor: (id) => dropSourcesOf(id) ?? [],
     dropsOf: (id) => dropsByMob().get(id) ?? [],
     get mobVariants() {
@@ -456,6 +474,9 @@ export function indexCatalog(
     },
     get npcs() {
       return npcs()
+    },
+    get pets() {
+      return pets()
     },
     search: (query, limit, offset, filter) => searchPage(search(), query, limit, offset, filter),
   }

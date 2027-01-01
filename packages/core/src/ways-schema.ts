@@ -13,10 +13,10 @@ import {
   CraftRecipeSchema,
   DropSourceSchema,
   ForgeRecipeSchema,
-  KatRecipeSchema,
   TradeRecipeSchema,
 } from './model.ts'
 import { NpcRecipeSchema } from './npcs/schema.ts'
+import { KatRecipeSchema } from './pets/schema.ts'
 import { SafariSchema } from './safari.ts'
 import type { DeepReadonly } from './shared/deep-readonly.ts'
 import { IdSchema, ImmutableArray } from './shared/schema.ts'

@@ -29,20 +29,14 @@ export {
   ItemDetailsSchema,
   MarkerSchema,
   itemDetails,
+  loreDetails,
   type DetailBlock,
   type DetailTag,
   type ItemDetails,
+  type LoreDetails,
   type Marker,
 } from './details.ts'
 export { dropOddsKind, mobId, sortDropSources, type DropOddsKind } from './drops.ts'
-export {
-  KatChainSchema,
-  KatChainStepSchema,
-  forgedInputsOf,
-  katChainOf,
-  type KatChain,
-  type KatChainStep,
-} from './earlier-steps.ts'
 export {
   EVENT_NAMES,
   EVENTS,
@@ -57,7 +51,7 @@ export {
   type MayorPerk,
   type EventTag,
 } from './gates.ts'
-export { bookName, familyVariants, isLevelledBook, type BookName, type FamilyEvidence } from './family.ts'
+export { bookName, familyTags, familyVariants, isLevelledBook, type BookName, type FamilyEvidence } from './family.ts'
 export {
   FORGE_SLOTS,
   ForgeStepTimeSchema,
@@ -115,7 +109,6 @@ export {
   ForgeRecipeSchema,
   IconSchema,
   ItemSchema,
-  KatRecipeSchema,
   MobHealthSchema,
   MobVariantSchema,
   RECIPE_KINDS,
@@ -132,7 +125,6 @@ export {
   type ForgeRecipe,
   type Icon,
   type Item,
-  type KatRecipe,
   type MobHealth,
   type MobVariant,
   type Recipe,
@@ -142,7 +134,6 @@ export {
   type TradeCost,
   type TradeRecipe,
 } from './model.ts'
-export { PetLevelsSchema, petValueAt, type PetLevels } from './pet.ts'
 export {
   ItemPlanSchema,
   PlanMaterialSchema,
@@ -191,8 +182,6 @@ export {
   MobKindSchema,
   MobTypeSchema,
   LevelStyleSchema,
-  FamilyTagSchema,
-  type FamilyTag,
   FamilyMemberSchema,
   ItemSummarySchema,
   RelatedItemSchema,
@@ -235,12 +224,14 @@ export { CRAFT_SLOTS, completenessOf, type CraftSlot } from './shared/recipe.ts'
 export {
   CompletenessSchema,
   CostSchema,
+  FamilyTagSchema,
   IdSchema,
   ImmutableArray,
   RaritySchema,
   RecipeIssueSchema,
   type Completeness,
   type Cost,
+  type FamilyTag,
   type RecipeIssue,
 } from './shared/schema.ts'
 export { SCHEMA_VERSION } from './shared/schema-version.ts'

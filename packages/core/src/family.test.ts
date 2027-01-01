@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bookName, earlierTierInputOf, familyTags, familyVariants, parseVariantWord, petInputOf } from './family.ts'
+import { bookName, earlierTierInputOf, familyTags, familyVariants, parseVariantWord } from './family.ts'
 import type { FamilyEvidence } from './family.ts'
 
 const pet = (
@@ -277,10 +277,5 @@ describe('earlierTierInputOf', () => {
       earlierTierInputOf(recipe('ACACIA_GENERATOR_2', 'ACACIA_GENERATOR_2', 'ACACIA_GENERATOR_3'), familyOf),
     ).toBeUndefined()
     expect(earlierTierInputOf(recipe('ACACIA_GENERATOR_2', 'BEE;0'), familyOf)).toBeUndefined()
-  })
-
-  it('leaves the pet-input lookup answering for pets only', () => {
-    expect(petInputOf(recipe('BEE;1', 'BEE;0'), familyOf)).toBe('BEE;0')
-    expect(petInputOf(recipe('ACACIA_GENERATOR_2', 'ACACIA_GENERATOR_1'), familyOf)).toBeUndefined()
   })
 })

@@ -1,0 +1,196 @@
+{
+  "schemaVersion": 20,
+  "pets": [
+    {
+      "id": "ARMADILLO;2",
+      "lore": [
+        "Mining Mount",
+        "",
+        "Defense: +{DEFENSE}",
+        "",
+        "Ridable",
+        "Right-click your summoned pet to",
+        "ride it! Moves faster based on your",
+        " Speed.",
+        "",
+        "Tunneller",
+        "While in the Crystal Hollows, this Pet",
+        "breaks all blocks in its path using",
+        "your held item.",
+        "",
+        "Rolling Miner",
+        "Every {0} seconds, the next",
+        "Gemstone you mine gives 2x drops",
+        "",
+        "Right-click to add this pet to your pet menu!",
+        "",
+        "Can be upgraded at Kat in The Hub!",
+        "RARE"
+      ],
+      "levels": {
+        "min": 1,
+        "max": 100,
+        "values": {
+          "0": { "atMin": 59.8, "atMax": 40 },
+          "DEFENSE": { "atMin": 2, "atMax": 200 }
+        }
+      }
+    },
+    {
+      "id": "EERIE;0",
+      "family": { "kind": "pet", "key": "pet:EERIE", "base": "Eerie", "order": 0 },
+      "lore": ["COMMON"]
+    },
+    {
+      "id": "EERIE;2",
+      "family": { "kind": "pet", "key": "pet:EERIE", "base": "Eerie", "order": 2 },
+      "lore": ["RARE"]
+    },
+    {
+      "id": "EERIE;4",
+      "family": { "kind": "pet", "key": "pet:EERIE", "base": "Eerie", "order": 4 },
+      "lore": ["LEGENDARY"]
+    },
+    {
+      "id": "GOLDEN_DRAGON;4",
+      "lore": [
+        "Combat Pet",
+        "",
+        "Strength: +{STRENGTH}",
+        "Attack Speed: +{BONUS_ATTACK_SPEED}%",
+        "Magic Find: +{MAGIC_FIND}",
+        "",
+        "Gold's Power",
+        "Increase the potency of Midas'",
+        "Sword and Midas Staff's Greed Ability",
+        "by {0}%.",
+        "",
+        "Shining Scales",
+        "Grants +11.1\ue00d Strength and +2.2\ue01a",
+        "Magic Find to your pet for each digit",
+        "in your Gold Collection.",
+        "(Max 100M collection)",
+        "",
+        "Dragon's Greed",
+        "Grants +{1}%\ue00d Strength per 5\ue01a",
+        "Magic Find. (Max +{2}%)",
+        "",
+        "Legendary Treasure",
+        "Gain {3}% damage for every million",
+        "coins in your bank. (Max {4}%)",
+        "",
+        "Symbiosis",
+        "If you own a level 200 Golden",
+        "Dragon, gain +5 coins per monster",
+        "kill for every other unique maxed",
+        "Combat Pet that you own.",
+        "",
+        "Right-click to add this pet to your pet menu!",
+        "",
+        "LEGENDARY"
+      ],
+      "levels": {
+        "min": 101,
+        "max": 200,
+        "values": {
+          "0": { "atMin": 5.05, "atMax": 10 },
+          "1": { "atMin": 0.25, "atMax": 0.5 },
+          "2": { "atMin": 2.5, "atMax": 5 },
+          "3": { "atMin": 0.125, "atMax": 0.25 },
+          "4": { "atMin": 126.2, "atMax": 250 },
+          "STRENGTH": { "atMin": 25, "atMax": 50 },
+          "BONUS_ATTACK_SPEED": { "atMin": 25, "atMax": 50 },
+          "MAGIC_FIND": { "atMin": 5, "atMax": 10 }
+        }
+      }
+    },
+    {
+      "id": "TIGER;0",
+      "family": { "kind": "pet", "key": "pet:TIGER", "base": "Tiger", "order": 0 },
+      "lore": ["COMMON"]
+    },
+    {
+      "id": "TIGER;1",
+      "family": { "kind": "pet", "key": "pet:TIGER", "base": "Tiger", "order": 1 },
+      "lore": ["UNCOMMON"]
+    },
+    {
+      "id": "TIGER;2",
+      "family": { "kind": "pet", "key": "pet:TIGER", "base": "Tiger", "order": 2 },
+      "lore": ["RARE"]
+    },
+    {
+      "id": "TIGER;3",
+      "family": { "kind": "pet", "key": "pet:TIGER", "base": "Tiger", "order": 3 },
+      "lore": ["EPIC"]
+    },
+    {
+      "id": "TIGER;4",
+      "family": { "kind": "pet", "key": "pet:TIGER", "base": "Tiger", "order": 4 },
+      "lore": ["LEGENDARY"]
+    }
+  ],
+  "upgrades": [
+    {
+      "kind": "kat",
+      "id": "SHEEP;1:kat:0",
+      "output": "SHEEP;1",
+      "outputCount": 1,
+      "completeness": { "status": "complete" },
+      "costs": [
+        { "kind": "item", "id": "SHEEP;0", "count": 1 },
+        { "kind": "coins", "amount": 25000 }
+      ],
+      "durationSeconds": 3600
+    },
+    {
+      "kind": "kat",
+      "id": "TIGER;1:kat:0",
+      "output": "TIGER;1",
+      "outputCount": 1,
+      "completeness": { "status": "complete" },
+      "costs": [
+        { "kind": "item", "id": "TIGER;0", "count": 1 },
+        { "kind": "coins", "amount": 15000 }
+      ],
+      "durationSeconds": 86400
+    },
+    {
+      "kind": "kat",
+      "id": "TIGER;2:kat:0",
+      "output": "TIGER;2",
+      "outputCount": 1,
+      "completeness": { "status": "complete" },
+      "costs": [
+        { "kind": "item", "id": "TIGER;1", "count": 1 },
+        { "kind": "coins", "amount": 75000 }
+      ],
+      "durationSeconds": 172800
+    },
+    {
+      "kind": "kat",
+      "id": "TIGER;3:kat:0",
+      "output": "TIGER;3",
+      "outputCount": 1,
+      "completeness": { "status": "complete" },
+      "costs": [
+        { "kind": "item", "id": "TIGER;2", "count": 1 },
+        { "kind": "coins", "amount": 900000 }
+      ],
+      "durationSeconds": 604800
+    },
+    {
+      "kind": "kat",
+      "id": "TIGER;4:kat:0",
+      "output": "TIGER;4",
+      "outputCount": 1,
+      "completeness": { "status": "complete" },
+      "costs": [
+        { "kind": "item", "id": "TIGER;3", "count": 1 },
+        { "kind": "item", "id": "ENCHANTED_RAW_CHICKEN", "count": 1024 },
+        { "kind": "coins", "amount": 14000000 }
+      ],
+      "durationSeconds": 1036800
+    }
+  ]
+}

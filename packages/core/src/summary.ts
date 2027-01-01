@@ -2,29 +2,12 @@ import { z } from 'zod'
 import { ITEM_CATEGORIES, MOB_KINDS, MOB_TYPES } from './category.ts'
 import { LEVEL_STYLES } from './shared/level-style.ts'
 import { ItemSchema } from './model.ts'
-import { ImmutableArray } from './shared/schema.ts'
+import { FamilyTagSchema, ImmutableArray } from './shared/schema.ts'
 
 export const ItemCategorySchema = z.enum(ITEM_CATEGORIES)
 export const MobKindSchema = z.enum(MOB_KINDS)
 export const MobTypeSchema = z.enum(MOB_TYPES)
 export const LevelStyleSchema = z.enum(LEVEL_STYLES)
-
-/**
- * Which family an item belongs to, and where it sorts within it. Search and uses group
- * pets, minions and enchanted books; anything else stays individual.
- *
- * @remarks
- * `key` is stable across imports (`pet:BEE`, `minion:ACACIA`, `book:AIMING`). `base` is
- * the shared name a label starts with. `order` is the variant: the rarity index (0
- * Common to 5 Mythic) for a pet, the tier for a minion, the level for an enchanted book.
- */
-export const FamilyTagSchema = z.strictObject({
-  kind: z.enum(['pet', 'minion', 'book']),
-  key: z.string().min(1),
-  base: z.string().min(1),
-  order: z.int().min(0),
-})
-export type FamilyTag = z.infer<typeof FamilyTagSchema>
 
 /** The fields of a summary: those it shares with its item, then what it adds. */
 const itemSummaryProperties = {

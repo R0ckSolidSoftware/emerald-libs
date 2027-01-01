@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { petValueAt } from './pet.ts'
+import { petValueAt } from './pet-value.ts'
 
 // Values from NEU's petnums: the Rare Armadillo's "Every {0} seconds", which falls with
 // level, and the Legendary Golden Dragon's Strength, on its 101 to 200 curve.

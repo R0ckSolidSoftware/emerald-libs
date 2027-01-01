@@ -10,6 +10,7 @@ import { LevelsDataSchema } from './levels/schema.ts'
 import { LootDataSchema } from './loot/schema.ts'
 import { ShardsDataSchema } from './shards/schema.ts'
 import { NpcsDataSchema } from './npcs/schema.ts'
+import { PetsDataSchema } from './pets/schema.ts'
 import { committedDataDirectory, loadItemCatalog } from './loader.ts'
 import type { Item } from './model.ts'
 import { MetaSchema, SnapshotSchema } from './snapshot.ts'
@@ -223,7 +224,7 @@ describe('loadItemCatalog', () => {
   it("answers a pet with its placeholders' values at both ends of its level range", async () => {
     const data = await loadItemCatalog(fixture, join(fixture, 'generated-icons'))
 
-    expect(data.item('ARMADILLO;2')?.petLevels).toEqual({
+    expect(data.pets.get('ARMADILLO;2')?.levels).toEqual({
       min: 1,
       max: 100,
       values: {
@@ -231,7 +232,7 @@ describe('loadItemCatalog', () => {
         '0': { atMin: 59.8, atMax: 40 },
       },
     })
-    expect(data.item('GOLDEN_DRAGON;4')?.petLevels).toMatchObject({
+    expect(data.pets.get('GOLDEN_DRAGON;4')?.levels).toMatchObject({
       min: 101,
       max: 200,
       values: { STRENGTH: { atMin: 25, atMax: 50 } },
@@ -361,6 +362,7 @@ describe('fixture snapshot', () => {
     ['loot.json', LootDataSchema],
     ['shards.json', ShardsDataSchema],
     ['npcs.json', NpcsDataSchema],
+    ['pets.json', PetsDataSchema],
   ])('%s validates against its schema', async (name, schema) => {
     const content: unknown = JSON.parse(await readFile(join(fixture, name), 'utf8'))
 

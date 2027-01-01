@@ -45,7 +45,7 @@ import { COLLECTION_AGGREGATES, collectionsOf } from './collections.ts'
 import type { CollectionsSource } from './collections.ts'
 import { mobHealthOf } from './mob-health.ts'
 import type { MobHealthSource } from './mob-health.ts'
-import { petLevelsOf, readPetNums } from './pets.ts'
+import { petRecordsOf, readPetNums } from './pets.ts'
 import { readGreenhouse } from './greenhouse.ts'
 import { npcIslandName, readIslands, unnamedIslands } from './islands.ts'
 import { readCatacombs } from './leveling.ts'
@@ -234,8 +234,9 @@ export function dataCounts({
   loot,
   shards,
   npcs,
+  pets,
 }: Omit<CatalogData, 'meta'>): Meta['counts'] {
-  const recipes = [...snapshot.recipes, ...npcs.offers]
+  const recipes = [...snapshot.recipes, ...pets.upgrades, ...npcs.offers]
   const countOf = (kind: RecipeKind) => recipes.filter((recipe) => recipe.kind === kind).length
   const iconsOf = (kind: Item['icon']['kind']) => snapshot.items.filter((item) => item.icon.kind === kind).length
   return {
@@ -547,7 +548,7 @@ export async function importDirectory(sources: ImportSources, importedAt: string
     parsed.flatMap((file) => file.mobVariants),
     items,
   )
-  const petLevels = petLevelsOf(items, await readPetNums(neu.directory))
+  const pets = petRecordsOf(items, await readPetNums(neu.directory))
 
   // A recipe or drop is looked up by its item, so one whose item has no item file could
   // never be shown. NEU's coins are the usual case: mobs drop them, and no item exists.
@@ -637,10 +638,9 @@ export async function importDirectory(sources: ImportSources, importedAt: string
       if (!icon) {
         throw new Error(`Missing display mapping for ${item.id}.`)
       }
-      const levels = petLevels.get(item.id)
-      return { ...item, icon, ...(levels && { petLevels: levels }) }
+      return { ...item, icon }
     }),
-    recipes: numberRecipes(unnumbered.filter((recipe) => recipe.kind !== 'npc')),
+    recipes: numberRecipes(unnumbered.filter((recipe) => recipe.kind !== 'kat' && recipe.kind !== 'npc')),
     mobVariants: mobs.mobVariants,
     dropSources: parsed.flatMap((file) => file.dropSources).filter((source) => hasItemFile(source.item)),
     islands,
@@ -684,6 +684,11 @@ export async function importDirectory(sources: ImportSources, importedAt: string
     loot: { schemaVersion: SCHEMA_VERSION, rows: lootRows },
     shards: { schemaVersion: SCHEMA_VERSION, shards },
     npcs: { schemaVersion: SCHEMA_VERSION, places, offers: numberRecipes(offers) },
+    pets: {
+      schemaVersion: SCHEMA_VERSION,
+      pets,
+      upgrades: numberRecipes(unnumbered.filter((recipe) => recipe.kind === 'kat')),
+    },
   }
   const meta = describeData(data, sources, importedAt, skipped, {
     collections: gathered.pin,

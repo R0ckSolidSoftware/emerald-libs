@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import { MetaSchema, SCHEMA_VERSION, createItemCatalog } from '../src/index.ts'
+import { MetaSchema, SCHEMA_VERSION, createItemCatalog, familyTags } from '../src/index.ts'
 import type {
   CatalogData,
   CatalogOptions,
@@ -73,7 +73,9 @@ function storedDrops(drops: ReadonlyArray<DropSource>): Pick<Snapshot, 'mobVaria
 /**
  * Builds a catalog in memory from the records a test names; every other list is empty.
  * Drop sources and recipes are named as the catalog answers them, and stored as the data
- * files hold them: an NPC's offer, one of the recipes, as a record of `npcs.json`.
+ * files hold them: an NPC's offer, one of the recipes, as a record of `npcs.json`, and a Kat
+ * upgrade as one of `pets.json`, which also holds each item with a `petType`
+ * unless the test gives its own pets.
  *
  * @param records - The snapshot records to index, and the records of `levels.json`,
  * `loot.json` and `shards.json` under `levels`, `loot` and `shards`.
@@ -83,8 +85,10 @@ export function testCatalog(
   {
     dropSources = [],
     islands = {},
+    items = [],
     levels,
     loot,
+    pets,
     recipes = [],
     shards = [],
     ...records
@@ -94,15 +98,17 @@ export function testCatalog(
       recipes: ReadonlyArray<Recipe>
       levels: Partial<CatalogData['levels']>
       loot: Pick<CatalogData['loot'], 'rows'>
+      pets: CatalogData['pets']['pets']
       shards: CatalogData['shards']['shards']
     }
   > = {},
   options?: CatalogOptions,
 ): ItemCatalog {
+  const families = familyTags(items)
   const snapshot: Snapshot = {
     schemaVersion: SCHEMA_VERSION,
-    items: [],
-    recipes: recipes.filter((recipe) => recipe.kind !== 'npc'),
+    items,
+    recipes: recipes.filter((recipe) => recipe.kind !== 'kat' && recipe.kind !== 'npc'),
     ...storedDrops(dropSources),
     islands,
     collections: [],
@@ -131,6 +137,16 @@ export function testCatalog(
         schemaVersion: SCHEMA_VERSION,
         places: [],
         offers: recipes.filter((recipe) => recipe.kind === 'npc'),
+      },
+      pets: {
+        schemaVersion: SCHEMA_VERSION,
+        pets:
+          pets ??
+          items.flatMap(({ id, petType, lore }) => {
+            const family = families.get(id)
+            return petType === undefined ? [] : [{ id, ...(family && { family }), lore }]
+          }),
+        upgrades: recipes.filter((recipe) => recipe.kind === 'kat'),
       },
     },
     options,

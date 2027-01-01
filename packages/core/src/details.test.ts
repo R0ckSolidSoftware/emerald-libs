@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { itemDetails } from './details.ts'
-import type { ItemDetails } from './details.ts'
+import { testCatalog, testItem } from '../testing/catalog.ts'
+import { itemDetails, loreDetails } from './details.ts'
+import type { LoreDetails } from './details.ts'
 
 /**
  * Reads lore with an empty stat table, for the tests that check structure rather than
  * glyphs and colours.
  */
-function unstyled(item: Parameters<typeof itemDetails>[0]): ItemDetails {
-  return itemDetails(item, {})
+function unstyled(item: Parameters<typeof loreDetails>[0]): LoreDetails {
+  return loreDetails(item, {})
 }
 
 /** `REAPER_SWORD`'s lore, as the snapshot holds it. */
@@ -199,7 +200,7 @@ const REVENANT_CATALYST = [
   'EPIC',
 ]
 
-describe('itemDetails', () => {
+describe('loreDetails', () => {
   it('reads Breaking Power, and stats across the opening paragraphs, until a paragraph holds other text', () => {
     expect(unstyled({ lore: TITANIUM_DRILL_1 }).stats).toEqual([
       { label: 'Breaking Power', value: '7' },
@@ -219,19 +220,6 @@ describe('itemDetails', () => {
       kind: 'text',
       body: 'Ridable Right-click your summoned pet to ride it! Moves faster based on your \uE022 Speed.',
     })
-  })
-
-  it("carries a pet's values, and no item without them has any", () => {
-    const petLevels = {
-      min: 1,
-      max: 100,
-      values: {
-        DEFENSE: { atMin: 2, atMax: 200 },
-        '0': { atMin: 59.8, atMax: 40 },
-      },
-    }
-    expect(unstyled({ lore: ARMADILLO_2, petType: 'ARMADILLO', petLevels }).pet).toEqual(petLevels)
-    expect(unstyled({ lore: REAPER_SWORD })).not.toHaveProperty('pet')
   })
 
   it('keeps an opening line of a non-pet as text', () => {
@@ -260,7 +248,7 @@ describe('itemDetails', () => {
       Damage: { glyph: '', colour: 'c' },
       Intelligence: { colour: 'b' },
     } as const
-    expect(itemDetails({ lore: REAPER_SWORD }, stats).stats).toEqual([
+    expect(loreDetails({ lore: REAPER_SWORD }, stats).stats).toEqual([
       { label: 'Damage', value: '+120', glyph: '', colour: 'c' },
       { label: 'Strength', value: '+100' },
       { label: 'Intelligence', value: '+200', colour: 'b' },
@@ -666,7 +654,7 @@ describe('itemDetails', () => {
   })
 
   it("lists a power stone's stat lines under their headings, with the stat table's looks", () => {
-    expect(itemDetails({ lore: OBSIDIAN_TABLET }, LISTED_STATS).blocks).toEqual([
+    expect(loreDetails({ lore: OBSIDIAN_TABLET }, LISTED_STATS).blocks).toEqual([
       {
         kind: 'text',
         body: 'Combine x9 of this item at the Thaumaturgist in the Hub to unlock the Mythical power.',
@@ -689,7 +677,7 @@ describe('itemDetails', () => {
 
   it("titles a stat list with its paragraph's text before it, and reads on after it as text", () => {
     const lore = ['Hive', 'For each player within 25 blocks:', '+{0} Intelligence', '+5%  Ferocity', 'Max 15 players']
-    expect(itemDetails({ lore }, LISTED_STATS).blocks).toEqual([
+    expect(loreDetails({ lore }, LISTED_STATS).blocks).toEqual([
       {
         kind: 'stats',
         title: 'Hive For each player within 25 blocks:',
@@ -708,7 +696,7 @@ describe('itemDetails', () => {
   })
 
   it("reads a stat whose label leads with its old symbol as the stat, with the table's look", () => {
-    expect(itemDetails({ lore: ['❤ Health: 55,000'] }, LISTED_STATS).stats).toEqual([
+    expect(loreDetails({ lore: ['❤ Health: 55,000'] }, LISTED_STATS).stats).toEqual([
       { label: 'Health', value: '55,000', ...LISTED_STATS.Health },
     ])
   })
@@ -723,7 +711,7 @@ describe('itemDetails', () => {
       "Involved in the dark arts due to his parents'",
       'insistence. Originally worked as a Circus clown.',
     ]
-    expect(itemDetails({ lore }, LISTED_STATS)).toMatchObject({
+    expect(loreDetails({ lore }, LISTED_STATS)).toMatchObject({
       stats: [],
       blocks: [
         {
@@ -743,7 +731,7 @@ describe('itemDetails', () => {
     ['a stat the table lacks', '+12h Alchemy Level'],
     ["a glyph other than the table's", '+1x Strength'],
   ])('keeps %s as text', (_, line) => {
-    expect(itemDetails({ lore: ['Merciless Swipe', line] }, LISTED_STATS).blocks).toEqual([
+    expect(loreDetails({ lore: ['Merciless Swipe', line] }, LISTED_STATS).blocks).toEqual([
       { kind: 'text', body: `Merciless Swipe ${line}` },
     ])
   })
@@ -755,5 +743,26 @@ describe('itemDetails', () => {
       'Drops rarely from Revenant Horror when you are at least Zombie Slayer LVL 6.',
       'Catalysts upgrade other items!',
     ])
+  })
+})
+
+describe('itemDetails', () => {
+  const items = [
+    { ...testItem('ARMADILLO;2', 'Armadillo'), lore: ARMADILLO_2, petType: 'ARMADILLO' },
+    { ...testItem('REAPER_SWORD', 'Reaper Falchion'), lore: REAPER_SWORD },
+  ]
+  const levels = { min: 1, max: 100, values: { DEFENSE: { atMin: 2, atMax: 200 } } }
+  const catalog = testCatalog({ items, pets: [{ id: 'ARMADILLO;2', lore: ARMADILLO_2, levels }] })
+
+  it("adds a pet's values to its lore's details, and none to an item that is no pet", () => {
+    expect(itemDetails(catalog, 'ARMADILLO;2')).toEqual({
+      ...unstyled({ lore: ARMADILLO_2, petType: 'ARMADILLO' }),
+      pet: levels,
+    })
+    expect(itemDetails(catalog, 'REAPER_SWORD')).toEqual(unstyled({ lore: REAPER_SWORD }))
+  })
+
+  it('answers nothing for an unknown id', () => {
+    expect(itemDetails(catalog, 'NOWHERE')).toBeUndefined()
   })
 })

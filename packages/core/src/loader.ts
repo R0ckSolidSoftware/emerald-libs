@@ -89,6 +89,7 @@ async function readData(directory: string): Promise<{ data: CatalogData; records
   const loot = dataFile(directory, 'loot.json')
   const shards = dataFile(directory, 'shards.json')
   const npcs = dataFile(directory, 'npcs.json')
+  const pets = dataFile(directory, 'pets.json')
   if (
     shipped &&
     isShipped('meta', meta) &&
@@ -96,7 +97,8 @@ async function readData(directory: string): Promise<{ data: CatalogData; records
     isShipped('levels', levels) &&
     isShipped('loot', loot) &&
     isShipped('shards', shards) &&
-    isShipped('npcs', npcs)
+    isShipped('npcs', npcs) &&
+    isShipped('pets', pets)
   ) {
     // The build checked these exact files, and ran createItemCatalog on them.
     const prepared = readPrepared()
@@ -120,6 +122,9 @@ async function readData(directory: string): Promise<{ data: CatalogData; records
         get npcs() {
           return npcs.parse()
         },
+        get pets() {
+          return pets.parse()
+        },
       },
       records,
     }
@@ -134,6 +139,7 @@ async function readData(directory: string): Promise<{ data: CatalogData; records
       loot: loot.parse(),
       shards: shards.parse(),
       npcs: npcs.parse(),
+      pets: pets.parse(),
     }),
   }
 }

@@ -19,6 +19,23 @@ export const IdSchema = z.string().min(1)
 export const CountSchema = z.int().min(1)
 export const RaritySchema = z.enum(RARITIES)
 
+/**
+ * Which family an item belongs to, and where it sorts within it. Search and uses group
+ * pets, minions and enchanted books; anything else stays individual.
+ *
+ * @remarks
+ * `key` is stable across imports (`pet:BEE`, `minion:ACACIA`, `book:AIMING`). `base` is
+ * the shared name a label starts with. `order` is the variant: the rarity index (0
+ * Common to 5 Mythic) for a pet, the tier for a minion, the level for an enchanted book.
+ */
+export const FamilyTagSchema = z.strictObject({
+  kind: z.enum(['pet', 'minion', 'book']),
+  key: z.string().min(1),
+  base: z.string().min(1),
+  order: z.int().min(0),
+})
+export type FamilyTag = z.infer<typeof FamilyTagSchema>
+
 /** An island as NEU names it, such as `foraging_3`. */
 export const IslandIdSchema = z.string().min(1)
 

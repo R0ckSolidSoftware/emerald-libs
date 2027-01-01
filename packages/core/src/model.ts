@@ -1,8 +1,8 @@
 // The records a snapshot holds. An incompatible change here needs a `SCHEMA_VERSION` bump
 // in `shared/schema-version.ts`.
 import { z } from 'zod'
-import { PetLevelsSchema } from './pet.ts'
 import { NpcRecipeSchema } from './npcs/schema.ts'
+import { KatRecipeSchema } from './pets/schema.ts'
 import { CRAFT_SLOTS } from './shared/recipe.ts'
 import {
   CostSchema,
@@ -45,12 +45,6 @@ export const ItemSchema = z.strictObject({
    * `familyTags` still checks it against the id and rarity.
    */
   petType: IdSchema.exactOptional(),
-  /**
-   * A pet's values for the placeholders in its lore, such as `{DEFENSE}`, at both ends
-   * of its level range. Only a pet whose lore holds such placeholders has them; the
-   * lore keeps the placeholders as written.
-   */
-  petLevels: PetLevelsSchema.exactOptional(),
 })
 export type Item = z.infer<typeof ItemSchema>
 
@@ -87,15 +81,6 @@ export const ForgeRecipeSchema = z.strictObject({
 })
 export type ForgeRecipe = z.infer<typeof ForgeRecipeSchema>
 
-/** A Kat upgrade of a pet. */
-export const KatRecipeSchema = z.strictObject({
-  kind: z.literal('kat'),
-  ...recipeProperties,
-  costs: ImmutableArray(CostSchema),
-  durationSeconds: z.int().min(0),
-})
-export type KatRecipe = z.infer<typeof KatRecipeSchema>
-
 /** A trade, which has no seller. */
 export const TradeRecipeSchema = z.strictObject({
   kind: z.literal('trade'),
@@ -120,11 +105,13 @@ export const BrewRecipeSchema = z.strictObject({
 })
 export type BrewRecipe = z.infer<typeof BrewRecipeSchema>
 
-/** A recipe as `snapshot.json` holds it: every kind but an NPC's offer, which is in `npcs.json`. */
+/**
+ * A recipe as `snapshot.json` holds it: every kind but a Kat upgrade, which is in `pets.json`, and
+ * an NPC's offer, which is in `npcs.json`.
+ */
 export const StoredRecipeSchema = z.discriminatedUnion('kind', [
   CraftRecipeSchema,
   ForgeRecipeSchema,
-  KatRecipeSchema,
   AnvilRecipeSchema,
   BrewRecipeSchema,
   TradeRecipeSchema,
@@ -132,7 +119,11 @@ export const StoredRecipeSchema = z.discriminatedUnion('kind', [
 export type StoredRecipe = z.infer<typeof StoredRecipeSchema>
 
 /** Every kind has `costs`, so callers iterate one field; only the entry shape differs. */
-export const RecipeSchema = z.discriminatedUnion('kind', [...StoredRecipeSchema.options, NpcRecipeSchema])
+export const RecipeSchema = z.discriminatedUnion('kind', [
+  ...StoredRecipeSchema.options,
+  KatRecipeSchema,
+  NpcRecipeSchema,
+])
 export type Recipe = z.infer<typeof RecipeSchema>
 export type RecipeKind = Recipe['kind']
 /** Every recipe kind, in the order pages group them. The meta counts are keyed by it. */

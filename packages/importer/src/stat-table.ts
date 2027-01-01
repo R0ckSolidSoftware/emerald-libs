@@ -1,4 +1,4 @@
-import { STAT_COLOURS, codePointLabel, isPrivateUse, itemDetails } from '@r0cksolid/emerald-core'
+import { STAT_COLOURS, codePointLabel, isPrivateUse, loreDetails } from '@r0cksolid/emerald-core'
 import type { CoverageEntry, GlyphTable, Item, StatColour, StatLook, StatTable } from '@r0cksolid/emerald-core'
 import { stripDecoration } from './formatting.ts'
 
@@ -60,7 +60,7 @@ export type StatTableResult = {
  * Derives the stat table from NEU's lore: each stat's name, glyph and colour.
  *
  * @remarks
- * The names are every stat label {@link itemDetails} reads from any item, without a
+ * The names are every stat label {@link loreDetails} reads from any item, without a
  * symbol the label writes before the name; see {@link statLines}.
  *
  * A stat's colour is the code most of its stat lines give their value, in lines written
@@ -76,7 +76,7 @@ export type StatTableResult = {
  *
  * A stat's raw line is found again by its plain text, which relies on three invariants:
  * - `Item.lore` is {@link stripDecoration} of the raw lines, so a raw line, stripped and
- *   trimmed, is the line {@link itemDetails} read;
+ *   trimmed, is the line {@link loreDetails} read;
  * - `<label>: <value>` rebuilds that line, so a stat read another way, such as
  *   `Breaking Power 7`, finds no line and takes no colour from it;
  * - the first line that matches is the stat's line, which holds because no item repeats
@@ -128,7 +128,7 @@ type Preceding = ReadonlyMap<string, ReadonlyMap<string, number>>
  * Reads every stat line of every source.
  *
  * @remarks
- * It reads each item's stats through {@link itemDetails} with an empty stat table: it
+ * It reads each item's stats through {@link loreDetails} with an empty stat table: it
  * wants the stats unstyled, as the lore writes them, since the table is what it derives.
  * With no table, a label keeps any symbol the lore writes before the name, as a mob's
  * `❤ Health: 55,000` does, so the symbol and its space are dropped from the stat's name;
@@ -147,7 +147,7 @@ function statLines(sources: ReadonlyArray<StatSource>): {
   const firstFile = new Map<string, string>()
   const colourLines = new Map<string, Array<ColourLine>>()
   for (const { file, item, rawLore } of sources) {
-    for (const { label, value } of itemDetails(item, {}).stats) {
+    for (const { label, value } of loreDetails(item, {}).stats) {
       const name = label.replace(LEADING_SYMBOL, '')
       if (!firstFile.has(name)) {
         firstFile.set(name, file)

@@ -5,6 +5,7 @@ import { LevelsDataSchema } from './levels/schema.ts'
 import { LootDataSchema } from './loot/schema.ts'
 import { ShardsDataSchema } from './shards/schema.ts'
 import { NpcsDataSchema } from './npcs/schema.ts'
+import { PetsDataSchema } from './pets/schema.ts'
 import { MetaSchema, SnapshotSchema } from './snapshot.ts'
 
 /**
@@ -50,6 +51,7 @@ export function checkRecords({
   loot,
   shards,
   npcs,
+  pets,
 }: {
   snapshot: unknown
   meta: unknown
@@ -58,6 +60,7 @@ export function checkRecords({
   loot: unknown
   shards: unknown
   npcs: unknown
+  pets: unknown
 }): CatalogData {
   check(SnapshotSchema, snapshot, 'snapshot.json')
   check(MetaSchema, meta, 'snapshot.meta.json')
@@ -66,5 +69,6 @@ export function checkRecords({
   check(LootDataSchema, loot, 'loot.json')
   check(ShardsDataSchema, shards, 'shards.json')
   check(NpcsDataSchema, npcs, 'npcs.json')
-  return { snapshot, meta, greenhouse, levels, loot, shards, npcs }
+  check(PetsDataSchema, pets, 'pets.json')
+  return { snapshot, meta, greenhouse, levels, loot, shards, npcs, pets }
 }

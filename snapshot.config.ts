@@ -16,6 +16,7 @@ const levels = read('levels.json')
 const loot = read('loot.json')
 const shards = read('shards.json')
 const npcs = read('npcs.json')
+const pets = read('pets.json')
 const records = checkRecords({
   snapshot: JSON.parse(data.toString()),
   meta: JSON.parse(metadata.toString()),
@@ -24,6 +25,7 @@ const records = checkRecords({
   loot: JSON.parse(loot.toString()),
   shards: JSON.parse(shards.toString()),
   npcs: JSON.parse(npcs.toString()),
+  pets: JSON.parse(pets.toString()),
 })
 createItemCatalog(records)
 const { snapshot } = records
@@ -93,6 +95,7 @@ export const snapshotDefines = {
     loot: hash('sha256', loot),
     shards: hash('sha256', shards),
     npcs: hash('sha256', npcs),
+    pets: hash('sha256', pets),
     prepared: hash('sha256', prepared),
   }),
 }

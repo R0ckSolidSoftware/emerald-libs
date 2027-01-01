@@ -18,6 +18,7 @@ export default defineConfig({
     loot: 'src/loot/index.ts',
     shards: 'src/shards/index.ts',
     npcs: 'src/npcs/index.ts',
+    pets: 'src/pets/index.ts',
   },
   format: 'esm',
   platform: 'node',

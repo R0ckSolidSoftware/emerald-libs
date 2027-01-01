@@ -1,4 +1,5 @@
-import { MetaSchema, SnapshotSchema, createItemCatalog, itemDetails } from '@r0cksolid/emerald-core'
+import { isDeepStrictEqual } from 'node:util'
+import { MetaSchema, SnapshotSchema, createItemCatalog, loreDetails } from '@r0cksolid/emerald-core'
 import type { CatalogData, Snapshot } from '@r0cksolid/emerald-core'
 import { GreenhouseDataSchema } from '@r0cksolid/emerald-core/greenhouse'
 import type { GreenhouseData, Plant } from '@r0cksolid/emerald-core/greenhouse'
@@ -7,6 +8,8 @@ import type { LevelsData } from '@r0cksolid/emerald-core/levels'
 import { LootDataSchema } from '@r0cksolid/emerald-core/loot'
 import { NpcsDataSchema } from '@r0cksolid/emerald-core/npcs'
 import type { NpcsData } from '@r0cksolid/emerald-core/npcs'
+import { PetsDataSchema } from '@r0cksolid/emerald-core/pets'
+import type { PetsData } from '@r0cksolid/emerald-core/pets'
 import { ShardsDataSchema } from '@r0cksolid/emerald-core/shards'
 import type { ShardsData } from '@r0cksolid/emerald-core/shards'
 import { checked } from './checked.ts'
@@ -22,8 +25,8 @@ import { LEADING_SYMBOL } from './stat-table.ts'
  * the glyph table; the stat table's names, as {@link checkStatNames} checks them; the
  * Greenhouse's rules, as {@link checkGreenhouse} checks them; the levels' rules, as
  * {@link checkLevels} checks them; the shards' rules, as {@link checkShards} checks them; the
- * NPCs' rule, as {@link checkNpcs} checks it; then the meta's counts against
- * {@link dataCounts}.
+ * NPCs' rule, as {@link checkNpcs} checks it; the pets' rules, as {@link checkPets} checks them;
+ * then the meta's counts against {@link dataCounts}.
  *
  * @param data - Each file's content, whose types are only claims until this has passed.
  * @throws Error naming the first check that fails; a misfit of a schema names the file's
@@ -38,12 +41,14 @@ export function checkData(data: CatalogData): void {
   checked(LootDataSchema, data.loot, 'Loot data')
   checked(ShardsDataSchema, data.shards, 'Shards data')
   checked(NpcsDataSchema, data.npcs, 'NPC data')
+  checked(PetsDataSchema, data.pets, 'Pets data')
   createItemCatalog(data)
   checkStatNames(data.snapshot)
   checkGreenhouse(data.greenhouse)
   checkLevels(data.levels)
   checkShards(data.shards)
   checkNpcs(data.npcs)
+  checkPets(data.pets, data.snapshot.items)
   const [recorded, counted] = [data.meta.counts, dataCounts(data)].map(canonicalJson)
   if (recorded !== counted) {
     throw new Error(`The meta's counts ${recorded} disagree with the records' ${counted}.`)
@@ -52,7 +57,7 @@ export function checkData(data: CatalogData): void {
 
 /**
  * Checks that the stat table is keyed by bare names, as core reads them back: no key
- * keeps a lore symbol before its name, and every label {@link itemDetails} reads as a
+ * keeps a lore symbol before its name, and every label {@link loreDetails} reads as a
  * stat from any item is a key. The importer strips a label's symbol by its own rule and
  * core by another (`styledStat`), so this is where a disagreement between them shows.
  *
@@ -65,7 +70,7 @@ function checkStatNames({ items, stats }: Snapshot): void {
   }
   const missing = items
     .flatMap((item) => {
-      const details = itemDetails(item, stats)
+      const details = loreDetails(item, stats)
       return [...details.stats, ...details.blocks.flatMap((block) => (block.kind === 'stats' ? block.stats : []))]
     })
     .find(({ label }) => !Object.hasOwn(stats, label))
@@ -195,4 +200,35 @@ export function checkNpcs({ places }: Pick<NpcsData, 'places'>): void {
     'NPC',
     places.map(({ id }) => id),
   )
+}
+
+/**
+ * Checks that no two pets share an id, that each pet's lore is its item's, that no two Kat
+ * upgrades make the same pet, since a Kat chain follows one, and that each costs exactly one pet
+ * besides the one it makes, since the chain goes on from it.
+ *
+ * @throws Error naming the first pet that breaks a rule.
+ */
+export function checkPets({ pets, upgrades }: Pick<PetsData, 'pets' | 'upgrades'>, items: Snapshot['items']): void {
+  checkUnique(
+    'pet',
+    pets.map(({ id }) => id),
+  )
+  const loreOf = new Map(items.map(({ id, lore }) => [id, lore]))
+  const reworded = pets.find(({ id, lore }) => !isDeepStrictEqual(lore, loreOf.get(id)))
+  if (reworded) {
+    throw new Error(`The pet ${reworded.id} has other lore than its item.`)
+  }
+  checkUnique(
+    'Kat upgrade to',
+    upgrades.map(({ output }) => output),
+  )
+  const petIds = new Set(pets.map(({ id }) => id))
+  const unclear = upgrades.find(
+    ({ output, costs }) =>
+      costs.filter((cost) => cost.kind === 'item' && cost.id !== output && petIds.has(cost.id)).length !== 1,
+  )
+  if (unclear) {
+    throw new Error(`The Kat upgrade to ${unclear.output} doesn't cost exactly one other pet.`)
+  }
 }

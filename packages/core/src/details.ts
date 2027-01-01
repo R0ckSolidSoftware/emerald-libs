@@ -1,7 +1,9 @@
 import { z } from 'zod'
+import type { ItemCatalog } from './catalog.ts'
 import { mobTypeLine } from './category.ts'
 import type { Item } from './model.ts'
-import { PetLevelsSchema } from './pet.ts'
+import { PetLevelsSchema } from './pets/schema.ts'
+import type { DeepReadonly } from './shared/deep-readonly.ts'
 import { StatLookSchema, packStatSymbols } from './stats.ts'
 import type { StatLook, StatTable } from './stats.ts'
 
@@ -115,6 +117,22 @@ export const ItemDetailsSchema = z.strictObject({
 export type ItemDetails = z.infer<typeof ItemDetailsSchema>
 type Stat = ItemDetails['stats'][number]
 
+/** What an item's lore alone gives: {@link ItemDetails} without a pet's values. */
+export type LoreDetails = Omit<ItemDetails, 'pet'>
+
+/**
+ * Reads an item's lore into structure, as {@link loreDetails} does, and adds a pet's values.
+ *
+ * @param catalog - The item catalog.
+ * @param id - The item.
+ * @returns The details, or `undefined` for an unknown id.
+ */
+export function itemDetails(catalog: ItemCatalog, id: string): ItemDetails | undefined {
+  const item = catalog.item(id)
+  const levels = catalog.pets.get(id)?.levels
+  return item && { ...loreDetails(item, catalog.stats), ...(levels && { pet: levels }) }
+}
+
 /**
  * Reads an item's lore into its type, stats, tags, abilities, stat lists and text
  * paragraphs.
@@ -127,14 +145,13 @@ type Stat = ItemDetails['stats'][number]
  * @param table - The snapshot's stat table, which gives each stat its glyph and colour,
  * names the stats a stat list can hold, and redraws old stat symbols; `{}` reads the
  * stats without glyphs or colours, no stat lists, and the lore's symbols as written.
- * @returns The details, with the pet's values when it has them. Nothing the lore says is
- * lost: a paragraph no rule claims is kept as a text block, split only around its stat
- * lists.
+ * @returns The details. Nothing the lore says is lost: a paragraph no rule claims is kept
+ * as a text block, split only around its stat lists.
  */
-export function itemDetails(
-  item: Pick<Item, 'lore' | 'petType' | 'petLevels'>,
+export function loreDetails(
+  item: DeepReadonly<Pick<Item, 'lore' | 'petType'>>,
   table: Readonly<StatTable>,
-): ItemDetails {
+): LoreDetails {
   const { type, lore } = splitRarityLine(packStatSymbols(item.lore, table))
   const stats: Array<Stat> = []
   const tags: Array<DetailTag> = []
@@ -179,13 +196,7 @@ export function itemDetails(
     opening = false
     blocks.push(...textBlocks(rest, table))
   }
-  return {
-    type,
-    stats,
-    tags,
-    blocks,
-    ...(item.petLevels && { pet: item.petLevels }),
-  }
+  return { type, stats, tags, blocks }
 }
 
 /**
