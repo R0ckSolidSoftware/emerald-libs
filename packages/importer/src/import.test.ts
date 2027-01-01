@@ -9,6 +9,7 @@ import type { Meta, Snapshot } from '@r0cksolid/emerald-core'
 import { importDirectory } from './import.ts'
 import type { ImportSources, MinecraftSource } from './import.ts'
 import { readPetNums } from './pets.ts'
+import type { PetNums } from './pets.ts'
 import { resourceArchive } from './minecraft/resources.ts'
 import { readUnifont } from './minecraft/unifont.ts'
 import { DATA_SOURCES } from './data-sources.ts'
@@ -2098,6 +2099,20 @@ describe('importDirectory', () => {
       })
     })
 
+    it.each([
+      ['a field', { info: 'https://example.com' }, 'expected array, received string\n  → at info'],
+      ['a recipe', { recipes: [{ type: 'forge', inputs: [1] }] }, 'expected string, received number\n  → at inputs[0]'],
+    ])('reports a file where %s has another shape than the importer reads', async (_, fields, problem) => {
+      const { snapshot, meta } = await importWith({ 'ODD.json': JSON.stringify({ internalname: 'ODD', ...fields }) })
+
+      expect(snapshot.items).toHaveLength(34)
+      expect(meta.skipped).toContainEqual({
+        kind: 'file',
+        file: 'items/ODD.json',
+        reason: `It does not fit the shape the importer reads:\n✖ Invalid input: ${problem}`,
+      })
+    })
+
     it('rejects the import when a pet placeholder has no value in petnums, naming the pet', async () => {
       const armadillo: { lore: Array<string> } = JSON.parse(
         await readFile(join(fixture, 'items', 'ARMADILLO;2.json'), 'utf8'),
@@ -2115,9 +2130,7 @@ describe('importDirectory', () => {
     })
 
     it('rejects the import when a petnums entry is never used, naming the pet', async () => {
-      const petnums: Record<string, Record<string, unknown>> = JSON.parse(
-        await readFile(join(fixture, 'constants', 'petnums.json'), 'utf8'),
-      )
+      const petnums: PetNums = JSON.parse(await readFile(join(fixture, 'constants', 'petnums.json'), 'utf8'))
       const rare = petnums.ARMADILLO?.RARE
 
       await expect(importWith({}, { ...petnums, ARMADILLO: { RARE: rare, EPIC: rare } })).rejects.toThrow(

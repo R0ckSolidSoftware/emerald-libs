@@ -1,3 +1,4 @@
+import { z } from 'zod'
 import {
   CRAFT_SLOTS,
   MOB_KINDS,
@@ -23,114 +24,166 @@ import type {
   StoredDropSource,
   TradeCost,
 } from '@r0cksolid/emerald-core'
+import { assertFits } from './checked.ts'
+import type { Json, JsonObject } from './json.ts'
+import { at } from './minecraft/download.ts'
 import { stripDecoration, rarityName, stripColors } from './formatting.ts'
 
-type NeuCraftRecipe = Partial<Record<(typeof CRAFT_SLOTS)[number], string>> & {
-  type?: 'crafting'
-  count?: number
-  overrideOutputId?: string
-}
+const SlotSchema = z.string().exactOptional()
 
-type NeuForgeRecipe = {
-  type: 'forge'
-  inputs?: Array<string>
-  count?: number
-  overrideOutputId?: string
+const CraftRecipeSchema = z.object({
+  A1: SlotSchema,
+  A2: SlotSchema,
+  A3: SlotSchema,
+  B1: SlotSchema,
+  B2: SlotSchema,
+  B3: SlotSchema,
+  C1: SlotSchema,
+  C2: SlotSchema,
+  C3: SlotSchema,
+  count: z.number().exactOptional(),
+  overrideOutputId: z.string().exactOptional(),
+})
+type NeuCraftRecipe = z.infer<typeof CraftRecipeSchema>
+
+const ForgeRecipeSchema = z.object({
+  type: z.literal('forge'),
+  inputs: z.array(z.string()).exactOptional(),
+  count: z.number().exactOptional(),
+  overrideOutputId: z.string().exactOptional(),
   /** Seconds. */
-  duration?: number
-}
+  duration: z.number().exactOptional(),
+})
+type NeuForgeRecipe = z.infer<typeof ForgeRecipeSchema>
 
-type NeuKatRecipe = {
-  type: 'katgrade'
+const KatRecipeSchema = z.object({
+  type: z.literal('katgrade'),
   /** The pet one tier below `output`. */
-  input?: string
-  output?: string
-  items?: Array<string>
-  coins?: number
+  input: z.string().exactOptional(),
+  output: z.string().exactOptional(),
+  items: z.array(z.string()).exactOptional(),
+  /** Anything but an amount is an issue of the recipe, which {@link parseKat} records. */
+  coins: z.json().exactOptional(),
   /** Seconds. */
-  time?: number
-}
+  time: z.number().exactOptional(),
+})
+type NeuKatRecipe = z.infer<typeof KatRecipeSchema>
 
-type NeuTradeRecipe = {
-  type: 'trade'
-  cost?: string
+const TradeRecipeSchema = z.object({
+  type: z.literal('trade'),
+  cost: z.string().exactOptional(),
   /** With `max`, the quantity range of the cost item; `cost` then carries no count. */
-  min?: number
-  max?: number
-  result?: string
-}
+  min: z.number().exactOptional(),
+  max: z.number().exactOptional(),
+  result: z.string().exactOptional(),
+})
+type NeuTradeRecipe = z.infer<typeof TradeRecipeSchema>
 
 /** Listed in the seller's file, not the sold item's. */
-type NeuNpcRecipe = {
-  type: 'npc_shop'
-  cost?: Array<string>
-  result?: string
-}
+const NpcRecipeSchema = z.object({
+  type: z.literal('npc_shop'),
+  cost: z.array(z.string()).exactOptional(),
+  result: z.string().exactOptional(),
+})
+type NeuNpcRecipe = z.infer<typeof NpcRecipeSchema>
 
-type NeuDrop = {
+const DropSchema = z.object({
   /** `ID:COUNT` or a bare `ID`. */
-  id: string
+  id: z.string(),
   /** `2.5%`, `5% per Hit`, or a count range such as `x2-4`. */
-  chance?: string
-  extra?: Array<string>
-  /** Drops that can take this drop's place, each with its own chance. */
-  alternatives?: Array<NeuDrop>
-}
+  chance: z.string().exactOptional(),
+  extra: z.array(z.string()).exactOptional(),
+})
 
 /** One mob, or one tier of a mob whose file lists several. */
-type NeuDropsRecipe = {
-  type: 'drops'
-  name?: string
-  level?: number
+const DropsRecipeSchema = z.object({
+  type: z.literal('drops'),
+  name: z.string().exactOptional(),
+  level: z.number().exactOptional(),
   /**
    * The island NEU shows the mob on as its backdrop, by id; for a mob found in many places,
    * such as a sea creature, it is one of them.
    */
-  panorama?: string
+  panorama: z.string().exactOptional(),
   /** Requirements of the mob itself, applying to all of its drops. */
-  extra?: Array<string>
-  drops?: Array<NeuDrop>
-}
+  extra: z.array(z.string()).exactOptional(),
+  drops: z
+    .array(
+      z.object({
+        ...DropSchema.shape,
+        /** Drops that can take this drop's place, each with its own chance. */
+        alternatives: z.array(DropSchema).exactOptional(),
+      }),
+    )
+    .exactOptional(),
+})
+type NeuDropsRecipe = z.infer<typeof DropsRecipeSchema>
 
-type NeuRecipe =
-  | NeuDropsRecipe
-  | (NeuCraftRecipe & { type: 'crafting' })
-  | NeuForgeRecipe
-  | NeuKatRecipe
-  | NeuTradeRecipe
-  | NeuNpcRecipe
+/** An entry of a file's `recipes`, of a type the importer reads. */
+const RecipeEntrySchema = z.discriminatedUnion('type', [
+  DropsRecipeSchema,
+  z.object({ type: z.literal('crafting'), ...CraftRecipeSchema.shape }),
+  ForgeRecipeSchema,
+  KatRecipeSchema,
+  TradeRecipeSchema,
+  NpcRecipeSchema,
+])
+type NeuRecipe = z.infer<typeof RecipeEntrySchema>
+
+const RECIPE_TYPES: ReadonlySet<Json | undefined> = new Set(
+  RecipeEntrySchema.options.map(({ shape }) => shape.type.value),
+)
+
+/** The fields of a NEU `items/*.json` file that the importer reads. */
+const ItemFileSchema = z.object({
+  internalname: z.string(),
+  displayname: z.string().exactOptional(),
+  /** The 1.8 item the game shows, such as `minecraft:skull`. */
+  itemid: z.string().exactOptional(),
+  /** The 1.8 variant of `itemid`, such as a dye colour or a potion effect. */
+  damage: z.number().exactOptional(),
+  /** The item's NBT in Minecraft's stringified form. */
+  nbttag: z.string().exactOptional(),
+  lore: z.array(z.string()).exactOptional(),
+  info: z.array(z.string()).exactOptional(),
+  /** Unlock requirement of the item, applying to every recipe in the file. */
+  crafttext: z.string().exactOptional(),
+  /** The legacy place for a single crafting recipe. */
+  recipe: CraftRecipeSchema.exactOptional(),
+  /** Checked one at a time by {@link recipeOf}, since newer NEU data can add a type. */
+  recipes: z.array(z.record(z.string(), z.json())).exactOptional(),
+  /** The island an NPC stands on, by id. A few mob files give one too. */
+  island: z.string().exactOptional(),
+  /** Where on the island an NPC stands; anything but three numbers is no place. */
+  x: z.json().exactOptional(),
+  y: z.json().exactOptional(),
+  z: z.json().exactOptional(),
+})
+export type NeuItemFile = z.infer<typeof ItemFileSchema>
+
+const offShape = (problem: string) => `It does not fit the shape the importer reads:\n${problem}`
 
 /**
- * The fields of a NEU `items/*.json` file that the importer reads.
+ * Checks the parsed content of a NEU item file.
  *
- * @remarks
- * NEU files are unvalidated JSON, so this is a claim rather than a checked shape. A file
- * that breaks it either makes its parser throw or yields a record that does not fit the
- * model. The importer checks for both and leaves such a file out whole, so neither
- * writes a wrong record.
+ * @throws Error when the file names no item, or a field the importer reads has another shape.
  */
-export type NeuItemFile = {
-  internalname: string
-  displayname?: string
-  /** The 1.8 item the game shows, such as `minecraft:skull`. */
-  itemid?: string
-  /** The 1.8 variant of `itemid`, such as a dye colour or a potion effect. */
-  damage?: number
-  /** The item's NBT in Minecraft's stringified form. */
-  nbttag?: string
-  lore?: Array<string>
-  info?: Array<string>
-  /** Unlock requirement of the item, applying to every recipe in the file. */
-  crafttext?: string
-  /** The legacy place for a single crafting recipe. */
-  recipe?: NeuCraftRecipe
-  recipes?: Array<NeuRecipe>
-  /** The island an NPC stands on, by id. A few mob files give one too. */
-  island?: string
-  /** Where on the island an NPC stands. */
-  x?: number
-  y?: number
-  z?: number
+export function itemFileOf(content: Json): NeuItemFile {
+  const name = at(content, 'internalname')
+  if (typeof name !== 'string' || name === '') {
+    throw new Error('The file has no internalname.')
+  }
+  assertFits(ItemFileSchema, content, offShape)
+  return content
+}
+
+/** An entry of `recipes`, or the type it gives when the importer reads no such recipe. */
+function recipeOf(entry: JsonObject): NeuRecipe | { type: 'unsupported'; given: string } {
+  if (!RECIPE_TYPES.has(entry.type)) {
+    return { type: 'unsupported', given: String(entry.type) }
+  }
+  assertFits(RecipeEntrySchema, entry, offShape)
+  return entry
 }
 
 type DistributiveOmit<Type, Key extends PropertyKey> = Type extends unknown ? Omit<Type, Key> : never
@@ -806,16 +859,12 @@ function petInfoOf(nbttag: string): { type: string; tier?: Rarity } | undefined 
 /**
  * Parses one NEU item file.
  *
- * @param json - The parsed content of the file.
+ * @param json - The content of the file, from {@link itemFileOf}.
  * @param icon - How the item is pictured, which depends on the Minecraft jar as well.
  * @returns The item the file describes, the recipes it lists, and what was left out.
- * @throws Error when the file names no item. Any other throw means the file broke the
- * {@link NeuItemFile} claim; the caller quarantines the file either way.
+ * @throws Error when a recipe of a type the importer reads has another shape.
  */
 export function parseFile(json: NeuItemFile, icon: Icon): ParsedFile {
-  if (typeof json.internalname !== 'string' || json.internalname === '') {
-    throw new Error('The file has no internalname.')
-  }
   const rawName = json.displayname ?? json.internalname
   const lore = json.lore ?? []
   const skipped: Array<Skip> = []
@@ -823,7 +872,8 @@ export function parseFile(json: NeuItemFile, icon: Icon): ParsedFile {
   const warnings: Array<string> = []
   const warn: Warn = (warning) => warnings.push(warning)
 
-  const parseRecipe = (recipe: NeuRecipe): UnnumberedRecipe | undefined => {
+  const entries = (json.recipes ?? []).map(recipeOf)
+  const parseRecipe = (recipe: (typeof entries)[number]): UnnumberedRecipe | undefined => {
     switch (recipe.type) {
       case 'drops':
         // Drop sources, not recipes; parsed below.
@@ -838,24 +888,21 @@ export function parseFile(json: NeuItemFile, icon: Icon): ParsedFile {
         return parseTrade(recipe, report)
       case 'npc_shop':
         return parseNpcOffer(recipe, json, report)
-      default: {
-        // Unreachable by the NeuRecipe claim, which newer NEU data can break.
-        const { type } = recipe as { type?: unknown }
-        report('recipe', `Recipe type is not supported: ${String(type)}`)
+      case 'unsupported':
+        report('recipe', `Recipe type is not supported: ${recipe.given}`)
         return undefined
-      }
     }
   }
   // `crafttext` is the unlock requirement of this file's item. An NPC offer is for
   // another item, so it gets none.
   const recipes = [
     ...(json.recipe ? [parseCraft(json.recipe, json, report)] : []),
-    ...(json.recipes ?? []).flatMap((recipe) => parseRecipe(recipe) ?? []),
+    ...entries.flatMap((recipe) => parseRecipe(recipe) ?? []),
   ].map((recipe): UnnumberedRecipe =>
     json.crafttext && recipe.kind !== 'npc' ? { ...recipe, unlockText: stripColors(json.crafttext) } : recipe,
   )
 
-  const mobs = (json.recipes ?? [])
+  const mobs = entries
     .filter((recipe) => recipe.type === 'drops')
     .map((recipe, tier) => parseDrops(recipe, tier, json, report, warn))
 

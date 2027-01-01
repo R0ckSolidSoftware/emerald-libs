@@ -34,6 +34,8 @@ import type { IconManifest } from './manifest.ts'
 import { digitTable, displayIcons, glyphTable } from './display-icons.ts'
 import { fontDigits, fontGlyphs } from './minecraft/glyphs.ts'
 import { misfit } from './checked.ts'
+import { parseJsonText } from './json.ts'
+import type { Json } from './json.ts'
 import { readAnvil } from './anvil.ts'
 import { readBrewing } from './brewing.ts'
 import { readDungeonLoot } from './dungeon-loot.ts'
@@ -55,8 +57,8 @@ import type { SkillActionsSource } from './skill-actions.ts'
 import { byCheckout } from './data-sources.ts'
 import type { CheckoutSourceId } from './data-sources.ts'
 import { statTable } from './stat-table.ts'
-import { parseFile } from './neu.ts'
-import type { NeuItemFile, ParsedFile, UnnumberedRecipe } from './neu.ts'
+import { itemFileOf, parseFile } from './neu.ts'
+import type { ParsedFile, UnnumberedRecipe } from './neu.ts'
 import type { WikiPage, WikiReader } from './wiki.ts'
 import { errorMessage } from './errors.ts'
 
@@ -423,20 +425,20 @@ type FileResult = { file: string } & (
  * @param name - The file to read from it.
  * @param source - Resolves official build recipes from verified resources.
  * @returns What the file contributes, or the failure when it cannot be read, is not
- * JSON, makes its parser throw, or yields a record that does not fit the model. A file
+ * JSON, has another shape than the importer reads, or yields a record that does not fit the model. A file
  * that fails contributes nothing, and it never makes this function throw.
  */
 async function importFile(itemsDirectory: string, name: string, source: MinecraftSource): Promise<FileResult> {
   const file = `items/${name}`
 
-  let json: NeuItemFile
+  let content: Json
   try {
-    // An unchecked claim; see NeuItemFile.
-    json = JSON.parse(await readFile(join(itemsDirectory, name), 'utf8')) as NeuItemFile
+    content = parseJsonText(await readFile(join(itemsDirectory, name), 'utf8'))
   } catch (error) {
     return { file, failure: `Cannot be read as JSON: ${errorMessage(error)}` }
   }
   try {
+    const json = itemFileOf(content)
     const parsed = parseFile(json, { kind: 'none' })
     const failure = findMisfit(parsed)
     return failure === undefined
@@ -444,7 +446,6 @@ async function importFile(itemsDirectory: string, name: string, source: Minecraf
           file,
           parsed,
           resolution: resolveIcon(json, source.official.resources),
-          // parseFile has read every line as text, or it would have thrown.
           rawLore: json.lore ?? [],
         }
       : { file, failure }
@@ -477,8 +478,8 @@ export type ImportWarning = { file: string; reason: string }
  * It records facts and selects nothing: every recipe and offer is kept, once if NEU
  * repeats it, except the crafts of {@link REMOVED_CRAFTS}, and whatever cannot be
  * represented is listed in `meta.skipped`. One policy covers every way a file can go
- * wrong: it is left out whole and listed, whether it cannot be read, makes its parser
- * throw, or yields a record that does not fit the model. A fault in the importer itself
+ * wrong: it is left out whole and listed, whether it cannot be read, has another
+ * shape than the importer reads, or yields a record that does not fit the model. A fault in the importer itself
  * shows up as many failed files, which the ratio below rejects. The item files of
  * {@link COLLECTION_AGGREGATES} and {@link NON_ITEMS} are left out unlisted, since they
  * are no items.
