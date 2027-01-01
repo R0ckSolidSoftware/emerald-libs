@@ -38,7 +38,7 @@ SkyShards-Greenhouse is an app's data file, not a published dataset, so the impo
 
 `plants` holds one record per crop, in the file's order: the plant, an item by id or Fire, and its size and surface.
 
-`mutations` holds one record per mutation, in the file's order: its id, its footprint (1, 2 or 3 slots square), its surface, and either its requirements or its special rule, never both. A requirement is a plant and the minimum number of slots around the mutation's footprint that must hold it. An import fails when two mutations share an id, or when a requirement names a plant with neither a plant nor a mutation record, or a plant another requirement of the same mutation names. The lookups trust the records, so they don't repeat those checks. `greenhouse.get(id)` answers a mutation's record, and `greenhouse.siteOf(plant)` the size and surface of any plant a requirement names.
+`mutations` holds one record per mutation, in the file's order: its id, its footprint (1, 2 or 3 slots square), its surface, and either its requirements or its special rule, never both. A requirement is a plant and the minimum number of slots around the mutation's footprint that must hold it. `greenhouse.get(id)` answers a mutation's record, and `greenhouse.siteOf(plant)` the size and surface of any plant a requirement names.
 
 ## Layouts
 

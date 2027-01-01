@@ -4,13 +4,13 @@ A library of Hypixel SkyBlock items, with a snapshot of the game's data built in
 
 ## What it answers
 
-- **Lookups.** An `ItemCatalog` has a group of lookups for each kind of record, described below, and the provenance of the data as `meta`. An unknown id answers `undefined`, an empty list or `false`.
+- **Lookups.** An `ItemCatalog` has a group of lookups for each kind of record, and the provenance of the data as `meta`. An unknown id answers `undefined`, an empty list or `false`.
 - **Items.** `catalog.items.get(id)` answers an item's shown name, rarity, category and family, `all()` every item's, `collectionOf(id)` the collection that counts it, and `minedBlocksFor(id)` the blocks that drop it. `sharesName(id)` says whether another item has the same shown name, and `levelStyle()` how the names write a level. The items' icons are in a package of their own, [`@r0cksolid/emerald-icons`](https://github.com/R0ckSolidSoftware/emerald-libs/blob/dev/packages/icons/README.md).
 - **Search.** `catalog.items.search(query, limit, offset, filter?)` ranks items by name or id, tolerates typos, and groups pets, minions and enchanted books into one row per family. A variant word picks a member: `leg bee` targets the Legendary Bee.
 - **Ways to get an item.** `itemWays(catalog, id)` sorts every way to get an item into Obtain (activities, buying, opening containers) and Make (crafting, forging, Kat, shard fusion, the Enchantment Table, the Anvil, brewing), tagged with upgrades and the events or mayor perks that gate them. It answers one list in taxonomy order, each way naming its own place. A book's Enchantment Table row is the one that doesn't give the item, since the Table only enchants gear; `givesItem(way)` tells it apart.
 - **Recipes.** `catalog.recipes.recipesFor(id)` lists the crafting, Forge, Anvil and brewing recipes and the trades that make an item, `catalog.recipes.recipesUsing(id)` those that use one, and `all()` every one. `itemUses(catalog, id)` lists everything that takes an item: those recipes, Kat's upgrades and the NPCs' offers.
 - **Plans.** `itemPlan(catalog, id, count)`, from the `/plan` entry, expands an item into the steps that make it, inputs first, the materials those steps stop at, and the total coins, currencies and station time. A collected material an NPC sells, one with a collection or a Gathering way, carries a `purchase`, and `priceFor(purchase, count)` prices another count at the same offer.
-- **The Greenhouse.** `catalog.greenhouse.layoutFor(id)` answers how to spawn a Greenhouse mutation: the plants to place around it on the 10x10 grid, each with its surface, or the special rule of a mutation that doesn't spawn from neighbours. `all()` lists every mutation's record, `get(id)` looks one up, and `siteOf(plant)` gives the size and surface of any plant a mutation needs, Fire included. The Greenhouse also works [without a catalog](#use-the-greenhouse-alone).
+- **The Greenhouse.** `catalog.greenhouse.layoutFor(id)` answers how to spawn a Greenhouse mutation: the plants to place around it on the 10x10 grid, each with its surface, or the special rule of a mutation that doesn't spawn from neighbours. `all()` lists every mutation's record, `get(id)` looks one up, and `siteOf(plant)` gives the size and surface of any plant a mutation needs, Fire included. Like every module, it also works [without a catalog](#use-one-module-alone).
 - **Slayer goals.** `catalog.levels.slayerGoal(slayer, { xp, level })` answers how many bosses of each tier take a slayer from some XP to a level, such as Zombie Slayer 7, and what starting them costs, and `slayerLevel(record, xp)` the level some XP reaches. `catalog.levels.slayers()` lists each slayer's record, with its levels and tiers, for a client to draw its controls.
 - **Lore.** `catalog.lore.linesOf(id)` answers an item's lore as the game writes it, `wikiLinksOf(id)` its wiki pages, and `detailsOf(id)` the lore read into a type, stats, tags, and blocks of abilities, stat lists and text. `itemDetails(catalog, id)` adds a pet's values to those details. `statStyles()` gives each stat's glyph and colour.
 - **Catacombs and class levels.** `catalog.levels.catacombs()` is the Catacombs level curve. On it, `xpForLevel(curve, level)` answers the total XP to reach a level, which the five dungeon classes level on too, and `levelForXp(curve, xp)` the level a total XP reaches and the progress into the next. `catalog.levels.catacombsGoal({ xp, level })` answers what some XP still needs for a level, the next one by default, shaped as a slayer goal is. `catalog.levels.floorXp()` lists the XP a run of a Catacombs floor gives before bonuses, for the floors the wiki states it for.
@@ -31,27 +31,31 @@ npm install @r0cksolid/emerald-core
 
 Zod 4 is a peer dependency, from the version its `package.json` names or later. npm and pnpm install it for you unless your project already has it; with Yarn, add `zod` yourself. A project on Zod 3 has to move to 4 first. The core's code carries the parts of Zod it uses and never loads the installed copy; only the type declarations use that one, so your code and the core share its types and you can compose the core's schemas into your own.
 
-In a browser, a Content-Security-Policy without `unsafe-eval` reports one violation when the core is imported, because Zod tries whether it may compile its checks. The core works all the same, with checks that aren't compiled. To avoid the report, call `z.config({ jitless: true })` in a module you import before the core; the setting reaches the core's copy of Zod too.
+In a browser, a Content-Security-Policy without `unsafe-eval` reports one violation when the core's schemas are loaded, as importing any entry but `/loader` does, because Zod tries whether it may compile its checks. The core works all the same, with checks that aren't compiled. To avoid the report, call `z.config({ jitless: true })` in a module you import before the core; the setting reaches the core's copy of Zod too.
 
-The package is ESM only and ships type declarations. Its entries:
+The package is ESM only and ships type declarations. Every entry but `/loader` imports nothing from Node, so it runs in any JavaScript runtime.
 
-- `@r0cksolid/emerald-core`, the main entry: the catalog, the queries that combine its groups, and the schemas and types that no other entry has. It imports nothing from Node, so it runs in any JavaScript runtime.
+- `@r0cksolid/emerald-core`, the main entry: `createItemCatalog`, the queries that combine several groups of lookups, and the schemas and types that no other entry has.
 - `@r0cksolid/emerald-core/loader`: `loadItemCatalog`, which opens the data this package ships. It needs Node.
-- `@r0cksolid/emerald-core/items`: the lookups, schemas and types of the items, their search and their lore, with `loreDetails` and `familyVariants`. Like the main entry, it imports nothing from Node.
-- `@r0cksolid/emerald-core/greenhouse`: the Greenhouse's lookups, schemas and types. It imports nothing from Node either.
-- `@r0cksolid/emerald-core/levels`: the lookups, schemas and types of the slayers, the Catacombs levels and skill XP, with `xpForLevel`, `levelForXp` and `slayerLevel`. It imports nothing from Node either.
-- `@r0cksolid/emerald-core/loot`: the lookups, schemas and types of the reward chests, with `sortChestLoot`. It imports nothing from Node either.
-- `@r0cksolid/emerald-core/shards`: the lookups, schemas and types of the attribute shards and their fusions. It imports nothing from Node either.
-- `@r0cksolid/emerald-core/npcs`: the lookups, schemas and types of the NPCs and their offers. It imports nothing from Node either.
-- `@r0cksolid/emerald-core/pets`: the lookups, schemas and types of the pets and their Kat upgrades, with `petValueAt`. It imports nothing from Node either.
-- `@r0cksolid/emerald-core/recipes`: the lookups, schemas and types of the recipes other than Kat's upgrades and the NPCs' offers. It imports nothing from Node either.
-- `@r0cksolid/emerald-core/mobs`: the lookups, schemas and types of the mobs and their drops, with `sortDropSources`, `sortDrops`, `dropOddsKind` and `mobId`. It imports nothing from Node either.
-- `@r0cksolid/emerald-core/plan`: `itemPlan`, `priceFor`, and `forgeTime` with `forgeReduction`, which time a plan's Forge steps, and the schemas and types of plans. It imports nothing from Node either.
-- `@r0cksolid/emerald-core/data/<name>.json`: the records of each of those modules but the plan, which has none, typed as its `…Data` type, such as `ItemsData` for `items.json` and `GreenhouseData` for `greenhouse.json`. The `/items` entry has two files, `items.json` and `lore.json`, which is `LoreData`; each other entry has the one with its name.
+- `@r0cksolid/emerald-core/plan`: `itemPlan`, `priceFor`, and `forgeTime` with `forgeReduction`, which time a plan's Forge steps, and the schemas and types of plans.
+- An entry for each module below. It has the `create` function that builds the module's lookups from its data, such as `createShards`, the schemas and types of its records and answers, and the functions the table names.
+- `@r0cksolid/emerald-core/data/<name>.json`: the data files in the table, each typed as the `…Data` type its module's entry exports for it, such as `ShardsData` for `shards.json`.
+
+| Entry         | Lookups                         | Data files                | Functions beside them                                   |
+| ------------- | ------------------------------- | ------------------------- | ------------------------------------------------------- |
+| `/items`      | `catalog.items`, `catalog.lore` | `items.json`, `lore.json` | `loreDetails`, `familyVariants`                         |
+| `/greenhouse` | `catalog.greenhouse`            | `greenhouse.json`         |                                                         |
+| `/levels`     | `catalog.levels`                | `levels.json`             | `xpForLevel`, `levelForXp`, `slayerLevel`               |
+| `/loot`       | `catalog.loot`                  | `loot.json`               | `sortChestLoot`                                         |
+| `/shards`     | `catalog.shards`                | `shards.json`             |                                                         |
+| `/npcs`       | `catalog.npcs`                  | `npcs.json`               |                                                         |
+| `/pets`       | `catalog.pets`                  | `pets.json`               | `petValueAt`                                            |
+| `/recipes`    | `catalog.recipes`               | `recipes.json`            |                                                         |
+| `/mobs`       | `catalog.mobs`                  | `mobs.json`               | `sortDropSources`, `sortDrops`, `dropOddsKind`, `mobId` |
 
 ## Load the snapshot
 
-The package ships its snapshot in `data/`: the records of each entry above, and `meta.json`, which records where they came from and when.
+The package ships its snapshot in `data/`: the data files above, and `meta.json`, which records where they came from and when.
 
 ```js
 import { itemWays } from '@r0cksolid/emerald-core'
@@ -77,13 +81,13 @@ console.log(plan.totals) // { coins: 0, currencies: [], durationSeconds: 57600 }
 
 Load the catalog once and keep it: it indexes records once, on first use, and its answers never change afterwards. Newer data means a new catalog.
 
-Outside Node, or with records of your own, call `createItemCatalog({ meta, items, lore, greenhouse, levels, loot, shards, npcs, pets, recipes, mobs }, options?)` from the main entry with the contents of the files of those names. Each property is read once, when its lookups are first used, so a getter can parse its file then. `createItemCatalog` trusts its input, so check records that aren't the shipped ones first, and pass on what `MetaSchema` and each entry's `…DataSchema`, such as `ItemsDataSchema`, return from `parse`. The doc comment of each entry's `create` function, such as `createItems`, says what else its records must keep.
+Outside Node, or with records of your own, call `createItemCatalog(data, options?)` from the main entry, where `data` holds the content of each data file under the file's name, such as `data.items` for `items.json`, and `data.meta`. Each property is read once, when its lookups are first used, so a getter can parse its file then. `createItemCatalog` trusts its input, so check records that aren't the shipped ones first, and pass on what `MetaSchema` and each entry's `…DataSchema`, such as `ItemsDataSchema`, return from `parse`. The doc comment of each entry's `create` function, such as `createItems`, says what else its records must keep.
 
 Recipes carry a `completeness`, and a plan expands only complete ones. `itemPlan`, `slayerGoal` and `catacombsGoal` throw on input they can't answer; their doc comments list when.
 
-## Use the Greenhouse alone
+## Use one module alone
 
-`createGreenhouse` needs only the Greenhouse's records, so a page that shows mutations doesn't have to load the whole catalog:
+A module's lookups need only its own data, so a page that shows Greenhouse mutations doesn't have to load the whole catalog:
 
 ```js
 import { createGreenhouse } from '@r0cksolid/emerald-core/greenhouse'
@@ -93,7 +97,7 @@ const greenhouse = createGreenhouse(records)
 greenhouse.layoutFor('LONELILY') // { kind: 'special', id: 'LONELILY', rule: 'emptyRing' }
 ```
 
-The records name items by id; an item's shown name comes from the catalog.
+A bundler leaves the schemas, and Zod with them, out of code that uses none. The records name items by id; an item's shown name comes from `catalog.items`.
 
 ## Requirements
 

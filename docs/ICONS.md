@@ -124,7 +124,7 @@ These checks cover the renderer:
 
 ## Loading the icons
 
-`loadIcons(imageDirectory)` from `@r0cksolid/emerald-icons/loader` reads the package's own `icons.json`, and its doc comment lists every way loading can fail. The package's build checks the file and records its SHA-256, so the loader only checks that it reads the same bytes, and needs no schema. Run from the sources, where no hash is recorded, it checks the file against its schema.
+`loadIcons(imageDirectory)` from `@r0cksolid/emerald-icons/loader` reads the package's own `icons.json`, and its doc comment lists every way loading can fail. [Architecture](ARCHITECTURE.md#workspace-boundaries) says how it checks the file.
 
 Its argument says whether generated images exist, and is never optional, so a missing setting cannot skip the image checks unnoticed:
 

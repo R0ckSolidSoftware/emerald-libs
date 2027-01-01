@@ -6,19 +6,19 @@
 
 ## Repo map
 
-| Package             | Published                          | Owns                                                                                                          | Start at                                               |
-| ------------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
-| `packages/core`     | Yes, as `@r0cksolid/emerald-core`  | The model's schemas, the data files' format, `ItemCatalog` and its queries, the committed snapshot in `data/` | `src/index.ts`, `createItemCatalog`, `loadItemCatalog` |
-| `apps/cli`          | Yes, as `@r0cksolid/emerald-cli`   | The `emerald` command and its interactive mode                                                                | `COMMANDS`, then `reduce` for the interactive mode     |
-| `packages/icons`    | Yes, as `@r0cksolid/emerald-icons` | The items' icons and the game font's glyphs, matched to the core's items by id                                | `src/index.ts`, `createIcons`, `loadIcons`             |
-| `packages/importer` | No                                 | `pnpm items:import`, the only writer of `packages/core/data/` and `packages/icons/data/`                      | `DATA_SOURCES`, `importDirectory`, `writeImport`       |
-| `packages/textures` | No                                 | `pnpm textures`, which draws the item icons and glyphs as PNGs                                                | `runAssets`, `buildIcons`                              |
+| Package             | Published                          | Owns                                                                                                                                           | Start at                                                                  |
+| ------------------- | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| `packages/core`     | Yes, as `@r0cksolid/emerald-core`  | The model's schemas, the data files' format, `ItemCatalog` and its queries, the committed snapshot in `data/`, split into a module per subject | `ItemCatalog`, `loadItemCatalog`, then a module's `src/<module>/index.ts` |
+| `apps/cli`          | Yes, as `@r0cksolid/emerald-cli`   | The `emerald` command and its interactive mode                                                                                                 | `COMMANDS`, then `reduce` for the interactive mode                        |
+| `packages/icons`    | Yes, as `@r0cksolid/emerald-icons` | The items' icons and the game font's glyphs, matched to the core's items by id                                                                 | `src/index.ts`, `createIcons`, `loadIcons`                                |
+| `packages/importer` | No                                 | `pnpm items:import`, the only writer of `packages/core/data/` and `packages/icons/data/`                                                       | `DATA_SOURCES`, `importDirectory`, `writeImport`                          |
+| `packages/textures` | No                                 | `pnpm textures`, which draws the item icons and glyphs as PNGs                                                                                 | `runAssets`, `buildIcons`                                                 |
 
-The main entries of the core and the icons import nothing from Node; file access lives in their `./loader` entries. The icons depend on the core, never the other way round. Apps under `apps/` consume both through their public entries only. [Architecture](docs/ARCHITECTURE.md#workspace-boundaries) owns these boundaries and how they are enforced.
+Every entry of the core and the icons but `./loader` imports nothing from Node; file access lives in the loaders. A module of the core imports only its own files and `src/shared/`. The icons depend on the core, never the other way round. Apps under `apps/` consume both through their public entries only. [Architecture](docs/ARCHITECTURE.md#workspace-boundaries) owns these boundaries and how they are enforced.
 
 Docs, by question:
 
-- How the workspace is divided and why: [Architecture](docs/ARCHITECTURE.md).
+- How the workspace and the core's modules are divided and why: [Architecture](docs/ARCHITECTURE.md).
 - How to set up, test, release and benchmark: [Develop emerald-libs](docs/DEVELOPMENT.md).
 - What the snapshot holds, how to refresh it, and the rules the core derives: [Item catalog](docs/ITEMS.md), with [Attribute shards](docs/SHARDS.md) and [Greenhouse](docs/GREENHOUSE.md).
 - How icons and glyphs are resolved and drawn: [Item icons and glyphs](docs/ICONS.md).

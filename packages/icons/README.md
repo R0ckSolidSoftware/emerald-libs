@@ -24,18 +24,15 @@ The two are released together, and this package depends on the core at exactly i
 ## Load the icons
 
 ```js
-import { loadItemCatalog } from '@r0cksolid/emerald-core/loader'
 import { generatedIconPath } from '@r0cksolid/emerald-icons'
 import { loadIcons } from '@r0cksolid/emerald-icons/loader'
 
-const catalog = loadItemCatalog()
 // `null`: load without the generated images, which this package does not include.
 const icons = await loadIcons(null)
 
-for (const { item } of catalog.items.search('refined diamond', 5, 0).rows) {
-  const icon = icons.iconOf(item.id)
-  if (icon?.kind === 'generated') console.log(item.displayName, generatedIconPath(icon, 32))
-}
+// The id is the core's item id.
+const icon = icons.iconOf('REFINED_DIAMOND')
+if (icon?.kind === 'generated') console.log(generatedIconPath(icon, 32)) // /generated-icons/<assetId>-native.png
 ```
 
 With a directory of generated images instead of `null`, every picture the icons name must be in it. [Item icons and glyphs](https://github.com/R0ckSolidSoftware/emerald-libs/blob/dev/docs/ICONS.md) describes how the images are drawn, which file each icon names and what loading checks. Outside Node, pass the records of `icons.json` to `createIcons(records, sizes?)`.
