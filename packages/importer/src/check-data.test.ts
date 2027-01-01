@@ -185,7 +185,7 @@ describe('checkPets', () => {
     lore: ['Farming Pet'],
   })
   const pets = [pet(0), pet(1)]
-  const lore = pets.map((each) => ({ id: each.id, lines: each.lore, wikiLinks: [] }))
+  const lore = pets.map((each) => ({ id: each.id, lines: each.lore, wikiLinks: [], pet: true as const }))
   const items = [
     { id: 'BEE;0', displayName: 'Bee', rarity: 'COMMON', category: 'pet' },
     { id: 'BEE;1', displayName: 'Bee', rarity: 'UNCOMMON', category: 'pet' },
@@ -231,12 +231,19 @@ describe('checkPets', () => {
     )
   })
 
-  it("rejects a pet with other lore than its item's, or without an item", () => {
+  it('rejects an item that only some of the files have as a pet', () => {
+    const message = 'BEE;1 is a pet in some of the items, the lore and the pets, but not in all.'
+    const unmarked = lore.map(({ pet: _pet, ...record }) =>
+      record.id === 'BEE;1' ? record : { ...record, pet: true as const },
+    )
+    expect(() => checkPets({ pets: [pet(0)], upgrades: [] }, { lore }, { items })).toThrow(message)
+    expect(() => checkPets({ pets, upgrades }, { lore: unmarked }, { items })).toThrow(message)
+    expect(() => checkPets({ pets, upgrades }, { lore }, { items: items.slice(0, 1) })).toThrow(message)
+  })
+
+  it("rejects a pet with other lore than its item's", () => {
     const reworded = { ...pet(1), lore: ['Mining Pet'] }
     expect(() => checkPets({ pets: [pet(0), reworded], upgrades }, { lore }, { items })).toThrow(
-      'The pet BEE;1 has other lore than its item.',
-    )
-    expect(() => checkPets({ pets, upgrades }, { lore: lore.slice(0, 1) }, { items })).toThrow(
       'The pet BEE;1 has other lore than its item.',
     )
   })

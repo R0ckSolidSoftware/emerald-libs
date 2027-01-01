@@ -84,7 +84,7 @@ npm publish ../release/r0cksolid-emerald-cli-<version>.tgz --access public
 
 Then push the tag as above. The Release workflow finds those versions on npm and skips them, publishes the rest, then still publishes the icon image.
 
-npm matches a trusted publisher against the `repository` each package's `package.json` declares. Before the next release, configure a trusted publisher for each package on npmjs.com, under the package's settings: GitHub Actions, the `R0ckSolidSoftware` organisation, the `emerald-libs` repository and the `release.yml` workflow, with no environment and with `npm publish` allowed, since the workflow publishes directly rather than staging. A new configuration expires unless a publish through it succeeds within 2 days, so configure it shortly before you push the release's tag.
+npm matches a trusted publisher against the `repository` each package's `package.json` declares. Before the release after a package's first, configure a trusted publisher for it on npmjs.com, under the package's settings: GitHub Actions, the `R0ckSolidSoftware` organisation, the `emerald-libs` repository and the `release.yml` workflow, with no environment and with `npm publish` allowed, since the workflow publishes directly rather than staging. A new configuration expires unless a publish through it succeeds within 2 days, so configure it shortly before you push that release's tag. The first release can't use it, because the workflow skips a version published by hand.
 
 ## Benchmark search
 

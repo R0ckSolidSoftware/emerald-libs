@@ -274,8 +274,9 @@ export function checkNpcs({ places }: Pick<NpcsData, 'places'>): void {
 }
 
 /**
- * Checks that no two pets share an id, that each pet's lore is its item's, and that a Kat chain
- * can follow every upgrade, as {@link unusableUpgrades} says.
+ * Checks that no two pets share an id, that the items, the lore and the pets agree on which items
+ * are pets, that each pet's lore is its item's, and that a Kat chain can follow every upgrade, as
+ * {@link unusableUpgrades} says.
  *
  * @throws Error naming the first pet, or the pet of the first upgrade, that breaks a rule.
  */
@@ -288,6 +289,15 @@ export function checkPets(
     'pet',
     pets.map(({ id }) => id),
   )
+  const petsByFile = [
+    new Set(items.flatMap(({ id, category }) => (category === 'pet' ? [id] : []))),
+    new Set(lore.flatMap(({ id, pet }) => (pet ? [id] : []))),
+    new Set(pets.map(({ id }) => id)),
+  ]
+  const disputed = petsByFile.flatMap((ids) => [...ids]).find((id) => !petsByFile.every((ids) => ids.has(id)))
+  if (disputed !== undefined) {
+    throw new Error(`${disputed} is a pet in some of the items, the lore and the pets, but not in all.`)
+  }
   const loreOf = new Map(lore.map(({ id, lines }) => [id, lines]))
   const reworded = pets.find((pet) => !isDeepStrictEqual(pet.lore, loreOf.get(pet.id)))
   if (reworded) {
