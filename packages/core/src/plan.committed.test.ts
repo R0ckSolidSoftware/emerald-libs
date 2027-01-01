@@ -4,8 +4,7 @@
 // the data changed or the rule is wrong before changing the assertion.
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import { Type } from 'typebox';
-import { Compile } from 'typebox/compile';
+import { z } from 'zod';
 import { describe, expect, it } from 'vitest';
 import { loadItemCatalog } from './loader.ts';
 import { isCurrency, ItemPlanSchema, itemPlan, rulesPayFor } from './plan.ts';
@@ -26,16 +25,19 @@ const materialOf = (id: string) =>
   plan(id).materials.find((material) => material.item === id);
 
 describe('plans on the committed snapshot', () => {
+  // Checking every way and plan takes seconds, mostly in `WaySchema`: Zod tries the arms of
+  // a union without a tag one by one.
   it("matches every item's ways and plan to their schemas", () => {
-    const ways = Compile(Type.Array(WaySchema));
-    const plans = Compile(ItemPlanSchema);
+    const ways = z.array(WaySchema);
     const invalid = items
       .map((item) => item.id)
       .filter(
-        (id) => !ways.Check(itemWays(catalog, id)) || !plans.Check(plan(id)),
+        (id) =>
+          !ways.safeParse(itemWays(catalog, id)).success ||
+          !ItemPlanSchema.safeParse(plan(id)).success,
       );
     expect(invalid).toEqual([]);
-  });
+  }, 20_000);
 
   it('leaves EMERALD a material listing its villager trades', () => {
     const trades = materialOf('EMERALD')?.ways.filter(

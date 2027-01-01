@@ -150,7 +150,16 @@ describe('readShards', () => {
           text.replace('"GENERIC_PLUS"', '"SPECIAL"'),
         ),
       ).rejects.toThrow(
-        `public/fusion-properties.json does not fit the shape the importer reads: /R49/recipe_type`,
+        `public/fusion-properties.json does not fit the shape the importer reads:\n✖ Invalid input: expected "GENERIC_PLUS"\n  → at R49.recipe_type`,
+      );
+    });
+
+    // Zod's records skip this key, so its value would be read unchecked.
+    it('when a file holds a `__proto__` key', async () => {
+      await expect(
+        readWith(PROPERTIES, (text) => text.replace('{', '{ "__proto__": 42,')),
+      ).rejects.toThrow(
+        'public/fusion-properties.json does not fit the shape the importer reads:\n✖ It holds a `__proto__` key',
       );
     });
 
@@ -177,7 +186,9 @@ describe('readShards', () => {
         readWith('skyshards/public/fusion-data.json', (text) =>
           text.replace('"type": "Global"', '"type": "Gardening"'),
         ),
-      ).rejects.toThrow('Shard C1 (Grove) does not fit the model: /skillTab');
+      ).rejects.toThrow(
+        /^Shard C1 \(Grove\) does not fit the model:\n✖ Invalid option: .*\n {2}→ at skillTab$/,
+      );
     });
 
     it.each([

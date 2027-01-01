@@ -1,8 +1,7 @@
 // Skill actions: the skill XP an item earns for an action, such as breaking its block or
 // fishing it up, as Hypixel's items resource states it. A block-breaking action is the
 // evidence that an aggregate collection's member is gathered by hand.
-import { Type } from 'typebox';
-import type { Static } from 'typebox';
+import { z } from 'zod';
 import { IdSchema } from './model.ts';
 
 /** The skills Hypixel's items resource awards XP in, the collection skills' order first. */
@@ -30,13 +29,10 @@ export const XP_ACTIONS = [
 export type XpAction = (typeof XP_ACTIONS)[number];
 
 /** One skill action: an item, the skill and action it earns XP for, and how much. */
-export const SkillActionSchema = Type.Object(
-  {
-    item: IdSchema,
-    skill: Type.Enum(XP_SKILLS),
-    action: Type.Enum(XP_ACTIONS),
-    xp: Type.Number({ minimum: 0 }),
-  },
-  { additionalProperties: false },
-);
-export type SkillAction = Static<typeof SkillActionSchema>;
+export const SkillActionSchema = z.strictObject({
+  item: IdSchema,
+  skill: z.enum(XP_SKILLS),
+  action: z.enum(XP_ACTIONS),
+  xp: z.number().min(0),
+});
+export type SkillAction = z.infer<typeof SkillActionSchema>;

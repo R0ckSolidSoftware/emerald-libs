@@ -1,10 +1,9 @@
 // The loot of the Catacombs' reward chests, which only the wiki states whole: one page per
 // floor and mode, with a table per chest.
-import { Type } from 'typebox';
-import { Value } from 'typebox/value';
+import { z } from 'zod';
 import { DUNGEON_CHESTS, toRoman } from '@r0cksolid/emerald-core';
 import type { DungeonChestLoot, Item } from '@r0cksolid/emerald-core';
-import { misfit } from './checked.ts';
+import { checked } from './checked.ts';
 import { chanceOf, itemFinder } from './loot-table.ts';
 import type { ItemFinder } from './loot-table.ts';
 import type { WikiPage, WikiReader } from './wiki.ts';
@@ -22,27 +21,24 @@ type Floor = (typeof FLOORS)[number];
 /** The template each row of a dungeon chest's table is. */
 const ENTRY = '{{Catacombs Chest Loot Table Entry';
 
-const WHOLE = '^[0-9]+$';
-const COINS = '^[0-9]{1,3}(,[0-9]{3})*$';
+const WHOLE = /^[0-9]+$/;
+const COINS = /^[0-9]{1,3}(,[0-9]{3})*$/;
 /** The parameters of {@link ENTRY}. No other is let in, so a change of the table is seen. */
-const EntrySchema = Type.Object(
-  {
-    floor: Type.String({ pattern: '^[1-7]$' }),
-    master_mode: Type.Optional(Type.Literal('yes')),
-    chest: Type.Enum(DUNGEON_CHESTS),
-    entry: Type.String({ minLength: 1 }),
-    /** How the wiki shows the entry. */
-    entry_display: Type.Optional(Type.String()),
-    added_cost: Type.String({ pattern: COINS }),
-    total_cost: Type.String({ pattern: COINS }),
-    quality: Type.String({ pattern: WHOLE }),
-    weight: Type.String({ pattern: WHOLE }),
-    first_roll_chance: Type.String(),
-    average_chance_no_bonuses: Type.String(),
-    average_chance_max_bonuses: Type.String(),
-  },
-  { additionalProperties: false },
-);
+const EntrySchema = z.strictObject({
+  floor: z.string().regex(/^[1-7]$/),
+  master_mode: z.literal('yes').exactOptional(),
+  chest: z.enum(DUNGEON_CHESTS),
+  entry: z.string().min(1),
+  /** How the wiki shows the entry. */
+  entry_display: z.string().exactOptional(),
+  added_cost: z.string().regex(COINS),
+  total_cost: z.string().regex(COINS),
+  quality: z.string().regex(WHOLE),
+  weight: z.string().regex(WHOLE),
+  first_roll_chance: z.string(),
+  average_chance_no_bonuses: z.string(),
+  average_chance_max_bonuses: z.string(),
+});
 
 const coins = (text: string) => Number(text.replaceAll(',', ''));
 
@@ -87,10 +83,11 @@ function dungeonRows(
     throw new Error(`The wiki page ${title} holds no chest loot.`);
   }
   return entries.map((entry): DungeonChestLoot => {
-    const row = parametersOf(entry.slice(0, entry.indexOf('\n}}')));
-    if (!Value.Check(EntrySchema, row)) {
-      throw new Error(misfit(EntrySchema, row, `A row of ${title}`));
-    }
+    const row = checked(
+      EntrySchema,
+      parametersOf(entry.slice(0, entry.indexOf('\n}}'))),
+      `A row of ${title}`,
+    );
     if (
       Number(row.floor) !== floor ||
       (row.master_mode !== undefined) !== masterMode

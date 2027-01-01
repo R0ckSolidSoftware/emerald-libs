@@ -13,7 +13,7 @@ A library of Hypixel SkyBlock items, with a snapshot of the game's data built in
 - **Item details.** `itemDetails` reads lore into a type, stats, tags, and blocks of abilities, stat lists and text. `itemGlyphs` picks the game-font glyphs a page needs to draw it, and `petValueAt` fills in a pet's values at a level.
 - **Catacombs and class levels.** `xpForLevel(catalog.catacombs, level)` answers the total XP to reach a Catacombs level, which the five dungeon classes level on too, `levelForXp(catalog.catacombs, xp)` the level a total XP reaches and the progress into the next, and `levelGoal(catalog.catacombs, { xp, level })` what some XP still needs for a level, the next one by default, shaped as a slayer goal is. `catalog.floorXp` holds the XP a run of a Catacombs floor gives before bonuses, for the floors the wiki states it for.
 
-The records and answers have TypeBox JSON Schemas beside their types, such as `ItemPlanSchema`, `WaySchema` and `SearchPageSchema`, for checking them or describing them in an API contract.
+The records and answers have [Zod](https://zod.dev) schemas beside their types, such as `ItemPlanSchema`, `WaySchema` and `SearchPageSchema`, for checking them or nesting them in the schemas of an API contract.
 
 ## Install
 
@@ -21,7 +21,9 @@ The records and answers have TypeBox JSON Schemas beside their types, such as `I
 npm install @r0cksolid/emerald-core
 ```
 
-It depends on TypeBox 1.x, from the version its `package.json` names or later. The code carries the part of TypeBox that builds its schemas, so importing the core or loading the shipped snapshot never loads the installed copy, and TypeBox settings you change don't affect the core's schemas. The type declarations use the installed copy, and so does `loadItemCatalog` when it validates a snapshot other than the shipped one. If your project uses TypeBox too, keep it on a version in that range, so npm or pnpm installs one copy whose types your code and the core share, and you can compose the core's schemas into your own.
+Zod 4 is a peer dependency, from the version its `package.json` names or later. npm and pnpm install it for you unless your project already has it; with Yarn, add `zod` yourself. A project on Zod 3 has to move to 4 first. The core's code carries the parts of Zod it uses and never loads the installed copy; only the type declarations use that one, so your code and the core share its types and you can compose the core's schemas into your own.
+
+In a browser, a Content-Security-Policy without `unsafe-eval` reports one violation when the core is imported, because Zod tries whether it may compile its checks. The core works all the same, with checks that aren't compiled. To avoid the report, call `z.config({ jitless: true })` in a module you import before the core; the setting reaches the core's copy of Zod too.
 
 The package is ESM only and ships type declarations. It has two entries:
 
@@ -62,7 +64,7 @@ console.log(plan.totals); // { coins: 0, currencies: [], durationSeconds: 57600 
 
 Load the catalog once and keep it: it indexes the records once, some of them on first use, and its answers never change afterwards. A newer snapshot means a new catalog.
 
-Outside Node, read `snapshot.json` and `snapshot.meta.json` yourself and pass their contents to `createItemCatalog(snapshot, meta, options?)` from the main entry. It trusts its input, so check the records against `SnapshotSchema` and `MetaSchema` first, for example with TypeBox's `Value.Check`.
+Outside Node, read `snapshot.json` and `snapshot.meta.json` yourself and pass their contents to `createItemCatalog(snapshot, meta, options?)` from the main entry. It trusts its input, so check the records first and pass on what `SnapshotSchema.parse(snapshot)` and `MetaSchema.parse(meta)` return.
 
 Recipes carry a `completeness`, and a plan expands only complete ones. `itemPlan`, `greenhouseLayout` and `slayerGoal` throw on input they can't answer; their doc comments list when.
 

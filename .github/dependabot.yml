@@ -16,7 +16,7 @@ updates:
     schedule:
       interval: weekly
     # Raise a range only when the new version falls outside it, so a published package's
-    # dependency floor, such as the core's typebox, stays where it was released.
+    # dependency floor, such as the core's zod, stays where it was released.
     versioning-strategy: increase-if-necessary
     groups:
       npm:

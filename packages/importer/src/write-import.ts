@@ -1,6 +1,5 @@
 import { mkdir, mkdtemp, rename, rm, writeFile } from 'node:fs/promises';
 import { join, resolve, sep } from 'node:path';
-import { Value } from 'typebox/value';
 import {
   MetaSchema,
   SnapshotSchema,
@@ -10,7 +9,7 @@ import {
 import type { Snapshot } from '@r0cksolid/emerald-core';
 import { snapshotCounts } from './import.ts';
 import type { ImportResult } from './import.ts';
-import { misfit } from './checked.ts';
+import { checked } from './checked.ts';
 import {
   ICON_MANIFEST_FILE,
   canonicalJson,
@@ -34,24 +33,17 @@ import { LEADING_SYMBOL } from './stat-table.ts';
  * images are the loader's to check, since they need the files.
  *
  * @returns The validated manifest.
- * @throws Error naming the first check that fails; a schema misfit names its path, and a
- * catalog rule fails with the catalog's own message.
+ * @throws Error naming the first check that fails; a misfit of the snapshot's
+ * or the meta's schema names the first thing that does not fit, a malformed manifest only
+ * that it is invalid, and a catalog rule fails with the catalog's own message.
  */
-export function checkImportRecords({
-  snapshot,
-  meta,
-  iconManifest,
-}: {
+export function checkImportRecords(records: {
   snapshot: unknown;
   meta: unknown;
   iconManifest: unknown;
 }): IconManifest {
-  if (!Value.Check(SnapshotSchema, snapshot)) {
-    throw new Error(misfit(SnapshotSchema, snapshot, 'Snapshot'));
-  }
-  if (!Value.Check(MetaSchema, meta)) {
-    throw new Error(misfit(MetaSchema, meta, 'Meta'));
-  }
+  const snapshot = checked(SnapshotSchema, records.snapshot, 'Snapshot');
+  const meta = checked(MetaSchema, records.meta, 'Meta');
   createItemCatalog(snapshot, meta);
   checkStatNames(snapshot);
   const [recorded, counted] = [meta.counts, snapshotCounts(snapshot)].map(
@@ -63,7 +55,7 @@ export function checkImportRecords({
     );
   }
   const manifest = validateManifest(
-    iconManifest,
+    records.iconManifest,
     snapshot.items.map(({ id }) => id),
   );
   checkDisplayIcons(snapshot, manifest);

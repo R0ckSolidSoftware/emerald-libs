@@ -1,6 +1,6 @@
 # 0007. Bundle TypeBox into the built core
 
-- **Status:** Accepted
+- **Status:** Superseded by [0008](0008-define-the-schemas-in-zod.md)
 - **Date:** 2026-12-30
 
 ## Context

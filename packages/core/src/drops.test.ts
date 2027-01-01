@@ -1,4 +1,3 @@
-import { Value } from 'typebox/value';
 import { expect, it } from 'vitest';
 import { dropOddsKind, mobId, sortDropSources } from './drops.ts';
 import { StoredDropSourceSchema } from './model.ts';
@@ -24,16 +23,16 @@ it('rejects a raw chance without text', () => {
   };
 
   expect(
-    Value.Check(StoredDropSourceSchema, {
+    StoredDropSourceSchema.safeParse({
       ...row,
       chance: { kind: 'raw', text: 'x1-2%' },
-    }),
+    }).success,
   ).toBe(true);
   expect(
-    Value.Check(StoredDropSourceSchema, {
+    StoredDropSourceSchema.safeParse({
       ...row,
       chance: { kind: 'raw', text: '' },
-    }),
+    }).success,
   ).toBe(false);
 });
 

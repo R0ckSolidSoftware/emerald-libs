@@ -1,7 +1,6 @@
-import { Type } from 'typebox';
-import type { Static } from 'typebox';
-import { Value } from 'typebox/value';
+import { z } from 'zod';
 import { DIGITS, isPrivateUse } from '@r0cksolid/emerald-core';
+import { fits } from '../checked.ts';
 import { at } from './download.ts';
 import { resourceId } from './resources.ts';
 import type { Resources } from './resources.ts';
@@ -17,19 +16,19 @@ const DEFAULT_FONT = 'minecraft:default';
 const MINECRAFT_SHEETS = 'minecraft:include/default';
 
 /** A bitmap provider: a sheet of equal cells, one row of characters per row of cells. */
-const BitmapProviderSchema = Type.Object({
-  type: Type.Literal('bitmap'),
-  file: Type.String({ pattern: String.raw`\.png$` }),
+const BitmapProviderSchema = z.object({
+  type: z.literal('bitmap'),
+  file: z.string().regex(/\.png$/),
   /** How many game units tall a cell draws; 8 by default. */
-  height: Type.Optional(Type.Integer({ minimum: 1, maximum: 256 })),
+  height: z.int().min(1).max(256).exactOptional(),
   /** How many game units of the cell stand above the baseline. */
-  ascent: Type.Optional(Type.Integer({ minimum: -256, maximum: 256 })),
-  chars: Type.Array(Type.String({ minLength: 1 }), { minItems: 1 }),
+  ascent: z.int().min(-256).max(256).exactOptional(),
+  chars: z.array(z.string().min(1)).min(1),
 });
-type BitmapProvider = Static<typeof BitmapProviderSchema>;
+type BitmapProvider = z.infer<typeof BitmapProviderSchema>;
 
 /** The font's provider list; providers other than bitmaps are read past. */
-const FontSchema = Type.Object({ providers: Type.Array(Type.Unknown()) });
+const FontSchema = z.object({ providers: z.array(z.unknown()) });
 
 /** Where one character sits on its font sheet, in cells. */
 export type GlyphCell = {
@@ -84,11 +83,11 @@ function isGameSymbol(char: string): boolean {
  */
 function bitmapProviders(resources: Resources, font: string): BitmapProvider[] {
   const value = resources.json('font', font);
-  if (!Value.Check(FontSchema, value)) {
+  if (!fits(FontSchema, value)) {
     throw new Error(`The resources have no readable font ${font}.`);
   }
   return value.providers.flatMap((provider, index) => {
-    if (Value.Check(BitmapProviderSchema, provider)) {
+    if (fits(BitmapProviderSchema, provider)) {
       return [provider];
     }
     if (at(provider, 'type') === 'bitmap') {

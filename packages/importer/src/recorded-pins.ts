@@ -1,7 +1,7 @@
-import { Type } from 'typebox';
-import { Value } from 'typebox/value';
+import { z } from 'zod';
 import { HypixelReleaseSchema, MetaSchema } from '@r0cksolid/emerald-core';
 import type { HypixelRelease, Meta } from '@r0cksolid/emerald-core';
+import { fits } from './checked.ts';
 import { byCheckout } from './data-sources.ts';
 import type { CheckoutSourceId } from './data-sources.ts';
 import type { MinecraftRelease } from './minecraft/jar.ts';
@@ -11,25 +11,25 @@ import type { UnifontRelease } from './minecraft/unifont.ts';
  * A full commit ID. A recorded revision must be one: a branch name or a short ID would
  * fetch whatever it names now, not the revision the data came from.
  */
-const CommitSchema = Type.String({ pattern: '^[0-9a-f]{40}$' });
+const CommitSchema = z.string().regex(/^[0-9a-f]{40}$/);
 
-const WikiSchema = MetaSchema.properties.wiki;
+const WikiSchema = MetaSchema.shape.wiki;
 
 /**
  * The pins and source revisions the committed meta records; the other fields are not read.
  */
-const RecordedSchema = Type.Object({
-  minecraft: MetaSchema.properties.minecraft,
+const RecordedSchema = z.object({
+  minecraft: MetaSchema.shape.minecraft,
   hypixel: HypixelReleaseSchema,
-  unifont: MetaSchema.properties.unifont,
-  collections: MetaSchema.properties.collections,
-  itemsResource: MetaSchema.properties.itemsResource,
+  unifont: MetaSchema.shape.unifont,
+  collections: MetaSchema.shape.collections,
+  itemsResource: MetaSchema.shape.itemsResource,
   // A meta written before the import read mob health records no tables of mobs.
-  wiki: Type.Object({
-    ...WikiSchema.properties,
-    mobs: Type.Optional(WikiSchema.properties.mobs),
+  wiki: z.object({
+    ...WikiSchema.shape,
+    mobs: WikiSchema.shape.mobs.exactOptional(),
   }),
-  skipped: MetaSchema.properties.skipped,
+  skipped: MetaSchema.shape.skipped,
   ...byCheckout(['revision'], () => CommitSchema),
 });
 
@@ -58,7 +58,7 @@ export function recordedPins(meta: unknown): OfficialPins & {
   skipped: Meta['skipped'];
   revisions: Readonly<Record<CheckoutSourceId, string>>;
 } {
-  if (!Value.Check(RecordedSchema, meta)) {
+  if (!fits(RecordedSchema, meta)) {
     throw new Error('The committed snapshot.meta.json records no usable pins.');
   }
   return {

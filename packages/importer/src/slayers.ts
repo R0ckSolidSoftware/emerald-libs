@@ -1,4 +1,4 @@
-import { Type } from 'typebox';
+import { z } from 'zod';
 import { SLAYERS } from '@r0cksolid/emerald-core';
 import type { Cost, Slayer, SlayerRecord } from '@r0cksolid/emerald-core';
 import { readJson } from './checked.ts';
@@ -9,25 +9,22 @@ const LEVELING_FILE = 'constants/leveling.json';
 const MISC_FILE = 'constants/misc.json';
 
 /** A list of positive whole numbers, such as XP or coin amounts. */
-const PositiveIntegersSchema = Type.Array(Type.Integer({ minimum: 1 }));
+const PositiveIntegersSchema = z.array(z.int().min(1));
 
 /** The part of NEU's leveling file the importer reads, each keyed by slayer. */
-const LevelingSchema = Type.Object({
+const LevelingSchema = z.object({
   /** The total XP each level needs, level 1 first. */
-  slayer_xp: Type.Record(Type.String(), PositiveIntegersSchema),
+  slayer_xp: z.record(z.string(), PositiveIntegersSchema),
   /** The XP a kill gives, tier 1 first, for every slayer `slayer_boss_xp_type` doesn't list. */
   slayer_boss_xp: PositiveIntegersSchema,
-  slayer_boss_xp_type: Type.Record(Type.String(), PositiveIntegersSchema),
-  slayer_to_highest_tier: Type.Record(
-    Type.String(),
-    Type.Integer({ minimum: 1 }),
-  ),
+  slayer_boss_xp_type: z.record(z.string(), PositiveIntegersSchema),
+  slayer_to_highest_tier: z.record(z.string(), z.int().min(1)),
   /** Each boss's shown name, to its slayer. */
-  fancy_name_to_slayer: Type.Record(Type.String(), Type.String()),
+  fancy_name_to_slayer: z.record(z.string(), z.string()),
 });
 
 /** The part of NEU's misc file the importer reads: the coins to start a boss, tier 1 first. */
-const MiscSchema = Type.Object({ slayer_cost: PositiveIntegersSchema });
+const MiscSchema = z.object({ slayer_cost: PositiveIntegersSchema });
 
 /**
  * Level totals NEU gets wrong, by slayer: the first totals NEU gives, and the right ones.

@@ -1,4 +1,4 @@
-import { Type } from 'typebox';
+import { z } from 'zod';
 import type { Snapshot } from '@r0cksolid/emerald-core';
 import { readJson } from './checked.ts';
 
@@ -6,15 +6,15 @@ import { readJson } from './checked.ts';
 const LEVELING_FILE = 'constants/leveling.json';
 
 /** A level's XP, which is always some. */
-const StepSchema = Type.Integer({ minimum: 1 });
+const StepSchema = z.int().min(1);
 
 /**
  * The part of NEU's leveling file the importer reads: the XP each Catacombs level takes,
  * from level 1, and the level the curve is capped at.
  */
-const LevelingSchema = Type.Object({
-  catacombs: Type.Array(StepSchema),
-  leveling_caps: Type.Object({ catacombs: StepSchema }),
+const LevelingSchema = z.object({
+  catacombs: z.array(StepSchema),
+  leveling_caps: z.object({ catacombs: StepSchema }),
 });
 
 /**

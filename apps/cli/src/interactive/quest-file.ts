@@ -10,9 +10,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { dirname } from 'node:path';
-import { Type } from 'typebox';
-import type { Static } from 'typebox';
-import { Value } from 'typebox/value';
+import { z } from 'zod';
 import { messageOf } from '../command.ts';
 import { configPath, isMissing, parseJson } from '../config-files.ts';
 import { MAX_XP } from './levels.ts';
@@ -40,33 +38,20 @@ export type QuestStore = {
  * empty, so that CLI 0.5.0 refuses the file: it would clear ticks of the quests it has no plan
  * for. Its own files have none.
  */
-const QuestsSchema = Type.Object(
-  {
-    quests: Type.Array(
-      Type.Object(
-        {
-          item: Type.String(),
-          count: Type.Integer({ minimum: 1, maximum: MAX_COUNT }),
-          have: Type.Record(Type.String(), Type.Literal(true)),
-          counts: Type.Optional(
-            Type.Record(
-              Type.String(),
-              Type.Integer({ minimum: 1, maximum: Number.MAX_SAFE_INTEGER }),
-            ),
-          ),
-        },
-        { additionalProperties: false },
-      ),
-    ),
-    xp: Type.Optional(
-      Type.Record(Type.String(), Type.Integer({ minimum: 0, maximum: MAX_XP })),
-    ),
-  },
-  { additionalProperties: false },
-);
+const QuestsSchema = z.strictObject({
+  quests: z.array(
+    z.strictObject({
+      item: z.string(),
+      count: z.int().min(1).max(MAX_COUNT),
+      have: z.record(z.string(), z.literal(true)),
+      counts: z.record(z.string(), z.int().min(1)).exactOptional(),
+    }),
+  ),
+  xp: z.record(z.string(), z.int().min(0).max(MAX_XP)).exactOptional(),
+});
 
-const isQuests = (value: unknown): value is Static<typeof QuestsSchema> =>
-  Value.Check(QuestsSchema, value);
+const isQuests = (value: unknown): value is z.infer<typeof QuestsSchema> =>
+  QuestsSchema.safeParse(value).success;
 
 /** Where the quests are saved. */
 export const questFilePath = () => configPath('quests.json');

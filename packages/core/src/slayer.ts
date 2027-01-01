@@ -1,6 +1,5 @@
 // Slayer levels: each slayer's record, and how many bosses of each tier reach a level.
-import { Type } from 'typebox';
-import type { Static } from 'typebox';
+import { z } from 'zod';
 import type { DeepReadonly, ItemCatalog } from './catalog.ts';
 import { CostSchema, ImmutableArray } from './model.ts';
 import type { Cost } from './model.ts';
@@ -20,56 +19,44 @@ export const SLAYERS = [
 export type Slayer = (typeof SLAYERS)[number];
 
 /** One tier of a slayer's boss: the slayer XP a kill gives, and what starting one costs. */
-export const SlayerTierSchema = Type.Object(
-  {
-    tier: Type.Integer({ minimum: 1 }),
-    xp: Type.Integer({ minimum: 1 }),
-    cost: CostSchema,
-  },
-  { additionalProperties: false },
-);
-export type SlayerTier = Static<typeof SlayerTierSchema>;
+export const SlayerTierSchema = z.strictObject({
+  tier: z.int().min(1),
+  xp: z.int().min(1),
+  cost: CostSchema,
+});
+export type SlayerTier = z.infer<typeof SlayerTierSchema>;
 
 /**
  * A slayer: its boss's shown name, the total XP each level needs, level 1 first, and its
  * boss's tiers, tier 1 first. Its highest level is `levels.length`, and its highest tier
  * `tiers.length`.
  */
-export const SlayerRecordSchema = Type.Object(
-  {
-    id: Type.Enum(SLAYERS),
-    name: Type.String({ minLength: 1 }),
-    levels: ImmutableArray(Type.Integer({ minimum: 1 })),
-    tiers: ImmutableArray(SlayerTierSchema),
-  },
-  { additionalProperties: false },
-);
-export type SlayerRecord = Static<typeof SlayerRecordSchema>;
+export const SlayerRecordSchema = z.strictObject({
+  id: z.enum(SLAYERS),
+  name: z.string().min(1),
+  levels: ImmutableArray(z.int().min(1)),
+  tiers: ImmutableArray(SlayerTierSchema),
+});
+export type SlayerRecord = z.infer<typeof SlayerRecordSchema>;
 
 /** One tier's share of a goal: the XP a kill gives, the kills that reach it, and their cost. */
-export const SlayerGoalTierSchema = Type.Object(
-  {
-    tier: Type.Integer({ minimum: 1 }),
-    xp: Type.Integer({ minimum: 1 }),
-    bosses: Type.Integer({ minimum: 1 }),
-    cost: CostSchema,
-  },
-  { additionalProperties: false },
-);
-export type SlayerGoalTier = DeepReadonly<Static<typeof SlayerGoalTierSchema>>;
+export const SlayerGoalTierSchema = z.strictObject({
+  tier: z.int().min(1),
+  xp: z.int().min(1),
+  bosses: z.int().min(1),
+  cost: CostSchema,
+});
+export type SlayerGoalTier = DeepReadonly<z.infer<typeof SlayerGoalTierSchema>>;
 
 /** What it takes to reach a slayer level from some XP, one tier at a time. */
-export const SlayerGoalSchema = Type.Object(
-  {
-    slayer: Type.Enum(SLAYERS),
-    xp: Type.Integer({ minimum: 0 }),
-    level: Type.Integer({ minimum: 1 }),
-    xpNeeded: Type.Integer({ minimum: 0 }),
-    tiers: ImmutableArray(SlayerGoalTierSchema),
-  },
-  { additionalProperties: false },
-);
-export type SlayerGoal = DeepReadonly<Static<typeof SlayerGoalSchema>>;
+export const SlayerGoalSchema = z.strictObject({
+  slayer: z.enum(SLAYERS),
+  xp: z.int().min(0),
+  level: z.int().min(1),
+  xpNeeded: z.int().min(0),
+  tiers: ImmutableArray(SlayerGoalTierSchema),
+});
+export type SlayerGoal = DeepReadonly<z.infer<typeof SlayerGoalSchema>>;
 
 /**
  * Finds the level a slayer's XP reaches: the highest level whose total it meets, or 0
@@ -108,8 +95,8 @@ const costTimes = (cost: DeepReadonly<Cost>, times: number): Cost =>
  * @returns The XP still needed, and for each tier, lowest first, the bosses and their
  * cost; no tiers when no XP is needed.
  * @throws Error when the catalog has no record of the slayer.
- * @throws RangeError for XP that is not a whole number of at least 0, or a level that is
- * not a whole number within the slayer's levels.
+ * @throws RangeError for XP that is not a whole number from 0 to
+ * `Number.MAX_SAFE_INTEGER`, or a level that is not a whole number within the slayer's levels.
  */
 export function slayerGoal(
   catalog: ItemCatalog,
@@ -120,9 +107,9 @@ export function slayerGoal(
   if (!record) {
     throw new Error(`The snapshot has no ${slayer} slayer.`);
   }
-  if (!Number.isInteger(xp) || xp < 0) {
+  if (!Number.isSafeInteger(xp) || xp < 0) {
     throw new RangeError(
-      `The XP must be a whole number of at least 0, not ${xp}.`,
+      `The XP must be a whole number from 0 to ${Number.MAX_SAFE_INTEGER}, not ${xp}.`,
     );
   }
   const total = record.levels[level - 1];

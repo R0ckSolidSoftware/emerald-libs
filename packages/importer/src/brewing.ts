@@ -1,11 +1,9 @@
 // Potion brewing, which only the wiki states: its potion module gives each potion's
 // ingredients by level, and a page of its own the Awkward Potion most of them start from.
-import { Type } from 'typebox';
-import type { Static } from 'typebox';
-import { Value } from 'typebox/value';
+import { z } from 'zod';
 import { completenessOf, toRoman } from '@r0cksolid/emerald-core';
 import type { BrewRecipe, Item } from '@r0cksolid/emerald-core';
-import { misfit } from './checked.ts';
+import { checked } from './checked.ts';
 import { readLuaTable } from './lua.ts';
 import type { WikiReader } from './wiki.ts';
 
@@ -17,40 +15,32 @@ const AWKWARD_POTION = 'Awkward Potion';
 
 /**
  * What the import reads of a potion. No other field is let in, so a renamed one can't
- * silently lose the potion's recipes. The fields of type `Unknown` hold how it is shown.
+ * silently lose the potion's recipes. The `z.unknown()` fields hold how it is shown.
  */
-const PotionSchema = Type.Object(
-  {
-    maxLevel: Type.Integer({ minimum: 1 }),
-    /** NEU's id is usually `POTION_<id>;<level>`. */
-    id: Type.Optional(Type.String()),
-    /** Absent from a potion that no brewing makes. */
-    ingredients: Type.Optional(
-      Type.Object(
-        {
-          basePotion: Type.Optional(Type.String()),
-          basePotionUsedForLevel: Type.Optional(Type.Boolean()),
-        },
-        {
-          // An ingredient by the level it gives, and `<level>text` for a level no brewing makes.
-          patternProperties: { '^[1-9][0-9]*(text)?$': Type.String() },
-          additionalProperties: false,
-        },
-      ),
-    ),
-    color: Type.Unknown(),
-    ttColor: Type.Unknown(),
-    desc: Type.Optional(Type.Unknown()),
-    basedesc: Type.Optional(Type.Unknown()),
-    vars: Type.Optional(Type.Unknown()),
-    rarity: Type.Optional(Type.Unknown()),
-    duration: Type.Optional(Type.Unknown()),
-    composite: Type.Optional(Type.Unknown()),
-  },
-  { additionalProperties: false },
-);
-const PotionsSchema = Type.Record(Type.String(), PotionSchema);
-type Potion = Static<typeof PotionSchema>;
+const PotionSchema = z.strictObject({
+  maxLevel: z.int().min(1),
+  /** NEU's id is usually `POTION_<id>;<level>`. */
+  id: z.string().exactOptional(),
+  /** Absent from a potion that no brewing makes. */
+  ingredients: z
+    .strictObject({
+      basePotion: z.string().exactOptional(),
+      basePotionUsedForLevel: z.boolean().exactOptional(),
+    })
+    // An ingredient by the level it gives, and `<level>text` for a level no brewing makes.
+    .and(z.record(z.string().regex(/^[1-9][0-9]*(text)?$/), z.string()))
+    .exactOptional(),
+  color: z.unknown(),
+  ttColor: z.unknown(),
+  desc: z.unknown().exactOptional(),
+  basedesc: z.unknown().exactOptional(),
+  vars: z.unknown().exactOptional(),
+  rarity: z.unknown().exactOptional(),
+  duration: z.unknown().exactOptional(),
+  composite: z.unknown().exactOptional(),
+});
+const PotionsSchema = z.record(z.string(), PotionSchema);
+type Potion = z.infer<typeof PotionSchema>;
 
 /** What raises a brewed potion by one, two or three levels: `offsetIngredients` in `Module:Potion`. */
 const LEVEL_RAISERS = [
@@ -188,12 +178,11 @@ export async function readBrewing(
     [POTIONS_MODULE],
     [AWKWARD_POTION],
   ]);
-  const potions = readLuaTable(module?.text ?? '');
-  if (!Value.Check(PotionsSchema, potions)) {
-    throw new Error(
-      misfit(PotionsSchema, potions, `The wiki page ${POTIONS_MODULE}`),
-    );
-  }
+  const potions = checked(
+    PotionsSchema,
+    readLuaTable(module?.text ?? ''),
+    `The wiki page ${POTIONS_MODULE}`,
+  );
 
   const ids = new Set(items.map(({ id }) => id));
   const named = (name: string) =>

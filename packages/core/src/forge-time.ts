@@ -1,7 +1,6 @@
 // How long a plan's forge steps take for a player's Forge: its slots and time reductions.
 // The plan itself models no setup, so this sits beside it and does no I/O.
-import { Type } from 'typebox';
-import type { Static } from 'typebox';
+import { z } from 'zod';
 import type { DeepReadonly } from './catalog.ts';
 import { IdSchema, ImmutableArray } from './model.ts';
 import type { ItemPlan } from './plan.ts';
@@ -26,25 +25,19 @@ export type ForgeSetup = {
 };
 
 /** One forge step's time: the rounds its runs take across the slots, and their seconds. */
-export const ForgeStepTimeSchema = Type.Object(
-  {
-    item: IdSchema,
-    rounds: Type.Integer({ minimum: 1 }),
-    seconds: Type.Integer({ minimum: 0 }),
-  },
-  { additionalProperties: false },
-);
-export type ForgeStepTime = DeepReadonly<Static<typeof ForgeStepTimeSchema>>;
+export const ForgeStepTimeSchema = z.strictObject({
+  item: IdSchema,
+  rounds: z.int().min(1),
+  seconds: z.int().min(0),
+});
+export type ForgeStepTime = DeepReadonly<z.infer<typeof ForgeStepTimeSchema>>;
 
 /** A plan's forge time: each forge step's, in plan order, and their sum in `seconds`. */
-export const ForgeTimeSchema = Type.Object(
-  {
-    seconds: Type.Integer({ minimum: 0 }),
-    steps: ImmutableArray(ForgeStepTimeSchema),
-  },
-  { additionalProperties: false },
-);
-export type ForgeTime = DeepReadonly<Static<typeof ForgeTimeSchema>>;
+export const ForgeTimeSchema = z.strictObject({
+  seconds: z.int().min(0),
+  steps: ImmutableArray(ForgeStepTimeSchema),
+});
+export type ForgeTime = DeepReadonly<z.infer<typeof ForgeTimeSchema>>;
 
 /** Throws a RangeError unless `value` is a whole number within `range`. */
 function checkWithin(

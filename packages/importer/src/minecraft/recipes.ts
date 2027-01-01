@@ -1,6 +1,5 @@
-import { Type } from 'typebox';
-import type { Static } from 'typebox';
-import { Value } from 'typebox/value';
+import { z } from 'zod';
+import { fits } from '../checked.ts';
 import { tintOf } from './definitions.ts';
 import type { LayerTint } from './definitions.ts';
 import { resourceId } from './resources.ts';
@@ -9,82 +8,60 @@ import type { Resources } from './resources.ts';
 const MAX_REFERENCE_DEPTH = 64;
 const MAX_CATALOGUE_NODES = 1024;
 
-export const VectorSchema = Type.Tuple([
-  Type.Number(),
-  Type.Number(),
-  Type.Number(),
-]);
-const TransformSchema = Type.Object({
-  rotation: Type.Optional(VectorSchema),
-  translation: Type.Optional(VectorSchema),
-  scale: Type.Optional(VectorSchema),
+export const VectorSchema = z.tuple([z.number(), z.number(), z.number()]);
+const TransformSchema = z.object({
+  rotation: VectorSchema.exactOptional(),
+  translation: VectorSchema.exactOptional(),
+  scale: VectorSchema.exactOptional(),
 });
-const TextureSchema = Type.Union([
-  Type.String(),
-  Type.Object({
-    sprite: Type.String(),
-    atlas: Type.Optional(Type.String()),
-    force_translucent: Type.Optional(Type.Boolean()),
+const TextureSchema = z.union([
+  z.string(),
+  z.object({
+    sprite: z.string(),
+    atlas: z.string().exactOptional(),
+    force_translucent: z.boolean().exactOptional(),
   }),
 ]);
 const DIRECTIONS = ['north', 'south', 'east', 'west', 'up', 'down'] as const;
-export const DirectionSchema = Type.Enum(DIRECTIONS);
-export const FaceSchema = Type.Object({
-  texture: Type.String(),
-  uv: Type.Optional(
-    Type.Tuple([Type.Number(), Type.Number(), Type.Number(), Type.Number()]),
-  ),
-  rotation: Type.Optional(
-    Type.Union([
-      Type.Literal(0),
-      Type.Literal(90),
-      Type.Literal(180),
-      Type.Literal(270),
-    ]),
-  ),
-  cullface: Type.Optional(DirectionSchema),
-  tintindex: Type.Optional(Type.Integer({ minimum: -1 })),
+export const DirectionSchema = z.enum(DIRECTIONS);
+export const FaceSchema = z.object({
+  texture: z.string(),
+  uv: z.tuple([z.number(), z.number(), z.number(), z.number()]).exactOptional(),
+  rotation: z.literal([0, 90, 180, 270]).exactOptional(),
+  cullface: DirectionSchema.exactOptional(),
+  tintindex: z.int().min(-1).exactOptional(),
 });
-export const ElementSchema = Type.Object({
+export const ElementSchema = z.object({
   from: VectorSchema,
   to: VectorSchema,
-  rotation: Type.Optional(
-    Type.Object({
+  rotation: z
+    .object({
       origin: VectorSchema,
-      axis: Type.Union([
-        Type.Literal('x'),
-        Type.Literal('y'),
-        Type.Literal('z'),
-      ]),
-      angle: Type.Number({ minimum: -360, maximum: 360 }),
-      rescale: Type.Optional(Type.Boolean()),
-    }),
-  ),
-  shade: Type.Optional(Type.Boolean()),
-  light_emission: Type.Optional(Type.Integer({ minimum: 0, maximum: 15 })),
-  faces: Type.Partial(Type.Record(DirectionSchema, FaceSchema), {
-    additionalProperties: false,
-  }),
+      axis: z.enum(['x', 'y', 'z']),
+      angle: z.number().min(-360).max(360),
+      rescale: z.boolean().exactOptional(),
+    })
+    .exactOptional(),
+  shade: z.boolean().exactOptional(),
+  light_emission: z.int().min(0).max(15).exactOptional(),
+  faces: z.partialRecord(DirectionSchema, FaceSchema),
 });
-const ModelSchema = Type.Object({
-  parent: Type.Optional(Type.String()),
-  textures: Type.Optional(Type.Record(Type.String(), TextureSchema)),
-  display: Type.Optional(Type.Object({ gui: Type.Optional(TransformSchema) })),
-  gui_light: Type.Optional(
-    Type.Union([Type.Literal('front'), Type.Literal('side')]),
-  ),
-  elements: Type.Optional(
-    Type.Array(
-      // Minecraft ignores the shade direction override in the GUI, so recipes drop it.
-      Type.Object({
-        ...ElementSchema.properties,
-        shade_direction_override: Type.Optional(DirectionSchema),
+const ModelSchema = z.object({
+  parent: z.string().exactOptional(),
+  textures: z.record(z.string(), TextureSchema).exactOptional(),
+  display: z.object({ gui: TransformSchema.exactOptional() }).exactOptional(),
+  gui_light: z.enum(['front', 'side']).exactOptional(),
+  elements: z
+    .array(
+      z.object({
+        ...ElementSchema.shape,
+        shade_direction_override: DirectionSchema.exactOptional(),
       }),
-      { maxItems: 4096 },
-    ),
-  ),
+    )
+    .max(4096)
+    .exactOptional(),
 });
-type Model = Static<typeof ModelSchema>;
+type Model = z.infer<typeof ModelSchema>;
 
 /** Inventory rotation in degrees, translation in model units, and scale factors. */
 export type GuiTransform = {
@@ -111,11 +88,11 @@ export type SpriteRecipe = {
 export type GeometryRecipe = {
   kind: 'model';
   model: string;
-  elements: (Omit<Static<typeof ElementSchema>, 'faces'> & {
+  elements: (Omit<z.infer<typeof ElementSchema>, 'faces'> & {
     faces: Partial<
       Record<
-        Static<typeof DirectionSchema>,
-        Static<typeof FaceSchema> & {
+        z.infer<typeof DirectionSchema>,
+        z.infer<typeof FaceSchema> & {
           atlas: string;
           forceTranslucent?: boolean;
         }
@@ -296,7 +273,7 @@ function modelChain(
     }
     seen.add(name);
     const model = resources.json('models', name);
-    if (!Value.Check(ModelSchema, model)) {
+    if (!fits(ModelSchema, model)) {
       throw new Error(`Missing or malformed model ${name}.`);
     }
     chain.push(model);

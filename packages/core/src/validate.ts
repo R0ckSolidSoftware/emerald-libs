@@ -1,18 +1,44 @@
-import { Compile } from 'typebox/compile';
+import { z } from 'zod';
 import { MetaSchema, SnapshotSchema } from './snapshot.ts';
 
-// Compiled once: `Value.Check` interprets the schema on every call, which took about
-// 300 ms on the committed snapshot against 13 ms compiled.
-const snapshotCheck = Compile(SnapshotSchema);
-const metaCheck = Compile(MetaSchema);
+/**
+ * Whether parsed JSON holds a `__proto__` key at any depth. Zod's records skip that key
+ * without checking its value, so content kept after a check must not hold one. The
+ * importer's `checked.ts` has the same rule, since the core's entries don't export it.
+ */
+const holdsProtoKey = (content: unknown): boolean =>
+  typeof content === 'object' &&
+  content !== null &&
+  (Object.hasOwn(content, '__proto__') ||
+    Object.values(content).some(holdsProtoKey));
 
-/** Checks both parsed files against the model, throwing an error naming the first invalid file. */
+/**
+ * Checks a parsed file against its schema, throwing an error that names the file and the
+ * first thing wrong with it: a broken snapshot can hold thousands.
+ */
+function check<Schema extends z.ZodType>(
+  schema: Schema,
+  content: unknown,
+  name: string,
+): asserts content is z.infer<Schema> {
+  const { error } = schema.safeParse(content);
+  const problem = error
+    ? z.prettifyError({ issues: error.issues.slice(0, 1) })
+    : holdsProtoKey(content) && '✖ It holds a `__proto__` key';
+  if (problem) {
+    throw new Error(`Invalid item-catalog records in ${name}.\n${problem}`);
+  }
+}
+
+/**
+ * Checks both parsed files against the model.
+ *
+ * @returns The files' own content, not Zod's copy of it, whose keys follow the schema's
+ * order rather than the file's and whose arrays are frozen.
+ * @throws Error naming the first invalid file, and the first problem in it.
+ */
 export function checkRecords(snapshot: unknown, meta: unknown) {
-  if (!snapshotCheck.Check(snapshot)) {
-    throw new Error('Invalid item-catalog records in snapshot.json.');
-  }
-  if (!metaCheck.Check(meta)) {
-    throw new Error('Invalid item-catalog records in snapshot.meta.json.');
-  }
+  check(SnapshotSchema, snapshot, 'snapshot.json');
+  check(MetaSchema, meta, 'snapshot.meta.json');
   return { snapshot, meta };
 }

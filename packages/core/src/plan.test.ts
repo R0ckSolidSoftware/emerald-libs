@@ -108,7 +108,7 @@ const catalogOf = (
 
 describe('itemPlan', () => {
   it("types a step's way as a StepWay: a recipe way or the Shard fusion way", () => {
-    expect(PlanStepSchema.properties.way).toBe(StepWaySchema);
+    expect(PlanStepSchema.shape.way).toBe(StepWaySchema);
     expectTypeOf<PlanStep['way']>().toEqualTypeOf<StepWay>();
     expectTypeOf<StepWay['method']>().toEqualTypeOf<
       | 'npcShopsAndTrades'

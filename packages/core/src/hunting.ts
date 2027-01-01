@@ -1,7 +1,6 @@
 // How an attribute shard is hunted: one method per line, read from the wording the
 // Attribute Menu and NEU's drop notes share.
-import { Type } from 'typebox';
-import type { Static } from 'typebox';
+import { z } from 'zod';
 import type { DeepReadonly, ItemCatalog } from './catalog.ts';
 import type { DungeonChestLoot, KuudraChestLoot } from './chest-loot.ts';
 import type { DropSource } from './model.ts';
@@ -11,33 +10,21 @@ import type { ListedMethod } from './ways.ts';
  * One way to hunt a shard. A line in none of the set wordings is `other`, kept as written,
  * since the menu also names shops and bosses in free prose.
  */
-export const HuntSchema = Type.Union([
+export const HuntSchema = z.discriminatedUnion('kind', [
   // "Catch with Lasso.", "Catch with a Fishing Net."
-  Type.Object(
-    { kind: Type.Literal('catch'), tool: Type.String() },
-    { additionalProperties: false },
-  ),
+  z.strictObject({ kind: z.literal('catch'), tool: z.string() }),
   // "Place Hunting Traps in Galatea. (On Land)."
-  Type.Object(
-    {
-      kind: Type.Literal('trap'),
-      place: Type.String(),
-      condition: Type.Optional(Type.String()),
-    },
-    { additionalProperties: false },
-  ),
+  z.strictObject({
+    kind: z.literal('trap'),
+    place: z.string(),
+    condition: z.string().exactOptional(),
+  }),
   // "Charm Howling Spirit or Pack Spirit.", or in NEU's older wording "Kill Bal while
   // using Salts.": Salts only raise Charm Chance, so both name the one method.
-  Type.Object(
-    { kind: Type.Literal('charm'), mobs: Type.String() },
-    { additionalProperties: false },
-  ),
-  Type.Object(
-    { kind: Type.Literal('other'), text: Type.String() },
-    { additionalProperties: false },
-  ),
+  z.strictObject({ kind: z.literal('charm'), mobs: z.string() }),
+  z.strictObject({ kind: z.literal('other'), text: z.string() }),
 ]);
-export type Hunt = Static<typeof HuntSchema>;
+export type Hunt = z.infer<typeof HuntSchema>;
 
 /**
  * Reads one line naming a hunting method, such as `Place Hunting Traps in Spring Path.`

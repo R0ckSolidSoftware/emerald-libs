@@ -1,14 +1,13 @@
-import { Type } from 'typebox';
-import type { Static } from 'typebox';
+import { z } from 'zod';
 import { SHARD_RARITIES } from './fusion.ts';
 import { IdSchema } from './model.ts';
 
-export const ShardRaritySchema = Type.Enum(SHARD_RARITIES);
-export type ShardRarity = Static<typeof ShardRaritySchema>;
+export const ShardRaritySchema = z.enum(SHARD_RARITIES);
+export type ShardRarity = z.infer<typeof ShardRaritySchema>;
 
 export const SHARD_CATEGORIES = ['Forest', 'Water', 'Combat'] as const;
-export const ShardCategorySchema = Type.Enum(SHARD_CATEGORIES);
-export type ShardCategory = Static<typeof ShardCategorySchema>;
+export const ShardCategorySchema = z.enum(SHARD_CATEGORIES);
+export type ShardCategory = z.infer<typeof ShardCategorySchema>;
 
 /** The Attribute Menu's tabs. A shard sits in exactly one. */
 export const SKILL_TABS = [
@@ -23,66 +22,46 @@ export const SKILL_TABS = [
   'Enchanting',
   'Alchemy',
 ] as const;
-export const SkillTabSchema = Type.Enum(SKILL_TABS);
-export type SkillTab = Static<typeof SkillTabSchema>;
+export const SkillTabSchema = z.enum(SKILL_TABS);
+export type SkillTab = z.infer<typeof SkillTabSchema>;
 
 /** One condition a Special recipe puts on an input shard. */
-export const ShardTokenSchema = Type.Union([
-  Type.Object(
-    { kind: Type.Literal('shard'), id: IdSchema },
-    { additionalProperties: false },
-  ),
-  Type.Object(
-    { kind: Type.Literal('rarity'), rarity: ShardRaritySchema },
-    { additionalProperties: false },
-  ),
-  Type.Object(
-    { kind: Type.Literal('rarityOrHigher'), rarity: ShardRaritySchema },
-    { additionalProperties: false },
-  ),
-  Type.Object(
-    { kind: Type.Literal('category'), category: ShardCategorySchema },
-    { additionalProperties: false },
-  ),
-  Type.Object(
-    { kind: Type.Literal('family'), family: Type.String({ minLength: 1 }) },
-    { additionalProperties: false },
-  ),
-  Type.Object(
-    { kind: Type.Literal('skillTab'), skillTab: SkillTabSchema },
-    { additionalProperties: false },
-  ),
+export const ShardTokenSchema = z.discriminatedUnion('kind', [
+  z.strictObject({ kind: z.literal('shard'), id: IdSchema }),
+  z.strictObject({ kind: z.literal('rarity'), rarity: ShardRaritySchema }),
+  z.strictObject({
+    kind: z.literal('rarityOrHigher'),
+    rarity: ShardRaritySchema,
+  }),
+  z.strictObject({
+    kind: z.literal('category'),
+    category: ShardCategorySchema,
+  }),
+  z.strictObject({ kind: z.literal('family'), family: z.string().min(1) }),
+  z.strictObject({ kind: z.literal('skillTab'), skillTab: SkillTabSchema }),
 ]);
-export type ShardToken = Static<typeof ShardTokenSchema>;
+export type ShardToken = z.infer<typeof ShardTokenSchema>;
 
 /**
  * What one input of a Special recipe must be: every token (`and`) or any token (`or`).
  * A requirement with no tokens accepts any shard.
  */
-export const ShardRequirementSchema = Type.Object(
-  {
-    join: Type.Union([Type.Literal('and'), Type.Literal('or')]),
-    tokens: Type.Immutable(Type.Array(ShardTokenSchema)),
-  },
-  { additionalProperties: false },
-);
-export type ShardRequirement = Static<typeof ShardRequirementSchema>;
+export const ShardRequirementSchema = z.strictObject({
+  join: z.enum(['and', 'or']),
+  tokens: z.array(ShardTokenSchema).readonly(),
+});
+export type ShardRequirement = z.infer<typeof ShardRequirementSchema>;
 
 /** A Special recipe: two requirements, one per input, met in either order. */
-export const ShardRecipeSchema = Type.Object(
-  {
-    inputs: Type.Immutable(
-      Type.Tuple([ShardRequirementSchema, ShardRequirementSchema]),
-    ),
-    /**
-     * SkyShards' `GENERIC_PLUS`: ID fusion can still produce the shard, and this Special
-     * sorts after every other.
-     */
-    genericPlus: Type.Boolean(),
-  },
-  { additionalProperties: false },
-);
-export type ShardRecipe = Static<typeof ShardRecipeSchema>;
+export const ShardRecipeSchema = z.strictObject({
+  inputs: z.tuple([ShardRequirementSchema, ShardRequirementSchema]).readonly(),
+  /**
+   * SkyShards' `GENERIC_PLUS`: ID fusion can still produce the shard, and this Special
+   * sorts after every other.
+   */
+  genericPlus: z.boolean(),
+});
+export type ShardRecipe = z.infer<typeof ShardRecipeSchema>;
 
 /**
  * An attribute shard's fusion facts and Attribute Menu text.
@@ -93,29 +72,26 @@ export type ShardRecipe = Static<typeof ShardRecipeSchema>;
  * the leading "- "; lines starting "Fusing" describe the Special recipe, and every other
  * line is a way to hunt the shard.
  */
-export const ShardRecordSchema = Type.Object(
-  {
-    id: IdSchema,
-    /** The Attribute Menu id, such as `C1`. Hypixel renumbers shards, so key on `id`. */
-    code: Type.String({ pattern: '^[CUREL][1-9][0-9]*$' }),
-    rarity: ShardRaritySchema,
-    number: Type.Integer({ minimum: 1 }),
-    category: ShardCategorySchema,
-    families: Type.Immutable(Type.Array(Type.String({ minLength: 1 }))),
-    skillTab: SkillTabSchema,
-    /** How many of this shard one fusion consumes. */
-    inputAmount: Type.Integer({ minimum: 1 }),
-    /**
-     * SkyShards' `synthesized` flag. ID fusion produces the shard only if it also has no
-     * Special recipe or its recipe is `genericPlus`.
-     */
-    synthesizable: Type.Boolean(),
-    /** Whether a Chameleon fusion can produce it. */
-    chameleonable: Type.Boolean(),
-    recipe: Type.Optional(ShardRecipeSchema),
-    huntingLines: Type.Immutable(Type.Array(Type.String())),
-    fusingLines: Type.Immutable(Type.Array(Type.String())),
-  },
-  { additionalProperties: false },
-);
-export type ShardRecord = Static<typeof ShardRecordSchema>;
+export const ShardRecordSchema = z.strictObject({
+  id: IdSchema,
+  /** The Attribute Menu id, such as `C1`. Hypixel renumbers shards, so key on `id`. */
+  code: z.string().regex(/^[CUREL][1-9][0-9]*$/),
+  rarity: ShardRaritySchema,
+  number: z.int().min(1),
+  category: ShardCategorySchema,
+  families: z.array(z.string().min(1)).readonly(),
+  skillTab: SkillTabSchema,
+  /** How many of this shard one fusion consumes. */
+  inputAmount: z.int().min(1),
+  /**
+   * SkyShards' `synthesized` flag. ID fusion produces the shard only if it also has no
+   * Special recipe or its recipe is `genericPlus`.
+   */
+  synthesizable: z.boolean(),
+  /** Whether a Chameleon fusion can produce it. */
+  chameleonable: z.boolean(),
+  recipe: ShardRecipeSchema.exactOptional(),
+  huntingLines: z.array(z.string()).readonly(),
+  fusingLines: z.array(z.string()).readonly(),
+});
+export type ShardRecord = z.infer<typeof ShardRecordSchema>;

@@ -20,7 +20,21 @@ export function configPath(name: string): string {
 export const isMissing = (error: unknown) =>
   error instanceof Error && 'code' in error && error.code === 'ENOENT';
 
-/** A file's text as JSON of the shape `is` checks for; undefined when it is anything else. */
+/**
+ * Refuses a `__proto__` key while JSON is parsed. Zod's records skip that key without
+ * checking its value, so a shape check would let anything under it through.
+ */
+function refuseProtoKey(key: string, value: unknown) {
+  if (key === '__proto__') {
+    throw new SyntaxError('The JSON holds a `__proto__` key.');
+  }
+  return value;
+}
+
+/**
+ * A file's text as JSON of the shape `is` checks for; undefined when it is anything else, or
+ * holds a `__proto__` key.
+ */
 export function parseJson<Shape>(
   is: (value: unknown) => value is Shape,
   text: string,
@@ -28,7 +42,7 @@ export function parseJson<Shape>(
   let value: unknown;
   try {
     // Notepad and Windows PowerShell 5.1 can save UTF-8 with a byte order mark.
-    value = JSON.parse(text.replace(/^\uFEFF/, ''));
+    value = JSON.parse(text.replace(/^\uFEFF/, ''), refuseProtoKey);
   } catch {
     return undefined;
   }

@@ -1,4 +1,3 @@
-import { Value } from 'typebox/value';
 import { describe, expect, it } from 'vitest';
 import { TEST_DIGIT_ASSET, testCatalog, testItem } from '../testing/catalog.ts';
 import { MUTATIONS, PLANTS } from '../testing/greenhouse.ts';
@@ -335,12 +334,14 @@ describe('Greenhouse lookups', () => {
 
   it('holds a mutation to either requirements or a special rule', () => {
     const { lonelily, dustgrain } = MUTATIONS;
-    expect(Value.Check(MutationRecordSchema, lonelily)).toBe(true);
+    expect(MutationRecordSchema.safeParse(lonelily).success).toBe(true);
     expect(
-      Value.Check(MutationRecordSchema, { ...dustgrain, special: 'emptyRing' }),
+      MutationRecordSchema.safeParse({ ...dustgrain, special: 'emptyRing' })
+        .success,
     ).toBe(false);
     expect(
-      Value.Check(MutationRecordSchema, { ...dustgrain, requirements: [] }),
+      MutationRecordSchema.safeParse({ ...dustgrain, requirements: [] })
+        .success,
     ).toBe(false);
   });
 });

@@ -203,9 +203,6 @@ importers:
       tsdown:
         specifier: 0.23.13
         version: 0.23.13(typescript@7.1.2)
-      typebox:
-        specifier: 1.4.13
-        version: 1.4.13
       typescript:
         specifier: 7.1.2
         version: 7.1.2
@@ -215,25 +212,28 @@ importers:
       vitest:
         specifier: 5.1.2
         version: 5.1.2(@types/node@26.6.12)(vite@8.4.6(@types/node@26.6.12)(yaml@2.9.1))
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
 
   apps/cli:
     dependencies:
       '@r0cksolid/emerald-core':
         specifier: workspace:*
         version: link:../../packages/core
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
     devDependencies:
       '@earendil-works/pi-tui':
         specifier: 1.12.0
         version: 1.12.0
-      typebox:
-        specifier: 1.4.13
-        version: 1.4.13
 
   packages/core:
-    dependencies:
-      typebox:
-        specifier: ^1.4.7
-        version: 1.4.13
+    devDependencies:
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
 
   packages/importer:
     dependencies:
@@ -243,9 +243,9 @@ importers:
       fflate:
         specifier: 0.8.4
         version: 0.8.4
-      typebox:
-        specifier: 1.4.13
-        version: 1.4.13
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
 
   packages/textures:
     dependencies:
@@ -1128,9 +1128,6 @@ packages:
       unrun:
         optional: true
 
-  typebox@1.4.13:
-    resolution: {integrity: sha512-8yHx/kHpgzmk1hBFHGkx6ok2Ncsr2Y34Hm1jCxgVVw1ZsQvWT9x5bbRQN4u/YzD5qFTF9Bi64UlEEeaAljXsRQ==}
-
   typescript@7.1.2:
     resolution: {integrity: sha512-cdQgy9zeZD9/O33DgeCRmRCC2Krndfwy28I/iE3smiIe94nXIxVHOHTWDa/uVFOXVjsUlc6IWAgtn7cGAVIEog==}
     engines: {node: '>=16.20.0'}
@@ -1248,6 +1245,9 @@ packages:
     peerDependenciesMeta:
       '@yuku-toolchain/wasm':
         optional: true
+
+  zod@4.6.7:
+    resolution: {integrity: sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6RyF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg==}
 
 snapshots:
 
@@ -1799,8 +1799,6 @@ snapshots:
       - tsrs
       - vue-tsc
 
-  typebox@1.4.13: {}
-
   typescript@7.1.2:
     optionalDependencies:
       '@typescript/typescript-aix-ppc64': 7.1.2
@@ -1881,3 +1879,5 @@ snapshots:
       '@yuku-toolchain/linux-x64': 0.30.2
       '@yuku-toolchain/win32-arm64': 0.30.2
       '@yuku-toolchain/win32-x64': 0.30.2
+
+  zod@4.6.7: {}

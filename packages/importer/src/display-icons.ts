@@ -1,4 +1,3 @@
-import { Value } from 'typebox/value';
 import { DigitTableSchema } from '@r0cksolid/emerald-core';
 import type {
   DigitTable,
@@ -6,6 +5,7 @@ import type {
   Icon,
   Snapshot,
 } from '@r0cksolid/emerald-core';
+import { fits } from './checked.ts';
 import { canonicalJson } from './manifest.ts';
 import type { IconManifest } from './manifest.ts';
 import { planOutputs } from './output-plan.ts';
@@ -55,7 +55,7 @@ export function digitTable(manifest: IconManifest): DigitTable {
   const table = Object.fromEntries(
     manifest.digits.map(({ char, id }) => [char, id]),
   );
-  if (!Value.Check(DigitTableSchema, table)) {
+  if (!fits(DigitTableSchema, table)) {
     throw new Error('The icon manifest does not list every digit.');
   }
   return table;

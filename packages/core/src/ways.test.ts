@@ -1,5 +1,4 @@
-import { Type } from 'typebox';
-import { Value } from 'typebox/value';
+import { z } from 'zod';
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import { testCatalog, testItem } from '../testing/catalog.ts';
 import { SHARDS } from '../testing/shards.ts';
@@ -170,7 +169,7 @@ describe('itemWays', () => {
         tags: [],
       },
     ]);
-    expect(Value.Check(Type.Array(WaySchema), ways)).toBe(true);
+    expect(z.array(WaySchema).safeParse(ways).success).toBe(true);
   });
 
   it("narrows a way to its record's type by its evidence", () => {
@@ -1122,13 +1121,15 @@ describe('WaySchema on listed sources', () => {
       ),
       ...LISTED_METHODS.make.map(makeListed),
     ];
-    expect(placed.filter((way) => !Value.Check(WaySchema, way))).toEqual([]);
-    expect(Value.Check(WaySchema, obtainListed('activities', 'hunting'))).toBe(
-      false,
+    expect(placed.filter((way) => !WaySchema.safeParse(way).success)).toEqual(
+      [],
     );
     expect(
-      Value.Check(WaySchema, obtainListed('activities', 'darkAuction')),
+      WaySchema.safeParse(obtainListed('activities', 'hunting')).success,
     ).toBe(false);
-    expect(Value.Check(WaySchema, makeListed('forging'))).toBe(false);
+    expect(
+      WaySchema.safeParse(obtainListed('activities', 'darkAuction')).success,
+    ).toBe(false);
+    expect(WaySchema.safeParse(makeListed('forging')).success).toBe(false);
   });
 });

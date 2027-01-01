@@ -1,8 +1,7 @@
 // The taxonomy of how an item comes to exist, and the query that sorts an item's records
 // into it. Records keep their snapshot shapes; only their place is derived here, and a
 // book's listed sources, which come from its lore.
-import { Type } from 'typebox';
-import type { Static, TSchema } from 'typebox';
+import { z } from 'zod';
 import { groupBy } from './catalog.ts';
 import type { DeepReadonly, ItemCatalog } from './catalog.ts';
 import {
@@ -166,20 +165,20 @@ export const PLANNABLE: Readonly<Record<MakeStation, boolean>> = {
  * minion tier or book level (see {@link earlierTierInputOf}). A Make way and an NPC offer
  * or trade can both carry it.
  */
-const UpgradeTagSchema = Type.Object(
-  { kind: Type.Literal('upgrade') },
-  { additionalProperties: false },
-);
+const UpgradeTagSchema = z.strictObject({ kind: z.literal('upgrade') });
 
-type UpgradeTag = Static<typeof UpgradeTagSchema>;
+type UpgradeTag = z.infer<typeof UpgradeTagSchema>;
 
 /** The facts a Make way can carry: only `upgrade`. */
-export const MakeTagSchema = Type.Union([UpgradeTagSchema]);
-export type MakeTag = Static<typeof MakeTagSchema>;
+export const MakeTagSchema = z.discriminatedUnion('kind', [UpgradeTagSchema]);
+export type MakeTag = z.infer<typeof MakeTagSchema>;
 
 /** The facts an Obtain way can carry: its gates (see {@link EventTagSchema}) and `upgrade`. */
-export const ObtainTagSchema = Type.Union([EventTagSchema, UpgradeTagSchema]);
-export type ObtainTag = Static<typeof ObtainTagSchema>;
+export const ObtainTagSchema = z.discriminatedUnion('kind', [
+  EventTagSchema,
+  UpgradeTagSchema,
+]);
+export type ObtainTag = z.infer<typeof ObtainTagSchema>;
 
 /**
  * Whether a tag gates its way. Every kind has a case and there is no default, so a new tag
@@ -218,39 +217,36 @@ export type WayEvidence =
  */
 const obtainArm = <
   Group extends ObtainGroup,
-  MethodSchema extends TSchema,
+  MethodSchema extends z.ZodType,
   Kind extends WayEvidence,
-  RecordSchema extends TSchema,
+  RecordSchema extends z.ZodType,
 >(
   group: Group,
   method: MethodSchema,
   evidence: Kind,
   record: RecordSchema,
 ) =>
-  Type.Object(
-    {
-      branch: Type.Literal('obtain'),
-      group: Type.Literal(group),
-      method,
-      evidence: Type.Literal(evidence),
-      record,
-      tags: ImmutableArray(ObtainTagSchema),
-    },
-    { additionalProperties: false },
-  );
+  z.strictObject({
+    branch: z.literal('obtain'),
+    group: z.literal(group),
+    method,
+    evidence: z.literal(evidence),
+    record,
+    tags: ImmutableArray(ObtainTagSchema),
+  });
 
 /** A way under Obtain, holding one record of its method, of the kind its evidence names. */
 const obtainWay = <
   Group extends ObtainGroup,
   Method extends MethodOf<Group>,
   Kind extends WayEvidence,
-  RecordSchema extends TSchema,
+  RecordSchema extends z.ZodType,
 >(
   group: Group,
   method: Method,
   evidence: Kind,
   record: RecordSchema,
-) => obtainArm(group, Type.Literal(method), evidence, record);
+) => obtainArm(group, z.literal(method), evidence, record);
 
 /** A listed source under Obtain, its method any of the group's `methods`. */
 const listedArm = <
@@ -259,42 +255,39 @@ const listedArm = <
 >(
   group: Group,
   methods: Methods,
-) => obtainArm(group, Type.Enum(methods), 'listed', ListedSourceSchema);
+) => obtainArm(group, z.enum(methods), 'listed', ListedSourceSchema);
 
 /** A way under Make, holding one record of its station, of the kind its evidence names. */
 const makeWay = <
   Station extends MakeStation,
   Kind extends WayEvidence,
-  RecordSchema extends TSchema,
+  RecordSchema extends z.ZodType,
 >(
   station: Station,
   evidence: Kind,
   record: RecordSchema,
 ) =>
-  Type.Object(
-    {
-      branch: Type.Literal('make'),
-      method: Type.Literal(station),
-      evidence: Type.Literal(evidence),
-      plannable: Type.Boolean(),
-      record,
-      tags: ImmutableArray(MakeTagSchema),
-    },
-    { additionalProperties: false },
-  );
+  z.strictObject({
+    branch: z.literal('make'),
+    method: z.literal(station),
+    evidence: z.literal(evidence),
+    plannable: z.boolean(),
+    record,
+    tags: ImmutableArray(MakeTagSchema),
+  });
 
 /** One input of a fusion: a shard's item id, and how many of it the Fusion Machine takes. */
-export const ShardInputSchema = Type.Object(
-  { id: IdSchema, amount: Type.Integer({ minimum: 1 }) },
-  { additionalProperties: false },
-);
-export type ShardInput = Static<typeof ShardInputSchema>;
+export const ShardInputSchema = z.strictObject({
+  id: IdSchema,
+  amount: z.int().min(1),
+});
+export type ShardInput = z.infer<typeof ShardInputSchema>;
 
 /** Two shards the Fusion Machine fuses, the origin first, then its partner. */
-export const ShardPairSchema = Type.Immutable(
-  Type.Tuple([ShardInputSchema, ShardInputSchema]),
-);
-export type ShardPair = Static<typeof ShardPairSchema>;
+export const ShardPairSchema = z
+  .tuple([ShardInputSchema, ShardInputSchema])
+  .readonly();
+export type ShardPair = z.infer<typeof ShardPairSchema>;
 
 /** A shard as a way states it: its id and the amount the machine takes. */
 const shardInput = ({ id, inputAmount }: ShardRecord): ShardInput => ({
@@ -309,13 +302,13 @@ const shardPair = ({ origin, partner }: FusionPair): ShardPair => [
 ];
 
 /** A skill action of breaking the item's block: the only action that is a Gathering way. */
-const BlockBreakSchema = Type.Object(
-  { ...SkillActionSchema.properties, action: Type.Literal('BREAK_BLOCK') },
-  { additionalProperties: false },
-);
-type BlockBreak = Static<typeof BlockBreakSchema>;
+const BlockBreakSchema = z.strictObject({
+  ...SkillActionSchema.shape,
+  action: z.literal('BREAK_BLOCK'),
+});
+type BlockBreak = z.infer<typeof BlockBreakSchema>;
 
-const ActivityWaySchema = Type.Union([
+const ActivityWaySchema = z.union([
   obtainWay('activities', 'slayers', 'drop', DropSourceSchema),
   obtainWay('activities', 'dungeons', 'drop', DropSourceSchema),
   // A row of a reward chest's loot table.
@@ -337,10 +330,10 @@ const ActivityWaySchema = Type.Union([
     'activities',
     'hunting',
     'hunt',
-    Type.Object(
-      { hunt: HuntSchema, mob: Type.Optional(DropSourceSchema.properties.mob) },
-      { additionalProperties: false },
-    ),
+    z.strictObject({
+      hunt: HuntSchema,
+      mob: DropSourceSchema.shape.mob.exactOptional(),
+    }),
   ),
   // One way to get a shard in the Critter Safari, read from its Attribute Menu line.
   obtainWay('activities', 'critterSafari', 'safari', SafariSchema),
@@ -349,9 +342,9 @@ const OfferWaySchema = obtainWay(
   'buy',
   'npcShopsAndTrades',
   'recipe',
-  Type.Union([NpcRecipeSchema, TradeRecipeSchema]),
+  z.discriminatedUnion('kind', [NpcRecipeSchema, TradeRecipeSchema]),
 );
-const BuyWaySchema = Type.Union([
+const BuyWaySchema = z.union([
   OfferWaySchema,
   listedArm('buy', LISTED_METHODS.obtain.buy),
 ]);
@@ -362,7 +355,7 @@ const OpenWaySchema = obtainWay(
   DropSourceSchema,
 );
 const CraftRecipeWaySchema = makeWay('crafting', 'recipe', CraftRecipeSchema);
-const CraftingWaySchema = Type.Union([
+const CraftingWaySchema = z.union([
   CraftRecipeWaySchema,
   // Make's listed sources keep one arm per station, among the station's ways.
   makeWay('crafting', 'listed', ListedSourceSchema),
@@ -378,14 +371,11 @@ const KatWaySchema = makeWay('kat', 'recipe', KatRecipeSchema);
 const ShardFusionWaySchema = makeWay(
   'shardFusion',
   'fusion',
-  Type.Object(
-    {
-      fusingLines: ImmutableArray(Type.String()),
-      idOrigins: ImmutableArray(ShardPairSchema),
-      chameleonOrigins: ImmutableArray(ShardPairSchema),
-    },
-    { additionalProperties: false },
-  ),
+  z.strictObject({
+    fusingLines: ImmutableArray(z.string()),
+    idOrigins: ImmutableArray(ShardPairSchema),
+    chameleonOrigins: ImmutableArray(ShardPairSchema),
+  }),
 );
 
 const EnchantmentTableWaySchema = makeWay(
@@ -406,7 +396,7 @@ const BrewingWaySchema = makeWay('brewing', 'recipe', BrewRecipeSchema);
  * shared with every caller, so the type is read-only. Only a listed source is built from the
  * lore.
  */
-export const WaySchema = Type.Union([
+export const WaySchema = z.union([
   ActivityWaySchema,
   BuyWaySchema,
   OpenWaySchema,
@@ -418,7 +408,7 @@ export const WaySchema = Type.Union([
   AnvilWaySchema,
   BrewingWaySchema,
 ]);
-export type Way = DeepReadonly<Static<typeof WaySchema>>;
+export type Way = DeepReadonly<z.infer<typeof WaySchema>>;
 type WayOf<Kind extends WayEvidence> = Extract<Way, { evidence: Kind }>;
 
 /**
@@ -437,7 +427,7 @@ export type ListedWay = WayOf<'listed'>;
  * Anvil combination, brew, NPC offer or trade, or a shard's Shard fusion way. The planner builds
  * no other.
  */
-export const StepWaySchema = Type.Union([
+export const StepWaySchema = z.discriminatedUnion('method', [
   OfferWaySchema,
   CraftRecipeWaySchema,
   ForgingWaySchema,
@@ -446,7 +436,7 @@ export const StepWaySchema = Type.Union([
   BrewingWaySchema,
   ShardFusionWaySchema,
 ]);
-export type StepWay = DeepReadonly<Static<typeof StepWaySchema>>;
+export type StepWay = DeepReadonly<z.infer<typeof StepWaySchema>>;
 
 const obtain = <
   Group extends ObtainGroup,

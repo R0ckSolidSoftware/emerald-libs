@@ -9,10 +9,7 @@ import { configPath, isMissing, parseJson } from './config-files.ts';
 /** What the user has chosen; anything left out takes its default. */
 export type Settings = { readonly levels?: LevelStyle };
 
-/**
- * Whether a value is settings, and nothing else. Every command reads the settings, so this
- * is written out: loading TypeBox to check one field would take longer than the command.
- */
+/** Whether a value is settings, and nothing else. */
 const isSettings = (value: unknown): value is Settings =>
   typeof value === 'object' &&
   value !== null &&
