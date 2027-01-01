@@ -10,7 +10,7 @@ import { initialState, reduce } from './state.ts'
 import type { Action, State } from './state.ts'
 
 const data = await readData(fileURLToPath(new URL('../../../../packages/core/testing/snapshot/', import.meta.url)))
-const { snapshot } = data
+const { snapshot, recipes } = data
 
 /** A shard of the fixture's, which Zealot's hunts catch. */
 export const SHARD = 'ATTRIBUTE_SHARD_FORTUNATE_FARMER;1'
@@ -50,8 +50,11 @@ export const catalogOfCrafts = (crafts: ReadonlyMap<string, ReadonlyArray<string
     snapshot: {
       ...snapshot,
       items: [...snapshot.items, ...[...ids].map((id) => item(id, id, []))],
+    },
+    recipes: {
+      ...recipes,
       recipes: [
-        ...snapshot.recipes,
+        ...recipes.recipes,
         ...[...crafts].map(([output, inputs]) => ({
           kind: 'craft' as const,
           id: `${output}:craft:0`,

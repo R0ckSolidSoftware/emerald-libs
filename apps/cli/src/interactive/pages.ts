@@ -1,6 +1,6 @@
 // What each kind of page holds, read from the catalog. Pure data: the view lays it out.
-import { givesItem, huntsOfDrop, itemWays, mobTypeLine, sortDropSources } from '@r0cksolid/emerald-core'
-import type { DeepReadonly, DropSource, Hunt, ItemCatalog, MobHealth, Recipe, Way } from '@r0cksolid/emerald-core'
+import { givesItem, huntsOfDrop, itemUses, itemWays, mobTypeLine, sortDropSources } from '@r0cksolid/emerald-core'
+import type { DeepReadonly, DropSource, Hunt, ItemCatalog, ItemRecipe, MobHealth, Way } from '@r0cksolid/emerald-core'
 import type { GreenhouseLayout } from '@r0cksolid/emerald-core/greenhouse'
 import type { NpcPlace, NpcRecipe } from '@r0cksolid/emerald-core/npcs'
 import { greenhouseKey, layoutFor } from '../format-greenhouse.ts'
@@ -54,7 +54,7 @@ export type Npc = {
 export type NoWay = {
   readonly id: string
   readonly ways: ReadonlyArray<Way>
-  readonly uses: DeepReadonly<Array<Recipe>>
+  readonly uses: DeepReadonly<Array<ItemRecipe>>
 }
 
 /** A mutation's Greenhouse page: how the layout query says to spawn it. */
@@ -183,7 +183,7 @@ export function npcOf(catalog: ItemCatalog, id: string): Npc {
 export const noWayOf = (catalog: ItemCatalog, id: string): NoWay => ({
   id,
   ways: itemWays(catalog, id),
-  uses: unique(catalog.usesOf(id), (recipe) => recipe.output),
+  uses: unique(itemUses(catalog, id), (recipe) => recipe.output),
 })
 
 /** The page of a Greenhouse mutation. */
@@ -255,7 +255,7 @@ export type OfferRow = {
 /** A recipe an item is used in as a page row, which opens the recipe's output. */
 export type UseRow = {
   readonly item: string
-  readonly recipe: DeepReadonly<Recipe>
+  readonly recipe: DeepReadonly<ItemRecipe>
 }
 
 /** One of a page's tables, its rows in order, each naming the item it opens. */

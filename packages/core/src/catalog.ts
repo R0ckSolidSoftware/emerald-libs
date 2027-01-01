@@ -19,21 +19,22 @@ import type { NpcsData } from './npcs/schema.ts'
 import { createPets } from './pets/pets.ts'
 import type { Pets } from './pets/pets.ts'
 import type { PetsData } from './pets/schema.ts'
+import { createRecipes } from './recipes/recipes.ts'
+import type { Recipes } from './recipes/recipes.ts'
+import type { RecipesData } from './recipes/schema.ts'
 import { DEFAULT_LEVEL_STYLE } from './shared/level-style.ts'
 import type { LevelStyle } from './shared/level-style.ts'
 import type { MinedBlock } from './mined-blocks.ts'
 import type { DeepReadonly } from './shared/deep-readonly.ts'
 import { groupBy } from './shared/group-by.ts'
 import { once, onceEach } from './shared/once.ts'
-import { costItems } from './shared/recipe.ts'
-import type { DropSource, Item, MobVariant, Recipe, StoredDropSource, StoredRecipe } from './model.ts'
+import type { DropSource, Item, MobVariant, StoredDropSource } from './model.ts'
 import { searchIndex, searchPage, searchRecords, shownName, summaryOf } from './search.ts'
 import type { SearchFilter, SearchRecord, SummaryStyle } from './search.ts'
 import type { SearchPage } from './search-schema.ts'
 import type { Meta, Snapshot } from './snapshot.ts'
 import type { StatTable } from './stats.ts'
 import type { RelatedItem } from './summary.ts'
-import { joinUses } from './uses.ts'
 
 /** A glyph PNG's width and height in pixels, as read from its header. */
 export type GlyphSize = Pick<Glyph, 'width' | 'height'>
@@ -65,16 +66,6 @@ export type ItemCatalog = {
   readonly stats: DeepReadonly<StatTable>
   /** The item with this id. */
   readonly item: (id: string) => DeepReadonly<Item> | undefined
-  /**
-   * Every recipe that produces the item, in the data's order, with a pet's Kat upgrade and then
-   * NPC offers last.
-   */
-  readonly recipesFor: (id: string) => DeepReadonly<Array<Recipe>>
-  /**
-   * Every recipe whose costs include the item: recipes by output, Kat upgrades among them,
-   * then Anvil and brewing recipes, then NPC offers. Drop sources are not uses.
-   */
-  readonly usesOf: (id: string) => DeepReadonly<Array<Recipe>>
   /** Every mob drop of the item, in snapshot order: the mobs that drop it. */
   readonly dropSourcesFor: (id: string) => DeepReadonly<Array<DropSource>>
   /**
@@ -112,6 +103,8 @@ export type ItemCatalog = {
   readonly npcs: Npcs
   /** The pets: their lore at any level, and the upgrades Kat makes between them. */
   readonly pets: Pets
+  /** The crafting, Forge, Anvil and brewing recipes, and the trades. */
+  readonly recipes: Recipes
   /**
    * One page of rows for the items whose display name or id best matches the query:
    * at most `limit` rows, best first, after skipping the best `offset` rows. Matching
@@ -307,8 +300,6 @@ export type CatalogRecords = {
   readonly snapshot: Snapshot
   /** The item at a position in the snapshot's order. */
   readonly itemAt: (position: number) => Item | undefined
-  /** Builds the lookup of recipes by output, each list in the snapshot's order. */
-  readonly recipesByOutput: () => (id: string) => ReadonlyArray<StoredRecipe> | undefined
   /** Every item's search record, in the snapshot's order. */
   readonly searchRecords: () => ReadonlyArray<SearchRecord>
 }
@@ -318,10 +309,6 @@ export function recordsOf(snapshot: Snapshot): CatalogRecords {
   return {
     snapshot,
     itemAt: (position) => snapshot.items[position],
-    recipesByOutput: () => {
-      const recipes = groupBy(snapshot.recipes, (recipe) => [recipe.output])
-      return (id) => recipes.get(id)
-    },
     searchRecords: () => searchRecords(snapshot.items),
   }
 }
@@ -340,6 +327,7 @@ export type CatalogData = {
   readonly shards: ShardsData
   readonly npcs: NpcsData
   readonly pets: PetsData
+  readonly recipes: RecipesData
 }
 
 /**
@@ -373,7 +361,7 @@ export function createItemCatalog(data: CatalogData, options: CatalogOptions = {
  * @throws Error as {@link createItemCatalog} does, for the checks an index makes.
  */
 export function indexCatalog(
-  { snapshot, itemAt, recipesByOutput, searchRecords }: CatalogRecords,
+  { snapshot, itemAt, searchRecords }: CatalogRecords,
   data: Omit<CatalogData, 'snapshot'>,
   { glyphSizes, levels = DEFAULT_LEVEL_STYLE }: CatalogOptions,
   checked: <Value>(build: () => Value) => () => Value,
@@ -389,8 +377,6 @@ export function indexCatalog(
   }
   const item: ItemCatalog['item'] = (id) => byId(id, itemAt)
   const recordOf = (id: string) => byId(id, (position) => records()[position])
-  const recipes = once(() => onceEach(recipesByOutput()))
-  const uses = once(() => groupBy(snapshot.recipes, costItems))
   const islands = once(() => new Map(Object.entries(snapshot.islands)))
   const islandName: IslandName = (id) => islands().get(id) ?? id
   const joinDrop = checked(() => dropSourceJoin(snapshot, islandName))
@@ -421,6 +407,7 @@ export function indexCatalog(
   const shards = once(() => createShards(data.shards))
   const npcs = once(() => createNpcs(data.npcs))
   const pets = once(() => createPets(data.pets))
+  const recipes = once(() => createRecipes(data.recipes))
 
   return {
     meta: data.meta,
@@ -431,15 +418,6 @@ export function indexCatalog(
       return snapshot.stats
     },
     item,
-    recipesFor: (id) => [
-      ...(recipes()(id) ?? []),
-      ...pets()
-        .katChainTo(id)
-        .slice(-1)
-        .map(({ recipe }) => recipe),
-      ...npcs().offersFor(id),
-    ],
-    usesOf: (id) => joinUses(uses().get(id) ?? [], pets().katUpgradesUsing(id), npcs().offersUsing(id)),
     dropSourcesFor: (id) => dropSourcesOf(id) ?? [],
     dropsOf: (id) => dropsByMob().get(id) ?? [],
     get mobVariants() {
@@ -477,6 +455,9 @@ export function indexCatalog(
     },
     get pets() {
       return pets()
+    },
+    get recipes() {
+      return recipes()
     },
     search: (query, limit, offset, filter) => searchPage(search(), query, limit, offset, filter),
   }

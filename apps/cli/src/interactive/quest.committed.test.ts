@@ -1,14 +1,10 @@
-import { readFile } from 'node:fs/promises'
-import { join } from 'node:path'
 import { itemPlan } from '@r0cksolid/emerald-core'
-import type { Snapshot } from '@r0cksolid/emerald-core'
 import { committedDataDirectory, loadItemCatalog } from '@r0cksolid/emerald-core/loader'
 import { expect, it } from 'vitest'
 import { number } from '../format-ways.ts'
 import { questOf, remaining } from './quest.ts'
 
 const catalog = await loadItemCatalog(committedDataDirectory(), null)
-const { recipes }: Snapshot = JSON.parse(await readFile(join(committedDataDirectory(), 'snapshot.json'), 'utf8'))
 
 /**
  * The output of every committed recipe, Kat upgrade and NPC offer, and every shard, each once. Recipes
@@ -16,8 +12,8 @@ const { recipes }: Snapshot = JSON.parse(await readFile(join(committedDataDirect
  */
 const targets = [
   ...new Set([
-    ...[...recipes, ...catalog.npcs.all().flatMap(({ offers }) => offers)].map((recipe) => recipe.output),
-    ...catalog.pets.all().flatMap(({ id }) => catalog.recipesFor(id).map(({ output }) => output)),
+    ...[...catalog.recipes.all(), ...catalog.npcs.all().flatMap(({ offers }) => offers)].map(({ output }) => output),
+    ...catalog.pets.all().flatMap(({ id }) => catalog.pets.katChainTo(id).map(({ recipe }) => recipe.output)),
     ...catalog.shards.all().map((shard) => shard.id),
   ]),
 ]

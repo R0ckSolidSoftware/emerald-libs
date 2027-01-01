@@ -7,16 +7,16 @@ import { HuntSchema } from './hunting.ts'
 import { SkillActionSchema } from './levels/schema.ts'
 import { DungeonChestLootSchema, KuudraChestLootSchema } from './loot/schema.ts'
 import { MinedBlockSchema } from './mined-blocks.ts'
+import { DropSourceSchema } from './model.ts'
+import { NpcRecipeSchema } from './npcs/schema.ts'
+import { KatRecipeSchema } from './pets/schema.ts'
 import {
   AnvilRecipeSchema,
   BrewRecipeSchema,
   CraftRecipeSchema,
-  DropSourceSchema,
   ForgeRecipeSchema,
   TradeRecipeSchema,
-} from './model.ts'
-import { NpcRecipeSchema } from './npcs/schema.ts'
-import { KatRecipeSchema } from './pets/schema.ts'
+} from './recipes/schema.ts'
 import { SafariSchema } from './safari.ts'
 import type { DeepReadonly } from './shared/deep-readonly.ts'
 import { IdSchema, ImmutableArray } from './shared/schema.ts'

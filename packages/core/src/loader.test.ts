@@ -11,6 +11,7 @@ import { LootDataSchema } from './loot/schema.ts'
 import { ShardsDataSchema } from './shards/schema.ts'
 import { NpcsDataSchema } from './npcs/schema.ts'
 import { PetsDataSchema } from './pets/schema.ts'
+import { RecipesDataSchema } from './recipes/schema.ts'
 import { committedDataDirectory, loadItemCatalog } from './loader.ts'
 import type { Item } from './model.ts'
 import { MetaSchema, SnapshotSchema } from './snapshot.ts'
@@ -247,6 +248,8 @@ describe('loadItemCatalog', () => {
     'loot.json',
     'shards.json',
     'npcs.json',
+    'pets.json',
+    'recipes.json',
   ])('rejects %s written in an unsupported schema version', async (name) => {
     const directory = await mkdtemp(join(tmpdir(), 'emerald-items-'))
     try {
@@ -274,6 +277,8 @@ describe('loadItemCatalog', () => {
     'loot.json',
     'shards.json',
     'npcs.json',
+    'pets.json',
+    'recipes.json',
   ])('names %s when it cannot be parsed', async (name) => {
     const directory = await mkdtemp(join(tmpdir(), 'emerald-items-'))
     try {
@@ -305,7 +310,9 @@ describe('committed snapshot', () => {
     expect(data.meta.neuRevision).toMatch(/^[0-9a-f]{40}$/)
     expect(data.meta.counts.items).toBeGreaterThan(0)
     expect(data.item('EMERALD')).toMatchObject({ displayName: 'Emerald' })
-    expect(data.recipesFor('EMERALD').map((recipe) => recipe.kind)).toEqual(expect.arrayContaining(['craft', 'trade']))
+    expect(data.recipes.recipesFor('EMERALD').map((recipe) => recipe.kind)).toEqual(
+      expect.arrayContaining(['craft', 'trade']),
+    )
   }, 20_000)
 
   // The loader trusts the files, so a model change without a new import fails here.
@@ -363,6 +370,7 @@ describe('fixture snapshot', () => {
     ['shards.json', ShardsDataSchema],
     ['npcs.json', NpcsDataSchema],
     ['pets.json', PetsDataSchema],
+    ['recipes.json', RecipesDataSchema],
   ])('%s validates against its schema', async (name, schema) => {
     const content: unknown = JSON.parse(await readFile(join(fixture, name), 'utf8'))
 

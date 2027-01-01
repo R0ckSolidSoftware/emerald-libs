@@ -1,7 +1,8 @@
 import { describe, expect, expectTypeOf, it } from 'vitest'
 import { testCatalog, testItem } from '../testing/catalog.ts'
 import { SHARDS } from '../testing/shards.ts'
-import type { CraftCost, CraftRecipe, DropSource, ForgeRecipe, Item, Recipe, TradeCost, TradeRecipe } from './model.ts'
+import type { DropSource, Item, ItemRecipe } from './model.ts'
+import type { CraftCost, CraftRecipe, ForgeRecipe, TradeCost, TradeRecipe } from './recipes/schema.ts'
 import type { NpcRecipe } from './npcs/schema.ts'
 import { CRAFT_SLOTS } from './shared/recipe.ts'
 import type { Cost } from './shared/schema.ts'
@@ -73,7 +74,7 @@ const listedBook = (id: string, line: string): Item => ({
  * listed currencies carry NEU's currency lore line.
  */
 const catalogOf = (
-  records: { recipes?: ReadonlyArray<Recipe>; collections?: Snapshot['collections'] },
+  records: { recipes?: ReadonlyArray<ItemRecipe>; collections?: Snapshot['collections'] },
   currencies: ReadonlyArray<string> = [],
 ) => {
   const ids = new Set(
@@ -339,7 +340,7 @@ describe('itemPlan', () => {
       const bought = npc('TOP', [coins(10)])
       const crafted = craft('TOP', [['BASE', 1]])
       const bartered = npc('TOP', [item('BASE', 1)], 'BARTER_NPC')
-      const catalog = (...recipes: Array<Recipe>) => catalogOf({ recipes })
+      const catalog = (...recipes: Array<ItemRecipe>) => catalogOf({ recipes })
       expect(recordOf(itemPlan(catalog(crafted, bartered, bought), 'TOP'), 'TOP')).toEqual(bought)
       expect(recordOf(itemPlan(catalog(bartered, crafted), 'TOP'), 'TOP')).toEqual(crafted)
     })
@@ -464,7 +465,7 @@ describe('itemPlan', () => {
     it('leaves an item with differing offers, or only a ranged trade, a material', () => {
       const differing = [trade('TOP', [item('BASE', 3)], 0), trade('TOP', [item('OTHER', 1)], 1)]
       const ranged = trade('TOP', [{ ...item('BASE', 3), maxCount: 5 }])
-      const material = (recipes: Array<Recipe>) => itemPlan(catalogOf({ recipes }), 'TOP')
+      const material = (recipes: Array<ItemRecipe>) => itemPlan(catalogOf({ recipes }), 'TOP')
       expect(material(differing)).toMatchObject({
         steps: [],
         materials: [{ item: 'TOP', ways: differing.map((record) => ({ record })) }],
@@ -768,7 +769,7 @@ describe('itemPlan', () => {
       return { recipe, fusingLines: ['Fusing the test shards.'] }
     }
     /** A catalog of shards, each also an item, plus any other records. */
-    const shardCatalog = (shards: ReadonlyArray<ShardRecord>, recipes: Array<Recipe> = []) =>
+    const shardCatalog = (shards: ReadonlyArray<ShardRecord>, recipes: Array<ItemRecipe> = []) =>
       testCatalog({
         items: shards.map(({ id }) => testItem(id, id)),
         shards: [...shards],

@@ -1,15 +1,9 @@
 import { z } from 'zod'
 import { CollectionSchema } from './collections.ts'
 import { DigitTableSchema, GlyphTableSchema } from './glyphs.ts'
+import { RECIPE_KINDS } from './item-recipes.ts'
 import { MinedBlockSchema } from './mined-blocks.ts'
-import {
-  IslandTableSchema,
-  ItemSchema,
-  MobVariantSchema,
-  RECIPE_KINDS,
-  StoredDropSourceSchema,
-  StoredRecipeSchema,
-} from './model.ts'
+import { IslandTableSchema, ItemSchema, MobVariantSchema, StoredDropSourceSchema } from './model.ts'
 import { ImmutableArray } from './shared/schema.ts'
 import { SCHEMA_VERSION } from './shared/schema-version.ts'
 import { StatTableSchema } from './stats.ts'
@@ -17,7 +11,6 @@ import { StatTableSchema } from './stats.ts'
 export const SnapshotSchema = z.strictObject({
   schemaVersion: z.literal(SCHEMA_VERSION),
   items: ImmutableArray(ItemSchema),
-  recipes: ImmutableArray(StoredRecipeSchema),
   /** One record per mob variant, by the name of its mob's file, then by tier. */
   mobVariants: ImmutableArray(MobVariantSchema),
   /** Each names its mob variant by id; the catalog joins the two into a `DropSource`. */

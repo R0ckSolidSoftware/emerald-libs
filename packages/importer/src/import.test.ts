@@ -784,8 +784,8 @@ describe('importDirectory', () => {
   })
 
   it('keeps every crafting recipe of a file, numbered in source order', async () => {
-    const { snapshot, meta } = await importDirectory(sources, importedAt)
-    const crafts = (id: string) => snapshot.recipes.filter((recipe) => recipe.output === id && recipe.kind === 'craft')
+    const { recipes, meta } = await importDirectory(sources, importedAt)
+    const crafts = (id: string) => recipes.recipes.filter((recipe) => recipe.output === id && recipe.kind === 'craft')
 
     expect(crafts('REFINED_DIAMOND')).toEqual([
       {
@@ -844,9 +844,9 @@ describe('importDirectory', () => {
   })
 
   it('parses a forge recipe with its HotM tier and a Kat upgrade with its coins', async () => {
-    const { snapshot, pets } = await importDirectory(sources, importedAt)
+    const { recipes, pets } = await importDirectory(sources, importedAt)
 
-    expect(snapshot.recipes.find(({ id }) => id === 'REFINED_DIAMOND:forge:0')).toEqual({
+    expect(recipes.recipes.find(({ id }) => id === 'REFINED_DIAMOND:forge:0')).toEqual({
       kind: 'forge',
       id: 'REFINED_DIAMOND:forge:0',
       output: 'REFINED_DIAMOND',
@@ -1267,7 +1267,7 @@ describe('importDirectory', () => {
   })
 
   it('keeps a recipe NEU lists twice once, and recipes that differ apart', async () => {
-    const { snapshot, npcs } = await importWith({
+    const { recipes, npcs } = await importWith({
       'BLADE.json': JSON.stringify({
         internalname: 'BLADE',
         recipe: { A1: 'DIAMOND:2' },
@@ -1286,8 +1286,8 @@ describe('importDirectory', () => {
       }),
     })
 
-    const recipes = [...snapshot.recipes, ...npcs.offers].filter(({ output }) => output === 'BLADE')
-    expect(recipes.map(({ id, costs }) => [id, costs])).toEqual([
+    const blades = [...recipes.recipes, ...npcs.offers].filter(({ output }) => output === 'BLADE')
+    expect(blades.map(({ id, costs }) => [id, costs])).toEqual([
       ['BLADE:craft:0', [{ kind: 'item', id: 'DIAMOND', count: 2, slot: 'A1' }]],
       ['BLADE:craft:1', [{ kind: 'item', id: 'DIAMOND', count: 3, slot: 'A1' }]],
       ['BLADE:npc:0', [{ kind: 'coins', amount: 10_000 }]],
@@ -1425,10 +1425,10 @@ describe('importDirectory', () => {
   })
 
   it('turns a trade into one cost, ranged when the file gives min and max', async () => {
-    const { snapshot } = await importDirectory(sources, importedAt)
+    const { recipes } = await importDirectory(sources, importedAt)
 
     expect(
-      snapshot.recipes
+      recipes.recipes
         .filter((recipe) => recipe.kind === 'trade')
         .map(({ id, outputCount, costs }) => ({ id, outputCount, costs })),
     ).toEqual([
@@ -1451,7 +1451,7 @@ describe('importDirectory', () => {
   })
 
   it('keeps a recipe with a cost it cannot represent as incomplete, with its valid costs', async () => {
-    const { snapshot, pets, npcs, meta } = await importWith({
+    const { recipes, pets, npcs, meta } = await importWith({
       'ODDITY.json': JSON.stringify({
         internalname: 'ODDITY',
         recipes: [
@@ -1486,11 +1486,11 @@ describe('importDirectory', () => {
         ],
       }),
     })
-    const recipes = [...snapshot.recipes, ...pets.upgrades, ...npcs.offers].flatMap(
+    const oddities = [...recipes.recipes, ...pets.upgrades, ...npcs.offers].flatMap(
       ({ id, output, costs, completeness }) => (output === 'ODDITY' ? [{ id, costs, completeness }] : []),
     )
 
-    expect(recipes).toEqual([
+    expect(oddities).toEqual([
       {
         id: 'ODDITY:forge:0',
         costs: [{ kind: 'item', id: 'DIAMOND', count: 2 }],
@@ -1611,7 +1611,7 @@ describe('importDirectory', () => {
   })
 
   it('keeps an ingredient with no item file as a cost of an incomplete recipe', async () => {
-    const { snapshot, meta } = await importWith({
+    const { recipes, meta } = await importWith({
       'GADGET.json': JSON.stringify({
         internalname: 'GADGET',
         recipes: [
@@ -1627,7 +1627,7 @@ describe('importDirectory', () => {
     })
 
     expect(
-      snapshot.recipes
+      recipes.recipes
         .filter((recipe) => recipe.output === 'GADGET')
         .map(({ costs, completeness }) => ({ costs, completeness })),
     ).toEqual([
@@ -1655,9 +1655,9 @@ describe('importDirectory', () => {
   })
 
   it('reports a recipe of a type it does not know', async () => {
-    const { snapshot, meta } = await importDirectory(sources, importedAt)
+    const { recipes, meta } = await importDirectory(sources, importedAt)
 
-    expect(snapshot.recipes.filter((recipe) => recipe.output === 'LOG-1')).toEqual([])
+    expect(recipes.recipes.filter((recipe) => recipe.output === 'LOG-1')).toEqual([])
     expect(meta.skipped).toContainEqual({
       kind: 'recipe',
       file: 'items/LOG-1.json',
@@ -1679,6 +1679,7 @@ describe('importDirectory', () => {
     expect(JSON.parse(texts[DATA_FILES.shards])).toEqual(first.shards)
     expect(JSON.parse(texts[DATA_FILES.npcs])).toEqual(first.npcs)
     expect(JSON.parse(texts[DATA_FILES.pets])).toEqual(first.pets)
+    expect(JSON.parse(texts[DATA_FILES.recipes])).toEqual(first.recipes)
     expect(SnapshotSchema.safeParse(first.snapshot).error?.issues).toBeUndefined()
     // File-name order decides item order, whatever order the file system lists them in.
     const ids = first.snapshot.items.map((item) => item.id)
@@ -1871,14 +1872,14 @@ describe('importDirectory', () => {
 
   it('reports a recipe or drop whose item has no item file', async () => {
     const trade = { type: 'trade', cost: 'DIAMOND:1', result: 'NO_SUCH_ITEM' }
-    const { snapshot, meta } = await importWith({
+    const { snapshot, recipes, meta } = await importWith({
       'TRADER.json': JSON.stringify({
         internalname: 'TRADER',
         recipes: [trade],
       }),
     })
 
-    expect(snapshot.recipes.map((recipe) => recipe.output)).not.toContain('NO_SUCH_ITEM')
+    expect(recipes.recipes.map((recipe) => recipe.output)).not.toContain('NO_SUCH_ITEM')
     expect(meta.skipped).toContainEqual({
       kind: 'recipe',
       file: 'items/TRADER.json',
@@ -2066,8 +2067,8 @@ describe('importDirectory', () => {
         C2: 'PAPER:8',
         C3: 'ENCHANTED_SPIDER_EYE:8',
       }
-      const { snapshot, meta } = await venomous(removed)
-      expect(snapshot.recipes.filter(({ output }) => output === 'VENOMOUS;4')).toEqual([])
+      const { recipes, meta } = await venomous(removed)
+      expect(recipes.recipes.filter(({ output }) => output === 'VENOMOUS;4')).toEqual([])
       expect(meta.skipped).toContainEqual({
         kind: 'recipe',
         file: 'items/VENOMOUS;4.json',
@@ -2139,13 +2140,13 @@ describe('importDirectory', () => {
     it('reports a file with a record that does not fit the model, and imports the rest', async () => {
       // Half a second parses without a throw, and a forge duration is whole seconds.
       const forge = { type: 'forge', inputs: ['DIAMOND:1'], duration: 1.5 }
-      const { snapshot, meta } = await importWith({
+      const { snapshot, recipes, meta } = await importWith({
         'HALF.json': JSON.stringify({ internalname: 'HALF', recipes: [forge] }),
       })
 
       // Nothing of the file is kept, not even its valid item.
       expect(snapshot.items).toHaveLength(34)
-      expect(snapshot.recipes.map((recipe) => recipe.output)).not.toContain('HALF')
+      expect(recipes.recipes.map((recipe) => recipe.output)).not.toContain('HALF')
       expect(meta.skipped).toContainEqual({
         kind: 'file',
         file: 'items/HALF.json',
@@ -2194,12 +2195,12 @@ describe('importDirectory', () => {
       const diamond = await diamondFile()
       const plain = await importWith({})
 
-      const { snapshot, pets, npcs, meta } = await importWith({
+      const { snapshot, recipes, pets, npcs, meta } = await importWith({
         'DIAMOND.json': JSON.stringify({ ...diamond, recipes: [recipe] }),
       })
 
       expect(snapshot.items).toEqual(plain.snapshot.items)
-      expect(snapshot.recipes).toEqual(plain.snapshot.recipes)
+      expect(recipes.recipes).toEqual(plain.recipes.recipes)
       expect(pets).toEqual(plain.pets)
       expect(npcs.offers).toEqual(plain.npcs.offers)
       expect(meta.skipped).toContainEqual({ kind, file: 'items/DIAMOND.json', reason })
@@ -2211,9 +2212,10 @@ describe('importDirectory', () => {
       const odd = { ...diamond, damage: '0', island: 42, x: 'far', ['__proto__']: 1 }
       const plain = await importWith({})
 
-      const { snapshot, npcs, meta } = await importWith({ 'DIAMOND.json': JSON.stringify(odd) })
+      const { snapshot, recipes, npcs, meta } = await importWith({ 'DIAMOND.json': JSON.stringify(odd) })
 
       expect(snapshot).toEqual(plain.snapshot)
+      expect(recipes).toEqual(plain.recipes)
       expect(npcs).toEqual(plain.npcs)
       expect(meta.skipped).toEqual(plain.meta.skipped)
     })
@@ -2228,10 +2230,10 @@ describe('importDirectory', () => {
     it('reads a null field as absent', async () => {
       const recipe = { A1: 'DIAMOND:2', A2: null, count: null }
       const file = { internalname: 'NULLS', displayname: null, lore: null, info: null, recipe, recipes: null }
-      const { snapshot } = await importWith({ 'NULLS.json': JSON.stringify(file) })
+      const { snapshot, recipes } = await importWith({ 'NULLS.json': JSON.stringify(file) })
 
       expect(snapshot.items.find(({ id }) => id === 'NULLS')).toMatchObject({ displayName: 'NULLS', lore: [] })
-      expect(snapshot.recipes.find(({ output }) => output === 'NULLS')).toMatchObject({ kind: 'craft', outputCount: 1 })
+      expect(recipes.recipes.find(({ output }) => output === 'NULLS')).toMatchObject({ kind: 'craft', outputCount: 1 })
     })
 
     it('rejects the import when a pet placeholder has no value in petnums, naming the pet', async () => {

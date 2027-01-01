@@ -89,6 +89,8 @@ export {
   MODEL_SIZES,
   type ModelSize,
 } from './icon-path.ts'
+// `itemRecipes` stays internal: `itemWays` answers what makes an item.
+export { RECIPE_KINDS, itemUses, type RecipeKind } from './item-recipes.ts'
 // `styledName` stays internal: a catalog's answers already carry styled names.
 // `fromRoman` and `toRoman` are for the importer, which matches levels to names.
 export {
@@ -101,38 +103,20 @@ export {
 } from './shared/level-style.ts'
 export { MinedBlockSchema, type MinedBlock } from './mined-blocks.ts'
 export {
-  AnvilRecipeSchema,
-  BrewRecipeSchema,
-  CraftCostSchema,
-  CraftRecipeSchema,
   DropSourceSchema,
-  ForgeRecipeSchema,
   IconSchema,
+  ItemRecipeSchema,
   ItemSchema,
   MobHealthSchema,
   MobVariantSchema,
-  RECIPE_KINDS,
-  RecipeSchema,
   StoredDropSourceSchema,
-  StoredRecipeSchema,
-  TradeCostSchema,
-  TradeRecipeSchema,
-  type AnvilRecipe,
-  type BrewRecipe,
-  type CraftCost,
-  type CraftRecipe,
   type DropSource,
-  type ForgeRecipe,
   type Icon,
   type Item,
+  type ItemRecipe,
   type MobHealth,
   type MobVariant,
-  type Recipe,
-  type RecipeKind,
   type StoredDropSource,
-  type StoredRecipe,
-  type TradeCost,
-  type TradeRecipe,
 } from './model.ts'
 export {
   ItemPlanSchema,

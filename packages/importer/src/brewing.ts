@@ -2,7 +2,8 @@
 // ingredients by level, and a page of its own the Awkward Potion most of them start from.
 import { z } from 'zod'
 import { completenessOf, toRoman } from '@r0cksolid/emerald-core'
-import type { BrewRecipe, Item } from '@r0cksolid/emerald-core'
+import type { Item } from '@r0cksolid/emerald-core'
+import type { BrewRecipe } from '@r0cksolid/emerald-core/recipes'
 import { checked } from './checked.ts'
 import { readLuaTable } from './lua.ts'
 import type { WikiReader } from './wiki.ts'

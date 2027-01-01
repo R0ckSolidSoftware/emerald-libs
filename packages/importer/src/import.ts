@@ -5,10 +5,10 @@ import {
   bookName,
   completenessOf,
   isLevelledBook,
+  ItemRecipeSchema,
   ItemSchema,
   MetaSchema,
   MobVariantSchema,
-  RecipeSchema,
   SCHEMA_VERSION,
   StoredDropSourceSchema,
   unplacedSourceLines,
@@ -210,7 +210,7 @@ function findMisfit(parsed: ParsedFile): string | undefined {
   return [
     misfit(ItemSchema, parsed.item, `Item ${parsed.item.id}`),
     ...parsed.recipes.map((recipe) =>
-      misfit(RecipeSchema, { ...recipe, id: 'unnumbered' }, `A ${recipe.kind} recipe for ${recipe.output}`),
+      misfit(ItemRecipeSchema, { ...recipe, id: 'unnumbered' }, `A ${recipe.kind} recipe for ${recipe.output}`),
     ),
     ...parsed.mobVariants.map((variant) => misfit(MobVariantSchema, variant, `The mob variant ${variant.id}`)),
     ...parsed.dropSources.map((source) =>
@@ -235,9 +235,10 @@ export function dataCounts({
   shards,
   npcs,
   pets,
+  recipes,
 }: Omit<CatalogData, 'meta'>): Meta['counts'] {
-  const recipes = [...snapshot.recipes, ...pets.upgrades, ...npcs.offers]
-  const countOf = (kind: RecipeKind) => recipes.filter((recipe) => recipe.kind === kind).length
+  const all = [...recipes.recipes, ...pets.upgrades, ...npcs.offers]
+  const countOf = (kind: RecipeKind) => all.filter((recipe) => recipe.kind === kind).length
   const iconsOf = (kind: Item['icon']['kind']) => snapshot.items.filter((item) => item.icon.kind === kind).length
   return {
     items: snapshot.items.length,
@@ -258,7 +259,7 @@ export function dataCounts({
       npc: countOf('npc'),
       trade: countOf('trade'),
     },
-    incompleteRecipes: recipes.filter((recipe) => recipe.completeness.status === 'incomplete').length,
+    incompleteRecipes: all.filter((recipe) => recipe.completeness.status === 'incomplete').length,
     icons: {
       generated: iconsOf('generated'),
       head: iconsOf('head'),
@@ -640,7 +641,6 @@ export async function importDirectory(sources: ImportSources, importedAt: string
       }
       return { ...item, icon }
     }),
-    recipes: numberRecipes(unnumbered.filter((recipe) => recipe.kind !== 'kat' && recipe.kind !== 'npc')),
     mobVariants: mobs.mobVariants,
     dropSources: parsed.flatMap((file) => file.dropSources).filter((source) => hasItemFile(source.item)),
     islands,
@@ -688,6 +688,10 @@ export async function importDirectory(sources: ImportSources, importedAt: string
       schemaVersion: SCHEMA_VERSION,
       pets,
       upgrades: numberRecipes(unnumbered.filter((recipe) => recipe.kind === 'kat')),
+    },
+    recipes: {
+      schemaVersion: SCHEMA_VERSION,
+      recipes: numberRecipes(unnumbered.filter((recipe) => recipe.kind !== 'kat' && recipe.kind !== 'npc')),
     },
   }
   const meta = describeData(data, sources, importedAt, skipped, {

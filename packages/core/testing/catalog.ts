@@ -7,9 +7,9 @@ import type {
   DropSource,
   Item,
   ItemCatalog,
+  ItemRecipe,
   Meta,
   MobVariant,
-  Recipe,
   Snapshot,
   StoredDropSource,
 } from '../src/index.ts'
@@ -93,9 +93,9 @@ export function testCatalog(
     shards = [],
     ...records
   }: Partial<
-    Omit<Snapshot, 'schemaVersion' | 'mobVariants' | 'dropSources' | 'recipes'> & {
+    Omit<Snapshot, 'schemaVersion' | 'mobVariants' | 'dropSources'> & {
       dropSources: ReadonlyArray<DropSource>
-      recipes: ReadonlyArray<Recipe>
+      recipes: ReadonlyArray<ItemRecipe>
       levels: Partial<CatalogData['levels']>
       loot: Pick<CatalogData['loot'], 'rows'>
       pets: CatalogData['pets']['pets']
@@ -108,7 +108,6 @@ export function testCatalog(
   const snapshot: Snapshot = {
     schemaVersion: SCHEMA_VERSION,
     items,
-    recipes: recipes.filter((recipe) => recipe.kind !== 'kat' && recipe.kind !== 'npc'),
     ...storedDrops(dropSources),
     islands,
     collections: [],
@@ -147,6 +146,10 @@ export function testCatalog(
             return petType === undefined ? [] : [{ id, ...(family && { family }), lore }]
           }),
         upgrades: recipes.filter((recipe) => recipe.kind === 'kat'),
+      },
+      recipes: {
+        schemaVersion: SCHEMA_VERSION,
+        recipes: recipes.filter((recipe) => recipe.kind !== 'kat' && recipe.kind !== 'npc'),
       },
     },
     options,

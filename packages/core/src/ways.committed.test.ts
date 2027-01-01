@@ -295,7 +295,7 @@ describe('the Anvil on the committed snapshot', () => {
 
   // The Enchantment Table alone lists levels I to V, and it gives no book to start from.
   it('answers no combination for a book whose lower levels nothing gives', () => {
-    expect(catalog.recipesFor('AIMING;5').map(({ kind }) => kind)).toEqual(['anvil'])
+    expect(catalog.recipes.recipesFor('AIMING;5').map(({ kind }) => kind)).toEqual(['anvil'])
     expect(anvilWaysOf('AIMING;5')).toEqual([])
   })
 

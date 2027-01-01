@@ -5,8 +5,8 @@ import type {
   DropSource,
   FusionOption,
   Hunt,
+  ItemRecipe,
   ObtainGroup,
-  Recipe,
   Safari,
   ShardPair,
   Skill,
@@ -126,7 +126,7 @@ export type ProseLookups = {
  * 500 coins`, or `free` without any, and each item once. An incomplete recipe's costs are
  * partial, so it is never `free`.
  */
-function costsLine({ costs, completeness }: Pick<Recipe, 'costs' | 'completeness'>, name: Name): Line {
+function costsLine({ costs, completeness }: Pick<ItemRecipe, 'costs' | 'completeness'>, name: Name): Line {
   if (costs.length === 0 && completeness.status === 'complete') {
     return plainLine('free')
   }
@@ -249,7 +249,7 @@ function safariParts(safari: Safari): { method: string; note: string } {
 
 /** A recipe's notes for after its costs: what it makes beyond one, and what it needs. */
 function recipeNotes(
-  recipe: Pick<Recipe, 'outputCount' | 'unlockText' | 'completeness'>,
+  recipe: Pick<ItemRecipe, 'outputCount' | 'unlockText' | 'completeness'>,
   styles: WayStyles,
 ): Array<string> {
   return [

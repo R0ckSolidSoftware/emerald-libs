@@ -5,6 +5,7 @@ import type { DeepReadonly } from './shared/deep-readonly.ts'
 import type { Fusion } from './shards/fusion.ts'
 import { shardRouting } from './fusion-routes.ts'
 import type { ShardChoice, ShardFusionWay } from './fusion-routes.ts'
+import { itemRecipes } from './item-recipes.ts'
 import type { ItemPlan, PlanMaterial, PlanStep, Purchase } from './plan-schema.ts'
 import { givesItem, isGathered, isOpen, itemWays } from './ways.ts'
 import type { Way } from './ways-schema.ts'
@@ -60,9 +61,9 @@ function unpacks(catalog: ItemCatalog, way: RecipeWay): boolean {
   return (
     only !== undefined &&
     rest.length === 0 &&
-    catalog
-      .recipesFor(only)
-      .some((recipe) => recipe.costs.some((cost) => cost.kind === 'item' && cost.id === way.record.output))
+    itemRecipes(catalog, only).some((recipe) =>
+      recipe.costs.some((cost) => cost.kind === 'item' && cost.id === way.record.output),
+    )
   )
 }
 

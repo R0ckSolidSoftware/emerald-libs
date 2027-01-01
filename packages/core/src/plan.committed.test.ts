@@ -16,9 +16,7 @@ import type { Way } from './ways-schema.ts'
 
 const committed = fileURLToPath(new URL('../data/', import.meta.url))
 const catalog = await loadItemCatalog(committed, null)
-const { items, recipes }: Pick<Snapshot, 'items' | 'recipes'> = JSON.parse(
-  await readFile(`${committed}snapshot.json`, 'utf8'),
-)
+const { items }: Pick<Snapshot, 'items'> = JSON.parse(await readFile(`${committed}snapshot.json`, 'utf8'))
 
 const plan = (id: string, count = 1) => itemPlan(catalog, id, count)
 const stepOf = (id: string, count = 1) => plan(id, count).steps.find((step) => step.item === id)
@@ -206,8 +204,8 @@ describe('plans on the committed snapshot', () => {
   // unpacking pairs and self-loops by rule; any other loop is new and needs a look.
   it('has no loops among expanding recipes but unpacking pairs and self-loops', () => {
     const offers = catalog.npcs.all().flatMap((npc) => npc.offers)
-    const upgrades = catalog.pets.all().flatMap(({ id }) => catalog.recipesFor(id).filter(({ kind }) => kind === 'kat'))
-    const expanding = [...recipes, ...upgrades, ...offers].flatMap((recipe) => {
+    const upgrades = catalog.pets.all().flatMap(({ id }) => catalog.pets.katChainTo(id).map(({ recipe }) => recipe))
+    const expanding = [...catalog.recipes.all(), ...upgrades, ...offers].flatMap((recipe) => {
       const fixed = recipe.kind !== 'trade' || recipe.costs.every((cost) => (cost.maxCount ?? cost.count) <= cost.count)
       if (recipe.completeness.status !== 'complete' || !fixed || isCurrency(catalog, recipe.output)) {
         return []

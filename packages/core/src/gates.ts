@@ -4,7 +4,7 @@
 import { z } from 'zod'
 import type { DeepReadonly } from './shared/deep-readonly.ts'
 import type { MobType } from './category.ts'
-import type { Recipe } from './model.ts'
+import type { ItemRecipe } from './model.ts'
 
 /** The SkyBlock months in calendar order; each has 31 days. */
 export const SKYBLOCK_MONTHS = [
@@ -342,7 +342,7 @@ export function huntGatesOf(shard: string, line?: string): Array<EventTag> {
  * @param recipe - A recipe; only an NPC offer can be gated.
  * @returns Each gate once, the offer's first.
  */
-export function offerGatesOf(recipe: DeepReadonly<Recipe>): Array<EventTag> {
+export function offerGatesOf(recipe: DeepReadonly<ItemRecipe>): Array<EventTag> {
   if (recipe.kind !== 'npc') {
     return []
   }

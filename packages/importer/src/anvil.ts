@@ -1,7 +1,8 @@
 // Combining enchanted books in an Anvil. Two books of one level make one of the next, up to
 // the enchantment's Anvil cap, which only the wiki states, in one sentence on its page.
 import { bookName, completenessOf, fromRoman, sourceLinesOf } from '@r0cksolid/emerald-core'
-import type { AnvilRecipe, BookName, CoverageEntry, Item } from '@r0cksolid/emerald-core'
+import type { BookName, CoverageEntry, Item } from '@r0cksolid/emerald-core'
+import type { AnvilRecipe } from '@r0cksolid/emerald-core/recipes'
 import type { WikiPage, WikiReader } from './wiki.ts'
 
 /** One level of an enchantment's books. */

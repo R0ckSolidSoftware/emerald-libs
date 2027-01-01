@@ -1,7 +1,7 @@
 // A page: its title, facts and the tables of its sections, which scroll as one list under one
 // cursor.
 import { dropOddsKind } from '@r0cksolid/emerald-core'
-import type { DeepReadonly, DropSource, MobHealth, Recipe } from '@r0cksolid/emerald-core'
+import type { DeepReadonly, DropSource, ItemRecipe, MobHealth } from '@r0cksolid/emerald-core'
 import type { NpcRecipe } from '@r0cksolid/emerald-core/npcs'
 import { greenhouseKey, ruleSentence, surfaceText } from '../../format-greenhouse.ts'
 import { huntParts, nounFor, number, waySections } from '../../format-ways.ts'
@@ -59,7 +59,7 @@ type PageLayout = {
 }
 
 /** How a recipe uses an item, for the Used in table: bought from its seller, or the recipe's kind. */
-function howUsed(recipe: DeepReadonly<Recipe>): string {
+function howUsed(recipe: DeepReadonly<ItemRecipe>): string {
   return recipe.kind === 'npc' ? `buy · ${recipe.seller.displayName}` : recipe.kind
 }
 
@@ -171,7 +171,7 @@ export function pageView(kit: Kit) {
         }
       }
       case 'uses': {
-        const takes = (recipe: DeepReadonly<Recipe>) =>
+        const takes = (recipe: DeepReadonly<ItemRecipe>) =>
           recipe.costs.reduce((sum, each) => sum + (each.kind === 'item' && each.id === id ? each.count : 0), 0)
         return {
           heading: 'Used in',

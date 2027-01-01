@@ -23,6 +23,7 @@
     "data/shards.json",
     "data/npcs.json",
     "data/pets.json",
+    "data/recipes.json",
     "data/LICENSE*",
     "data-types"
   ],
@@ -35,6 +36,7 @@
     "./shards": "./src/shards/index.ts",
     "./npcs": "./src/npcs/index.ts",
     "./pets": "./src/pets/index.ts",
+    "./recipes": "./src/recipes/index.ts",
     "./data/greenhouse.json": {
       "types": "./data-types/greenhouse.d.ts",
       "default": "./data/greenhouse.json"
@@ -58,6 +60,10 @@
     "./data/pets.json": {
       "types": "./data-types/pets.d.ts",
       "default": "./data/pets.json"
+    },
+    "./data/recipes.json": {
+      "types": "./data-types/recipes.d.ts",
+      "default": "./data/recipes.json"
     },
     "./package.json": "./package.json"
   },
@@ -96,6 +102,10 @@
         "types": "./dist/pets.d.mts",
         "default": "./dist/pets.mjs"
       },
+      "./recipes": {
+        "types": "./dist/recipes.d.mts",
+        "default": "./dist/recipes.mjs"
+      },
       "./data/greenhouse.json": {
         "types": "./data-types/greenhouse.d.ts",
         "default": "./data/greenhouse.json"
@@ -119,6 +129,10 @@
       "./data/pets.json": {
         "types": "./data-types/pets.d.ts",
         "default": "./data/pets.json"
+      },
+      "./data/recipes.json": {
+        "types": "./data-types/recipes.d.ts",
+        "default": "./data/recipes.json"
       },
       "./package.json": "./package.json"
     }

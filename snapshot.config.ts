@@ -5,7 +5,6 @@ import { createItemCatalog } from './packages/core/src/catalog.ts'
 import { openPrepared } from './packages/core/src/prepared.ts'
 import type { PreparedSnapshot } from './packages/core/src/prepared.ts'
 import { searchRecords } from './packages/core/src/search.ts'
-import { groupBy } from './packages/core/src/shared/group-by.ts'
 import { checkRecords } from './packages/core/src/validate.ts'
 
 const read = (name: string) => readFileSync(new URL(`./packages/core/data/${name}`, import.meta.url))
@@ -17,6 +16,7 @@ const loot = read('loot.json')
 const shards = read('shards.json')
 const npcs = read('npcs.json')
 const pets = read('pets.json')
+const recipes = read('recipes.json')
 const records = checkRecords({
   snapshot: JSON.parse(data.toString()),
   meta: JSON.parse(metadata.toString()),
@@ -26,22 +26,23 @@ const records = checkRecords({
   shards: JSON.parse(shards.toString()),
   npcs: JSON.parse(npcs.toString()),
   pets: JSON.parse(pets.toString()),
+  recipes: JSON.parse(recipes.toString()),
 })
 createItemCatalog(records)
 const { snapshot } = records
 
-/** Where each line of a list starts, then where the last ends. */
-function linesOf(name: 'items' | 'recipes'): Array<number> {
-  const lines = [data.indexOf('\n', data.indexOf(`\n"${name}":`) + 1) + 1]
-  for (const _record of snapshot[name]) {
+/** Where each item's line starts, then where the last ends. */
+function itemLines(): Array<number> {
+  const lines = [data.indexOf('\n', data.indexOf('\n"items":') + 1) + 1]
+  for (const _item of snapshot.items) {
     lines.push(data.indexOf('\n', lines.at(-1)) + 1)
   }
   return lines
 }
 
 /**
- * Finds the snapshot's records in its bytes. The importer starts a line at each property,
- * item and recipe, and JSON text holds no other line breaks.
+ * Finds the snapshot's records in its bytes. The importer starts a line at each property
+ * and item, and JSON text holds no other line breaks.
  */
 function prepare(): PreparedSnapshot {
   const names = Object.keys(snapshot).filter((name) => name !== 'schemaVersion')
@@ -53,11 +54,7 @@ function prepare(): PreparedSnapshot {
       // A comma ends every property but the last, which the snapshot's brace ends.
       (lines[index + 1] ?? data.lastIndexOf('}') + 1) - 1,
     ]),
-    itemLines: linesOf('items'),
-    recipeLines: linesOf('recipes'),
-    recipesByOutput: [...groupBy([...snapshot.recipes.entries()], ([, { output }]) => [output])].map(
-      ([output, recipes]) => [output, recipes.map(([line]) => line)],
-    ),
+    itemLines: itemLines(),
     searchRecords: searchRecords(snapshot.items),
   }
 }
@@ -76,13 +73,9 @@ export const prepared = JSON.stringify(preparedSnapshot).replaceAll(
 // The loader trusts these positions, so prove them here on the bytes they are for.
 deepStrictEqual(JSON.parse(prepared), preparedSnapshot)
 const opened = openPrepared(data, preparedSnapshot)
-const recipesOf = opened.recipesByOutput()
 deepStrictEqual({ ...opened.snapshot }, snapshot)
 for (const [position, item] of snapshot.items.entries()) {
   deepStrictEqual(opened.itemAt(position), item)
-}
-for (const [output, recipes] of groupBy(snapshot.recipes, (recipe) => [recipe.output])) {
-  deepStrictEqual(recipesOf(output), recipes)
 }
 
 /** Both packages bundle the loader, so each build gives it the fingerprints of these files. */
@@ -96,6 +89,7 @@ export const snapshotDefines = {
     shards: hash('sha256', shards),
     npcs: hash('sha256', npcs),
     pets: hash('sha256', pets),
+    recipes: hash('sha256', recipes),
     prepared: hash('sha256', prepared),
   }),
 }

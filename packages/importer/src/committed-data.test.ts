@@ -74,7 +74,7 @@ it('holds no GUI button or test entry, and files every mayor under NPCs', async 
 })
 
 it('holds no two recipes that are equal apart from their id', async () => {
-  const recipes = [...data.snapshot.recipes, ...data.pets.upgrades, ...data.npcs.offers]
+  const recipes = [...data.recipes.recipes, ...data.pets.upgrades, ...data.npcs.offers]
   const seen = new Map<string, string>()
   const repeats = recipes.flatMap(({ id, ...recipe }) => {
     const text = JSON.stringify(recipe)

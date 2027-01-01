@@ -10,6 +10,7 @@ import { NpcsDataSchema } from '@r0cksolid/emerald-core/npcs'
 import type { NpcsData } from '@r0cksolid/emerald-core/npcs'
 import { PetsDataSchema } from '@r0cksolid/emerald-core/pets'
 import type { PetsData } from '@r0cksolid/emerald-core/pets'
+import { RecipesDataSchema } from '@r0cksolid/emerald-core/recipes'
 import { ShardsDataSchema } from '@r0cksolid/emerald-core/shards'
 import type { ShardsData } from '@r0cksolid/emerald-core/shards'
 import { checked } from './checked.ts'
@@ -42,6 +43,7 @@ export function checkData(data: CatalogData): void {
   checked(ShardsDataSchema, data.shards, 'Shards data')
   checked(NpcsDataSchema, data.npcs, 'NPC data')
   checked(PetsDataSchema, data.pets, 'Pets data')
+  checked(RecipesDataSchema, data.recipes, 'Recipes data')
   createItemCatalog(data)
   checkStatNames(data.snapshot)
   checkGreenhouse(data.greenhouse)

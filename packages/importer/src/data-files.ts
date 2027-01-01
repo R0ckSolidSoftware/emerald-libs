@@ -10,6 +10,7 @@ export const DATA_FILES = {
   shards: 'shards.json',
   npcs: 'npcs.json',
   pets: 'pets.json',
+  recipes: 'recipes.json',
 } as const satisfies Record<keyof CatalogData, string>
 
 /** A file's content with one record per line, so a data refresh is a reviewable diff at close to minified size. */
@@ -37,5 +38,6 @@ export const dataTexts = (data: CatalogData): Record<(typeof DATA_FILES)[keyof C
   [DATA_FILES.shards]: linedText(data.shards),
   [DATA_FILES.npcs]: linedText(data.npcs),
   [DATA_FILES.pets]: linedText(data.pets),
+  [DATA_FILES.recipes]: linedText(data.recipes),
   [DATA_FILES.meta]: `${JSON.stringify(data.meta, null, 2)}\n`,
 })

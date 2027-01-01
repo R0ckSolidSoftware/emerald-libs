@@ -8,6 +8,7 @@ import { LootDataSchema } from '@r0cksolid/emerald-core/loot'
 import { ShardsDataSchema } from '@r0cksolid/emerald-core/shards'
 import { NpcsDataSchema } from '@r0cksolid/emerald-core/npcs'
 import { PetsDataSchema } from '@r0cksolid/emerald-core/pets'
+import { RecipesDataSchema } from '@r0cksolid/emerald-core/recipes'
 
 /** Every data file in a directory, for a test that builds a catalog over changed records. */
 export async function readData(directory: string): Promise<CatalogData> {
@@ -21,5 +22,6 @@ export async function readData(directory: string): Promise<CatalogData> {
     shards: ShardsDataSchema.parse(JSON.parse(await read('shards.json'))),
     npcs: NpcsDataSchema.parse(JSON.parse(await read('npcs.json'))),
     pets: PetsDataSchema.parse(JSON.parse(await read('pets.json'))),
+    recipes: RecipesDataSchema.parse(JSON.parse(await read('recipes.json'))),
   }
 }

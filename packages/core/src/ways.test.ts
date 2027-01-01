@@ -6,7 +6,8 @@ import type { ItemCatalog } from './catalog.ts'
 import type { DeepReadonly } from './shared/deep-readonly.ts'
 import type { ChestLoot } from './loot/schema.ts'
 import type { Collection, Skill } from './collections.ts'
-import type { CraftRecipe, DropSource, ForgeRecipe, Item, Recipe, TradeRecipe } from './model.ts'
+import type { DropSource, Item, ItemRecipe } from './model.ts'
+import type { CraftRecipe, ForgeRecipe, TradeRecipe } from './recipes/schema.ts'
 import type { NpcRecipe } from './npcs/schema.ts'
 import { givesItem, itemWays, LISTED_METHODS } from './ways.ts'
 import type { MakeStation, ObtainGroup, ObtainMethod } from './ways.ts'
@@ -172,7 +173,7 @@ describe('itemWays', () => {
         return way.record.mob.itemId
       }
       if (way.evidence === 'recipe') {
-        expectTypeOf(way.record).toEqualTypeOf<DeepReadonly<Recipe>>()
+        expectTypeOf(way.record).toEqualTypeOf<DeepReadonly<ItemRecipe>>()
         return way.record.kind
       }
       return undefined

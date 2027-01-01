@@ -3,17 +3,8 @@
 import { z } from 'zod'
 import { NpcRecipeSchema } from './npcs/schema.ts'
 import { KatRecipeSchema } from './pets/schema.ts'
-import { CRAFT_SLOTS } from './shared/recipe.ts'
-import {
-  CostSchema,
-  CountSchema,
-  IdSchema,
-  ImmutableArray,
-  IslandIdSchema,
-  ItemCostSchema,
-  RaritySchema,
-  recipeProperties,
-} from './shared/schema.ts'
+import { RecipeSchema } from './recipes/schema.ts'
+import { CountSchema, IdSchema, ImmutableArray, IslandIdSchema, RaritySchema } from './shared/schema.ts'
 
 /** Finished local PNG, fixed-host remote head, or an explicit rarity glyph. */
 export const IconSchema = z.discriminatedUnion('kind', [
@@ -48,94 +39,17 @@ export const ItemSchema = z.strictObject({
 })
 export type Item = z.infer<typeof ItemSchema>
 
-/** A craft ingredient is an item cost placed in one grid slot. */
-export const CraftCostSchema = z.strictObject({
-  ...ItemCostSchema.shape,
-  slot: z.enum(CRAFT_SLOTS),
-})
-export type CraftCost = z.infer<typeof CraftCostSchema>
-/** A ranged trade costs between `count` and `maxCount` of its item. */
-export const TradeCostSchema = z.strictObject({
-  ...ItemCostSchema.shape,
-  maxCount: CountSchema.exactOptional(),
-})
-export type TradeCost = z.infer<typeof TradeCostSchema>
-
-// One schema per recipe kind, so a contract can nest a single kind.
-
-/** A crafting-grid recipe: each cost sits in one slot. */
-export const CraftRecipeSchema = z.strictObject({
-  kind: z.literal('craft'),
-  ...recipeProperties,
-  costs: ImmutableArray(CraftCostSchema),
-})
-export type CraftRecipe = z.infer<typeof CraftRecipeSchema>
-
-/** A Forge recipe, with its duration and the HotM tier it may require. */
-export const ForgeRecipeSchema = z.strictObject({
-  kind: z.literal('forge'),
-  ...recipeProperties,
-  costs: ImmutableArray(CostSchema),
-  durationSeconds: z.int().min(0),
-  hotmTier: z.int().min(1).exactOptional(),
-})
-export type ForgeRecipe = z.infer<typeof ForgeRecipeSchema>
-
-/** A trade, which has no seller. */
-export const TradeRecipeSchema = z.strictObject({
-  kind: z.literal('trade'),
-  ...recipeProperties,
-  costs: ImmutableArray(TradeCostSchema),
-})
-export type TradeRecipe = z.infer<typeof TradeRecipeSchema>
-
-/** Two enchanted books of one level combined in an Anvil into one of the next level. */
-export const AnvilRecipeSchema = z.strictObject({
-  kind: z.literal('anvil'),
-  ...recipeProperties,
-  costs: ImmutableArray(ItemCostSchema),
-})
-export type AnvilRecipe = z.infer<typeof AnvilRecipeSchema>
-
-/** Base potions and one ingredient, brewed into a full Brewing Stand of potions. */
-export const BrewRecipeSchema = z.strictObject({
-  kind: z.literal('brew'),
-  ...recipeProperties,
-  costs: ImmutableArray(ItemCostSchema),
-})
-export type BrewRecipe = z.infer<typeof BrewRecipeSchema>
-
 /**
- * A recipe as `snapshot.json` holds it: every kind but a Kat upgrade, which is in `pets.json`, and
- * an NPC's offer, which is in `npcs.json`.
+ * Every recipe that makes an item, whichever module holds it: the recipes of `/recipes`, Kat's
+ * upgrades and the NPCs' offers. Every kind has `costs`, so callers iterate one field; only the
+ * entry shape differs.
  */
-export const StoredRecipeSchema = z.discriminatedUnion('kind', [
-  CraftRecipeSchema,
-  ForgeRecipeSchema,
-  AnvilRecipeSchema,
-  BrewRecipeSchema,
-  TradeRecipeSchema,
-])
-export type StoredRecipe = z.infer<typeof StoredRecipeSchema>
-
-/** Every kind has `costs`, so callers iterate one field; only the entry shape differs. */
-export const RecipeSchema = z.discriminatedUnion('kind', [
-  ...StoredRecipeSchema.options,
+export const ItemRecipeSchema = z.discriminatedUnion('kind', [
+  ...RecipeSchema.options,
   KatRecipeSchema,
   NpcRecipeSchema,
 ])
-export type Recipe = z.infer<typeof RecipeSchema>
-export type RecipeKind = Recipe['kind']
-/** Every recipe kind, in the order pages group them. The meta counts are keyed by it. */
-export const RECIPE_KINDS = [
-  'craft',
-  'forge',
-  'kat',
-  'anvil',
-  'brew',
-  'npc',
-  'trade',
-] as const satisfies ReadonlyArray<RecipeKind>
+export type ItemRecipe = z.infer<typeof ItemRecipeSchema>
 
 /** A mob variant's names and level. A mob is not an item, so its names live here. */
 const mobProperties = {

@@ -15,7 +15,9 @@ import type { FusionPair } from './shards/fusion.ts'
 import { HUNT_LINE_SOURCES, huntOf, huntsOfDrop } from './hunting.ts'
 import type { ChestPlace, Hunt } from './hunting.ts'
 import { safariOf } from './safari.ts'
-import type { AnvilRecipe, DropSource, Recipe } from './model.ts'
+import { itemRecipes } from './item-recipes.ts'
+import type { DropSource, ItemRecipe } from './model.ts'
+import type { AnvilRecipe } from './recipes/schema.ts'
 import type { ShardRecord } from './shards/schema.ts'
 import { sourceLinesOf, SOURCE_PLACES } from './sources.ts'
 import type {
@@ -203,7 +205,7 @@ type RecipeWay = WayOf<'recipe'>
  * tier of its output. Every recipe kind has a case, so a new kind fails to
  * compile here until it has a place.
  */
-function recipeWay(catalog: ItemCatalog, recipe: DeepReadonly<Recipe>): RecipeWay {
+function recipeWay(catalog: ItemCatalog, recipe: DeepReadonly<ItemRecipe>): RecipeWay {
   const upgrade: Array<UpgradeTag> = earlierTierInputOf(recipe, (id) => catalog.summaryOf(id)?.family)
     ? [{ kind: 'upgrade' }]
     : []
@@ -441,7 +443,7 @@ function listedWays(catalog: ItemCatalog, id: string): ReadonlyArray<ListedWay> 
   if (!book) {
     return []
   }
-  const crafted = catalog.recipesFor(id).some((recipe) => recipe.kind === 'craft')
+  const crafted = catalog.recipes.recipesFor(id).some((recipe) => recipe.kind === 'craft')
   const looted = new Set<ListedMethod>(catalog.loot.lootFor(id).map((row) => chestWay(row).method))
   return sourceLinesOf(item.lore).flatMap(({ name, from, to }) => {
     const place = SOURCE_PLACES.get(name)
@@ -569,8 +571,7 @@ export function itemWays(catalog: ItemCatalog, id: string): ReadonlyArray<Way> {
       menu.flatMap(({ line, safari }) => (safari || dropNotes.has(line) ? [] : [line])),
     ),
     ...menu.flatMap(({ safari }) => (safari ? [obtain('activities', 'critterSafari', 'safari', safari)] : [])),
-    ...catalog
-      .recipesFor(id)
+    ...itemRecipes(catalog, id)
       .filter((recipe) => recipe.kind !== 'anvil' || hasBookBelow(catalog, recipe))
       .map((recipe) => recipeWay(catalog, recipe)),
     ...listedWays(catalog, id),

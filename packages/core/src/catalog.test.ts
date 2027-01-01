@@ -1,26 +1,20 @@
 import { describe, expect, it } from 'vitest'
 import { TEST_DIGIT_ASSET, testCatalog, testItem } from '../testing/catalog.ts'
-import type { DropSource, Recipe } from './model.ts'
+import type { DropSource, ItemRecipe } from './model.ts'
 
 describe('createItemCatalog', () => {
   const heart = 'a'.repeat(64)
 
   it('answers lookups over records held in memory', () => {
-    const craft: Recipe = {
+    const craft: ItemRecipe = {
       kind: 'craft',
       id: 'DIAMOND_BLOCK:craft:0',
       output: 'DIAMOND_BLOCK',
       outputCount: 1,
       completeness: { status: 'complete' },
-      // One item in two slots is still one use.
-      costs: (['A1', 'A2'] as const).map((slot) => ({
-        kind: 'item',
-        id: 'DIAMOND',
-        count: 1,
-        slot,
-      })),
+      costs: [{ kind: 'item', id: 'DIAMOND', count: 9, slot: 'A1' }],
     }
-    const offer: Recipe = {
+    const offer: ItemRecipe = {
       kind: 'npc',
       id: 'DIAMOND:npc:0',
       output: 'DIAMOND',
@@ -67,8 +61,7 @@ describe('createItemCatalog', () => {
     )
 
     expect(catalog.item('DIAMOND')).toMatchObject({ displayName: 'Diamond' })
-    expect(catalog.recipesFor('DIAMOND_BLOCK')).toEqual([craft])
-    expect(catalog.usesOf('DIAMOND')).toEqual([craft])
+    expect(catalog.recipes.recipesFor('DIAMOND_BLOCK')).toEqual([craft])
     expect(catalog.npcs.get('MINE_MERCHANT_NPC')?.offers).toEqual([offer])
     expect(catalog.collectionOf('DIAMOND')).toEqual({
       item: 'DIAMOND',
@@ -123,15 +116,6 @@ describe('createItemCatalog', () => {
     )
   })
 
-  /** A craft of `output` with no costs. */
-  const craftOf = (output: string): Recipe => ({
-    kind: 'craft',
-    id: `${output}:craft:0`,
-    output,
-    outputCount: 1,
-    completeness: { status: 'complete' },
-    costs: [],
-  })
   /** A drop of `item` from the first drop table of the mob item `mob`. */
   const dropFrom = (mob: string, displayName: string, item: string): DropSource => ({
     item,
@@ -141,31 +125,6 @@ describe('createItemCatalog', () => {
     chance: { kind: 'parsed', percent: 5 },
     notes: [],
     mobRequirements: [],
-  })
-
-  it("lists the recipes for an output, and those that use an item, in the data's order with offers last", () => {
-    // Forge before craft, so sorting by kind or id would reorder them.
-    const craft = craftOf('DIAMOND')
-    const forge: Recipe = {
-      ...craft,
-      kind: 'forge',
-      id: 'DIAMOND:forge:0',
-      durationSeconds: 60,
-    }
-    const paid = { costs: [{ kind: 'item', id: 'COAL', count: 1 }] } as const
-    const offer: Recipe = {
-      ...craft,
-      ...paid,
-      kind: 'npc',
-      id: 'DIAMOND:npc:0',
-      seller: { id: 'MINE_MERCHANT_NPC', displayName: 'Mine Merchant' },
-    }
-    const trade: Recipe = { ...craft, ...paid, kind: 'trade', id: 'DIAMOND:trade:0' }
-    const catalog = testCatalog({
-      recipes: [offer, forge, craftOf('EMERALD'), craft, trade],
-    })
-    expect(catalog.recipesFor('DIAMOND')).toEqual([forge, craft, trade, offer])
-    expect(catalog.usesOf('COAL')).toEqual([trade, offer])
   })
 
   it('lists the drop sources of an item in snapshot order', () => {
@@ -202,12 +161,9 @@ describe('createItemCatalog', () => {
   it('answers unknown ids without throwing', () => {
     const catalog = testCatalog({
       items: [testItem('DIAMOND', 'Diamond')],
-      recipes: [craftOf('DIAMOND')],
       dropSources: [dropFrom('GOBLIN_MONSTER', 'Goblin', 'DIAMOND')],
     })
     expect(catalog.item('MISSING')).toBeUndefined()
-    expect(catalog.recipesFor('MISSING')).toEqual([])
-    expect(catalog.usesOf('MISSING')).toEqual([])
     expect(catalog.dropSourcesFor('MISSING')).toEqual([])
   })
 

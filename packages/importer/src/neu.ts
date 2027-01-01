@@ -12,18 +12,17 @@ import type {
   Completeness,
   Cost,
   CoverageEntry,
-  CraftCost,
   CraftSlot,
   Icon,
   Item,
+  ItemRecipe,
   MobVariant,
   Rarity,
-  Recipe,
   RecipeIssue,
   StoredDropSource,
-  TradeCost,
 } from '@r0cksolid/emerald-core'
 import type { NpcRecord } from '@r0cksolid/emerald-core/npcs'
+import type { CraftCost, TradeCost } from '@r0cksolid/emerald-core/recipes'
 import { isJsonObject } from './json.ts'
 import type { Json } from './json.ts'
 import { stripDecoration, rarityName, stripColors } from './formatting.ts'
@@ -249,7 +248,7 @@ function numberOf(field: string, value: unknown): number {
 type DistributiveOmit<Type, Key extends PropertyKey> = Type extends unknown ? Omit<Type, Key> : never
 
 /** A recipe before the importer numbers it; ordinals span files. */
-export type UnnumberedRecipe = DistributiveOmit<Recipe, 'id'>
+export type UnnumberedRecipe = DistributiveOmit<ItemRecipe, 'id'>
 
 /** A coverage entry before the importer adds the source file. */
 export type Skip = Omit<CoverageEntry, 'file'>
