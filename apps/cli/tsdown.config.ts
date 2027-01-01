@@ -1,6 +1,6 @@
-import { snapshotDefines } from '../../snapshot.config.ts';
-import { thirdPartyNotices } from '../../third-party-notices.config.ts';
-import { defineConfig } from 'tsdown';
+import { snapshotDefines } from '../../snapshot.config.ts'
+import { thirdPartyNotices } from '../../third-party-notices.config.ts'
+import { defineConfig } from 'tsdown'
 
 // Builds the packed `emerald` command: an entry, `main.mjs`, and its chunks, which inline
 // `@r0cksolid/emerald-core`, Zod and the terminal library, because loading their module files
@@ -22,4 +22,4 @@ export default defineConfig({
     onlyImport: [],
   },
   plugins: [thirdPartyNotices],
-});
+})

@@ -1,9 +1,9 @@
 /** A Minecraft formatting code: a colour, obfuscation, a style, or the reset. */
-const COLOR_CODE = /§[0-9a-fk-or]/gi;
+const COLOR_CODE = /§[0-9a-fk-or]/gi
 /** Splits text on its formatting codes, capturing each code's character. */
-const COLOR_CODE_SPLIT = /§([0-9a-fk-or])/i;
+const COLOR_CODE_SPLIT = /§([0-9a-fk-or])/i
 /** The codes that end obfuscation: every colour, and `r`, which resets everything. */
-const ENDS_OBFUSCATION = /^[0-9a-fr]$/i;
+const ENDS_OBFUSCATION = /^[0-9a-fr]$/i
 
 /**
  * Removes Minecraft formatting codes, the `Â` that a mis-decoded `§` leaves behind, and
@@ -16,7 +16,7 @@ export function stripColors(text: string): string {
   return text
     .replaceAll(COLOR_CODE, '')
     .replaceAll('Â', '')
-    .replaceAll(/\p{Cc}/gu, '');
+    .replaceAll(/\p{Cc}/gu, '')
 }
 
 /**
@@ -35,38 +35,36 @@ export function stripColors(text: string): string {
  * @returns The plain text.
  */
 export function stripDecoration(text: string): string {
-  let obfuscated = false;
-  const runs: { text: string; obfuscated: boolean }[] = [];
+  let obfuscated = false
+  const runs: { text: string; obfuscated: boolean }[] = []
   for (const [index, part] of text.split(COLOR_CODE_SPLIT).entries()) {
     // Odd parts are the codes the split captured; even parts are the text after each.
     if (index % 2 === 1) {
       if (part.toLowerCase() === 'k') {
-        obfuscated = true;
+        obfuscated = true
       } else if (ENDS_OBFUSCATION.test(part)) {
-        obfuscated = false;
+        obfuscated = false
       }
-      continue;
+      continue
     }
     if (part === '') {
-      continue;
+      continue
     }
-    const last = runs.at(-1);
+    const last = runs.at(-1)
     if (last?.obfuscated === obfuscated) {
-      last.text += part;
+      last.text += part
     } else {
-      runs.push({ text: part, obfuscated });
+      runs.push({ text: part, obfuscated })
     }
   }
-  const inner = runs.slice(1, -1);
+  const inner = runs.slice(1, -1)
   const decorated =
     runs[0]?.obfuscated &&
     runs.at(-1)?.obfuscated &&
-    inner.some((run) => !run.obfuscated && stripColors(run.text).trim() !== '');
-  const plain = (kept: typeof runs) =>
-    stripColors(kept.map((run) => run.text).join(''));
-  return decorated ? plain(inner).trim() : plain(runs);
+    inner.some((run) => !run.obfuscated && stripColors(run.text).trim() !== '')
+  const plain = (kept: typeof runs) => stripColors(kept.map((run) => run.text).join(''))
+  return decorated ? plain(inner).trim() : plain(runs)
 }
 
 /** A rarity as lore and SkyShards write it, such as `Common` for `COMMON`. */
-export const rarityName = (rarity: string) =>
-  rarity[0] + rarity.slice(1).toLowerCase();
+export const rarityName = (rarity: string) => rarity[0] + rarity.slice(1).toLowerCase()

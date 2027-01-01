@@ -1,13 +1,13 @@
-import { z } from 'zod';
-import { SHARD_RARITIES } from './fusion.ts';
-import { IdSchema } from './shared/schema.ts';
+import { z } from 'zod'
+import { SHARD_RARITIES } from './fusion.ts'
+import { IdSchema } from './shared/schema.ts'
 
-export const ShardRaritySchema = z.enum(SHARD_RARITIES);
-export type ShardRarity = z.infer<typeof ShardRaritySchema>;
+export const ShardRaritySchema = z.enum(SHARD_RARITIES)
+export type ShardRarity = z.infer<typeof ShardRaritySchema>
 
-export const SHARD_CATEGORIES = ['Forest', 'Water', 'Combat'] as const;
-export const ShardCategorySchema = z.enum(SHARD_CATEGORIES);
-export type ShardCategory = z.infer<typeof ShardCategorySchema>;
+export const SHARD_CATEGORIES = ['Forest', 'Water', 'Combat'] as const
+export const ShardCategorySchema = z.enum(SHARD_CATEGORIES)
+export type ShardCategory = z.infer<typeof ShardCategorySchema>
 
 /** The Attribute Menu's tabs. A shard sits in exactly one. */
 export const SKILL_TABS = [
@@ -21,9 +21,9 @@ export const SKILL_TABS = [
   'Taming',
   'Enchanting',
   'Alchemy',
-] as const;
-export const SkillTabSchema = z.enum(SKILL_TABS);
-export type SkillTab = z.infer<typeof SkillTabSchema>;
+] as const
+export const SkillTabSchema = z.enum(SKILL_TABS)
+export type SkillTab = z.infer<typeof SkillTabSchema>
 
 /** One condition a Special recipe puts on an input shard. */
 export const ShardTokenSchema = z.discriminatedUnion('kind', [
@@ -39,8 +39,8 @@ export const ShardTokenSchema = z.discriminatedUnion('kind', [
   }),
   z.strictObject({ kind: z.literal('family'), family: z.string().min(1) }),
   z.strictObject({ kind: z.literal('skillTab'), skillTab: SkillTabSchema }),
-]);
-export type ShardToken = z.infer<typeof ShardTokenSchema>;
+])
+export type ShardToken = z.infer<typeof ShardTokenSchema>
 
 /**
  * What one input of a Special recipe must be: every token (`and`) or any token (`or`).
@@ -49,8 +49,8 @@ export type ShardToken = z.infer<typeof ShardTokenSchema>;
 export const ShardRequirementSchema = z.strictObject({
   join: z.enum(['and', 'or']),
   tokens: z.array(ShardTokenSchema).readonly(),
-});
-export type ShardRequirement = z.infer<typeof ShardRequirementSchema>;
+})
+export type ShardRequirement = z.infer<typeof ShardRequirementSchema>
 
 /** A Special recipe: two requirements, one per input, met in either order. */
 export const ShardRecipeSchema = z.strictObject({
@@ -60,8 +60,8 @@ export const ShardRecipeSchema = z.strictObject({
    * sorts after every other.
    */
   genericPlus: z.boolean(),
-});
-export type ShardRecipe = z.infer<typeof ShardRecipeSchema>;
+})
+export type ShardRecipe = z.infer<typeof ShardRecipeSchema>
 
 /**
  * An attribute shard's fusion facts and Attribute Menu text.
@@ -93,5 +93,5 @@ export const ShardRecordSchema = z.strictObject({
   recipe: ShardRecipeSchema.exactOptional(),
   huntingLines: z.array(z.string()).readonly(),
   fusingLines: z.array(z.string()).readonly(),
-});
-export type ShardRecord = z.infer<typeof ShardRecordSchema>;
+})
+export type ShardRecord = z.infer<typeof ShardRecordSchema>

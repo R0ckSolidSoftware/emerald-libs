@@ -15,14 +15,13 @@
     "prepare": "node .husky/install.mjs",
     "format": "oxfmt",
     "format:check": "oxfmt --check",
-    "test": "vitest run",
-    "test:textures": "node --test \"packages/textures/*.test.ts\"",
-    "test:package": "node --test apps/cli/package.test.ts",
+    "test": "vitest run --project sources",
+    "test:package": "vitest run --project package",
     "bench:search": "node --expose-gc packages/core/src/benchmark/search-benchmark.ts",
     "emerald": "node apps/cli/src/main.ts",
     "items:import": "node packages/importer/src/cli.ts",
     "textures": "node packages/textures/export-cli.ts",
-    "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test:textures && pnpm test && pnpm test:package"
+    "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm test:package"
   },
   "devDependencies": {
     "@types/node": "26.6.12",

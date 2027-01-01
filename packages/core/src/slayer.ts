@@ -1,31 +1,24 @@
 // Slayer levels: each slayer's record, and how many bosses of each tier reach a level.
-import { z } from 'zod';
-import type { ItemCatalog } from './catalog.ts';
-import type { DeepReadonly } from './shared/deep-readonly.ts';
-import { CostSchema, ImmutableArray } from './shared/schema.ts';
-import type { Cost } from './shared/schema.ts';
+import { z } from 'zod'
+import type { ItemCatalog } from './catalog.ts'
+import type { DeepReadonly } from './shared/deep-readonly.ts'
+import { CostSchema, ImmutableArray } from './shared/schema.ts'
+import type { Cost } from './shared/schema.ts'
 
 /**
  * Every slayer, by the word the game's requirements use for it, such as `Zombie` in
  * "Requires: Zombie Slayer 7", in the order the game unlocks them.
  */
-export const SLAYERS = [
-  'zombie',
-  'spider',
-  'wolf',
-  'enderman',
-  'blaze',
-  'vampire',
-] as const;
-export type Slayer = (typeof SLAYERS)[number];
+export const SLAYERS = ['zombie', 'spider', 'wolf', 'enderman', 'blaze', 'vampire'] as const
+export type Slayer = (typeof SLAYERS)[number]
 
 /** One tier of a slayer's boss: the slayer XP a kill gives, and what starting one costs. */
 export const SlayerTierSchema = z.strictObject({
   tier: z.int().min(1),
   xp: z.int().min(1),
   cost: CostSchema,
-});
-export type SlayerTier = z.infer<typeof SlayerTierSchema>;
+})
+export type SlayerTier = z.infer<typeof SlayerTierSchema>
 
 /**
  * A slayer: its boss's shown name, the total XP each level needs, level 1 first, and its
@@ -37,8 +30,8 @@ export const SlayerRecordSchema = z.strictObject({
   name: z.string().min(1),
   levels: ImmutableArray(z.int().min(1)),
   tiers: ImmutableArray(SlayerTierSchema),
-});
-export type SlayerRecord = z.infer<typeof SlayerRecordSchema>;
+})
+export type SlayerRecord = z.infer<typeof SlayerRecordSchema>
 
 /** One tier's share of a goal: the XP a kill gives, the kills that reach it, and their cost. */
 export const SlayerGoalTierSchema = z.strictObject({
@@ -46,8 +39,8 @@ export const SlayerGoalTierSchema = z.strictObject({
   xp: z.int().min(1),
   bosses: z.int().min(1),
   cost: CostSchema,
-});
-export type SlayerGoalTier = DeepReadonly<z.infer<typeof SlayerGoalTierSchema>>;
+})
+export type SlayerGoalTier = DeepReadonly<z.infer<typeof SlayerGoalTierSchema>>
 
 /** What it takes to reach a slayer level from some XP, one tier at a time. */
 export const SlayerGoalSchema = z.strictObject({
@@ -56,8 +49,8 @@ export const SlayerGoalSchema = z.strictObject({
   level: z.int().min(1),
   xpNeeded: z.int().min(0),
   tiers: ImmutableArray(SlayerGoalTierSchema),
-});
-export type SlayerGoal = DeepReadonly<z.infer<typeof SlayerGoalSchema>>;
+})
+export type SlayerGoal = DeepReadonly<z.infer<typeof SlayerGoalSchema>>
 
 /**
  * Finds the level a slayer's XP reaches: the highest level whose total it meets, or 0
@@ -67,16 +60,14 @@ export type SlayerGoal = DeepReadonly<z.infer<typeof SlayerGoalSchema>>;
  * @param xp - The slayer XP earned.
  * @returns The level, from 0 to the slayer's highest.
  */
-export const slayerLevel = (
-  { levels }: Pick<DeepReadonly<SlayerRecord>, 'levels'>,
-  xp: number,
-): number => levels.filter((total) => total <= xp).length;
+export const slayerLevel = ({ levels }: Pick<DeepReadonly<SlayerRecord>, 'levels'>, xp: number): number =>
+  levels.filter((total) => total <= xp).length
 
 /** A cost `times` over: the same coins or item, `times` as much of it. */
 const costTimes = (cost: DeepReadonly<Cost>, times: number): Cost =>
   cost.kind === 'coins'
     ? { kind: 'coins', amount: cost.amount * times }
-    : { kind: 'item', id: cost.id, count: cost.count * times };
+    : { kind: 'item', id: cost.id, count: cost.count * times }
 
 /**
  * Calculates how many bosses of each tier take a slayer from some XP to a level, and what
@@ -104,22 +95,18 @@ export function slayerGoal(
   slayer: Slayer,
   { xp, level }: { readonly xp: number; readonly level: number },
 ): SlayerGoal {
-  const record = catalog.slayers.find(({ id }) => id === slayer);
+  const record = catalog.slayers.find(({ id }) => id === slayer)
   if (!record) {
-    throw new Error(`The snapshot has no ${slayer} slayer.`);
+    throw new Error(`The snapshot has no ${slayer} slayer.`)
   }
   if (!Number.isSafeInteger(xp) || xp < 0) {
-    throw new RangeError(
-      `The XP must be a whole number from 0 to ${Number.MAX_SAFE_INTEGER}, not ${xp}.`,
-    );
+    throw new RangeError(`The XP must be a whole number from 0 to ${Number.MAX_SAFE_INTEGER}, not ${xp}.`)
   }
-  const total = record.levels[level - 1];
+  const total = record.levels[level - 1]
   if (!Number.isInteger(level) || total === undefined) {
-    throw new RangeError(
-      `The level must be a whole number from 1 to ${record.levels.length}, not ${level}.`,
-    );
+    throw new RangeError(`The level must be a whole number from 1 to ${record.levels.length}, not ${level}.`)
   }
-  const xpNeeded = Math.max(0, total - xp);
+  const xpNeeded = Math.max(0, total - xp)
   return {
     slayer,
     xp,
@@ -129,13 +116,13 @@ export function slayerGoal(
       xpNeeded === 0
         ? []
         : record.tiers.map((tier) => {
-            const bosses = Math.ceil(xpNeeded / tier.xp);
+            const bosses = Math.ceil(xpNeeded / tier.xp)
             return {
               tier: tier.tier,
               xp: tier.xp,
               bosses,
               cost: costTimes(tier.cost, bosses),
-            };
+            }
           }),
-  };
+  }
 }

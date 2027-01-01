@@ -1,14 +1,14 @@
-import { Buffer } from 'node:buffer';
-import { errorMessage } from './errors.ts';
-import { colorOf, local } from './minecraft/definitions.ts';
-import type { LayerTint } from './minecraft/definitions.ts';
-import { resolveDefinition } from './minecraft/recipes.ts';
-import type { RenderingRecipe } from './minecraft/recipes.ts';
-import type { Resources } from './minecraft/resources.ts';
-import type { NeuItemFile } from './neu.ts';
+import { Buffer } from 'node:buffer'
+import { errorMessage } from './errors.ts'
+import { colorOf, local } from './minecraft/definitions.ts'
+import type { LayerTint } from './minecraft/definitions.ts'
+import { resolveDefinition } from './minecraft/recipes.ts'
+import type { RenderingRecipe } from './minecraft/recipes.ts'
+import type { Resources } from './minecraft/resources.ts'
+import type { NeuItemFile } from './neu.ts'
 
 /** The fields of a NEU item file that say how the game draws it. */
-export type IconFields = Pick<NeuItemFile, 'itemid' | 'damage' | 'nbttag'>;
+export type IconFields = Pick<NeuItemFile, 'itemid' | 'damage' | 'nbttag'>
 
 /** The sixteen colours in the order 1.8 damage values count them, from white. */
 const COLORS = [
@@ -28,7 +28,7 @@ const COLORS = [
   'green',
   'red',
   'black',
-];
+]
 
 /**
  * Modern ids of 1.8 items whose damage value picks a variant, in damage order.
@@ -74,14 +74,11 @@ const BY_DAMAGE = new Map<string, readonly string[]>([
       'oxeye_daisy',
     ],
   ],
-  [
-    'double_plant',
-    ['sunflower', 'lilac', 'tall_grass', 'large_fern', 'rose_bush', 'peony'],
-  ],
+  ['double_plant', ['sunflower', 'lilac', 'tall_grass', 'large_fern', 'rose_bush', 'peony']],
   ['fish', ['cod', 'salmon', 'tropical_fish', 'pufferfish']],
   ['coal', ['coal', 'charcoal']],
   ['golden_apple', ['golden_apple', 'enchanted_golden_apple']],
-]);
+])
 
 /** Modern ids of 1.8 items that were renamed without variants. */
 const RENAMED = new Map<string, string>([
@@ -94,7 +91,7 @@ const RENAMED = new Map<string, string>([
   ['noteblock', 'note_block'],
   ['record_cat', 'music_disc_cat'],
   ['yellow_flower', 'dandelion'],
-]);
+])
 
 /**
  * Liquid colours of 1.8 potions by the effect in the low four bits of their damage value,
@@ -115,7 +112,7 @@ const POTION_COLORS = new Map<number, string>([
   [12, '#a9656a'], // harming
   [13, '#98dac0'], // water breathing
   [14, '#f6f6f6'], // invisibility
-]);
+])
 
 /**
  * Reads the skin hash of a player head from its stored texture property.
@@ -128,39 +125,34 @@ const POTION_COLORS = new Map<number, string>([
  * @returns The hash, or `undefined` when the head has no skin.
  */
 function skinOf(nbt: string): string | undefined {
-  const value = /\bValue:"([A-Za-z0-9+/=]+)"/.exec(nbt)?.[1];
+  const value = /\bValue:"([A-Za-z0-9+/=]+)"/.exec(nbt)?.[1]
   if (value === undefined) {
-    return undefined;
+    return undefined
   }
-  const decoded = Buffer.from(value, 'base64').toString('utf8');
-  return /textures\.minecraft\.net\/texture\/([0-9a-f]{1,64})\b/.exec(
-    decoded,
-  )?.[1];
+  const decoded = Buffer.from(value, 'base64').toString('utf8')
+  return /textures\.minecraft\.net\/texture\/([0-9a-f]{1,64})\b/.exec(decoded)?.[1]
 }
 
 /** Finds the vanilla fallback independently of a custom ItemModel. */
 function legacyIdOf({ itemid, damage = 0 }: IconFields): string | undefined {
-  const legacy = itemid === undefined ? undefined : local(itemid);
+  const legacy = itemid === undefined ? undefined : local(itemid)
   if (legacy === undefined || legacy === '' || legacy.includes(':')) {
-    return undefined;
+    return undefined
   }
-  return BY_DAMAGE.get(legacy)?.[damage] ?? RENAMED.get(legacy) ?? legacy;
+  return BY_DAMAGE.get(legacy)?.[damage] ?? RENAMED.get(legacy) ?? legacy
 }
 
 /** Resolves a source tint using the item's NBT or legacy potion damage. */
-function tintColor(
-  tint: LayerTint,
-  { damage = 0, nbttag = '' }: IconFields,
-): string {
+function tintColor(tint: LayerTint, { damage = 0, nbttag = '' }: IconFields): string {
   switch (tint.kind) {
     case 'dye': {
-      const color = /\bcolor:(-?\d+)\b/.exec(nbttag)?.[1];
-      return color === undefined ? tint.default : colorOf(Number(color));
+      const color = /\bcolor:(-?\d+)\b/.exec(nbttag)?.[1]
+      return color === undefined ? tint.default : colorOf(Number(color))
     }
     case 'potion':
-      return POTION_COLORS.get(damage & 15) ?? tint.default;
+      return POTION_COLORS.get(damage & 15) ?? tint.default
     case 'fixed':
-      return tint.color;
+      return tint.color
   }
 }
 
@@ -168,23 +160,19 @@ function tintColor(
 export type ResolvedIcon =
   | { kind: 'generated'; recipe: RenderingRecipe }
   | { kind: 'head'; skin: string }
-  | { kind: 'none' };
-export type IconResolution = { icon: ResolvedIcon; fallbackReason?: string };
+  | { kind: 'none' }
+export type IconResolution = { icon: ResolvedIcon; fallbackReason?: string }
 
 /** Resolves a catalogue definition and replaces source tints with actual item colours. */
-function generatedIcon(
-  id: string,
-  file: IconFields,
-  resources: Resources,
-): ResolvedIcon {
-  const recipe = resolveDefinition(id, resources);
+function generatedIcon(id: string, file: IconFields, resources: Resources): ResolvedIcon {
+  const recipe = resolveDefinition(id, resources)
   if (recipe.parts.length === 0) {
-    return { kind: 'none' };
+    return { kind: 'none' }
   }
   const fixedTint = (tint: LayerTint): LayerTint => ({
     kind: 'fixed',
     color: tintColor(tint, file),
-  });
+  })
   return {
     kind: 'generated',
     recipe: {
@@ -202,32 +190,25 @@ function generatedIcon(
             tints: part.tints.map(fixedTint),
           })),
     },
-  };
+  }
 }
 
 /**
  * Resolves supported official models before vanilla or remote-head fallbacks.
  * This pure reader never acquires a skin; build mappings become finished display descriptors.
  */
-export function resolveIcon(
-  file: IconFields,
-  resources: Resources,
-): IconResolution {
-  const custom = /\bItemModel:"([^"]+)"/.exec(file.nbttag ?? '')?.[1];
-  let fallbackReason: string | undefined;
+export function resolveIcon(file: IconFields, resources: Resources): IconResolution {
+  const custom = /\bItemModel:"([^"]+)"/.exec(file.nbttag ?? '')?.[1]
+  let fallbackReason: string | undefined
   if (custom !== undefined) {
     try {
-      return { icon: generatedIcon(custom, file, resources) };
+      return { icon: generatedIcon(custom, file, resources) }
     } catch (error) {
-      fallbackReason = errorMessage(error);
+      fallbackReason = errorMessage(error)
     }
   }
-  if (
-    file.itemid !== undefined &&
-    local(file.itemid) === 'skull' &&
-    file.damage === 3
-  ) {
-    const skin = skinOf(file.nbttag ?? '');
+  if (file.itemid !== undefined && local(file.itemid) === 'skull' && file.damage === 3) {
+    const skin = skinOf(file.nbttag ?? '')
     return {
       icon: skin === undefined ? { kind: 'none' } : { kind: 'head', skin },
       ...(fallbackReason && { fallbackReason }),
@@ -235,25 +216,22 @@ export function resolveIcon(
         !fallbackReason && {
           fallbackReason: 'Player head has no usable skin hash.',
         }),
-    };
+    }
   }
-  const vanilla = legacyIdOf(file);
+  const vanilla = legacyIdOf(file)
   if (vanilla !== undefined) {
     try {
       return {
         icon: generatedIcon(vanilla, file, resources),
         ...(fallbackReason && { fallbackReason }),
-      };
+      }
     } catch (error) {
-      const reason = errorMessage(error);
-      fallbackReason = fallbackReason
-        ? `${fallbackReason} Vanilla fallback: ${reason}`
-        : reason;
+      const reason = errorMessage(error)
+      fallbackReason = fallbackReason ? `${fallbackReason} Vanilla fallback: ${reason}` : reason
     }
   }
   return {
     icon: { kind: 'none' },
-    fallbackReason:
-      fallbackReason ?? 'Item has no usable vanilla model or head.',
-  };
+    fallbackReason: fallbackReason ?? 'Item has no usable vanilla model or head.',
+  }
 }

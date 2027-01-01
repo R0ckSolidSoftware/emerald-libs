@@ -1,6 +1,6 @@
-import { itemWays } from '@r0cksolid/emerald-core';
-import { defineCommand } from './command.ts';
-import { formatWays } from './format-ways.ts';
+import { itemWays } from '@r0cksolid/emerald-core'
+import { defineCommand } from './command.ts'
+import { formatWays } from './format-ways.ts'
 
 /**
  * `emerald ways <item>...`: prints every way to get the item, as text or, with `--json`,
@@ -18,12 +18,8 @@ export const ways = defineCommand({
     },
   },
   async run({ values, argument, catalog, item }) {
-    const found = item(argument);
-    const answer = itemWays(catalog, found.id);
-    console.log(
-      values.json
-        ? JSON.stringify(answer, null, 2)
-        : formatWays(found.id, answer, catalog),
-    );
+    const found = item(argument)
+    const answer = itemWays(catalog, found.id)
+    console.log(values.json ? JSON.stringify(answer, null, 2) : formatWays(found.id, answer, catalog))
   },
-});
+})

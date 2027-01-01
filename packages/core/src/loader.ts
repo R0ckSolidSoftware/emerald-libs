@@ -1,31 +1,17 @@
-import { hash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
-import { lstat, readdir, readFile, realpath } from 'node:fs/promises';
-import { join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import {
-  checkStatGlyphs,
-  createItemCatalog,
-  indexCatalog,
-  recordsOf,
-} from './catalog.ts';
-import type {
-  CatalogData,
-  CatalogOptions,
-  GlyphSize,
-  ItemCatalog,
-} from './catalog.ts';
-import type { GreenhouseData } from './greenhouse/schema.ts';
-import {
-  generatedGlyphFile,
-  generatedIconFile,
-  MODEL_SIZES,
-} from './icon-path.ts';
-import { once } from './shared/once.ts';
-import { openPrepared } from './prepared.ts';
-import type { PreparedSnapshot } from './prepared.ts';
-import type { Meta, Snapshot } from './snapshot.ts';
-import { parseVersioned } from './snapshot-file.ts';
+import { hash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
+import { lstat, readdir, readFile, realpath } from 'node:fs/promises'
+import { join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { checkStatGlyphs, createItemCatalog, indexCatalog, recordsOf } from './catalog.ts'
+import type { CatalogData, CatalogOptions, GlyphSize, ItemCatalog } from './catalog.ts'
+import type { GreenhouseData } from './greenhouse/schema.ts'
+import { generatedGlyphFile, generatedIconFile, MODEL_SIZES } from './icon-path.ts'
+import { once } from './shared/once.ts'
+import { openPrepared } from './prepared.ts'
+import type { PreparedSnapshot } from './prepared.ts'
+import type { Meta, Snapshot } from './snapshot.ts'
+import { parseVersioned } from './snapshot-file.ts'
 
 /**
  * Finds the committed snapshot's directory, `data/` in the `@r0cksolid/emerald-core`
@@ -40,23 +26,15 @@ import { parseVersioned } from './snapshot-file.ts';
  * @throws Error when `@r0cksolid/emerald-core` is not installed where the caller runs.
  */
 export function committedDataDirectory(): string {
-  return fileURLToPath(
-    new URL(
-      'data/',
-      import.meta.resolve('@r0cksolid/emerald-core/package.json'),
-    ),
-  );
+  return fileURLToPath(new URL('data/', import.meta.resolve('@r0cksolid/emerald-core/package.json')))
 }
 
 // Replaced by both package builds. The sources always run the full checks.
-declare const EMERALD_DATA: Readonly<
-  Record<'snapshot' | 'meta' | 'prepared', string>
->;
+declare const EMERALD_DATA: Readonly<Record<'snapshot' | 'meta' | 'prepared', string>>
 
 /** Whether these are the bytes of the file the build recorded, wherever they were read from. */
 const isShipped = (file: keyof typeof EMERALD_DATA, bytes: Buffer) =>
-  typeof EMERALD_DATA === 'object' &&
-  hash('sha256', bytes) === EMERALD_DATA[file];
+  typeof EMERALD_DATA === 'object' && hash('sha256', bytes) === EMERALD_DATA[file]
 
 /**
  * Reads what the build derived from the shipped snapshot, or `undefined` when that file is
@@ -65,17 +43,12 @@ const isShipped = (file: keyof typeof EMERALD_DATA, bytes: Buffer) =>
 function readPrepared(): PreparedSnapshot | undefined {
   try {
     const bytes = readFileSync(
-      new URL(
-        'dist/prepared.json',
-        import.meta.resolve('@r0cksolid/emerald-core/package.json'),
-      ),
-    );
+      new URL('dist/prepared.json', import.meta.resolve('@r0cksolid/emerald-core/package.json')),
+    )
     // The build writes it as ASCII.
-    return isShipped('prepared', bytes)
-      ? JSON.parse(bytes.toString('latin1'))
-      : undefined;
+    return isShipped('prepared', bytes) ? JSON.parse(bytes.toString('latin1')) : undefined
   } catch {
-    return undefined;
+    return undefined
   }
 }
 
@@ -85,23 +58,21 @@ function readPrepared(): PreparedSnapshot | undefined {
  * chunks of an asynchronous read does.
  */
 async function readRecords(directory: string) {
-  const data = readFileSync(join(directory, 'snapshot.json'));
-  const parse = () => parseVersioned(data.toString(), 'snapshot.json');
-  const shipped = isShipped('snapshot', data);
+  const data = readFileSync(join(directory, 'snapshot.json'))
+  const parse = () => parseVersioned(data.toString(), 'snapshot.json')
+  const shipped = isShipped('snapshot', data)
   // Parsed before the meta is read, so a broken snapshot is reported first.
-  const parsed = shipped ? undefined : parse();
-  const metadata = readFileSync(join(directory, 'snapshot.meta.json'));
-  const meta = parseVersioned(metadata.toString(), 'snapshot.meta.json');
+  const parsed = shipped ? undefined : parse()
+  const metadata = readFileSync(join(directory, 'snapshot.meta.json'))
+  const meta = parseVersioned(metadata.toString(), 'snapshot.meta.json')
   if (shipped && isShipped('meta', metadata)) {
     // The build ran checkRecords and createItemCatalog on these exact files.
-    const prepared = readPrepared();
-    const records = prepared
-      ? openPrepared(data, prepared)
-      : recordsOf(parse() as Snapshot);
-    return { snapshot: records.snapshot, meta: meta as Meta, records };
+    const prepared = readPrepared()
+    const records = prepared ? openPrepared(data, prepared) : recordsOf(parse() as Snapshot)
+    return { snapshot: records.snapshot, meta: meta as Meta, records }
   }
-  const { checkRecords } = await import('./validate.ts');
-  return checkRecords(parsed ?? parse(), meta);
+  const { checkRecords } = await import('./validate.ts')
+  return checkRecords(parsed ?? parse(), meta)
 }
 
 /**
@@ -109,10 +80,10 @@ async function readRecords(directory: string) {
  * are trusted to be `Data`.
  */
 const readModule = <Data>(directory: string, name: string) =>
-  parseVersioned(readFileSync(join(directory, name), 'utf8'), name) as Data;
+  parseVersioned(readFileSync(join(directory, name), 'utf8'), name) as Data
 
 /** The eight bytes every PNG starts with. */
-const PNG_SIGNATURE = Buffer.from('89504e470d0a1a0a', 'hex');
+const PNG_SIGNATURE = Buffer.from('89504e470d0a1a0a', 'hex')
 
 /**
  * Reads a glyph PNG's size from its header: the width and height of its `IHDR` chunk,
@@ -124,18 +95,18 @@ const PNG_SIGNATURE = Buffer.from('89504e470d0a1a0a', 'hex');
  * @throws Error naming the file when it is not a PNG.
  */
 async function glyphSize(directory: string, file: string): Promise<GlyphSize> {
-  const bytes = await readFile(join(directory, file));
-  const width = bytes.length >= 24 ? bytes.readUInt32BE(16) : 0;
-  const height = bytes.length >= 24 ? bytes.readUInt32BE(20) : 0;
+  const bytes = await readFile(join(directory, file))
+  const width = bytes.length >= 24 ? bytes.readUInt32BE(16) : 0
+  const height = bytes.length >= 24 ? bytes.readUInt32BE(20) : 0
   if (
     !bytes.subarray(0, 8).equals(PNG_SIGNATURE) ||
     bytes.toString('latin1', 12, 16) !== 'IHDR' ||
     width === 0 ||
     height === 0
   ) {
-    throw new Error(`Generated glyph ${file} is not a PNG.`);
+    throw new Error(`Generated glyph ${file} is not a PNG.`)
   }
-  return { width, height };
+  return { width, height }
 }
 
 /**
@@ -173,78 +144,61 @@ export async function loadItemCatalog(
   generatedDirectory: string | null,
   options: Pick<CatalogOptions, 'levels'> = {},
 ): Promise<ItemCatalog> {
-  const read = await readRecords(directory);
-  const { snapshot } = read;
+  const read = await readRecords(directory)
+  const { snapshot } = read
   // A module's file is read later, when the working directory may have changed.
-  const from = resolve(directory);
+  const from = resolve(directory)
   const data: CatalogData = {
     snapshot,
     meta: read.meta,
     get greenhouse() {
-      return readModule<GreenhouseData>(from, 'greenhouse.json');
+      return readModule<GreenhouseData>(from, 'greenhouse.json')
     },
-  };
+  }
   const index = (all: CatalogOptions) =>
-    'records' in read
-      ? indexCatalog(read.records, data, all, once)
-      : createItemCatalog(data, all);
-  checkStatGlyphs(snapshot);
+    'records' in read ? indexCatalog(read.records, data, all, once) : createItemCatalog(data, all)
+  checkStatGlyphs(snapshot)
   if (generatedDirectory === null) {
-    return index(options);
+    return index(options)
   }
 
   // Digits are glyphs too, in a table of their own.
-  const glyphIds = new Set([
-    ...Object.values(snapshot.glyphs),
-    ...Object.values(snapshot.digits),
-  ]);
+  const glyphIds = new Set([...Object.values(snapshot.glyphs), ...Object.values(snapshot.digits)])
   const files = new Set([
     ...snapshot.items.flatMap(({ icon }) =>
-      icon.kind === 'generated'
-        ? MODEL_SIZES.map((size) => generatedIconFile(icon, size))
-        : [],
+      icon.kind === 'generated' ? MODEL_SIZES.map((size) => generatedIconFile(icon, size)) : [],
     ),
     ...[...glyphIds].map(generatedGlyphFile),
-  ]);
+  ])
   try {
-    const root = await lstat(generatedDirectory);
+    const root = await lstat(generatedDirectory)
     if (!root.isDirectory() || root.isSymbolicLink()) {
-      throw new Error(
-        'Generated image directory is redirected or not a directory.',
-      );
+      throw new Error('Generated image directory is redirected or not a directory.')
     }
-    const physicalRoot = await realpath(generatedDirectory);
+    const physicalRoot = await realpath(generatedDirectory)
     if (physicalRoot !== resolve(generatedDirectory)) {
-      throw new Error('Generated image directory has a redirected ancestor.');
+      throw new Error('Generated image directory has a redirected ancestor.')
     }
     // Every validated name is a direct child of this physical directory. Directory
     // entries distinguish regular files from links without following them. Fall
     // back to individual path checks for an unreadable listing or an absent
     // exact name, preserving filesystem errors and their order.
-    const entries = await readdir(physicalRoot, { withFileTypes: true }).catch(
-      () => [],
-    );
-    const regular = new Set(
-      entries.filter((entry) => entry.isFile()).map((entry) => entry.name),
-    );
+    const entries = await readdir(physicalRoot, { withFileTypes: true }).catch(() => [])
+    const regular = new Set(entries.filter((entry) => entry.isFile()).map((entry) => entry.name))
     for (const file of files) {
       if (regular.has(file)) {
-        continue;
+        continue
       }
-      const path = join(generatedDirectory, file);
-      const stat = await lstat(path);
-      if (
-        !stat.isFile() ||
-        stat.isSymbolicLink() ||
-        (await realpath(path)) !== join(physicalRoot, file)
-      ) {
-        throw new Error(`Invalid generated image ${file}.`);
+      const path = join(generatedDirectory, file)
+      const stat = await lstat(path)
+      if (!stat.isFile() || stat.isSymbolicLink() || (await realpath(path)) !== join(physicalRoot, file)) {
+        throw new Error(`Invalid generated image ${file}.`)
       }
     }
   } catch (cause) {
     throw new Error('A required generated image is missing or redirected.', {
       cause,
-    });
+    })
   }
 
   const glyphSizes = new Map(
@@ -254,7 +208,7 @@ export async function loadItemCatalog(
         await glyphSize(generatedDirectory, generatedGlyphFile(assetId)),
       ]),
     ),
-  );
+  )
 
-  return index({ ...options, glyphSizes });
+  return index({ ...options, glyphSizes })
 }

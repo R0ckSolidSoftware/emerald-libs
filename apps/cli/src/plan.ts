@@ -1,15 +1,6 @@
-import {
-  FORGE_SLOTS,
-  QUICK_FORGE_LEVELS,
-  itemPlan,
-} from '@r0cksolid/emerald-core';
-import {
-  UsageError,
-  defineCommand,
-  wholeNumber,
-  wholeNumberIn,
-} from './command.ts';
-import { formatPlan } from './format-plan.ts';
+import { FORGE_SLOTS, QUICK_FORGE_LEVELS, itemPlan } from '@r0cksolid/emerald-core'
+import { UsageError, defineCommand, wholeNumber, wholeNumberIn } from './command.ts'
+import { formatPlan } from './format-plan.ts'
 
 /**
  * `emerald plan <item>...`: prints the plan to get a count of an item, what it takes, needs
@@ -20,10 +11,7 @@ export const plan = defineCommand({
   name: 'plan',
   summary: 'Plan every step to get an item.',
   argument: { name: 'item', variadic: true },
-  examples: [
-    'emerald plan terminator',
-    'emerald plan refined diamond --count 2',
-  ],
+  examples: ['emerald plan terminator', 'emerald plan refined diamond --count 2'],
   options: {
     json: {
       type: 'boolean',
@@ -56,28 +44,21 @@ export const plan = defineCommand({
   },
   check({ slots, 'quick-forge': quickForge, cole, json }) {
     if (slots === undefined && (quickForge !== undefined || cole)) {
-      throw new UsageError(
-        `${quickForge !== undefined ? '--quick-forge' : '--cole'} needs --slots.`,
-      );
+      throw new UsageError(`${quickForge !== undefined ? '--quick-forge' : '--cole'} needs --slots.`)
     }
     if (slots !== undefined && json) {
       throw new UsageError(
         "--slots, --quick-forge and --cole apply to text output; for JSON, forgeTime in @r0cksolid/emerald-core answers a plan's forge time.",
-      );
+      )
     }
   },
   async run({ values, argument, catalog, item }) {
-    const { slots, 'quick-forge': quickForge, cole } = values;
-    const found = item(argument);
-    const answer = itemPlan(catalog, found.id, values.count);
-    const forge =
-      slots === undefined
-        ? undefined
-        : { slots, quickForge: quickForge ?? 0, cole: cole ?? false };
+    const { slots, 'quick-forge': quickForge, cole } = values
+    const found = item(argument)
+    const answer = itemPlan(catalog, found.id, values.count)
+    const forge = slots === undefined ? undefined : { slots, quickForge: quickForge ?? 0, cole: cole ?? false }
     console.log(
-      values.json
-        ? JSON.stringify(answer, null, 2)
-        : formatPlan(found.id, values.count, answer, catalog, forge),
-    );
+      values.json ? JSON.stringify(answer, null, 2) : formatPlan(found.id, values.count, answer, catalog, forge),
+    )
   },
-});
+})

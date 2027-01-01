@@ -1,7 +1,7 @@
-import { z } from 'zod';
+import { z } from 'zod'
 
 /** A whole pet level, from 1. */
-const LevelSchema = z.int().min(1);
+const LevelSchema = z.int().min(1)
 
 /**
  * A pet's values across its level range: for each placeholder in its lore, the value at
@@ -15,12 +15,9 @@ const LevelSchema = z.int().min(1);
 export const PetLevelsSchema = z.strictObject({
   min: LevelSchema,
   max: LevelSchema,
-  values: z.record(
-    z.string().regex(/^[A-Za-z0-9_]+$/),
-    z.strictObject({ atMin: z.number(), atMax: z.number() }),
-  ),
-});
-export type PetLevels = z.infer<typeof PetLevelsSchema>;
+  values: z.record(z.string().regex(/^[A-Za-z0-9_]+$/), z.strictObject({ atMin: z.number(), atMax: z.number() })),
+})
+export type PetLevels = z.infer<typeof PetLevelsSchema>
 
 /**
  * Calculates a pet's value at a level, on the straight line between its two ends.
@@ -41,8 +38,8 @@ export function petValueAt(
   level: number,
 ): number {
   if (max === min) {
-    return atMax;
+    return atMax
   }
-  const share = (level - min) / (max - min);
-  return atMin * (1 - share) + atMax * share;
+  const share = (level - min) / (max - min)
+  return atMin * (1 - share) + atMax * share
 }

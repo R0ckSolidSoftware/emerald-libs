@@ -1,11 +1,11 @@
-import type { CatalogData } from '@r0cksolid/emerald-core';
+import type { CatalogData } from '@r0cksolid/emerald-core'
 
 /** The file in `packages/core/data/` that holds each property of the catalog's data. */
 export const DATA_FILES = {
   snapshot: 'snapshot.json',
   meta: 'snapshot.meta.json',
   greenhouse: 'greenhouse.json',
-} as const satisfies Record<keyof CatalogData, string>;
+} as const satisfies Record<keyof CatalogData, string>
 
 /** A file's content with one record per line, so a data refresh is a reviewable diff at close to minified size. */
 const linedText = (content: object) =>
@@ -13,10 +13,10 @@ const linedText = (content: object) =>
     .map(([name, value]) => {
       const text = Array.isArray(value)
         ? `[\n${value.map((record) => JSON.stringify(record)).join(',\n')}]`
-        : JSON.stringify(value);
-      return `${JSON.stringify(name)}:${text}`;
+        : JSON.stringify(value)
+      return `${JSON.stringify(name)}:${text}`
     })
-    .join(',\n')}}\n`;
+    .join(',\n')}}\n`
 
 /**
  * Writes the data files' text. The importer builds every record with a fixed key order, so
@@ -24,10 +24,8 @@ const linedText = (content: object) =>
  *
  * @returns Each file's content by its name.
  */
-export const dataTexts = (
-  data: CatalogData,
-): Record<(typeof DATA_FILES)[keyof CatalogData], string> => ({
+export const dataTexts = (data: CatalogData): Record<(typeof DATA_FILES)[keyof CatalogData], string> => ({
   [DATA_FILES.snapshot]: linedText(data.snapshot),
   [DATA_FILES.greenhouse]: linedText(data.greenhouse),
   [DATA_FILES.meta]: `${JSON.stringify(data.meta, null, 2)}\n`,
-});
+})

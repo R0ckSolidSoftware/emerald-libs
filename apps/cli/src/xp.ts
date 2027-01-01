@@ -1,7 +1,7 @@
-import { levelGoal, xpForLevel } from '@r0cksolid/emerald-core';
-import { UsageError, defineCommand, wholeNumber, xpAmount } from './command.ts';
-import { number } from './format-ways.ts';
-import { CURVE_NAMES } from './level-names.ts';
+import { levelGoal, xpForLevel } from '@r0cksolid/emerald-core'
+import { UsageError, defineCommand, wholeNumber, xpAmount } from './command.ts'
+import { number } from './format-ways.ts'
+import { CURVE_NAMES } from './level-names.ts'
 
 /**
  * `emerald xp <curve>`: prints the XP that takes Catacombs or a dungeon class from some XP
@@ -15,16 +15,14 @@ export const xp = defineCommand({
   argument: {
     name: 'curve',
     parse(text) {
-      const name = CURVE_NAMES.get(text.toLowerCase());
+      const name = CURVE_NAMES.get(text.toLowerCase())
       if (name === undefined) {
         // Listed as `catacombs, healer, … or tank`, and only here: every command loads this
         // module, and starting up Intl takes longer than the rest of it.
-        const names = new Intl.ListFormat('en', { type: 'disjunction' }).format(
-          CURVE_NAMES.keys(),
-        );
-        throw new UsageError(`has no curve "${text}"; it takes ${names}.`);
+        const names = new Intl.ListFormat('en', { type: 'disjunction' }).format(CURVE_NAMES.keys())
+        throw new UsageError(`has no curve "${text}"; it takes ${names}.`)
       }
-      return name;
+      return name
     },
   },
   examples: [
@@ -60,30 +58,26 @@ export const xp = defineCommand({
   },
   check({ xp: earned, from }) {
     if (earned !== undefined && from !== undefined) {
-      throw new UsageError(
-        '--from and --xp both say where to start; give one.',
-      );
+      throw new UsageError('--from and --xp both say where to start; give one.')
     }
   },
   async run({ values, argument, catalog }) {
-    const curve = catalog.catacombs;
+    const curve = catalog.catacombs
     const goal = levelGoal(curve, {
       xp: values.xp ?? xpForLevel(curve, values.from ?? 0),
       level: values.level,
-    });
+    })
     if (values.json) {
-      console.log(JSON.stringify(goal, null, 2));
-      return;
+      console.log(JSON.stringify(goal, null, 2))
+      return
     }
-    const target = `${argument} ${goal.level}`;
+    const target = `${argument} ${goal.level}`
     const start =
-      goal.start.level === 0
-        ? `${number(goal.xp)} XP`
-        : `${number(goal.xp)} XP (${argument} ${goal.start.level})`;
+      goal.start.level === 0 ? `${number(goal.xp)} XP` : `${number(goal.xp)} XP (${argument} ${goal.start.level})`
     console.log(
       goal.xpNeeded === 0
         ? `${start} already reaches ${target}.`
         : `${number(goal.xpNeeded)} XP to ${target}, from ${start}`,
-    );
+    )
   },
-});
+})

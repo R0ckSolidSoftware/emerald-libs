@@ -1,5 +1,5 @@
 // The `@r0cksolid/emerald-core/greenhouse` entry: re-exports only, listing every public name.
-export { createGreenhouse, type Greenhouse } from './greenhouse.ts';
+export { createGreenhouse, type Greenhouse } from './greenhouse.ts'
 export {
   FootprintSchema,
   GreenhouseDataSchema,
@@ -25,5 +25,5 @@ export {
   type Requirement,
   type SpecialRule,
   type Surface,
-} from './schema.ts';
-export type { DeepReadonly } from '../shared/deep-readonly.ts';
+} from './schema.ts'
+export type { DeepReadonly } from '../shared/deep-readonly.ts'

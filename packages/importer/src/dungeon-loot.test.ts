@@ -1,12 +1,8 @@
-import { expect, it } from 'vitest';
-import type { Item } from '@r0cksolid/emerald-core';
-import { readDungeonLoot } from './dungeon-loot.ts';
+import { expect, it } from 'vitest'
+import type { Item } from '@r0cksolid/emerald-core'
+import { readDungeonLoot } from './dungeon-loot.ts'
 
-const item = (
-  id: string,
-  displayName: string,
-  fields: Partial<Item> = {},
-): Item => ({
+const item = (id: string, displayName: string, fields: Partial<Item> = {}): Item => ({
   id,
   displayName,
   rarity: 'COMMON',
@@ -14,7 +10,7 @@ const item = (
   wikiLinks: [],
   icon: { kind: 'none' },
   ...fields,
-});
+})
 
 const items = [
   item('RECOMBOBULATOR_3000', 'Recombobulator 3000'),
@@ -24,7 +20,7 @@ const items = [
   item('ULTIMATE_BANK;1', 'Enchanted Book', {
     lore: ['Combinable in Anvil', '', 'Bank I'],
   }),
-];
+]
 
 /** One row of floor I's page, with any parameter replaced. */
 const entry = (parameters: Record<string, string>) =>
@@ -44,7 +40,7 @@ const entry = (parameters: Record<string, string>) =>
       ...parameters,
     }).map(([name, value]) => `|${name} = ${value}`),
     '}}',
-  ].join('\n');
+  ].join('\n')
 
 /** Reads pages that all hold only a Recombobulator 3000, except floor I's. */
 const read = async (firstPage: string) => {
@@ -60,9 +56,9 @@ const read = async (firstPage: string) => {
               ...(index % 2 === 1 && { master_mode: 'yes' }),
             }),
     })),
-  );
-  return rows.filter(({ floor, masterMode }) => floor === 1 && !masterMode);
-};
+  )
+  return rows.filter(({ floor, masterMode }) => floor === 1 && !masterMode)
+}
 
 it("reads a row's item, cost and chance without bonuses", async () => {
   expect(await read(`<tabber>\n${entry({})}\n|}`)).toEqual([
@@ -80,8 +76,8 @@ it("reads a row's item, cost and chance without bonuses", async () => {
       addedCoins: 5_000_000,
       quality: 250,
     },
-  ]);
-});
+  ])
+})
 
 it('reads amounts, books, pets, free chests and what is said beside a chance', async () => {
   const rows = await read(
@@ -94,11 +90,10 @@ it('reads amounts, books, pets, free chests and what is said beside a chance', a
       entry({ entry: 'Enchanted Book &Bank 1&' }),
       entry({
         entry: '$legendary$ Spirit Pet',
-        average_chance_no_bonuses:
-          '{{Green|50%}} (if not rolled, {{Item|Undead Essence}} drops instead)',
+        average_chance_no_bonuses: '{{Green|50%}} (if not rolled, {{Item|Undead Essence}} drops instead)',
       }),
     ].join('\n'),
-  );
+  )
   expect(rows).toMatchObject([
     { item: 'ESSENCE_UNDEAD', minCount: 10, costs: [], percent: 100 },
     { item: 'ULTIMATE_BANK;1', minCount: 1 },
@@ -107,29 +102,17 @@ it('reads amounts, books, pets, free chests and what is said beside a chance', a
       percent: 50,
       note: 'if not rolled, Undead Essence drops instead',
     },
-  ]);
-  expect(rows[0]).not.toHaveProperty('note');
-});
+  ])
+  expect(rows[0]).not.toHaveProperty('note')
+})
 
 it.each([
   ['a page without rows', 'Moved.', 'holds no chest loot'],
-  [
-    'an item no item file is of',
-    entry({ entry: 'Recombobulator' }),
-    'names Recombobulator, which no item is',
-  ],
-  [
-    'a chance in another wording',
-    entry({ average_chance_no_bonuses: 'rare' }),
-    'The chance rare',
-  ],
+  ['an item no item file is of', entry({ entry: 'Recombobulator' }), 'names Recombobulator, which no item is'],
+  ['a chance in another wording', entry({ average_chance_no_bonuses: 'rare' }), 'The chance rare'],
   ['an unknown parameter', entry({ cost: '1' }), 'does not fit the model'],
   ["another floor's row", entry({ floor: '2' }), 'a row of another floor'],
-  [
-    'a row written on one line',
-    '{{Catacombs Chest Loot Table Entry|floor=1}}',
-    'does not fit the model',
-  ],
+  ['a row written on one line', '{{Catacombs Chest Loot Table Entry|floor=1}}', 'does not fit the model'],
 ])('fails on %s', async (_, page, message) => {
-  await expect(read(page)).rejects.toThrow(message);
-});
+  await expect(read(page)).rejects.toThrow(message)
+})

@@ -1,31 +1,14 @@
-import { z } from 'zod';
+import { z } from 'zod'
 
 /**
  * Minecraft's sixteen colour codes, the character after `§` in a formatting code, from
  * `0` (black) to `f` (white).
  */
-export const STAT_COLOURS = [
-  '0',
-  '1',
-  '2',
-  '3',
-  '4',
-  '5',
-  '6',
-  '7',
-  '8',
-  '9',
-  'a',
-  'b',
-  'c',
-  'd',
-  'e',
-  'f',
-] as const;
+export const STAT_COLOURS = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'a', 'b', 'c', 'd', 'e', 'f'] as const
 
 /** The game's colour for a stat: a Minecraft colour code; see {@link STAT_COLOURS}. */
-export const StatColourSchema = z.enum(STAT_COLOURS);
-export type StatColour = z.infer<typeof StatColourSchema>;
+export const StatColourSchema = z.enum(STAT_COLOURS)
+export type StatColour = z.infer<typeof StatColourSchema>
 
 /** How the game marks one stat: its symbol and its colour. */
 export const StatLookSchema = z.strictObject({
@@ -39,15 +22,15 @@ export const StatLookSchema = z.strictObject({
     .exactOptional(),
   /** The colour of the stat's values in the game's stat lines. */
   colour: StatColourSchema.exactOptional(),
-});
-export type StatLook = z.infer<typeof StatLookSchema>;
+})
+export type StatLook = z.infer<typeof StatLookSchema>
 
 /**
  * The stat table: every stat name the lore's stat lines use, as written, mapped to how
  * the game marks it. The importer derives it from NEU's lore.
  */
-export const StatTableSchema = z.record(z.string().min(1), StatLookSchema);
-export type StatTable = z.infer<typeof StatTableSchema>;
+export const StatTableSchema = z.record(z.string().min(1), StatLookSchema)
+export type StatTable = z.infer<typeof StatTableSchema>
 
 /**
  * Rewrites each old stat symbol in lore with the pack glyph of the stat it marks, so
@@ -73,38 +56,26 @@ export type StatTable = z.infer<typeof StatTableSchema>;
  * @param table - The stat table; `{}` changes nothing.
  * @returns The lines with each such symbol replaced, one line for each line given.
  */
-export function packStatSymbols(
-  lore: readonly string[],
-  table: Readonly<StatTable>,
-): string[] {
+export function packStatSymbols(lore: readonly string[], table: Readonly<StatTable>): string[] {
   const glyphByName = new Map(
     Object.entries(table).flatMap(([name, { glyph }]) =>
       glyph !== undefined && isPrivateUse(glyph) ? [[name, glyph]] : [],
     ),
-  );
+  )
   if (glyphByName.size === 0) {
-    return [...lore];
+    return [...lore]
   }
   const names = [...glyphByName.keys()]
     .sort((a, b) => b.length - a.length)
-    .map((name) => name.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`));
-  const pattern = new RegExp(
-    `(?![\\0-\\x7F])[\\p{S}\\p{Po}]((?: ?\\n)? ?)(${names.join('|')})(?!\\p{L})`,
-    'gu',
-  );
-  const text = lore.join('\n');
+    .map((name) => name.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`))
+  const pattern = new RegExp(`(?![\\0-\\x7F])[\\p{S}\\p{Po}]((?: ?\\n)? ?)(${names.join('|')})(?!\\p{L})`, 'gu')
+  const text = lore.join('\n')
   return text
-    .replaceAll(
-      pattern,
-      (written: string, gap: string, name: string, at: number) => {
-        const opensLabelLine =
-          gap.includes('\n') && text[at + written.length] === ':';
-        return opensLabelLine
-          ? written
-          : `${glyphByName.get(name) ?? ''}${gap}${name}`;
-      },
-    )
-    .split('\n');
+    .replaceAll(pattern, (written: string, gap: string, name: string, at: number) => {
+      const opensLabelLine = gap.includes('\n') && text[at + written.length] === ':'
+      return opensLabelLine ? written : `${glyphByName.get(name) ?? ''}${gap}${name}`
+    })
+    .split('\n')
 }
 
 /**
@@ -115,6 +86,6 @@ export function packStatSymbols(
  * @returns Whether it lies from U+E000 to U+F8FF.
  */
 export function isPrivateUse(char: string): boolean {
-  const code = char.codePointAt(0) ?? 0;
-  return code >= 0xe000 && code <= 0xf8ff;
+  const code = char.codePointAt(0) ?? 0
+  return code >= 0xe000 && code <= 0xf8ff
 }

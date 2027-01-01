@@ -1,31 +1,31 @@
-import { execFileSync } from 'node:child_process';
-import { readFile, writeFile } from 'node:fs/promises';
-import { cpus, platform, release, totalmem } from 'node:os';
-import { performance } from 'node:perf_hooks';
-import { fileURLToPath } from 'node:url';
-import { parseArgs } from 'node:util';
-import { z } from 'zod';
-import type { SearchRow } from '../search-schema.ts';
-import { loadItemCatalog } from '../loader.ts';
-import { percentile } from './percentile.ts';
+import { execFileSync } from 'node:child_process'
+import { readFile, writeFile } from 'node:fs/promises'
+import { cpus, platform, release, totalmem } from 'node:os'
+import { performance } from 'node:perf_hooks'
+import { fileURLToPath } from 'node:url'
+import { parseArgs } from 'node:util'
+import { z } from 'zod'
+import type { SearchRow } from '../search-schema.ts'
+import { loadItemCatalog } from '../loader.ts'
+import { percentile } from './percentile.ts'
 
-const dataDirectory = fileURLToPath(new URL('../../data/', import.meta.url));
+const dataDirectory = fileURLToPath(new URL('../../data/', import.meta.url))
 
 /** Results per page, matching the web app's search page. */
-const PAGE_SIZE = 25;
+const PAGE_SIZE = 25
 /** Untimed calls per case before sampling, so the JIT has settled. */
-const WARMUPS = 10;
+const WARMUPS = 10
 /** Timed calls per case. */
-const SAMPLES = 50;
+const SAMPLES = 50
 
 /** One search the benchmark times: a query and the page of results it asks for. */
 type Case = {
-  readonly label: string;
-  readonly query: string;
-  readonly offset: number;
+  readonly label: string
+  readonly query: string
+  readonly offset: number
   /** Set only on a case meant to find nothing; any other empty page stops the run. */
-  readonly empty?: true;
-};
+  readonly empty?: true
+}
 
 /**
  * The fixed workload. Labels key the results, so renaming one breaks comparison with
@@ -65,12 +65,12 @@ const WORKLOAD: readonly Case[] = [
     query: 'aspect-of-the-end',
     offset: 0,
   },
-];
+]
 
 /** The part of a saved report that `--compare` reads: row identities in order, by case label. */
 const ResultsSchema = z.object({
   results: z.record(z.string(), z.array(z.string())),
-});
+})
 
 /**
  * Runs a git command in the working tree.
@@ -79,20 +79,20 @@ const ResultsSchema = z.object({
  */
 function git(...args: string[]): string | null {
   try {
-    return execFileSync('git', args, { encoding: 'utf8' }).trim();
+    return execFileSync('git', args, { encoding: 'utf8' }).trim()
   } catch {
-    return null;
+    return null
   }
 }
 
 /** Bytes in MiB, to one decimal place. */
-const mib = (bytes: number) => Math.round((bytes / 2 ** 20) * 10) / 10;
+const mib = (bytes: number) => Math.round((bytes / 2 ** 20) * 10) / 10
 
 /** Heap and resident memory after a forced collection, in MiB. */
 function settledMemory(gc: () => void) {
-  gc();
-  const { heapUsed, rss } = process.memoryUsage();
-  return { heapUsedMiB: mib(heapUsed), rssMiB: mib(rss) };
+  gc()
+  const { heapUsed, rss } = process.memoryUsage()
+  return { heapUsedMiB: mib(heapUsed), rssMiB: mib(rss) }
 }
 
 /**
@@ -100,51 +100,46 @@ function settledMemory(gc: () => void) {
  * of its members in order, such as `pet:BEE[BEE;0,BEE;4]`.
  */
 function rowIdentity(row: SearchRow): string {
-  return row.kind === 'item'
-    ? row.item.id
-    : `${row.key}[${row.members.map(({ id }) => id).join(',')}]`;
+  return row.kind === 'item' ? row.item.id : `${row.key}[${row.members.map(({ id }) => id).join(',')}]`
 }
 
 /** Rounds milliseconds to microsecond precision for the report. */
-const ms = (value: number) => Math.round(value * 1000) / 1000;
+const ms = (value: number) => Math.round(value * 1000) / 1000
 
 /**
  * Prints the cases whose result ids differ from a saved report's.
  *
  * @returns Whether every case present in both reports has the same ids in the same order.
  */
-async function compareResults(
-  path: string,
-  results: Record<string, string[]>,
-): Promise<boolean> {
-  const saved: unknown = JSON.parse(await readFile(path, 'utf8'));
-  const { data: report } = ResultsSchema.safeParse(saved);
+async function compareResults(path: string, results: Record<string, string[]>): Promise<boolean> {
+  const saved: unknown = JSON.parse(await readFile(path, 'utf8'))
+  const { data: report } = ResultsSchema.safeParse(saved)
   if (!report) {
-    throw new Error(`${path} is not a search benchmark report.`);
+    throw new Error(`${path} is not a search benchmark report.`)
   }
-  let same = true;
+  let same = true
   for (const label of Object.keys(report.results)) {
     if (!(label in results)) {
-      console.log(`  ${label}: not in this run`);
+      console.log(`  ${label}: not in this run`)
     }
   }
   for (const [label, ids] of Object.entries(results)) {
-    const before = report.results[label];
+    const before = report.results[label]
     if (before === undefined) {
-      console.log(`  ${label}: not in ${path}`);
-      continue;
+      console.log(`  ${label}: not in ${path}`)
+      continue
     }
-    const rank = ids.findIndex((id, index) => id !== before[index]);
+    const rank = ids.findIndex((id, index) => id !== before[index])
     if (rank === -1 && ids.length === before.length) {
-      continue;
+      continue
     }
-    same = false;
-    const at = rank === -1 ? Math.min(ids.length, before.length) : rank;
+    same = false
+    const at = rank === -1 ? Math.min(ids.length, before.length) : rank
     console.log(
       `  ${label}: differs from rank ${at + 1} (${before[at] ?? 'nothing'} before, ${ids[at] ?? 'nothing'} now)`,
-    );
+    )
   }
-  return same;
+  return same
 }
 
 /**
@@ -154,29 +149,29 @@ async function compareResults(
 async function main(): Promise<void> {
   const { values } = parseArgs({
     options: { out: { type: 'string' }, compare: { type: 'string' } },
-  });
+  })
   // Memory readings are only comparable after a forced collection.
   if (typeof globalThis.gc !== 'function') {
-    throw new Error('Run with node --expose-gc; `pnpm bench:search` does.');
+    throw new Error('Run with node --expose-gc; `pnpm bench:search` does.')
   }
-  const gc = globalThis.gc;
+  const gc = globalThis.gc
 
-  const beforeLoad = settledMemory(gc);
-  const loadStart = performance.now();
+  const beforeLoad = settledMemory(gc)
+  const loadStart = performance.now()
   // Search reads no images, so the snapshot loads without icons and needs no
   // `pnpm textures` run first.
-  const data = await loadItemCatalog(dataDirectory, null);
-  const loadMs = performance.now() - loadStart;
-  const afterLoad = settledMemory(gc);
+  const data = await loadItemCatalog(dataDirectory, null)
+  const loadMs = performance.now() - loadStart
+  const afterLoad = settledMemory(gc)
 
   const measured = WORKLOAD.map(({ label, query, offset, empty }) => {
-    const run = () => data.search(query, PAGE_SIZE, offset);
-    Array.from({ length: WARMUPS }, run);
+    const run = () => data.search(query, PAGE_SIZE, offset)
+    Array.from({ length: WARMUPS }, run)
     const samples = Array.from({ length: SAMPLES }, () => {
-      const start = performance.now();
-      run();
-      return performance.now() - start;
-    });
+      const start = performance.now()
+      run()
+      return performance.now() - start
+    })
     const timing = {
       label,
       query,
@@ -185,22 +180,18 @@ async function main(): Promise<void> {
       p95Ms: ms(percentile(samples, 95)),
       minMs: ms(Math.min(...samples)),
       maxMs: ms(Math.max(...samples)),
-    };
-    const ids = run().rows.map(rowIdentity);
-    if ((ids.length === 0) !== (empty === true)) {
-      throw new Error(
-        `"${label}" found ${ids.length} results; update the workload to match the snapshot.`,
-      );
     }
-    return { timing, ids };
-  });
-  const timings = measured.map(({ timing }) => timing);
-  const results = Object.fromEntries(
-    measured.map(({ timing, ids }) => [timing.label, ids]),
-  );
-  const status = git('status', '--porcelain');
+    const ids = run().rows.map(rowIdentity)
+    if ((ids.length === 0) !== (empty === true)) {
+      throw new Error(`"${label}" found ${ids.length} results; update the workload to match the snapshot.`)
+    }
+    return { timing, ids }
+  })
+  const timings = measured.map(({ timing }) => timing)
+  const results = Object.fromEntries(measured.map(({ timing, ids }) => [timing.label, ids]))
+  const status = git('status', '--porcelain')
 
-  const cpu = cpus()[0]?.model.trim() ?? 'unknown';
+  const cpu = cpus()[0]?.model.trim() ?? 'unknown'
   const report = {
     recordedAt: new Date().toISOString(),
     environment: {
@@ -223,31 +214,27 @@ async function main(): Promise<void> {
         'Elapsed time of one synchronous, in-process ItemCatalog.search call per sample, measured with performance.now(), so it is ranking CPU plus any preemption. No HTTP, validation, module lock, or browser debounce.',
       startup:
         'One loadItemCatalog call in this process without generated images: file reads, JSON parse, and indexing.',
-      memory:
-        'process.memoryUsage() after a forced garbage collection, before and after loading.',
+      memory: 'process.memoryUsage() after a forced garbage collection, before and after loading.',
     },
     startup: { loadMs: ms(loadMs) },
     memory: {
       beforeLoad,
       afterLoad,
-      heapGrowthMiB:
-        Math.round((afterLoad.heapUsedMiB - beforeLoad.heapUsedMiB) * 10) / 10,
+      heapGrowthMiB: Math.round((afterLoad.heapUsedMiB - beforeLoad.heapUsedMiB) * 10) / 10,
     },
     ranking: timings,
     results,
-  };
+  }
 
-  const { environment } = report;
+  const { environment } = report
   console.log(
     `Commit ${environment.commit ?? 'unknown'}${environment.dirty ? ' (dirty)' : ''}, NEU ${environment.snapshot.neuRevision}, Node ${environment.node}`,
-  );
-  console.log(environment.machine);
+  )
+  console.log(environment.machine)
   console.log(
     `Startup: snapshot loaded in ${report.startup.loadMs} ms; heap ${beforeLoad.heapUsedMiB} → ${afterLoad.heapUsedMiB} MiB, RSS ${beforeLoad.rssMiB} → ${afterLoad.rssMiB} MiB`,
-  );
-  console.log(
-    `Ranking CPU, ${WARMUPS} warmups and ${SAMPLES} samples per case (nearest-rank percentiles):`,
-  );
+  )
+  console.log(`Ranking CPU, ${WARMUPS} warmups and ${SAMPLES} samples per case (nearest-rank percentiles):`)
   console.table(
     timings.map(({ label, medianMs, p95Ms }) => ({
       case: label,
@@ -255,20 +242,20 @@ async function main(): Promise<void> {
       'p95 ms': p95Ms,
       results: results[label]?.length,
     })),
-  );
+  )
 
   if (values.out !== undefined) {
-    await writeFile(values.out, `${JSON.stringify(report, null, 2)}\n`);
-    console.log(`Report written to ${values.out}`);
+    await writeFile(values.out, `${JSON.stringify(report, null, 2)}\n`)
+    console.log(`Report written to ${values.out}`)
   }
   if (values.compare !== undefined) {
-    console.log(`Result order compared with ${values.compare}:`);
-    const same = await compareResults(values.compare, results);
-    console.log(same ? '  identical' : '  differences above');
+    console.log(`Result order compared with ${values.compare}:`)
+    const same = await compareResults(values.compare, results)
+    console.log(same ? '  identical' : '  differences above')
     if (!same) {
-      process.exitCode = 1;
+      process.exitCode = 1
     }
   }
 }
 
-await main();
+await main()

@@ -11,5 +11,5 @@ export const RARITIES = [
   'ULTIMATE',
   'ADMIN',
   'UNKNOWN',
-] as const;
-export type Rarity = (typeof RARITIES)[number];
+] as const
+export type Rarity = (typeof RARITIES)[number]

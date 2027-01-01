@@ -1,12 +1,7 @@
 {
   "itemid": "minecraft:wither_rose",
   "displayname": "§fWitherbloom",
-  "lore": [
-    "§7Complete Visitor Beth's quest to",
-    "§7Analyze this crop!",
-    "",
-    "§f§lCOMMON MUTATION"
-  ],
+  "lore": ["§7Complete Visitor Beth's quest to", "§7Analyze this crop!", "", "§f§lCOMMON MUTATION"],
   "internalname": "WITHERBLOOM",
   "crafttext": "",
   "info": []

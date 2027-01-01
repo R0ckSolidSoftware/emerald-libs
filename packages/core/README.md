@@ -37,29 +37,23 @@ The package is ESM only and ships type declarations. Its entries:
 The package ships its snapshot in `data/`: `snapshot.json` and `greenhouse.json` hold the records, and `snapshot.meta.json` records where they came from and when.
 
 ```js
-import { itemPlan, itemWays } from '@r0cksolid/emerald-core';
-import {
-  committedDataDirectory,
-  loadItemCatalog,
-} from '@r0cksolid/emerald-core/loader';
+import { itemPlan, itemWays } from '@r0cksolid/emerald-core'
+import { committedDataDirectory, loadItemCatalog } from '@r0cksolid/emerald-core/loader'
 
 // `null`: load without the generated icon images, which this package does not include.
-const catalog = await loadItemCatalog(committedDataDirectory(), null);
+const catalog = await loadItemCatalog(committedDataDirectory(), null)
 
-const { rows } = catalog.search('refined diamond', 5, 0);
+const { rows } = catalog.search('refined diamond', 5, 0)
 // rows[0].item: { id: 'REFINED_DIAMOND', displayName: 'Refined Diamond', rarity: 'EPIC', … }
 
-for (const way of itemWays(catalog, 'REFINED_DIAMOND'))
-  console.log(way.branch, way.method); // make forging
+for (const way of itemWays(catalog, 'REFINED_DIAMOND')) console.log(way.branch, way.method) // make forging
 
-const plan = itemPlan(catalog, 'REFINED_DIAMOND', 2);
-console.log(plan.steps.map((step) => `${step.count} × ${step.item}`));
+const plan = itemPlan(catalog, 'REFINED_DIAMOND', 2)
+console.log(plan.steps.map((step) => `${step.count} × ${step.item}`))
 // [ '640 × ENCHANTED_DIAMOND', '4 × ENCHANTED_DIAMOND_BLOCK', '2 × REFINED_DIAMOND' ]
-console.log(
-  plan.materials.map((material) => `${material.count} × ${material.item}`),
-);
+console.log(plan.materials.map((material) => `${material.count} × ${material.item}`))
 // [ '102400 × DIAMOND' ]
-console.log(plan.totals); // { coins: 0, currencies: [], durationSeconds: 57600 }
+console.log(plan.totals) // { coins: 0, currencies: [], durationSeconds: 57600 }
 ```
 
 `loadItemCatalog(directory, generatedDirectory, options?)` checks `snapshot.json` and `snapshot.meta.json` against their schemas, unless they are the shipped ones, which were checked when the package was built. It fails, naming the file, when one is missing, cannot be parsed, or has another schema version. `greenhouse.json` is read when `catalog.greenhouse` is first used, so that is when it fails for the same reasons; its records aren't checked. Its second argument is never optional. With `null`, no image is read, the catalog's glyph table is empty and its `digits` are `undefined`. With a directory of the generated icon and glyph PNGs, every PNG the snapshot names must be in it, and each glyph's and digit's size is read from its file. The options' `levels` writes the levels of runes, enchanted books and minions as `roman`, the default, or `number`.
@@ -75,11 +69,11 @@ Recipes carry a `completeness`, and a plan expands only complete ones. `itemPlan
 `createGreenhouse` needs only the Greenhouse's records, so a page that shows mutations doesn't have to load the whole snapshot:
 
 ```js
-import { createGreenhouse } from '@r0cksolid/emerald-core/greenhouse';
-import records from '@r0cksolid/emerald-core/data/greenhouse.json' with { type: 'json' };
+import { createGreenhouse } from '@r0cksolid/emerald-core/greenhouse'
+import records from '@r0cksolid/emerald-core/data/greenhouse.json' with { type: 'json' }
 
-const greenhouse = createGreenhouse(records);
-greenhouse.layoutFor('LONELILY'); // { kind: 'special', id: 'LONELILY', rule: 'emptyRing' }
+const greenhouse = createGreenhouse(records)
+greenhouse.layoutFor('LONELILY') // { kind: 'special', id: 'LONELILY', rule: 'emptyRing' }
 ```
 
 The records name items by id; an item's shown name comes from the catalog.

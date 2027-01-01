@@ -16,10 +16,7 @@
     "unicorn/consistent-function-scoping": "error",
     "unicorn/no-typeof-undefined": "error",
     // Four-digit hex literals here are code points, which are read whole.
-    "unicorn/numeric-separators-style": [
-      "error",
-      { "hexadecimal": { "minimumDigits": 5, "groupLength": 2 } },
-    ],
+    "unicorn/numeric-separators-style": ["error", { "hexadecimal": { "minimumDigits": 5, "groupLength": 2 } }],
     "unicorn/prefer-array-flat-map": "error",
     "unicorn/prefer-array-some": "error",
     "unicorn/prefer-at": "error",
@@ -44,10 +41,7 @@
       "files": ["packages/core/src/**/*.ts"],
       "rules": {
         "import/no-nodejs-modules": "error",
-        "no-restricted-imports": [
-          "error",
-          { "patterns": [{ "regex": "(^|/)loader([.]ts)?$" }] },
-        ],
+        "no-restricted-imports": ["error", { "patterns": [{ "regex": "(^|/)loader([.]ts)?$" }] }],
       },
     },
     {
@@ -75,18 +69,12 @@
       },
     },
     {
-      "files": [
-        "packages/core/src/*/index.ts",
-        "packages/core/src/*/schema.ts",
-      ],
+      "files": ["packages/core/src/*/index.ts", "packages/core/src/*/schema.ts"],
       "rules": {
         "no-restricted-imports": [
           "error",
           {
-            "patterns": [
-              { "regex": "^@" },
-              { "group": ["../**", "!../shared/**"] },
-            ],
+            "patterns": [{ "regex": "^@" }, { "group": ["../**", "!../shared/**"] }],
           },
         ],
       },
@@ -109,24 +97,14 @@
       },
     },
     {
-      "files": [
-        "apps/cli/src/interactive/terminal.ts",
-        "apps/cli/src/interactive/terminal.test.ts",
-      ],
+      "files": ["apps/cli/src/interactive/terminal.ts", "apps/cli/src/interactive/terminal.test.ts"],
       "rules": {
-        "no-restricted-imports": [
-          "error",
-          { "patterns": [{ "regex": "(^|/)packages/" }] },
-        ],
+        "no-restricted-imports": ["error", { "patterns": [{ "regex": "(^|/)packages/" }] }],
       },
     },
     {
       // Node-only: the loader itself, the benchmark, and tests.
-      "files": [
-        "packages/core/src/loader.ts",
-        "packages/core/src/benchmark/**",
-        "packages/core/src/**/*.test.ts",
-      ],
+      "files": ["packages/core/src/loader.ts", "packages/core/src/benchmark/**", "packages/core/src/**/*.test.ts"],
       "rules": {
         "import/no-nodejs-modules": "off",
         "no-restricted-imports": "off",
@@ -136,11 +114,7 @@
       // Per-pixel loops here index pixel buffers and small fixed tables, and
       // `noUncheckedIndexedAccess` types each read as possibly undefined. Loop bounds, bit
       // masks and the PNG header check keep every index in range, so the reads assert.
-      "files": [
-        "packages/textures/image-ops.ts",
-        "packages/textures/png.ts",
-        "packages/textures/raster.ts",
-      ],
+      "files": ["packages/textures/image-ops.ts", "packages/textures/png.ts", "packages/textures/raster.ts"],
       "rules": { "typescript/no-non-null-assertion": "off" },
     },
     {

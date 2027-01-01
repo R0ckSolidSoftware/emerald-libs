@@ -1,11 +1,11 @@
-import type { Meta } from '@r0cksolid/emerald-core';
-import type { IconManifest } from './manifest.ts';
-import { assetObjectUrl } from './minecraft/unifont.ts';
+import type { Meta } from '@r0cksolid/emerald-core'
+import type { IconManifest } from './manifest.ts'
+import { assetObjectUrl } from './minecraft/unifont.ts'
 
 /** A meta field that holds text, such as a checkout's revision. */
 type TextField = {
-  [Field in keyof Meta]: Meta[Field] extends string ? Field : never;
-}[keyof Meta];
+  [Field in keyof Meta]: Meta[Field] extends string ? Field : never
+}[keyof Meta]
 
 /**
  * A git checkout source: where the command clones it from, and the meta fields that record
@@ -15,12 +15,12 @@ type TextField = {
  * (`.github/workflows/refresh-items.yml`) finds the revisions by that suffix.
  */
 type CheckoutSource = {
-  readonly repository: string;
+  readonly repository: string
   readonly meta: {
-    readonly revision: TextField;
-    readonly commitDate: TextField;
-  };
-};
+    readonly revision: TextField
+    readonly commitDate: TextField
+  }
+}
 
 /**
  * One upstream source of the snapshot or its pictures, and how its notice travels.
@@ -32,21 +32,21 @@ type CheckoutSource = {
  */
 type DataSource = {
   /** The key the importer's notices and the export's checks use. */
-  readonly id: string;
+  readonly id: string
   /** The source as an error message names it. */
-  readonly name: string;
+  readonly name: string
   /** The file beside the snapshot that holds its original notice. */
-  readonly noticeFile: string;
+  readonly noticeFile: string
   /** The line above its notice in the asset `index.txt`. */
-  readonly heading: string;
+  readonly heading: string
   /** Its credit lines in the asset `index.txt`, from the manifest's recorded pins. */
-  readonly credits: (manifest: IconManifest) => readonly string[];
+  readonly credits: (manifest: IconManifest) => readonly string[]
   /**
    * How the asset export checks the committed notice: `archive` requires it to equal the
    * notice in the acquired archive, `present` only that it is not blank.
    */
-  readonly check: 'archive' | 'present';
-} & (CheckoutSource | { readonly repository?: never; readonly meta?: never });
+  readonly check: 'archive' | 'present'
+} & (CheckoutSource | { readonly repository?: never; readonly meta?: never })
 
 /**
  * The sources whose notice travels with the data, in the order the asset `index.txt` lists
@@ -116,9 +116,7 @@ export const DATA_SOURCES = [
     name: 'Hypixel',
     noticeFile: 'LICENSE.hypixel',
     heading: 'Original Hypixel licence and credit',
-    credits: ({ sources: { hypixel } }) => [
-      `Hypixel SkyBlock pack: ${hypixel.url} (SHA-1 ${hypixel.sha1})`,
-    ],
+    credits: ({ sources: { hypixel } }) => [`Hypixel SkyBlock pack: ${hypixel.url} (SHA-1 ${hypixel.sha1})`],
     check: 'archive',
   },
   {
@@ -137,61 +135,56 @@ export const DATA_SOURCES = [
     id: 'wiki',
     name: 'Hypixel SkyBlock Wiki',
     noticeFile: 'LICENSE.wiki',
-    heading:
-      'Hypixel SkyBlock Wiki notice, for the records adapted from https://hypixelskyblock.minecraft.wiki',
+    heading: 'Hypixel SkyBlock Wiki notice, for the records adapted from https://hypixelskyblock.minecraft.wiki',
     // Like SkyShards, it supplies records, not pictures.
     credits: () => [],
     // Written by the importer (`WIKI_NOTICE` in `wiki.ts`), since the wiki serves none.
     check: 'present',
   },
-] as const satisfies readonly DataSource[];
+] as const satisfies readonly DataSource[]
 
 /** One entry of {@link DATA_SOURCES}. */
-type Entry = (typeof DATA_SOURCES)[number];
+type Entry = (typeof DATA_SOURCES)[number]
 
 /** The ID of one data source in {@link DATA_SOURCES}. */
-export type SourceId = Entry['id'];
+export type SourceId = Entry['id']
 
 /** The name of one data source in {@link DATA_SOURCES}. */
-export type SourceName = Entry['name'];
+export type SourceName = Entry['name']
 
 /**
  * The sources whose notice the asset export compares with an acquired archive's; the
  * export's acquisition must return a notice for each.
  */
-export type ArchiveSourceId = Extract<Entry, { check: 'archive' }>['id'];
+export type ArchiveSourceId = Extract<Entry, { check: 'archive' }>['id']
 
 /** A source the command clones from a git repository and records the revision of. */
-export type CheckoutEntry = Extract<Entry, { repository: string }>;
+export type CheckoutEntry = Extract<Entry, { repository: string }>
 
 /** The ID of one source the command clones; see {@link CheckoutEntry}. */
-export type CheckoutSourceId = CheckoutEntry['id'];
+export type CheckoutSourceId = CheckoutEntry['id']
 
 /** The checkout sources, in registry order. */
-export const CHECKOUT_SOURCES = DATA_SOURCES.filter(
-  (entry): entry is CheckoutEntry => 'repository' in entry,
-);
+export const CHECKOUT_SOURCES = DATA_SOURCES.filter((entry): entry is CheckoutEntry => 'repository' in entry)
 
 /**
  * What {@link byCheckout} names a checkout source's property by: its ID, or the meta field
  * that records its revision or commit date.
  */
-type CheckoutKey = 'id' | keyof CheckoutSource['meta'];
+type CheckoutKey = 'id' | keyof CheckoutSource['meta']
 
 /** The name of one checkout source's property for one key. */
-type KeyName<
-  Source extends CheckoutEntry,
-  Key extends CheckoutKey,
-> = Key extends 'id' ? Source['id'] : Source['meta'][Exclude<Key, 'id'>];
+type KeyName<Source extends CheckoutEntry, Key extends CheckoutKey> = Key extends 'id'
+  ? Source['id']
+  : Source['meta'][Exclude<Key, 'id'>]
 
 /** The name of one checkout source's property for one key, as {@link KeyName} states it. */
-const nameOf = (source: CheckoutEntry, key: CheckoutKey) =>
-  key === 'id' ? source.id : source.meta[key];
+const nameOf = (source: CheckoutEntry, key: CheckoutKey) => (key === 'id' ? source.id : source.meta[key])
 
 /** One property per checkout source and key, named as {@link byCheckout} names it. */
 export type ByCheckout<Key extends CheckoutKey, Value> = {
-  readonly [Source in CheckoutEntry as KeyName<Source, Key>]: Value;
-};
+  readonly [Source in CheckoutEntry as KeyName<Source, Key>]: Value
+}
 
 /**
  * Builds an object with one property per checkout source and key, so the meta's fields and
@@ -214,11 +207,9 @@ export function byCheckout<Key extends CheckoutKey, Value>(
   // for each key, as KeyName does, so the keys are exactly ByCheckout's; the import checks
   // the meta it builds this way against MetaSchema.
   return Object.fromEntries(
-    CHECKOUT_SOURCES.flatMap((source) =>
-      keys.map((key) => [nameOf(source, key), value(source, key)]),
-    ),
-  ) as ByCheckout<Key, Value>;
+    CHECKOUT_SOURCES.flatMap((source) => keys.map((key) => [nameOf(source, key), value(source, key)])),
+  ) as ByCheckout<Key, Value>
 }
 
 /** One original notice per data source, as text or the bytes read from its source. */
-export type SourceNotices = Readonly<Record<SourceId, string | Uint8Array>>;
+export type SourceNotices = Readonly<Record<SourceId, string | Uint8Array>>

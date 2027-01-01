@@ -9,16 +9,16 @@ export function groupBy<Value>(
   values: readonly Value[],
   keysOf: (value: Value) => Iterable<string>,
 ): Map<string, [Value, ...Value[]]> {
-  const groups = new Map<string, [Value, ...Value[]]>();
+  const groups = new Map<string, [Value, ...Value[]]>()
   for (const value of values) {
     for (const key of keysOf(value)) {
-      const group = groups.get(key);
+      const group = groups.get(key)
       if (group) {
-        group.push(value);
+        group.push(value)
       } else {
-        groups.set(key, [value]);
+        groups.set(key, [value])
       }
     }
   }
-  return groups;
+  return groups
 }

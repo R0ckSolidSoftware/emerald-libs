@@ -1,21 +1,19 @@
-import { z } from 'zod';
-import type { ItemCatalog } from './catalog.ts';
-import type { ItemDetails } from './details.ts';
-import type { Item } from './model.ts';
-import { DIGITS } from './characters.ts';
-import { StatColourSchema, packStatSymbols } from './stats.ts';
-import type { StatColour, StatLook } from './stats.ts';
+import { z } from 'zod'
+import type { ItemCatalog } from './catalog.ts'
+import type { ItemDetails } from './details.ts'
+import type { Item } from './model.ts'
+import { DIGITS } from './characters.ts'
+import { StatColourSchema, packStatSymbols } from './stats.ts'
+import type { StatColour, StatLook } from './stats.ts'
 
 /**
  * One character: one UTF-16 unit, or a surrogate pair for a character beyond the Basic
  * Multilingual Plane, such as 🦴 U+1F9B4.
  */
-const CharacterSchema = z
-  .string()
-  .regex(/^(?:[\uD800-\uDBFF][\uDC00-\uDFFF]|[\s\S])$/);
+const CharacterSchema = z.string().regex(/^(?:[\uD800-\uDBFF][\uDC00-\uDFFF]|[\s\S])$/)
 
 /** The asset id of a finished `-glyph.png`. */
-const GlyphAssetIdSchema = z.string().regex(/^[0-9a-f]{64}$/);
+const GlyphAssetIdSchema = z.string().regex(/^[0-9a-f]{64}$/)
 
 /**
  * The game font's glyphs: each symbol the page draws as Minecraft does, mapped to the asset
@@ -26,8 +24,8 @@ const GlyphAssetIdSchema = z.string().regex(/^[0-9a-f]{64}$/);
  * to U+F8FF and the tick and cross on the same sheets, and each other symbol that item text
  * uses and the game draws from its own font sheets or GNU Unifont. A key is one code point.
  */
-export const GlyphTableSchema = z.record(CharacterSchema, GlyphAssetIdSchema);
-export type GlyphTable = z.infer<typeof GlyphTableSchema>;
+export const GlyphTableSchema = z.record(CharacterSchema, GlyphAssetIdSchema)
+export type GlyphTable = z.infer<typeof GlyphTableSchema>
 
 /**
  * The game font's digits: each of {@link DIGITS} mapped to the asset id of its finished
@@ -38,8 +36,8 @@ export type GlyphTable = z.infer<typeof GlyphTableSchema>;
  * its digits as text: a page that replaced every character of the glyph table would
  * otherwise draw every number in lore in pixels. Every digit is present.
  */
-export const DigitTableSchema = z.record(z.enum(DIGITS), GlyphAssetIdSchema);
-export type DigitTable = z.infer<typeof DigitTableSchema>;
+export const DigitTableSchema = z.record(z.enum(DIGITS), GlyphAssetIdSchema)
+export type DigitTable = z.infer<typeof DigitTableSchema>
 
 /**
  * One glyph as a page draws it: its `-glyph.png`'s asset id, and the PNG's width and height
@@ -54,16 +52,16 @@ export const GlyphSchema = z.strictObject({
   assetId: GlyphAssetIdSchema,
   width: z.int().min(1),
   height: z.int().min(1),
-});
-export type Glyph = z.infer<typeof GlyphSchema>;
+})
+export type Glyph = z.infer<typeof GlyphSchema>
 
 /**
  * The game font's digits as a page draws a stack count with them: each of {@link DIGITS}
  * with its `-glyph.png`'s asset id and size, as {@link GlyphSchema} gives them. Every digit
  * is present.
  */
-export const DigitGlyphsSchema = z.record(z.enum(DIGITS), GlyphSchema);
-export type DigitGlyphs = z.infer<typeof DigitGlyphsSchema>;
+export const DigitGlyphsSchema = z.record(z.enum(DIGITS), GlyphSchema)
+export type DigitGlyphs = z.infer<typeof DigitGlyphsSchema>
 
 /**
  * One glyph as an item's page draws it: the catalogue's {@link GlyphSchema}, and the stat
@@ -73,11 +71,11 @@ export type DigitGlyphs = z.infer<typeof DigitGlyphsSchema>;
 export const ItemGlyphSchema = z.strictObject({
   ...GlyphSchema.shape,
   colour: StatColourSchema.exactOptional(),
-});
+})
 
 /** Glyphs by character, each with its PNG's size and any colour; see {@link ItemGlyphSchema}. */
-export const ItemGlyphsSchema = z.record(CharacterSchema, ItemGlyphSchema);
-export type ItemGlyphs = z.infer<typeof ItemGlyphsSchema>;
+export const ItemGlyphsSchema = z.record(CharacterSchema, ItemGlyphSchema)
+export type ItemGlyphs = z.infer<typeof ItemGlyphsSchema>
 
 /**
  * Picks the glyphs an item's page draws, so its answer carries them, each with its stat
@@ -104,22 +102,18 @@ export function itemGlyphs(
   { glyphs, stats }: Pick<ItemCatalog, 'glyphs' | 'stats'>,
 ): ItemGlyphs {
   const used = new Set([
-    ...[
-      item.displayName,
-      ...item.lore,
-      ...packStatSymbols(item.lore, stats),
-    ].flatMap((text) => [...text]),
+    ...[item.displayName, ...item.lore, ...packStatSymbols(item.lore, stats)].flatMap((text) => [...text]),
     ...details.stats.flatMap(({ glyph }) => glyph ?? []),
-  ]);
-  const looks = Object.values(stats);
+  ])
+  const looks = Object.values(stats)
   return Object.fromEntries(
     Object.entries(glyphs)
       .filter(([char]) => used.has(char))
       .map(([char, glyph]) => {
-        const colour = glyphColour(char, looks);
-        return [char, colour === undefined ? glyph : { ...glyph, colour }];
+        const colour = glyphColour(char, looks)
+        return [char, colour === undefined ? glyph : { ...glyph, colour }]
       }),
-  );
+  )
 }
 
 /**
@@ -130,14 +124,9 @@ export function itemGlyphs(
  * @returns The colour every stat that names the glyph with a colour gives, or `undefined`
  * when they disagree or there are none.
  */
-function glyphColour(
-  char: string,
-  looks: readonly StatLook[],
-): StatColour | undefined {
+function glyphColour(char: string, looks: readonly StatLook[]): StatColour | undefined {
   const [colour, ...others] = new Set(
-    looks.flatMap(({ glyph, colour }) =>
-      glyph === char && colour !== undefined ? [colour] : [],
-    ),
-  );
-  return others.length === 0 ? colour : undefined;
+    looks.flatMap(({ glyph, colour }) => (glyph === char && colour !== undefined ? [colour] : [])),
+  )
+  return others.length === 0 ? colour : undefined
 }

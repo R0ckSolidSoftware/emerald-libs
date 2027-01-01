@@ -1,5 +1,5 @@
-import { defineCommand } from './command.ts';
-import { formatGreenhouse, layoutFor } from './format-greenhouse.ts';
+import { defineCommand } from './command.ts'
+import { formatGreenhouse, layoutFor } from './format-greenhouse.ts'
 
 /**
  * `emerald greenhouse <mutation>...`: prints how to spawn a Greenhouse mutation, named by
@@ -17,12 +17,8 @@ export const greenhouse = defineCommand({
     },
   },
   async run({ values, argument, catalog, item }) {
-    const { id } = item(argument);
-    const answer = layoutFor(catalog, id);
-    console.log(
-      values.json
-        ? JSON.stringify(answer, null, 2)
-        : formatGreenhouse(id, answer, catalog),
-    );
+    const { id } = item(argument)
+    const answer = layoutFor(catalog, id)
+    console.log(values.json ? JSON.stringify(answer, null, 2) : formatGreenhouse(id, answer, catalog))
   },
-});
+})

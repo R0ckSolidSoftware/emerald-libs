@@ -1,24 +1,18 @@
-import { z } from 'zod';
-import { CollectionSchema } from './collections.ts';
-import { FloorXpSchema } from './floor-xp.ts';
-import { DigitTableSchema, GlyphTableSchema } from './glyphs.ts';
-import { ChestLootSchema } from './chest-loot.ts';
-import { MinedBlockSchema } from './mined-blocks.ts';
-import {
-  ItemSchema,
-  MobVariantSchema,
-  RECIPE_KINDS,
-  RecipeSchema,
-  StoredDropSourceSchema,
-} from './model.ts';
-import { ImmutableArray } from './shared/schema.ts';
-import { LevelCurveSchema } from './level-curve.ts';
-import { IslandTableSchema, NpcRecordSchema } from './places.ts';
-import { ShardRecordSchema } from './shard.ts';
-import { SlayerRecordSchema } from './slayer.ts';
-import { SkillActionSchema } from './skill-actions.ts';
-import { SCHEMA_VERSION } from './shared/schema-version.ts';
-import { StatTableSchema } from './stats.ts';
+import { z } from 'zod'
+import { CollectionSchema } from './collections.ts'
+import { FloorXpSchema } from './floor-xp.ts'
+import { DigitTableSchema, GlyphTableSchema } from './glyphs.ts'
+import { ChestLootSchema } from './chest-loot.ts'
+import { MinedBlockSchema } from './mined-blocks.ts'
+import { ItemSchema, MobVariantSchema, RECIPE_KINDS, RecipeSchema, StoredDropSourceSchema } from './model.ts'
+import { ImmutableArray } from './shared/schema.ts'
+import { LevelCurveSchema } from './level-curve.ts'
+import { IslandTableSchema, NpcRecordSchema } from './places.ts'
+import { ShardRecordSchema } from './shard.ts'
+import { SlayerRecordSchema } from './slayer.ts'
+import { SkillActionSchema } from './skill-actions.ts'
+import { SCHEMA_VERSION } from './shared/schema-version.ts'
+import { StatTableSchema } from './stats.ts'
 
 export const SnapshotSchema = z.strictObject({
   schemaVersion: z.literal(SCHEMA_VERSION),
@@ -52,8 +46,8 @@ export const SnapshotSchema = z.strictObject({
   /** The digits a stack count is drawn with, apart from the glyphs of item text. */
   digits: DigitTableSchema,
   stats: StatTableSchema,
-});
-export type Snapshot = z.infer<typeof SnapshotSchema>;
+})
+export type Snapshot = z.infer<typeof SnapshotSchema>
 
 /**
  * One thing the importer left out, so nothing is dropped silently.
@@ -88,21 +82,17 @@ export const CoverageEntrySchema = z.strictObject({
   ]),
   file: z.string(),
   reason: z.string(),
-});
-export type CoverageEntry = z.infer<typeof CoverageEntrySchema>;
+})
+export type CoverageEntry = z.infer<typeof CoverageEntrySchema>
 
 /** The official SkyBlock pack selected during a deliberate source refresh. */
 export const HypixelReleaseSchema = z.strictObject({
   deployId: z.string().regex(/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/),
   packFormat: z.int().min(1),
-  url: z
-    .string()
-    .regex(
-      /^https:\/\/resourcepacks\.hypixel\.net\/SkyBlock\/[0-9a-f-]+\/[0-9]+\.zip$/,
-    ),
+  url: z.string().regex(/^https:\/\/resourcepacks\.hypixel\.net\/SkyBlock\/[0-9a-f-]+\/[0-9]+\.zip$/),
   sha1: z.string().regex(/^[0-9a-f]{40}$/),
-});
-export type HypixelRelease = z.infer<typeof HypixelReleaseSchema>;
+})
+export type HypixelRelease = z.infer<typeof HypixelReleaseSchema>
 
 /** Provenance written next to the snapshot by the same import run. */
 export const MetaSchema = z.strictObject({
@@ -191,5 +181,5 @@ export const MetaSchema = z.strictObject({
     }),
   }),
   skipped: ImmutableArray(CoverageEntrySchema),
-});
-export type Meta = z.infer<typeof MetaSchema>;
+})
+export type Meta = z.infer<typeof MetaSchema>

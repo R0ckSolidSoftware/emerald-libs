@@ -14,9 +14,7 @@
       "id": "WITHERBLOOM",
       "size": 1,
       "surface": "soul_sand",
-      "requirements": [
-        { "plant": { "kind": "item", "id": "DEAD_PLANT" }, "count": 4 }
-      ]
+      "requirements": [{ "plant": { "kind": "item", "id": "DEAD_PLANT" }, "count": 4 }]
     },
     {
       "id": "CINDERSHADE",
@@ -37,9 +35,7 @@
       "id": "DUSTGRAIN",
       "size": 1,
       "surface": "farmland",
-      "requirements": [
-        { "plant": { "kind": "item", "id": "WHEAT" }, "count": 2 }
-      ]
+      "requirements": [{ "plant": { "kind": "item", "id": "WHEAT" }, "count": 2 }]
     },
     {
       "id": "SHADEVINE",

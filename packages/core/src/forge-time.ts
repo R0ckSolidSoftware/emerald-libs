@@ -1,54 +1,48 @@
 // How long a plan's forge steps take for a player's Forge: its slots and time reductions.
 // The plan itself models no setup, so this sits beside it and does no I/O.
-import { z } from 'zod';
-import type { DeepReadonly } from './shared/deep-readonly.ts';
-import { IdSchema, ImmutableArray } from './shared/schema.ts';
-import type { ItemPlan } from './plan.ts';
+import { z } from 'zod'
+import type { DeepReadonly } from './shared/deep-readonly.ts'
+import { IdSchema, ImmutableArray } from './shared/schema.ts'
+import type { ItemPlan } from './plan.ts'
 
 /**
  * The Forge's slot range: 2 slots at Heart of the Mountain tier 2, one more per tier up to
  * 7 (Hypixel SkyBlock 0.20.6 patch notes).
  */
-export const FORGE_SLOTS = { min: 2, max: 7 } as const;
+export const FORGE_SLOTS = { min: 2, max: 7 } as const
 
 /** Quick Forge's level range in the Heart of the Mountain tree; 0 is unlocked. */
-export const QUICK_FORGE_LEVELS = { min: 0, max: 20 } as const;
+export const QUICK_FORGE_LEVELS = { min: 0, max: 20 } as const
 
 /**
  * A player's Forge: how many slots it has, the Quick Forge level, and whether Cole's
  * Molten Forge perk is active.
  */
 export type ForgeSetup = {
-  readonly slots: number;
-  readonly quickForge: number;
-  readonly cole: boolean;
-};
+  readonly slots: number
+  readonly quickForge: number
+  readonly cole: boolean
+}
 
 /** One forge step's time: the rounds its runs take across the slots, and their seconds. */
 export const ForgeStepTimeSchema = z.strictObject({
   item: IdSchema,
   rounds: z.int().min(1),
   seconds: z.int().min(0),
-});
-export type ForgeStepTime = DeepReadonly<z.infer<typeof ForgeStepTimeSchema>>;
+})
+export type ForgeStepTime = DeepReadonly<z.infer<typeof ForgeStepTimeSchema>>
 
 /** A plan's forge time: each forge step's, in plan order, and their sum in `seconds`. */
 export const ForgeTimeSchema = z.strictObject({
   seconds: z.int().min(0),
   steps: ImmutableArray(ForgeStepTimeSchema),
-});
-export type ForgeTime = DeepReadonly<z.infer<typeof ForgeTimeSchema>>;
+})
+export type ForgeTime = DeepReadonly<z.infer<typeof ForgeTimeSchema>>
 
 /** Throws a RangeError unless `value` is a whole number within `range`. */
-function checkWithin(
-  value: number,
-  { min, max }: { readonly min: number; readonly max: number },
-  what: string,
-): void {
+function checkWithin(value: number, { min, max }: { readonly min: number; readonly max: number }, what: string): void {
   if (!Number.isInteger(value) || value < min || value > max) {
-    throw new RangeError(
-      `${what} must be a whole number from ${min} to ${max}, not ${value}.`,
-    );
+    throw new RangeError(`${what} must be a whole number from ${min} to ${max}, not ${value}.`)
   }
 }
 
@@ -78,19 +72,10 @@ function checkWithin(
  * @throws RangeError for a Quick Forge level that is not a whole number within
  * {@link QUICK_FORGE_LEVELS}.
  */
-export function forgeReduction({
-  quickForge,
-  cole,
-}: Pick<ForgeSetup, 'quickForge' | 'cole'>): number {
-  checkWithin(quickForge, QUICK_FORGE_LEVELS, 'The Quick Forge level');
-  const quick =
-    quickForge === 0
-      ? 0
-      : Math.min(
-          30,
-          10 + 0.5 * quickForge + Math.floor(0.05 * quickForge) * 10,
-        );
-  return 100 - (100 - quick) * (cole ? 0.75 : 1);
+export function forgeReduction({ quickForge, cole }: Pick<ForgeSetup, 'quickForge' | 'cole'>): number {
+  checkWithin(quickForge, QUICK_FORGE_LEVELS, 'The Quick Forge level')
+  const quick = quickForge === 0 ? 0 : Math.min(30, 10 + 0.5 * quickForge + Math.floor(0.05 * quickForge) * 10)
+  return 100 - (100 - quick) * (cole ? 0.75 : 1)
 }
 
 /**
@@ -112,20 +97,19 @@ export function forgeReduction({
  * {@link FORGE_SLOTS} or {@link QUICK_FORGE_LEVELS}.
  */
 export function forgeTime(plan: ItemPlan, setup: ForgeSetup): ForgeTime {
-  checkWithin(setup.slots, FORGE_SLOTS, 'The slot count');
-  const kept = 100 - forgeReduction(setup);
+  checkWithin(setup.slots, FORGE_SLOTS, 'The slot count')
+  const kept = 100 - forgeReduction(setup)
   const steps = plan.steps.flatMap(({ item, way, runs }): ForgeStepTime[] => {
     if (way.method !== 'forging') {
-      return [];
+      return []
     }
-    const rounds = Math.ceil(runs / setup.slots);
-    const exact = (rounds * way.record.durationSeconds * kept) / 100;
-    const seconds =
-      exact < 60 ? Math.round(exact) : Math.round(exact / 60) * 60;
-    return [{ item, rounds, seconds }];
-  });
+    const rounds = Math.ceil(runs / setup.slots)
+    const exact = (rounds * way.record.durationSeconds * kept) / 100
+    const seconds = exact < 60 ? Math.round(exact) : Math.round(exact / 60) * 60
+    return [{ item, rounds, seconds }]
+  })
   return {
     seconds: steps.reduce((total, step) => total + step.seconds, 0),
     steps,
-  };
+  }
 }

@@ -1,21 +1,15 @@
 // Hypixel's items resource: among much else, the skill XP an item earns for each action,
 // such as breaking its block. It is the evidence for the Gathering way of an aggregate
 // collection's member, and the data a skill XP calculator needs.
-import { z } from 'zod';
-import { XP_ACTIONS, XP_SKILLS } from '@r0cksolid/emerald-core';
-import type {
-  CoverageEntry,
-  Meta,
-  SkillAction,
-  XpAction,
-  XpSkill,
-} from '@r0cksolid/emerald-core';
-import { assertFits } from './checked.ts';
-import { fetchBytes, parseJson, sha1Of } from './minecraft/download.ts';
-import type { FetchBytes } from './minecraft/download.ts';
+import { z } from 'zod'
+import { XP_ACTIONS, XP_SKILLS } from '@r0cksolid/emerald-core'
+import type { CoverageEntry, Meta, SkillAction, XpAction, XpSkill } from '@r0cksolid/emerald-core'
+import { assertFits } from './checked.ts'
+import { fetchBytes, parseJson, sha1Of } from './minecraft/download.ts'
+import type { FetchBytes } from './minecraft/download.ts'
 
 /** Public and keyless; read on every import, since Hypixel serves only its current version. */
-const ITEMS_API = 'https://api.hypixel.net/v2/resources/skyblock/items';
+const ITEMS_API = 'https://api.hypixel.net/v2/resources/skyblock/items'
 
 /**
  * The fields of the resource the importer reads. An item's `experience` maps a skill, in
@@ -27,34 +21,29 @@ const ItemsResourceSchema = z.object({
   items: z.array(
     z.object({
       id: z.string().min(1),
-      experience: z
-        .record(z.string(), z.record(z.string(), z.number().min(0)))
-        .exactOptional(),
+      experience: z.record(z.string(), z.record(z.string(), z.number().min(0))).exactOptional(),
     }),
   ),
-});
+})
 
 /** The resource's body, as bytes, so its SHA-1 is of the body as served. */
-export const fetchItemsResource = (read: FetchBytes = fetchBytes) =>
-  read(ITEMS_API);
+export const fetchItemsResource = (read: FetchBytes = fetchBytes) => read(ITEMS_API)
 
-const isSkill = (key: string): key is XpSkill =>
-  (XP_SKILLS as readonly string[]).includes(key);
-const isAction = (key: string): key is XpAction =>
-  (XP_ACTIONS as readonly string[]).includes(key);
+const isSkill = (key: string): key is XpSkill => (XP_SKILLS as readonly string[]).includes(key)
+const isAction = (key: string): key is XpAction => (XP_ACTIONS as readonly string[]).includes(key)
 
 /** The skipped entry for an item that earns skill XP but has no item file. */
 const missing = (item: string): CoverageEntry => ({
   kind: 'skillAction',
   file: 'items',
   reason: `Skill XP item ${item} has no item file.`,
-});
+})
 
 /** Orders records by item id in UTF-16 code unit order, then by skill and action order. */
 const compareActions = (a: SkillAction, b: SkillAction) =>
   Number(a.item > b.item) - Number(a.item < b.item) ||
   XP_SKILLS.indexOf(a.skill) - XP_SKILLS.indexOf(b.skill) ||
-  XP_ACTIONS.indexOf(a.action) - XP_ACTIONS.indexOf(b.action);
+  XP_ACTIONS.indexOf(a.action) - XP_ACTIONS.indexOf(b.action)
 
 /**
  * Reads the items resource into one record per item, skill and action it states XP for.
@@ -75,60 +64,54 @@ export function readSkillActions(
   body: Uint8Array,
   hasItemFile: (id: string) => boolean,
 ): {
-  pin: Meta['itemsResource'];
-  skillActions: SkillAction[];
-  skipped: CoverageEntry[];
+  pin: Meta['itemsResource']
+  skillActions: SkillAction[]
+  skipped: CoverageEntry[]
 } {
-  let resource: unknown;
+  let resource: unknown
   try {
-    resource = parseJson(body);
+    resource = parseJson(body)
   } catch (error) {
     throw new Error('Hypixel served no readable items resource.', {
       cause: error,
-    });
+    })
   }
-  assertFits(
-    ItemsResourceSchema,
-    resource,
-    (problem) => `Hypixel served no usable items resource:\n${problem}`,
-  );
+  assertFits(ItemsResourceSchema, resource, (problem) => `Hypixel served no usable items resource:\n${problem}`)
 
-  const skillActions: SkillAction[] = [];
-  const skipped: CoverageEntry[] = [];
+  const skillActions: SkillAction[] = []
+  const skipped: CoverageEntry[] = []
   for (const { id, experience } of resource.items) {
-    const item = id.replaceAll(':', '-');
-    const records = Object.entries(experience ?? {}).flatMap(
-      ([skillKey, actions]) => {
-        const skill = skillKey.toUpperCase();
-        if (!isSkill(skill)) {
+    const item = id.replaceAll(':', '-')
+    const records = Object.entries(experience ?? {}).flatMap(([skillKey, actions]) => {
+      const skill = skillKey.toUpperCase()
+      if (!isSkill(skill)) {
+        throw new Error(
+          `Hypixel's items resource names the skill ${skillKey} for ${id}, which the model does not know.`,
+        )
+      }
+      return Object.entries(actions).map(([action, xp]) => {
+        if (!isAction(action)) {
           throw new Error(
-            `Hypixel's items resource names the skill ${skillKey} for ${id}, which the model does not know.`,
-          );
+            `Hypixel's items resource names the action ${action} for ${id}, which the model does not know.`,
+          )
         }
-        return Object.entries(actions).map(([action, xp]) => {
-          if (!isAction(action)) {
-            throw new Error(
-              `Hypixel's items resource names the action ${action} for ${id}, which the model does not know.`,
-            );
-          }
-          return { item, skill, action, xp };
-        });
-      },
-    );
+        return { item, skill, action, xp }
+      })
+    })
     if (records.length === 0) {
-      continue;
+      continue
     }
     if (hasItemFile(item)) {
-      skillActions.push(...records);
+      skillActions.push(...records)
     } else {
-      skipped.push(missing(item));
+      skipped.push(missing(item))
     }
   }
   return {
     pin: { lastUpdated: resource.lastUpdated, sha1: sha1Of(body) },
     skillActions: skillActions.sort(compareActions),
     skipped,
-  };
+  }
 }
 
 /**
@@ -140,10 +123,10 @@ export function readSkillActions(
 export type SkillActionsSource =
   | { readonly kind: 'served'; readonly body: Uint8Array }
   | {
-      readonly kind: 'recorded';
-      readonly pin: Meta['itemsResource'];
-      readonly skillActions: readonly SkillAction[];
-    };
+      readonly kind: 'recorded'
+      readonly pin: Meta['itemsResource']
+      readonly skillActions: readonly SkillAction[]
+    }
 
 /**
  * The skill action records of an import, with the pin they come from.
@@ -158,16 +141,12 @@ export function skillActionsOf(
   hasItemFile: (id: string) => boolean,
 ): ReturnType<typeof readSkillActions> {
   if (source.kind === 'served') {
-    return readSkillActions(source.body, hasItemFile);
+    return readSkillActions(source.body, hasItemFile)
   }
-  const lost = new Set(
-    source.skillActions
-      .map(({ item }) => item)
-      .filter((item) => !hasItemFile(item)),
-  );
+  const lost = new Set(source.skillActions.map(({ item }) => item).filter((item) => !hasItemFile(item)))
   return {
     pin: source.pin,
     skillActions: source.skillActions.filter(({ item }) => !lost.has(item)),
     skipped: [...lost].map(missing),
-  };
+  }
 }

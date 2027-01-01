@@ -1,18 +1,12 @@
 // A mob's health, which only the wiki states: NEU's mob files have none. The wiki's pages
 // store what their mob templates say in two tables, and this joins those to NEU's variants.
-import { z } from 'zod';
-import { fromRoman } from '@r0cksolid/emerald-core';
-import type {
-  CoverageEntry,
-  Item,
-  Meta,
-  MobHealth,
-  MobVariant,
-} from '@r0cksolid/emerald-core';
-import { checked } from './checked.ts';
-import { fetchBytes } from './minecraft/download.ts';
-import type { FetchBytes } from './minecraft/download.ts';
-import { newestRevision, pageTitleOf, readTable } from './wiki.ts';
+import { z } from 'zod'
+import { fromRoman } from '@r0cksolid/emerald-core'
+import type { CoverageEntry, Item, Meta, MobHealth, MobVariant } from '@r0cksolid/emerald-core'
+import { checked } from './checked.ts'
+import { fetchBytes } from './minecraft/download.ts'
+import type { FetchBytes } from './minecraft/download.ts'
+import { newestRevision, pageTitleOf, readTable } from './wiki.ts'
 
 /** The fields of a `{{Mob Variants}}` tier the importer reads. */
 const VariantSchema = z.object({
@@ -24,17 +18,15 @@ const VariantSchema = z.object({
   slayer_tier: z.string().exactOptional(),
   spawn_location: z.string().exactOptional(),
   stats: z.object({ health: z.string().exactOptional() }),
-});
+})
 
 /** The JSON of a `mob_variants` row: one `{{Mob Variants}}`, a mob's tiers by number. */
 const VariantsSchema = z.object({
   name: z.string(),
   variants: z.record(z.string(), VariantSchema),
-});
+})
 
-const VariantRowsSchema = z.array(
-  z.object({ page_name: z.string(), json: z.string() }),
-);
+const VariantRowsSchema = z.array(z.object({ page_name: z.string(), json: z.string() }))
 
 /** A `mob_stats` row: one mob's infobox, whose level and health can be ranges. */
 const StatRowsSchema = z.array(
@@ -44,37 +36,27 @@ const StatRowsSchema = z.array(
     levels: z.string().exactOptional(),
     stats_json: z.string().exactOptional(),
   }),
-);
+)
 /** The JSON of a row's `stats_json`. The wiki writes a mob without stats as a list. */
-const StatsSchema = z.union([
-  z.object({ health: z.string().exactOptional() }),
-  z.tuple([]),
-]);
+const StatsSchema = z.union([z.object({ health: z.string().exactOptional() }), z.tuple([])])
 
 /** The wiki's two tables of mobs, as served, with the pin of what was served. */
 export type MobTables = {
-  readonly pin: Meta['wiki']['mobs'];
+  readonly pin: Meta['wiki']['mobs']
   /** Rows of `mob_variants`: a mob's tiers, each with its own health. */
-  readonly variants: readonly unknown[];
+  readonly variants: readonly unknown[]
   /** Rows of `mob_stats`: a mob's infobox, for a page without such tiers. */
-  readonly stats: readonly unknown[];
-};
+  readonly stats: readonly unknown[]
+}
 
 /**
  * Reads the wiki's two tables of mobs. Its newest revision is read first, so the tables
  * hold at least every edit up to that one.
  */
-export async function fetchMobTables(
-  read: FetchBytes = fetchBytes,
-): Promise<MobTables> {
-  const revision = await newestRevision(read);
-  const variants = await readTable(read, 'mob_variants', ['page_name', 'json']);
-  const stats = await readTable(read, 'mob_stats', [
-    'page_name',
-    'mob',
-    'levels',
-    'stats_json',
-  ]);
+export async function fetchMobTables(read: FetchBytes = fetchBytes): Promise<MobTables> {
+  const revision = await newestRevision(read)
+  const variants = await readTable(read, 'mob_variants', ['page_name', 'json'])
+  const stats = await readTable(read, 'mob_stats', ['page_name', 'mob', 'levels', 'stats_json'])
   return {
     pin: {
       newestRevision: revision,
@@ -84,58 +66,54 @@ export async function fetchMobTables(
     },
     variants: variants.rows,
     stats: stats.rows,
-  };
+  }
 }
 
 /** The floors of the Catacombs, from the Entrance. */
-const FLOORS = [0, 1, 2, 3, 4, 5, 6, 7];
+const FLOORS = [0, 1, 2, 3, 4, 5, 6, 7]
 
 /** Where in the Catacombs a tier is met. */
-type Place = Required<Pick<MobHealth, 'floor'>> & { readonly master: boolean };
+type Place = Required<Pick<MobHealth, 'floor'>> & { readonly master: boolean }
 
 /** One health the wiki states, with what tells whose it is. */
 type Tier = {
-  readonly page: string;
-  readonly name: string;
+  readonly page: string
+  readonly name: string
   /** `undefined` when the wiki gives none, or several in one. */
-  readonly level: number | undefined;
-  readonly slayerTier?: number;
+  readonly level: number | undefined
+  readonly slayerTier?: number
   /** Empty when the wiki names no floor, or its link and the link's label disagree. */
-  readonly places: readonly Place[];
+  readonly places: readonly Place[]
   /** `undefined` for none, and for a wording the importer does not know. */
-  readonly health: Pick<MobHealth, 'min' | 'max' | 'hits'> | undefined;
+  readonly health: Pick<MobHealth, 'min' | 'max' | 'hits'> | undefined
   /** The wiki's own words for it, for the skipped list. */
-  readonly text: string;
-};
+  readonly text: string
+}
 
-const numberOf = (text: string) => Number(text.replaceAll(',', ''));
+const numberOf = (text: string) => Number(text.replaceAll(',', ''))
 
 /** Reads `13,000`, `1,000-6,499` or `5 Hits`. */
 function healthOf(text: string): Tier['health'] {
   const { min, max, hits } =
-    /^(?<min>\d[\d,]*)(?:\s*[-–]\s*(?<max>\d[\d,]*))?(?<hits> Hits)?$/.exec(
-      text.trim(),
-    )?.groups ?? {};
+    /^(?<min>\d[\d,]*)(?:\s*[-–]\s*(?<max>\d[\d,]*))?(?<hits> Hits)?$/.exec(text.trim())?.groups ?? {}
   return min === undefined
     ? undefined
     : {
         min: numberOf(min),
         max: numberOf(max ?? min),
         ...(hits && { hits: true }),
-      };
+      }
 }
 
 /** The level a text states, unless it states several. A footnote's marker can follow it. */
 function levelOf(text: string): number | undefined {
-  const level = /^\d[\d,]*(?![\d,]|\s*[-–])/.exec(text)?.[0];
-  return level === undefined ? undefined : numberOf(level);
+  const level = /^\d[\d,]*(?![\d,]|\s*[-–])/.exec(text)?.[0]
+  return level === undefined ? undefined : numberOf(level)
 }
 
 /** The floor a link's target or label names, zero for the Entrance. */
 function floorOf(text: string): number | undefined {
-  return /\bEntrance$/.test(text)
-    ? 0
-    : fromRoman(/\bFloor ([IV]+)$/.exec(text)?.[1] ?? '');
+  return /\bEntrance$/.test(text) ? 0 : fromRoman(/\bFloor ([IV]+)$/.exec(text)?.[1] ?? '')
 }
 
 /**
@@ -144,48 +122,31 @@ function floorOf(text: string): number | undefined {
  * link and change only its label, and then neither floor can be trusted.
  */
 function placesOf(location: string, id: string): readonly Place[] {
-  const master = id.startsWith('MASTER_') || /\bMaster\b/.test(location);
+  const master = id.startsWith('MASTER_') || /\bMaster\b/.test(location)
   const floors = [...location.matchAll(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g)]
     .filter(([, target = '']) => target.startsWith('The Catacombs - '))
-    .map(([, target = '', label = target]) =>
-      floorOf(target) === floorOf(label) ? floorOf(target) : undefined,
-    );
-  return floors.flatMap((floor) =>
-    floor === undefined || floors.includes(undefined)
-      ? []
-      : [{ floor, master }],
-  );
+    .map(([, target = '', label = target]) => (floorOf(target) === floorOf(label) ? floorOf(target) : undefined))
+  return floors.flatMap((floor) => (floor === undefined || floors.includes(undefined) ? [] : [{ floor, master }]))
 }
 
 /** Groups tiers by the title of their page. */
 function byPage(tiers: readonly Tier[]): Map<string, Tier[]> {
-  const pages = new Map<string, Tier[]>();
+  const pages = new Map<string, Tier[]>()
   for (const tier of tiers) {
-    pages.set(tier.page, [...(pages.get(tier.page) ?? []), tier]);
+    pages.set(tier.page, [...(pages.get(tier.page) ?? []), tier])
   }
-  return pages;
+  return pages
 }
 
 /**
  * The tiers of each page: those of its `{{Mob Variants}}`, or, on a page without any, its
  * infoboxes, one tier each.
  */
-function tiersByPage({
-  variants,
-  stats,
-}: MobTables): ReadonlyMap<string, readonly Tier[]> {
-  const tiers = checked(
-    VariantRowsSchema,
-    variants,
-    "The wiki's mob variants",
-  ).flatMap(({ page_name: page, json }) => {
-    const mob = checked(
-      VariantsSchema,
-      JSON.parse(json),
-      `The mob variants of the wiki page ${page}`,
-    );
+function tiersByPage({ variants, stats }: MobTables): ReadonlyMap<string, readonly Tier[]> {
+  const tiers = checked(VariantRowsSchema, variants, "The wiki's mob variants").flatMap(({ page_name: page, json }) => {
+    const mob = checked(VariantsSchema, JSON.parse(json), `The mob variants of the wiki page ${page}`)
     return Object.values(mob.variants).map((tier): Tier => {
-      const text = tier.stats.health ?? '';
+      const text = tier.stats.health ?? ''
       return {
         page,
         name: tier.name ?? mob.name,
@@ -194,17 +155,13 @@ function tiersByPage({
         places: placesOf(tier.spawn_location ?? '', tier.id ?? ''),
         health: healthOf(text),
         text,
-      };
-    });
-  });
+      }
+    })
+  })
   const infoboxes = checked(StatRowsSchema, stats, "The wiki's mob stats").map(
     ({ page_name: page, mob, levels = '', stats_json = '{}' }): Tier => {
-      const infobox = checked(
-        StatsSchema,
-        JSON.parse(stats_json),
-        `The mob stats of the wiki page ${page}`,
-      );
-      const text = ('health' in infobox && infobox.health) || '';
+      const infobox = checked(StatsSchema, JSON.parse(stats_json), `The mob stats of the wiki page ${page}`)
+      const text = ('health' in infobox && infobox.health) || ''
       return {
         page,
         name: mob,
@@ -212,16 +169,16 @@ function tiersByPage({
         places: [],
         health: healthOf(text),
         text,
-      };
+      }
     },
-  );
-  return new Map([...byPage(infoboxes), ...byPage(tiers)]);
+  )
+  return new Map([...byPage(infoboxes), ...byPage(tiers)])
 }
 
 /** A name without the tags some of the wiki's are coloured with. */
-const withoutTags = (name: string) => name.replaceAll(/<[^>]*>/g, '');
+const withoutTags = (name: string) => name.replaceAll(/<[^>]*>/g, '')
 
-const MASTER_MODE = / \(Master Mode\)$/;
+const MASTER_MODE = / \(Master Mode\)$/
 
 /** A name's words in a fixed order: `Lost Adventurer (Holy)` is `Holy Lost Adventurer`. */
 const wordsOf = (name: string) =>
@@ -229,25 +186,23 @@ const wordsOf = (name: string) =>
     withoutTags(name.replace(MASTER_MODE, ''))
       .toLowerCase()
       .match(/[a-z0-9']+/g) ?? []
-  ).toSorted();
+  ).toSorted()
 
 /** The tiers that stand for a variant, or why none does. */
-type Join =
-  | { readonly tiers: readonly Tier[]; readonly health: readonly MobHealth[] }
-  | { readonly problem: string };
+type Join = { readonly tiers: readonly Tier[]; readonly health: readonly MobHealth[] } | { readonly problem: string }
 
 /** Joins tiers that all state one health, such as three dragons of one level. */
 function oneHealth(tiers: readonly Tier[], none: string): Join {
-  const [first, ...others] = tiers;
+  const [first, ...others] = tiers
   if (!first) {
-    return { problem: none };
+    return { problem: none }
   }
   if (!first.health || others.some(({ text }) => text !== first.text)) {
     return {
       problem: `the page gives ${tiers.map(({ text }) => text || 'no health').join(' and ')} for it`,
-    };
+    }
   }
-  return { tiers, health: [first.health] };
+  return { tiers, health: [first.health] }
 }
 
 /**
@@ -260,26 +215,21 @@ function oneHealth(tiers: readonly Tier[], none: string): Join {
  * counted in hits, which has no span with another's health.
  */
 function byFloor(tiers: readonly Tier[]): Join {
-  const only = ({ places }: Tier) =>
-    places.length === 1 ? JSON.stringify(places[0]) : undefined;
+  const only = ({ places }: Tier) => (places.length === 1 ? JSON.stringify(places[0]) : undefined)
   const placed = tiers.filter(
     (tier) =>
       tier.health &&
       !tier.health.hits &&
       tier.places.length > 0 &&
-      (only(tier) === undefined ||
-        tiers.filter((other) => only(other) === only(tier)).length === 1),
-  );
+      (only(tier) === undefined || tiers.filter((other) => only(other) === only(tier)).length === 1),
+  )
   const health = [false, true].flatMap((master) =>
     FLOORS.flatMap((floor): MobHealth[] => {
       const met = placed.flatMap((tier) =>
-        tier.health &&
-        tier.places.some(
-          (place) => place.floor === floor && place.master === master,
-        )
+        tier.health && tier.places.some((place) => place.floor === floor && place.master === master)
           ? [tier.health]
           : [],
-      );
+      )
       return met.length === 0
         ? []
         : [
@@ -289,12 +239,10 @@ function byFloor(tiers: readonly Tier[]): Join {
               floor,
               ...(master && { masterMode: true }),
             },
-          ];
+          ]
     }),
-  );
-  return health.length === 0
-    ? { problem: 'the page gives no floor its health is on' }
-    : { tiers: placed, health };
+  )
+  return health.length === 0 ? { problem: 'the page gives no floor its health is on' } : { tiers: placed, health }
 }
 
 /**
@@ -316,60 +264,42 @@ function byFloor(tiers: readonly Tier[]): Join {
  * differs, since a page can be about a stronger mob of the same name. No tier is joined by
  * its order.
  */
-function joinVariant(
-  variant: MobVariant,
-  tiers: readonly Tier[],
-  hasMasterVariant: boolean,
-): Join {
-  const words = wordsOf(variant.displayName);
-  const named = tiers.filter(
-    ({ name }) => wordsOf(name).join(' ') === words.join(' '),
-  );
-  const atLevel = (among: readonly Tier[]) =>
-    among.filter(({ level }) => level === variant.level);
+function joinVariant(variant: MobVariant, tiers: readonly Tier[], hasMasterVariant: boolean): Join {
+  const words = wordsOf(variant.displayName)
+  const named = tiers.filter(({ name }) => wordsOf(name).join(' ') === words.join(' '))
+  const atLevel = (among: readonly Tier[]) => among.filter(({ level }) => level === variant.level)
 
   if (variant.islandId === 'dungeon') {
-    const own = variant.level === undefined ? named : atLevel(named);
-    const master = MASTER_MODE.test(variant.displayName);
-    return byFloor(
-      hasMasterVariant
-        ? own.filter(({ places }) => places[0]?.master === master)
-        : own,
-    );
+    const own = variant.level === undefined ? named : atLevel(named)
+    const master = MASTER_MODE.test(variant.displayName)
+    return byFloor(hasMasterVariant ? own.filter(({ places }) => places[0]?.master === master) : own)
   }
-  const slayerTier = /_(\d)_BOSS$/.exec(variant.itemId)?.[1];
-  const bySlayerTier = tiers.filter(
-    (tier) =>
-      tier.slayerTier !== undefined && tier.slayerTier === Number(slayerTier),
-  );
+  const slayerTier = /_(\d)_BOSS$/.exec(variant.itemId)?.[1]
+  const bySlayerTier = tiers.filter((tier) => tier.slayerTier !== undefined && tier.slayerTier === Number(slayerTier))
   if (bySlayerTier.length > 0) {
     // The last tier of some bosses is fought in two forms, of which NEU has the first.
     return oneHealth(
       bySlayerTier.length > 1 ? atLevel(bySlayerTier) : bySlayerTier,
       'the page gives its tier several levels, none of them its own',
-    );
+    )
   }
   if (variant.level === undefined) {
     return named.length > 1
       ? { problem: `the page gives ${named.length} tiers and NEU no level` }
-      : oneHealth(named, 'the page has no mob of its name');
+      : oneHealth(named, 'the page has no mob of its name')
   }
-  const partlyNamed = tiers.filter(({ name }) =>
-    wordsOf(name).every((word) => words.includes(word)),
-  );
+  const partlyNamed = tiers.filter(({ name }) => wordsOf(name).every((word) => words.includes(word)))
   // The names decide before the level does, so a name at another level rules the page out.
-  const own = [named, partlyNamed].find((each) => each.length > 0) ?? tiers;
+  const own = [named, partlyNamed].find((each) => each.length > 0) ?? tiers
   return oneHealth(
     atLevel(own),
-    atLevel(tiers).length > 0
-      ? 'the page has its level only under other names'
-      : 'the page has no mob of its level',
-  );
+    atLevel(tiers).length > 0 ? 'the page has its level only under other names' : 'the page has no mob of its level',
+  )
 }
 
 /** Names a mob as the skipped list does: `Blaze [Lv 27]`. */
 const labelOf = (name: string, level: number | undefined) =>
-  `${withoutTags(name)}${level === undefined ? '' : ` [Lv ${level}]`}`;
+  `${withoutTags(name)}${level === undefined ? '' : ` [Lv ${level}]`}`
 
 /**
  * Joins the wiki's tables to NEU's mob variants; see {@link joinVariant} for the rules.
@@ -388,24 +318,17 @@ export function readMobHealth(
   variants: readonly MobVariant[],
   items: readonly Pick<Item, 'id' | 'wikiLinks'>[],
 ): {
-  health: ReadonlyMap<string, readonly MobHealth[]>;
-  skipped: CoverageEntry[];
+  health: ReadonlyMap<string, readonly MobHealth[]>
+  skipped: CoverageEntry[]
 } {
-  const pages = tiersByPage(tables);
-  const titles = new Map(
-    items.map(({ id, wikiLinks }) => [
-      id,
-      wikiLinks.flatMap((link) => pageTitleOf(link) ?? []),
-    ]),
-  );
+  const pages = tiersByPage(tables)
+  const titles = new Map(items.map(({ id, wikiLinks }) => [id, wikiLinks.flatMap((link) => pageTitleOf(link) ?? [])]))
   const withMaster = new Set(
-    variants
-      .filter(({ displayName }) => MASTER_MODE.test(displayName))
-      .map(({ itemId }) => itemId),
-  );
+    variants.filter(({ displayName }) => MASTER_MODE.test(displayName)).map(({ itemId }) => itemId),
+  )
   const joins = variants.map((variant) => {
-    const own = titles.get(variant.itemId) ?? [];
-    const tiers = own.flatMap((title) => pages.get(title) ?? []);
+    const own = titles.get(variant.itemId) ?? []
+    const tiers = own.flatMap((title) => pages.get(title) ?? [])
     const join: Join =
       tiers.length === 0
         ? {
@@ -414,21 +337,13 @@ export function readMobHealth(
                 ? 'NEU links no page of the wiki'
                 : `the wiki's tables have no mob on the page ${own.join(' or ')}`,
           }
-        : joinVariant(variant, tiers, withMaster.has(variant.itemId));
-    return { variant, tiers, join };
-  });
-  const joined = new Set(
-    joins.flatMap(({ join }) => ('tiers' in join ? join.tiers : [])),
-  );
-  const left = [...new Set(joins.flatMap(({ tiers }) => tiers))].filter(
-    (tier) => !joined.has(tier),
-  );
+        : joinVariant(variant, tiers, withMaster.has(variant.itemId))
+    return { variant, tiers, join }
+  })
+  const joined = new Set(joins.flatMap(({ join }) => ('tiers' in join ? join.tiers : [])))
+  const left = [...new Set(joins.flatMap(({ tiers }) => tiers))].filter((tier) => !joined.has(tier))
   return {
-    health: new Map(
-      joins.flatMap(({ variant, join }) =>
-        'health' in join ? [[variant.id, join.health]] : [],
-      ),
-    ),
+    health: new Map(joins.flatMap(({ variant, join }) => ('health' in join ? [[variant.id, join.health]] : []))),
     skipped: [
       ...joins.flatMap(({ variant, join }): CoverageEntry[] =>
         'problem' in join
@@ -447,7 +362,7 @@ export function readMobHealth(
         reason: `Health of no mob variant: ${tiers.map(({ name, level, text }) => `${labelOf(name, level)} ${text || 'without health'}`).join('; ')}`,
       })),
     ],
-  };
+  }
 }
 
 /**
@@ -459,11 +374,11 @@ export function readMobHealth(
 export type MobHealthSource =
   | { readonly kind: 'served'; readonly tables: MobTables }
   | {
-      readonly kind: 'recorded';
-      readonly pin: Meta['wiki']['mobs'];
-      readonly mobVariants: readonly MobVariant[];
-      readonly skipped: readonly CoverageEntry[];
-    };
+      readonly kind: 'recorded'
+      readonly pin: Meta['wiki']['mobs']
+      readonly mobVariants: readonly MobVariant[]
+      readonly skipped: readonly CoverageEntry[]
+    }
 
 /**
  * Gives an import's mob variants their health.
@@ -480,9 +395,9 @@ export function mobHealthOf(
   variants: readonly MobVariant[],
   items: readonly Pick<Item, 'id' | 'wikiLinks'>[],
 ): {
-  pin: Meta['wiki']['mobs'];
-  mobVariants: MobVariant[];
-  skipped: readonly CoverageEntry[];
+  pin: Meta['wiki']['mobs']
+  mobVariants: MobVariant[]
+  skipped: readonly CoverageEntry[]
 } {
   const { pin, health, skipped } =
     source.kind === 'served'
@@ -492,17 +407,15 @@ export function mobHealthOf(
         }
       : {
           pin: source.pin,
-          health: new Map(
-            source.mobVariants.map((variant) => [variant.id, variant.health]),
-          ),
+          health: new Map(source.mobVariants.map((variant) => [variant.id, variant.health])),
           skipped: source.skipped.filter(({ kind }) => kind === 'mobHealth'),
-        };
+        }
   return {
     pin,
     mobVariants: variants.map((variant) => {
-      const tiers = health.get(variant.id);
-      return { ...variant, ...(tiers && { health: tiers }) };
+      const tiers = health.get(variant.id)
+      return { ...variant, ...(tiers && { health: tiers }) }
     }),
     skipped,
-  };
+  }
 }
