@@ -43,12 +43,13 @@ function withChanges<Value>(
   before: ReadonlyMap<string, Value>,
   after: ReadonlyMap<string, Value>,
 ): Changes<Value> {
-  const changed = [...new Set([...before.keys(), ...after.keys()])]
-    .filter((key) => before.get(key) !== after.get(key))
-    .map((key): [string, Change<Value>] => {
-      const { seen } = changes.get(key) ?? { seen: before.get(key) }
-      return [key, { seen, now: after.get(key) }]
-    })
+  const changed = [...new Set([...before.keys(), ...after.keys()])].flatMap((key): Array<[string, Change<Value>]> => {
+    if (before.get(key) === after.get(key)) {
+      return []
+    }
+    const { seen } = changes.get(key) ?? { seen: before.get(key) }
+    return [[key, { seen, now: after.get(key) }]]
+  })
   return new Map([...changes, ...changed])
 }
 
@@ -59,12 +60,12 @@ function withChanges<Value>(
  */
 function stillDue<Value>(held: ReadonlyMap<string, Value>, changes: Changes<Value>): Changes<Value> {
   return new Map(
-    [...changes]
-      .map(([key, { seen, now }]): [string, Change<Value>] => {
-        const found = held.get(key)
-        return [key, { seen: found === seen || found === now ? found : undefined, now }]
-      })
-      .filter(([, { seen, now }]) => seen !== undefined || now !== undefined),
+    [...changes].flatMap(([key, change]): Array<[string, Change<Value>]> => {
+      const { now } = change
+      const found = held.get(key)
+      const seen = found === change.seen || found === now ? found : undefined
+      return seen === undefined && now === undefined ? [] : [[key, { seen, now }]]
+    }),
   )
 }
 

@@ -621,8 +621,9 @@ export async function importDirectory(sources: ImportSources, importedAt: string
   const unnumbered = withoutRepeats([
     ...parsed
       .flatMap((file) => file.recipes)
-      .filter((recipe) => hasItemFile(recipe.output) && !removedCrafts.has(recipe))
-      .map((recipe) => withUnknownItems(recipe, hasItemFile)),
+      .flatMap((recipe) =>
+        hasItemFile(recipe.output) && !removedCrafts.has(recipe) ? [withUnknownItems(recipe, hasItemFile)] : [],
+      ),
     ...anvil.recipes,
     ...brews,
   ])

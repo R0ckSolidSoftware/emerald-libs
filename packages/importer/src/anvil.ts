@@ -105,8 +105,10 @@ function bookFamilies(items: ReadonlyArray<Item>): ReadonlyArray<readonly [strin
   })
   return [...new Set(books.map(({ enchantment }) => enchantment))]
     .toSorted()
-    .map((each) => [each, books.filter(({ enchantment }) => enchantment === each)] as const)
-    .filter(([, levels]) => levels.length > 1)
+    .flatMap((each): ReadonlyArray<readonly [string, ReadonlyArray<Book>]> => {
+      const levels = books.filter(({ enchantment }) => enchantment === each)
+      return levels.length > 1 ? [[each, levels]] : []
+    })
 }
 
 /**

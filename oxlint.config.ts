@@ -23,7 +23,6 @@ export default defineConfig({
 
     // Off until the sources meet them, one at a time.
     'typescript/no-unsafe-type-assertion': 'off',
-    'quality/no-array-filter-map': 'off',
     'quality/no-unknown-returns': 'off',
     'quality/no-unsafe-dictionary-type': 'off',
     'typescript/no-unsafe-return': 'off',

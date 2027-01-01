@@ -32,12 +32,7 @@ function gatherText(ways: ReadonlyArray<Way>, name: Name): string {
     return 'no known way'
   }
   const sources = [
-    ...new Set(
-      ways
-        .filter((way) => way.method === first.method)
-        .map((way) => waySource(way, name))
-        .filter(Boolean),
-    ),
+    ...new Set(ways.flatMap((way) => (way.method === first.method ? [waySource(way, name)] : [])).filter(Boolean)),
   ]
   const method = METHOD_NAMES[first.method]
   if (sources.length === 0) {

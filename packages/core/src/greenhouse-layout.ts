@@ -171,9 +171,7 @@ function arrange(target: Square, needs: ReadonlyArray<Need>): Array<PlacedPlant>
   const ring = ringSlots(target)
   const inRing = new Set(ring)
   const small = needs.filter(({ size }) => size === 1)
-  const large = needs
-    .filter(({ size }) => size > 1)
-    .map((need) => ({ need, corners: cornersReaching(need.size, inRing) }))
+  const large = needs.flatMap((need) => (need.size > 1 ? [{ need, corners: cornersReaching(need.size, inRing) }] : []))
 
   // Places large plants for need `index` until `owed` ring slots are met. Its corners are
   // tried from `from` on, so two plants of one need are never tried in both orders.

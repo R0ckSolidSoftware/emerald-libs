@@ -233,13 +233,17 @@ function statColour(name: string, lines: ReadonlyArray<ColourLine>): Derived<Sta
   const chosen = winner(name, 'coloured', [...counts])
   return {
     value: chosen,
-    skipped: lines
-      .filter(({ code }) => code !== chosen)
-      .map(({ file, code }) => ({
-        kind: 'stat',
-        file,
-        reason: `Stat ${name} is coloured ${code} on this line, but ${chosen} on most; it takes ${chosen}.`,
-      })),
+    skipped: lines.flatMap(({ file, code }) =>
+      code === chosen
+        ? []
+        : [
+            {
+              kind: 'stat',
+              file,
+              reason: `Stat ${name} is coloured ${code} on this line, but ${chosen} on most; it takes ${chosen}.`,
+            },
+          ],
+    ),
   }
 }
 
@@ -339,10 +343,7 @@ function winner<Candidate extends string>(
   counts: ReadonlyArray<readonly [Candidate, number]>,
 ): Candidate | undefined {
   const most = Math.max(0, ...counts.map(([, count]) => count))
-  const leaders = counts
-    .filter(([, count]) => count === most && most > 0)
-    .map(([candidate]) => candidate)
-    .sort()
+  const leaders = counts.flatMap(([candidate, count]) => (count === most && most > 0 ? [candidate] : [])).sort()
   if (leaders.length > 1) {
     throw new Error(
       `Stat ${name} is ${verb} ${leaders.map(describe).join(' and ')} equally often, so the import cannot choose between them.`,

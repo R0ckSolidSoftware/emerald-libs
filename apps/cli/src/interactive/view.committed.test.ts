@@ -147,9 +147,7 @@ it("draws every committed mutation's whole layout or rule and its selected row, 
           dropped === 0 ? '' : `${dropped} dropped`,
           lines.some((line) => line.trim() === '…') ? 'cut' : '',
           !selects || selectedLine !== undefined ? '' : 'no selected row',
-        ]
-          .filter(Boolean)
-          .map((problem) => `${id} at ${width}×${height}: ${problem}`)
+        ].flatMap((problem) => (problem ? [`${id} at ${width}×${height}: ${problem}`] : []))
       }),
     )
   })

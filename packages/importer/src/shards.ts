@@ -97,12 +97,7 @@ function requireUnique(values: ReadonlyArray<string>, describe: (value: string) 
  * they are from NEU's text, and the leading "- " stripped.
  */
 const plainLine = (segments: ReadonlyArray<{ t: string; obfuscated?: boolean }>) =>
-  stripColors(
-    segments
-      .filter(({ obfuscated }) => !obfuscated)
-      .map(({ t }) => t)
-      .join(''),
-  )
+  stripColors(segments.flatMap(({ t, obfuscated }) => (obfuscated ? [] : [t])).join(''))
     .trim()
     .replace(/^- /, '')
 
@@ -162,7 +157,7 @@ export async function readShards(
     [NEU_FILE, new Set(neuByCode.keys())],
   ])
   for (const code of new Set([...codesByFile.values()].flatMap((codes) => [...codes]))) {
-    const missing = [...codesByFile].filter(([, codes]) => !codes.has(code)).map(([file]) => file)
+    const missing = [...codesByFile].flatMap(([file, codes]) => (codes.has(code) ? [] : [file]))
     if (missing.length > 0) {
       throw new Error(`Shard ${code} is missing from ${missing.join(', ')}.`)
     }

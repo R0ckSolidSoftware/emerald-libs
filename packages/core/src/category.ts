@@ -138,7 +138,10 @@ export function mobTypeLine(line: string): Array<string> | undefined {
  *   named.
  */
 function mobTypesOf(lore: ReadonlyArray<string>): Array<MobType> | undefined {
-  const lines = lore.map(mobTypeLine).filter((names) => names !== undefined)
+  const lines = lore.flatMap((line) => {
+    const names = mobTypeLine(line)
+    return names ? [names] : []
+  })
   if (lines.length === 0) {
     return undefined
   }

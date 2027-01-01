@@ -123,9 +123,12 @@ function floorOf(text: string): number | undefined {
  */
 function placesOf(location: string, id: string): ReadonlyArray<Place> {
   const master = id.startsWith('MASTER_') || /\bMaster\b/.test(location)
-  const floors = [...location.matchAll(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g)]
-    .filter(([, target = '']) => target.startsWith('The Catacombs - '))
-    .map(([, target = '', label = target]) => (floorOf(target) === floorOf(label) ? floorOf(target) : undefined))
+  const floors = [...location.matchAll(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g)].flatMap(
+    ([, target = '', label = target]) => {
+      const floor = floorOf(target)
+      return target.startsWith('The Catacombs - ') ? [floor === floorOf(label) ? floor : undefined] : []
+    },
+  )
   return floors.flatMap((floor) => (floor === undefined || floors.includes(undefined) ? [] : [{ floor, master }]))
 }
 
@@ -326,7 +329,7 @@ export function readMobHealth(
   const pages = tiersByPage(tables)
   const titles = new Map(items.map(({ id, wikiLinks }) => [id, wikiLinks.flatMap((link) => pageTitleOf(link) ?? [])]))
   const withMaster = new Set(
-    variants.filter(({ displayName }) => MASTER_MODE.test(displayName)).map(({ itemId }) => itemId),
+    variants.flatMap(({ displayName, itemId }) => (MASTER_MODE.test(displayName) ? [itemId] : [])),
   )
   const joins = variants.map((variant) => {
     const own = titles.get(variant.itemId) ?? []
