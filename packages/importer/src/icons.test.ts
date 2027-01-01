@@ -6,11 +6,13 @@ import { zipSync, strToU8 } from 'fflate'
 
 /** Original sprite definitions with leather and potion tint defaults. */
 function read(path: string): Json | undefined {
-  const sprite = /^items\/(diamond|diamond_sword|poppy|lapis_lazuli|oak_boat|enchanted_book)\.json$/.exec(path)
+  const sprite = /^items\/(coal|diamond|diamond_sword|poppy|lapis_lazuli|oak_boat|enchanted_book)\.json$/.exec(path)
   if (sprite) {
     return { model: { type: 'model', model: `item/${sprite[1]}` } }
   }
-  const model = /^models\/item\/(diamond|diamond_sword|poppy|lapis_lazuli|oak_boat|enchanted_book)\.json$/.exec(path)
+  const model = /^models\/item\/(coal|diamond|diamond_sword|poppy|lapis_lazuli|oak_boat|enchanted_book)\.json$/.exec(
+    path,
+  )
   if (model) {
     return {
       parent: 'item/generated',
@@ -59,6 +61,7 @@ const skin = (json: string) =>
   `{SkullOwner:{Properties:{textures:[0:{Value:"${Buffer.from(json).toString('base64')}"}]}}}`
 
 const names = [
+  'coal',
   'diamond',
   'diamond_sword',
   'poppy',
@@ -135,6 +138,14 @@ describe('resolveIcon retained item data', () => {
       icon: { kind: 'generated' },
       fallbackReason: expect.any(String),
     })
+  })
+
+  it('draws the plain item for a damage that names no variant', () => {
+    for (const damage of [99, 'length']) {
+      expect(resolveIcon({ itemid: 'minecraft:coal', damage }, resources).icon).toMatchObject({
+        recipe: { parts: [{ layers: [{ texture: 'minecraft:item/coal' }] }] },
+      })
+    }
   })
 
   it('retains leather dyes, default tints and legacy potion colours in build recipes', () => {
