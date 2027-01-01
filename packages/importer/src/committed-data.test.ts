@@ -3,6 +3,7 @@ import { expect, it } from 'vitest';
 import { createItemCatalog } from '@r0cksolid/emerald-core';
 import type { Meta, Snapshot } from '@r0cksolid/emerald-core';
 import { rarityName } from './formatting.ts';
+import { DATA_FILES } from './data-files.ts';
 import { ICON_MANIFEST_FILE } from './manifest.ts';
 import { checkImportRecords } from './write-import.ts';
 
@@ -14,12 +15,12 @@ async function readData(file: string): Promise<unknown> {
 }
 
 it('keeps the committed snapshot, meta and icon manifest in agreement', async () => {
-  const [snapshot, meta, iconManifest] = await Promise.all(
-    ['snapshot.json', 'snapshot.meta.json', ICON_MANIFEST_FILE].map(readData),
-  );
-  expect(() =>
-    checkImportRecords({ snapshot, meta, iconManifest }),
-  ).not.toThrow();
+  const records = {
+    snapshot: await readData(DATA_FILES.snapshot),
+    meta: await readData(DATA_FILES.meta),
+    iconManifest: await readData(ICON_MANIFEST_FILE),
+  };
+  expect(() => checkImportRecords(records)).not.toThrow();
 });
 
 // The Griffin pet's lore counts the Mythological mob types each rarity digs up. Each such
@@ -61,10 +62,10 @@ it("names one tier of as many mobs per Griffin rarity as the Griffin's lore coun
 // NEU keeps an item file for each of these, and no player can hold one. A mayor's file is an
 // NPC's, whatever its suffix says of the mayor.
 it('holds no GUI button or test entry, and files every mayor under NPCs', async () => {
-  const catalog = createItemCatalog(
-    (await readData('snapshot.json')) as Snapshot,
-    (await readData('snapshot.meta.json')) as Meta,
-  );
+  const catalog = createItemCatalog({
+    snapshot: (await readData('snapshot.json')) as Snapshot,
+    meta: (await readData('snapshot.meta.json')) as Meta,
+  });
   expect(
     [
       'SKYBLOCK_MENU',
@@ -132,10 +133,10 @@ const KNOWN_NAMES: Readonly<Record<string, readonly string[]>> = {
 // fails here instead of shipping.
 it("names every mob variant as its mob's item does, or as a name known to be right", async () => {
   const snapshot = (await readData('snapshot.json')) as Snapshot;
-  const catalog = createItemCatalog(
+  const catalog = createItemCatalog({
     snapshot,
-    (await readData('snapshot.meta.json')) as Meta,
-  );
+    meta: (await readData('snapshot.meta.json')) as Meta,
+  });
   const unknown = snapshot.mobVariants.filter(({ itemId, displayName }) => {
     const name = displayName.replace(TIER_PREFIX, '').replace(MASTER_MODE, '');
     return (

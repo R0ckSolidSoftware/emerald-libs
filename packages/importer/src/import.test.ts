@@ -24,6 +24,7 @@ import { readPetNums } from './pets.ts';
 import { resourceArchive } from './minecraft/resources.ts';
 import { readUnifont } from './minecraft/unifont.ts';
 import { DATA_SOURCES } from './data-sources.ts';
+import { DATA_FILES, dataTexts } from './data-files.ts';
 import { writeImport } from './write-import.ts';
 import { acquireHypixel } from './minecraft/sources.ts';
 import { sha1Of } from './minecraft/download.ts';
@@ -422,11 +423,7 @@ describe('importDirectory', () => {
           ),
         };
         await expect(
-          writeImport(
-            directory,
-            { ...result, snapshot, snapshotJson: JSON.stringify(snapshot) },
-            notices,
-          ),
+          writeImport(directory, { ...result, snapshot }, notices),
         ).rejects.toThrow(/mapping disagree/);
         expect(await readFile(join(directory, 'snapshot.json'), 'utf8')).toBe(
           'old generation',
@@ -436,11 +433,7 @@ describe('importDirectory', () => {
       // is written; the texture export relies on this check and no longer repeats it.
       const meta = { ...result.meta, neuRevision: 'c'.repeat(40) };
       await expect(
-        writeImport(
-          directory,
-          { ...result, meta, metaJson: JSON.stringify(meta) },
-          notices,
-        ),
+        writeImport(directory, { ...result, meta }, notices),
       ).rejects.toThrow(/pin different sources/);
       expect(await readFile(join(directory, 'snapshot.json'), 'utf8')).toBe(
         'old generation',
@@ -462,7 +455,7 @@ describe('importDirectory', () => {
         ),
       ).toEqual(iconManifest);
       expect(await readFile(join(directory, 'snapshot.json'), 'utf8')).toBe(
-        result.snapshotJson,
+        dataTexts(result)[0]?.[1],
       );
       for (const { id, noticeFile } of DATA_SOURCES) {
         expect(await readFile(join(directory, noticeFile))).toEqual(
@@ -559,8 +552,6 @@ describe('importDirectory', () => {
             {
               ...result,
               ...faulty,
-              snapshotJson: JSON.stringify(faulty.snapshot),
-              metaJson: JSON.stringify(faulty.meta),
             },
             notices,
           ),
@@ -682,7 +673,7 @@ describe('importDirectory', () => {
       });
       expect(SnapshotSchema.safeParse(result.snapshot).success).toBe(true);
       const ordinary = await importDirectory(shardless, importedAt);
-      expect(result.snapshotJson).not.toBe(ordinary.snapshotJson);
+      expect(result.snapshot).not.toEqual(ordinary.snapshot);
     } finally {
       await rm(directory, { recursive: true, force: true });
     }
@@ -1802,10 +1793,11 @@ describe('importDirectory', () => {
     const first = await importDirectory(sources, importedAt);
     const second = await importDirectory(sources, importedAt);
 
-    expect(second.snapshotJson).toBe(first.snapshotJson);
-    expect(second.metaJson).toBe(first.metaJson);
-    expect(JSON.parse(first.snapshotJson)).toEqual(first.snapshot);
-    expect(JSON.parse(first.metaJson)).toEqual(first.meta);
+    const texts = new Map(dataTexts(first));
+    expect(dataTexts(second)).toEqual([...texts]);
+    const textOf = (file: string) => texts.get(file) ?? '';
+    expect(JSON.parse(textOf(DATA_FILES.snapshot))).toEqual(first.snapshot);
+    expect(JSON.parse(textOf(DATA_FILES.meta))).toEqual(first.meta);
     expect(
       SnapshotSchema.safeParse(first.snapshot).error?.issues,
     ).toBeUndefined();
@@ -1813,7 +1805,7 @@ describe('importDirectory', () => {
     const ids = first.snapshot.items.map((item) => item.id);
     expect(ids).toEqual([...ids].sort());
     // One record per line keeps a data refresh reviewable as a diff.
-    expect(first.snapshotJson.split('\n')).toContain(
+    expect(textOf(DATA_FILES.snapshot).split('\n')).toContain(
       `${JSON.stringify(first.snapshot.items[0])},`,
     );
     expect(first.meta).toMatchObject({

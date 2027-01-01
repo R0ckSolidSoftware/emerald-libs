@@ -1,20 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { testCatalog, testItem } from '../testing/catalog.ts';
 import { familyTags, familyVariants } from './family.ts';
-import { styledName } from './level-style.ts';
-import type { LevelStyle } from './level-style.ts';
 import type { DropSource, Item } from './model.ts';
-
-describe('styledName', () => {
-  it.each([
-    ['Dragon Tracer V', 'Dragon Tracer 5'],
-    ['Acacia Minion XII', 'Acacia Minion 12'],
-    ['◆ Antlers Rune III', '◆ Antlers Rune 3'],
-  ])('writes the level of %s in digits', (name, shown) => {
-    expect(styledName(name, 'number')).toBe(shown);
-    expect(styledName(name, 'roman')).toBe(name);
-  });
-});
+import type { LevelStyle } from './shared/level-style.ts';
 
 describe('a catalog level style', () => {
   const NUMERALS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];

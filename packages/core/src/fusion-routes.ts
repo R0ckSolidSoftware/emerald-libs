@@ -2,7 +2,8 @@
 // consumes, and the step and pairs a plan gives a shard from it. The planner is its only
 // caller.
 import { z } from 'zod';
-import type { DeepReadonly, ItemCatalog } from './catalog.ts';
+import type { ItemCatalog } from './catalog.ts';
+import type { DeepReadonly } from './shared/deep-readonly.ts';
 import type { Fusion } from './fusion.ts';
 import type { ShardRecord } from './shard.ts';
 import { isOpen, ShardInputSchema } from './ways.ts';

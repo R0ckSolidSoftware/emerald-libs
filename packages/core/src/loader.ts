@@ -15,7 +15,7 @@ import {
   generatedIconFile,
   MODEL_SIZES,
 } from './icon-path.ts';
-import { once } from './once.ts';
+import { once } from './shared/once.ts';
 import { openPrepared } from './prepared.ts';
 import type { PreparedSnapshot } from './prepared.ts';
 import type { Meta, Snapshot } from './snapshot.ts';
@@ -162,7 +162,7 @@ export async function loadItemCatalog(
   const index = (all: CatalogOptions) =>
     'records' in read
       ? indexCatalog(read.records, meta, all, once)
-      : createItemCatalog(snapshot, meta, all);
+      : createItemCatalog({ snapshot, meta }, all);
   checkStatGlyphs(snapshot);
   if (generatedDirectory === null) {
     return index(options);

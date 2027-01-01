@@ -104,32 +104,29 @@ export function testCatalog(
   > = {},
   options?: CatalogOptions,
 ): ItemCatalog {
-  return createItemCatalog(
-    {
-      schemaVersion: SCHEMA_VERSION,
-      items: [],
-      recipes: [],
-      ...storedDrops(dropSources),
-      islands,
-      npcs: [],
-      shards: [],
-      collections: [],
-      minedBlocks: [],
-      skillActions: [],
-      chestLoot: [],
-      catacombs: { levels: [50], overflowXp: 75 },
-      floorXp: [],
-      mutations: [],
-      plants: [],
-      slayers: [],
-      glyphs: {},
-      digits: DIGIT_TABLE,
-      stats: {},
-      ...records,
-    },
-    FIXTURE_META,
-    options,
-  );
+  const snapshot: Snapshot = {
+    schemaVersion: SCHEMA_VERSION,
+    items: [],
+    recipes: [],
+    ...storedDrops(dropSources),
+    islands,
+    npcs: [],
+    shards: [],
+    collections: [],
+    minedBlocks: [],
+    skillActions: [],
+    chestLoot: [],
+    catacombs: { levels: [50], overflowXp: 75 },
+    floorXp: [],
+    mutations: [],
+    plants: [],
+    slayers: [],
+    glyphs: {},
+    digits: DIGIT_TABLE,
+    stats: {},
+    ...records,
+  };
+  return createItemCatalog({ snapshot, meta: FIXTURE_META }, options);
 }
 
 /** An item with one line of lore, no wiki links and no icon. */

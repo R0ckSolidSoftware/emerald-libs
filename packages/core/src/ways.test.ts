@@ -2,7 +2,8 @@ import { z } from 'zod';
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import { testCatalog, testItem } from '../testing/catalog.ts';
 import { SHARDS } from '../testing/shards.ts';
-import type { DeepReadonly, ItemCatalog } from './catalog.ts';
+import type { ItemCatalog } from './catalog.ts';
+import type { DeepReadonly } from './shared/deep-readonly.ts';
 import type { ChestLoot } from './chest-loot.ts';
 import type { Collection, Skill } from './collections.ts';
 import type {

@@ -6,22 +6,20 @@ import { MutationRecordSchema, PlantRecordSchema } from './greenhouse.ts';
 import { ChestLootSchema } from './chest-loot.ts';
 import { MinedBlockSchema } from './mined-blocks.ts';
 import {
-  ImmutableArray,
   ItemSchema,
   MobVariantSchema,
   RECIPE_KINDS,
   RecipeSchema,
   StoredDropSourceSchema,
 } from './model.ts';
+import { ImmutableArray } from './shared/schema.ts';
 import { LevelCurveSchema } from './level-curve.ts';
 import { IslandTableSchema, NpcRecordSchema } from './places.ts';
 import { ShardRecordSchema } from './shard.ts';
 import { SlayerRecordSchema } from './slayer.ts';
 import { SkillActionSchema } from './skill-actions.ts';
-import { SCHEMA_VERSION } from './snapshot-file.ts';
+import { SCHEMA_VERSION } from './shared/schema-version.ts';
 import { StatTableSchema } from './stats.ts';
-
-export { SCHEMA_VERSION } from './snapshot-file.ts';
 
 export const SnapshotSchema = z.strictObject({
   schemaVersion: z.literal(SCHEMA_VERSION),

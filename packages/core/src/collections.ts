@@ -2,7 +2,7 @@
 // collections. Combat's come from killing mobs; every other skill's are gathered by hand.
 // Hypixel's collections resource is the evidence that an item is collected.
 import { z } from 'zod';
-import { IdSchema } from './model.ts';
+import { IdSchema } from './shared/schema.ts';
 
 /** The skills Hypixel groups collections under, in the order its resource lists them. */
 export const SKILLS = [

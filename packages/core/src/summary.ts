@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import { ITEM_CATEGORIES, MOB_KINDS, MOB_TYPES } from './category.ts';
-import { LEVEL_STYLES } from './level-style.ts';
-import { ImmutableArray, ItemSchema } from './model.ts';
+import { LEVEL_STYLES } from './shared/level-style.ts';
+import { ItemSchema } from './model.ts';
+import { ImmutableArray } from './shared/schema.ts';
 
 export const ItemCategorySchema = z.enum(ITEM_CATEGORIES);
 export const MobKindSchema = z.enum(MOB_KINDS);

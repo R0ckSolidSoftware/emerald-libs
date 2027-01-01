@@ -1,8 +1,9 @@
 // Slayer levels: each slayer's record, and how many bosses of each tier reach a level.
 import { z } from 'zod';
-import type { DeepReadonly, ItemCatalog } from './catalog.ts';
-import { CostSchema, ImmutableArray } from './model.ts';
-import type { Cost } from './model.ts';
+import type { ItemCatalog } from './catalog.ts';
+import type { DeepReadonly } from './shared/deep-readonly.ts';
+import { CostSchema, ImmutableArray } from './shared/schema.ts';
+import type { Cost } from './shared/schema.ts';
 
 /**
  * Every slayer, by the word the game's requirements use for it, such as `Zombie` in

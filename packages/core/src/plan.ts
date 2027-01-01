@@ -1,8 +1,10 @@
 // An item's plan: the steps that make it, inputs first, and the materials they stop at.
 // It reads each item's ways from the ways query and does no I/O.
 import { z } from 'zod';
-import type { DeepReadonly, ItemCatalog } from './catalog.ts';
-import { IdSchema, ImmutableArray, NpcRecipeSchema } from './model.ts';
+import type { ItemCatalog } from './catalog.ts';
+import type { DeepReadonly } from './shared/deep-readonly.ts';
+import { NpcRecipeSchema } from './model.ts';
+import { IdSchema, ImmutableArray } from './shared/schema.ts';
 import type { Fusion } from './fusion.ts';
 import { FusionOptionsSchema, shardRouting } from './fusion-routes.ts';
 import type { ShardChoice, ShardFusionWay } from './fusion-routes.ts';

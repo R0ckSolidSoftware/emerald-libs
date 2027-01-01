@@ -1,8 +1,8 @@
 // How long a plan's forge steps take for a player's Forge: its slots and time reductions.
 // The plan itself models no setup, so this sits beside it and does no I/O.
 import { z } from 'zod';
-import type { DeepReadonly } from './catalog.ts';
-import { IdSchema, ImmutableArray } from './model.ts';
+import type { DeepReadonly } from './shared/deep-readonly.ts';
+import { IdSchema, ImmutableArray } from './shared/schema.ts';
 import type { ItemPlan } from './plan.ts';
 
 /**

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { testCatalog, testItem as item } from '../testing/catalog.ts';
 import type { ItemCatalog } from './catalog.ts';
-import { RARITIES } from './model.ts';
+import { RARITIES } from './shared/rarities.ts';
 import type { Item } from './model.ts';
 import type { SearchFilter } from './search.ts';
 

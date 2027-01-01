@@ -1,8 +1,8 @@
 // Chest loot: what the reward chests at the end of a dungeon run or a Kuudra fight hold, from
 // the wiki's loot tables, with what opening each chest costs.
 import { z } from 'zod';
-import type { DeepReadonly } from './catalog.ts';
-import { CostSchema, IdSchema, ImmutableArray } from './model.ts';
+import type { DeepReadonly } from './shared/deep-readonly.ts';
+import { CostSchema, IdSchema, ImmutableArray } from './shared/schema.ts';
 
 /** The Catacombs' reward chests, cheapest first. */
 export const DUNGEON_CHESTS = [

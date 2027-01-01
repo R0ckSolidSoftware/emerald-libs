@@ -14,7 +14,8 @@ import { describe, expect, it } from 'vitest';
 import { generatedGlyphFile } from './icon-path.ts';
 import { committedDataDirectory, loadItemCatalog } from './loader.ts';
 import type { Item } from './model.ts';
-import { MetaSchema, SCHEMA_VERSION, SnapshotSchema } from './snapshot.ts';
+import { MetaSchema, SnapshotSchema } from './snapshot.ts';
+import { SCHEMA_VERSION } from './shared/schema-version.ts';
 
 const fixture = fileURLToPath(new URL('../testing/snapshot/', import.meta.url));
 

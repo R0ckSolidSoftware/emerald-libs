@@ -95,8 +95,8 @@ it('prints a fractional price whole on a quest and on an NPC page', async () => 
       'utf8',
     ),
   );
-  const priced = createItemCatalog(
-    {
+  const priced = createItemCatalog({
+    snapshot: {
       ...snapshot,
       recipes: snapshot.recipes.map((recipe) =>
         recipe.kind === 'npc' && recipe.output === 'STICK'
@@ -105,7 +105,7 @@ it('prints a fractional price whole on a quest and on an NPC page', async () => 
       ),
     },
     meta,
-  );
+  });
   // Moving the cursor clears what opening the quest says on the strip.
   const actions = (text: string): Action[] => [
     { type: 'type', text },

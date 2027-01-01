@@ -70,8 +70,8 @@ export const catalogOfCrafts = (
       (id) => !known.has(id),
     ),
   );
-  return createItemCatalog(
-    {
+  return createItemCatalog({
+    snapshot: {
       ...snapshot,
       items: [...snapshot.items, ...[...ids].map((id) => item(id, id, []))],
       recipes: [
@@ -90,7 +90,7 @@ export const catalogOfCrafts = (
       ],
     },
     meta,
-  );
+  });
 };
 
 /**
@@ -100,48 +100,50 @@ export const catalogOfCrafts = (
 export const catalogIn = (levels?: LevelStyle) =>
   createItemCatalog(
     {
-      ...snapshot,
-      items: [
-        ...snapshot.items,
-        item('ZEALOT_MONSTER', 'Zealot (Monster)', [
-          'Found exclusively in the Dragon’s Nest.',
-          'Mob Types: Ender',
-          'MONSTER',
-        ]),
-        // As the snapshot holds it, with the type's glyph.
-        item('ZOMBIE_MONSTER', 'Zombie (Monster)', [
-          'Mob Type: \uE084 Undead',
-          '',
-          'Brains.',
-          '',
-          'Found on Private Islands.',
-        ]),
-        item('MINE_MERCHANT_NPC', 'Mine Merchant (NPC)', ['Sells gems.']),
-      ],
-      mobVariants: [
-        ...snapshot.mobVariants,
-        zealot(0, 'Zealot'),
-        zealot(1, 'Zealot (Special)'),
-      ],
-      dropSources: [
-        ...snapshot.dropSources,
-        drop(0, 'REFINED_DIAMOND', 2),
-        drop(0, 'EMERALD', 100),
-        // NEU lists one drop twice.
-        drop(0, 'EMERALD', 100),
-        // A count that can be zero makes the odds per kill unknown.
-        { ...drop(0, 'DIAMONITE', 100), minCount: 0, maxCount: 2 },
-        // Beside its methods, a hunted table's notes can word a fusion or another way in.
-        drop(0, SHARD, 100, [
-          'Catch with Pocket Black Hole.',
-          'Kill Zealot while using Salts.',
-          'Fusing Zealot Shard with Ender Category.',
-          'Obtained from Pandas on Galatea.',
-        ]),
-        drop(1, 'EMERALD', 100),
-      ],
+      snapshot: {
+        ...snapshot,
+        items: [
+          ...snapshot.items,
+          item('ZEALOT_MONSTER', 'Zealot (Monster)', [
+            'Found exclusively in the Dragon’s Nest.',
+            'Mob Types: Ender',
+            'MONSTER',
+          ]),
+          // As the snapshot holds it, with the type's glyph.
+          item('ZOMBIE_MONSTER', 'Zombie (Monster)', [
+            'Mob Type: \uE084 Undead',
+            '',
+            'Brains.',
+            '',
+            'Found on Private Islands.',
+          ]),
+          item('MINE_MERCHANT_NPC', 'Mine Merchant (NPC)', ['Sells gems.']),
+        ],
+        mobVariants: [
+          ...snapshot.mobVariants,
+          zealot(0, 'Zealot'),
+          zealot(1, 'Zealot (Special)'),
+        ],
+        dropSources: [
+          ...snapshot.dropSources,
+          drop(0, 'REFINED_DIAMOND', 2),
+          drop(0, 'EMERALD', 100),
+          // NEU lists one drop twice.
+          drop(0, 'EMERALD', 100),
+          // A count that can be zero makes the odds per kill unknown.
+          { ...drop(0, 'DIAMONITE', 100), minCount: 0, maxCount: 2 },
+          // Beside its methods, a hunted table's notes can word a fusion or another way in.
+          drop(0, SHARD, 100, [
+            'Catch with Pocket Black Hole.',
+            'Kill Zealot while using Salts.',
+            'Fusing Zealot Shard with Ender Category.',
+            'Obtained from Pandas on Galatea.',
+          ]),
+          drop(1, 'EMERALD', 100),
+        ],
+      },
+      meta,
     },
-    meta,
     { levels },
   );
 

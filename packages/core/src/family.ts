@@ -1,7 +1,9 @@
 import type { FamilyTag } from './summary.ts';
-import { toRoman, writeLevel } from './level-style.ts';
-import type { LevelStyle } from './level-style.ts';
-import type { Cost, Item, Rarity } from './model.ts';
+import { toRoman, writeLevel } from './shared/level-style.ts';
+import type { LevelStyle } from './shared/level-style.ts';
+import type { Item } from './model.ts';
+import type { Cost } from './shared/schema.ts';
+import type { Rarity } from './shared/rarities.ts';
 
 /** The fields family membership is decided from. */
 export type FamilyEvidence = Pick<

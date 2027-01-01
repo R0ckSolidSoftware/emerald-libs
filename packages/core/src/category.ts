@@ -1,5 +1,5 @@
 import { bookName, tagOf } from './family.ts';
-import { styledName } from './level-style.ts';
+import { styledName } from './shared/level-style.ts';
 import type { Item } from './model.ts';
 import type { ItemSummary } from './summary.ts';
 

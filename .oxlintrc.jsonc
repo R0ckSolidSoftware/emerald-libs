@@ -51,6 +51,47 @@
       },
     },
     {
+      // A module, a directory of its own here, imports only its own files and `shared/`, so
+      // its entry never brings in another module's code or data. Its lookup code takes only
+      // types from a schema file: Zod builds every schema on import, which no lookup needs.
+      "files": ["packages/core/src/*/**/*.ts"],
+      "excludeFiles": [
+        "packages/core/src/benchmark/**",
+        "packages/core/src/*/index.ts",
+        "packages/core/src/*/schema.ts",
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              // First, because a group's exception ends the matching.
+              { "regex": "/schema[.]ts$", "allowTypeImports": true },
+              { "regex": "^[^.]" },
+              { "group": ["../**", "!../shared/**"] },
+            ],
+          },
+        ],
+      },
+    },
+    {
+      "files": [
+        "packages/core/src/*/index.ts",
+        "packages/core/src/*/schema.ts",
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              { "regex": "^@" },
+              { "group": ["../**", "!../shared/**"] },
+            ],
+          },
+        ],
+      },
+    },
+    {
       // An app uses the core through its public entries only, so whatever it needs is
       // available to every caller; a path into packages/ would bypass them.
       "files": ["apps/**/*.ts"],

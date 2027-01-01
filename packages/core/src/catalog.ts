@@ -7,11 +7,13 @@ import type { DigitGlyphs, Glyph } from './glyphs.ts';
 import type { MutationRecord, Plant, PlantSite } from './greenhouse.ts';
 import { checkLevelCurve, checkSlayers } from './level-checks.ts';
 import type { LevelCurve } from './level-curve.ts';
-import { DEFAULT_LEVEL_STYLE } from './level-style.ts';
-import type { LevelStyle } from './level-style.ts';
+import { DEFAULT_LEVEL_STYLE } from './shared/level-style.ts';
+import type { LevelStyle } from './shared/level-style.ts';
 import type { ChestLoot } from './chest-loot.ts';
 import type { MinedBlock } from './mined-blocks.ts';
-import { once, onceEach } from './once.ts';
+import type { DeepReadonly } from './shared/deep-readonly.ts';
+import { groupBy } from './shared/group-by.ts';
+import { once, onceEach } from './shared/once.ts';
 import type {
   DropSource,
   Item,
@@ -39,11 +41,6 @@ import type { RelatedItem } from './summary.ts';
 
 /** A glyph PNG's width and height in pixels, as read from its header. */
 export type GlyphSize = Pick<Glyph, 'width' | 'height'>;
-
-/** Makes every nested property and array of a data type read-only. */
-export type DeepReadonly<T> = T extends object
-  ? { readonly [Key in keyof T]: DeepReadonly<T[Key]> }
-  : T;
 
 /**
  * Synchronous lookups over one loaded snapshot.
@@ -188,31 +185,6 @@ export type CatalogOptions = {
    */
   readonly levels?: LevelStyle | undefined;
 };
-
-/**
- * Indexes each value under every key it names.
- *
- * @param values - The values to index, in the order each group should keep.
- * @param keysOf - Names the keys one value belongs under. A key yielded twice indexes the value twice.
- * @returns The groups by key, each in input order and never empty.
- */
-export function groupBy<Value>(
-  values: readonly Value[],
-  keysOf: (value: Value) => Iterable<string>,
-): Map<string, [Value, ...Value[]]> {
-  const groups = new Map<string, [Value, ...Value[]]>();
-  for (const value of values) {
-    for (const key of keysOf(value)) {
-      const group = groups.get(key);
-      if (group) {
-        group.push(value);
-      } else {
-        groups.set(key, [value]);
-      }
-    }
-  }
-  return groups;
-}
 
 /**
  * Indexes records by a key no two of them may share, as `new Map(records.map(entryOf))`
@@ -473,14 +445,20 @@ export function recordsOf(snapshot: Snapshot): CatalogRecords {
   };
 }
 
+/** The records a catalog looks up, each property one data file's content. */
+export type CatalogData = {
+  readonly snapshot: Snapshot;
+  /** Where the records came from. */
+  readonly meta: Meta;
+};
+
 /**
  * Checks a snapshot in memory and builds its lookups. The importer and package builds
  * use the same integrity checks as the loader. What no check needs, such as recipes and
  * fusion tables, is indexed once on first use.
  *
- * @param snapshot - A snapshot that has passed its schema check. Its records are trusted
- * as they are; only the rules below are checked.
- * @param meta - Its provenance, likewise checked.
+ * @param data - The records, each file's content having passed its schema check. They are
+ * trusted as they are; only the rules below are checked.
  * @param options - What to build it with; see {@link CatalogOptions}.
  * @returns Lookups backed by maps shared across queries.
  * @throws Error naming the first stat whose glyph the glyph table lacks, a glyph whose
@@ -493,10 +471,10 @@ export function recordsOf(snapshot: Snapshot): CatalogRecords {
  * with two base XPs for one mode.
  */
 export function createItemCatalog(
-  snapshot: Snapshot,
-  meta: Meta,
+  data: CatalogData,
   options: CatalogOptions = {},
 ): ItemCatalog {
+  const { snapshot, meta } = data;
   checkStatGlyphs(snapshot);
   checkSlayers(snapshot.slayers);
   checkLevelCurve('Catacombs', snapshot.catacombs);

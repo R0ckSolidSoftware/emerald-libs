@@ -87,10 +87,10 @@ describe('a name that others share', () => {
           displayName: `${name} (NPC)`,
         })),
       );
-    const shared = createItemCatalog(
-      { ...snapshot, items: [...snapshot.items, ...others] },
+    const shared = createItemCatalog({
+      snapshot: { ...snapshot, items: [...snapshot.items, ...others] },
       meta,
-    );
+    });
     return rowsOf(item, shared).find(({ text }) => text === says)?.ids;
   };
 

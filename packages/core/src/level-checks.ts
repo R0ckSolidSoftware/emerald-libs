@@ -1,4 +1,4 @@
-import type { DeepReadonly } from './catalog.ts';
+import type { DeepReadonly } from './shared/deep-readonly.ts';
 import type { LevelCurve } from './level-curve.ts';
 import type { SlayerRecord } from './slayer.ts';
 

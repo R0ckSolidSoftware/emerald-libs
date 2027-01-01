@@ -64,7 +64,7 @@ console.log(plan.totals); // { coins: 0, currencies: [], durationSeconds: 57600 
 
 Load the catalog once and keep it: it indexes the records once, some of them on first use, and its answers never change afterwards. A newer snapshot means a new catalog.
 
-Outside Node, read `snapshot.json` and `snapshot.meta.json` yourself and pass their contents to `createItemCatalog(snapshot, meta, options?)` from the main entry. It trusts its input, so check the records first and pass on what `SnapshotSchema.parse(snapshot)` and `MetaSchema.parse(meta)` return.
+Outside Node, read `snapshot.json` and `snapshot.meta.json` yourself and pass their contents to `createItemCatalog({ snapshot, meta }, options?)` from the main entry. It trusts its input, so check the records first and pass on what `SnapshotSchema.parse(snapshot)` and `MetaSchema.parse(meta)` return.
 
 Recipes carry a `completeness`, and a plan expands only complete ones. `itemPlan`, `greenhouseLayout` and `slayerGoal` throw on input they can't answer; their doc comments list when.
 

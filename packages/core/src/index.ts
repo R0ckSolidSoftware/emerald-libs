@@ -3,8 +3,8 @@
 // off this list.
 export {
   createItemCatalog,
+  type CatalogData,
   type CatalogOptions,
-  type DeepReadonly,
   type GlyphSize,
   type ItemCatalog,
 } from './catalog.ts';
@@ -162,7 +162,7 @@ export {
   isLevelStyle,
   toRoman,
   type LevelStyle,
-} from './level-style.ts';
+} from './shared/level-style.ts';
 export {
   ChestLootSchema,
   DUNGEON_CHESTS,
@@ -178,7 +178,6 @@ export { MinedBlockSchema, type MinedBlock } from './mined-blocks.ts';
 export {
   CRAFT_SLOTS,
   CompletenessSchema,
-  CostSchema,
   AnvilRecipeSchema,
   BrewRecipeSchema,
   CraftCostSchema,
@@ -186,16 +185,12 @@ export {
   DropSourceSchema,
   ForgeRecipeSchema,
   IconSchema,
-  IdSchema,
-  ImmutableArray,
   ItemSchema,
   KatRecipeSchema,
   MobHealthSchema,
   MobVariantSchema,
   NpcRecipeSchema,
-  RARITIES,
   RECIPE_KINDS,
-  RaritySchema,
   RecipeIssueSchema,
   RecipeSchema,
   StoredDropSourceSchema,
@@ -205,7 +200,6 @@ export {
   type AnvilRecipe,
   type BrewRecipe,
   type Completeness,
-  type Cost,
   type CraftCost,
   type CraftRecipe,
   type CraftSlot,
@@ -217,7 +211,6 @@ export {
   type MobHealth,
   type MobVariant,
   type NpcRecipe,
-  type Rarity,
   type Recipe,
   type RecipeIssue,
   type RecipeKind,
@@ -298,7 +291,6 @@ export {
   CoverageEntrySchema,
   HypixelReleaseSchema,
   MetaSchema,
-  SCHEMA_VERSION,
   SnapshotSchema,
   type CoverageEntry,
   type HypixelRelease,
@@ -363,3 +355,13 @@ export {
   type Way,
   type WayEvidence,
 } from './ways.ts';
+export type { DeepReadonly } from './shared/deep-readonly.ts';
+export { RARITIES, type Rarity } from './shared/rarities.ts';
+export {
+  CostSchema,
+  IdSchema,
+  ImmutableArray,
+  RaritySchema,
+  type Cost,
+} from './shared/schema.ts';
+export { SCHEMA_VERSION } from './shared/schema-version.ts';

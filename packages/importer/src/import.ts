@@ -15,6 +15,7 @@ import {
   unplacedSourceLines,
 } from '@r0cksolid/emerald-core';
 import type {
+  CatalogData,
   CoverageEntry,
   Item,
   Meta,
@@ -232,58 +233,6 @@ function findMisfit(parsed: ParsedFile): string | undefined {
   ].find((problem) => problem !== undefined);
 }
 
-/** Records as JSON, one per line, separated by commas. */
-const recordLines = (records: readonly unknown[]) =>
-  records.map((record) => JSON.stringify(record)).join(',\n');
-
-/**
- * Writes a snapshot with one record per line, so a data refresh is a reviewable diff
- * at close to minified size.
- *
- * @param snapshot - The snapshot to write.
- * @returns The file content. The importer builds every record with a fixed key order,
- * so importing the same input gives the same text.
- */
-function serializeSnapshot(snapshot: Snapshot): string {
-  return [
-    `{"schemaVersion":${snapshot.schemaVersion},`,
-    '"items":[',
-    `${recordLines(snapshot.items)}],`,
-    '"recipes":[',
-    `${recordLines(snapshot.recipes)}],`,
-    '"mobVariants":[',
-    `${recordLines(snapshot.mobVariants)}],`,
-    '"dropSources":[',
-    `${recordLines(snapshot.dropSources)}],`,
-    `"islands":${JSON.stringify(snapshot.islands)},`,
-    '"npcs":[',
-    `${recordLines(snapshot.npcs)}],`,
-    '"shards":[',
-    `${recordLines(snapshot.shards)}],`,
-    '"collections":[',
-    `${recordLines(snapshot.collections)}],`,
-    '"minedBlocks":[',
-    `${recordLines(snapshot.minedBlocks)}],`,
-    '"skillActions":[',
-    `${recordLines(snapshot.skillActions)}],`,
-    '"chestLoot":[',
-    `${recordLines(snapshot.chestLoot)}],`,
-    `"catacombs":${JSON.stringify(snapshot.catacombs)},`,
-    '"floorXp":[',
-    `${recordLines(snapshot.floorXp)}],`,
-    '"mutations":[',
-    `${recordLines(snapshot.mutations)}],`,
-    '"plants":[',
-    `${recordLines(snapshot.plants)}],`,
-    '"slayers":[',
-    `${recordLines(snapshot.slayers)}],`,
-    `"glyphs":${JSON.stringify(snapshot.glyphs)},`,
-    `"digits":${JSON.stringify(snapshot.digits)},`,
-    `"stats":${JSON.stringify(snapshot.stats)}}`,
-    '',
-  ].join('\n');
-}
-
 /**
  * Counts what a snapshot holds, as its meta records it. The meta writer and the write
  * gate both use it, so a meta whose counts disagree with its snapshot cannot be written.
@@ -494,12 +443,8 @@ async function importFile(
   }
 }
 
-/** A finished import: the records, and the exact text of the two files to write. */
-export type ImportResult = {
-  snapshot: Snapshot;
-  meta: Meta;
-  snapshotJson: string;
-  metaJson: string;
+/** A finished import: the data files' records, and what the build needs beside them. */
+export type ImportResult = CatalogData & {
   /** Validated build-only resolutions; not serialized into the display snapshot. */
   resolvedIcons: Map<string, IconResolution>;
   /** Build-only recipes used to produce the finished display PNGs. */
@@ -524,11 +469,11 @@ export type ImportWarning = { file: string; reason: string };
  * {@link COLLECTION_AGGREGATES} and {@link NON_ITEMS} are left out unlisted, since they
  * are no items.
  * Nothing is written here, so a rejected import leaves an existing snapshot untouched.
- * The same input gives the same text.
+ * The same input gives the same records.
  *
  * @param sources - What the import reads; see {@link ImportSources}.
  * @param importedAt - When the import ran, as meta records it.
- * @returns The validated snapshot and meta, with their file content.
+ * @returns The validated records of each data file.
  * @throws Error when no item file can be imported, when more than
  * {@link MAX_FAILED_FILE_RATIO} of them fail, when two files name the same item, when a
  * levelled book's lore breaks the layout its name is read from or holds a source line with
@@ -813,8 +758,6 @@ export async function importDirectory(
   return {
     snapshot,
     meta,
-    snapshotJson: serializeSnapshot(snapshot),
-    metaJson: `${JSON.stringify(meta, null, 2)}\n`,
     resolvedIcons,
     iconManifest,
     warnings: parsed.flatMap(({ file, warnings, npc, mobVariants }) =>

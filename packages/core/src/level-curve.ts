@@ -1,6 +1,6 @@
 // Level curves: how much XP each level takes, and the level a total XP reaches.
 import { z } from 'zod';
-import type { DeepReadonly } from './catalog.ts';
+import type { DeepReadonly } from './shared/deep-readonly.ts';
 
 /** A positive whole amount of XP, which `z.int()` keeps small enough to count exactly. */
 export const XpSchema = z.int().min(1);

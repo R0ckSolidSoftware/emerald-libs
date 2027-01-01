@@ -2,7 +2,7 @@
 // fishing it up, as Hypixel's items resource states it. A block-breaking action is the
 // evidence that an aggregate collection's member is gathered by hand.
 import { z } from 'zod';
-import { IdSchema } from './model.ts';
+import { IdSchema } from './shared/schema.ts';
 
 /** The skills Hypixel's items resource awards XP in, the collection skills' order first. */
 export const XP_SKILLS = [

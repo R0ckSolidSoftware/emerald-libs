@@ -3,9 +3,9 @@
 // for those bytes.
 import type { CatalogRecords } from './catalog.ts';
 import type { Item, Recipe } from './model.ts';
-import { once, onceEach } from './once.ts';
+import { once, onceEach } from './shared/once.ts';
 import type { SearchRecord } from './search.ts';
-import { SCHEMA_VERSION } from './snapshot-file.ts';
+import { SCHEMA_VERSION } from './shared/schema-version.ts';
 import type { Snapshot } from './snapshot.ts';
 
 /** What the build derives from `snapshot.json`: where its records are, and what search reads. */

@@ -1,4 +1,4 @@
-import { onceEach } from './once.ts';
+import { onceEach } from './shared/once.ts';
 import type {
   ShardRarity,
   ShardRecord,

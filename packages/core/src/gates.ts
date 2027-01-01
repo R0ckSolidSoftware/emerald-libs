@@ -2,7 +2,7 @@
 // maps that gate ways with them, and the one rule that merges them. A listed source's own
 // gates are in its table in `sources.ts`. Nothing here computes when an event next opens.
 import { z } from 'zod';
-import type { DeepReadonly } from './catalog.ts';
+import type { DeepReadonly } from './shared/deep-readonly.ts';
 import type { MobType } from './category.ts';
 import type { Recipe } from './model.ts';
 

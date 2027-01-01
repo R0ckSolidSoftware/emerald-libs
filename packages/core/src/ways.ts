@@ -2,8 +2,9 @@
 // into it. Records keep their snapshot shapes; only their place is derived here, and a
 // book's listed sources, which come from its lore.
 import { z } from 'zod';
-import { groupBy } from './catalog.ts';
-import type { DeepReadonly, ItemCatalog } from './catalog.ts';
+import { groupBy } from './shared/group-by.ts';
+import type { ItemCatalog } from './catalog.ts';
+import type { DeepReadonly } from './shared/deep-readonly.ts';
 import {
   DungeonChestLootSchema,
   KuudraChestLootSchema,
@@ -40,12 +41,11 @@ import {
   CraftRecipeSchema,
   DropSourceSchema,
   ForgeRecipeSchema,
-  IdSchema,
-  ImmutableArray,
   KatRecipeSchema,
   NpcRecipeSchema,
   TradeRecipeSchema,
 } from './model.ts';
+import { IdSchema, ImmutableArray } from './shared/schema.ts';
 import type { AnvilRecipe, DropSource, Recipe } from './model.ts';
 import type { ShardRecord } from './shard.ts';
 import { ListedSourceSchema, sourceLinesOf, SOURCE_PLACES } from './sources.ts';

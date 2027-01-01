@@ -1,5 +1,4 @@
-/** Snapshot format this build reads and writes. Bump it on any incompatible model change. */
-export const SCHEMA_VERSION = 19;
+import { SCHEMA_VERSION } from './shared/schema-version.ts';
 
 /**
  * Parses one snapshot file and checks its schema version. Nothing else is checked.

@@ -1,10 +1,11 @@
 import { deepStrictEqual } from 'node:assert/strict';
 import { hash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { createItemCatalog, groupBy } from './packages/core/src/catalog.ts';
+import { createItemCatalog } from './packages/core/src/catalog.ts';
 import { openPrepared } from './packages/core/src/prepared.ts';
 import type { PreparedSnapshot } from './packages/core/src/prepared.ts';
 import { searchRecords } from './packages/core/src/search.ts';
+import { groupBy } from './packages/core/src/shared/group-by.ts';
 import { checkRecords } from './packages/core/src/validate.ts';
 
 const data = readFileSync(
@@ -17,7 +18,7 @@ const { snapshot, meta } = checkRecords(
   JSON.parse(data.toString()),
   JSON.parse(metadata.toString()),
 );
-createItemCatalog(snapshot, meta);
+createItemCatalog({ snapshot, meta });
 
 /** Where each line of a list starts, then where the last ends. */
 function linesOf(name: 'items' | 'recipes'): number[] {

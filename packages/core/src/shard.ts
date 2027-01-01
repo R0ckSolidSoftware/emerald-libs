@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { SHARD_RARITIES } from './fusion.ts';
-import { IdSchema } from './model.ts';
+import { IdSchema } from './shared/schema.ts';
 
 export const ShardRaritySchema = z.enum(SHARD_RARITIES);
 export type ShardRarity = z.infer<typeof ShardRaritySchema>;

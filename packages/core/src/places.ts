@@ -1,7 +1,8 @@
 // Places: the island a mob or NPC is on, and where an NPC stands. NEU gives islands by
 // id; the snapshot keeps the names NEU gives them, so each name has one record.
 import { z } from 'zod';
-import { IdSchema, IslandIdSchema } from './model.ts';
+import { IslandIdSchema } from './model.ts';
+import { IdSchema } from './shared/schema.ts';
 
 /** Each island's shown name, by its id, as NEU's `constants/islands.json` names it. */
 export const IslandTableSchema = z.record(z.string(), z.string().min(1));

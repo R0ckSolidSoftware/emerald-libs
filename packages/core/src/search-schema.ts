@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { IdSchema, ImmutableArray } from './model.ts';
+import { IdSchema, ImmutableArray } from './shared/schema.ts';
 import { FamilyMemberSchema, ItemSummarySchema } from './summary.ts';
 
 /**

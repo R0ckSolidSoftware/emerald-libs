@@ -1,13 +1,14 @@
 // The Greenhouse layout query: how to spawn one mutation, as the plants to place around it
 // on the 10x10 grid. It reads the catalog's mutation and plant records and does no I/O.
 import { z } from 'zod';
-import type { DeepReadonly, ItemCatalog } from './catalog.ts';
+import type { ItemCatalog } from './catalog.ts';
+import type { DeepReadonly } from './shared/deep-readonly.ts';
 import {
   PlantSchema,
   PlantSiteSchema,
   SpecialRuleSchema,
 } from './greenhouse.ts';
-import { IdSchema, ImmutableArray } from './model.ts';
+import { IdSchema, ImmutableArray } from './shared/schema.ts';
 
 /** The Greenhouse is a square grid of this many slots a side. */
 const GRID = 10;

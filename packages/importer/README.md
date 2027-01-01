@@ -23,7 +23,8 @@ The importer writes `snapshot.json`, `snapshot.meta.json`, `icon-manifest.json` 
 - `src/cli.ts` is the `pnpm items:import` entry. It clones the checkout sources, downloads the pinned official inputs, and pins the Minecraft release in `MINECRAFT_VERSION`.
 - `DATA_SOURCES` in `src/data-sources.ts` lists the sources whose notice travels with the data: each one's notice file and, for a checkout source, the repository it is cloned from. Hypixel's collections and items resources have no notice and so no entry.
 - `importDirectory` in `src/import.ts` turns the sources into the snapshot, meta and icon manifest. Its doc comment lists every fault that rejects an import.
-- `checkImportRecords` and `writeImport` in `src/write-import.ts` check the result against the core's schemas and rules, then stage and write it.
+- `checkData` in `src/check-data.ts` checks the data files against the core's schemas and rules.
+- `writeImport` in `src/write-import.ts` runs those checks and the icon manifest's, then stages and writes the import. `src/data-files.ts` names each data file and writes its text.
 - `src/manifest.ts` owns the icon manifest's contract and `RENDERER`, which the texture addon reads.
 - `src/minecraft/` downloads and reads the client jar, the Hypixel pack and Unifont.
 - `wikiReader` in `src/wiki.ts` reads the Hypixel SkyBlock Wiki's pages, each pinned by revision. A module that needs one asks the import's `wiki` for its titles, as `readAnvil` in `src/anvil.ts` does, and adds what it derives to `WIKI_NOTICE`. `src/mob-health.ts` joins the wiki's tables of mobs to NEU's mob variants; [Mob health](../../docs/ITEMS.md#mob-health) describes them.

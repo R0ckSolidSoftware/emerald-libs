@@ -5,7 +5,6 @@ import { CRAFT_SLOTS } from './model.ts';
 import type {
   CraftCost,
   CraftRecipe,
-  Cost,
   DropSource,
   ForgeRecipe,
   Item,
@@ -14,6 +13,7 @@ import type {
   TradeCost,
   TradeRecipe,
 } from './model.ts';
+import type { Cost } from './shared/schema.ts';
 import { itemPlan, PlanStepSchema, priceFor } from './plan.ts';
 import type { ItemPlan, PlanStep } from './plan.ts';
 import type { ShardRecipe, ShardRecord } from './shard.ts';

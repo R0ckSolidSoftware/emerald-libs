@@ -1,14 +1,11 @@
 // The recipes one step back from an item's own, so a page plans a forge's or a Kat
 // upgrade's earlier steps from one answer.
 import { z } from 'zod';
-import type { DeepReadonly, ItemCatalog } from './catalog.ts';
+import type { ItemCatalog } from './catalog.ts';
+import type { DeepReadonly } from './shared/deep-readonly.ts';
 import { petInputOf } from './family.ts';
-import {
-  IdSchema,
-  ImmutableArray,
-  KatRecipeSchema,
-  NpcRecipeSchema,
-} from './model.ts';
+import { KatRecipeSchema, NpcRecipeSchema } from './model.ts';
+import { IdSchema, ImmutableArray } from './shared/schema.ts';
 import type { ForgeRecipe, KatRecipe, NpcRecipe, Recipe } from './model.ts';
 
 type Recipes = readonly DeepReadonly<Recipe>[];

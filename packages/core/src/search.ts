@@ -2,8 +2,9 @@ import { isStarred, numberedName, summarize } from './category.ts';
 import type { ItemCategory } from './category.ts';
 import { familyTags, parseVariantWord } from './family.ts';
 import type { VariantWord } from './family.ts';
-import type { LevelStyle } from './level-style.ts';
-import type { Item, Rarity } from './model.ts';
+import type { LevelStyle } from './shared/level-style.ts';
+import type { Item } from './model.ts';
+import type { Rarity } from './shared/rarities.ts';
 import type { SearchPage, SearchRow } from './search-schema.ts';
 import type { FamilyTag, ItemSummary } from './summary.ts';
 
