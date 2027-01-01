@@ -31,7 +31,8 @@ Only `catalog.meta` is where it was.
 
 | 0.6.0                                                   | Now                                                                                                                                                         |
 | ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `catalog.item(id)`                                      | `catalog.items.get(id)` for its rarity, and the next five rows                                                                                              |
+| `catalog.item(id)?.displayName`                         | `catalog.items.gameNameOf(id)`, the game's own name                                                                                                         |
+| `catalog.item(id)`                                      | `catalog.items.get(id)` for its rarity, and the rows around this one                                                                                        |
 | `catalog.item(id)?.lore`                                | `catalog.lore.linesOf(id)`                                                                                                                                  |
 | `catalog.item(id)?.wikiLinks`                           | `catalog.lore.wikiLinksOf(id)`                                                                                                                              |
 | `catalog.item(id)?.petLevels`                           | `catalog.pets.get(id)?.levels`                                                                                                                              |
@@ -64,8 +65,6 @@ Only `catalog.meta` is where it was.
 | `catalog.skillActionsOf(id)`                            | `catalog.levels.skillXpFromItem(id)`                                                                                                                        |
 | `catalog.glyphs`, `catalog.digits`                      | `icons.glyphs()`, `icons.digits()`                                                                                                                          |
 
-No lookup answers `catalog.item(id)`'s `displayName`, the game's own name, which differs from the shown name of `catalog.items.get(id)` by a suffix or a game glyph, or is `Enchanted Book`. It is the `displayName` of the item's record in `items.json`.
-
 ### 4. Call the functions
 
 | 0.6.0                                  | Now                                                                                                                                                                                                                                                              |
@@ -82,7 +81,7 @@ No lookup answers `catalog.item(id)`'s `displayName`, the game's own name, which
 | `itemCategory(item)`                   | `catalog.items.get(id)?.category`                                                                                                                                                                                                                                |
 | `toSummary(summary)`                   | Gone: leave out the `family` of `catalog.items.get(id)` yourself                                                                                                                                                                                                 |
 | `forgedInputsOf(catalog, recipes)`     | Gone: take the forge recipes among `catalog.recipes.recipesFor(id)` of each item a forge recipe costs                                                                                                                                                            |
-| `itemGlyphs(item, details, catalog)`   | `icons.itemGlyphs({ displayName, lore }, details, catalog.lore.statStyles())`, with the lore lines of `catalog.lore.linesOf(id)`                                                                                                                                 |
+| `itemGlyphs(item, details, catalog)`   | `icons.itemGlyphs({ displayName, lore }, details, catalog.lore.statStyles())`, with `catalog.items.gameNameOf(id)` and `catalog.lore.linesOf(id)`                                                                                                                |
 
 ### 5. Import from the modules' entries
 

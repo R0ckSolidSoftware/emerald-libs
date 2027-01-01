@@ -17,6 +17,13 @@ export type Items = {
   /** One item's summary, with its family when it has one, or `undefined` for an id that is no item. */
   readonly get: (itemId: string) => DeepReadonly<RelatedItem> | undefined
   /**
+   * An item's name as the game writes it, without formatting codes: with any game glyph, which
+   * only a page that draws glyphs can show, and `Enchanted Book` for every enchanted book.
+   * `undefined` for an id that is no item. To name an item anywhere else, use the `displayName`
+   * {@link Items.get} answers.
+   */
+  readonly gameNameOf: (itemId: string) => string | undefined
+  /**
    * One page of rows for the items whose display name or id best matches the query:
    * at most `limit` rows, best first, after skipping the best `offset` rows. Matching
    * members of one family share a row when there are at least two of them. Every item
@@ -89,6 +96,7 @@ export function createItems(
       const record = byId().get(itemId)
       return record && related(record)
     }),
+    gameNameOf: (itemId) => byId().get(itemId)?.displayName,
     search: (query, limit, offset, filter) => searchPage(search(), query, limit, offset, filter),
     sharesName: (itemId) => {
       const record = byId().get(itemId)
