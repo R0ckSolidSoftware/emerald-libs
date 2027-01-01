@@ -114,7 +114,7 @@ The golden list, `packages/textures/golden-pixels.txt`, holds one line per expor
 
 These checks cover the renderer:
 
-- `pnpm check` runs the texture addon's tests through `pnpm test:textures`; [Build and verify](DEVELOPMENT.md#build-and-verify) says what they cover.
+- `pnpm test`, and so `pnpm check`, runs the texture addon's tests; [Build and verify](DEVELOPMENT.md#build-and-verify) says what they cover.
 - The **Icons** workflow (`.github/workflows/icons.yml`) runs `pnpm textures --check` on each platform it lists, for each pull request into `dev` or `main` that changes an input of the export. It is the only check that draws the real corpus, so it catches both a platform that draws differently and a pixel change that ships without a revision bump. It is not a required check. On `dev`, it also publishes [the icon image](#the-icon-image).
 - The **Refresh items** workflow (`.github/workflows/refresh-items.yml`) re-records the list after importing, so a refresh branch carries its own renamed entries, and the Icons workflow checks them once the pull request is open. If a kept file name's pixels changed, recording fails instead; on code that hasn't changed, that means the list on `dev` is stale.
 

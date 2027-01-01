@@ -1,8 +1,7 @@
-import assert from 'node:assert/strict';
 import { mkdtemp, writeFile, readFile, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { test } from 'node:test';
+import { expect, test } from 'vitest';
 import { exportAssets } from './export.ts';
 import { DATA_SOURCES } from '../importer/src/data-sources.ts';
 import { exportFixture, fixtureNotice } from './export-fixture.test-helper.ts';
@@ -29,20 +28,17 @@ test('asset export retains original notices and exports only the selected PNGs',
         );
       },
     });
-    assert.deepEqual(
-      urls.sort(),
+    expect(urls.sort()).toStrictEqual(
       [sources.minecraft.jarUrl, sources.hypixel.url].sort(),
     );
     const file = `${manifest.recipes[0]?.id}-native.png`;
-    assert.deepEqual(
+    expect(
       await readdir(join(locations.outputRoot, 'generated-icons')),
-      [file],
-    );
-    assert.deepEqual(
+    ).toStrictEqual([file]);
+    expect(
       await pixelsOf(join(locations.outputRoot, 'generated-icons', file)),
-      decodePng(png).pixels,
-    );
-    assert.deepEqual((await readdir(locations.outputRoot)).sort(), [
+    ).toStrictEqual(decodePng(png).pixels);
+    expect((await readdir(locations.outputRoot)).sort()).toStrictEqual([
       'asset-notices',
       'generated-icons',
     ]);
@@ -57,7 +53,7 @@ test('asset export retains original notices and exports only the selected PNGs',
       'R0ckSolidSoftware',
       sources.neuRevision,
     ]) {
-      assert(notices.includes(text), text);
+      expect(notices).toContain(text);
     }
   } finally {
     await rm(root, { recursive: true, force: true });
@@ -71,11 +67,10 @@ test('a manifest for another renderer revision is refused before any file is wri
       ...RENDERER,
       revision: RENDERER.revision + 1,
     });
-    await assert.rejects(
+    await expect(
       exportAssets(fixture.locations, { request: fixture.request }),
-      /renderer revision/,
-    );
-    assert.deepEqual(await readdir(root), ['data']);
+    ).rejects.toThrow(/renderer revision/);
+    expect(await readdir(root)).toStrictEqual(['data']);
   } finally {
     await rm(root, { recursive: true, force: true });
   }
@@ -90,13 +85,12 @@ test('a notice that differs from its archive, or is blank, fails the export befo
     ] as const) {
       const fixture = await exportFixture(join(root, file));
       await writeFile(join(fixture.locations.dataDirectory, file), text);
-      await assert.rejects(
+      await expect(
         exportAssets(fixture.locations, { request: fixture.request }),
-        expected,
-      );
-      await assert.rejects(
+      ).rejects.toThrow(expected);
+      await expect(
         readFile(join(fixture.locations.outputRoot, 'asset-notices/index.txt')),
-      );
+      ).rejects.toThrow();
     }
   } finally {
     await rm(root, { recursive: true, force: true });
@@ -110,19 +104,18 @@ test('failed acquisition and missing required outputs cannot export an incomplet
     await exportAssets(original.locations, { request: original.request });
     const publicationRoot = original.locations.publicationRoot;
     const [generation] = await readdir(publicationRoot);
-    assert(generation);
+    expect.assert(generation);
     const file = `${original.manifest.recipes[0]?.id}-native.png`;
     const earlier = await readFile(join(publicationRoot, generation, file));
     /** Asserts that the publication root holds only the earlier set, byte for byte. */
     const earlierSetIntact = async () => {
-      assert.deepEqual(await readdir(publicationRoot), [generation]);
-      assert.deepEqual(await readdir(join(publicationRoot, generation)), [
+      expect(await readdir(publicationRoot)).toStrictEqual([generation]);
+      expect(await readdir(join(publicationRoot, generation))).toStrictEqual([
         file,
       ]);
-      assert.deepEqual(
+      expect(
         await readFile(join(publicationRoot, generation, file)),
-        earlier,
-      );
+      ).toStrictEqual(earlier);
     };
     for (const scenario of ['transient', 'mismatch', 'missing'] as const) {
       const fixture = await exportFixture(
@@ -139,26 +132,23 @@ test('failed acquisition and missing required outputs cannot export an incomplet
         request = async () => new Response('Wrong archive bytes');
         expected = /hash|sha|pin/i;
       }
-      await assert.rejects(
+      await expect(
         exportAssets(locations, {
           downloadPolicy: { retryDelays: [0, 0], timeoutMs: 100 },
           request,
         }),
-        expected,
-      );
-      assert.deepEqual(await readdir(locations.outputRoot), []);
+      ).rejects.toThrow(expected);
+      expect(await readdir(locations.outputRoot)).toStrictEqual([]);
       await earlierSetIntact();
-      assert.deepEqual(
+      expect(
         await pixelsOf(
           join(original.locations.outputRoot, 'generated-icons', file),
         ),
-        decodePng(original.png).pixels,
-      );
+      ).toStrictEqual(decodePng(original.png).pixels);
     }
-    await assert.rejects(
+    await expect(
       publishSet(publicationRoot, original.manifest, async () => []),
-      /Incomplete or unexpected generated set/,
-    );
+    ).rejects.toThrow(/Incomplete or unexpected generated set/);
     await earlierSetIntact();
   } finally {
     await rm(root, { recursive: true, force: true });

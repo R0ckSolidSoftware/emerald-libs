@@ -1,5 +1,4 @@
-import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { expect, test } from 'vitest';
 import type { GeometryRecipe } from '../importer/src/minecraft/recipes.ts';
 import { animationFrames } from './image-ops.ts';
 import type { Frames } from './image-ops.ts';
@@ -126,12 +125,12 @@ function channels(image: DecodedImage, x: number, y: number): string {
 /** Asserts an opaque grey pixel whose level is within one of `shade · 255`. */
 function assertShade(image: DecodedImage, x: number, y: number, shade: number) {
   const [r = 0, g, b, a] = pixel(image, x, y);
-  assert.equal(a, 255);
-  assert.ok(r === g && g === b, `grey at ${x},${y}`);
-  assert.ok(
+  expect(a).toBe(255);
+  expect(r === g && g === b, `grey at ${x},${y}`).toBe(true);
+  expect(
     Math.abs(r - shade * 255) <= 1,
     `level ${r} at ${x},${y} for shade ${shade}`,
-  );
+  ).toBe(true);
 }
 
 test('computes sine and cosine exactly at right angles and to pinned bits elsewhere', () => {
@@ -143,11 +142,11 @@ test('computes sine and cosine exactly at right angles and to pinned bits elsewh
     [-90, -1, 0],
     [360, 0, 1],
   ] as const) {
-    assert.deepEqual(sinCos(degrees), [sin, cos], `${degrees}°`);
+    expect(sinCos(degrees), `${degrees}°`).toStrictEqual([sin, cos]);
   }
 
   // Within an ulp of the true values; any platform that rounds differently fails here.
-  assert.deepEqual([22.5, 30, 45, 135, 225, 340].map(sinCos), [
+  expect([22.5, 30, 45, 135, 225, 340].map(sinCos)).toStrictEqual([
     [0.3826834323650898, 0.9238795325112867],
     [0.49999999999999994, 0.8660254037844387],
     [0.7071067811865475, 0.7071067811865476],
@@ -164,12 +163,12 @@ test('lights a block cube like the inventory: bright top, mid left side, dark ri
     32,
   );
 
-  assert.equal(image.width, 32);
-  assert.equal(image.height, 32);
+  expect(image.width).toBe(32);
+  expect(image.height).toBe(32);
   assertShade(image, 16, 6, 1);
   assertShade(image, 9, 18, 0.6505);
   assertShade(image, 23, 18, 0.4);
-  assert.deepEqual(pixel(image, 0, 0), [0, 0, 0, 0]);
+  expect(pixel(image, 0, 0)).toStrictEqual([0, 0, 0, 0]);
 });
 
 test('keeps a texture upright on a face, and UV rotation turns it clockwise', () => {
@@ -191,8 +190,8 @@ test('keeps a texture upright on a face, and UV rotation turns it clockwise', ()
     ];
   };
 
-  assert.deepEqual(quarters({}), ['r', 'g', 'b', 'rgb']);
-  assert.deepEqual(quarters({ rotation: 90 }), ['b', 'r', 'rgb', 'g']);
+  expect(quarters({})).toStrictEqual(['r', 'g', 'b', 'rgb']);
+  expect(quarters({ rotation: 90 })).toStrictEqual(['b', 'r', 'rgb', 'g']);
 });
 
 test('multiplies a face by its fixed tint', () => {
@@ -205,7 +204,7 @@ test('multiplies a face by its fixed tint', () => {
   );
 
   // The top face is fully lit, so only the tint changes it.
-  assert.deepEqual(pixel(image, 16, 6), [255, 128, 0, 255]);
+  expect(pixel(image, 16, 6)).toStrictEqual([255, 128, 0, 255]);
   assertShade(image, 9, 18, 0.6505);
 });
 
@@ -233,8 +232,13 @@ test('rotates an element about x, y or z, rescaling it across the rotation', () 
     );
     const covered = (x: number, y: number) => pixel(image, x, y)[3] === 255;
 
-    assert.ok(covered(14, 1) && covered(1, 14), `${axis}: rising diagonal`);
-    assert.ok(!covered(1, 1) && !covered(14, 14), `${axis}: falling diagonal`);
+    expect(covered(14, 1) && covered(1, 14), `${axis}: rising diagonal`).toBe(
+      true,
+    );
+    expect(
+      !covered(1, 1) && !covered(14, 14),
+      `${axis}: falling diagonal`,
+    ).toBe(true);
   }
 });
 
@@ -253,8 +257,7 @@ test('lights a rotated face as the axis direction nearest it', () => {
   };
 
   // Turned 22.5° about y, each side is still nearest its own axis, so it keeps that axis's shade.
-  assert.deepEqual(
-    levels({ origin: [8, 8, 8], axis: 'y', angle: 22.5 }),
+  expect(levels({ origin: [8, 8, 8], axis: 'y', angle: 22.5 })).toStrictEqual(
     levels(undefined),
   );
 });
@@ -275,8 +278,8 @@ test('draws only faces turned towards the camera, nearest in front', () => {
     16,
   );
 
-  assert.equal(channels(image, 4, 8), 'r');
-  assert.equal(channels(image, 12, 8), 'b');
+  expect(channels(image, 4, 8)).toBe('r');
+  expect(channels(image, 12, 8)).toBe('b');
 
   const back = rasterise(
     part(
@@ -286,7 +289,7 @@ test('draws only faces turned towards the camera, nearest in front', () => {
     TEXTURES,
     16,
   );
-  assert.ok(back.pixels.every((value) => value === 0));
+  expect(back.pixels.every((value) => value === 0)).toBe(true);
 });
 
 test('discards texels below a tenth of full alpha', () => {
@@ -304,8 +307,8 @@ test('discards texels below a tenth of full alpha', () => {
       8,
     )[3];
 
-  assert.equal(coverage('faint'), 0);
-  assert.equal(coverage('dim'), 26);
+  expect(coverage('faint')).toBe(0);
+  expect(coverage('dim')).toBe(26);
 });
 
 test('blends translucent faces over opaque ones, far to near', () => {
@@ -318,8 +321,8 @@ test('blends translucent faces over opaque ones, far to near', () => {
     8,
     8,
   );
-  assert.equal(a, 255);
-  assert.ok(g > r && b > 0, `${r} ${g} ${b}`);
+  expect(a).toBe(255);
+  expect(g > r && b > 0, `${r} ${g} ${b}`).toBe(true);
 
   // Two half-covering panes over nothing leave 1 − (1 − 128/255)² coverage, and the nearer green
   // outweighs the red behind it by 1 / (1 − 128/255).
@@ -328,9 +331,9 @@ test('blends translucent faces over opaque ones, far to near', () => {
     8,
     8,
   );
-  assert.equal(a2, 192);
-  assert.equal(b2, 0);
-  assert.ok(Math.abs(g2 / r2 - 255 / 127) < 0.05, `${r2} ${g2}`);
+  expect(a2).toBe(192);
+  expect(b2).toBe(0);
+  expect(Math.abs(g2 / r2 - 255 / 127) < 0.05, `${r2} ${g2}`).toBe(true);
 });
 
 /**
@@ -363,8 +366,8 @@ function paneOnTop(white: Frames, red: Frames): string {
 }
 
 test('judges a face translucent over every animation frame, not only the one drawn', () => {
-  assert.equal(paneOnTop(still(IMAGES.white), still(IMAGES.red)), 'rgb');
-  assert.equal(paneOnTop(pulsing([255, 255, 255]), pulsing([255, 0, 0])), 'r');
+  expect(paneOnTop(still(IMAGES.white), still(IMAGES.red))).toBe('rgb');
+  expect(paneOnTop(pulsing([255, 255, 255]), pulsing([255, 0, 0]))).toBe('r');
 });
 
 test('judges translucency over a 4096 × 4096 sheet of one-texel frames in place', () => {
@@ -380,13 +383,12 @@ test('judges translucency over a 4096 × 4096 sheet of one-texel frames in place
   };
   const metadata = { animation: { width: 1, height: 1 } };
 
-  assert.equal(
+  expect(
     paneOnTop(
       animationFrames(sheet([255, 255, 255]), metadata),
       animationFrames(sheet([255, 0, 0]), metadata),
     ),
-    'r',
-  );
+  ).toBe('r');
 });
 
 test('returns straight colour, not premultiplied, where a translucent face covers nothing', () => {
@@ -405,7 +407,7 @@ test('returns straight colour, not premultiplied, where a translucent face cover
     );
   const [red] = centre('red');
 
-  assert.deepEqual(centre('glassRed'), [red, 0, 0, 128]);
+  expect(centre('glassRed')).toStrictEqual([red, 0, 0, 128]);
 });
 
 test('covers a pixel centre on an edge shared by two faces once', () => {
@@ -418,5 +420,5 @@ test('covers a pixel centre on an edge shared by two faces once', () => {
     16,
   );
 
-  assert.equal(pixel(image, 8, 8)[3], 128);
+  expect(pixel(image, 8, 8)[3]).toBe(128);
 });

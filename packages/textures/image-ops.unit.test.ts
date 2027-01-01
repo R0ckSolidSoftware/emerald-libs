@@ -1,5 +1,4 @@
-import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { expect, test } from 'vitest';
 import {
   composite,
   crop,
@@ -24,8 +23,7 @@ function image(rows: (readonly number[])[][]): DecodedImage {
 
 test('a tint multiplies each channel by its own factor and keeps fractional alpha', () => {
   // 147 / 255 × 85 is 49 exactly, which double arithmetic floors to 48; sharp gives 49.
-  assert.deepEqual(
-    tint(image([[[85, 85, 85, 77]]]), '#9380ff').pixels,
+  expect(tint(image([[[85, 85, 85, 77]]]), '#9380ff').pixels).toStrictEqual(
     new Uint8Array([49, 42, 85, 77]),
   );
 });
@@ -34,8 +32,7 @@ test('overlapping translucent layers composite in source order with float32 arit
   // Double arithmetic gives 225 for blue.
   const base = image([[[177, 14, 159, 170]]]);
   const top = image([[[243, 18, 249, 165]]]);
-  assert.deepEqual(
-    composite([base, top]).pixels,
+  expect(composite([base, top]).pixels).toStrictEqual(
     new Uint8Array([225, 16, 224, 225]),
   );
 });
@@ -51,7 +48,7 @@ test('a smaller layer is upscaled by nearest neighbour onto the largest layer’
     [0, 0, 255, 255],
     [9, 9, 9, 255],
   ];
-  assert.deepEqual(
+  expect(
     composite([
       canvas,
       image([
@@ -59,6 +56,7 @@ test('a smaller layer is upscaled by nearest neighbour onto the largest layer’
         [c, d],
       ]),
     ]),
+  ).toStrictEqual(
     image([
       [a, a, b, b],
       [a, a, b, b],
@@ -82,22 +80,20 @@ test('animation frames start with the declared first frame, then each other list
     sheet: strip,
     offsets: new Uint32Array(offsets),
   });
-  assert.deepEqual(animationFrames(strip, undefined), {
+  expect(animationFrames(strip, undefined)).toStrictEqual({
     drawn: strip,
     sheet: strip,
     offsets: new Uint32Array([0, 0]),
   });
-  assert.deepEqual(
-    animationFrames(strip, { animation: {} }),
+  expect(animationFrames(strip, { animation: {} })).toStrictEqual(
     frames(0, [0, 0, 0, 2, 0, 4]),
   );
   // Repeats are listed once, and Minecraft skips a later index outside the strip.
-  assert.deepEqual(
+  expect(
     animationFrames(strip, {
       animation: { frames: [{ index: 2, time: 5 }, 0, 2, 7] },
     }),
-    frames(2, [0, 4, 0, 0]),
-  );
+  ).toStrictEqual(frames(2, [0, 4, 0, 0]));
   for (const animation of [
     'loop',
     { frames: [3] },
@@ -106,7 +102,7 @@ test('animation frames start with the declared first frame, then each other list
     { height: 4 },
     { width: 0 },
   ]) {
-    assert.throws(() => animationFrames(strip, { animation }), /animation/);
+    expect(() => animationFrames(strip, { animation })).toThrow(/animation/);
   }
 });
 
@@ -117,7 +113,7 @@ test('a frame past column 65,535 keeps its full offset', () => {
   const frames = animationFrames(sheet, {
     animation: { width: 1, height: 1, frames: [65_536] },
   });
-  assert.deepEqual([...frames.offsets], [65_536, 0]);
+  expect([...frames.offsets]).toStrictEqual([65_536, 0]);
 });
 
 test('a glyph is cropped from its sheet, trimmed to its ink, scaled crisply and padded', () => {
@@ -135,13 +131,14 @@ test('a glyph is cropped from its sheet, trimmed to its ink, scaled crisply and 
   const glyph = trimToInk(
     crop(sheet, { left: 1, top: 1, width: 4, height: 2 }),
   );
-  assert.deepEqual(
+  expect(
     pad(resize(glyph, glyph.width * 2, glyph.height * 2), {
       top: 1,
       bottom: 0,
       left: 1,
       right: 1,
     }),
+  ).toStrictEqual(
     image([
       [o, o, o, o, o, o],
       [o, X, X, o, o, o],
