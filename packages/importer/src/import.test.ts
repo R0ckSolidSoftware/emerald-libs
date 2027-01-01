@@ -94,7 +94,19 @@ const unifont = readUnifont(
   }),
 )
 
-/** A pinned release, and a jar that pictures diamonds and nothing else. */
+/** A jar that pictures diamonds and nothing else. */
+const jar = zipSync({
+  'assets/minecraft/atlases/items.json': strToU8('{"sources":[{"type":"directory","source":"item","prefix":"item/"}]}'),
+  'assets/minecraft/models/item/generated.json': strToU8('{"parent":"builtin/generated"}'),
+  'assets/minecraft/items/diamond.json': strToU8('{"model":{"type":"model","model":"item/diamond"}}'),
+  'assets/minecraft/models/item/diamond.json': strToU8(
+    '{"parent":"item/generated","textures":{"layer0":"item/diamond"}}',
+  ),
+  'assets/minecraft/textures/item/diamond.png': new Uint8Array([1]),
+  ...font,
+})
+
+/** A pinned release, and the resources of {@link jar} alone. */
 const minecraft: MinecraftSource = {
   release: {
     version: '26.3',
@@ -108,20 +120,7 @@ const minecraft: MinecraftSource = {
       url: 'https://resourcepacks.hypixel.net/SkyBlock/b3749f35-aa7e-4e8e-8ffa-edd5fba20a5b/97.zip',
       sha1: 'c'.repeat(40),
     },
-    resources: resourceArchive([
-      zipSync({
-        'assets/minecraft/atlases/items.json': strToU8(
-          '{"sources":[{"type":"directory","source":"item","prefix":"item/"}]}',
-        ),
-        'assets/minecraft/models/item/generated.json': strToU8('{"parent":"builtin/generated"}'),
-        'assets/minecraft/items/diamond.json': strToU8('{"model":{"type":"model","model":"item/diamond"}}'),
-        'assets/minecraft/models/item/diamond.json': strToU8(
-          '{"parent":"item/generated","textures":{"layer0":"item/diamond"}}',
-        ),
-        'assets/minecraft/textures/item/diamond.png': new Uint8Array([1]),
-        ...font,
-      }),
-    ]),
+    resources: resourceArchive([jar]),
   },
   unifont: {
     pin: {
@@ -290,9 +289,10 @@ async function writeNoShards(directory: string) {
  *
  * @param files - Item files by name, written over the fixture's.
  * @param petnums - Content for `constants/petnums.json` in place of the fixture's.
+ * @param resources - Models and textures in place of those in {@link jar}.
  * @returns The import of the copy.
  */
-async function importWith(files: Record<string, string>, petnums?: unknown) {
+async function importWith(files: Record<string, string>, petnums?: unknown, resources = minecraft.official.resources) {
   const directory = await mkdtemp(join(tmpdir(), 'emerald-neu-'))
   try {
     await cp(fixture, directory, { recursive: true })
@@ -302,7 +302,14 @@ async function importWith(files: Record<string, string>, petnums?: unknown) {
     if (petnums !== undefined) {
       await writeFile(join(directory, 'constants', 'petnums.json'), JSON.stringify(petnums))
     }
-    return await importDirectory({ ...sources, neu: { ...sources.neu, directory } }, importedAt)
+    return await importDirectory(
+      {
+        ...sources,
+        neu: { ...sources.neu, directory },
+        minecraft: { ...minecraft, official: { ...minecraft.official, resources } },
+      },
+      importedAt,
+    )
   } finally {
     await rm(directory, { recursive: true })
   }
@@ -597,6 +604,24 @@ describe('importDirectory', () => {
     } finally {
       await rm(directory, { recursive: true, force: true })
     }
+  })
+  it('stops at a custom model with an inherited unknown field, though the vanilla icon is usable', async () => {
+    const pack = zipSync({
+      'assets/minecraft/items/custom.json': strToU8('{"model":{"type":"model","model":"item/custom"}}'),
+      'assets/minecraft/models/item/custom.json': strToU8('{"parent":"item/base"}'),
+      'assets/minecraft/models/item/base.json': strToU8(
+        JSON.stringify({
+          textures: { side: 'item/diamond' },
+          elements: [{ from: [0, 0, 0], to: [16, 16, 16], faces: { north: { texture: '#side' } }, glow: true }],
+        }),
+      ),
+    })
+    const diamond = { ...(await diamondFile()), nbttag: '{ItemModel:"custom"}' }
+    await expect(
+      importWith({ 'DIAMOND.json': JSON.stringify(diamond) }, undefined, resourceArchive([jar, pack])),
+    ).rejects.toThrow(
+      "DIAMOND: the model minecraft:item/custom, or one it inherits from, has a field the renderer doesn't know: elements[0].glow.",
+    )
   })
   it('stores each item file as an item with plain text and a lore-derived rarity, and the NEU revision in the meta', async () => {
     const { snapshot, meta } = await importDirectory(sources, importedAt)
