@@ -3,6 +3,12 @@ import { expect, it, vi } from 'vitest'
 import { resourceArchive } from './minecraft/resources.ts'
 import { resolveIcon } from './icons.ts'
 
+/** A model of one cube whose element also holds `field`, which the renderer doesn't know. */
+const cubeWith = (field: unknown) => ({
+  textures: { all: 'hypixel_skyblock:item/custom' },
+  elements: [{ from: [0, 0, 0], to: [16, 16, 16], faces: { north: { texture: '#all' } }, field }],
+})
+
 /** Only original synthetic model definitions and placeholder PNG bytes. */
 function resources() {
   const files = {
@@ -58,6 +64,14 @@ function resources() {
       parent: 'hypixel_skyblock:block/cube',
       gui_light: 'front',
     },
+    'assets/hypixel_skyblock/items/item/unknown.json': {
+      model: { type: 'model', model: 'hypixel_skyblock:block/unknown' },
+    },
+    'assets/hypixel_skyblock/models/block/unknown.json': cubeWith(true),
+    'assets/hypixel_skyblock/items/item/nested.json': {
+      model: { type: 'model', model: 'hypixel_skyblock:block/nested' },
+    },
+    'assets/hypixel_skyblock/models/block/nested.json': cubeWith(JSON.parse('['.repeat(100) + ']'.repeat(100))),
     'assets/hypixel_skyblock/items/item/mixed.json': {
       model: {
         type: 'composite',
@@ -158,6 +172,8 @@ it('prefers supported custom models over paper and heads, preserves explicit fal
 it.each([
   ['posed', /Unsupported posed sprite hypixel_skyblock:item\/posed/],
   ['front_lit', /Unsupported front-lit model hypixel_skyblock:block\/front_lit/],
+  ['unknown', /Invalid rendering recipe for hypixel_skyblock:item\/unknown/],
+  ['nested', /Excessive rendering recipe depth/],
   ['mixed', /Unsupported mix of sprite and model parts in hypixel_skyblock:item\/mixed/],
 ])('falls back to the vanilla item for a %s custom model the renderer cannot draw', (model, reason) => {
   expect(

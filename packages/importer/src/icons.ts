@@ -1,5 +1,6 @@
 import { Buffer } from 'node:buffer'
 import { errorMessage } from './errors.ts'
+import { drawableRecipe } from './manifest.ts'
 import { colorOf, local } from './minecraft/definitions.ts'
 import type { LayerTint } from './minecraft/definitions.ts'
 import { resolveDefinition } from './minecraft/recipes.ts'
@@ -165,7 +166,11 @@ export type ResolvedIcon =
   | { kind: 'none' }
 export type IconResolution = { icon: ResolvedIcon; fallbackReason?: string }
 
-/** Resolves a catalogue definition and replaces source tints with actual item colours. */
+/**
+ * Resolves a catalogue definition and replaces source tints with actual item colours.
+ *
+ * @throws Error for a definition the renderer can't draw, so {@link resolveIcon} falls back.
+ */
 function generatedIcon(id: string, file: IconFields, resources: Resources): ResolvedIcon {
   const recipe = resolveDefinition(id, resources)
   if (recipe.parts.length === 0) {
@@ -175,24 +180,22 @@ function generatedIcon(id: string, file: IconFields, resources: Resources): Reso
     kind: 'fixed',
     color: tintColor(tint, file),
   })
-  return {
-    kind: 'generated',
-    recipe: {
-      ...recipe,
-      parts: recipe.parts.every((part) => part.kind === 'sprite')
-        ? recipe.parts.map((part) => ({
-            ...part,
-            layers: part.layers.map((layer) => ({
-              ...layer,
-              ...(layer.tint && { tint: fixedTint(layer.tint) }),
-            })),
-          }))
-        : recipe.parts.map((part) => ({
-            ...part,
-            tints: part.tints.map(fixedTint),
+  const coloured: RenderingRecipe = {
+    ...recipe,
+    parts: recipe.parts.every((part) => part.kind === 'sprite')
+      ? recipe.parts.map((part) => ({
+          ...part,
+          layers: part.layers.map((layer) => ({
+            ...layer,
+            ...(layer.tint && { tint: fixedTint(layer.tint) }),
           })),
-    },
+        }))
+      : recipe.parts.map((part) => ({
+          ...part,
+          tints: part.tints.map(fixedTint),
+        })),
   }
+  return { kind: 'generated', recipe: drawableRecipe(coloured, id) }
 }
 
 /**

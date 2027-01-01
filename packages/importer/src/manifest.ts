@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { DIGITS, HypixelReleaseSchema, MetaSchema, MODEL_SIZES } from '@r0cksolid/emerald-core'
 import type { Meta } from '@r0cksolid/emerald-core'
 import { DirectionSchema, ElementSchema, FaceSchema, VectorSchema } from './minecraft/recipes.ts'
+import type { RenderingRecipe } from './minecraft/recipes.ts'
 import { fits } from './checked.ts'
 import { isJsonObject } from './json.ts'
 import type { Json } from './json.ts'
@@ -369,6 +370,21 @@ function withoutSourceComments(value: Json, depth = 0): Json {
   return value
 }
 
+/**
+ * A resolved recipe as the manifest stores it: without source annotations, and with only the
+ * fields the renderer draws from.
+ *
+ * @param id - Names the recipe's item or model in the error.
+ * @throws Error when the recipe holds anything else, or nests too deeply to check.
+ */
+export function drawableRecipe(recipe: RenderingRecipe, id: string) {
+  const drawable = withoutSourceComments(recipe)
+  if (!fits(recipeSchema, drawable)) {
+    throw new Error(`Invalid rendering recipe for ${id}.`)
+  }
+  return drawable
+}
+
 /** Counts displayed recipe categories and separates supported fallbacks from missing sources. */
 function coverageOf(items: IconManifest['items']): IconManifest['coverage'] {
   return {
@@ -546,10 +562,7 @@ export function createManifest(
     }
     switch (result.icon.kind) {
       case 'generated': {
-        const recipe = withoutSourceComments(result.icon.recipe)
-        if (!fits(recipeSchema, recipe)) {
-          throw new Error(`Invalid rendering recipe for ${id}.`)
-        }
+        const recipe = drawableRecipe(result.icon.recipe, id)
         const assetId = assetIdentity({
           sources,
           renderer,
