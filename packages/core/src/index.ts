@@ -107,17 +107,6 @@ export {
   toRoman,
   type LevelStyle,
 } from './shared/level-style.ts'
-export {
-  ChestLootSchema,
-  DUNGEON_CHESTS,
-  DungeonChestLootSchema,
-  KUUDRA_TIERS,
-  KuudraChestLootSchema,
-  type ChestLoot,
-  type DungeonChestLoot,
-  type KuudraChestLoot,
-  type KuudraTier,
-} from './chest-loot.ts'
 export { MinedBlockSchema, type MinedBlock } from './mined-blocks.ts'
 export {
   CRAFT_SLOTS,

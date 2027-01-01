@@ -12,6 +12,7 @@ A library of Hypixel SkyBlock items, with a snapshot of the game's data built in
 - **Slayer goals.** `catalog.levels.slayerGoal(slayer, { xp, level })` answers how many bosses of each tier take a slayer from some XP to a level, such as Zombie Slayer 7, and what starting them costs, and `slayerLevel(record, xp)` the level some XP reaches. `catalog.levels.slayers()` lists each slayer's record, with its levels and tiers, for a client to draw its controls.
 - **Item details.** `itemDetails` reads lore into a type, stats, tags, and blocks of abilities, stat lists and text. `itemGlyphs` picks the game-font glyphs a page needs to draw it, and `petValueAt` fills in a pet's values at a level.
 - **Catacombs and class levels.** `catalog.levels.catacombs()` is the Catacombs level curve. On it, `xpForLevel(curve, level)` answers the total XP to reach a level, which the five dungeon classes level on too, and `levelForXp(curve, xp)` the level a total XP reaches and the progress into the next. `catalog.levels.catacombsGoal({ xp, level })` answers what some XP still needs for a level, the next one by default, shaped as a slayer goal is. `catalog.levels.floorXp()` lists the XP a run of a Catacombs floor gives before bonuses, for the floors the wiki states it for.
+- **Reward chests.** `catalog.loot.chests()` lists the Catacombs' and Kuudra's reward chests, `catalog.loot.contentsOf(chest)` what one can hold, with the odds and what opening it costs, and `catalog.loot.lootFor(id)` the rows that give an item, which `sortChestLoot` orders best first.
 - **Skill XP.** `catalog.levels.skillXpFromItem(id)` lists the skill XP an item gives for each action, such as breaking its block.
 
 The records and answers have [Zod](https://zod.dev) schemas beside their types, such as `ItemPlanSchema`, `WaySchema` and `SearchPageSchema`, for checking them or nesting them in the schemas of an API contract.
@@ -32,11 +33,12 @@ The package is ESM only and ships type declarations. Its entries:
 - `@r0cksolid/emerald-core/loader`: `loadItemCatalog`, which reads a snapshot from disk, and `committedDataDirectory`, which finds the snapshot this package ships. It needs Node.
 - `@r0cksolid/emerald-core/greenhouse`: the Greenhouse's lookups, schemas and types. Like the main entry, it imports nothing from Node.
 - `@r0cksolid/emerald-core/levels`: the lookups, schemas and types of the slayers, the Catacombs levels and skill XP, with `xpForLevel`, `levelForXp` and `slayerLevel`. It imports nothing from Node either.
-- `@r0cksolid/emerald-core/data/greenhouse.json` and `@r0cksolid/emerald-core/data/levels.json`: those modules' records, typed as `GreenhouseData` and `LevelsData`.
+- `@r0cksolid/emerald-core/loot`: the lookups, schemas and types of the reward chests, with `sortChestLoot`. It imports nothing from Node either.
+- `@r0cksolid/emerald-core/data/greenhouse.json`, `@r0cksolid/emerald-core/data/levels.json` and `@r0cksolid/emerald-core/data/loot.json`: those modules' records, typed as `GreenhouseData`, `LevelsData` and `LootData`.
 
 ## Load the snapshot
 
-The package ships its snapshot in `data/`: `snapshot.json`, `greenhouse.json` and `levels.json` hold the records, and `snapshot.meta.json` records where they came from and when.
+The package ships its snapshot in `data/`: `snapshot.json`, `greenhouse.json`, `levels.json` and `loot.json` hold the records, and `snapshot.meta.json` records where they came from and when.
 
 ```js
 import { itemPlan, itemWays } from '@r0cksolid/emerald-core'
@@ -58,11 +60,11 @@ console.log(plan.materials.map((material) => `${material.count} × ${material.it
 console.log(plan.totals) // { coins: 0, currencies: [], durationSeconds: 57600 }
 ```
 
-`loadItemCatalog(directory, generatedDirectory, options?)` checks `snapshot.json`, `greenhouse.json`, `levels.json` and `snapshot.meta.json` against their schemas, unless they are the shipped ones, which were checked when the package was built. It fails, naming the file, when one is missing, cannot be parsed, or has another schema version. Its second argument is never optional. With `null`, no image is read, the catalog's glyph table is empty and its `digits` are `undefined`. With a directory of the generated icon and glyph PNGs, every PNG the snapshot names must be in it, and each glyph's and digit's size is read from its file. The options' `levels` writes the levels of runes, enchanted books and minions as `roman`, the default, or `number`.
+`loadItemCatalog(directory, generatedDirectory, options?)` checks `snapshot.json`, `greenhouse.json`, `levels.json`, `loot.json` and `snapshot.meta.json` against their schemas, unless they are the shipped ones, which were checked when the package was built. It fails, naming the file, when one is missing, cannot be parsed, or has another schema version. Its second argument is never optional. With `null`, no image is read, the catalog's glyph table is empty and its `digits` are `undefined`. With a directory of the generated icon and glyph PNGs, every PNG the snapshot names must be in it, and each glyph's and digit's size is read from its file. The options' `levels` writes the levels of runes, enchanted books and minions as `roman`, the default, or `number`.
 
 Load the catalog once and keep it: it indexes the records once, some of them on first use, and its answers never change afterwards. A newer snapshot means a new catalog.
 
-Outside Node, read the four files yourself and pass their contents to `createItemCatalog({ snapshot, meta, greenhouse, levels }, options?)` from the main entry. It trusts its input, so check records that aren't the shipped ones first, and pass on what `SnapshotSchema`, `MetaSchema`, `GreenhouseDataSchema`, from the `/greenhouse` entry, and `LevelsDataSchema`, from `/levels`, return from `parse`. The doc comments of `createGreenhouse` and `createLevels` list what else their records must keep.
+Outside Node, read the five files yourself and pass their contents to `createItemCatalog({ snapshot, meta, greenhouse, levels, loot }, options?)` from the main entry. It trusts its input, so check records that aren't the shipped ones first, and pass on what `SnapshotSchema`, `MetaSchema`, `GreenhouseDataSchema`, from the `/greenhouse` entry, `LevelsDataSchema`, from `/levels`, and `LootDataSchema`, from `/loot`, return from `parse`. The doc comments of `createGreenhouse` and `createLevels` list what else their records must keep.
 
 Recipes carry a `completeness`, and a plan expands only complete ones. `itemPlan`, `slayerGoal` and `catacombsGoal` throw on input they can't answer; their doc comments list when.
 

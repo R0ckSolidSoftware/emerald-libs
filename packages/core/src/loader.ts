@@ -86,7 +86,14 @@ async function readData(directory: string): Promise<{ data: CatalogData; records
   const meta = dataFile(directory, 'snapshot.meta.json')
   const greenhouse = dataFile(directory, 'greenhouse.json')
   const levels = dataFile(directory, 'levels.json')
-  if (shipped && isShipped('meta', meta) && isShipped('greenhouse', greenhouse) && isShipped('levels', levels)) {
+  const loot = dataFile(directory, 'loot.json')
+  if (
+    shipped &&
+    isShipped('meta', meta) &&
+    isShipped('greenhouse', greenhouse) &&
+    isShipped('levels', levels) &&
+    isShipped('loot', loot)
+  ) {
     // The build checked these exact files, and ran createItemCatalog on them.
     const prepared = readPrepared()
     const records = prepared ? openPrepared(snapshot.bytes, prepared) : recordsOf(snapshot.parse())
@@ -100,6 +107,9 @@ async function readData(directory: string): Promise<{ data: CatalogData; records
         get levels() {
           return levels.parse()
         },
+        get loot() {
+          return loot.parse()
+        },
       },
       records,
     }
@@ -111,6 +121,7 @@ async function readData(directory: string): Promise<{ data: CatalogData; records
       meta: meta.parse(),
       greenhouse: greenhouse.parse(),
       levels: levels.parse(),
+      loot: loot.parse(),
     }),
   }
 }

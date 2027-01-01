@@ -9,9 +9,11 @@ import type { GreenhouseData } from './greenhouse/schema.ts'
 import { createLevels } from './levels/levels.ts'
 import type { Levels } from './levels/levels.ts'
 import type { LevelsData } from './levels/schema.ts'
+import { createLoot } from './loot/loot.ts'
+import type { Loot } from './loot/loot.ts'
+import type { LootData } from './loot/schema.ts'
 import { DEFAULT_LEVEL_STYLE } from './shared/level-style.ts'
 import type { LevelStyle } from './shared/level-style.ts'
-import type { ChestLoot } from './chest-loot.ts'
 import type { MinedBlock } from './mined-blocks.ts'
 import type { DeepReadonly } from './shared/deep-readonly.ts'
 import { groupBy } from './shared/group-by.ts'
@@ -101,8 +103,6 @@ export type ItemCatalog = {
   readonly collectionOf: (id: string) => DeepReadonly<Collection> | undefined
   /** Every mined block that drops the item, in snapshot order. */
   readonly minedBlocksOf: (id: string) => DeepReadonly<Array<MinedBlock>>
-  /** Every row of a reward chest's loot table that holds the item, in snapshot order. */
-  readonly chestLootFor: (id: string) => DeepReadonly<Array<ChestLoot>>
   /**
    * Where the NPC with this id stands; `undefined` for any other id, or an NPC NEU places on
    * no island.
@@ -112,6 +112,8 @@ export type ItemCatalog = {
   readonly greenhouse: Greenhouse
   /** The slayers, the Catacombs level curve, and what gives XP. */
   readonly levels: Levels
+  /** The Catacombs' and Kuudra's reward chests, and what they hold. */
+  readonly loot: Loot
   /**
    * One page of rows for the items whose display name or id best matches the query:
    * at most `limit` rows, best first, after skipping the best `offset` rows. Matching
@@ -336,6 +338,7 @@ export type CatalogData = {
   readonly meta: Meta
   readonly greenhouse: GreenhouseData
   readonly levels: LevelsData
+  readonly loot: LootData
 }
 
 /**
@@ -430,10 +433,10 @@ export function indexCatalog(
   const collections = checked(() =>
     indexUnique('collection', snapshot.collections, (collection) => [collection.item, collection]),
   )
-  const chestLoot = once(() => groupBy(snapshot.chestLoot, (row) => [row.item]))
   const minedBlocks = once(() => groupBy(snapshot.minedBlocks, (block) => [block.drop]))
   const greenhouse = once(() => createGreenhouse(data.greenhouse))
   const levelsGroup = once(() => createLevels(data.levels))
+  const loot = once(() => createLoot(data.loot))
   const npcs = checked(() =>
     indexUnique('NPC', snapshot.npcs, ({ id, islandId, coordinates }): [string, NpcPlace] => [
       id,
@@ -478,13 +481,15 @@ export function indexCatalog(
     fusionsInto: (id) => (shardIds().has(id) ? fusion().fusionsInto(id) : []),
     collectionOf: (id) => collections().get(id),
     minedBlocksOf: (id) => minedBlocks().get(id) ?? [],
-    chestLootFor: (id) => chestLoot().get(id) ?? [],
     npcOf: (id) => npcs().get(id),
     get greenhouse() {
       return greenhouse()
     },
     get levels() {
       return levelsGroup()
+    },
+    get loot() {
+      return loot()
     },
     search: (query, limit, offset, filter) => searchPage(search(), query, limit, offset, filter),
   }

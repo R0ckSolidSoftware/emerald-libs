@@ -1,8 +1,10 @@
 // The loot of the Catacombs' reward chests, which only the wiki states whole: one page per
 // floor and mode, with a table per chest.
 import { z } from 'zod'
-import { DUNGEON_CHESTS, toRoman } from '@r0cksolid/emerald-core'
-import type { DungeonChestLoot, Item } from '@r0cksolid/emerald-core'
+import { toRoman } from '@r0cksolid/emerald-core'
+import type { Item } from '@r0cksolid/emerald-core'
+import { DUNGEON_CHESTS } from '@r0cksolid/emerald-core/loot'
+import type { DungeonChestLoot } from '@r0cksolid/emerald-core/loot'
 import { checked } from './checked.ts'
 import { chanceOf, itemFinder } from './loot-table.ts'
 import type { ItemFinder } from './loot-table.ts'

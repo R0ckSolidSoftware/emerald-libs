@@ -51,7 +51,6 @@ describe('checkDisplayIcons', () => {
       shards: [],
       collections: [],
       minedBlocks: [],
-      chestLoot: [],
       glyphs: {},
       digits: { ...digits, '7': digits['1'] },
       stats: {},

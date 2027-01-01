@@ -1,18 +1,10 @@
 // Chest loot: what the reward chests at the end of a dungeon run or a Kuudra fight hold, from
 // the wiki's loot tables, with what opening each chest costs.
 import { z } from 'zod'
-import type { DeepReadonly } from './shared/deep-readonly.ts'
-import { CostSchema, IdSchema, ImmutableArray } from './shared/schema.ts'
-
-/** The Catacombs' reward chests, cheapest first. */
-export const DUNGEON_CHESTS = ['Wood', 'Gold', 'Diamond', 'Emerald', 'Obsidian', 'Bedrock'] as const
-
-/** Kuudra's tiers, easiest first. */
-export const KUUDRA_TIERS = ['Basic', 'Hot', 'Burning', 'Fiery', 'Infernal'] as const
-export type KuudraTier = (typeof KUUDRA_TIERS)[number]
-
-/** Each Kuudra tier's chests. */
-const KUUDRA_CHESTS = ['Free', 'Paid'] as const
+import type { DeepReadonly } from '../shared/deep-readonly.ts'
+import { SCHEMA_VERSION } from '../shared/schema-version.ts'
+import { CostSchema, IdSchema, ImmutableArray } from '../shared/schema.ts'
+import { DUNGEON_CHESTS, KUUDRA_CHESTS, KUUDRA_TIERS } from './chests.ts'
 
 /** What a row says of its item, whatever the chest. */
 const lootProperties = {
@@ -67,36 +59,20 @@ export type KuudraChestLoot = z.infer<typeof KuudraChestLootSchema>
 export const ChestLootSchema = z.discriminatedUnion('kind', [DungeonChestLootSchema, KuudraChestLootSchema])
 export type ChestLoot = z.infer<typeof ChestLootSchema>
 
-/** The coins opening a chest costs, apart from any item. */
-const coinsOf = ({ costs }: DeepReadonly<ChestLoot>) =>
-  costs.reduce((sum, cost) => sum + (cost.kind === 'coins' ? cost.amount : 0), 0)
+/** What `loot.json` holds. */
+export const LootDataSchema = z.strictObject({
+  schemaVersion: z.literal(SCHEMA_VERSION),
+  /**
+   * One record per row of a reward chest's loot table: the Catacombs' by floor and mode, then
+   * Kuudra's by tier, each in the wiki page's order.
+   */
+  rows: ImmutableArray(ChestLootSchema),
+})
+export type LootData = z.infer<typeof LootDataSchema>
 
-/** Where a row's chest comes in its kind's order: the place it is opened at, then the chest. */
-function chestOrder(row: DeepReadonly<ChestLoot>): number {
-  switch (row.kind) {
-    case 'dungeon': {
-      const place = row.floor * 2 + Number(row.masterMode)
-      return place * DUNGEON_CHESTS.length + DUNGEON_CHESTS.indexOf(row.chest)
-    }
-    case 'kuudra': {
-      const place = KUUDRA_TIERS.indexOf(row.tier)
-      return place * KUUDRA_CHESTS.length + KUUDRA_CHESTS.indexOf(row.chest)
-    }
-  }
-}
-
-/** How many of its item a row gives a chest, on average. */
-const yieldOf = ({ percent, minCount, maxCount }: DeepReadonly<ChestLoot>) =>
-  (percent / 100) * ((minCount + maxCount) / 2)
-
-/**
- * Orders one item's chest loot for display.
- *
- * @param rows - The rows, in any order.
- * @returns A copy, the row that gives the most on average first, which is the one with the
- * best chance unless their amounts differ, as essence's do. Ties go to the cheapest in
- * coins, then by floor, the normal mode before Master Mode, or by Kuudra's tier, then by
- * chest.
- */
-export const sortChestLoot = (rows: ReadonlyArray<DeepReadonly<ChestLoot>>): ReadonlyArray<DeepReadonly<ChestLoot>> =>
-  rows.toSorted((a, b) => yieldOf(b) - yieldOf(a) || coinsOf(a) - coinsOf(b) || chestOrder(a) - chestOrder(b))
+/** One reward chest, by what its rows say of it: the run or tier it ends, and its name. */
+export const ChestSchema = z.discriminatedUnion('kind', [
+  DungeonChestLootSchema.pick({ kind: true, floor: true, masterMode: true, chest: true }),
+  KuudraChestLootSchema.pick({ kind: true, tier: true, chest: true }),
+])
+export type Chest = DeepReadonly<z.infer<typeof ChestSchema>>

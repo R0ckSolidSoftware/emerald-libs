@@ -4,7 +4,8 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { strToU8, zipSync } from 'fflate'
 import { describe, expect, it } from 'vitest'
-import { KUUDRA_TIERS, SnapshotSchema, fromRoman } from '@r0cksolid/emerald-core'
+import { SnapshotSchema, fromRoman } from '@r0cksolid/emerald-core'
+import { KUUDRA_TIERS } from '@r0cksolid/emerald-core/loot'
 import type { CatalogData } from '@r0cksolid/emerald-core'
 import { importDirectory } from './import.ts'
 import type { ImportSources, MinecraftSource } from './import.ts'
@@ -1671,6 +1672,7 @@ describe('importDirectory', () => {
     expect(JSON.parse(texts[DATA_FILES.meta])).toEqual(first.meta)
     expect(JSON.parse(texts[DATA_FILES.greenhouse])).toEqual(first.greenhouse)
     expect(JSON.parse(texts[DATA_FILES.levels])).toEqual(first.levels)
+    expect(JSON.parse(texts[DATA_FILES.loot])).toEqual(first.loot)
     expect(SnapshotSchema.safeParse(first.snapshot).error?.issues).toBeUndefined()
     // File-name order decides item order, whatever order the file system lists them in.
     const ids = first.snapshot.items.map((item) => item.id)

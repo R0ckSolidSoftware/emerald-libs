@@ -74,8 +74,8 @@ function storedDrops(drops: ReadonlyArray<DropSource>): Pick<Snapshot, 'mobVaria
  * Drop sources are named as the catalog answers them, and stored as the snapshot holds
  * them.
  *
- * @param records - The snapshot records to index, and the records of `levels.json` under
- * `levels`.
+ * @param records - The snapshot records to index, and the records of `levels.json` and
+ * `loot.json` under `levels` and `loot`.
  * @param options - What to build the catalog with, as `createItemCatalog` takes it.
  */
 export function testCatalog(
@@ -83,11 +83,13 @@ export function testCatalog(
     dropSources = [],
     islands = {},
     levels,
+    loot,
     ...records
   }: Partial<
     Omit<Snapshot, 'schemaVersion' | 'mobVariants' | 'dropSources'> & {
       dropSources: ReadonlyArray<DropSource>
       levels: Partial<CatalogData['levels']>
+      loot: Pick<CatalogData['loot'], 'rows'>
     }
   > = {},
   options?: CatalogOptions,
@@ -102,7 +104,6 @@ export function testCatalog(
     shards: [],
     collections: [],
     minedBlocks: [],
-    chestLoot: [],
     glyphs: {},
     digits: DIGIT_TABLE,
     stats: {},
@@ -121,6 +122,7 @@ export function testCatalog(
         skillActions: [],
         ...levels,
       },
+      loot: { schemaVersion: SCHEMA_VERSION, rows: [], ...loot },
     },
     options,
   )

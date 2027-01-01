@@ -4,6 +4,7 @@ import { GreenhouseDataSchema } from '@r0cksolid/emerald-core/greenhouse'
 import type { GreenhouseData, Plant } from '@r0cksolid/emerald-core/greenhouse'
 import { LevelsDataSchema } from '@r0cksolid/emerald-core/levels'
 import type { LevelsData } from '@r0cksolid/emerald-core/levels'
+import { LootDataSchema } from '@r0cksolid/emerald-core/loot'
 import { checked } from './checked.ts'
 import { dataCounts } from './import.ts'
 import { canonicalJson } from './manifest.ts'
@@ -28,6 +29,7 @@ export function checkData(data: CatalogData): void {
   checked(MetaSchema, data.meta, 'Meta')
   checked(GreenhouseDataSchema, data.greenhouse, 'Greenhouse data')
   checked(LevelsDataSchema, data.levels, 'Levels data')
+  checked(LootDataSchema, data.loot, 'Loot data')
   createItemCatalog(data)
   checkStatNames(data.snapshot)
   checkGreenhouse(data.greenhouse)

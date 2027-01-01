@@ -4,8 +4,8 @@
 import { groupBy } from './shared/group-by.ts'
 import type { ItemCatalog } from './catalog.ts'
 import type { DeepReadonly } from './shared/deep-readonly.ts'
-import { sortChestLoot } from './chest-loot.ts'
-import type { ChestLoot } from './chest-loot.ts'
+import { sortChestLoot } from './loot/loot.ts'
+import type { ChestLoot } from './loot/schema.ts'
 import type { SkillAction } from './levels/schema.ts'
 import { sortDropSources } from './drops.ts'
 import { dropGatesOf, huntGatesOf, listedGatesOf, mergeGates, offerGatesOf } from './gates.ts'
@@ -316,8 +316,8 @@ const hasWayFrom = (catalog: ItemCatalog, id: string, ids: ReadonlyArray<string>
 
 /** Whether a reward chest of a place holds an item. */
 const isInChestOf = (catalog: ItemCatalog, id: string, place: ChestPlace): boolean =>
-  catalog
-    .chestLootFor(id)
+  catalog.loot
+    .lootFor(id)
     .some((row) =>
       place.kind === 'dungeon'
         ? row.kind === 'dungeon' && row.floor === place.floor && row.masterMode === place.masterMode
@@ -442,7 +442,7 @@ function listedWays(catalog: ItemCatalog, id: string): ReadonlyArray<ListedWay> 
     return []
   }
   const crafted = catalog.recipesFor(id).some((recipe) => recipe.kind === 'craft')
-  const looted = new Set<ListedMethod>(catalog.chestLootFor(id).map((row) => chestWay(row).method))
+  const looted = new Set<ListedMethod>(catalog.loot.lootFor(id).map((row) => chestWay(row).method))
   return sourceLinesOf(item.lore).flatMap(({ name, from, to }) => {
     const place = SOURCE_PLACES.get(name)
     if (place?.kind !== 'way' || book.order < from || book.order > to) {
@@ -550,7 +550,7 @@ export function itemWays(catalog: ItemCatalog, id: string): ReadonlyArray<Way> {
     line,
     safari: safariOf(line),
   }))
-  const chests = sortChestLoot(catalog.chestLootFor(id)).map(chestWay)
+  const chests = sortChestLoot(catalog.loot.lootFor(id)).map(chestWay)
   const inDungeon = chests.some((way) => way.method === 'dungeons')
   const drops = sources.filter(({ source, hunts }) => hunts.length === 0 && !(inDungeon && isChestDrop(source)))
   const dropNotes = new Set(drops.flatMap(({ source }) => source.notes))

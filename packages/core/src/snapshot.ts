@@ -1,7 +1,6 @@
 import { z } from 'zod'
 import { CollectionSchema } from './collections.ts'
 import { DigitTableSchema, GlyphTableSchema } from './glyphs.ts'
-import { ChestLootSchema } from './chest-loot.ts'
 import { MinedBlockSchema } from './mined-blocks.ts'
 import { ItemSchema, MobVariantSchema, RECIPE_KINDS, RecipeSchema, StoredDropSourceSchema } from './model.ts'
 import { ImmutableArray } from './shared/schema.ts'
@@ -28,8 +27,6 @@ export const SnapshotSchema = z.strictObject({
   collections: ImmutableArray(CollectionSchema),
   /** One record per NEU mining block file, by the file's path. */
   minedBlocks: ImmutableArray(MinedBlockSchema),
-  /** One record per row of a reward chest's loot table: the Catacombs' by floor and mode, then Kuudra's by tier, each in the wiki page's order. */
-  chestLoot: ImmutableArray(ChestLootSchema),
   glyphs: GlyphTableSchema,
   /** The digits a stack count is drawn with, apart from the glyphs of item text. */
   digits: DigitTableSchema,

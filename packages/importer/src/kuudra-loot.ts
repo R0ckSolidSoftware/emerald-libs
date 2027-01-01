@@ -1,6 +1,8 @@
 // The loot of Kuudra's chests, which only the wiki states: one page, with a tab per tier.
-import { fromRoman, KUUDRA_TIERS } from '@r0cksolid/emerald-core'
-import type { Item, KuudraChestLoot, KuudraTier } from '@r0cksolid/emerald-core'
+import { fromRoman } from '@r0cksolid/emerald-core'
+import type { Item } from '@r0cksolid/emerald-core'
+import { KUUDRA_TIERS } from '@r0cksolid/emerald-core/loot'
+import type { KuudraChestLoot, KuudraTier } from '@r0cksolid/emerald-core/loot'
 import { chanceOf, itemFinder } from './loot-table.ts'
 import type { ItemFinder } from './loot-table.ts'
 import type { WikiReader } from './wiki.ts'

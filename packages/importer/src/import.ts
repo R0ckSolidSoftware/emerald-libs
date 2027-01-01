@@ -223,7 +223,7 @@ function findMisfit(parsed: ParsedFile): string | undefined {
  * @param data - The records to count.
  * @returns The meta's `counts`.
  */
-export function dataCounts({ snapshot, greenhouse, levels }: Omit<CatalogData, 'meta'>): Meta['counts'] {
+export function dataCounts({ snapshot, greenhouse, levels, loot }: Omit<CatalogData, 'meta'>): Meta['counts'] {
   const countOf = (kind: RecipeKind) => snapshot.recipes.filter((recipe) => recipe.kind === kind).length
   const iconsOf = (kind: Item['icon']['kind']) => snapshot.items.filter((item) => item.icon.kind === kind).length
   return {
@@ -233,7 +233,7 @@ export function dataCounts({ snapshot, greenhouse, levels }: Omit<CatalogData, '
     collections: snapshot.collections.length,
     minedBlocks: snapshot.minedBlocks.length,
     skillActions: levels.skillActions.length,
-    chestLoot: snapshot.chestLoot.length,
+    chestLoot: loot.rows.length,
     mutations: greenhouse.mutations.length,
     // Spelled out so a new recipe kind fails to compile here.
     recipes: {
@@ -525,7 +525,7 @@ export async function importDirectory(sources: ImportSources, importedAt: string
   const catacombs = await readCatacombs(neu.directory)
   const anvil = await readAnvil(items, wiki)
   const brews = await readBrewing(items, wiki)
-  const chestLoot = [...(await readDungeonLoot(items, wiki)), ...(await readKuudraLoot(items, wiki))]
+  const lootRows = [...(await readDungeonLoot(items, wiki)), ...(await readKuudraLoot(items, wiki))]
   const floorXp = await readFloorXp(wiki)
   const mobs = mobHealthOf(
     sources.mobHealth,
@@ -633,7 +633,6 @@ export async function importDirectory(sources: ImportSources, importedAt: string
     shards,
     collections: gathered.collections,
     minedBlocks: mined.minedBlocks,
-    chestLoot,
     glyphs,
     digits: digitTable(iconManifest),
     stats,
@@ -669,6 +668,7 @@ export async function importDirectory(sources: ImportSources, importedAt: string
       floorXp,
       skillActions: experience.skillActions,
     },
+    loot: { schemaVersion: SCHEMA_VERSION, rows: lootRows },
   }
   const meta = describeData(data, sources, importedAt, skipped, {
     collections: gathered.pin,

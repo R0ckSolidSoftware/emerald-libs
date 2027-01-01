@@ -4,7 +4,7 @@ import { testCatalog, testItem } from '../testing/catalog.ts'
 import { SHARDS } from '../testing/shards.ts'
 import type { ItemCatalog } from './catalog.ts'
 import type { DeepReadonly } from './shared/deep-readonly.ts'
-import type { ChestLoot } from './chest-loot.ts'
+import type { ChestLoot } from './loot/schema.ts'
 import type { Collection, Skill } from './collections.ts'
 import type { CraftRecipe, DropSource, ForgeRecipe, Item, NpcRecipe, Recipe, TradeRecipe } from './model.ts'
 import { givesItem, itemWays, LISTED_METHODS } from './ways.ts'
@@ -519,12 +519,12 @@ describe('itemWays on menu lines naming a reward chest', () => {
     ['Obtained from Master Catacombs Floor I.', [kuudra, floor(1, false), floor(2, true)], [floor(1, true)]],
     [both, [floor(7, true)], [floor(7, false), floor(7, true)]],
   ])('keeps "%s" until those chests hold the shard', (line, others, own) => {
-    const huntsWith = (chestLoot: Array<ChestLoot>) =>
+    const huntsWith = (rows: Array<ChestLoot>) =>
       itemWays(
         testCatalog({
           items: [testItem(id, 'Skeletor Shard')],
           shards: [{ ...skeletor, huntingLines: [line] }],
-          chestLoot,
+          loot: { rows },
         }),
         id,
       )
@@ -786,7 +786,7 @@ describe('itemWays on listed sources', () => {
           { ...drop, item: item.id, notes: ['Chest Price: 1 coins'] },
           { ...drop, item: item.id },
         ],
-        chestLoot: [row('Wood', 1), row('Gold', 5)],
+        loot: { rows: [row('Wood', 1), row('Gold', 5)] },
       }),
       item.id,
     )

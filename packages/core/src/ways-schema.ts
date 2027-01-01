@@ -1,11 +1,11 @@
 // The schemas of the ways to get an item, apart from the query that answers them, so a bundle
 // that only runs the query leaves them out.
 import { z } from 'zod'
-import { DungeonChestLootSchema, KuudraChestLootSchema } from './chest-loot.ts'
 import { CollectionSchema } from './collections.ts'
 import { EventTagSchema } from './gates.ts'
 import { HuntSchema } from './hunting.ts'
 import { SkillActionSchema } from './levels/schema.ts'
+import { DungeonChestLootSchema, KuudraChestLootSchema } from './loot/schema.ts'
 import { MinedBlockSchema } from './mined-blocks.ts'
 import {
   AnvilRecipeSchema,

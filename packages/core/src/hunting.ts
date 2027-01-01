@@ -3,7 +3,7 @@
 import { z } from 'zod'
 import type { ItemCatalog } from './catalog.ts'
 import type { DeepReadonly } from './shared/deep-readonly.ts'
-import type { DungeonChestLoot, KuudraChestLoot } from './chest-loot.ts'
+import type { DungeonChestLoot, KuudraChestLoot } from './loot/schema.ts'
 import type { DropSource } from './model.ts'
 import type { ListedMethod } from './ways.ts'
 

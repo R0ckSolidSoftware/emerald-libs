@@ -5,7 +5,6 @@ import { readFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { HUNT_LINE_TAGS, HUNT_SHARD_TAGS, OFFER_TAGS, REQUIREMENT_TAGS, SELLER_TAGS } from './gates.ts'
-import { KUUDRA_TIERS } from './chest-loot.ts'
 import { MOB_TYPES, mobTypeLine } from './category.ts'
 import { isLevelledBook } from './family.ts'
 import { HUNT_LINE_SOURCES, huntsOfDrop } from './hunting.ts'
@@ -17,13 +16,12 @@ import { isChestDrop, itemWays } from './ways.ts'
 const committed = fileURLToPath(new URL('../data/', import.meta.url))
 const catalog = await loadItemCatalog(committed, null)
 const {
-  chestLoot,
   mobVariants,
   dropSources,
   items,
   recipes,
   shards,
-}: Pick<Snapshot, 'chestLoot' | 'mobVariants' | 'dropSources' | 'items' | 'recipes' | 'shards'> = JSON.parse(
+}: Pick<Snapshot, 'mobVariants' | 'dropSources' | 'items' | 'recipes' | 'shards'> = JSON.parse(
   await readFile(`${committed}snapshot.json`, 'utf8'),
 )
 const droppedItems = new Set(dropSources.map((source) => source.item))
@@ -355,8 +353,8 @@ describe('chest loot on the committed snapshot', () => {
     expect(
       drops.filter(
         ({ item, floor, masterMode }) =>
-          !catalog
-            .chestLootFor(item)
+          !catalog.loot
+            .lootFor(item)
             .some((row) => row.kind === 'dungeon' && row.floor === floor && row.masterMode === masterMode),
       ),
     ).toEqual([])
@@ -383,17 +381,6 @@ describe('chest loot on the committed snapshot', () => {
       },
       { floor: 7, masterMode: false, chest: 'Bedrock', percent: 0.1067 },
     ])
-  })
-
-  // The page gives each slot's rows as shares of one roll, so a lost row leaves a gap.
-  it.each(KUUDRA_TIERS)("fills both slots of the %s tier's paid chest", (tier) => {
-    for (const slot of [1, 2]) {
-      const percents = chestLoot.flatMap((row) =>
-        row.kind === 'kuudra' && row.tier === tier && row.slot === slot ? [row.percent] : [],
-      )
-      const total = percents.reduce((sum, percent) => sum + percent, 0)
-      expect(Math.round(total)).toBe(100)
-    }
   })
 
   it("finds STRONG_MANA;5 in the Infernal tier's paid chest, for its key", () => {

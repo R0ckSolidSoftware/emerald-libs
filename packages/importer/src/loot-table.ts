@@ -1,7 +1,8 @@
 // What the readers of the wiki's loot tables share: finding the items the tables name, and
 // reading their chances.
 import { bookName, itemCategory } from '@r0cksolid/emerald-core'
-import type { ChestLoot, Item } from '@r0cksolid/emerald-core'
+import type { Item } from '@r0cksolid/emerald-core'
+import type { ChestLoot } from '@r0cksolid/emerald-core/loot'
 
 /** Finds the ids of the items a loot table names. Each throws when it isn't exactly one. */
 export type ItemFinder = {

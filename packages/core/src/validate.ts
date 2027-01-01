@@ -2,6 +2,7 @@ import { z } from 'zod'
 import type { CatalogData } from './catalog.ts'
 import { GreenhouseDataSchema } from './greenhouse/schema.ts'
 import { LevelsDataSchema } from './levels/schema.ts'
+import { LootDataSchema } from './loot/schema.ts'
 import { MetaSchema, SnapshotSchema } from './snapshot.ts'
 
 /**
@@ -44,15 +45,18 @@ export function checkRecords({
   meta,
   greenhouse,
   levels,
+  loot,
 }: {
   snapshot: unknown
   meta: unknown
   greenhouse: unknown
   levels: unknown
+  loot: unknown
 }): CatalogData {
   check(SnapshotSchema, snapshot, 'snapshot.json')
   check(MetaSchema, meta, 'snapshot.meta.json')
   check(GreenhouseDataSchema, greenhouse, 'greenhouse.json')
   check(LevelsDataSchema, levels, 'levels.json')
-  return { snapshot, meta, greenhouse, levels }
+  check(LootDataSchema, loot, 'loot.json')
+  return { snapshot, meta, greenhouse, levels, loot }
 }
