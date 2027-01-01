@@ -2,9 +2,9 @@
 // evidence for each item's Gathering way, except Combat's, whose items come from mobs.
 import { SKILLS } from '@r0cksolid/emerald-core'
 import type { Collection, CoverageEntry, Meta, Skill } from '@r0cksolid/emerald-core'
-import { isJsonObject } from './json.ts'
+import { at, isJsonObject, parseJson } from './json.ts'
 import type { Json } from './json.ts'
-import { at, fetchBytes, parseJson, sha1Of } from './minecraft/download.ts'
+import { fetchBytes, sha1Of } from './minecraft/download.ts'
 import type { FetchBytes } from './minecraft/download.ts'
 
 /** Public and keyless; read on every import, since Hypixel serves only its current version. */

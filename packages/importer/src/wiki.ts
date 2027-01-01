@@ -3,7 +3,8 @@
 import { z } from 'zod'
 import type { Meta } from '@r0cksolid/emerald-core'
 import { checked } from './checked.ts'
-import { fetchJson, parseJson, sha1Of } from './minecraft/download.ts'
+import { parseJson } from './json.ts'
+import { fetchJson, sha1Of } from './minecraft/download.ts'
 import type { FetchBytes, FetchJson } from './minecraft/download.ts'
 
 const WIKI = 'https://hypixelskyblock.minecraft.wiki'

@@ -1,5 +1,6 @@
 import type { Meta } from '@r0cksolid/emerald-core'
-import { at, cachedDownload, checkSha1, fetchBytes } from './download.ts'
+import { at } from '../json.ts'
+import { cachedDownload, checkSha1, fetchBytes } from './download.ts'
 import type { FetchBytes } from './download.ts'
 import { MINECRAFT_CACHE, versionJson } from './mojang.ts'
 

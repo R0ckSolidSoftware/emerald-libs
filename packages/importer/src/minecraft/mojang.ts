@@ -1,7 +1,8 @@
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { Json } from '../json.ts'
-import { at, checkSha1, fetchBytes, parseJson } from './download.ts'
+import { at, parseJson } from '../json.ts'
+import { checkSha1, fetchBytes } from './download.ts'
 import type { FetchBytes } from './download.ts'
 
 /** Where downloaded Minecraft files, the client jar and Unifont, are kept between runs. */

@@ -2,7 +2,7 @@ import { createHash, randomUUID } from 'node:crypto'
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { isMissing } from '../errors.ts'
-import { isJsonObject, parseJsonText } from '../json.ts'
+import { parseJsonText } from '../json.ts'
 import type { Json } from '../json.ts'
 
 /** How long one request may take, a whole jar included, before it is abandoned. */
@@ -39,31 +39,6 @@ export const fetchJson: FetchJson = async (url, headers) => parseJsonText(await 
 /** Fetches bytes over the network. */
 export const fetchBytes: FetchBytes = async (url, headers) =>
   new Uint8Array(await (await fetchOk(url, headers)).arrayBuffer())
-
-/**
- * Parses JSON from bytes that must be UTF-8.
- *
- * @param bytes - The body.
- * @returns The parsed value.
- * @throws Error when the bytes are not UTF-8 or not JSON.
- */
-export function parseJson(bytes: Uint8Array): Json {
-  return parseJsonText(new TextDecoder('utf-8', { fatal: true }).decode(bytes))
-}
-
-/**
- * Reads a nested property of parsed JSON.
- *
- * @param value - Parsed JSON.
- * @param keys - The property names, outermost first.
- * @returns The value, or `undefined` when any step is not an object.
- */
-export function at(value: Json | undefined, ...keys: Array<string>): Json | undefined {
-  return keys.reduce<Json | undefined>(
-    (current, key) => (isJsonObject(current) && Object.hasOwn(current, key) ? current[key] : undefined),
-    value,
-  )
-}
 
 /**
  * Hashes bytes as their pins name them.

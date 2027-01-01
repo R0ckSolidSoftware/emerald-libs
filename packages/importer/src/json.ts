@@ -40,3 +40,28 @@ export function parseJsonText(text: string): Json {
   }
   return value
 }
+
+/**
+ * Parses JSON from bytes that must be UTF-8.
+ *
+ * @param bytes - The body.
+ * @returns The parsed value.
+ * @throws Error when the bytes are not UTF-8 or not JSON.
+ */
+export function parseJson(bytes: Uint8Array): Json {
+  return parseJsonText(new TextDecoder('utf-8', { fatal: true }).decode(bytes))
+}
+
+/**
+ * Reads a nested property of parsed JSON.
+ *
+ * @param value - Parsed JSON.
+ * @param keys - The property names, outermost first.
+ * @returns The value, or `undefined` when any step is not an object.
+ */
+export function at(value: Json | undefined, ...keys: Array<string>): Json | undefined {
+  return keys.reduce<Json | undefined>(
+    (current, key) => (isJsonObject(current) && Object.hasOwn(current, key) ? current[key] : undefined),
+    value,
+  )
+}

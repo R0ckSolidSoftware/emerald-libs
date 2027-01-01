@@ -1,6 +1,6 @@
 import { unzipSync } from 'fflate'
+import { at, parseJson } from '../json.ts'
 import type { Json } from '../json.ts'
-import { at, parseJson } from './download.ts'
 
 /** Normalizes a resource identifier; unqualified names belong to Minecraft. */
 export function resourceId(name: string): string {

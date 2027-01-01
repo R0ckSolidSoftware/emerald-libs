@@ -5,7 +5,8 @@ import { z } from 'zod'
 import { XP_ACTIONS, XP_SKILLS } from '@r0cksolid/emerald-core'
 import type { CoverageEntry, Meta, SkillAction, XpAction, XpSkill } from '@r0cksolid/emerald-core'
 import { assertFits } from './checked.ts'
-import { fetchBytes, parseJson, sha1Of } from './minecraft/download.ts'
+import { parseJson } from './json.ts'
+import { fetchBytes, sha1Of } from './minecraft/download.ts'
 import type { FetchBytes } from './minecraft/download.ts'
 
 /** Public and keyless; read on every import, since Hypixel serves only its current version. */

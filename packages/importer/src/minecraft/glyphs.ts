@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { DIGITS, isPrivateUse } from '@r0cksolid/emerald-core'
 import { fits } from '../checked.ts'
-import { at } from './download.ts'
+import { at } from '../json.ts'
 import { resourceId } from './resources.ts'
 import type { Resources } from './resources.ts'
 import type { UnifontBitmaps } from './unifont.ts'
