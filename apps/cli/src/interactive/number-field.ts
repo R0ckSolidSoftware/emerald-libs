@@ -41,7 +41,7 @@ export function editField({ text }: NumberField, action: FieldAction, max = Numb
   if (action.type === 'erase') {
     return { text: action.what === 'character' ? text.slice(0, -1) : '' }
   }
-  return [...action.text.toLowerCase()].reduce<NumberField>(
+  return Array.from(action.text.toLowerCase()).reduce<NumberField>(
     (field, typed) => {
       const leadingZero = field.text === '0' && /\d/.test(typed)
       const next = { text: leadingZero ? typed : field.text + typed }

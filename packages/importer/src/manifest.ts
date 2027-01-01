@@ -466,7 +466,7 @@ export function validateManifest(value: unknown, expectedItems?: ReadonlyArray<s
         checkResource(glyph.recipe.texture)
       }
       if (
-        [...char].length !== 1 ||
+        Array.from(char).length !== 1 ||
         !isChar(char) ||
         chars.has(char) ||
         (glyph.source !== 'unifont' &&

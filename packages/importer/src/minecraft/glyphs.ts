@@ -110,7 +110,7 @@ function sheetCells(provider: BitmapProvider, resources: Resources): Array<{ cha
   if (!resources.texture(texture)) {
     throw new Error(`The font sheet ${texture} is missing.`)
   }
-  const grid = provider.chars.map((row) => [...row])
+  const grid = provider.chars.map((row) => Array.from(row))
   const columns = grid[0]?.length ?? 0
   if (grid.some((row) => row.length !== columns)) {
     throw new Error(`The font sheet ${texture} has uneven rows.`)
@@ -170,7 +170,7 @@ export function fontGlyphs(
   return defaultFontGlyphs(
     resources,
     unifont,
-    new Set(plainText.flatMap((line) => [...line]).filter(isGameSymbol)),
+    new Set(plainText.flatMap((line) => Array.from(line)).filter(isGameSymbol)),
   ).filter(({ char }) => !digits.has(char))
 }
 
@@ -263,7 +263,7 @@ function defaultFontGlyphs(
  * @returns Its characters.
  */
 function providerChars(provider: BitmapProvider): Array<string> {
-  return provider.chars.flatMap((row) => [...row])
+  return provider.chars.flatMap((row) => Array.from(row))
 }
 
 /**

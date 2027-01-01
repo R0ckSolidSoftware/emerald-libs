@@ -20,7 +20,7 @@ const tier = (level: string, health: string, more: object = {}) => ({
 /** A `mob_variants` row, on the page of its mob's name. */
 const variantsRow = (name: string, ...tiers: ReadonlyArray<object>) => ({
   page_name: name.replace(/ \(.*/, ''),
-  json: JSON.stringify({ name, variants: { ...tiers } }),
+  json: JSON.stringify({ name, variants: Object.fromEntries(tiers.entries()) }),
 })
 
 /** A `mob_stats` row, on the page of its mob's name. */

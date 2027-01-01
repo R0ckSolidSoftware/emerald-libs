@@ -198,7 +198,7 @@ describe('a quest', () => {
   })
 
   it('sends each character of one typed action to the surface it reaches', () => {
-    const keyByKey = (text: string, from: State) => after([...text].map(type), from)
+    const keyByKey = (text: string, from: State) => after(Array.from(text).map(type), from)
     const searched = after([type('/quartz')], quest)
     expect(searched).toEqual(keyByKey('/quartz', quest))
     expect(searched).toMatchObject({

@@ -1718,7 +1718,7 @@ describe('importDirectory', () => {
     })
 
     expect(iconManifest.digits.map(({ char, source, recipe }) => [char, source, recipe])).toEqual(
-      [...'0123456789'].map((char, column) => [
+      Array.from('0123456789').map((char, column) => [
         char,
         'minecraft',
         {

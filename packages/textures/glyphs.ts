@@ -144,7 +144,9 @@ function sheetCell(glyph: SheetGlyph, resources: Resources): { sheet: DecodedIma
  * @returns The bitmap's pixels.
  */
 function unifontPixels(bits: string): DecodedImage {
-  const pixels = [...bits].flatMap((digit) => [...Number.parseInt(digit, 16).toString(2).padStart(4, '0')])
+  const pixels = Array.from(bits).flatMap((digit) =>
+    Array.from(Number.parseInt(digit, 16).toString(2).padStart(4, '0')),
+  )
   return {
     pixels: new Uint8Array(pixels.flatMap((bit) => (bit === '1' ? [255, 255, 255, 255] : [0, 0, 0, 0]))),
     width: pixels.length / UNIFONT_ROWS,

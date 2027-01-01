@@ -88,7 +88,7 @@ describe('fontDigits', () => {
       ascent: 7,
       chars: ['7'],
     }
-    expect(fontDigits(resourcesWith([]), unifont).map(({ char }) => char)).toEqual([...'0123456789'])
+    expect(fontDigits(resourcesWith([]), unifont).map(({ char }) => char)).toEqual(Array.from('0123456789'))
     expect(() => fontDigits(resourcesWith([seven]), unifont)).toThrow(/digit 7/)
     expect(() => fontDigits(resourcesWith([seven, sheet]), unifont)).toThrow(/digit 7/)
   })

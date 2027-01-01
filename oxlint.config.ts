@@ -22,7 +22,6 @@ export default defineConfig({
     'unicorn/numeric-separators-style': ['error', { hexadecimal: { minimumDigits: 5, groupLength: 2 } }],
 
     // Off until the sources meet them, one at a time.
-    'typescript/no-misused-spread': 'off',
     'typescript/no-unsafe-type-assertion': 'off',
     'quality/no-array-filter-map': 'off',
     'quality/no-unknown-returns': 'off',

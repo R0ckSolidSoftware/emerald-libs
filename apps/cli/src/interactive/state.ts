@@ -755,7 +755,7 @@ function reducePalette(catalog: ItemCatalog, state: State, palette: Palette, act
           ? ''
           : action.what === 'word'
             ? withoutLastWord(palette.text)
-            : [...palette.text].slice(0, -1).join('')
+            : Array.from(palette.text).slice(0, -1).join('')
       return query(text)
     }
     case 'move':
@@ -968,7 +968,7 @@ function act(catalog: ItemCatalog, state: State, action: UserAction): State {
     return reducePalette(catalog, state, state.palette, action)
   }
   if (action.type === 'type') {
-    const keys = [...action.text]
+    const keys = Array.from(action.text)
     if (keys.length > 1) {
       return typeKeys(catalog, state, keys)
     }

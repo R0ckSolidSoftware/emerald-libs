@@ -102,7 +102,7 @@ export function itemGlyphs(
   { glyphs, stats }: Pick<ItemCatalog, 'glyphs' | 'stats'>,
 ): ItemGlyphs {
   const used = new Set([
-    ...[item.displayName, ...item.lore, ...packStatSymbols(item.lore, stats)].flatMap((text) => [...text]),
+    ...[item.displayName, ...item.lore, ...packStatSymbols(item.lore, stats)].flatMap((text) => Array.from(text)),
     ...details.stats.flatMap(({ glyph }) => glyph ?? []),
   ])
   const looks = Object.values(stats)

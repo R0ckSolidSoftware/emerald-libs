@@ -57,14 +57,14 @@ function typedText(data: string): string | undefined {
     const flags = (modifier - 1) & ~(1 | 64 | 128)
     return flags === 0 && code >= 32 ? String.fromCodePoint(code) : undefined
   }
-  return [...data].every(isPrintable) ? data : undefined
+  return Array.from(data).every(isPrintable) ? data : undefined
 }
 
 /** The action a key stands for. */
 function keyAction(data: string): Action {
   if (data.startsWith(PASTE_START)) {
     // A paste arrives bracketed; it types its printable characters, newlines dropped.
-    const text = [...data.slice(PASTE_START.length).replace(PASTE_END, '')].filter(isPrintable).join('')
+    const text = Array.from(data.slice(PASTE_START.length).replace(PASTE_END, '')).filter(isPrintable).join('')
     return text ? { type: 'type', text } : { type: 'unbound' }
   }
   const keys: ReadonlyArray<readonly [KeyId, Action]> = [
