@@ -19,7 +19,7 @@ test('asset export retains original notices and exports only the selected PNGs',
   try {
     const fixture = await exportFixture(root)
     const { manifest, png, jar, pack, sources, locations } = fixture
-    const urls: string[] = []
+    const urls: Array<string> = []
     await exportAssets(locations, {
       request: async (url) => {
         urls.push(url)

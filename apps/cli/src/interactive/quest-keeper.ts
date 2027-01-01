@@ -43,12 +43,13 @@ function withChanges<Value>(
   before: ReadonlyMap<string, Value>,
   after: ReadonlyMap<string, Value>,
 ): Changes<Value> {
-  const changed = [...new Set([...before.keys(), ...after.keys()])]
-    .filter((key) => before.get(key) !== after.get(key))
-    .map((key): [string, Change<Value>] => {
-      const { seen } = changes.get(key) ?? { seen: before.get(key) }
-      return [key, { seen, now: after.get(key) }]
-    })
+  const changed = [...new Set([...before.keys(), ...after.keys()])].flatMap((key): Array<[string, Change<Value>]> => {
+    if (before.get(key) === after.get(key)) {
+      return []
+    }
+    const { seen } = changes.get(key) ?? { seen: before.get(key) }
+    return [[key, { seen, now: after.get(key) }]]
+  })
   return new Map([...changes, ...changed])
 }
 
@@ -59,12 +60,12 @@ function withChanges<Value>(
  */
 function stillDue<Value>(held: ReadonlyMap<string, Value>, changes: Changes<Value>): Changes<Value> {
   return new Map(
-    [...changes]
-      .map(([key, { seen, now }]): [string, Change<Value>] => {
-        const found = held.get(key)
-        return [key, { seen: found === seen || found === now ? found : undefined, now }]
-      })
-      .filter(([, { seen, now }]) => seen !== undefined || now !== undefined),
+    [...changes].flatMap(([key, change]): Array<[string, Change<Value>]> => {
+      const { now } = change
+      const found = held.get(key)
+      const seen = found === change.seen || found === now ? found : undefined
+      return seen === undefined && now === undefined ? [] : [[key, { seen, now }]]
+    }),
   )
 }
 
@@ -87,7 +88,11 @@ const ticksOf = ({ done }: Progress): ReadonlyMap<string, true> => new Map([...d
  * The edits with what changed between two lists added, the latest last. An entry that changed
  * is a new object.
  */
-function withEdits(edits: readonly Edit[], before: readonly Opened[], after: readonly Opened[]): readonly Edit[] {
+function withEdits(
+  edits: ReadonlyArray<Edit>,
+  before: ReadonlyArray<Opened>,
+  after: ReadonlyArray<Opened>,
+): ReadonlyArray<Edit> {
   const unchanged = new Set(before)
   return after
     .filter((entry) => !unchanged.has(entry))
@@ -109,7 +114,7 @@ function withEdits(edits: readonly Edit[], before: readonly Opened[], after: rea
 }
 
 /** An edit with only the changes {@link stillDue} to the list a read found. */
-function editDue(opened: readonly Opened[], edit: Edit): Edit {
+function editDue(opened: ReadonlyArray<Opened>, edit: Edit): Edit {
   const held = findOpened(opened, edit.id, edit.count) ?? NO_PROGRESS
   return {
     ...edit,
@@ -119,7 +124,7 @@ function editDue(opened: readonly Opened[], edit: Edit): Edit {
 }
 
 /** The list with an edit made to it, whatever else its quest has ticked or counted. */
-function replayEdit(opened: readonly Opened[], { id, count, ticks, counts }: Edit): readonly Opened[] {
+function replayEdit(opened: ReadonlyArray<Opened>, { id, count, ticks, counts }: Edit): ReadonlyArray<Opened> {
   const held = findOpened(opened, id, count) ?? NO_PROGRESS
   return remember(opened, {
     id,
@@ -144,7 +149,7 @@ function replayEdit(opened: readonly Opened[], { id, count, ticks, counts }: Edi
  * call. A store that can't be read is never saved over.
  */
 export function questKeeper(store: QuestStore) {
-  let unsaved: readonly Edit[] = []
+  let unsaved: ReadonlyArray<Edit> = []
   let unsavedXp: Changes<number> = new Map()
   return (before: Saved, { opened, xp }: Saved): Kept => {
     unsaved = withEdits(unsaved, before.opened, opened)

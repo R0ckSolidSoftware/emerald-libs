@@ -12,7 +12,8 @@ const read = (floorI: string) =>
   )
 
 /** Floor I's page, its infobox holding these lines. */
-const page = (...lines: string[]) => ['{{Infobox/Dungeon floor', ...lines, '}}', "'''Floor I''' is a floor."].join('\n')
+const page = (...lines: Array<string>) =>
+  ['{{Infobox/Dungeon floor', ...lines, '}}', "'''Floor I''' is a floor."].join('\n')
 
 const normal = (baseXp: number) => ({ floor: 1, masterMode: false, baseXp })
 

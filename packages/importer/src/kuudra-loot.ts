@@ -75,13 +75,13 @@ function paidRow(tier: KuudraTier, { item, minCount, maxCount, ...rest }: Row, f
  * table a heading row starts each slot. A slot's rows can have a second chance, for the
  * Ananke Shard's attribute or a locked Kuudra Mandible, which is not read.
  */
-function tableRows(table: string, tier: KuudraTier, find: ItemFinder): readonly KuudraChestLoot[] {
+function tableRows(table: string, tier: KuudraTier, find: ItemFinder): ReadonlyArray<KuudraChestLoot> {
   const [, caption = ''] = /^\|\+ (.+)$/m.exec(table) ?? []
   let slot: 1 | 2 | undefined
   return table
     .split(/^\|-\s*$/m)
     .map((row) => row.trim())
-    .flatMap((row): readonly KuudraChestLoot[] => {
+    .flatMap((row): ReadonlyArray<KuudraChestLoot> => {
       // The table's own line, its headings, or the empty row some tables end with.
       if (/^(\{\||!|$)/.test(row)) {
         const [, start] = /\| (First|Second) Slot$/m.exec(row) ?? []
@@ -137,7 +137,7 @@ function tableRows(table: string, tier: KuudraTier, find: ItemFinder): readonly 
 const LONE_DROP = /^\{\{Item\|(?<item>[^{}|]+)\}\} has a (?<chance>\{\{Chance\|.+\}\}) chance to appear\.$/
 
 /** Reads one tier's tab: its tables, then the drop its paid chest can hold beside them. */
-function tierRows(tab: string, tier: KuudraTier, find: ItemFinder): readonly KuudraChestLoot[] {
+function tierRows(tab: string, tier: KuudraTier, find: ItemFinder): ReadonlyArray<KuudraChestLoot> {
   const table = /^\{\|[^]*?(?=^\|\}$)/gm
   const outside = tab
     .replaceAll(table, '')
@@ -166,7 +166,10 @@ function tierRows(tab: string, tier: KuudraTier, find: ItemFinder): readonly Kuu
  * @throws Error when the page lacks a tier or holds anything in an unknown form, or when a
  * row names what isn't exactly one item.
  */
-export async function readKuudraLoot(items: readonly Item[], wiki: WikiReader): Promise<readonly KuudraChestLoot[]> {
+export async function readKuudraLoot(
+  items: ReadonlyArray<Item>,
+  wiki: WikiReader,
+): Promise<ReadonlyArray<KuudraChestLoot>> {
   const find = itemFinder(items)
   const [page] = await wiki([[LOOT_PAGE]])
   // The text before the first tab, then each tab's name and content.

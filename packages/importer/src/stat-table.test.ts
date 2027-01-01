@@ -10,7 +10,7 @@ import type { StatSource } from './stat-table.ts'
  * @param rawLore - The lore, with formatting codes.
  * @returns The source, its parsed lore stripped as the import strips it.
  */
-function source(file: string, rawLore: string[]): StatSource {
+function source(file: string, rawLore: Array<string>): StatSource {
   return { file, item: { lore: rawLore.map(stripDecoration) }, rawLore }
 }
 

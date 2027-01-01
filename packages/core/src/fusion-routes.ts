@@ -123,8 +123,8 @@ const fusionCost = ({ inputs: [x, y], count }: DeepReadonly<Fusion>, a: ShardCos
  * @returns Each shard's route by id; a shard with no route is absent.
  */
 function shardRoutes(
-  shards: DeepReadonly<ShardRecord[]>,
-  fusionsInto: (id: string) => DeepReadonly<Fusion[]>,
+  shards: DeepReadonly<Array<ShardRecord>>,
+  fusionsInto: (id: string) => DeepReadonly<Array<Fusion>>,
   ownWay: (shard: DeepReadonly<ShardRecord>) => OwnWay | undefined,
 ): ReadonlyMap<string, ShardRoute> {
   const ownWays = shards.map(ownWay)
@@ -132,7 +132,7 @@ function shardRoutes(
   // Each shard's cost by its index in `shards`, and each fusion's inputs by theirs, looked
   // up once: a solve prices every fusion each pass, a few hundred thousand times in all.
   const costs = [...own]
-  const chosen: (DeepReadonly<Fusion> | undefined)[] = shards.map(() => undefined)
+  const chosen: Array<DeepReadonly<Fusion> | undefined> = shards.map(() => undefined)
   const indexOf = new Map(shards.map(({ id }, index) => [id, index]))
   const options = shards.map(({ id }) =>
     fusionsInto(id).map((fusion) => ({
@@ -198,14 +198,14 @@ type PricedFusion = {
  * left out, so every cost is finite.
  */
 function cheapestFusions(
-  fusions: DeepReadonly<Fusion[]>,
+  fusions: DeepReadonly<Array<Fusion>>,
   routes: ReadonlyMap<string, ShardRoute>,
   limit: number,
-): PricedFusion[] {
+): Array<PricedFusion> {
   // One pass keeping the cheapest so far: sorting a shard's thousands of pairs for every
   // shard in every plan cost the committed quests tens of milliseconds. A fusion goes
   // before the first kept one it costs less than, so ties keep their order.
-  const kept: PricedFusion[] = []
+  const kept: Array<PricedFusion> = []
   for (const fusion of fusions) {
     const a = routes.get(fusion.inputs[0].id)?.cost
     const b = routes.get(fusion.inputs[1].id)?.cost
@@ -245,7 +245,7 @@ const optionOf = ({ fusion, cost }: PricedFusion, taken: DeepReadonly<Fusion> | 
 }
 
 /** An item's ways, as the ways query lists them. */
-type WaysOf = (item: string) => readonly Way[]
+type WaysOf = (item: string) => ReadonlyArray<Way>
 
 /** A shard's Shard fusion way. */
 export type ShardFusionWay = Extract<Way, { method: 'shardFusion' }>
@@ -308,7 +308,7 @@ export type ShardRouting = {
    * `taken`, the fusion its step takes, planned; `undefined` for an item that is not a
    * shard, or a shard with no pair whose inputs both have a route.
    */
-  readonly options: (item: string, taken: DeepReadonly<Fusion> | undefined) => FusionOption[] | undefined
+  readonly options: (item: string, taken: DeepReadonly<Fusion> | undefined) => Array<FusionOption> | undefined
 }
 
 /**

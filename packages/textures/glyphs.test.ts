@@ -9,7 +9,7 @@ import { writeGlyphs } from './glyphs.ts'
 import { decodePng, encodePng } from './png.ts'
 
 /** Encodes a sheet whose pixel at (x, y) is `rgba(x, y)`. */
-function sheet(width: number, height: number, rgba: (x: number, y: number) => readonly number[]): Uint8Array {
+function sheet(width: number, height: number, rgba: (x: number, y: number) => ReadonlyArray<number>): Uint8Array {
   return encodePng({
     width,
     height,

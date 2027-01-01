@@ -5,7 +5,8 @@ import { z } from 'zod'
 import { XP_ACTIONS, XP_SKILLS } from '@r0cksolid/emerald-core'
 import type { CoverageEntry, Meta, SkillAction, XpAction, XpSkill } from '@r0cksolid/emerald-core'
 import { assertFits } from './checked.ts'
-import { fetchBytes, parseJson, sha1Of } from './minecraft/download.ts'
+import { parseJson } from './json.ts'
+import { fetchBytes, sha1Of } from './minecraft/download.ts'
 import type { FetchBytes } from './minecraft/download.ts'
 
 /** Public and keyless; read on every import, since Hypixel serves only its current version. */
@@ -29,8 +30,8 @@ const ItemsResourceSchema = z.object({
 /** The resource's body, as bytes, so its SHA-1 is of the body as served. */
 export const fetchItemsResource = (read: FetchBytes = fetchBytes) => read(ITEMS_API)
 
-const isSkill = (key: string): key is XpSkill => (XP_SKILLS as readonly string[]).includes(key)
-const isAction = (key: string): key is XpAction => (XP_ACTIONS as readonly string[]).includes(key)
+const isSkill = (key: string): key is XpSkill => (XP_SKILLS as ReadonlyArray<string>).includes(key)
+const isAction = (key: string): key is XpAction => (XP_ACTIONS as ReadonlyArray<string>).includes(key)
 
 /** The skipped entry for an item that earns skill XP but has no item file. */
 const missing = (item: string): CoverageEntry => ({
@@ -65,8 +66,8 @@ export function readSkillActions(
   hasItemFile: (id: string) => boolean,
 ): {
   pin: Meta['itemsResource']
-  skillActions: SkillAction[]
-  skipped: CoverageEntry[]
+  skillActions: Array<SkillAction>
+  skipped: Array<CoverageEntry>
 } {
   let resource: unknown
   try {
@@ -78,8 +79,8 @@ export function readSkillActions(
   }
   assertFits(ItemsResourceSchema, resource, (problem) => `Hypixel served no usable items resource:\n${problem}`)
 
-  const skillActions: SkillAction[] = []
-  const skipped: CoverageEntry[] = []
+  const skillActions: Array<SkillAction> = []
+  const skipped: Array<CoverageEntry> = []
   for (const { id, experience } of resource.items) {
     const item = id.replaceAll(':', '-')
     const records = Object.entries(experience ?? {}).flatMap(([skillKey, actions]) => {
@@ -125,7 +126,7 @@ export type SkillActionsSource =
   | {
       readonly kind: 'recorded'
       readonly pin: Meta['itemsResource']
-      readonly skillActions: readonly SkillAction[]
+      readonly skillActions: ReadonlyArray<SkillAction>
     }
 
 /**

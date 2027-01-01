@@ -7,7 +7,7 @@ import type { Action, PageSizes, State } from './state.ts'
 import { drawFrame } from './view.ts'
 
 /** The state after a run of actions from `from`, by default the start. */
-const after = (actions: Action[], from: State = initialState(catalog)) =>
+const after = (actions: Array<Action>, from: State = initialState(catalog)) =>
   actions.reduce<State>((state, action) => reduce(catalog, state, action), from)
 const type = (text: string): Action => ({ type: 'type', text })
 const open: Action = { type: 'open' }
@@ -198,7 +198,7 @@ describe('a quest', () => {
   })
 
   it('sends each character of one typed action to the surface it reaches', () => {
-    const keyByKey = (text: string, from: State) => after([...text].map(type), from)
+    const keyByKey = (text: string, from: State) => after(Array.from(text).map(type), from)
     const searched = after([type('/quartz')], quest)
     expect(searched).toEqual(keyByKey('/quartz', quest))
     expect(searched).toMatchObject({
@@ -220,7 +220,7 @@ describe('a quest', () => {
 describe("a row's number field", () => {
   const erase: Action = { type: 'erase', what: 'character' }
   // The checklist reads 128 Raw Chicken, 1,024 Enchanted Raw Chicken, then Tiger 0 to 4.
-  const quest = after([type('tiger'), ...Array<Action>(4).fill({ type: 'side', by: 1 }), open])
+  const quest = after([type('tiger'), ...Array.from({ length: 4 }, (): Action => ({ type: 'side', by: 1 })), open])
   const counted = after([type('1,00'), open], quest)
 
   it('saves the number typed on Enter, in place of the one before it', () => {
@@ -273,7 +273,7 @@ describe("a row's number field", () => {
   })
 
   it('puts a quest in progress, which starting over clears', () => {
-    const others = Array.from({ length: 12 }, (_, index): Action[] => [
+    const others = Array.from({ length: 12 }, (_, index): Array<Action> => [
       { type: 'search' },
       type(`refined diamond x${index + 2}`),
       open,
@@ -520,7 +520,7 @@ describe('pages', () => {
     const size = { width: 80, height: 16 }
     const line = (state: State) => drawFrame(catalog, state, size, plain).selectedLine ?? -1
     // Each action, then the frame it draws reported back, as the adapter runs them.
-    const drawn = (actions: Action[], from = initialState(catalog)) =>
+    const drawn = (actions: Array<Action>, from = initialState(catalog)) =>
       actions.reduce((state, action) => {
         const next = reduce(catalog, state, action)
         const frame = drawFrame(catalog, next, size, plain)

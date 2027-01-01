@@ -57,7 +57,7 @@ export type LevelScreen = {
 }
 
 /** The names the palette finds a page by. */
-const namesOf = (page: LevelPage): readonly string[] =>
+const namesOf = (page: LevelPage): ReadonlyArray<string> =>
   page.kind === 'slayer' ? [page.id, slayerTitle(page.slayer), page.slayer.name] : [page.name]
 
 /** How much of a name a query must hold to find its page, unless it is all of it. */
@@ -74,10 +74,10 @@ export function levelPagesFor(
   query: string,
 ): {
   readonly named: LevelPage | undefined
-  readonly part: readonly LevelPage[]
+  readonly part: ReadonlyArray<LevelPage>
 } {
   const wanted = query.trim().toLowerCase()
-  const pages: readonly LevelPage[] = [
+  const pages: ReadonlyArray<LevelPage> = [
     ...catalog.slayers.map((slayer) => ({
       kind: 'slayer' as const,
       id: slayer.id,

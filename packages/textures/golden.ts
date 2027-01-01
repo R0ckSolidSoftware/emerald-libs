@@ -48,12 +48,12 @@ function formatList(entries: Entries): string {
 }
 
 /** The files in both `recorded` and `actual` whose size or pixels differ. */
-function changedFiles(recorded: Entries, actual: Entries): string[] {
-  return [...recorded].filter(([file, entry]) => actual.has(file) && actual.get(file) !== entry).map(([file]) => file)
+function changedFiles(recorded: Entries, actual: Entries): Array<string> {
+  return [...recorded].flatMap(([file, entry]) => (actual.has(file) && actual.get(file) !== entry ? [file] : []))
 }
 
 /** The files in `entries` that `other` lacks. */
-function onlyIn(entries: Entries, other: Entries): string[] {
+function onlyIn(entries: Entries, other: Entries): Array<string> {
   return [...entries.keys()].filter((file) => !other.has(file))
 }
 
@@ -82,7 +82,7 @@ export async function checkGolden(directory: string, listFile: string): Promise<
  */
 export async function recordGolden(directory: string, listFile: string): Promise<void> {
   const entries = await readEntries(directory)
-  const previous = await readFile(listFile, 'utf8').then(parseList, (error) => {
+  const previous = await readFile(listFile, 'utf8').then(parseList, (error: unknown) => {
     if (absent(error)) {
       return undefined
     }

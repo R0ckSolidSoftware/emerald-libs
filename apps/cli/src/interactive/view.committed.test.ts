@@ -16,11 +16,11 @@ const catalog = await loadItemCatalog(committedDataDirectory(), null)
 const snapshot: Snapshot = JSON.parse(await readFile(join(committedDataDirectory(), 'snapshot.json'), 'utf8'))
 
 /** Plays actions from the start state on the committed catalog. */
-const started = (actions: Action[]) =>
+const started = (actions: Array<Action>) =>
   actions.reduce((state, action) => reduce(catalog, state, action), initialState(catalog))
 
 /** Searches for an item by its name, opens it, and draws its page at 80×18. */
-function pageAt80x18(id: string): readonly string[] {
+function pageAt80x18(id: string): ReadonlyArray<string> {
   const name = catalog.item(id)?.displayName ?? id
   const page = started([{ type: 'type', text: name.toLowerCase() }, { type: 'open' }])
   const lines = drawFrame(catalog, page, { width: 80, height: 18 }, plain).lines
@@ -82,7 +82,7 @@ it('prints a fractional price whole on a quest and on an NPC page', async () => 
     meta,
   )
   // Moving the cursor clears what opening the quest says on the strip.
-  const actions = (text: string): Action[] => [
+  const actions = (text: string): Array<Action> => [
     { type: 'type', text },
     { type: 'open' },
     { type: 'move', by: 1 },
@@ -116,7 +116,7 @@ it("draws every committed mutation's whole layout or rule and its selected row, 
   const heights = Array.from({ length: 41 - MIN_SIZE.height }, (_, index) => MIN_SIZE.height + index)
   // The smallest height at which a layout's table keeps its blank line, rule and titles too.
   const chromeWholeFrom = new Map<string, number>()
-  const layouts: string[] = []
+  const layouts: Array<string> = []
   const problems = snapshot.mutations.flatMap(({ id }) => {
     const page = { ...pageOf(catalog, 'greenhouse', id), cursor: 0, scroll: 0 }
     const state: State = {
@@ -147,16 +147,14 @@ it("draws every committed mutation's whole layout or rule and its selected row, 
           dropped === 0 ? '' : `${dropped} dropped`,
           lines.some((line) => line.trim() === '…') ? 'cut' : '',
           !selects || selectedLine !== undefined ? '' : 'no selected row',
-        ]
-          .filter(Boolean)
-          .map((problem) => `${id} at ${width}×${height}: ${problem}`)
+        ].flatMap((problem) => (problem ? [`${id} at ${width}×${height}: ${problem}`] : []))
       }),
     )
   })
   expect(problems).toEqual([])
   // The layouts whose table gives up its blank line, rule or titles at the smallest
   // height, by the height it is whole from; every other layout's table is always whole.
-  const taller: Record<string, string[]> = {}
+  const taller: Record<string, Array<string>> = {}
   for (const id of layouts) {
     const height = chromeWholeFrom.get(id) ?? 'never'
     if (height !== MIN_SIZE.height) {
@@ -173,7 +171,11 @@ it("draws every committed mutation's whole layout or rule and its selected row, 
 it("names a step's currency on its strip, and words the currency as one in its ways", () => {
   const name = catalog.item('ABICASE_BLUE_AQUA')?.displayName ?? ''
   // Jumping to the quest's own step, its last row, clears the flash that names the quest.
-  const opened: Action[] = [{ type: 'type', text: name.toLowerCase() }, { type: 'open' }, { type: 'jump', to: 'last' }]
+  const opened: Array<Action> = [
+    { type: 'type', text: name.toLowerCase() },
+    { type: 'open' },
+    { type: 'jump', to: 'last' },
+  ]
   const quest = started(opened)
   if (quest.screen.kind !== 'quest') {
     throw new Error(`opened a ${quest.screen.kind}`)
@@ -216,20 +218,20 @@ it.each([
     started([{ type: 'type', text: 'a' }]),
     'palette',
     // The entries between the box's first rule and its "1 of N" line.
-    (lines: readonly string[]) =>
+    (lines: ReadonlyArray<string>) =>
       lines.findIndex((line) => / \d+ of \d+ /.test(line)) - lines.findIndex((line) => /├─+┤/.test(line)) - 1,
   ],
   [
     "Elizabeth's page",
     started([{ type: 'type', text: 'elizabeth' }, { type: 'open' }, { type: 'jump', to: 'last' }]),
     'screen',
-    (lines: readonly string[]) => lines.filter((line) => /^[▌ ] {2}\S/.test(line)).length,
+    (lines: ReadonlyArray<string>) => lines.filter((line) => /^[▌ ] {2}\S/.test(line)).length,
   ],
   [
     "the Kindlebane Dagger's quest",
     started([{ type: 'type', text: 'kindlebane dagger' }, { type: 'open' }, { type: 'jump', to: 'last' }]),
     'screen',
-    (lines: readonly string[]) => lines.filter((line) => /[☐☒◐]/.test(line)).length,
+    (lines: ReadonlyArray<string>) => lines.filter((line) => /[☐☒◐]/.test(line)).length,
   ],
 ] as const)('reports the page size of %s as the rows it shows, at two heights', (_, state, list, rowsOnScreen) => {
   for (const height of [MIN_SIZE.height, 30]) {
@@ -257,7 +259,7 @@ it("pages down Star Sentry's two tables in a short window without skipping the r
     const frame = drawFrame(catalog, next, size, plain)
     return reduce(catalog, next, { type: 'viewed', frame })
   }
-  const actions: Action[] = [{ type: 'type', text: 'star sentry' }, { type: 'open' }, { type: 'move', by: 1 }]
+  const actions: Array<Action> = [{ type: 'type', text: 'star sentry' }, { type: 'open' }, { type: 'move', by: 1 }]
   const onRow1 = actions.reduce(step, initialState(catalog))
   // The window shows rows 0 and 1; the Hunt table's blank line, rule and titles would
   // fill the window that lands on row 3, so row 2 would be drawn in neither.
@@ -277,7 +279,7 @@ it("pages down the Terminator's checklist past the Make heading without skipping
     const frame = drawFrame(catalog, next, size, plain)
     return reduce(catalog, next, { type: 'viewed', frame })
   }
-  const actions: Action[] = [
+  const actions: Array<Action> = [
     { type: 'type', text: 'terminator' },
     { type: 'open' },
     ...Array.from({ length: 8 }, (): Action => ({ type: 'move', by: 1 })),
@@ -321,8 +323,8 @@ it("lists the quest's needs over Gather as far as the window holds them, back in
     return reduce(catalog, next, { type: 'viewed', frame })
   }
   /** The lines between the checklist's rule and its Gather heading. */
-  const needs = (height: number, actions: readonly Action[] = []) => {
-    const opened: Action[] = [{ type: 'type', text: 'terminator' }, { type: 'open' }, ...actions]
+  const needs = (height: number, actions: ReadonlyArray<Action> = []) => {
+    const opened: Array<Action> = [{ type: 'type', text: 'terminator' }, { type: 'open' }, ...actions]
     const state = opened.reduce(step(height), initialState(catalog))
     const lines = drawFrame(catalog, state, { width: 80, height }, plain).lines.map((line) => line.trim())
     return lines.slice(lines.findIndex((line) => line.startsWith('──')) + 1, lines.indexOf('Gather'))
@@ -332,7 +334,7 @@ it("lists the quest's needs over Gather as far as the window holds them, back in
   expect(whole[0]).toBe('Needs')
   expect(whole.slice(1, -1).join(' · ').replace('⚑ ', '')).toBe(needsOf(plan.steps).join(' · '))
   // Down to the end by pages and back, the first row brings the section with it.
-  const page = (by: 1 | -1): Action[] => Array.from({ length: 8 }, () => ({ type: 'page', by }))
+  const page = (by: 1 | -1): Array<Action> => Array.from({ length: 8 }, () => ({ type: 'page', by }))
   expect(needs(40, [...page(1), ...page(-1)])).toEqual(whole)
   // One line fits at 17, none at the smallest height.
   const [heading, only, ...rest] = needs(17)
@@ -342,13 +344,13 @@ it("lists the quest's needs over Gather as far as the window holds them, back in
 })
 
 /** The first line of a mob page's Where fact, without its label. */
-const whereOf = (lines: readonly string[]) =>
+const whereOf = (lines: ReadonlyArray<string>) =>
   lines.find((line) => line.startsWith('  Where '))?.replace(/^ {2}Where +/, '')
 
 // Every Minos Hunter variant has an island in NEU; Golden Jerry has none, so its Where is
 // its lore alone.
 it("starts each mob variant's Where with its island, and none for one with none", () => {
-  const open: Action[] = [{ type: 'type', text: 'minos hunter' }, { type: 'open' }]
+  const open: Array<Action> = [{ type: 'type', text: 'minos hunter' }, { type: 'open' }]
   const starts = Array.from({ length: 6 }, (_, index) => {
     const page = started([...open, ...Array.from({ length: index }, (): Action => ({ type: 'side', by: 1 }))])
     const { lines } = drawFrame(catalog, page, { width: 80, height: 18 }, plain)
@@ -359,7 +361,7 @@ it("starts each mob variant's Where with its island, and none for one with none"
 })
 
 /** Barbarian Duke X's page, drawn `width` columns wide at the smallest height. */
-function dukePage(width: number): readonly string[] {
+function dukePage(width: number): ReadonlyArray<string> {
   const page = started([{ type: 'type', text: 'barbarian duke x' }, { type: 'open' }])
   return drawFrame(catalog, page, { width, height: 15 }, plain).lines
 }

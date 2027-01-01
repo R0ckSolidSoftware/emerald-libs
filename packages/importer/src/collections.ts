@@ -2,7 +2,9 @@
 // evidence for each item's Gathering way, except Combat's, whose items come from mobs.
 import { SKILLS } from '@r0cksolid/emerald-core'
 import type { Collection, CoverageEntry, Meta, Skill } from '@r0cksolid/emerald-core'
-import { at, fetchBytes, parseJson, sha1Of } from './minecraft/download.ts'
+import { at, isJsonObject, parseJson } from './json.ts'
+import type { Json } from './json.ts'
+import { fetchBytes, sha1Of } from './minecraft/download.ts'
 import type { FetchBytes } from './minecraft/download.ts'
 
 /** Public and keyless; read on every import, since Hypixel serves only its current version. */
@@ -18,12 +20,12 @@ export const COLLECTION_AGGREGATES: ReadonlySet<string> = new Set(['GEMSTONE_COL
 /** The resource's body, as bytes, so its SHA-1 is of the body as served. */
 export const fetchCollections = (read: FetchBytes = fetchBytes) => read(COLLECTIONS_API)
 
-const isSkill = (key: string): key is Skill => (SKILLS as readonly string[]).includes(key)
+const isSkill = (key: string): key is Skill => (SKILLS as ReadonlyArray<string>).includes(key)
 
 /** The object of an object-valued field, or `undefined`. */
-const objectAt = (value: unknown, key: string) => {
+const objectAt = (value: Json | undefined, key: string) => {
   const found = at(value, key)
-  return typeof found === 'object' && found !== null && !Array.isArray(found) ? found : undefined
+  return isJsonObject(found) ? found : undefined
 }
 
 /** The skipped entry for a collection item NEU has no item file for. */
@@ -55,10 +57,10 @@ export function readCollections(
   hasItemFile: (id: string) => boolean,
 ): {
   pin: Meta['collections']
-  collections: Collection[]
-  skipped: CoverageEntry[]
+  collections: Array<Collection>
+  skipped: Array<CoverageEntry>
 } {
-  let resource: unknown
+  let resource: Json
   try {
     resource = parseJson(body)
   } catch (error) {
@@ -83,8 +85,8 @@ export function readCollections(
     )
   }
 
-  const collections: Collection[] = []
-  const skipped: CoverageEntry[] = []
+  const collections: Array<Collection> = []
+  const skipped: Array<CoverageEntry> = []
   for (const { key, items } of sections) {
     if (!isSkill(key)) {
       throw new Error(`Hypixel's collections name the skill ${key}, which the model does not know.`)
@@ -116,7 +118,7 @@ export type CollectionsSource =
   | {
       readonly kind: 'recorded'
       readonly pin: Meta['collections']
-      readonly collections: readonly Collection[]
+      readonly collections: ReadonlyArray<Collection>
     }
 
 /**

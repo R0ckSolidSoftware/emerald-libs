@@ -4,6 +4,8 @@ import { DIGITS, HypixelReleaseSchema, MetaSchema, MODEL_SIZES } from '@r0cksoli
 import type { Meta } from '@r0cksolid/emerald-core'
 import { DirectionSchema, ElementSchema, FaceSchema, VectorSchema } from './minecraft/recipes.ts'
 import { fits } from './checked.ts'
+import { isJsonObject } from './json.ts'
+import type { Json } from './json.ts'
 import { resourceId } from './minecraft/resources.ts'
 import type { FontGlyph } from './minecraft/glyphs.ts'
 import type { UnifontRelease } from './minecraft/unifont.ts'
@@ -350,14 +352,14 @@ function glyphDrawing(glyph: FontGlyph): GlyphDrawing {
 }
 
 /** Removes Mojang's non-rendering source annotations before validating resolved recipes. */
-function withoutSourceComments(value: unknown, depth = 0): unknown {
+function withoutSourceComments(value: Json, depth = 0): Json {
   if (depth > 64) {
     throw new Error('Excessive rendering recipe depth.')
   }
   if (Array.isArray(value)) {
-    return Array.from(value, (entry) => withoutSourceComments(entry, depth + 1))
+    return value.map((entry) => withoutSourceComments(entry, depth + 1))
   }
-  if (value !== null && typeof value === 'object') {
+  if (isJsonObject(value)) {
     return Object.fromEntries(
       Object.entries(value)
         .filter(([key]) => key !== '__comment')
@@ -387,7 +389,7 @@ function checkResource(id: string): void {
 }
 
 /** Rejects malformed build manifests before publication. */
-export function validateManifest(value: unknown, expectedItems?: readonly string[]): IconManifest {
+export function validateManifest(value: unknown, expectedItems?: ReadonlyArray<string>): IconManifest {
   if (!fits(ManifestSchema, value)) {
     throw new Error('Invalid icon manifest.')
   }
@@ -458,7 +460,7 @@ export function validateManifest(value: unknown, expectedItems?: readonly string
   if (used.size !== recipes.size) {
     throw new Error('Unreferenced manifest recipe.')
   }
-  const checkGlyphs = (glyphs: readonly Glyph[], isChar: (char: string) => boolean) => {
+  const checkGlyphs = (glyphs: ReadonlyArray<Glyph>, isChar: (char: string) => boolean) => {
     const chars = new Set<string>()
     for (const glyph of glyphs) {
       const { char, id } = glyph
@@ -466,7 +468,7 @@ export function validateManifest(value: unknown, expectedItems?: readonly string
         checkResource(glyph.recipe.texture)
       }
       if (
-        [...char].length !== 1 ||
+        Array.from(char).length !== 1 ||
         !isChar(char) ||
         chars.has(char) ||
         (glyph.source !== 'unifont' &&
@@ -500,9 +502,9 @@ export type ManifestOptions = {
   /** The renderer that draws generated icons; {@link RENDERER} by default. */
   readonly renderer?: Renderer
   /** The game font's glyphs, in provider order; the generator draws one PNG each. */
-  readonly glyphs?: readonly FontGlyph[]
+  readonly glyphs?: ReadonlyArray<FontGlyph>
   /** The game font's digits, apart from `glyphs`; the generator draws one PNG each too. */
-  readonly digits?: readonly FontGlyph[]
+  readonly digits?: ReadonlyArray<FontGlyph>
 }
 
 /**
@@ -516,7 +518,7 @@ export type ManifestOptions = {
  * @returns The validated manifest.
  */
 export function createManifest(
-  itemIds: readonly string[],
+  itemIds: ReadonlyArray<string>,
   resolutions: ReadonlyMap<string, IconResolution>,
   sources: IconSources,
   unifont: UnifontRelease,
@@ -537,7 +539,7 @@ export function createManifest(
       id: glyphIdentity(sources, unifont, drawing),
     }
   }
-  const items = [...itemIds].sort().map((id): IconManifest['items'][number] => {
+  const itemOf = (id: string): IconManifest['items'][number] => {
     const result = resolutions.get(id)
     if (!result) {
       throw new Error(`Missing icon resolution for ${id}.`)
@@ -585,7 +587,8 @@ export function createManifest(
           },
         }
     }
-  })
+  }
+  const items = [...itemIds].sort().map(itemOf)
   const manifest = {
     schemaVersion: 1,
     sources,

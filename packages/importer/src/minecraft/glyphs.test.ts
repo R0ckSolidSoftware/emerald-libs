@@ -9,12 +9,13 @@ import { resourceArchive } from './resources.ts'
  *
  * @param providers - The pack font's providers.
  * @param digits - The digits Minecraft's `ascii` sheet draws; all ten by default.
+ * @param rest - What else the pack font holds.
  * @returns The resources.
  */
-function resourcesWith(providers: unknown[], digits = '0123456789') {
+function resourcesWith(providers: Array<unknown>, digits = '0123456789', rest = {}) {
   return resourceArchive([
     syntheticArchive({
-      'assets/minecraft/font/default.json': JSON.stringify({ providers }),
+      'assets/minecraft/font/default.json': JSON.stringify({ providers, ...rest }),
       'assets/minecraft/textures/staff.png': new Uint8Array([1]),
       'assets/minecraft/font/include/default.json': JSON.stringify({
         providers: [
@@ -60,6 +61,11 @@ describe('fontGlyphs', () => {
     const malformed = { type: 'bitmap', file: 'minecraft:staff.png' }
     expect(() => fontGlyphs(resourcesWith([malformed]), unifont, ['❤'])).toThrow(/minecraft:default.*malformed/)
   })
+
+  it('refuses a font that holds a `__proto__` key', () => {
+    const resources = resourcesWith([], undefined, { ['__proto__']: 1 })
+    expect(() => fontGlyphs(resources, unifont, ['❤'])).toThrow('no readable font minecraft:default')
+  })
 })
 
 describe('fontDigits', () => {
@@ -88,7 +94,7 @@ describe('fontDigits', () => {
       ascent: 7,
       chars: ['7'],
     }
-    expect(fontDigits(resourcesWith([]), unifont).map(({ char }) => char)).toEqual([...'0123456789'])
+    expect(fontDigits(resourcesWith([]), unifont).map(({ char }) => char)).toEqual(Array.from('0123456789'))
     expect(() => fontDigits(resourcesWith([seven]), unifont)).toThrow(/digit 7/)
     expect(() => fontDigits(resourcesWith([seven, sheet]), unifont)).toThrow(/digit 7/)
   })

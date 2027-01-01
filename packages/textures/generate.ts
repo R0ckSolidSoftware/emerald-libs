@@ -73,9 +73,9 @@ export async function generateRecipe(
   manifest: IconManifest,
   resources: Resources,
   out: string,
-): Promise<GeneratedOutput[]> {
+): Promise<Array<GeneratedOutput>> {
   await mkdir(out, { recursive: true })
-  const outputs: GeneratedOutput[] = []
+  const outputs: Array<GeneratedOutput> = []
   for (const plan of planOutputs(entry, manifest.renderer)) {
     const image = composite(
       plan.kind === 'native'
@@ -94,9 +94,13 @@ export async function generateRecipe(
 }
 
 /** Generates only local recipes; remote heads and no-picture mappings never read pixels. */
-export async function generateIcons(input: unknown, resources: Resources, out: string): Promise<GeneratedOutput[]> {
+export async function generateIcons(
+  input: unknown,
+  resources: Resources,
+  out: string,
+): Promise<Array<GeneratedOutput>> {
   const manifest = validateForRenderer(input)
-  const outputs: GeneratedOutput[] = []
+  const outputs: Array<GeneratedOutput> = []
   for (const entry of manifest.recipes) {
     outputs.push(...(await generateRecipe(entry, manifest, resources, out)))
   }

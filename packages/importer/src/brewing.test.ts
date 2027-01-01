@@ -2,7 +2,7 @@ import { expect, it } from 'vitest'
 import type { Item } from '@r0cksolid/emerald-core'
 import { readBrewing } from './brewing.ts'
 
-const item = (id: string, displayName: string, lore: string[] = []): Item => ({
+const item = (id: string, displayName: string, lore: Array<string> = []): Item => ({
   id,
   displayName,
   rarity: 'COMMON',
@@ -11,7 +11,7 @@ const item = (id: string, displayName: string, lore: string[] = []): Item => ({
   icon: { kind: 'none' },
 })
 
-const potions = (effect: string, id: string, levels: readonly string[]) =>
+const potions = (effect: string, id: string, levels: ReadonlyArray<string>) =>
   levels.map((level, index) => item(`${id};${index + 1}`, `${effect} ${level} Potion`))
 
 const items = [

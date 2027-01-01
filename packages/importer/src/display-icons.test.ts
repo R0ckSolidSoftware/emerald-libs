@@ -14,7 +14,7 @@ import type { FontGlyph } from './minecraft/glyphs.ts'
  */
 function digitManifest(chars: string) {
   return fixtureManifest({
-    digits: [...chars].map((char, column): FontGlyph => ({
+    digits: Array.from(chars).map((char, column): FontGlyph => ({
       source: 'minecraft',
       char,
       cell: {

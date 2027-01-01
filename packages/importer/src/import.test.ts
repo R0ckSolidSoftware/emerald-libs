@@ -8,7 +8,10 @@ import { KUUDRA_TIERS, SnapshotSchema, fromRoman } from '@r0cksolid/emerald-core
 import type { Meta, Snapshot } from '@r0cksolid/emerald-core'
 import { importDirectory } from './import.ts'
 import type { ImportSources, MinecraftSource } from './import.ts'
+import { isJsonObject, parseJsonText } from './json.ts'
+import type { JsonObject } from './json.ts'
 import { readPetNums } from './pets.ts'
+import type { PetNums } from './pets.ts'
 import { resourceArchive } from './minecraft/resources.ts'
 import { readUnifont } from './minecraft/unifont.ts'
 import { DATA_SOURCES } from './data-sources.ts'
@@ -305,6 +308,15 @@ async function importWith(files: Record<string, string>, petnums?: unknown) {
   }
 }
 
+/** The fixture's Diamond, which other records name, so an import without it fails. */
+async function diamondFile(): Promise<JsonObject> {
+  const diamond = parseJsonText(await readFile(join(fixture, 'items', 'DIAMOND.json'), 'utf8'))
+  if (!isJsonObject(diamond)) {
+    throw new Error('The fixture has no Diamond.')
+  }
+  return diamond
+}
+
 /** A notice for every data source, for the tests that write an import. */
 const notices = {
   neu: Buffer.from('Synthetic NEU notice.'),
@@ -405,11 +417,11 @@ describe('importDirectory', () => {
     const directory = await mkdtemp(join(tmpdir(), 'emerald-import-gate-'))
     const result = await importWith({})
     const { snapshot, meta } = result
-    const faults: {
+    const faults: Array<{
       snapshot?: Snapshot
       meta?: Meta
       error: string | RegExp
-    }[] = [
+    }> = [
       {
         snapshot: {
           ...snapshot,
@@ -1253,7 +1265,7 @@ describe('importDirectory', () => {
   })
 
   it("names the Griffin rarity a Mythological mob's tier prefix stands for", async () => {
-    const mob = (internalname: string, names: string[]) => ({
+    const mob = (internalname: string, names: Array<string>) => ({
       [`${internalname}.json`]: JSON.stringify({
         internalname,
         lore: ['§7Mob Types: §2 Mythological§7, §e Humanoid'],
@@ -1297,7 +1309,7 @@ describe('importDirectory', () => {
     expect(
       offers
         .filter(({ completeness }) => completeness.status === 'complete')
-        .map(({ outputCount }) => amounts[outputCount - 1])
+        .map(({ outputCount }) => amounts[outputCount - 1] ?? 'no amount')
         .toSorted(),
     ).toEqual(['0', '0.0'])
   })
@@ -1718,7 +1730,7 @@ describe('importDirectory', () => {
     })
 
     expect(iconManifest.digits.map(({ char, source, recipe }) => [char, source, recipe])).toEqual(
-      [...'0123456789'].map((char, column) => [
+      Array.from('0123456789').map((char, column) => [
         char,
         'minecraft',
         {
@@ -1745,7 +1757,7 @@ describe('importDirectory', () => {
      * @param lore - The raw lore lines, with formatting codes.
      * @returns The file, by name, for {@link importWith}.
      */
-    const itemFile = (id: string, lore: string[]) => ({
+    const itemFile = (id: string, lore: Array<string>) => ({
       [`${id}.json`]: JSON.stringify({ internalname: id, lore }),
     })
 
@@ -1985,7 +1997,7 @@ describe('importDirectory', () => {
       )
     })
 
-    const book = (id: string, lore: string[]) => ({
+    const book = (id: string, lore: Array<string>) => ({
       [`${id}.json`]: JSON.stringify({
         internalname: id,
         displayname: '§aEnchanted Book',
@@ -2031,7 +2043,7 @@ describe('importDirectory', () => {
       await expect(importWith(book('SMITE;4000', layout))).rejects.toThrow('Enchanted book SMITE;4000')
     })
 
-    const withSources = (...lines: string[]) => [...layout, '', '§7Sources:', ...lines]
+    const withSources = (...lines: Array<string>) => [...layout, '', '§7Sources:', ...lines]
 
     it('imports a levelled book whose source lines all have a place', async () => {
       await expect(importWith(book('SMITE;1', withSources('§7 - Catacombs (I)')))).resolves.toBeDefined()
@@ -2065,7 +2077,7 @@ describe('importDirectory', () => {
           ...book('SMITE;1', withSources(' - New One (I)')),
           ...book('SMITE;2', withSources(' - New Two (II)')),
         }),
-      ).rejects.toThrow(/SMITE;1:  - New One \(I\)\n- SMITE;2:  - New Two/)
+      ).rejects.toThrow(/SMITE;1: {2}- New One \(I\)\n- SMITE;2: {2}- New Two/)
     })
 
     it('rejects the import when no item file parses', async () => {
@@ -2098,8 +2110,83 @@ describe('importDirectory', () => {
       })
     })
 
+    it.each([
+      ['a field', { info: 'https://example.com' }, 'expected array, received string\n  → at info'],
+      ['a recipe', { recipes: [{ type: 'forge', count: '1' }] }, 'expected number, received string\n  → at count'],
+    ])('reports a file where %s has another shape than the importer reads', async (_, fields, problem) => {
+      const { snapshot, meta } = await importWith({ 'ODD.json': JSON.stringify({ internalname: 'ODD', ...fields }) })
+
+      expect(snapshot.items).toHaveLength(34)
+      expect(meta.skipped).toContainEqual({
+        kind: 'file',
+        file: 'items/ODD.json',
+        reason: `It does not fit the shape the importer reads:\n✖ Invalid input: ${problem}`,
+      })
+    })
+
+    it.each([
+      ['a null recipe', { recipes: [null] }, 'A recipe of the file is null.'],
+      ['an ingredient', { recipes: [{ type: 'forge', inputs: [1] }] }, 'Its ingredient is not text: 1'],
+      ['an item id', { itemid: 5 }, 'Its itemid is not text: 5'],
+    ])('reports a file where %s cannot be used', async (_, fields, reason) => {
+      const { snapshot, meta } = await importWith({ 'ODD.json': JSON.stringify({ internalname: 'ODD', ...fields }) })
+
+      expect(snapshot.items).toHaveLength(34)
+      expect(meta.skipped).toContainEqual({ kind: 'file', file: 'items/ODD.json', reason })
+    })
+
+    it.each([
+      ['Kat upgrade', 'recipe', { type: 'katgrade', items: 'X' }, 'Kat upgrade is missing its output pet.'],
+      ['trade', 'recipe', { type: 'trade', result: 'A:0', cost: 2 }, 'Trade result is not an item: A:0'],
+      ['offer', 'offer', { type: 'npc_shop', cost: 'X' }, 'Offer result is not an item: undefined'],
+      ['listed result', 'offer', { type: 'npc_shop', result: ['x', ':', 0] }, 'Offer result is not an item: x,:,0'],
+      [
+        'drop',
+        'drop',
+        { type: 'drops', drops: [{ id: [':'], chance: 5 }] },
+        'Drop is not an item id with a positive whole count: :',
+      ],
+    ])('leaves out a %s without a usable item, whatever else it holds', async (_, kind, recipe, reason) => {
+      const diamond = await diamondFile()
+      const plain = await importWith({})
+
+      const { snapshot, meta } = await importWith({ 'DIAMOND.json': JSON.stringify({ ...diamond, recipes: [recipe] }) })
+
+      expect(snapshot.items).toEqual(plain.snapshot.items)
+      expect(snapshot.recipes).toEqual(plain.snapshot.recipes)
+      expect(meta.skipped).toContainEqual({ kind, file: 'items/DIAMOND.json', reason })
+    })
+
+    it('keeps an item that others need when a field it has no use for is odd', async () => {
+      const diamond = await diamondFile()
+      // A text damage value, an island of an item that is no NPC, and a key no reader knows.
+      const odd = { ...diamond, damage: '0', island: 42, x: 'far', ['__proto__']: 1 }
+      const plain = await importWith({})
+
+      const { snapshot, meta } = await importWith({ 'DIAMOND.json': JSON.stringify(odd) })
+
+      expect(snapshot).toEqual(plain.snapshot)
+      expect(meta.skipped).toEqual(plain.meta.skipped)
+    })
+
+    it('reads past a field that nests deeper than the call stack', async () => {
+      const nested = '['.repeat(50_000) + ']'.repeat(50_000)
+      const { snapshot } = await importWith({ 'DEEP.json': `{"internalname":"DEEP","extra":${nested}}` })
+
+      expect(snapshot.items.find(({ id }) => id === 'DEEP')).toBeDefined()
+    })
+
+    it('reads a null field as absent', async () => {
+      const recipe = { A1: 'DIAMOND:2', A2: null, count: null }
+      const file = { internalname: 'NULLS', displayname: null, lore: null, info: null, recipe, recipes: null }
+      const { snapshot } = await importWith({ 'NULLS.json': JSON.stringify(file) })
+
+      expect(snapshot.items.find(({ id }) => id === 'NULLS')).toMatchObject({ displayName: 'NULLS', lore: [] })
+      expect(snapshot.recipes.find(({ output }) => output === 'NULLS')).toMatchObject({ kind: 'craft', outputCount: 1 })
+    })
+
     it('rejects the import when a pet placeholder has no value in petnums, naming the pet', async () => {
-      const armadillo: { lore: string[] } = JSON.parse(
+      const armadillo: { lore: Array<string> } = JSON.parse(
         await readFile(join(fixture, 'items', 'ARMADILLO;2.json'), 'utf8'),
       )
       // petnums gives the Rare Armadillo a Defense, but no Speed.
@@ -2115,9 +2202,7 @@ describe('importDirectory', () => {
     })
 
     it('rejects the import when a petnums entry is never used, naming the pet', async () => {
-      const petnums: Record<string, Record<string, unknown>> = JSON.parse(
-        await readFile(join(fixture, 'constants', 'petnums.json'), 'utf8'),
-      )
+      const petnums: PetNums = JSON.parse(await readFile(join(fixture, 'constants', 'petnums.json'), 'utf8'))
       const rare = petnums.ARMADILLO?.RARE
 
       await expect(importWith({}, { ...petnums, ARMADILLO: { RARE: rare, EPIC: rare } })).rejects.toThrow(

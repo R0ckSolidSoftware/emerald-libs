@@ -42,7 +42,7 @@ export type StatSource = {
   /** The parsed item, whose stripped lore and pet type decide its stats. */
   item: Pick<Item, 'lore' | 'petType'>
   /** The item's lore as NEU stores it, with its formatting codes. */
-  rawLore: readonly string[]
+  rawLore: ReadonlyArray<string>
 }
 
 /** A stat table, and the stat lines and fortunes it could not account for. */
@@ -53,7 +53,7 @@ export type StatTableResult = {
    * One entry per stat line whose colour the majority overrules, and per fortune left
    * without a glyph, for `meta.skipped`.
    */
-  skipped: CoverageEntry[]
+  skipped: Array<CoverageEntry>
 }
 
 /**
@@ -92,7 +92,7 @@ export type StatTableResult = {
  * @throws Error naming the stat and the tied codes or characters when two colours, two
  * pack glyphs or two font symbols are equally common for a stat.
  */
-export function statTable(sources: readonly StatSource[], glyphs: Readonly<GlyphTable>): StatTableResult {
+export function statTable(sources: ReadonlyArray<StatSource>, glyphs: Readonly<GlyphTable>): StatTableResult {
   const { firstFile, colourLines } = statLines(sources)
   // Plain `sort` compares UTF-16 code units, whatever the machine's locale.
   const names = [...firstFile.keys()].sort()
@@ -116,7 +116,7 @@ export function statTable(sources: readonly StatSource[], glyphs: Readonly<Glyph
 }
 
 /** A stat's glyph or colour, and the coverage entries deriving it produced. */
-type Derived<Value> = { value: Value | undefined; skipped: CoverageEntry[] }
+type Derived<Value> = { value: Value | undefined; skipped: Array<CoverageEntry> }
 
 /** One stat line's colour, and the file it is in. */
 type ColourLine = { file: string; code: StatColour }
@@ -140,12 +140,12 @@ type Preceding = ReadonlyMap<string, ReadonlyMap<string, number>>
  * @returns The file each stat is first read from, which also lists every name; and each
  * stat's coloured lines, in file order. See {@link statTable} for how a raw line is found.
  */
-function statLines(sources: readonly StatSource[]): {
+function statLines(sources: ReadonlyArray<StatSource>): {
   firstFile: Map<string, string>
-  colourLines: Map<string, ColourLine[]>
+  colourLines: Map<string, Array<ColourLine>>
 } {
   const firstFile = new Map<string, string>()
-  const colourLines = new Map<string, ColourLine[]>()
+  const colourLines = new Map<string, Array<ColourLine>>()
   for (const { file, item, rawLore } of sources) {
     for (const { label, value } of itemDetails(item, {}).stats) {
       const name = label.replace(LEADING_SYMBOL, '')
@@ -225,7 +225,7 @@ function statGlyph(name: string, preceding: Preceding, glyphs: Readonly<GlyphTab
  * @returns The colour most lines give, if any; and one entry per line that gives another.
  * @throws Error when two colours tie; see {@link winner}.
  */
-function statColour(name: string, lines: readonly ColourLine[]): Derived<StatColour> {
+function statColour(name: string, lines: ReadonlyArray<ColourLine>): Derived<StatColour> {
   const counts = new Map<StatColour, number>()
   for (const { code } of lines) {
     counts.set(code, (counts.get(code) ?? 0) + 1)
@@ -233,13 +233,17 @@ function statColour(name: string, lines: readonly ColourLine[]): Derived<StatCol
   const chosen = winner(name, 'coloured', [...counts])
   return {
     value: chosen,
-    skipped: lines
-      .filter(({ code }) => code !== chosen)
-      .map(({ file, code }) => ({
-        kind: 'stat',
-        file,
-        reason: `Stat ${name} is coloured ${code} on this line, but ${chosen} on most; it takes ${chosen}.`,
-      })),
+    skipped: lines.flatMap(({ file, code }) =>
+      code === chosen
+        ? []
+        : [
+            {
+              kind: 'stat',
+              file,
+              reason: `Stat ${name} is coloured ${code} on this line, but ${chosen} on most; it takes ${chosen}.`,
+            },
+          ],
+    ),
   }
 }
 
@@ -252,7 +256,7 @@ const FAMILY_STATS: ReadonlySet<string> = new Set(Object.values(FORTUNE_FAMILIES
  * symbol or other punctuation, as core's stat symbols are, or a resource pack's own
  * glyph, a private-use character, which core also reads back as a stat's glyph.
  */
-export const LEADING_SYMBOL = /^(?![\0-\x7F])[\p{S}\p{Po}\p{Co}] /u
+export const LEADING_SYMBOL = /^(?![\0-\u007F])[\p{S}\p{Po}\p{Co}] /u
 /** A Minecraft colour code at the start of a value. */
 const COLOUR_CODE = /^[0-9a-f]$/
 
@@ -287,7 +291,7 @@ function lineColour(line: string, name: string): StatColour | undefined {
  * @param lines - Lore lines without formatting codes.
  * @returns For each stat name, how often each character precedes it.
  */
-function precedingSymbols(names: readonly string[], lines: readonly string[]): Preceding {
+function precedingSymbols(names: ReadonlyArray<string>, lines: ReadonlyArray<string>): Preceding {
   const counts = new Map<string, Map<string, number>>()
   if (names.length === 0) {
     return counts
@@ -336,13 +340,10 @@ function codePointBefore(text: string, end: number): string | undefined {
 function winner<Candidate extends string>(
   name: string,
   verb: string,
-  counts: readonly (readonly [Candidate, number])[],
+  counts: ReadonlyArray<readonly [Candidate, number]>,
 ): Candidate | undefined {
   const most = Math.max(0, ...counts.map(([, count]) => count))
-  const leaders = counts
-    .filter(([, count]) => count === most && most > 0)
-    .map(([candidate]) => candidate)
-    .sort()
+  const leaders = counts.flatMap(([candidate, count]) => (count === most && most > 0 ? [candidate] : [])).sort()
   if (leaders.length > 1) {
     throw new Error(
       `Stat ${name} is ${verb} ${leaders.map(describe).join(' and ')} equally often, so the import cannot choose between them.`,

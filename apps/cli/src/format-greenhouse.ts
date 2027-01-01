@@ -1,7 +1,7 @@
 import type { Footprint, GreenhouseLayout, PlacedPlant, SpecialRule, Surface } from '@r0cksolid/emerald-core'
 import { textNamer } from './namer.ts'
 import type { NameLookups } from './namer.ts'
-import * as style from './style.ts'
+import { style } from './style.ts'
 
 /** How each special rule brings its mutation about, said after the mutation's name. */
 const RULES: Readonly<Record<SpecialRule, string>> = {
@@ -33,7 +33,7 @@ const span = (from: number, to: number) => Array.from({ length: to - from }, (_,
 /** One kind of plant in a layout's legend: the first of its placed plants, and its letters. */
 export type PlantKind = {
   readonly placed: PlacedPlant
-  readonly symbols: readonly string[]
+  readonly symbols: ReadonlyArray<string>
 }
 
 /**
@@ -44,8 +44,8 @@ export type PlantKind = {
  * large plant, so two large neighbours of one kind still show where each stands.
  */
 export function greenhouseKey({ target, plants }: Extract<GreenhouseLayout, { kind: 'layout' }>): {
-  readonly grid: readonly (readonly string[])[]
-  readonly kinds: readonly PlantKind[]
+  readonly grid: ReadonlyArray<ReadonlyArray<string>>
+  readonly kinds: ReadonlyArray<PlantKind>
 } {
   const units = [...new Set(plants.map(unitOf))]
   const symbolOf = (placed: PlacedPlant) => String.fromCharCode('A'.charCodeAt(0) + units.indexOf(unitOf(placed)))

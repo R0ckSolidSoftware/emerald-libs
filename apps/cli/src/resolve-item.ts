@@ -9,7 +9,7 @@ const SHOWN = 5
  * The lines a failed lookup lists, each after a line break: an item's name and id, then
  * `+N more` past {@link SHOWN}.
  */
-const candidates = (items: readonly ItemSummary[]) =>
+const candidates = (items: ReadonlyArray<ItemSummary>) =>
   [
     ...items.slice(0, SHOWN).map(({ id, displayName }) => `${displayName}  ${id}`),
     ...(items.length > SHOWN ? [`+${items.length - SHOWN} more`] : []),
@@ -34,7 +34,7 @@ const folded = (text: string) =>
     .trim()
 
 /** The items a search row holds: its item, or a family's members. */
-const itemsIn = (row: SearchRow): readonly ItemSummary[] => (row.kind === 'item' ? [row.item] : row.members)
+const itemsIn = (row: SearchRow): ReadonlyArray<ItemSummary> => (row.kind === 'item' ? [row.item] : row.members)
 
 /**
  * The pets a `<name> · <rarity>` argument names, as the namer prints a pet whose name
@@ -43,7 +43,7 @@ const itemsIn = (row: SearchRow): readonly ItemSummary[] => (row.kind === 'item'
  * prints its rarity, and a mob of its name, such as the Uncommon `BAT_MONSTER`, may share
  * it. Any other argument names none.
  */
-function labelled(catalog: Pick<ItemCatalog, 'search'>, query: string): ItemSummary[] {
+function labelled(catalog: Pick<ItemCatalog, 'search'>, query: string): Array<ItemSummary> {
   const [name = '', rarity, ...rest] = query.split('·').map(folded)
   if (rarity === undefined || rest.length > 0 || name === '') {
     return []

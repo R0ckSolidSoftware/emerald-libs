@@ -13,7 +13,7 @@ export type ItemFinder = {
 }
 
 /** Binds an {@link ItemFinder} to the items of an import. */
-export function itemFinder(items: readonly Item[]): ItemFinder {
+export function itemFinder(items: ReadonlyArray<Item>): ItemFinder {
   const only = (what: string, fits: (item: Item) => boolean) => {
     const [item, ...others] = items.filter(fits)
     if (!item || others.length > 0) {

@@ -7,7 +7,14 @@ import type { Cost, Item, Rarity } from './model.ts'
 export type FamilyEvidence = Pick<Item, 'id' | 'displayName' | 'rarity' | 'lore' | 'petType'>
 
 /** Pet rarities by id suffix: `BEE;0` is Common, `BEE;5` is Mythic. */
-const PET_RARITIES = ['COMMON', 'UNCOMMON', 'RARE', 'EPIC', 'LEGENDARY', 'MYTHIC'] as const satisfies readonly Rarity[]
+const PET_RARITIES = [
+  'COMMON',
+  'UNCOMMON',
+  'RARE',
+  'EPIC',
+  'LEGENDARY',
+  'MYTHIC',
+] as const satisfies ReadonlyArray<Rarity>
 
 /** A pet or book id: its base, then the variant, such as `BEE;4` or `AIMING;5`. */
 const VARIANT_ID = /^([A-Z0-9_]+);([0-9]+)$/
@@ -123,8 +130,8 @@ export function tagOf(item: FamilyEvidence): FamilyTag | undefined {
  * @param items - Every item of the snapshot.
  * @returns The tag of each member, by item id. Items absent from it stay individual.
  */
-export function familyTags(items: readonly FamilyEvidence[]): ReadonlyMap<string, FamilyTag> {
-  const families = new Map<string, { id: string; tag: FamilyTag }[]>()
+export function familyTags(items: ReadonlyArray<FamilyEvidence>): ReadonlyMap<string, FamilyTag> {
+  const families = new Map<string, Array<{ id: string; tag: FamilyTag }>>()
   for (const item of items) {
     const tag = tagOf(item)
     if (!tag) {
@@ -157,7 +164,7 @@ export function familyTags(items: readonly FamilyEvidence[]): ReadonlyMap<string
  * family or no cost is an earlier tier of it.
  */
 export function earlierTierInputOf(
-  recipe: { output: string; costs: readonly Cost[] },
+  recipe: { output: string; costs: ReadonlyArray<Cost> },
   familyOf: (id: string) => FamilyTag | undefined,
 ): string | undefined {
   const family = familyOf(recipe.output)
@@ -182,7 +189,7 @@ export function earlierTierInputOf(
  * lower rarity keeps a walk finite.
  */
 export function petInputOf(
-  recipe: { output: string; costs: readonly Cost[] },
+  recipe: { output: string; costs: ReadonlyArray<Cost> },
   familyOf: (id: string) => FamilyTag | undefined,
 ): string | undefined {
   return familyOf(recipe.output)?.kind === 'pet' ? earlierTierInputOf(recipe, familyOf) : undefined
@@ -200,7 +207,7 @@ export function petInputOf(
  * consecutive ones as a run and every gap splitting it, such as `I – III, V`, or
  * `1 – 3, 5` in the `number` style.
  */
-export function familyVariants(members: readonly FamilyTag[], style: LevelStyle): string {
+export function familyVariants(members: ReadonlyArray<FamilyTag>, style: LevelStyle): string {
   const [first] = members
   if (!first) {
     return ''
@@ -210,7 +217,7 @@ export function familyVariants(members: readonly FamilyTag[], style: LevelStyle)
   }
   const orders = members.map((tag) => tag.order).toSorted((a, b) => a - b)
   // Consecutive variants form one run; each gap starts a new one.
-  const runs: { from: number; to: number }[] = []
+  const runs: Array<{ from: number; to: number }> = []
   for (const order of orders) {
     const run = runs.at(-1)
     if (run && run.to === order - 1) {

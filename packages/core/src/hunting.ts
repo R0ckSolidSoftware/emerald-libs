@@ -65,7 +65,7 @@ export function huntOf(line: string): Hunt {
 export type HuntLineWay = {
   readonly method: ListedMethod
   readonly name: string
-  readonly ids: readonly string[]
+  readonly ids: ReadonlyArray<string>
 }
 
 /** Whose reward chests a hunting line names: a Catacombs floor's in one mode, or Kuudra's. */
@@ -78,19 +78,19 @@ export type ChestPlace = Pick<DungeonChestLoot, 'kind' | 'floor' | 'masterMode'>
  * chests of each of its `places` hold the item. A `listed` line makes its `ways`.
  */
 export type HuntLineSources =
-  | { readonly kind: 'stated'; readonly ids: readonly string[] }
-  | { readonly kind: 'chests'; readonly places: readonly ChestPlace[] }
-  | { readonly kind: 'listed'; readonly ways: readonly HuntLineWay[] }
+  | { readonly kind: 'stated'; readonly ids: ReadonlyArray<string> }
+  | { readonly kind: 'chests'; readonly places: ReadonlyArray<ChestPlace> }
+  | { readonly kind: 'listed'; readonly ways: ReadonlyArray<HuntLineWay> }
 
 const shop = (seller: string): HuntLineSources => ({
   kind: 'stated',
   ids: [seller],
 })
-const listed = (...ways: readonly HuntLineWay[]): HuntLineSources => ({
+const listed = (...ways: ReadonlyArray<HuntLineWay>): HuntLineSources => ({
   kind: 'listed',
   ways,
 })
-const chests = (...places: readonly ChestPlace[]): HuntLineSources => ({
+const chests = (...places: ReadonlyArray<ChestPlace>): HuntLineSources => ({
   kind: 'chests',
   places,
 })
@@ -163,7 +163,7 @@ export const HUNT_LINE_SOURCES: ReadonlyMap<string, HuntLineSources> = new Map([
  * else to get the shard rather than how to hunt this mob. A fusion note is left out, as
  * the shard's fusing lines state it. Empty for a drop.
  */
-export function huntsOfDrop(catalog: ItemCatalog, source: DeepReadonly<DropSource>): readonly Hunt[] {
+export function huntsOfDrop(catalog: ItemCatalog, source: DeepReadonly<DropSource>): ReadonlyArray<Hunt> {
   if (catalog.summaryOf(source.item)?.category !== 'shard') {
     return []
   }

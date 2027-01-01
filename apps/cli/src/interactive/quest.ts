@@ -12,16 +12,16 @@ export type Row = {
   /** How many of it the plan gets, whatever the player has. */
   readonly count: number
   /** The items whose steps take it, in the plan's order; none for the quest's item. */
-  readonly usedBy: readonly string[]
+  readonly usedBy: ReadonlyArray<string>
 } & (
   | { readonly kind: 'step'; readonly step: PlanStep }
   | {
       readonly kind: 'material'
-      readonly ways: readonly Way[]
+      readonly ways: ReadonlyArray<Way>
       /** What buying the plan's count of it would take, when it is a collection item. */
       readonly purchase: Purchase | undefined
       /** A shard's cheapest pairs, as its plan lists them. */
-      readonly fusionOptions: readonly FusionOption[] | undefined
+      readonly fusionOptions: ReadonlyArray<FusionOption> | undefined
     }
   | { readonly kind: 'currency' }
 )
@@ -34,7 +34,7 @@ export type Quest = {
    * The materials, then the currencies, then the steps in the plan's order, which puts
    * each step after its inputs and the quest's item last.
    */
-  readonly rows: readonly Row[]
+  readonly rows: ReadonlyArray<Row>
 }
 
 /**
@@ -44,7 +44,7 @@ export type Quest = {
  */
 export function questOf(catalog: ItemCatalog, item: string, count: number): Quest {
   const plan = itemPlan(catalog, item, count)
-  const usedBy = new Map<string, string[]>()
+  const usedBy = new Map<string, Array<string>>()
   for (const step of plan.steps) {
     for (const part of [...step.inputs, ...step.currencies]) {
       usedBy.set(part.id, [...(usedBy.get(part.id) ?? []), step.item])

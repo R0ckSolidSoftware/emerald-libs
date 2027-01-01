@@ -38,7 +38,7 @@ export type SavedXp = ReadonlyMap<string, number>
 /** Everything kept between runs. */
 export type Saved = {
   /** What was opened, latest first, with each quest's progress. */
-  readonly opened: readonly Opened[]
+  readonly opened: ReadonlyArray<Opened>
   readonly xp: SavedXp
 }
 
@@ -57,24 +57,24 @@ export const inHand = ({ done, counts }: Progress): ReadonlyMap<string, number> 
   new Map([...counts, ...[...done].map((item): [string, number] => [item, Infinity])])
 
 /** The entry for a count of an item, if it was opened. */
-export const findOpened = (opened: readonly Opened[], id: string, count: number) =>
+export const findOpened = (opened: ReadonlyArray<Opened>, id: string, count: number) =>
   opened.find((each) => each.id === id && each.count === count)
 
 /** Every entry that `always` holds for and the latest few of the others, in the list's order. */
-function latest(opened: readonly Opened[], always: (each: Opened) => boolean): readonly Opened[] {
+function latest(opened: ReadonlyArray<Opened>, always: (each: Opened) => boolean): ReadonlyArray<Opened> {
   const kept = new Set(opened.filter((each) => !always(each)).slice(0, LISTED))
   return opened.filter((each) => always(each) || kept.has(each))
 }
 
 /** What the palette lists of what was opened: every quest in progress, and the latest others. */
-export const listed = (opened: readonly Opened[]) => latest(opened, inProgress)
+export const listed = (opened: ReadonlyArray<Opened>) => latest(opened, inProgress)
 
 /**
  * Puts an entry first, in place of the one for the same item and count. A started one is
  * never forgotten, complete or not, so Esc always comes back to its progress; the oldest
  * others are. The entry must be a new object, which is how a questKeeper sees that it changed.
  */
-export function remember(opened: readonly Opened[], entry: Opened): readonly Opened[] {
+export function remember(opened: ReadonlyArray<Opened>, entry: Opened): ReadonlyArray<Opened> {
   const replaced = findOpened(opened, entry.id, entry.count)
   return latest([entry, ...opened.filter((each) => each !== replaced)], isStarted)
 }

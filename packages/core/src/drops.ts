@@ -56,7 +56,7 @@ const ODDS_RANK: Readonly<Record<DropOddsKind, number>> = {
  * percentage, highest first; ties go by mob level, lowest first with unlevelled mobs
  * last, then mob name, then mob id. The sources keep their type, read-only or not.
  */
-export function sortDropSources<Source extends DropSource>(sources: readonly Source[]): Source[] {
+export function sortDropSources<Source extends DropSource>(sources: ReadonlyArray<Source>): Array<Source> {
   // A missing or unread chance has no percentage; 0 sorts it after every other drop
   // with unknown odds.
   const percent = ({ chance }: Source) => (chance.kind === 'parsed' ? chance.percent : 0)

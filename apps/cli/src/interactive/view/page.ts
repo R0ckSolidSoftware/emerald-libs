@@ -15,7 +15,7 @@ import type { Kit } from './kit.ts'
  * A mob's health in one line: `13,000` or `5 hits`, and for a dungeon mob each floor's,
  * by the names players give the floors: `Entrance 14k · F1 25.6k · M1 1.05M`.
  */
-function healthText(tiers: DeepReadonly<MobHealth[]>): string {
+function healthText(tiers: DeepReadonly<Array<MobHealth>>): string {
   return tiers
     .map(({ min, max, hits, floor, masterMode }) => {
       // Up to fifteen floors share the line, so theirs are shortened as coins are.
@@ -35,21 +35,21 @@ function healthText(tiers: DeepReadonly<MobHealth[]>): string {
  * the item the row opens.
  */
 type Row = {
-  readonly cells: readonly string[]
+  readonly cells: ReadonlyArray<string>
   readonly detail: string
 }
 type Table = {
   readonly heading: string
-  readonly columns: readonly string[]
-  readonly rows: readonly Row[]
+  readonly columns: ReadonlyArray<string>
+  readonly rows: ReadonlyArray<Row>
   readonly empty: string
 }
 type PageLayout = {
   readonly title: string
   readonly id: string
-  readonly tabs: { readonly labels: readonly string[]; readonly index: number } | undefined
+  readonly tabs: { readonly labels: ReadonlyArray<string>; readonly index: number } | undefined
   /** Each fact's label and text; a `prose` fact gives way first when the facts don't fit. */
-  readonly facts: readonly (readonly [label: string, text: string, kind?: 'prose'])[]
+  readonly facts: ReadonlyArray<readonly [label: string, text: string, kind?: 'prose']>
   /**
    * Whether the facts are a fixed head, such as a Greenhouse layout, which the table
    * below gives way to, rather than prose cut to make room for the table.
@@ -297,7 +297,7 @@ export function pageView(kit: Kit) {
   }
 
   /** A table's lines: its rule, column titles and rows, columns sized to their content. */
-  function tableLines(table: Table, width: number, first: number, cursor: number): string[] {
+  function tableLines(table: Table, width: number, first: number, cursor: number): Array<string> {
     const available = width - 3 - 2 * (table.columns.length - 1)
     const last = table.columns.length - 1
     const widths = table.columns.map((title, column) =>
@@ -309,7 +309,8 @@ export function pageView(kit: Kit) {
           ),
     )
     widths[last] = Math.max(1, available - widths.reduce((sum, each) => sum + each, 0))
-    const line = (cells: readonly string[]) => cells.map((cell, column) => pad(cell, widths[column] ?? 1)).join('  ')
+    const line = (cells: ReadonlyArray<string>) =>
+      cells.map((cell, column) => pad(cell, widths[column] ?? 1)).join('  ')
     return [
       rule(t.border('──') + t.heading(` ${table.heading} `) + t.subtle(`${table.rows.length} `), width),
       `   ${line(table.columns.map((title) => t.subtle(title)))}`,
@@ -336,7 +337,7 @@ export function pageView(kit: Kit) {
     width: number,
     rows: number,
   ): {
-    lines: string[]
+    lines: Array<string>
     scroll: number
     selectedLine: number | undefined
     pageSize: PageSize | undefined
@@ -367,13 +368,13 @@ export function pageView(kit: Kit) {
       kind,
       parts: paint.wrap(text, textWidth),
     }))
-    const factLines = (label: string, parts: readonly string[]) =>
+    const factLines = (label: string, parts: ReadonlyArray<string>) =>
       parts.map((part, index) => `  ${t.muted((index === 0 ? label : '').padEnd(labelWidth))}  ${part}`)
     const facts = wrapped.flatMap(({ label, parts }) => factLines(label, parts))
     // The tables scroll as one list; a table's rows start below its rule and column titles.
-    const body: string[] = []
+    const body: Array<string> = []
     // The body line of each table row, in cursor order.
-    const rowLines: number[] = []
+    const rowLines: Array<number> = []
     let first = 0
     for (const [index, table] of tables.entries()) {
       if (index > 0) {

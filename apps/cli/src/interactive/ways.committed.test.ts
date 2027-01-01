@@ -60,10 +60,10 @@ it.each([
 
 describe('a name that others share', () => {
   /** The ids a row leads to once the snapshot also holds an NPC of each name. */
-  const idsAmong = async (item: string, says: string, names: string[]) => {
-    const read = async (name: string) => JSON.parse(await readFile(join(committedDataDirectory(), name), 'utf8'))
-    const snapshot: Snapshot = await read('snapshot.json')
-    const meta: Meta = await read('snapshot.meta.json')
+  const idsAmong = async (item: string, says: string, names: Array<string>) => {
+    const read = (name: string) => readFile(join(committedDataDirectory(), name), 'utf8')
+    const snapshot: Snapshot = JSON.parse(await read('snapshot.json'))
+    const meta: Meta = JSON.parse(await read('snapshot.meta.json'))
     const others = snapshot.items
       .filter(({ id }) => id === 'RUSTY_NPC')
       .flatMap((rusty) =>
@@ -112,7 +112,7 @@ it('opens the mob a Charm hunt names by its variant on that variant', () => {
 })
 
 it('opens either of two mobs a listed source names, and Esc returns to its row', () => {
-  const play = (from: State, ...actions: Action[]) =>
+  const play = (from: State, ...actions: Array<Action>) =>
     actions.reduce((state, action) => reduce(catalog, state, action), from)
   const by = rowsOf('ARCANE;6').findIndex(({ text }) => text === 'Chillblade and Chillshot')
   const row = play(

@@ -1,3 +1,4 @@
+import { z } from 'zod'
 import {
   CRAFT_SLOTS,
   MOB_KINDS,
@@ -23,114 +24,218 @@ import type {
   StoredDropSource,
   TradeCost,
 } from '@r0cksolid/emerald-core'
+import { isJsonObject } from './json.ts'
+import type { Json } from './json.ts'
 import { stripDecoration, rarityName, stripColors } from './formatting.ts'
 
-type NeuCraftRecipe = Partial<Record<(typeof CRAFT_SLOTS)[number], string>> & {
-  type?: 'crafting'
-  count?: number
-  overrideOutputId?: string
-}
+// A file is refused only for a value the importer uses, since NEU's files are edited by hand
+// and a refused file loses its item. So a field may be `null` where that reads as absent, and
+// a field that only some files use is `unknown`, which its parser checks.
 
-type NeuForgeRecipe = {
-  type: 'forge'
-  inputs?: string[]
-  count?: number
-  overrideOutputId?: string
+/** Text that an empty value of any type stands in for, as in an empty crafting slot. */
+const TextOrEmptySchema = z.union([z.string(), z.literal([0, false])]).nullish()
+
+/** Ingredient texts, which {@link parseCosts} checks one at a time. */
+const CostsSchema = z.array(z.unknown()).nullish()
+
+/** What {@link parseCounted} splits into an id and a count. */
+const CountedSchema = z.union([z.string(), z.array(z.unknown())])
+
+const CraftRecipeSchema = z.object({
+  A1: TextOrEmptySchema,
+  A2: TextOrEmptySchema,
+  A3: TextOrEmptySchema,
+  B1: TextOrEmptySchema,
+  B2: TextOrEmptySchema,
+  B3: TextOrEmptySchema,
+  C1: TextOrEmptySchema,
+  C2: TextOrEmptySchema,
+  C3: TextOrEmptySchema,
+  count: z.number().nullish(),
+  overrideOutputId: z.string().nullish(),
+})
+type NeuCraftRecipe = z.infer<typeof CraftRecipeSchema>
+
+const ForgeRecipeSchema = z.object({
+  type: z.literal('forge'),
+  inputs: CostsSchema,
+  count: z.number().nullish(),
+  overrideOutputId: z.string().nullish(),
   /** Seconds. */
-  duration?: number
-}
+  duration: z.number().nullish(),
+})
+type NeuForgeRecipe = z.infer<typeof ForgeRecipeSchema>
 
-type NeuKatRecipe = {
-  type: 'katgrade'
-  /** The pet one tier below `output`. */
-  input?: string
-  output?: string
-  items?: string[]
-  coins?: number
+// A recipe without a usable output is left out on its own, so what else it holds must not
+// refuse the file. The three kinds that can lack one have an entry schema, which checks only
+// the output, and a schema of the other fields, for a recipe that is kept. An entry schema
+// must be a loose object: a plain one would drop the fields the second schema reads.
+
+const KatEntrySchema = z.looseObject({ type: z.literal('katgrade'), output: TextOrEmptySchema })
+type NeuKatEntry = z.infer<typeof KatEntrySchema>
+
+const KatRecipeSchema = z.object({
+  /** The pet one tier below the output. */
+  input: TextOrEmptySchema,
+  items: CostsSchema,
+  /** Anything but an amount is an issue of the recipe, which {@link parseKat} records. */
+  coins: z.unknown().exactOptional(),
   /** Seconds. */
-  time?: number
-}
+  time: z.number().nullish(),
+})
 
-type NeuTradeRecipe = {
-  type: 'trade'
-  cost?: string
+const TradeEntrySchema = z.looseObject({ type: z.literal('trade'), result: CountedSchema.nullish() })
+type NeuTradeEntry = z.infer<typeof TradeEntrySchema>
+
+const TradeRecipeSchema = z.object({
+  cost: TextOrEmptySchema,
   /** With `max`, the quantity range of the cost item; `cost` then carries no count. */
-  min?: number
-  max?: number
-  result?: string
-}
+  min: z.unknown().exactOptional(),
+  max: z.unknown().exactOptional(),
+})
 
 /** Listed in the seller's file, not the sold item's. */
-type NeuNpcRecipe = {
-  type: 'npc_shop'
-  cost?: string[]
-  result?: string
-}
+const NpcEntrySchema = z.looseObject({ type: z.literal('npc_shop'), result: CountedSchema.nullish() })
+type NeuNpcEntry = z.infer<typeof NpcEntrySchema>
 
-type NeuDrop = {
-  /** `ID:COUNT` or a bare `ID`. */
-  id: string
+const NpcRecipeSchema = z.object({ cost: CostsSchema })
+
+/**
+ * `ID:COUNT` or a bare `ID`. A drop without one is reported, so {@link DropSchema} reads the
+ * rest after it, which the loose object keeps.
+ */
+const DropIdSchema = z.looseObject({ id: CountedSchema })
+
+const DropSchema = z.object({
   /** `2.5%`, `5% per Hit`, or a count range such as `x2-4`. */
-  chance?: string
-  extra?: string[]
-  /** Drops that can take this drop's place, each with its own chance. */
-  alternatives?: NeuDrop[]
-}
+  chance: z.string().nullish(),
+  extra: z.array(z.string()).nullish(),
+})
 
 /** One mob, or one tier of a mob whose file lists several. */
-type NeuDropsRecipe = {
-  type: 'drops'
-  name?: string
-  level?: number
+const DropsRecipeSchema = z.object({
+  type: z.literal('drops'),
+  name: z.string().nullish(),
+  level: z.number().exactOptional(),
   /**
    * The island NEU shows the mob on as its backdrop, by id; for a mob found in many places,
    * such as a sea creature, it is one of them.
    */
-  panorama?: string
+  panorama: z.string().exactOptional(),
   /** Requirements of the mob itself, applying to all of its drops. */
-  extra?: string[]
-  drops?: NeuDrop[]
-}
+  extra: z.array(z.string()).nullish(),
+  drops: z
+    .array(
+      z.looseObject({
+        ...DropIdSchema.shape,
+        /** Drops that can take this drop's place, each with its own chance. */
+        alternatives: z.union([z.array(DropIdSchema), z.literal('').transform(() => [])]).nullish(),
+      }),
+    )
+    .nullish(),
+})
+type NeuDropsRecipe = z.infer<typeof DropsRecipeSchema>
 
-type NeuRecipe =
-  | NeuDropsRecipe
-  | (NeuCraftRecipe & { type: 'crafting' })
-  | NeuForgeRecipe
-  | NeuKatRecipe
-  | NeuTradeRecipe
-  | NeuNpcRecipe
+/** An entry of a file's `recipes`, of a type the importer reads. */
+const RecipeEntrySchema = z.discriminatedUnion('type', [
+  DropsRecipeSchema,
+  z.object({ type: z.literal('crafting'), ...CraftRecipeSchema.shape }),
+  ForgeRecipeSchema,
+  KatEntrySchema,
+  TradeEntrySchema,
+  NpcEntrySchema,
+])
+type NeuRecipe = z.infer<typeof RecipeEntrySchema>
+
+const RECIPE_TYPES: ReadonlySet<unknown> = new Set(RecipeEntrySchema.options.map(({ shape }) => shape.type.value))
+
+/** The fields of a NEU `items/*.json` file that the importer reads. */
+const ItemFileSchema = z.object({
+  internalname: z.string(),
+  displayname: z.string().nullish(),
+  /** The 1.8 item the game shows, such as `minecraft:skull`. */
+  itemid: z.unknown().exactOptional(),
+  /** The 1.8 variant of `itemid`, such as a dye colour or a potion effect. */
+  damage: z.unknown().exactOptional(),
+  /** The item's NBT in Minecraft's stringified form. */
+  nbttag: z.unknown().exactOptional(),
+  lore: z.array(z.string()).nullish(),
+  info: z.array(z.unknown()).nullish(),
+  /** Unlock requirement of the item, applying to every recipe in the file. */
+  crafttext: z.unknown().exactOptional(),
+  /** The legacy place for a single crafting recipe, which {@link legacyCraftOf} reads. */
+  recipe: z.unknown().exactOptional(),
+  /** Checked one at a time by {@link recipeOf}, since newer NEU data can add a type. */
+  recipes: z.array(z.unknown()).nullish(),
+  /** The island an NPC stands on, by id. A few mob files give one too. */
+  island: z.unknown().exactOptional(),
+  /** Where on the island an NPC stands; anything but three numbers is no place. */
+  x: z.unknown().exactOptional(),
+  y: z.unknown().exactOptional(),
+  z: z.unknown().exactOptional(),
+})
+export type NeuItemFile = z.infer<typeof ItemFileSchema>
 
 /**
- * The fields of a NEU `items/*.json` file that the importer reads.
+ * Reads the fields of a schema from a value. It gives Zod's copy, so a field the schema
+ * doesn't list never refuses the value. The copy has that field only if the schema is loose.
  *
- * @remarks
- * NEU files are unvalidated JSON, so this is a claim rather than a checked shape. A file
- * that breaks it either makes its parser throw or yields a record that does not fit the
- * model. The importer checks for both and leaves such a file out whole, so neither
- * writes a wrong record.
+ * @throws Error naming the first field that has another shape.
  */
-export type NeuItemFile = {
-  internalname: string
-  displayname?: string
-  /** The 1.8 item the game shows, such as `minecraft:skull`. */
-  itemid?: string
-  /** The 1.8 variant of `itemid`, such as a dye colour or a potion effect. */
-  damage?: number
-  /** The item's NBT in Minecraft's stringified form. */
-  nbttag?: string
-  lore?: string[]
-  info?: string[]
-  /** Unlock requirement of the item, applying to every recipe in the file. */
-  crafttext?: string
-  /** The legacy place for a single crafting recipe. */
-  recipe?: NeuCraftRecipe
-  recipes?: NeuRecipe[]
-  /** The island an NPC stands on, by id. A few mob files give one too. */
-  island?: string
-  /** Where on the island an NPC stands. */
-  x?: number
-  y?: number
-  z?: number
+function read<Schema extends z.ZodType>(schema: Schema, value: unknown): z.infer<Schema> {
+  const { data, error } = schema.safeParse(value)
+  if (error) {
+    const problem = z.prettifyError({ issues: error.issues.slice(0, 1) })
+    throw new Error(`It does not fit the shape the importer reads:\n${problem}`)
+  }
+  return data
+}
+
+/**
+ * Reads the parsed content of a NEU item file.
+ *
+ * @throws Error when the file names no item, or a field has a shape no parser can use.
+ */
+export function itemFileOf(content: Json): NeuItemFile {
+  const name = isJsonObject(content) ? content.internalname : undefined
+  if (typeof name !== 'string' || name === '') {
+    throw new Error('The file has no internalname.')
+  }
+  return read(ItemFileSchema, content)
+}
+
+/**
+ * An entry of `recipes`, or the type it gives when the importer reads no such recipe.
+ *
+ * @throws Error when the entry is `null`, or has a known type and another shape.
+ */
+function recipeOf(entry: unknown): NeuRecipe | { type: 'unsupported'; given: string } {
+  if (entry === null) {
+    throw new Error('A recipe of the file is null.')
+  }
+  const type = typeof entry === 'object' && entry !== undefined && 'type' in entry ? entry.type : undefined
+  return RECIPE_TYPES.has(type) ? read(RecipeEntrySchema, entry) : { type: 'unsupported', given: String(type) }
+}
+
+/** The crafting recipe of the legacy field. A value with no slots, such as `[]`, is an empty grid. */
+function legacyCraftOf(recipe: NonNullable<unknown>): NeuCraftRecipe {
+  return read(CraftRecipeSchema, typeof recipe === 'object' && !Array.isArray(recipe) ? recipe : {})
+}
+
+/** The value of a field that must be text once it is used. */
+export function textOf(field: string, value: unknown): string {
+  if (typeof value !== 'string') {
+    throw new TypeError(`Its ${field} is not text: ${String(value)}`)
+  }
+  return value
+}
+
+/** The value of a field that must be a number once it is used. */
+function numberOf(field: string, value: unknown): number {
+  if (typeof value !== 'number') {
+    throw new TypeError(`Its ${field} is not a number: ${String(value)}`)
+  }
+  return value
 }
 
 type DistributiveOmit<Type, Key extends PropertyKey> = Type extends unknown ? Omit<Type, Key> : never
@@ -145,16 +250,16 @@ export type Skip = Omit<CoverageEntry, 'file'>
 export type ParsedFile = {
   item: Item
   /** In source order. */
-  recipes: UnnumberedRecipe[]
+  recipes: Array<UnnumberedRecipe>
   /** One per drops entry, in source order. */
-  mobVariants: MobVariant[]
+  mobVariants: Array<MobVariant>
   /** In source order. */
-  dropSources: StoredDropSource[]
+  dropSources: Array<StoredDropSource>
   /** Where the file's NPC stands, when the file is an NPC's and NEU gives its island. */
   npc?: NpcRecord
-  skipped: Skip[]
+  skipped: Array<Skip>
   /** Source facts that disagree, where the file is kept as it is; for the operator. */
-  warnings: string[]
+  warnings: Array<string>
 }
 
 /** Records something the parsers left out. */
@@ -187,7 +292,7 @@ type Issues = {
  * @returns An empty collector.
  */
 function collectIssues(report: Report): Issues {
-  const issues: RecipeIssue[] = []
+  const issues: Array<RecipeIssue> = []
   return {
     invalid: (text, reason, slot) => {
       report('ingredient', reason)
@@ -246,7 +351,7 @@ const COLOR_TO_RARITY = new Map<string, Rarity>([
  * @returns The rarity named by the line's keyword, else by its colour, else by the
  * display name's leading colour, else `UNKNOWN`.
  */
-function deriveRarity(lore: readonly string[], displayName: string): Rarity {
+function deriveRarity(lore: ReadonlyArray<string>, displayName: string): Rarity {
   const lastLine = lore.findLast((line) => line.trim().length > 0) ?? ''
   const words = stripDecoration(lastLine).trim().split(/\s+/)
   // Lore names a rarity as the model does, except for the space in VERY SPECIAL.
@@ -269,14 +374,15 @@ function deriveRarity(lore: readonly string[], displayName: string): Rarity {
  * Splits `ID:COUNT`, or a bare `ID` meaning one, on the last colon only, so ids such as
  * `LOG-1` and `SHEEP;1` pass through whole.
  *
- * @param value - The NEU text.
+ * @param value - The NEU text. A list in its place is split the same way, at its last `:`.
  * @returns The id and a positive whole count, or `undefined` when either is missing.
+ * @throws Error when a list gives a usable count, since its id is then no text.
  */
-function parseCounted(value: string): { id: string; count: number } | undefined {
+function parseCounted(value: z.infer<typeof CountedSchema>): { id: string; count: number } | undefined {
   const separator = value.lastIndexOf(':')
   const id = separator === -1 ? value : value.slice(0, separator)
   const count = separator === -1 ? 1 : Number(value.slice(separator + 1))
-  return id !== '' && Number.isInteger(count) && count > 0 ? { id, count } : undefined
+  return id !== '' && Number.isInteger(count) && count > 0 ? { id: textOf('item id', id), count } : undefined
 }
 
 /**
@@ -316,9 +422,9 @@ function parseCost(value: string, issues: Issues, slot?: CraftSlot): Cost | unde
  * @param issues - Receives each one that cannot be represented.
  * @returns The costs in source order.
  */
-function parseCosts(values: readonly string[], issues: Issues): Cost[] {
+function parseCosts(values: ReadonlyArray<unknown>, issues: Issues): Array<Cost> {
   return values
-    .flatMap((value) => parseCost(value, issues) ?? [])
+    .flatMap((value) => parseCost(textOf('ingredient', value), issues) ?? [])
     .filter((cost) => cost.kind === 'item' || cost.amount > 0)
 }
 
@@ -350,7 +456,7 @@ function parseItemCost(value: string, issues: Issues, slot?: CraftSlot) {
  */
 function parseCraft(recipe: NeuCraftRecipe, file: NeuItemFile, report: Report): UnnumberedRecipe {
   const issues = collectIssues(report)
-  const costs = CRAFT_SLOTS.flatMap((slot): CraftCost[] => {
+  const costs = CRAFT_SLOTS.flatMap((slot): Array<CraftCost> => {
     const value = recipe[slot]
     const cost = value ? parseItemCost(value, issues, slot) : undefined
     return cost ? [{ ...cost, slot }] : []
@@ -375,7 +481,7 @@ const HOTM_TIER = /Requires:\s*HotM\s*(\d+)/i
  * @returns The forge recipe, incomplete when an input cannot be represented.
  */
 function parseForge(recipe: NeuForgeRecipe, file: NeuItemFile, report: Report): UnnumberedRecipe {
-  const hotmTier = HOTM_TIER.exec(file.crafttext ?? '')?.[1]
+  const hotmTier = HOTM_TIER.exec(String(file.crafttext ?? ''))?.[1]
   const issues = collectIssues(report)
   const costs = parseCosts(recipe.inputs ?? [], issues)
   return {
@@ -392,16 +498,18 @@ function parseForge(recipe: NeuForgeRecipe, file: NeuItemFile, report: Report): 
 /**
  * Parses one Kat upgrade. The previous pet tier, when given, is its first cost.
  *
- * @param recipe - The NEU Kat entry.
+ * @param entry - The NEU Kat entry.
  * @param report - Receives the entry when it names no output pet, and each unusable cost.
  * @returns The Kat recipe, incomplete without its input pet or with a cost that cannot
  * be represented, or `undefined` after reporting.
  */
-function parseKat(recipe: NeuKatRecipe, report: Report): UnnumberedRecipe | undefined {
-  if (!recipe.output) {
+function parseKat(entry: NeuKatEntry, report: Report): UnnumberedRecipe | undefined {
+  const { output } = entry
+  if (!output) {
     report('recipe', 'Kat upgrade is missing its output pet.')
     return undefined
   }
+  const recipe = read(KatRecipeSchema, entry)
   const issues = collectIssues(report)
   if (!recipe.input) {
     issues.missing()
@@ -415,7 +523,7 @@ function parseKat(recipe: NeuKatRecipe, report: Report): UnnumberedRecipe | unde
   }
   return {
     kind: 'kat',
-    output: recipe.output,
+    output,
     outputCount: 1,
     durationSeconds: recipe.time ?? 0,
     completeness: issues.completeness(),
@@ -430,18 +538,19 @@ function parseKat(recipe: NeuKatRecipe, report: Report): UnnumberedRecipe | unde
 /**
  * Parses one trade. `min` and `max` are the quantity range of the cost item.
  *
- * @param recipe - The NEU trade entry.
+ * @param entry - The NEU trade entry.
  * @param report - Receives the entry when its result cannot be represented, and its cost
  * when that cannot be.
  * @returns The trade recipe, incomplete without a usable cost, or `undefined` after
  * reporting.
  */
-function parseTrade(recipe: NeuTradeRecipe, report: Report): UnnumberedRecipe | undefined {
-  const result = parseCounted(recipe.result ?? '')
+function parseTrade(entry: NeuTradeEntry, report: Report): UnnumberedRecipe | undefined {
+  const result = parseCounted(entry.result ?? '')
   if (!result) {
-    report('recipe', `Trade result is not an item: ${String(recipe.result)}`)
+    report('recipe', `Trade result is not an item: ${String(entry.result)}`)
     return undefined
   }
+  const recipe = read(TradeRecipeSchema, entry)
   const issues = collectIssues(report)
   if (!recipe.cost) {
     issues.missing()
@@ -449,7 +558,9 @@ function parseTrade(recipe: NeuTradeRecipe, report: Report): UnnumberedRecipe | 
   const parsed = recipe.cost ? parseItemCost(recipe.cost, issues) : undefined
   const { min, max } = recipe
   const cost: TradeCost | undefined =
-    parsed && min !== undefined && max !== undefined ? { ...parsed, count: min, maxCount: max } : parsed
+    parsed && min !== undefined && max !== undefined
+      ? { ...parsed, count: numberOf('min', min), maxCount: numberOf('max', max) }
+      : parsed
   return {
     kind: 'trade',
     output: result.id,
@@ -462,24 +573,25 @@ function parseTrade(recipe: NeuTradeRecipe, report: Report): UnnumberedRecipe | 
 /**
  * Parses one NPC shop offer from its seller's file.
  *
- * @param recipe - The NEU shop entry.
+ * @param entry - The NEU shop entry.
  * @param file - The seller's file.
  * @param report - Receives the offer when its result cannot be represented, and each
  * cost that cannot be.
  * @returns The offer, incomplete when it lists no cost or one that cannot be
  * represented, or `undefined` after reporting.
  */
-function parseNpcOffer(recipe: NeuNpcRecipe, file: NeuItemFile, report: Report): UnnumberedRecipe | undefined {
-  const result = parseCounted(recipe.result ?? '')
+function parseNpcOffer(entry: NeuNpcEntry, file: NeuItemFile, report: Report): UnnumberedRecipe | undefined {
+  const result = parseCounted(entry.result ?? '')
   if (!result) {
-    report('offer', `Offer result is not an item: ${String(recipe.result)}`)
+    report('offer', `Offer result is not an item: ${String(entry.result)}`)
     return undefined
   }
+  const { cost } = read(NpcRecipeSchema, entry)
   const issues = collectIssues(report)
-  if (!recipe.cost?.length) {
+  if (!cost?.length) {
     issues.missing()
   }
-  const costs = parseCosts(recipe.cost ?? [], issues)
+  const costs = parseCosts(cost ?? [], issues)
   return {
     kind: 'npc',
     output: result.id,
@@ -553,11 +665,11 @@ function parseCountNote(note: string): Pick<StoredDropSource, 'minCount' | 'maxC
  * @returns The note as written, its counts, and the other notes, or `undefined` when
  * no note is a count.
  */
-function takeCountNote(notes: readonly string[]):
+function takeCountNote(notes: ReadonlyArray<string>):
   | {
       note: string
       counts: Pick<StoredDropSource, 'minCount' | 'maxCount'>
-      rest: string[]
+      rest: Array<string>
     }
   | undefined {
   for (const [index, note] of notes.entries()) {
@@ -581,19 +693,22 @@ const LIST_DASH = /^\s*-\s*/
  *
  * @param notes - The drop's notes without formatting codes.
  */
-function joinedNotes(notes: readonly string[]): readonly string[] {
+function joinedNotes(notes: ReadonlyArray<string>): ReadonlyArray<string> {
   if (!notes.some((note) => LIST_DASH.test(note))) {
     return notes
   }
-  return notes.reduce<string[]>((entries, line) => {
-    const last = entries.at(-1)
+  const entries: Array<string> = []
+  for (const line of notes) {
     const text = line.replace(LIST_DASH, '').trim()
-    if (last === undefined || LIST_DASH.test(line)) {
-      return [...entries, text]
+    const last = LIST_DASH.test(line) ? undefined : entries.pop()
+    if (last === undefined) {
+      entries.push(text)
+    } else {
+      const start = text.startsWith('(') ? last : last.replace(/\.$/, '')
+      entries.push(`${start} ${text}`)
     }
-    const start = text.startsWith('(') ? last : last.replace(/\.$/, '')
-    return [...entries.slice(0, -1), `${start} ${text}`]
-  }, [])
+  }
+  return entries
 }
 
 /**
@@ -607,7 +722,7 @@ const GRIFFIN_PREFIXES = [
   ['Venerable', 'EPIC'],
   ['Exalted', 'LEGENDARY'],
   ['Empyrean', 'MYTHIC'],
-] as const satisfies readonly (readonly [string, Rarity])[]
+] as const satisfies ReadonlyArray<readonly [string, Rarity]>
 
 /**
  * The Mythological mobs whose one tier has no prefix, yet only a Mythic Griffin digs up.
@@ -698,7 +813,7 @@ function parseDrops(
   file: NeuItemFile,
   report: Report,
   warn: Warn,
-): { variant: MobVariant; drops: StoredDropSource[] } {
+): { variant: MobVariant; drops: Array<StoredDropSource> } {
   const sourceName = stripDecoration(recipe.name ?? file.displayname ?? file.internalname)
     .trim()
     .replace(KIND_SUFFIX, '')
@@ -715,13 +830,14 @@ function parseDrops(
 
   const drops = (recipe.drops ?? [])
     .flatMap((drop) => [drop, ...(drop.alternatives ?? [])])
-    .flatMap((drop): StoredDropSource[] => {
+    .flatMap((drop): Array<StoredDropSource> => {
       const counted = parseCounted(drop.id)
       if (!counted) {
-        report('drop', `Drop is not an item id with a positive whole count: ${drop.id}`)
+        report('drop', `Drop is not an item id with a positive whole count: ${String(drop.id)}`)
         return []
       }
-      const notes = (drop.extra ?? []).map(stripColors)
+      const { chance, extra } = read(DropSchema, drop)
+      const notes = (extra ?? []).map(stripColors)
       const countNote = takeCountNote(notes)
       const fromId = { minCount: counted.count, maxCount: counted.count }
       // An id's count of one is NEU's default, so a count note gives the real count and
@@ -732,14 +848,16 @@ function parseDrops(
         !fromNote &&
         (countNote.counts.minCount !== counted.count || countNote.counts.maxCount !== counted.count)
       ) {
-        warn(`Drop count note ${countNote.note.trim()} disagrees with the id's count, which is kept: ${drop.id}`)
+        warn(
+          `Drop count note ${countNote.note.trim()} disagrees with the id's count, which is kept: ${String(drop.id)}`,
+        )
       }
       return [
         {
           item: counted.id,
           mob: variant.id,
           ...(fromNote?.counts ?? fromId),
-          ...parseChance(stripColors(drop.chance ?? '').trim()),
+          ...parseChance(stripColors(chance ?? '').trim()),
           notes: joinedNotes(fromNote?.rest ?? notes),
         },
       ]
@@ -763,7 +881,7 @@ function npcOf(file: NeuItemFile, item: Item): NpcRecord | undefined {
     return undefined
   }
   const placed = typeof x === 'number' && typeof y === 'number' && typeof z === 'number'
-  return { id: item.id, islandId, ...(placed && { coordinates: { x, y, z } }) }
+  return { id: item.id, islandId: textOf('island', islandId), ...(placed && { coordinates: { x, y, z } }) }
 }
 
 /**
@@ -803,24 +921,23 @@ function petInfoOf(nbttag: string): { type: string; tier?: Rarity } | undefined 
 /**
  * Parses one NEU item file.
  *
- * @param json - The parsed content of the file.
+ * @param json - The content of the file, from {@link itemFileOf}.
  * @param icon - How the item is pictured, which depends on the Minecraft jar as well.
  * @returns The item the file describes, the recipes it lists, and what was left out.
- * @throws Error when the file names no item. Any other throw means the file broke the
- * {@link NeuItemFile} claim; the caller quarantines the file either way.
+ * @throws Error when an entry of `recipes` is `null`, or when a field that the item, a kept
+ * recipe, a mob variant, a kept drop or the NPC takes its value from has a shape that can't
+ * give it. So a file that {@link itemFileOf} accepts can still be refused here.
  */
 export function parseFile(json: NeuItemFile, icon: Icon): ParsedFile {
-  if (typeof json.internalname !== 'string' || json.internalname === '') {
-    throw new Error('The file has no internalname.')
-  }
   const rawName = json.displayname ?? json.internalname
   const lore = json.lore ?? []
-  const skipped: Skip[] = []
+  const skipped: Array<Skip> = []
   const report: Report = (kind, reason) => skipped.push({ kind, reason })
-  const warnings: string[] = []
+  const warnings: Array<string> = []
   const warn: Warn = (warning) => warnings.push(warning)
 
-  const parseRecipe = (recipe: NeuRecipe): UnnumberedRecipe | undefined => {
+  const entries = (json.recipes ?? []).map(recipeOf)
+  const parseRecipe = (recipe: (typeof entries)[number]): UnnumberedRecipe | undefined => {
     switch (recipe.type) {
       case 'drops':
         // Drop sources, not recipes; parsed below.
@@ -835,24 +952,23 @@ export function parseFile(json: NeuItemFile, icon: Icon): ParsedFile {
         return parseTrade(recipe, report)
       case 'npc_shop':
         return parseNpcOffer(recipe, json, report)
-      default: {
-        // Unreachable by the NeuRecipe claim, which newer NEU data can break.
-        const { type } = recipe as { type?: unknown }
-        report('recipe', `Recipe type is not supported: ${String(type)}`)
+      case 'unsupported':
+        report('recipe', `Recipe type is not supported: ${recipe.given}`)
         return undefined
-      }
     }
   }
   // `crafttext` is the unlock requirement of this file's item. An NPC offer is for
   // another item, so it gets none.
   const recipes = [
-    ...(json.recipe ? [parseCraft(json.recipe, json, report)] : []),
-    ...(json.recipes ?? []).flatMap((recipe) => parseRecipe(recipe) ?? []),
+    ...(json.recipe ? [parseCraft(legacyCraftOf(json.recipe), json, report)] : []),
+    ...entries.flatMap((recipe) => parseRecipe(recipe) ?? []),
   ].map((recipe): UnnumberedRecipe =>
-    json.crafttext && recipe.kind !== 'npc' ? { ...recipe, unlockText: stripColors(json.crafttext) } : recipe,
+    json.crafttext && recipe.kind !== 'npc'
+      ? { ...recipe, unlockText: stripColors(textOf('crafttext', json.crafttext)) }
+      : recipe,
   )
 
-  const mobs = (json.recipes ?? [])
+  const mobs = entries
     .filter((recipe) => recipe.type === 'drops')
     .map((recipe, tier) => parseDrops(recipe, tier, json, report, warn))
 
@@ -860,7 +976,7 @@ export function parseFile(json: NeuItemFile, icon: Icon): ParsedFile {
   // recognized only when that placeholder and its NBT agree.
   const plainName = corrected(ITEM_NAME_CORRECTIONS, json.internalname, stripDecoration(rawName))
   const hasPetName = PET_LEVEL_PREFIX.test(plainName)
-  const pet = hasPetName ? petInfoOf(json.nbttag ?? '') : undefined
+  const pet = hasPetName ? petInfoOf(String(json.nbttag ?? '')) : undefined
   const loreRarity = deriveRarity(lore, rawName)
   const item: Item = {
     id: json.internalname,
@@ -868,15 +984,16 @@ export function parseFile(json: NeuItemFile, icon: Icon): ParsedFile {
     // Some pets' lore names no rarity; their NBT still does.
     rarity: loreRarity === 'UNKNOWN' ? (pet?.tier ?? loreRarity) : loreRarity,
     lore: lore.map(stripDecoration),
-    wikiLinks: (json.info ?? []).filter((link) => {
-      if (isWebAddress(link)) {
-        return true
+    wikiLinks: (json.info ?? []).flatMap((link) => {
+      const text = String(link)
+      if (isWebAddress(text)) {
+        return [textOf('wiki link', link)]
       }
       // An empty entry is NEU's way of listing no link; nothing is left out.
       if (link !== '') {
-        report('link', `Wiki link is not a web address: ${link}`)
+        report('link', `Wiki link is not a web address: ${text}`)
       }
-      return false
+      return []
     }),
     icon,
     ...(pet && { petType: pet.type }),

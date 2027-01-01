@@ -9,7 +9,7 @@ type Element = GeometryRecipe['elements'][number]
 type Face = NonNullable<Element['faces']['north']>
 type Direction = keyof Element['faces']
 
-const DIRECTIONS: Direction[] = ['down', 'up', 'north', 'south', 'west', 'east']
+const DIRECTIONS: Array<Direction> = ['down', 'up', 'north', 'south', 'west', 'east']
 /** Minecraft's default block pose in the inventory. */
 const BLOCK_GUI: GeometryRecipe['gui'] = {
   rotation: [30, 225, 0],
@@ -24,7 +24,7 @@ const FLAT_GUI: GeometryRecipe['gui'] = {
 }
 
 /** A one-texel texture of one colour. */
-function solid(rgba: number[]): DecodedImage {
+function solid(rgba: Array<number>): DecodedImage {
   return { width: 1, height: 1, pixels: new Uint8Array(rgba) }
 }
 
@@ -50,7 +50,7 @@ function still(image: DecodedImage): Frames {
 }
 
 /** A one-texel texture of one colour, opaque in the frame drawn and translucent in the next. */
-function pulsing(rgb: number[]): Frames {
+function pulsing(rgb: Array<number>): Frames {
   return animationFrames({ width: 1, height: 2, pixels: new Uint8Array([...rgb, 255, ...rgb, 128]) }, { animation: {} })
 }
 
@@ -75,12 +75,12 @@ function box(from: Element['from'], to: Element['to'], texture: string, extra: P
 }
 
 /** A model part with the given elements, pose and tints. */
-function part(elements: Element[], gui = BLOCK_GUI, tints: GeometryRecipe['tints'] = []): GeometryRecipe {
+function part(elements: Array<Element>, gui = BLOCK_GUI, tints: GeometryRecipe['tints'] = []): GeometryRecipe {
   return { kind: 'model', model: 'test:model', elements, gui, tints }
 }
 
 /** The RGBA of one output pixel. */
-function pixel(image: DecodedImage, x: number, y: number): number[] {
+function pixel(image: DecodedImage, x: number, y: number): Array<number> {
   const i = (y * image.width + x) * 4
   return [...image.pixels.subarray(i, i + 4)]
 }
@@ -115,9 +115,9 @@ test('computes sine and cosine exactly at right angles and to pinned bits elsewh
   expect([22.5, 30, 45, 135, 225, 340].map(sinCos)).toStrictEqual([
     [0.3826834323650898, 0.9238795325112867],
     [0.49999999999999994, 0.8660254037844387],
-    [0.7071067811865475, 0.7071067811865476],
-    [0.7071067811865476, -0.7071067811865475],
-    [-0.7071067811865475, -0.7071067811865476],
+    [0.7071067811865475, Math.SQRT1_2],
+    [Math.SQRT1_2, -0.7071067811865475],
+    [-0.7071067811865475, -Math.SQRT1_2],
     [-0.3420201433256687, 0.9396926207859084],
   ])
 })
@@ -280,7 +280,7 @@ test('judges a face translucent over every animation frame, not only the one dra
 
 test('judges translucency over a 4096 × 4096 sheet of one-texel frames in place', () => {
   // 16,777,216 opaque frames but the last, the sheet's only translucent texel.
-  const sheet = (rgb: number[]): DecodedImage => {
+  const sheet = (rgb: Array<number>): DecodedImage => {
     const pixels = new Uint8Array(4096 * 4096 * 4)
     pixels.set([...rgb, 255])
     for (let filled = 4; filled < pixels.length; filled *= 2) {

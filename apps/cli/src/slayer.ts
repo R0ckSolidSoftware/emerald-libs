@@ -1,6 +1,6 @@
 import { slayerGoal, slayerLevel } from '@r0cksolid/emerald-core'
 import type { ItemCatalog } from '@r0cksolid/emerald-core'
-import { UsageError, defineCommand, wholeNumber, xpAmount } from './command.ts'
+import { UsageError, defineCommand, readOption, wholeNumber, xpAmount } from './command.ts'
 import { formatSlayer } from './format-slayer.ts'
 
 /**
@@ -56,35 +56,36 @@ export const slayer = defineCommand({
     xp: {
       type: 'string',
       value: 'n',
-      parse: xpAmount,
       description: 'The slayer XP already earned (default: 0).',
     },
     from: {
       type: 'string',
       value: 'level',
-      parse: wholeNumber(0),
       description: 'Start from the start of this level, in place of --xp.',
     },
     level: {
       type: 'string',
       value: 'n',
-      parse: wholeNumber(1),
       description: 'The level to reach (default: the next one, or the highest).',
     },
     tier: {
       type: 'string',
       value: 'n',
-      parse: wholeNumber(1),
       description: "Print only this tier's row.",
     },
   },
-  check({ xp, from, tier, json }) {
+  read({ json, ...given }) {
+    const xp = readOption(given, 'xp', xpAmount)
+    const from = readOption(given, 'from', wholeNumber(0))
+    const level = readOption(given, 'level', wholeNumber(1))
+    const tier = readOption(given, 'tier', wholeNumber(1))
     if (xp !== undefined && from !== undefined) {
       throw new UsageError('--from and --xp both say where to start; give one.')
     }
     if (tier !== undefined && json) {
       throw new UsageError('--tier applies to text output; the JSON answer lists every tier.')
     }
+    return { json, xp, from, level, tier }
   },
   async run({ values, argument, catalog }) {
     const record = findSlayer(catalog, argument)

@@ -30,22 +30,22 @@ const env = { ...process.env, XDG_CONFIG_HOME: join(temporary, 'settings') }
 const pnpm = process.env['npm_execpath'] ?? ''
 
 /** Runs a command to completion. */
-function run(command: string, args: string[], options: SpawnSyncOptions) {
+function run(command: string, args: Array<string>, options: SpawnSyncOptions) {
   return spawnSync(command, args, { encoding: 'utf8', env, ...options })
 }
 
 /** Like {@link run}, but fails the test with the command's output when it fails. */
-function succeed(command: string, args: string[], cwd: string): string {
+function succeed(command: string, args: Array<string>, cwd: string): string {
   const result = run(command, args, { cwd })
   expect(result.status, `${command} ${args.join(' ')} failed:\n${result.stdout}${result.stderr}`).toBe(0)
   return String(result.stdout)
 }
 
-const fromSource = (...args: string[]) =>
+const fromSource = (...args: Array<string>) =>
   run(process.execPath, [join(repository, 'apps/cli/src/main.ts'), ...args], {
     cwd: repository,
   })
-const installed = (...args: string[]) => run(pnpm, ['exec', 'emerald', ...args], { cwd: consumer })
+const installed = (...args: Array<string>) => run(pnpm, ['exec', 'emerald', ...args], { cwd: consumer })
 
 /** Packs the package in `directory` into a folder of its own and returns the tarball's path. */
 function pack(directory: string, label: string): string {
@@ -104,7 +104,7 @@ test('the installed emerald answers with a saved setting and an edited snapshot'
     rmSync(snapshot, { force: true })
     writeFileSync(snapshot, text)
   }
-  const answer = (...args: string[]) => {
+  const answer = (...args: Array<string>) => {
     const { status, stdout, stderr } = installed(...args)
     expect(status, String(stderr)).toBe(0)
     return String(stdout)

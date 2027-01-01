@@ -1,3 +1,4 @@
+import { setTimeout as delay } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
 import { stripVTControlCharacters } from 'node:util'
 import type { Terminal } from '@earendil-works/pi-tui'
@@ -43,10 +44,10 @@ function fakeTerminal(rows = 20) {
     setProgramStatus: () => {},
   }
   // Drawing is scheduled, so a press settles before the screen is read.
-  const settle = () => new Promise((resolve) => setTimeout(resolve, 20))
+  const settle = () => delay(20)
   return {
     terminal,
-    press: async (...keys: string[]) => {
+    press: async (...keys: Array<string>) => {
       for (const key of keys) {
         press(key)
       }
@@ -94,7 +95,7 @@ it('draws the palette and its rows, and passes keys to the state machine', async
   const fake = fakeTerminal()
   const running = runInteractive(catalog, memoryStore(), fake.terminal)
 
-  await fake.press(...'tiger')
+  await fake.press(...Array.from('tiger'))
   const search = fake.drawn()
   expect(search).toContain('⌕  tiger')
   expect(search).toContain('Tiger')
@@ -127,7 +128,7 @@ it("scrolls a checklist row's ways by a page, and closes them on Esc", async () 
   const running = runInteractive(catalog, memoryStore(), fake.terminal)
 
   // G selects the quest's own step, its last row.
-  await fake.press(...'refined diamond', '\r', 'G', '\r')
+  await fake.press(...Array.from('refined diamond'), '\r', 'G', '\r')
   const overlay = fake.drawn()
   expect(overlay).toContain('Ways to get it')
   expect(overlay).not.toContain('Make › Forging')
@@ -145,7 +146,7 @@ it('pages one entry when a key arrives after a resize but before its redraw', as
   const opened = async (key: string) => {
     const fake = fakeTerminal(40)
     const running = runInteractive(catalog, memoryStore(), fake.terminal)
-    await fake.press(...'a')
+    await fake.press(...Array.from('a'))
     fake.resize(15)
     await fake.press(key, '\r')
     const text = fake.drawn()
@@ -171,7 +172,7 @@ it('hands the terminal back with its cursor shown when drawing fails', async () 
   const failed = expect(runInteractive(failing, memoryStore(), fake.terminal)).rejects.toThrow('broken record')
 
   // → picks Tiger's last variant, which the palette then draws.
-  await fake.press(...'tiger', ...Array(4).fill('\u001b[C'))
+  await fake.press(...Array.from('tiger'), ...Array(4).fill('\u001b[C'))
   await failed
   const afterExit = fake.raw().split('\u001b[?1049l').at(-1) ?? ''
   expect(afterExit).toContain('\u001b[?25h')
@@ -201,7 +202,7 @@ it('resumes a quest in the next run, even one that ended without quitting', asyn
   const first = fakeTerminal()
   // Never quit, as when its window is closed.
   void runInteractive(catalog, store, first.terminal)
-  await first.press(...'refined diamond', '\r', 'x')
+  await first.press(...Array.from('refined diamond'), '\r', 'x')
 
   const second = fakeTerminal()
   const running = runInteractive(catalog, store, second.terminal)
@@ -216,7 +217,7 @@ it('keeps a count typed on a row for the next run', async () => {
   const first = fakeTerminal()
   const running = runInteractive(catalog, store, first.terminal)
   // Refined Diamond takes two Enchanted Diamond Blocks; Backspace takes the 9 back.
-  await first.press(...'refined diamond', '\r', '1', '9', '\u007f', '\r', 'q')
+  await first.press(...Array.from('refined diamond'), '\r', '1', '9', '\u007f', '\r', 'q')
   await running
 
   const second = fakeTerminal()
@@ -237,7 +238,7 @@ it.each([
   const store = memoryStore()
   const fake = fakeTerminal()
   const running = runInteractive(catalog, store, fake.terminal)
-  await fake.press(...'refined diamond', '\r', 'x', 'r')
+  await fake.press(...Array.from('refined diamond'), '\r', 'x', 'r')
   expect(fake.drawn()).toContain('Start over?')
   // Enter opens the row's ways again.
   await fake.press(key, '\r')
@@ -250,8 +251,8 @@ it("says whose ticks remain when another window ticked before a quest's start ov
   const store = memoryStore()
   const [one, two] = [fakeTerminal(), fakeTerminal()]
   const running = [one, two].map(({ terminal }) => runInteractive(catalog, store, terminal))
-  await one.press(...'refined diamond', '\r', 'x', 'r')
-  await two.press(...'refined diamond', '\r', 'j', 'x')
+  await one.press(...Array.from('refined diamond'), '\r', 'x', 'r')
+  await two.press(...Array.from('refined diamond'), '\r', 'j', 'x')
   one.drawn()
   await one.press('\r')
   const text = one.drawn()
@@ -273,7 +274,7 @@ it('confirms the count that is kept when another window changed the one typed ov
   const open = ({ terminal }: typeof one) => runInteractive(catalog, store, terminal)
   const first = open(one)
   // Tiger takes 128 Raw Chicken.
-  await one.press(...'tiger', '\u001b[C', '\r', '5', '\r')
+  await one.press(...Array.from('tiger'), '\u001b[C', '\r', '5', '\r')
   // The other window resumes the quest.
   const second = open(two)
   await two.press('\r')
@@ -292,7 +293,7 @@ it('changes no quest while the window is too small to show it, and still quits',
   const fake = fakeTerminal()
   const running = runInteractive(catalog, store, fake.terminal)
   const ticked = () => store.read()?.opened[0]?.done.size
-  await fake.press(...'refined diamond', '\r', 'x', 'r')
+  await fake.press(...Array.from('refined diamond'), '\r', 'x', 'r')
 
   // Keys that arrive before the small window is drawn, and after.
   fake.resize(14)
@@ -325,7 +326,7 @@ it('drops the question when the window shrinks back to a size it was drawn at', 
   const store = memoryStore()
   const fake = fakeTerminal()
   const running = runInteractive(catalog, store, fake.terminal)
-  await fake.press(...'refined diamond', '\r', 'x')
+  await fake.press(...Array.from('refined diamond'), '\r', 'x')
   fake.resize(14)
   await fake.redraw()
 
@@ -343,7 +344,7 @@ it('drops the question when the window shrinks and grows back before a redraw', 
   const store = memoryStore()
   const fake = fakeTerminal()
   const running = runInteractive(catalog, store, fake.terminal)
-  await fake.press(...'refined diamond', '\r', 'x', 'r')
+  await fake.press(...Array.from('refined diamond'), '\r', 'x', 'r')
   fake.resizeAndTell(14)
   fake.resizeAndTell(20)
   await fake.press('\r')
@@ -356,7 +357,7 @@ it('opens nothing in a window that starts too small', async () => {
   const store = memoryStore()
   const fake = fakeTerminal(14)
   const running = runInteractive(catalog, store, fake.terminal)
-  await fake.press(...'refined diamond', '\r')
+  await fake.press(...Array.from('refined diamond'), '\r')
   expect(store.read()).toBeUndefined()
   await fake.press('\u0003')
   await running
@@ -372,7 +373,7 @@ it('opens over quests it cannot read, saying so on screen and when it ends', asy
   }
   const fake = fakeTerminal()
   const running = runInteractive(catalog, store, fake.terminal)
-  await fake.press(...'refined diamond', '\r')
+  await fake.press(...Array.from('refined diamond'), '\r')
   const quest = fake.drawn()
   expect(quest).toContain("⚠ not saved: quests can't be read")
   expect(quest).toContain('Quest accepted: Refined Diamond')

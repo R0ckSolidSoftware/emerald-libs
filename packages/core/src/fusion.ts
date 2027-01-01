@@ -38,9 +38,9 @@ export type ShardOrigins = {
   /** The shard's record, which holds its Special recipe when it has one. */
   readonly shard: ShardRecord
   /** Shards whose ID result it is, each with one pair that offers it as its ID output. */
-  readonly idOrigins: readonly FusionPair[]
+  readonly idOrigins: ReadonlyArray<FusionPair>
   /** Shards that offer it fused with Chameleon, the partner. */
-  readonly chameleonOrigins: readonly FusionPair[]
+  readonly chameleonOrigins: ReadonlyArray<FusionPair>
 }
 
 /** The Chameleon shard, whose fusions follow their own rule. */
@@ -93,7 +93,13 @@ function meets({ join, tokens }: ShardRequirement, shard: ShardRecord) {
 const isIdTarget = (shard: ShardRecord) => shard.synthesizable && (!shard.recipe || shard.recipe.genericPlus)
 
 /** Adds an output of the pair, unless it is an input, a repeat or past the machine's limit. */
-function offer(outputs: FusionOutput[], shard: ShardRecord, kind: 'special' | 'id', a: ShardRecord, b: ShardRecord) {
+function offer(
+  outputs: Array<FusionOutput>,
+  shard: ShardRecord,
+  kind: 'special' | 'id',
+  a: ShardRecord,
+  b: ShardRecord,
+) {
   const shown = shard === a || shard === b || outputs.some((output) => output.shard === shard)
   if (!shown && outputs.length < MAX_OUTPUTS) {
     outputs.push({ shard, kind, count: COUNTS[kind] })
@@ -113,7 +119,7 @@ function offer(outputs: FusionOutput[], shard: ShardRecord, kind: 'special' | 'i
  *
  * @param shards - Every shard record.
  */
-export function createFusion(shards: readonly ShardRecord[]) {
+export function createFusion(shards: ReadonlyArray<ShardRecord>) {
   const byPosition = new Map(shards.map((shard) => [position(shard.rarity, shard.number), shard]))
   const byId = new Map(shards.map((shard) => [shard.id, shard]))
   const ordered = shards.toSorted(byPriority)
@@ -158,7 +164,7 @@ export function createFusion(shards: readonly ShardRecord[]) {
    */
   function chameleonResults(shard: ShardRecord, inputs: ReadonlySet<string>) {
     const nextRarity = SHARD_RARITIES[rank(shard.rarity) + 1]
-    const results: ShardRecord[] = []
+    const results: Array<ShardRecord> = []
     let missing = 0
     for (let step = 1; step <= CHAMELEON_STEPS; step++) {
       let candidate = byPosition.get(position(shard.rarity, shard.number + step))
@@ -174,10 +180,10 @@ export function createFusion(shards: readonly ShardRecord[]) {
   }
 
   /** The Specials a pair meets, in either order, in the machine's order. */
-  function specialsOf(a: ShardRecord, b: ShardRecord): ShardRecord[] {
+  function specialsOf(a: ShardRecord, b: ShardRecord): Array<ShardRecord> {
     const ofA = masksOf(a)
     const ofB = masksOf(b)
-    const met: ShardRecord[] = []
+    const met: Array<ShardRecord> = []
     // An index loop: a closure per pair would add a tenth to the pair table's time.
     for (let at = 0; at < words.length; at++) {
       let bits = ((ofA.first[at] ?? 0) & (ofB.second[at] ?? 0)) | ((ofB.first[at] ?? 0) & (ofA.second[at] ?? 0))
@@ -227,7 +233,7 @@ export function createFusion(shards: readonly ShardRecord[]) {
    * @param b - Another, or the same one.
    * @returns The outputs in the machine's order; empty when the machine refuses the pair.
    */
-  function fuse(a: ShardRecord, b: ShardRecord): FusionOutput[] {
+  function fuse(a: ShardRecord, b: ShardRecord): Array<FusionOutput> {
     if (a.id === CHAMELEON_ID || b.id === CHAMELEON_ID) {
       const other = a.id === CHAMELEON_ID ? b : a
       return chameleonResults(other, new Set([a.id, b.id])).map((shard) => ({
@@ -237,7 +243,7 @@ export function createFusion(shards: readonly ShardRecord[]) {
       }))
     }
     // Built in place, not filtered from a list: the pair table fuses every pair.
-    const outputs: FusionOutput[] = []
+    const outputs: Array<FusionOutput> = []
     for (const shard of specialsOf(a, b)) {
       offer(outputs, shard, 'special', a, b)
     }
@@ -261,7 +267,7 @@ export function createFusion(shards: readonly ShardRecord[]) {
    * Chameleon or Special output does not confirm one: Chameleon origins are listed apart,
    * and the recipe covers the Special.
    */
-  const idOriginsOf = (target: ShardRecord): FusionPair[] =>
+  const idOriginsOf = (target: ShardRecord): Array<FusionPair> =>
     ordered.flatMap((origin) => {
       if (idResults.get(origin.id) !== target) {
         return []
@@ -272,7 +278,7 @@ export function createFusion(shards: readonly ShardRecord[]) {
 
   /** Indexes the shards that offer each shard when fused with Chameleon, by its id. */
   function indexChameleonOrigins() {
-    const index = new Map<string, FusionPair[]>()
+    const index = new Map<string, Array<FusionPair>>()
     const partner = byId.get(CHAMELEON_ID)
     if (!partner) {
       return index
@@ -307,14 +313,14 @@ export function createFusion(shards: readonly ShardRecord[]) {
     )
   })
 
-  let fusions: ReadonlyMap<string, readonly Fusion[]> | undefined
+  let fusions: ReadonlyMap<string, ReadonlyArray<Fusion>> | undefined
 
   /**
    * Indexes every pair's outputs by target, fusing each unordered pair once, self-pairs
    * included, since `fuse` gives the same outputs in either order.
    */
   function indexFusions() {
-    const index = new Map<string, Fusion[]>()
+    const index = new Map<string, Array<Fusion>>()
     inRecordOrder.forEach((first, at) => {
       for (const second of inRecordOrder.slice(at)) {
         // One tuple per pair, shared by its outputs: the table lives as long as the catalog.
@@ -345,7 +351,7 @@ export function createFusion(shards: readonly ShardRecord[]) {
    * @returns Each pair once, in record order of its first input, then its second;
    * empty when nothing fuses into the shard or the id is no shard.
    */
-  function fusionsInto(id: string): readonly Fusion[] {
+  function fusionsInto(id: string): ReadonlyArray<Fusion> {
     fusions ??= indexFusions()
     return fusions.get(id) ?? []
   }

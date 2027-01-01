@@ -26,7 +26,7 @@ type Span = {
  * a taller one scrolls between its two ends. With no spans, the whole content is one.
  */
 function spanWindow(
-  spans: readonly Span[],
+  spans: ReadonlyArray<Span>,
   cursor: number,
   scroll: number,
   view: number,
@@ -75,7 +75,7 @@ export function waysView(kit: Kit) {
    * The hint for Enter on a row, `width` columns at most: the picked thing it opens, and its
    * place among several. Undefined when the row leads nowhere.
    */
-  function openHint(targets: readonly Target[], pick: number, width: number): string | undefined {
+  function openHint(targets: ReadonlyArray<Target>, pick: number, width: number): string | undefined {
     const target = targets[pick]
     if (!target) {
       return undefined
@@ -99,7 +99,7 @@ export function waysView(kit: Kit) {
     width: number,
     rows: number,
   ): {
-    lines: string[]
+    lines: Array<string>
     scroll: number
     selectedLine: number | undefined
     pageSize: PageSizes['ways']
@@ -119,8 +119,8 @@ export function waysView(kit: Kit) {
         (left < row.count ? t.subtle(' · ') + t.text(`${number(left)} left`) : ''),
       ...(requirement ? [t.requirement(`⚑ ${requirement}`)] : []),
     ].flatMap((line) => paint.wrap(line, inner))
-    const spans: Span[] = []
-    let targets: readonly Target[] = []
+    const spans: Array<Span> = []
+    let targets: ReadonlyArray<Target> = []
     for (const { heading, rows: sectionRows } of sections) {
       content.push('')
       if (heading) {

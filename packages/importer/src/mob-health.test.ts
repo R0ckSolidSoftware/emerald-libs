@@ -18,9 +18,9 @@ const tier = (level: string, health: string, more: object = {}) => ({
 })
 
 /** A `mob_variants` row, on the page of its mob's name. */
-const variantsRow = (name: string, ...tiers: readonly object[]) => ({
+const variantsRow = (name: string, ...tiers: ReadonlyArray<object>) => ({
   page_name: name.replace(/ \(.*/, ''),
-  json: JSON.stringify({ name, variants: { ...tiers } }),
+  json: JSON.stringify({ name, variants: Object.fromEntries(tiers.entries()) }),
 })
 
 /** A `mob_stats` row, on the page of its mob's name. */
@@ -45,7 +45,7 @@ const variant = (itemId: string, displayName: string, level?: number, islandId?:
 function joined(
   page: string,
   tables: Partial<Pick<MobTables, 'variants' | 'stats'>>,
-  ...variants: readonly MobVariant[]
+  ...variants: ReadonlyArray<MobVariant>
 ) {
   const { health, skipped } = readMobHealth(
     { pin, variants: [], stats: [], ...tables },
@@ -220,7 +220,7 @@ it('reuses the health and skipped entries a recorded import is given', () => {
 })
 
 it('reads both tables until an empty answer, with what pins them', async () => {
-  const urls: URL[] = []
+  const urls: Array<URL> = []
   /** A wiki that caps every request at two rows, and has three in each table. */
   const read = async (address: string) => {
     const url = new URL(address)

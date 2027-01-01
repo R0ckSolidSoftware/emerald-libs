@@ -1,22 +1,20 @@
 import { readFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { expect, it } from 'vitest'
-import { createItemCatalog } from '@r0cksolid/emerald-core'
-import type { Meta, Snapshot } from '@r0cksolid/emerald-core'
+import { MetaSchema, SnapshotSchema, createItemCatalog } from '@r0cksolid/emerald-core'
+import { readJson } from './checked.ts'
 import { rarityName } from './formatting.ts'
 import { ICON_MANIFEST_FILE } from './manifest.ts'
 import { checkImportRecords } from './write-import.ts'
 
-const dataDirectory = new URL('../../core/data/', import.meta.url)
+const dataDirectory = fileURLToPath(new URL('../../core/data/', import.meta.url))
 
-/** Parses one committed data file. */
-async function readData(file: string): Promise<unknown> {
-  return JSON.parse(await readFile(new URL(file, dataDirectory), 'utf8'))
-}
+const snapshot = await readJson(dataDirectory, 'snapshot.json', SnapshotSchema)
+const meta = await readJson(dataDirectory, 'snapshot.meta.json', MetaSchema)
 
 it('keeps the committed snapshot, meta and icon manifest in agreement', async () => {
-  const [snapshot, meta, iconManifest] = await Promise.all(
-    ['snapshot.json', 'snapshot.meta.json', ICON_MANIFEST_FILE].map(readData),
-  )
+  const iconManifest: unknown = JSON.parse(await readFile(join(dataDirectory, ICON_MANIFEST_FILE), 'utf8'))
   expect(() => checkImportRecords({ snapshot, meta, iconManifest })).not.toThrow()
 })
 
@@ -25,8 +23,7 @@ it('keeps the committed snapshot, meta and icon manifest in agreement', async ()
 // count is both its number of mobs and its number of tiers. A game change to the tier
 // names then fails here instead of mislabelling mobs.
 it("names one tier of as many mobs per Griffin rarity as the Griffin's lore counts", async () => {
-  // The test above validates the committed snapshot against its schema.
-  const { items, mobVariants } = (await readData('snapshot.json')) as Snapshot
+  const { items, mobVariants } = snapshot
   const named = (rarity: string) => {
     const tiers = mobVariants.filter((variant) => variant.requirements.includes(`${rarityName(rarity)} Griffin`))
     return {
@@ -35,7 +32,7 @@ it("names one tier of as many mobs per Griffin rarity as the Griffin's lore coun
     }
   }
   // The count's line, where the game draws a glyph before Mythological.
-  const counted = (lore: readonly string[]) => {
+  const counted = (lore: ReadonlyArray<string>) => {
     const count = Number(lore.map((line) => /^(\d+) types of .*Mythological mobs can$/.exec(line)).find(Boolean)?.[1])
     return { tiers: count, mobs: count }
   }
@@ -49,10 +46,7 @@ it("names one tier of as many mobs per Griffin rarity as the Griffin's lore coun
 // NEU keeps an item file for each of these, and no player can hold one. A mayor's file is an
 // NPC's, whatever its suffix says of the mayor.
 it('holds no GUI button or test entry, and files every mayor under NPCs', async () => {
-  const catalog = createItemCatalog(
-    (await readData('snapshot.json')) as Snapshot,
-    (await readData('snapshot.meta.json')) as Meta,
-  )
+  const catalog = createItemCatalog(snapshot, meta)
   expect(
     ['SKYBLOCK_MENU', 'SWAPPABLE_PREVIEW', 'TEST_BUCKET_PLEASE_IGNORE', 'MAXED_ENCHANT_BOOK'].filter((id) =>
       catalog.item(id),
@@ -70,7 +64,7 @@ it('holds no GUI button or test entry, and files every mayor under NPCs', async 
 })
 
 it('holds no two recipes that are equal apart from their id', async () => {
-  const { recipes } = (await readData('snapshot.json')) as Snapshot
+  const { recipes } = snapshot
   const seen = new Map<string, string>()
   const repeats = recipes.flatMap(({ id, ...recipe }) => {
     const text = JSON.stringify(recipe)
@@ -90,7 +84,7 @@ const MASTER_MODE = / \(Master Mode\)$/
  * adding one, check it in the game or on the community wiki: a name NEU gets wrong belongs
  * in `MOB_NAME_CORRECTIONS` in `neu.ts` instead.
  */
-const KNOWN_NAMES: Readonly<Record<string, readonly string[]>> = {
+const KNOWN_NAMES: Readonly<Record<string, ReadonlyArray<string>>> = {
   BAYOU_SLUDGE_SC: ['Bayou Sludgling'],
   BUNBUN_CREATURE: ['BunBun'],
   ENDERMAN_PRIVATE_ISLAND_MONSTER: ['Enderman'],
@@ -112,8 +106,7 @@ const KNOWN_NAMES: Readonly<Record<string, readonly string[]>> = {
 // NEU writes a drop table's name by hand, apart from its mob's item, so a new typo there
 // fails here instead of shipping.
 it("names every mob variant as its mob's item does, or as a name known to be right", async () => {
-  const snapshot = (await readData('snapshot.json')) as Snapshot
-  const catalog = createItemCatalog(snapshot, (await readData('snapshot.meta.json')) as Meta)
+  const catalog = createItemCatalog(snapshot, meta)
   const unknown = snapshot.mobVariants.filter(({ itemId, displayName }) => {
     const name = displayName.replace(TIER_PREFIX, '').replace(MASTER_MODE, '')
     return name !== catalog.summaryOf(itemId)?.displayName && !KNOWN_NAMES[itemId]?.includes(name)
@@ -124,7 +117,7 @@ it("names every mob variant as its mob's item does, or as a name known to be rig
 // These take the Enchantment Table's highest level as their Anvil cap. A name that leaves or
 // joins the list means a page's words changed, so read the page before changing the list.
 it('lists every enchantment whose wiki page states no Anvil cap', async () => {
-  const { skipped } = (await readData('snapshot.meta.json')) as Meta
+  const { skipped } = meta
   expect(skipped.filter(({ kind }) => kind === 'anvilCap').map(({ file }) => file)).toEqual([
     'Dragon Tracer',
     'Angler',
@@ -157,10 +150,10 @@ it('lists every enchantment whose wiki page states no Anvil cap', async () => {
 // before changing it, since a health joined to the wrong mob is worse than none. The meta
 // has each tier's health.
 it('lists every mob variant and wiki page whose health joins nothing', async () => {
-  const { skipped } = (await readData('snapshot.meta.json')) as Meta
+  const { skipped } = meta
   const entries = skipped.filter(({ kind }) => kind === 'mobHealth')
-  const variants: Record<string, string[]> = {}
-  const pages: string[] = []
+  const variants: Record<string, Array<string>> = {}
+  const pages: Array<string> = []
   for (const { file, reason } of entries) {
     const [, name, problem] = /^No health for (.*?): (.*)\.$/.exec(reason) ?? []
     if (name && problem) {
@@ -287,7 +280,7 @@ it('lists every mob variant and wiki page whose health joins nothing', async () 
 // The wiki states no base XP for Master Mode IV to VII. A floor gains one, or one changes,
 // when an editor writes it, so a refresh shows here.
 it("holds the Catacombs' base XP for the floors the wiki states it for", async () => {
-  const { floorXp } = (await readData('snapshot.json')) as Snapshot
+  const { floorXp } = snapshot
   expect(floorXp.map(({ floor, masterMode, baseXp }) => [`${masterMode ? 'M' : 'F'}${floor}`, baseXp])).toEqual([
     ['F1', 80],
     ['M1', 10_000],

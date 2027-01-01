@@ -4,7 +4,8 @@ import { unzipSync } from 'fflate'
 import { HypixelReleaseSchema } from '@r0cksolid/emerald-core'
 import type { HypixelRelease } from '@r0cksolid/emerald-core'
 import { fits } from '../checked.ts'
-import { at, cachedDownload, fetchJson } from './download.ts'
+import { at } from '../json.ts'
+import { cachedDownload, fetchJson } from './download.ts'
 import type { FetchBytes, FetchJson } from './download.ts'
 
 /** Public metadata; only deliberate refreshes consult this endpoint. */

@@ -18,7 +18,7 @@ it.each([
 })
 
 it('prints ways that read alike once, however their parts are styled', () => {
-  const drop = (notes: string[]): Way => ({
+  const drop = (notes: Array<string>): Way => ({
     branch: 'obtain',
     group: 'activities',
     method: 'mobDrops',

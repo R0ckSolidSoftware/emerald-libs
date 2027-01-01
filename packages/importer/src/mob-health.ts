@@ -44,9 +44,9 @@ const StatsSchema = z.union([z.object({ health: z.string().exactOptional() }), z
 export type MobTables = {
   readonly pin: Meta['wiki']['mobs']
   /** Rows of `mob_variants`: a mob's tiers, each with its own health. */
-  readonly variants: readonly unknown[]
+  readonly variants: ReadonlyArray<unknown>
   /** Rows of `mob_stats`: a mob's infobox, for a page without such tiers. */
-  readonly stats: readonly unknown[]
+  readonly stats: ReadonlyArray<unknown>
 }
 
 /**
@@ -83,7 +83,7 @@ type Tier = {
   readonly level: number | undefined
   readonly slayerTier?: number
   /** Empty when the wiki names no floor, or its link and the link's label disagree. */
-  readonly places: readonly Place[]
+  readonly places: ReadonlyArray<Place>
   /** `undefined` for none, and for a wording the importer does not know. */
   readonly health: Pick<MobHealth, 'min' | 'max' | 'hits'> | undefined
   /** The wiki's own words for it, for the skipped list. */
@@ -121,17 +121,20 @@ function floorOf(text: string): number | undefined {
  * `[[The Catacombs - Floor V|The Master Mode Catacombs - Floor V]]`. An editor can copy a
  * link and change only its label, and then neither floor can be trusted.
  */
-function placesOf(location: string, id: string): readonly Place[] {
+function placesOf(location: string, id: string): ReadonlyArray<Place> {
   const master = id.startsWith('MASTER_') || /\bMaster\b/.test(location)
-  const floors = [...location.matchAll(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g)]
-    .filter(([, target = '']) => target.startsWith('The Catacombs - '))
-    .map(([, target = '', label = target]) => (floorOf(target) === floorOf(label) ? floorOf(target) : undefined))
+  const floors = [...location.matchAll(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g)].flatMap(
+    ([, target = '', label = target]) => {
+      const floor = floorOf(target)
+      return target.startsWith('The Catacombs - ') ? [floor === floorOf(label) ? floor : undefined] : []
+    },
+  )
   return floors.flatMap((floor) => (floor === undefined || floors.includes(undefined) ? [] : [{ floor, master }]))
 }
 
 /** Groups tiers by the title of their page. */
-function byPage(tiers: readonly Tier[]): Map<string, Tier[]> {
-  const pages = new Map<string, Tier[]>()
+function byPage(tiers: ReadonlyArray<Tier>): Map<string, Array<Tier>> {
+  const pages = new Map<string, Array<Tier>>()
   for (const tier of tiers) {
     pages.set(tier.page, [...(pages.get(tier.page) ?? []), tier])
   }
@@ -142,7 +145,7 @@ function byPage(tiers: readonly Tier[]): Map<string, Tier[]> {
  * The tiers of each page: those of its `{{Mob Variants}}`, or, on a page without any, its
  * infoboxes, one tier each.
  */
-function tiersByPage({ variants, stats }: MobTables): ReadonlyMap<string, readonly Tier[]> {
+function tiersByPage({ variants, stats }: MobTables): ReadonlyMap<string, ReadonlyArray<Tier>> {
   const tiers = checked(VariantRowsSchema, variants, "The wiki's mob variants").flatMap(({ page_name: page, json }) => {
     const mob = checked(VariantsSchema, JSON.parse(json), `The mob variants of the wiki page ${page}`)
     return Object.values(mob.variants).map((tier): Tier => {
@@ -189,10 +192,12 @@ const wordsOf = (name: string) =>
   ).toSorted()
 
 /** The tiers that stand for a variant, or why none does. */
-type Join = { readonly tiers: readonly Tier[]; readonly health: readonly MobHealth[] } | { readonly problem: string }
+type Join =
+  | { readonly tiers: ReadonlyArray<Tier>; readonly health: ReadonlyArray<MobHealth> }
+  | { readonly problem: string }
 
 /** Joins tiers that all state one health, such as three dragons of one level. */
-function oneHealth(tiers: readonly Tier[], none: string): Join {
+function oneHealth(tiers: ReadonlyArray<Tier>, none: string): Join {
   const [first, ...others] = tiers
   if (!first) {
     return { problem: none }
@@ -214,7 +219,7 @@ function oneHealth(tiers: readonly Tier[], none: string): Join {
  * per floor, so the page has a floor wrong, and it does not say which. So is a tier
  * counted in hits, which has no span with another's health.
  */
-function byFloor(tiers: readonly Tier[]): Join {
+function byFloor(tiers: ReadonlyArray<Tier>): Join {
   const only = ({ places }: Tier) => (places.length === 1 ? JSON.stringify(places[0]) : undefined)
   const placed = tiers.filter(
     (tier) =>
@@ -224,7 +229,7 @@ function byFloor(tiers: readonly Tier[]): Join {
       (only(tier) === undefined || tiers.filter((other) => only(other) === only(tier)).length === 1),
   )
   const health = [false, true].flatMap((master) =>
-    FLOORS.flatMap((floor): MobHealth[] => {
+    FLOORS.flatMap((floor): Array<MobHealth> => {
       const met = placed.flatMap((tier) =>
         tier.health && tier.places.some((place) => place.floor === floor && place.master === master)
           ? [tier.health]
@@ -264,10 +269,10 @@ function byFloor(tiers: readonly Tier[]): Join {
  * differs, since a page can be about a stronger mob of the same name. No tier is joined by
  * its order.
  */
-function joinVariant(variant: MobVariant, tiers: readonly Tier[], hasMasterVariant: boolean): Join {
+function joinVariant(variant: MobVariant, tiers: ReadonlyArray<Tier>, hasMasterVariant: boolean): Join {
   const words = wordsOf(variant.displayName)
   const named = tiers.filter(({ name }) => wordsOf(name).join(' ') === words.join(' '))
-  const atLevel = (among: readonly Tier[]) => among.filter(({ level }) => level === variant.level)
+  const atLevel = (among: ReadonlyArray<Tier>) => among.filter(({ level }) => level === variant.level)
 
   if (variant.islandId === 'dungeon') {
     const own = variant.level === undefined ? named : atLevel(named)
@@ -315,16 +320,16 @@ const labelOf = (name: string, level: number | undefined) =>
  */
 export function readMobHealth(
   tables: MobTables,
-  variants: readonly MobVariant[],
-  items: readonly Pick<Item, 'id' | 'wikiLinks'>[],
+  variants: ReadonlyArray<MobVariant>,
+  items: ReadonlyArray<Pick<Item, 'id' | 'wikiLinks'>>,
 ): {
-  health: ReadonlyMap<string, readonly MobHealth[]>
-  skipped: CoverageEntry[]
+  health: ReadonlyMap<string, ReadonlyArray<MobHealth>>
+  skipped: Array<CoverageEntry>
 } {
   const pages = tiersByPage(tables)
   const titles = new Map(items.map(({ id, wikiLinks }) => [id, wikiLinks.flatMap((link) => pageTitleOf(link) ?? [])]))
   const withMaster = new Set(
-    variants.filter(({ displayName }) => MASTER_MODE.test(displayName)).map(({ itemId }) => itemId),
+    variants.flatMap(({ displayName, itemId }) => (MASTER_MODE.test(displayName) ? [itemId] : [])),
   )
   const joins = variants.map((variant) => {
     const own = titles.get(variant.itemId) ?? []
@@ -345,7 +350,7 @@ export function readMobHealth(
   return {
     health: new Map(joins.flatMap(({ variant, join }) => ('health' in join ? [[variant.id, join.health]] : []))),
     skipped: [
-      ...joins.flatMap(({ variant, join }): CoverageEntry[] =>
+      ...joins.flatMap(({ variant, join }): Array<CoverageEntry> =>
         'problem' in join
           ? [
               {
@@ -376,8 +381,8 @@ export type MobHealthSource =
   | {
       readonly kind: 'recorded'
       readonly pin: Meta['wiki']['mobs']
-      readonly mobVariants: readonly MobVariant[]
-      readonly skipped: readonly CoverageEntry[]
+      readonly mobVariants: ReadonlyArray<MobVariant>
+      readonly skipped: ReadonlyArray<CoverageEntry>
     }
 
 /**
@@ -392,12 +397,12 @@ export type MobHealthSource =
  */
 export function mobHealthOf(
   source: MobHealthSource,
-  variants: readonly MobVariant[],
-  items: readonly Pick<Item, 'id' | 'wikiLinks'>[],
+  variants: ReadonlyArray<MobVariant>,
+  items: ReadonlyArray<Pick<Item, 'id' | 'wikiLinks'>>,
 ): {
   pin: Meta['wiki']['mobs']
-  mobVariants: MobVariant[]
-  skipped: readonly CoverageEntry[]
+  mobVariants: Array<MobVariant>
+  skipped: ReadonlyArray<CoverageEntry>
 } {
   const { pin, health, skipped } =
     source.kind === 'served'

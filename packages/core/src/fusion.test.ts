@@ -25,7 +25,7 @@ const s = SHARDS
 
 // Each pair was put through the Fusion Machine on 2026-10-18; outputs are in its order.
 describe('fuse', () => {
-  it.each<[string, ShardRecord, ShardRecord, FusionOutput[]]>([
+  it.each<[string, ShardRecord, ShardRecord, Array<FusionOutput>]>([
     // ID results step to the next valid shard of the same rarity and category, not +3.
     ['Revenant ×2', s.revenant, s.revenant, [id(s.folf)]],
     ['Folf ×2', s.folf, s.folf, [id(s.skeletor)]],
