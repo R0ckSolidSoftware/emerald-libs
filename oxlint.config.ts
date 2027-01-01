@@ -5,8 +5,8 @@ import { defineConfig } from 'oxlint'
 const packagePaths = { regex: '(^|/)packages/' }
 
 /**
- * Cloudflare's preset as published, but for the four kinds of exception below and one rule
- * that is still off. An `oxlint-disable` comment would be another exception.
+ * Cloudflare's preset, whose rules all apply as published. Only the five kinds of exception
+ * below differ from it, and an `oxlint-disable` comment would be another.
  */
 export default defineConfig({
   extends: [cloudflare],
@@ -20,11 +20,6 @@ export default defineConfig({
 
     // 2. Four-digit hex literals here are code points, which are read whole.
     'unicorn/numeric-separators-style': ['error', { hexadecimal: { minimumDigits: 5, groupLength: 2 } }],
-
-    // Off until `packages/core/src/prepared.ts` meets it, the one file with findings. It types
-    // the records it parses by what the build checked those bytes for, since checking them
-    // again would load Zod at every start.
-    'typescript/no-unsafe-type-assertion': 'off',
   },
   overrides: [
     // 3. The boundaries between the packages, which the preset can't know.
@@ -66,6 +61,15 @@ export default defineConfig({
       // A test's helpers sit beside the cases that use them.
       files: ['**/*.test.ts', '**/*.test-helper.ts'],
       rules: { 'unicorn/consistent-function-scoping': 'off' },
+    },
+
+    // 5. Records whose bytes the build already checked.
+    {
+      // The loader opens a prepared snapshot only when its bytes match the build's hash, so
+      // the records parsed from them have the types the build checked. Checking them again
+      // would load Zod and nearly double the time a command takes.
+      files: ['packages/core/src/prepared.ts'],
+      rules: { 'typescript/no-unsafe-type-assertion': 'off' },
     },
   ],
 })
