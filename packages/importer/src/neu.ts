@@ -102,8 +102,9 @@ const NpcRecipeSchema = z.object({ cost: CostsSchema })
 
 /**
  * `ID:COUNT` or a bare `ID`. An `id` that is missing, or neither text nor a list, refuses the
- * file. One that names no item or no usable count, such as `''`, only leaves out its drop. So
+ * file. Text that names no item or no usable count, such as `''`, only leaves out its drop. So
  * {@link DropSchema} reads the other fields after it, which the loose object keeps.
+ * {@link parseCounted} owns the rule for a list.
  */
 const DropIdSchema = z.looseObject({ id: CountedSchema })
 
