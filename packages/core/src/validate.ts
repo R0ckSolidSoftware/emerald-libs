@@ -1,5 +1,5 @@
-import { z } from 'zod';
-import { MetaSchema, SnapshotSchema } from './snapshot.ts';
+import { z } from 'zod'
+import { MetaSchema, SnapshotSchema } from './snapshot.ts'
 
 /**
  * Whether parsed JSON holds a `__proto__` key at any depth. Zod's records skip that key
@@ -9,8 +9,7 @@ import { MetaSchema, SnapshotSchema } from './snapshot.ts';
 const holdsProtoKey = (content: unknown): boolean =>
   typeof content === 'object' &&
   content !== null &&
-  (Object.hasOwn(content, '__proto__') ||
-    Object.values(content).some(holdsProtoKey));
+  (Object.hasOwn(content, '__proto__') || Object.values(content).some(holdsProtoKey))
 
 /**
  * Checks a parsed file against its schema, throwing an error that names the file and the
@@ -21,12 +20,12 @@ function check<Schema extends z.ZodType>(
   content: unknown,
   name: string,
 ): asserts content is z.infer<Schema> {
-  const { error } = schema.safeParse(content);
+  const { error } = schema.safeParse(content)
   const problem = error
     ? z.prettifyError({ issues: error.issues.slice(0, 1) })
-    : holdsProtoKey(content) && '✖ It holds a `__proto__` key';
+    : holdsProtoKey(content) && '✖ It holds a `__proto__` key'
   if (problem) {
-    throw new Error(`Invalid item-catalog records in ${name}.\n${problem}`);
+    throw new Error(`Invalid item-catalog records in ${name}.\n${problem}`)
   }
 }
 
@@ -38,7 +37,7 @@ function check<Schema extends z.ZodType>(
  * @throws Error naming the first invalid file, and the first problem in it.
  */
 export function checkRecords(snapshot: unknown, meta: unknown) {
-  check(SnapshotSchema, snapshot, 'snapshot.json');
-  check(MetaSchema, meta, 'snapshot.meta.json');
-  return { snapshot, meta };
+  check(SnapshotSchema, snapshot, 'snapshot.json')
+  check(MetaSchema, meta, 'snapshot.meta.json')
+  return { snapshot, meta }
 }

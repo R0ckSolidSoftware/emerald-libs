@@ -1,5 +1,5 @@
-import { expect, it } from 'vitest';
-import { safariOf } from './safari.ts';
+import { expect, it } from 'vitest'
+import { safariOf } from './safari.ts'
 
 it('reads each Critter Safari wording as its way, and no other line', () => {
   expect(
@@ -19,5 +19,5 @@ it('reads each Critter Safari wording as its way, and no other line', () => {
     { kind: 'floorDrop', biome: 'Icy' },
     { kind: 'unstated' },
     undefined,
-  ]);
-});
+  ])
+})

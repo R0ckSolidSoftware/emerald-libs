@@ -1,26 +1,24 @@
-import { readFile } from 'node:fs/promises';
-import { expect, it } from 'vitest';
-import { createItemCatalog } from '@r0cksolid/emerald-core';
-import type { Meta, Snapshot } from '@r0cksolid/emerald-core';
-import { rarityName } from './formatting.ts';
-import { ICON_MANIFEST_FILE } from './manifest.ts';
-import { checkImportRecords } from './write-import.ts';
+import { readFile } from 'node:fs/promises'
+import { expect, it } from 'vitest'
+import { createItemCatalog } from '@r0cksolid/emerald-core'
+import type { Meta, Snapshot } from '@r0cksolid/emerald-core'
+import { rarityName } from './formatting.ts'
+import { ICON_MANIFEST_FILE } from './manifest.ts'
+import { checkImportRecords } from './write-import.ts'
 
-const dataDirectory = new URL('../../core/data/', import.meta.url);
+const dataDirectory = new URL('../../core/data/', import.meta.url)
 
 /** Parses one committed data file. */
 async function readData(file: string): Promise<unknown> {
-  return JSON.parse(await readFile(new URL(file, dataDirectory), 'utf8'));
+  return JSON.parse(await readFile(new URL(file, dataDirectory), 'utf8'))
 }
 
 it('keeps the committed snapshot, meta and icon manifest in agreement', async () => {
   const [snapshot, meta, iconManifest] = await Promise.all(
     ['snapshot.json', 'snapshot.meta.json', ICON_MANIFEST_FILE].map(readData),
-  );
-  expect(() =>
-    checkImportRecords({ snapshot, meta, iconManifest }),
-  ).not.toThrow();
-});
+  )
+  expect(() => checkImportRecords({ snapshot, meta, iconManifest })).not.toThrow()
+})
 
 // The Griffin pet's lore counts the Mythological mob types each rarity digs up. Each such
 // mob has one tier per rarity from the one that unlocks it up to Mythic, so a rarity's
@@ -28,35 +26,25 @@ it('keeps the committed snapshot, meta and icon manifest in agreement', async ()
 // names then fails here instead of mislabelling mobs.
 it("names one tier of as many mobs per Griffin rarity as the Griffin's lore counts", async () => {
   // The test above validates the committed snapshot against its schema.
-  const { items, mobVariants } = (await readData('snapshot.json')) as Snapshot;
+  const { items, mobVariants } = (await readData('snapshot.json')) as Snapshot
   const named = (rarity: string) => {
-    const tiers = mobVariants.filter((variant) =>
-      variant.requirements.includes(`${rarityName(rarity)} Griffin`),
-    );
+    const tiers = mobVariants.filter((variant) => variant.requirements.includes(`${rarityName(rarity)} Griffin`))
     return {
       tiers: tiers.length,
       mobs: new Set(tiers.map((tier) => tier.itemId)).size,
-    };
-  };
+    }
+  }
   // The count's line, where the game draws a glyph before Mythological.
   const counted = (lore: readonly string[]) => {
-    const count = Number(
-      lore
-        .map((line) => /^(\d+) types of .*Mythological mobs can$/.exec(line))
-        .find(Boolean)?.[1],
-    );
-    return { tiers: count, mobs: count };
-  };
-  const griffins = items.filter((item) => item.petType === 'GRIFFIN');
-  expect(griffins).toHaveLength(6);
-  expect(
-    Object.fromEntries(griffins.map(({ rarity }) => [rarity, named(rarity)])),
-  ).toEqual(
-    Object.fromEntries(
-      griffins.map(({ rarity, lore }) => [rarity, counted(lore)]),
-    ),
-  );
-});
+    const count = Number(lore.map((line) => /^(\d+) types of .*Mythological mobs can$/.exec(line)).find(Boolean)?.[1])
+    return { tiers: count, mobs: count }
+  }
+  const griffins = items.filter((item) => item.petType === 'GRIFFIN')
+  expect(griffins).toHaveLength(6)
+  expect(Object.fromEntries(griffins.map(({ rarity }) => [rarity, named(rarity)]))).toEqual(
+    Object.fromEntries(griffins.map(({ rarity, lore }) => [rarity, counted(lore)])),
+  )
+})
 
 // NEU keeps an item file for each of these, and no player can hold one. A mayor's file is an
 // NPC's, whatever its suffix says of the mayor.
@@ -64,41 +52,38 @@ it('holds no GUI button or test entry, and files every mayor under NPCs', async 
   const catalog = createItemCatalog(
     (await readData('snapshot.json')) as Snapshot,
     (await readData('snapshot.meta.json')) as Meta,
-  );
+  )
   expect(
-    [
-      'SKYBLOCK_MENU',
-      'SWAPPABLE_PREVIEW',
-      'TEST_BUCKET_PLEASE_IGNORE',
-      'MAXED_ENCHANT_BOOK',
-    ].filter((id) => catalog.item(id)),
-  ).toEqual([]);
+    ['SKYBLOCK_MENU', 'SWAPPABLE_PREVIEW', 'TEST_BUCKET_PLEASE_IGNORE', 'MAXED_ENCHANT_BOOK'].filter((id) =>
+      catalog.item(id),
+    ),
+  ).toEqual([])
   expect(catalog.summaryOf('SCORPIUS_SPECIAL_MAYOR_MONSTER')).toMatchObject({
     displayName: 'Scorpius',
     category: 'npc',
     badge: 'mayor',
-  });
+  })
   expect(catalog.npcOf('SCORPIUS_SPECIAL_MAYOR_MONSTER')).toEqual({
     island: 'Hub',
     coordinates: { x: -8, y: 45, z: -115 },
-  });
-});
+  })
+})
 
 it('holds no two recipes that are equal apart from their id', async () => {
-  const { recipes } = (await readData('snapshot.json')) as Snapshot;
-  const seen = new Map<string, string>();
+  const { recipes } = (await readData('snapshot.json')) as Snapshot
+  const seen = new Map<string, string>()
   const repeats = recipes.flatMap(({ id, ...recipe }) => {
-    const text = JSON.stringify(recipe);
-    const first = seen.get(text);
-    seen.set(text, first ?? id);
-    return first === undefined ? [] : [[first, id]];
-  });
-  expect(repeats).toEqual([]);
-});
+    const text = JSON.stringify(recipe)
+    const first = seen.get(text)
+    seen.set(text, first ?? id)
+    return first === undefined ? [] : [[first, id]]
+  })
+  expect(repeats).toEqual([])
+})
 
 /** What a mob's shown name may gain in a variant's: its Griffin tier, or Master Mode. */
-const TIER_PREFIX = /^(?:Blessed|Stalwart|Venerable|Exalted|Empyrean) /;
-const MASTER_MODE = / \(Master Mode\)$/;
+const TIER_PREFIX = /^(?:Blessed|Stalwart|Venerable|Exalted|Empyrean) /
+const MASTER_MODE = / \(Master Mode\)$/
 
 /**
  * The other variant names that rightly differ from their mob's item, by item id. Before
@@ -113,11 +98,7 @@ const KNOWN_NAMES: Readonly<Record<string, readonly string[]>> = {
   HIVETHIEF_MONSTER: ['Hive Thief'],
   MAGMA_CUBE_MONSTER: ['Pack Magma Cube'],
   MAGMA_SLUG_SC: ['Baby Magma Slug'],
-  MITHRIL_GRUBBER_SC: [
-    'Medium Mithril Grubber',
-    'Large Mithril Grubber',
-    'Bloated Mithril Grubber',
-  ],
+  MITHRIL_GRUBBER_SC: ['Medium Mithril Grubber', 'Large Mithril Grubber', 'Bloated Mithril Grubber'],
   MOCHIBEAR_PANDA_CREATURE: ['Mochibear'],
   RAIN_SLIME_MONSTER: ['Slimey Slime'],
   SIAMESE_LYNXES_MONSTER: ['Siamese Lynx'],
@@ -126,35 +107,25 @@ const KNOWN_NAMES: Readonly<Record<string, readonly string[]>> = {
   SKYBLOCK_MANGROVE_TREE_GIFTS: ['Mangrove Tree Gift'],
   UNDEAD_MONSTER: ['Undead (early floors)', 'Undead (later floors)'],
   WETWING_SC: ['Wet Wing'],
-};
+}
 
 // NEU writes a drop table's name by hand, apart from its mob's item, so a new typo there
 // fails here instead of shipping.
 it("names every mob variant as its mob's item does, or as a name known to be right", async () => {
-  const snapshot = (await readData('snapshot.json')) as Snapshot;
-  const catalog = createItemCatalog(
-    snapshot,
-    (await readData('snapshot.meta.json')) as Meta,
-  );
+  const snapshot = (await readData('snapshot.json')) as Snapshot
+  const catalog = createItemCatalog(snapshot, (await readData('snapshot.meta.json')) as Meta)
   const unknown = snapshot.mobVariants.filter(({ itemId, displayName }) => {
-    const name = displayName.replace(TIER_PREFIX, '').replace(MASTER_MODE, '');
-    return (
-      name !== catalog.summaryOf(itemId)?.displayName &&
-      !KNOWN_NAMES[itemId]?.includes(name)
-    );
-  });
-  expect(
-    unknown.map(({ itemId, displayName }) => `${itemId}: ${displayName}`),
-  ).toEqual([]);
-});
+    const name = displayName.replace(TIER_PREFIX, '').replace(MASTER_MODE, '')
+    return name !== catalog.summaryOf(itemId)?.displayName && !KNOWN_NAMES[itemId]?.includes(name)
+  })
+  expect(unknown.map(({ itemId, displayName }) => `${itemId}: ${displayName}`)).toEqual([])
+})
 
 // These take the Enchantment Table's highest level as their Anvil cap. A name that leaves or
 // joins the list means a page's words changed, so read the page before changing the list.
 it('lists every enchantment whose wiki page states no Anvil cap', async () => {
-  const { skipped } = (await readData('snapshot.meta.json')) as Meta;
-  expect(
-    skipped.filter(({ kind }) => kind === 'anvilCap').map(({ file }) => file),
-  ).toEqual([
+  const { skipped } = (await readData('snapshot.meta.json')) as Meta
+  expect(skipped.filter(({ kind }) => kind === 'anvilCap').map(({ file }) => file)).toEqual([
     'Dragon Tracer',
     'Angler',
     'Blast Protection',
@@ -179,29 +150,28 @@ it('lists every enchantment whose wiki page states no Anvil cap', async () => {
     'Smoldering',
     'Spiked Hook',
     'Drain',
-  ]);
-});
+  ])
+})
 
 // A name that leaves or joins either list means NEU or the wiki changed: compare the two
 // before changing it, since a health joined to the wrong mob is worse than none. The meta
 // has each tier's health.
 it('lists every mob variant and wiki page whose health joins nothing', async () => {
-  const { skipped } = (await readData('snapshot.meta.json')) as Meta;
-  const entries = skipped.filter(({ kind }) => kind === 'mobHealth');
-  const variants: Record<string, string[]> = {};
-  const pages: string[] = [];
+  const { skipped } = (await readData('snapshot.meta.json')) as Meta
+  const entries = skipped.filter(({ kind }) => kind === 'mobHealth')
+  const variants: Record<string, string[]> = {}
+  const pages: string[] = []
   for (const { file, reason } of entries) {
-    const [, name, problem] =
-      /^No health for (.*?): (.*)\.$/.exec(reason) ?? [];
+    const [, name, problem] = /^No health for (.*?): (.*)\.$/.exec(reason) ?? []
     if (name && problem) {
-      const group = problem.replace(/ on the page .*/, ' on the page');
-      variants[group] = [...(variants[group] ?? []), name];
+      const group = problem.replace(/ on the page .*/, ' on the page')
+      variants[group] = [...(variants[group] ?? []), name]
     } else {
       const tiers = reason
         .replace('Health of no mob variant: ', '')
         .split('; ')
-        .map((tier) => tier.replace(/ (?:without health|[\d,-]+)$/, ''));
-      pages.push(`${file}: ${tiers.join(', ')}`);
+        .map((tier) => tier.replace(/ (?:without health|[\d,-]+)$/, ''))
+      pages.push(`${file}: ${tiers.join(', ')}`)
     }
   }
   expect({ variants, pages }).toEqual({
@@ -269,19 +239,9 @@ it('lists every mob variant and wiki page whose health joins nothing', async () 
         'Riftstalker Bloodfiend V',
       ],
       'the page gives no health for it': ['Larva'],
-      'the page gives no floor its health is on': [
-        'Necron',
-        'Necron (Master Mode)',
-        'Thorn',
-        'Thorn (Master Mode)',
-      ],
+      'the page gives no floor its health is on': ['Necron', 'Necron (Master Mode)', 'Thorn', 'Thorn (Master Mode)'],
       'the page gives 1,000 and 1,500 and 2,000 for it': ['Shellwise [Lv 1]'],
-      'the page gives 15 tiers and NEU no level': [
-        'Skeleton',
-        'Spider',
-        'Witch',
-        'Zombie',
-      ],
+      'the page gives 15 tiers and NEU no level': ['Skeleton', 'Spider', 'Witch', 'Zombie'],
     },
     pages: [
       'Alligator: Alligator [Lv 132]',
@@ -321,19 +281,14 @@ it('lists every mob variant and wiki page whose health joins nothing', async () 
       'Witch: Witch [Lv 2], Witch [Lv 3], Witch [Lv 4], Witch [Lv 4], Witch [Lv 5], Witch [Lv 6], Witch [Lv 7], Witch [Lv 8], Witch [Lv 9], Witch [Lv 10], Witch [Lv 12], Witch [Lv 13], Witch [Lv 15], Witch [Lv 16], Witch [Lv 18]',
       'Zombie: Zombie [Lv 1], Zombie [Lv 2], Zombie [Lv 3], Zombie [Lv 3], Zombie [Lv 4], Zombie [Lv 5], Zombie [Lv 5], Zombie [Lv 6], Zombie [Lv 7], Zombie [Lv 8], Zombie [Lv 10], Zombie [Lv 11], Zombie [Lv 12], Zombie [Lv 14], Zombie [Lv 15]',
     ],
-  });
-});
+  })
+})
 
 // The wiki states no base XP for Master Mode IV to VII. A floor gains one, or one changes,
 // when an editor writes it, so a refresh shows here.
 it("holds the Catacombs' base XP for the floors the wiki states it for", async () => {
-  const { floorXp } = (await readData('snapshot.json')) as Snapshot;
-  expect(
-    floorXp.map(({ floor, masterMode, baseXp }) => [
-      `${masterMode ? 'M' : 'F'}${floor}`,
-      baseXp,
-    ]),
-  ).toEqual([
+  const { floorXp } = (await readData('snapshot.json')) as Snapshot
+  expect(floorXp.map(({ floor, masterMode, baseXp }) => [`${masterMode ? 'M' : 'F'}${floor}`, baseXp])).toEqual([
     ['F1', 80],
     ['M1', 10_000],
     ['F2', 160],
@@ -344,5 +299,5 @@ it("holds the Catacombs' base XP for the floors the wiki states it for", async (
     ['F5', 2400],
     ['F6', 5000],
     ['F7', 30_000],
-  ]);
-});
+  ])
+})

@@ -1,10 +1,6 @@
-import type {
-  DungeonChestLoot,
-  KuudraChestLoot,
-  Way,
-} from '@r0cksolid/emerald-core';
-import { expect, it } from 'vitest';
-import { plural, waySections } from './format-ways.ts';
+import type { DungeonChestLoot, KuudraChestLoot, Way } from '@r0cksolid/emerald-core'
+import { expect, it } from 'vitest'
+import { plural, waySections } from './format-ways.ts'
 
 it.each([
   [1, '1 coin'],
@@ -18,8 +14,8 @@ it.each([
   [0.1 + 0.2, '0.3 coins'],
   [Number.MAX_SAFE_INTEGER, '9,007,199,254,740,991 coins'],
 ])('writes %d with the noun its text calls for', (amount, text) => {
-  expect(plural(amount, 'coin')).toBe(text);
-});
+  expect(plural(amount, 'coin')).toBe(text)
+})
 
 it('prints ways that read alike once, however their parts are styled', () => {
   const drop = (notes: string[]): Way => ({
@@ -37,18 +33,16 @@ it('prints ways that read alike once, however their parts are styled', () => {
       chance: { kind: 'parsed', percent: 5 },
       notes,
     },
-  });
-  const name = (id: string) => id;
+  })
+  const name = (id: string) => id
   // One note that reads as the other drop's two.
   const [section] = waySections(
     [drop(['By day · Rare']), drop(['By day', 'Rare'])],
     { dim: (text) => `<${text}>`, tag: name },
     { nameOf: name, named: name, seller: ({ id }) => id },
-  );
-  expect(section?.lines.map(({ text }) => text)).toEqual([
-    'A: 5%, ×1 · <By day · Rare>',
-  ]);
-});
+  )
+  expect(section?.lines.map(({ text }) => text)).toEqual(['A: 5%, ×1 · <By day · Rare>'])
+})
 
 it('prints the chests of one floor and mode on one line, placed by the best of them', () => {
   const chest = (row: Partial<DungeonChestLoot>): Way => ({
@@ -72,8 +66,8 @@ it('prints the chests of one floor and mode on one line, placed by the best of t
       quality: 1,
       ...row,
     },
-  });
-  const plain = (text: string) => text;
+  })
+  const plain = (text: string) => text
   const [section] = waySections(
     [
       chest({ percent: 100, minCount: 10, maxCount: 10 }),
@@ -83,12 +77,12 @@ it('prints the chests of one floor and mode on one line, placed by the best of t
     ],
     { dim: plain, tag: plain },
     { nameOf: plain, named: plain, seller: ({ id }) => id },
-  );
+  )
   expect(section?.lines.map(({ text }) => text)).toEqual([
     'Floor VII: Wood 100% ×10 / about 2.1 (free), Gold 5% (25,000 coins)',
     'Master Mode Floor VII: Wood 5% (free; if not rolled, X drops instead)',
-  ]);
-});
+  ])
+})
 
 it("prints a Kuudra tier's chests for its key, and marks what the source doubts", () => {
   const chest = (row: Partial<KuudraChestLoot>): Way => ({
@@ -108,8 +102,8 @@ it("prints a Kuudra tier's chests for its key, and marks what the source doubts"
       chest: 'Paid',
       ...row,
     },
-  });
-  const plain = (text: string) => text;
+  })
+  const plain = (text: string) => text
   const [section] = waySections(
     [
       chest({ percent: 100, minCount: 3, maxCount: 4, slot: 1 }),
@@ -118,11 +112,11 @@ it("prints a Kuudra tier's chests for its key, and marks what the source doubts"
     ],
     { dim: plain, tag: plain },
     { nameOf: plain, named: plain, seller: ({ id }) => id },
-  );
+  )
   expect(section?.lines).toEqual([
     {
       text: 'Hot: Paid 100% ×3–4 / 5% (1 × KEY), Free 5% (free; not confirmed)',
       targets: [{ id: 'KEY' }],
     },
-  ]);
-});
+  ])
+})

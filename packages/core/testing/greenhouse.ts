@@ -1,5 +1,5 @@
-import type { GreenhouseLayout } from '../src/greenhouse-layout.ts';
-import type { MutationRecord, PlantRecord } from '../src/greenhouse.ts';
+import type { GreenhouseLayout } from '../src/greenhouse-layout.ts'
+import type { MutationRecord, PlantRecord } from '../src/greenhouse.ts'
 
 /**
  * Real Greenhouse records from SkyShards-Greenhouse at commit c6c8a7d (2026-11-04), with
@@ -77,7 +77,7 @@ export const MUTATIONS = {
       { plant: { kind: 'item', id: 'LONELILY' }, count: 6 },
     ],
   },
-} as const satisfies Record<string, MutationRecord>;
+} as const satisfies Record<string, MutationRecord>
 
 /** The plant records the mutations above need: every base crop they name, and Fire. */
 export const PLANTS = [
@@ -93,16 +93,16 @@ export const PLANTS = [
   { plant: { kind: 'item', id: 'SUGAR_CANE' }, size: 1, surface: 'sand' },
   { plant: { kind: 'item', id: 'MOONFLOWER' }, size: 1, surface: 'farmland' },
   { plant: { kind: 'item', id: 'DOUBLE_PLANT' }, size: 1, surface: 'farmland' },
-] as const satisfies readonly PlantRecord[];
+] as const satisfies readonly PlantRecord[]
 
-type Layout = Extract<GreenhouseLayout, { kind: 'layout' }>;
+type Layout = Extract<GreenhouseLayout, { kind: 'layout' }>
 
 /** The `[x, z]` slots a footprint covers. */
 const covered = ({ x, z, size }: Layout['target']) =>
   Array.from({ length: size * size }, (_, index): [number, number] => [
     x + (index % size),
     z + Math.floor(index / size),
-  ]);
+  ])
 
 /**
  * How many slots each plant of a layout holds in its target's ring, keyed by item id or
@@ -110,19 +110,16 @@ const covered = ({ x, z, size }: Layout['target']) =>
  * direction, so a test checks a layout without the query's own ring rule.
  */
 export function ringCounts({ target, plants }: Layout): Map<string, number> {
-  const gap = (at: number, start: number) =>
-    Math.max(start - at, at - (start + target.size - 1), 0);
-  const counts = new Map<string, number>();
+  const gap = (at: number, start: number) => Math.max(start - at, at - (start + target.size - 1), 0)
+  const counts = new Map<string, number>()
   for (const footprint of plants) {
-    const key = footprint.plant.kind === 'fire' ? 'fire' : footprint.plant.id;
-    const inRing = covered(footprint).filter(
-      ([x, z]) => Math.max(gap(x, target.x), gap(z, target.z)) === 1,
-    ).length;
+    const key = footprint.plant.kind === 'fire' ? 'fire' : footprint.plant.id
+    const inRing = covered(footprint).filter(([x, z]) => Math.max(gap(x, target.x), gap(z, target.z)) === 1).length
     if (inRing > 0) {
-      counts.set(key, (counts.get(key) ?? 0) + inRing);
+      counts.set(key, (counts.get(key) ?? 0) + inRing)
     }
   }
-  return counts;
+  return counts
 }
 
 /**
@@ -130,18 +127,18 @@ export function ringCounts({ target, plants }: Layout): Map<string, number> {
  * and every slot two footprints share, the target's included. Empty for a sound layout.
  */
 export function footprintProblems({ target, plants }: Layout): string[] {
-  const taken = new Set<string>();
+  const taken = new Set<string>()
   return [target, ...plants].flatMap((footprint, index) => {
-    const name = index === 0 ? 'the target' : `plant ${index}`;
-    const { x, z, size } = footprint;
+    const name = index === 0 ? 'the target' : `plant ${index}`
+    const { x, z, size } = footprint
     if (Math.min(x, z) < 0 || Math.max(x, z) + size > 10) {
-      return [`${name} at ${x},${z} is off the grid`];
+      return [`${name} at ${x},${z} is off the grid`]
     }
     return covered(footprint).flatMap(([slotX, slotZ]) => {
-      const slot = `${slotX},${slotZ}`;
-      const overlaps = taken.has(slot);
-      taken.add(slot);
-      return overlaps ? [`${name} overlaps at ${slot}`] : [];
-    });
-  });
+      const slot = `${slotX},${slotZ}`
+      const overlaps = taken.has(slot)
+      taken.add(slot)
+      return overlaps ? [`${name} overlaps at ${slot}`] : []
+    })
+  })
 }

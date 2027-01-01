@@ -1,6 +1,6 @@
-import { z } from 'zod';
-import { IdSchema, ImmutableArray } from './model.ts';
-import { FamilyMemberSchema, ItemSummarySchema } from './summary.ts';
+import { z } from 'zod'
+import { IdSchema, ImmutableArray } from './model.ts'
+import { FamilyMemberSchema, ItemSummarySchema } from './summary.ts'
 
 /**
  * One search result row: an item, or the matching members of one family.
@@ -19,8 +19,8 @@ export const SearchRowSchema = z.discriminatedUnion('kind', [
     members: z.array(FamilyMemberSchema).min(2).readonly(),
     target: IdSchema.exactOptional(),
   }),
-]);
-export type SearchRow = z.infer<typeof SearchRowSchema>;
+])
+export type SearchRow = z.infer<typeof SearchRowSchema>
 
 /**
  * One page of search rows. `nextOffset` is the row offset of the next page, or `null`
@@ -29,5 +29,5 @@ export type SearchRow = z.infer<typeof SearchRowSchema>;
 export const SearchPageSchema = z.strictObject({
   rows: ImmutableArray(SearchRowSchema),
   nextOffset: z.int().min(0).nullable(),
-});
-export type SearchPage = z.infer<typeof SearchPageSchema>;
+})
+export type SearchPage = z.infer<typeof SearchPageSchema>

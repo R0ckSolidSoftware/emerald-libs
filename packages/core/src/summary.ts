@@ -1,12 +1,12 @@
-import { z } from 'zod';
-import { ITEM_CATEGORIES, MOB_KINDS, MOB_TYPES } from './category.ts';
-import { LEVEL_STYLES } from './level-style.ts';
-import { ImmutableArray, ItemSchema } from './model.ts';
+import { z } from 'zod'
+import { ITEM_CATEGORIES, MOB_KINDS, MOB_TYPES } from './category.ts'
+import { LEVEL_STYLES } from './level-style.ts'
+import { ImmutableArray, ItemSchema } from './model.ts'
 
-export const ItemCategorySchema = z.enum(ITEM_CATEGORIES);
-export const MobKindSchema = z.enum(MOB_KINDS);
-export const MobTypeSchema = z.enum(MOB_TYPES);
-export const LevelStyleSchema = z.enum(LEVEL_STYLES);
+export const ItemCategorySchema = z.enum(ITEM_CATEGORIES)
+export const MobKindSchema = z.enum(MOB_KINDS)
+export const MobTypeSchema = z.enum(MOB_TYPES)
+export const LevelStyleSchema = z.enum(LEVEL_STYLES)
 
 /**
  * Which family an item belongs to, and where it sorts within it. Search and uses group
@@ -22,8 +22,8 @@ export const FamilyTagSchema = z.strictObject({
   key: z.string().min(1),
   base: z.string().min(1),
   order: z.int().min(0),
-});
-export type FamilyTag = z.infer<typeof FamilyTagSchema>;
+})
+export type FamilyTag = z.infer<typeof FamilyTagSchema>
 
 /** The fields of a summary: those it shares with its item, then what it adds. */
 const itemSummaryProperties = {
@@ -42,14 +42,14 @@ const itemSummaryProperties = {
    * otherwise the types it names. `mobTypesOf` in `category.ts` gives the rules.
    */
   mobTypes: ImmutableArray(MobTypeSchema).exactOptional(),
-};
+}
 /**
  * What search results and cross-references show for an item: see `summarize` in
  * `category.ts`. `displayName` is the shown name, which may drop a suffix the source
  * name carries.
  */
-export const ItemSummarySchema = z.strictObject(itemSummaryProperties);
-export type ItemSummary = z.infer<typeof ItemSummarySchema>;
+export const ItemSummarySchema = z.strictObject(itemSummaryProperties)
+export type ItemSummary = z.infer<typeof ItemSummarySchema>
 
 /**
  * Narrows a summary carrying more fields, such as a family, to the summary alone.
@@ -76,19 +76,19 @@ export function toSummary({
     ...(badge && { badge }),
     ...(mobKind && { mobKind }),
     ...(mobTypes && { mobTypes }),
-  };
+  }
 }
 
 /** A summary with its family, when it belongs to a recognized one. */
 export const RelatedItemSchema = z.strictObject({
   ...itemSummaryProperties,
   family: FamilyTagSchema.exactOptional(),
-});
-export type RelatedItem = z.infer<typeof RelatedItemSchema>;
+})
+export type RelatedItem = z.infer<typeof RelatedItemSchema>
 
 /** A summary shown inside a family row. */
 export const FamilyMemberSchema = z.strictObject({
   ...itemSummaryProperties,
   family: FamilyTagSchema,
-});
-export type FamilyMember = z.infer<typeof FamilyMemberSchema>;
+})
+export type FamilyMember = z.infer<typeof FamilyMemberSchema>

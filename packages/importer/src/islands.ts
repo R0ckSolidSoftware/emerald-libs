@@ -1,14 +1,14 @@
-import { z } from 'zod';
-import type { Snapshot } from '@r0cksolid/emerald-core';
-import { readJson } from './checked.ts';
+import { z } from 'zod'
+import type { Snapshot } from '@r0cksolid/emerald-core'
+import { readJson } from './checked.ts'
 
 /** Where NEU names its islands in a checkout. */
-const ISLANDS_FILE = 'constants/islands.json';
+const ISLANDS_FILE = 'constants/islands.json'
 
 /** The part of NEU's islands file the importer reads: each island's name, by id. */
 const IslandsSchema = z.object({
   area_names: z.record(z.string(), z.string().min(1)),
-});
+})
 
 /**
  * Reads the name of every island NEU names.
@@ -17,10 +17,8 @@ const IslandsSchema = z.object({
  * @returns Each island's shown name, by id, in the file's order.
  * @throws Error when the file is missing, is not JSON, or has no `area_names` of names.
  */
-export const readIslands = async (
-  directory: string,
-): Promise<Snapshot['islands']> =>
-  (await readJson(directory, ISLANDS_FILE, IslandsSchema)).area_names;
+export const readIslands = async (directory: string): Promise<Snapshot['islands']> =>
+  (await readJson(directory, ISLANDS_FILE, IslandsSchema)).area_names
 
 /**
  * Words a warning for each island id the islands file does not name. The record keeps the
@@ -30,14 +28,9 @@ export const readIslands = async (
  * @param ids - The island ids one file's records name; `undefined` for a record with none.
  * @returns One warning per unnamed id, in the order given.
  */
-export const unnamedIslands = (
-  islands: Snapshot['islands'],
-  ids: readonly (string | undefined)[],
-): string[] =>
+export const unnamedIslands = (islands: Snapshot['islands'], ids: readonly (string | undefined)[]): string[] =>
   ids.flatMap((id) =>
     id === undefined || Object.hasOwn(islands, id)
       ? []
-      : [
-          `Island ${id} has no name in ${ISLANDS_FILE}, so it is shown as its id.`,
-        ],
-  );
+      : [`Island ${id} has no name in ${ISLANDS_FILE}, so it is shown as its id.`],
+  )

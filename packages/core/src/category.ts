@@ -1,7 +1,7 @@
-import { bookName, tagOf } from './family.ts';
-import { styledName } from './level-style.ts';
-import type { Item } from './model.ts';
-import type { ItemSummary } from './summary.ts';
+import { bookName, tagOf } from './family.ts'
+import { styledName } from './level-style.ts'
+import type { Item } from './model.ts'
+import type { ItemSummary } from './summary.ts'
 
 /**
  * Every category an item can belong to, in display order: what a player collects and
@@ -17,14 +17,14 @@ export const ITEM_CATEGORIES = [
   'mob',
   'skin',
   'furniture',
-] as const;
-export type ItemCategory = (typeof ITEM_CATEGORIES)[number];
+] as const
+export type ItemCategory = (typeof ITEM_CATEGORIES)[number]
 
 /**
  * An NPC's name: the shown name, then the suffix that marks it, such as `Aatrox (Mayor)`. A
  * mayor's can say more, as in `Barry (Retired Mayor)`.
  */
-const NPC_NAME = /^(.+) \((NPC|Rift NPC|(?:[^()]+ )?Mayor)\)$/;
+const NPC_NAME = /^(.+) \((NPC|Rift NPC|(?:[^()]+ )?Mayor)\)$/
 /**
  * Every kind of mob a mob's name can mark it as, such as Miniboss, in the casing shown. NEU
  * writes some in capitals (`Ashfang (MINIBOSS)`) and one without the space before it
@@ -39,10 +39,10 @@ export const MOB_KINDS = [
   'Event Monster',
   'Event Creature',
   'Event Sea Creature',
-] as const;
-export type MobKind = (typeof MOB_KINDS)[number];
+] as const
+export type MobKind = (typeof MOB_KINDS)[number]
 /** A mob's name: the shown name, then the suffix that marks it, such as `Agarimoo (Sea Creature)`. */
-const MOB_NAME = new RegExp(`^(.+?) ?\\((${MOB_KINDS.join('|')})\\)$`, 'i');
+const MOB_NAME = new RegExp(`^(.+?) ?\\((${MOB_KINDS.join('|')})\\)$`, 'i')
 /**
  * Every type a mob's lore can give it, such as Mythological. A committed-snapshot test
  * fails when the snapshot names one outside this list.
@@ -73,36 +73,36 @@ export const MOB_TYPES = [
   'Undead',
   'Wither',
   'Woodland',
-] as const;
-export type MobType = (typeof MOB_TYPES)[number];
+] as const
+export type MobType = (typeof MOB_TYPES)[number]
 /** A mob's type line, labelled `Mob Type` or `Mob Types` in any case, and the text after it. */
-const MOB_TYPE_LINE = /^Mob Types?:(.*)$/i;
+const MOB_TYPE_LINE = /^Mob Types?:(.*)$/i
 /** A qualifier after a type, such as `Arcane (Phase 1 & 2)`. */
-const TYPE_QUALIFIER = /\(.*\)$/;
+const TYPE_QUALIFIER = /\(.*\)$/
 /**
  * The name of an ordinary item of the Rift, such as `Enigma Soul (Rift)`. NEU marks the
  * items the Rift's shops take or sell this way, not mobs.
  */
-const RIFT_NAME = /^(.+) \((Rift)\)$/;
+const RIFT_NAME = /^(.+) \((Rift)\)$/
 /** The name patterns of the categories whose shown name drops the suffix after it. */
 const SUFFIXED_NAMES: Partial<Record<ItemCategory, RegExp>> = {
   npc: NPC_NAME,
   mob: MOB_NAME,
   item: RIFT_NAME,
-};
+}
 /**
  * A run of game glyphs: private-use characters that only the item page draws, with the
  * whitespace beside them.
  */
-const GAME_GLYPHS = /\s*\p{Co}+\s*/gu;
+const GAME_GLYPHS = /\s*\p{Co}+\s*/gu
 /** A shard's closing lore line, such as `COMMON FOREST SHARD (ID C58)`. */
-const SHARD_LINE = /^[A-Z_]+ [A-Z ]+ SHARD \(ID [A-Z0-9]+\)$/;
+const SHARD_LINE = /^[A-Z_]+ [A-Z ]+ SHARD \(ID [A-Z0-9]+\)$/
 /** A rune's id, which ends in its level, such as `ANTLERS_RUNE;3`. */
-const RUNE_ID = /_RUNE;[0-9]+$/;
+const RUNE_ID = /_RUNE;[0-9]+$/
 
 /** The last lore line with text on it, or an empty string. */
 function lastLoreLine({ lore }: Item): string {
-  return lore.findLast((line) => line.trim() !== '') ?? '';
+  return lore.findLast((line) => line.trim() !== '') ?? ''
 }
 
 /**
@@ -116,18 +116,14 @@ function lastLoreLine({ lore }: Item): string {
  * a type line.
  */
 export function mobTypeLine(line: string): string[] | undefined {
-  const [, text] = MOB_TYPE_LINE.exec(line) ?? [];
+  const [, text] = MOB_TYPE_LINE.exec(line) ?? []
   if (text === undefined) {
-    return undefined;
+    return undefined
   }
   if (text.trim() === 'None!') {
-    return [];
+    return []
   }
-  return text
-    .split(',')
-    .map((name) =>
-      name.replaceAll(GAME_GLYPHS, '').replace(TYPE_QUALIFIER, '').trim(),
-    );
+  return text.split(',').map((name) => name.replaceAll(GAME_GLYPHS, '').replace(TYPE_QUALIFIER, '').trim())
 }
 
 /**
@@ -142,15 +138,13 @@ export function mobTypeLine(line: string): string[] | undefined {
  *   named.
  */
 function mobTypesOf(lore: readonly string[]): MobType[] | undefined {
-  const lines = lore.map(mobTypeLine).filter((names) => names !== undefined);
+  const lines = lore.map(mobTypeLine).filter((names) => names !== undefined)
   if (lines.length === 0) {
-    return undefined;
+    return undefined
   }
-  const named = new Set(lines.flat());
-  const types = [...named].flatMap(
-    (name) => MOB_TYPES.find((type) => type === name) ?? [],
-  );
-  return types.length > 0 || named.size === 0 ? types : undefined;
+  const named = new Set(lines.flat())
+  const types = [...named].flatMap((name) => MOB_TYPES.find((type) => type === name) ?? [])
+  return types.length > 0 || named.size === 0 ? types : undefined
 }
 
 /**
@@ -162,8 +156,8 @@ function mobTypesOf(lore: readonly string[]): MobType[] | undefined {
  * their ids are inconsistent (`_SC`, `_MAYOR_MONSTER`), while every one carries it.
  */
 const CATEGORY_RULES: readonly {
-  readonly category: ItemCategory;
-  readonly matches: (item: Item) => boolean;
+  readonly category: ItemCategory
+  readonly matches: (item: Item) => boolean
 }[] = [
   { category: 'pet', matches: (item) => item.petType !== undefined },
   // The same evidence minion families use: id and name agree on the tier.
@@ -177,13 +171,11 @@ const CATEGORY_RULES: readonly {
   {
     // Minion skins are not always tagged as cosmetics.
     category: 'skin',
-    matches: (item) =>
-      lastLoreLine(item).endsWith('COSMETIC') ||
-      item.id.endsWith('_PERSONALITY'),
+    matches: (item) => lastLoreLine(item).endsWith('COSMETIC') || item.id.endsWith('_PERSONALITY'),
   },
   { category: 'npc', matches: (item) => NPC_NAME.test(item.displayName) },
   { category: 'mob', matches: (item) => MOB_NAME.test(item.displayName) },
-];
+]
 
 /**
  * Decides which one category an item belongs to.
@@ -193,7 +185,7 @@ const CATEGORY_RULES: readonly {
  * `item` when none does.
  */
 export function itemCategory(item: Item): ItemCategory {
-  return CATEGORY_RULES.find((rule) => rule.matches(item))?.category ?? 'item';
+  return CATEGORY_RULES.find((rule) => rule.matches(item))?.category ?? 'item'
 }
 
 /**
@@ -216,22 +208,14 @@ export function itemCategory(item: Item): ItemCategory {
  * @returns A new summary.
  */
 export function summarize(item: Item): ItemSummary {
-  const { id, rarity, icon } = item;
-  const displayName = item.displayName.replaceAll(GAME_GLYPHS, ' ').trim();
-  const category = itemCategory(item);
-  const [, unsuffixed = displayName, suffix = ''] =
-    SUFFIXED_NAMES[category]?.exec(displayName) ?? [];
-  const book = category === 'enchantedBook' ? bookName(item) : undefined;
-  const mobKind =
-    category === 'mob'
-      ? MOB_KINDS.find((kind) => kind.toLowerCase() === suffix.toLowerCase())
-      : undefined;
-  const mobTypes = category === 'mob' ? mobTypesOf(item.lore) : undefined;
-  const badge = suffix.endsWith('Mayor')
-    ? 'mayor'
-    : book?.enchantment.startsWith('ULTIMATE_')
-      ? 'ultimate'
-      : undefined;
+  const { id, rarity, icon } = item
+  const displayName = item.displayName.replaceAll(GAME_GLYPHS, ' ').trim()
+  const category = itemCategory(item)
+  const [, unsuffixed = displayName, suffix = ''] = SUFFIXED_NAMES[category]?.exec(displayName) ?? []
+  const book = category === 'enchantedBook' ? bookName(item) : undefined
+  const mobKind = category === 'mob' ? MOB_KINDS.find((kind) => kind.toLowerCase() === suffix.toLowerCase()) : undefined
+  const mobTypes = category === 'mob' ? mobTypesOf(item.lore) : undefined
+  const badge = suffix.endsWith('Mayor') ? 'mayor' : book?.enchantment.startsWith('ULTIMATE_') ? 'ultimate' : undefined
   return {
     id,
     displayName: book?.line ?? unsuffixed,
@@ -241,7 +225,7 @@ export function summarize(item: Item): ItemSummary {
     ...(badge && { badge }),
     ...(mobKind && { mobKind }),
     ...(mobTypes && { mobTypes }),
-  };
+  }
 }
 
 /** Writes only rune, enchanted book and minion levels in digits for the alternate spelling. */
@@ -250,11 +234,9 @@ export function numberedName({
   id,
   displayName,
 }: Pick<ItemSummary, 'category' | 'id' | 'displayName'>): string {
-  return category === 'enchantedBook' ||
-    category === 'minion' ||
-    RUNE_ID.test(id)
+  return category === 'enchantedBook' || category === 'minion' || RUNE_ID.test(id)
     ? styledName(displayName, 'number')
-    : displayName;
+    : displayName
 }
 
 /**
@@ -262,4 +244,4 @@ export function numberedName({
  * unstarred item, `TERMINATOR`, and shows the same name, so a plain name means the
  * unstarred one: search ranks it first, and a lookup by name should pick it.
  */
-export const isStarred = (id: string) => id.startsWith('STARRED_');
+export const isStarred = (id: string) => id.startsWith('STARRED_')

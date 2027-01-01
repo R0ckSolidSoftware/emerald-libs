@@ -1,15 +1,15 @@
 // NEU's mining blocks: one file per block a player mines, naming the item breaking it
 // drops. They are the evidence for the Gathering way of a mined item no collection counts.
-import { readdir } from 'node:fs/promises';
-import { join, sep } from 'node:path';
-import { z } from 'zod';
-import { MinedBlockSchema } from '@r0cksolid/emerald-core';
-import type { CoverageEntry, MinedBlock } from '@r0cksolid/emerald-core';
-import { readJson } from './checked.ts';
-import { stripDecoration } from './formatting.ts';
+import { readdir } from 'node:fs/promises'
+import { join, sep } from 'node:path'
+import { z } from 'zod'
+import { MinedBlockSchema } from '@r0cksolid/emerald-core'
+import type { CoverageEntry, MinedBlock } from '@r0cksolid/emerald-core'
+import { readJson } from './checked.ts'
+import { stripDecoration } from './formatting.ts'
 
 /** Where NEU keeps its mining block files, in subdirectories too, in a checkout. */
-const BLOCKS_DIRECTORY = 'mining/blocks';
+const BLOCKS_DIRECTORY = 'mining/blocks'
 
 /**
  * The fields of a block file the importer reads, each held to its record's constraint. NEU
@@ -20,7 +20,7 @@ const BlockFileSchema = z.object({
   name: MinedBlockSchema.shape.name,
   baseDrop: MinedBlockSchema.shape.drop,
   breakingPower: MinedBlockSchema.shape.breakingPower,
-});
+})
 
 /**
  * Reads every mining block file of a NEU checkout into one mined block record each.
@@ -38,27 +38,25 @@ export async function readMinedBlocks(
 ): Promise<{ minedBlocks: MinedBlock[]; skipped: CoverageEntry[] }> {
   // A recursive listing separates directories the platform's way; a path in the meta
   // always uses `/`, so the order and the skipped entries are the same on every platform.
-  const files = (
-    await readdir(join(directory, BLOCKS_DIRECTORY), { recursive: true })
-  )
+  const files = (await readdir(join(directory, BLOCKS_DIRECTORY), { recursive: true }))
     .filter((name) => name.endsWith('.json'))
     .map((name) => `${BLOCKS_DIRECTORY}/${name.split(sep).join('/')}`)
-    .sort();
-  const minedBlocks: MinedBlock[] = [];
-  const skipped: CoverageEntry[] = [];
+    .sort()
+  const minedBlocks: MinedBlock[] = []
+  const skipped: CoverageEntry[] = []
   for (const file of files) {
-    const block = await readJson(directory, file, BlockFileSchema);
-    const { baseDrop, breakingPower } = block;
-    const name = stripDecoration(block.name);
+    const block = await readJson(directory, file, BlockFileSchema)
+    const { baseDrop, breakingPower } = block
+    const name = stripDecoration(block.name)
     if (hasItemFile(baseDrop)) {
-      minedBlocks.push({ name, drop: baseDrop, breakingPower });
+      minedBlocks.push({ name, drop: baseDrop, breakingPower })
     } else {
       skipped.push({
         kind: 'block',
         file,
         reason: `Mined block ${name} drops ${baseDrop}, which has no item file.`,
-      });
+      })
     }
   }
-  return { minedBlocks, skipped };
+  return { minedBlocks, skipped }
 }

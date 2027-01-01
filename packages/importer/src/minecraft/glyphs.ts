@@ -1,19 +1,19 @@
-import { z } from 'zod';
-import { DIGITS, isPrivateUse } from '@r0cksolid/emerald-core';
-import { fits } from '../checked.ts';
-import { at } from './download.ts';
-import { resourceId } from './resources.ts';
-import type { Resources } from './resources.ts';
-import type { UnifontBitmaps } from './unifont.ts';
+import { z } from 'zod'
+import { DIGITS, isPrivateUse } from '@r0cksolid/emerald-core'
+import { fits } from '../checked.ts'
+import { at } from './download.ts'
+import { resourceId } from './resources.ts'
+import type { Resources } from './resources.ts'
+import type { UnifontBitmaps } from './unifont.ts'
 
 /** The font the game draws chat and item text with; the pack's providers come first. */
-const DEFAULT_FONT = 'minecraft:default';
+const DEFAULT_FONT = 'minecraft:default'
 
 /**
  * Minecraft's own bitmap sheets, which its `minecraft:default` references after the pack's
  * providers and before Unifont, its fallback.
  */
-const MINECRAFT_SHEETS = 'minecraft:include/default';
+const MINECRAFT_SHEETS = 'minecraft:include/default'
 
 /** A bitmap provider: a sheet of equal cells, one row of characters per row of cells. */
 const BitmapProviderSchema = z.object({
@@ -24,34 +24,34 @@ const BitmapProviderSchema = z.object({
   /** How many game units of the cell stand above the baseline. */
   ascent: z.int().min(-256).max(256).exactOptional(),
   chars: z.array(z.string().min(1)).min(1),
-});
-type BitmapProvider = z.infer<typeof BitmapProviderSchema>;
+})
+type BitmapProvider = z.infer<typeof BitmapProviderSchema>
 
 /** The font's provider list; providers other than bitmaps are read past. */
-const FontSchema = z.object({ providers: z.array(z.unknown()) });
+const FontSchema = z.object({ providers: z.array(z.unknown()) })
 
 /** Where one character sits on its font sheet, in cells. */
 export type GlyphCell = {
   /** The sheet's texture, such as `hypixel_skyblock:gui/stats`. */
-  texture: string;
-  columns: number;
-  rows: number;
-  column: number;
-  row: number;
-};
+  texture: string
+  columns: number
+  rows: number
+  column: number
+  row: number
+}
 
 /** One character of the game's font and what draws it, by the provider it comes from. */
 export type FontGlyph =
   | { source: 'pack'; char: string; cell: GlyphCell }
   | {
-      source: 'minecraft';
-      char: string;
-      cell: GlyphCell;
+      source: 'minecraft'
+      char: string
+      cell: GlyphCell
       /** The provider's ascent and height, in game units, which place the cell on the line. */
-      ascent: number;
-      height: number;
+      ascent: number
+      height: number
     }
-  | { source: 'unifont'; char: string; bits: string };
+  | { source: 'unifont'; char: string; bits: string }
 
 /**
  * Says whether a character is a symbol the page draws as the game does: a non-ASCII
@@ -65,7 +65,7 @@ export type FontGlyph =
  * @returns Whether it is such a symbol.
  */
 function isGameSymbol(char: string): boolean {
-  return (char.codePointAt(0) ?? 0) > 0x7f && /^[\p{S}\p{Po}]$/u.test(char);
+  return (char.codePointAt(0) ?? 0) > 0x7f && /^[\p{S}\p{Po}]$/u.test(char)
 }
 
 /**
@@ -82,21 +82,19 @@ function isGameSymbol(char: string): boolean {
  * @throws Error when the font is missing or malformed, or has a malformed bitmap provider.
  */
 function bitmapProviders(resources: Resources, font: string): BitmapProvider[] {
-  const value = resources.json('font', font);
+  const value = resources.json('font', font)
   if (!fits(FontSchema, value)) {
-    throw new Error(`The resources have no readable font ${font}.`);
+    throw new Error(`The resources have no readable font ${font}.`)
   }
   return value.providers.flatMap((provider, index) => {
     if (fits(BitmapProviderSchema, provider)) {
-      return [provider];
+      return [provider]
     }
     if (at(provider, 'type') === 'bitmap') {
-      throw new Error(
-        `Font ${font} has a malformed bitmap provider, #${index}.`,
-      );
+      throw new Error(`Font ${font} has a malformed bitmap provider, #${index}.`)
     }
-    return [];
-  });
+    return []
+  })
 }
 
 /**
@@ -107,18 +105,15 @@ function bitmapProviders(resources: Resources, font: string): BitmapProvider[] {
  * @returns Each character with its cell, row by row; a `\u0000` cell is empty.
  * @throws Error when the sheet is missing or its rows differ in length.
  */
-function sheetCells(
-  provider: BitmapProvider,
-  resources: Resources,
-): { char: string; cell: GlyphCell }[] {
-  const texture = resourceId(provider.file.slice(0, -'.png'.length));
+function sheetCells(provider: BitmapProvider, resources: Resources): { char: string; cell: GlyphCell }[] {
+  const texture = resourceId(provider.file.slice(0, -'.png'.length))
   if (!resources.texture(texture)) {
-    throw new Error(`The font sheet ${texture} is missing.`);
+    throw new Error(`The font sheet ${texture} is missing.`)
   }
-  const grid = provider.chars.map((row) => [...row]);
-  const columns = grid[0]?.length ?? 0;
+  const grid = provider.chars.map((row) => [...row])
+  const columns = grid[0]?.length ?? 0
   if (grid.some((row) => row.length !== columns)) {
-    throw new Error(`The font sheet ${texture} has uneven rows.`);
+    throw new Error(`The font sheet ${texture} has uneven rows.`)
   }
   return grid.flatMap((cells, row) =>
     cells.flatMap((char, column) =>
@@ -131,7 +126,7 @@ function sheetCells(
             },
           ],
     ),
-  );
+  )
 }
 
 /**
@@ -142,9 +137,9 @@ function sheetCells(
  * default, those of its glyphs.
  */
 type GlyphSource = (unclaimed: ReadonlySet<string>) => {
-  glyphs: FontGlyph[];
-  claims?: readonly string[];
-};
+  glyphs: FontGlyph[]
+  claims?: readonly string[]
+}
 
 /**
  * Reads the glyphs the page draws in item text, following the game's provider order for
@@ -166,17 +161,13 @@ type GlyphSource = (unclaimed: ReadonlySet<string>) => {
  * without the digits.
  * @throws Error for any reason {@link defaultFontGlyphs} throws.
  */
-export function fontGlyphs(
-  resources: Resources,
-  unifont: UnifontBitmaps,
-  plainText: readonly string[],
-): FontGlyph[] {
-  const digits = new Set<string>(DIGITS);
+export function fontGlyphs(resources: Resources, unifont: UnifontBitmaps, plainText: readonly string[]): FontGlyph[] {
+  const digits = new Set<string>(DIGITS)
   return defaultFontGlyphs(
     resources,
     unifont,
     new Set(plainText.flatMap((line) => [...line]).filter(isGameSymbol)),
-  ).filter(({ char }) => !digits.has(char));
+  ).filter(({ char }) => !digits.has(char))
 }
 
 /**
@@ -196,20 +187,15 @@ export function fontGlyphs(
  * @throws Error when a digit has no glyph, or for any reason {@link defaultFontGlyphs}
  * throws.
  */
-export function fontDigits(
-  resources: Resources,
-  unifont: UnifontBitmaps,
-): FontGlyph[] {
-  const glyphs = defaultFontGlyphs(resources, unifont, new Set(DIGITS));
+export function fontDigits(resources: Resources, unifont: UnifontBitmaps): FontGlyph[] {
+  const glyphs = defaultFontGlyphs(resources, unifont, new Set(DIGITS))
   return DIGITS.map((digit) => {
-    const glyph = glyphs.find(({ char }) => char === digit);
+    const glyph = glyphs.find(({ char }) => char === digit)
     if (!glyph) {
-      throw new Error(
-        `The game's default font draws no glyph for the digit ${digit}.`,
-      );
+      throw new Error(`The game's default font draws no glyph for the digit ${digit}.`)
     }
-    return glyph;
-  });
+    return glyph
+  })
 }
 
 /**
@@ -234,38 +220,32 @@ export function fontDigits(
  * differ in length, a pack glyph sheet draws one character twice, or a Minecraft sheet
  * that draws a wanted character has no ascent.
  */
-function defaultFontGlyphs(
-  resources: Resources,
-  unifont: UnifontBitmaps,
-  wanted: ReadonlySet<string>,
-): FontGlyph[] {
+function defaultFontGlyphs(resources: Resources, unifont: UnifontBitmaps, wanted: ReadonlySet<string>): FontGlyph[] {
   const sources: GlyphSource[] = [
     () => {
-      const providers = bitmapProviders(resources, DEFAULT_FONT);
+      const providers = bitmapProviders(resources, DEFAULT_FONT)
       return {
         glyphs: packGlyphs(providers, resources),
         claims: providers.flatMap(providerChars),
-      };
+      }
     },
     // Read only when needed, so a pack read without the jar still gives its own glyphs.
     (unclaimed) => ({
       glyphs: unclaimed.size ? minecraftGlyphs(resources, unclaimed) : [],
     }),
     (unclaimed) => ({ glyphs: unifontGlyphs(unifont, unclaimed) }),
-  ];
+  ]
   return sources.reduce<{ glyphs: FontGlyph[]; unclaimed: Set<string> }>(
     ({ glyphs, unclaimed }, source) => {
-      const drawn = source(unclaimed);
-      const claims = new Set(
-        drawn.claims ?? drawn.glyphs.map(({ char }) => char),
-      );
+      const drawn = source(unclaimed)
+      const claims = new Set(drawn.claims ?? drawn.glyphs.map(({ char }) => char))
       return {
         glyphs: [...glyphs, ...drawn.glyphs],
         unclaimed: new Set([...unclaimed].filter((char) => !claims.has(char))),
-      };
+      }
     },
     { glyphs: [], unclaimed: new Set(wanted) },
-  ).glyphs;
+  ).glyphs
 }
 
 /**
@@ -275,7 +255,7 @@ function defaultFontGlyphs(
  * @returns Its characters.
  */
 function providerChars(provider: BitmapProvider): string[] {
-  return provider.chars.flatMap((row) => [...row]);
+  return provider.chars.flatMap((row) => [...row])
 }
 
 /**
@@ -292,33 +272,26 @@ function providerChars(provider: BitmapProvider): string[] {
  * @throws Error when a glyph sheet is missing, its rows differ in length, or the glyph
  * sheets draw one character twice.
  */
-function packGlyphs(
-  providers: readonly BitmapProvider[],
-  resources: Resources,
-): FontGlyph[] {
-  const given = new Set<string>();
-  const ordinary = new Set<string>();
+function packGlyphs(providers: readonly BitmapProvider[], resources: Resources): FontGlyph[] {
+  const given = new Set<string>()
+  const ordinary = new Set<string>()
   return providers.flatMap((provider) => {
-    const chars = providerChars(provider);
+    const chars = providerChars(provider)
     if (!chars.some(isPrivateUse)) {
-      chars.forEach((char) => ordinary.add(char));
-      return [];
+      chars.forEach((char) => ordinary.add(char))
+      return []
     }
-    return sheetCells(provider, resources).flatMap(
-      ({ char, cell }): FontGlyph[] => {
-        if (given.has(char)) {
-          throw new Error(
-            `The font draws U+${(char.codePointAt(0) ?? 0).toString(16).toUpperCase()} twice.`,
-          );
-        }
-        if (ordinary.has(char)) {
-          return [];
-        }
-        given.add(char);
-        return [{ source: 'pack', char, cell }];
-      },
-    );
-  });
+    return sheetCells(provider, resources).flatMap(({ char, cell }): FontGlyph[] => {
+      if (given.has(char)) {
+        throw new Error(`The font draws U+${(char.codePointAt(0) ?? 0).toString(16).toUpperCase()} twice.`)
+      }
+      if (ordinary.has(char)) {
+        return []
+      }
+      given.add(char)
+      return [{ source: 'pack', char, cell }]
+    })
+  })
 }
 
 /**
@@ -330,26 +303,20 @@ function packGlyphs(
  * @throws Error when the sheets' font is missing or malformed, or a sheet that draws one of
  * the characters is missing, has uneven rows or has no ascent.
  */
-function minecraftGlyphs(
-  resources: Resources,
-  chars: ReadonlySet<string>,
-): FontGlyph[] {
-  const remaining = new Set(chars);
+function minecraftGlyphs(resources: Resources, chars: ReadonlySet<string>): FontGlyph[] {
+  const remaining = new Set(chars)
   return bitmapProviders(resources, MINECRAFT_SHEETS).flatMap((provider) => {
     if (!providerChars(provider).some((char) => remaining.has(char))) {
-      return [];
+      return []
     }
-    const { ascent, height = 8 } = provider;
+    const { ascent, height = 8 } = provider
     if (ascent === undefined) {
-      throw new Error(`The font sheet ${provider.file} has no ascent.`);
+      throw new Error(`The font sheet ${provider.file} has no ascent.`)
     }
-    return sheetCells(provider, resources).flatMap(
-      ({ char, cell }): FontGlyph[] =>
-        remaining.delete(char)
-          ? [{ source: 'minecraft', char, cell, ascent, height }]
-          : [],
-    );
-  });
+    return sheetCells(provider, resources).flatMap(({ char, cell }): FontGlyph[] =>
+      remaining.delete(char) ? [{ source: 'minecraft', char, cell, ascent, height }] : [],
+    )
+  })
 }
 
 /**
@@ -359,15 +326,12 @@ function minecraftGlyphs(
  * @param chars - The characters to look for.
  * @returns Each character Unifont has a bitmap for, by code point.
  */
-function unifontGlyphs(
-  unifont: UnifontBitmaps,
-  chars: ReadonlySet<string>,
-): FontGlyph[] {
+function unifontGlyphs(unifont: UnifontBitmaps, chars: ReadonlySet<string>): FontGlyph[] {
   return [...chars]
     .map((char) => ({ char, code: char.codePointAt(0) ?? 0 }))
     .sort((a, b) => a.code - b.code)
     .flatMap(({ char, code }): FontGlyph[] => {
-      const bits = unifont.get(code);
-      return bits === undefined ? [] : [{ source: 'unifont', char, bits }];
-    });
+      const bits = unifont.get(code)
+      return bits === undefined ? [] : [{ source: 'unifont', char, bits }]
+    })
 }

@@ -1,10 +1,10 @@
 // When an Obtain way is open: the named events and mayor perks that gate it, the hand-kept
 // maps that gate ways with them, and the one rule that merges them. A listed source's own
 // gates are in its table in `sources.ts`. Nothing here computes when an event next opens.
-import { z } from 'zod';
-import type { DeepReadonly } from './catalog.ts';
-import type { MobType } from './category.ts';
-import type { Recipe } from './model.ts';
+import { z } from 'zod'
+import type { DeepReadonly } from './catalog.ts'
+import type { MobType } from './category.ts'
+import type { Recipe } from './model.ts'
 
 /** The SkyBlock months in calendar order; each has 31 days. */
 export const SKYBLOCK_MONTHS = [
@@ -20,12 +20,12 @@ export const SKYBLOCK_MONTHS = [
   'Early Winter',
   'Winter',
   'Late Winter',
-] as const;
+] as const
 
 const SkyBlockDateSchema = z.strictObject({
   month: z.enum(SKYBLOCK_MONTHS),
   day: z.int().min(1).max(31),
-});
+})
 
 /**
  * When an event recurs, as a rule, never a computed next time:
@@ -52,8 +52,8 @@ export const EventPeriodSchema = z.discriminatedUnion('kind', [
     time: z.string().regex(/^[0-2][0-9]:[0-5][0-9]$/),
     timeZone: z.string().min(1),
   }),
-]);
-export type EventPeriod = z.infer<typeof EventPeriodSchema>;
+])
+export type EventPeriod = z.infer<typeof EventPeriodSchema>
 
 /**
  * A named event: the clock it runs on, and its period when a cited source settles it.
@@ -63,8 +63,8 @@ export type EventPeriod = z.infer<typeof EventPeriodSchema>;
 export const GameEventSchema = z.strictObject({
   clock: z.enum(['skyblock', 'real']),
   period: EventPeriodSchema.exactOptional(),
-});
-export type GameEvent = z.infer<typeof GameEventSchema>;
+})
+export type GameEvent = z.infer<typeof GameEventSchema>
 
 /** Every event a way can be tagged with. Only events the gate maps or the source table use are listed. */
 export const EVENT_NAMES = [
@@ -77,8 +77,8 @@ export const EVENT_NAMES = [
   'Year of the Seal',
   'Year of the Witch',
   'Raffle of the Century',
-] as const;
-export type EventName = (typeof EVENT_NAMES)[number];
+] as const
+export type EventName = (typeof EVENT_NAMES)[number]
 
 /**
  * Each event's clock and period, by name. The SkyBlock periods come from the community
@@ -148,7 +148,7 @@ export const EVENTS: DeepReadonly<Record<EventName, GameEvent>> = {
   // filled that year, while the Year 500 one ran about 12 real days from 2026-07-01,
   // starting in Year 499.
   'Raffle of the Century': { clock: 'skyblock' },
-};
+}
 
 /**
  * The mayor perks that gate a way. A gate names a perk, not a mayor, because a mayor
@@ -160,8 +160,8 @@ export const MAYOR_PERKS = [
   'Fishing Festival',
   'Mining Fiesta',
   'Mythological Ritual',
-] as const;
-export type MayorPerk = (typeof MAYOR_PERKS)[number];
+] as const
+export type MayorPerk = (typeof MAYOR_PERKS)[number]
 
 /**
  * When an Obtain way is open:
@@ -172,14 +172,14 @@ export type MayorPerk = (typeof MAYOR_PERKS)[number];
 export const EventTagSchema = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('when'), event: z.enum(EVENT_NAMES) }),
   z.strictObject({ kind: z.literal('mayorPerk'), perk: z.enum(MAYOR_PERKS) }),
-]);
-export type EventTag = z.infer<typeof EventTagSchema>;
+])
+export type EventTag = z.infer<typeof EventTagSchema>
 
-export const when = (event: EventName): EventTag => ({ kind: 'when', event });
+export const when = (event: EventName): EventTag => ({ kind: 'when', event })
 export const perk = (name: MayorPerk): EventTag => ({
   kind: 'mayorPerk',
   perk: name,
-});
+})
 
 /**
  * A gate's identity: equal gates share a key. Every kind has a case, so a new kind fails
@@ -188,9 +188,9 @@ export const perk = (name: MayorPerk): EventTag => ({
 function gateKey(gate: EventTag): string {
   switch (gate.kind) {
     case 'when':
-      return `when:${gate.event}`;
+      return `when:${gate.event}`
     case 'mayorPerk':
-      return `mayorPerk:${gate.perk}`;
+      return `mayorPerk:${gate.perk}`
   }
 }
 
@@ -201,12 +201,8 @@ function gateKey(gate: EventTag): string {
  * @param lists - The gate lists, in order.
  * @returns Each gate once, by value, in the order first seen.
  */
-export function mergeGates(
-  ...lists: readonly (readonly EventTag[])[]
-): EventTag[] {
-  return [
-    ...new Map(lists.flat().map((gate) => [gateKey(gate), gate])).values(),
-  ];
+export function mergeGates(...lists: readonly (readonly EventTag[])[]): EventTag[] {
+  return [...new Map(lists.flat().map((gate) => [gateKey(gate), gate])).values()]
 }
 
 /**
@@ -218,30 +214,22 @@ export const REQUIREMENT_TAGS: ReadonlyMap<string, EventTag> = new Map([
   ['- Spooky Festival', when('Spooky Festival')],
   ['the Year of the Pig event.', when('Year of the Pig')],
   ['- Fishing Festival', perk('Fishing Festival')],
-]);
+])
 
 /**
  * The gate on every drop of a mob of a type, by a type its lore states. Mythological mobs
  * spawn only from the burrows Diana's Mythological Ritual perk opens.
  */
-export const MOB_TYPE_TAGS: ReadonlyMap<MobType, EventTag> = new Map([
-  ['Mythological', perk('Mythological Ritual')],
-]);
+export const MOB_TYPE_TAGS: ReadonlyMap<MobType, EventTag> = new Map([['Mythological', perk('Mythological Ritual')]])
 
 /**
  * A shard's Attribute Menu line, as the snapshot holds it, and the gate it states. Such a
  * line names no mob, so {@link dropGatesOf} never sees it.
  */
 export const HUNT_LINE_TAGS: ReadonlyMap<string, EventTag> = new Map([
-  [
-    "Purchased from Brynmor's Shop while Mayor Cole's Mining Fiesta perk is active.",
-    perk('Mining Fiesta'),
-  ],
-  [
-    "Place Hunting Traps in Jerry's Workshop. (Underwater).",
-    when("Jerry's Workshop"),
-  ],
-]);
+  ["Purchased from Brynmor's Shop while Mayor Cole's Mining Fiesta perk is active.", perk('Mining Fiesta')],
+  ["Place Hunting Traps in Jerry's Workshop. (Underwater).", when("Jerry's Workshop")],
+])
 
 /**
  * NPC sellers whose whole shop is gated, by seller id. Gates resting on the wiki alone or
@@ -264,16 +252,13 @@ export const SELLER_TAGS: ReadonlyMap<string, EventTag> = new Map([
   ['LUKAS_THE_AQUARIST_NPC', when('Year of the Seal')],
   ['AGNES_NPC', when('Year of the Witch')],
   ['BAKER_NPC', when('New Year Celebration')],
-]);
+])
 
 /**
  * Sellers whose offers are gated one by one, by seller id and then output. Brynmor's
  * other offers are always open, so tagging his whole shop would gate them wrongly.
  */
-export const OFFER_TAGS: ReadonlyMap<
-  string,
-  ReadonlyMap<string, EventTag>
-> = new Map([
+export const OFFER_TAGS: ReadonlyMap<string, ReadonlyMap<string, EventTag>> = new Map([
   [
     'BRYNMOR_NPC',
     new Map([
@@ -281,7 +266,7 @@ export const OFFER_TAGS: ReadonlyMap<
       ['ATTRIBUTE_SHARD_FIESTA_FORTUNE;1', perk('Mining Fiesta')],
     ]),
   ],
-]);
+])
 
 /**
  * The gate on every Hunting way of a shard that names no mob, by shard id, for shards whose
@@ -299,7 +284,7 @@ export const HUNT_SHARD_TAGS: ReadonlyMap<string, EventTag> = new Map(
     'ATTRIBUTE_SHARD_BIG_GAME_HUNTER;1', // Sphinx
     'ATTRIBUTE_SHARD_KING_OF_GREED;1', // King Minos
   ].map((id) => [id, perk('Mythological Ritual')]),
-);
+)
 
 /**
  * Every gate map, for the test that checks they use exactly the listed events. The table
@@ -312,20 +297,17 @@ export const GATE_MAPS: readonly ReadonlyMap<string, EventTag>[] = [
   HUNT_SHARD_TAGS,
   SELLER_TAGS,
   ...OFFER_TAGS.values(),
-];
+]
 
 /** The gate a map holds for a key, as a list of none or one. */
-function gateIn<Key>(
-  map: ReadonlyMap<Key, EventTag> | undefined,
-  key: Key | undefined,
-): EventTag[] {
-  const gate = key === undefined ? undefined : map?.get(key);
-  return gate ? [gate] : [];
+function gateIn<Key>(map: ReadonlyMap<Key, EventTag> | undefined, key: Key | undefined): EventTag[] {
+  const gate = key === undefined ? undefined : map?.get(key)
+  return gate ? [gate] : []
 }
 
 /** The gates a mob's types give, each type's in turn. */
 function mobTypeGates(types: readonly MobType[] | undefined): EventTag[] {
-  return (types ?? []).flatMap((type) => gateIn(MOB_TYPE_TAGS, type));
+  return (types ?? []).flatMap((type) => gateIn(MOB_TYPE_TAGS, type))
 }
 
 /**
@@ -339,10 +321,7 @@ export function dropGatesOf(
   source: { readonly mobRequirements: readonly string[] },
   mobTypes: readonly MobType[] | undefined,
 ): EventTag[] {
-  return mergeGates(
-    mobTypeGates(mobTypes),
-    ...source.mobRequirements.map((line) => gateIn(REQUIREMENT_TAGS, line)),
-  );
+  return mergeGates(mobTypeGates(mobTypes), ...source.mobRequirements.map((line) => gateIn(REQUIREMENT_TAGS, line)))
 }
 
 /**
@@ -354,10 +333,7 @@ export function dropGatesOf(
  * @returns Each gate once, the shard's first.
  */
 export function huntGatesOf(shard: string, line?: string): EventTag[] {
-  return mergeGates(
-    gateIn(HUNT_SHARD_TAGS, shard),
-    gateIn(HUNT_LINE_TAGS, line),
-  );
+  return mergeGates(gateIn(HUNT_SHARD_TAGS, shard), gateIn(HUNT_LINE_TAGS, line))
 }
 
 /**
@@ -368,12 +344,9 @@ export function huntGatesOf(shard: string, line?: string): EventTag[] {
  */
 export function offerGatesOf(recipe: DeepReadonly<Recipe>): EventTag[] {
   if (recipe.kind !== 'npc') {
-    return [];
+    return []
   }
-  return mergeGates(
-    gateIn(OFFER_TAGS.get(recipe.seller.id), recipe.output),
-    gateIn(SELLER_TAGS, recipe.seller.id),
-  );
+  return mergeGates(gateIn(OFFER_TAGS.get(recipe.seller.id), recipe.output), gateIn(SELLER_TAGS, recipe.seller.id))
 }
 
 /**
@@ -386,15 +359,8 @@ export function offerGatesOf(recipe: DeepReadonly<Recipe>): EventTag[] {
  * @returns Each gate once, in that order.
  */
 export function listedGatesOf(
-  {
-    ids,
-    tags,
-  }: { readonly ids: readonly string[]; readonly tags: readonly EventTag[] },
+  { ids, tags }: { readonly ids: readonly string[]; readonly tags: readonly EventTag[] },
   mobTypesOf: (id: string) => readonly MobType[] | undefined,
 ): EventTag[] {
-  return mergeGates(
-    tags,
-    ...ids.map((id) => gateIn(SELLER_TAGS, id)),
-    ...ids.map((id) => mobTypeGates(mobTypesOf(id))),
-  );
+  return mergeGates(tags, ...ids.map((id) => gateIn(SELLER_TAGS, id)), ...ids.map((id) => mobTypeGates(mobTypesOf(id))))
 }

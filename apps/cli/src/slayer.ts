@@ -1,7 +1,7 @@
-import { slayerGoal, slayerLevel } from '@r0cksolid/emerald-core';
-import type { ItemCatalog } from '@r0cksolid/emerald-core';
-import { UsageError, defineCommand, wholeNumber, xpAmount } from './command.ts';
-import { formatSlayer } from './format-slayer.ts';
+import { slayerGoal, slayerLevel } from '@r0cksolid/emerald-core'
+import type { ItemCatalog } from '@r0cksolid/emerald-core'
+import { UsageError, defineCommand, wholeNumber, xpAmount } from './command.ts'
+import { formatSlayer } from './format-slayer.ts'
 
 /**
  * The slayer an argument names: its id, such as `zombie`, or its boss's shown name, such
@@ -10,32 +10,23 @@ import { formatSlayer } from './format-slayer.ts';
  * @throws Error naming every slayer, by boss and id, when the argument names none.
  */
 function findSlayer(catalog: ItemCatalog, query: string) {
-  const wanted = query.toLowerCase();
-  const record = catalog.slayers.find(
-    ({ id, name }) => id === wanted || name.toLowerCase() === wanted,
-  );
+  const wanted = query.toLowerCase()
+  const record = catalog.slayers.find(({ id, name }) => id === wanted || name.toLowerCase() === wanted)
   if (!record) {
     throw new Error(
       [
         `no slayer is named "${query}". The slayers are:`,
         ...catalog.slayers.map(({ id, name }) => `  ${name}  ${id}`),
       ].join('\n'),
-    );
+    )
   }
-  return record;
+  return record
 }
 
 /** Throws a usage error unless an option's value is at most `highest` for this slayer. */
-function checkAtMost(
-  option: string,
-  value: number | undefined,
-  highest: number,
-  name: string,
-) {
+function checkAtMost(option: string, value: number | undefined, highest: number, name: string) {
   if (value !== undefined && value > highest) {
-    throw new UsageError(
-      `--${option} must be at most ${highest} for ${name}, not ${value}.`,
-    );
+    throw new UsageError(`--${option} must be at most ${highest} for ${name}, not ${value}.`)
   }
 }
 
@@ -78,8 +69,7 @@ export const slayer = defineCommand({
       type: 'string',
       value: 'n',
       parse: wholeNumber(1),
-      description:
-        'The level to reach (default: the next one, or the highest).',
+      description: 'The level to reach (default: the next one, or the highest).',
     },
     tier: {
       type: 'string',
@@ -90,37 +80,27 @@ export const slayer = defineCommand({
   },
   check({ xp, from, tier, json }) {
     if (xp !== undefined && from !== undefined) {
-      throw new UsageError(
-        '--from and --xp both say where to start; give one.',
-      );
+      throw new UsageError('--from and --xp both say where to start; give one.')
     }
     if (tier !== undefined && json) {
-      throw new UsageError(
-        '--tier applies to text output; the JSON answer lists every tier.',
-      );
+      throw new UsageError('--tier applies to text output; the JSON answer lists every tier.')
     }
   },
   async run({ values, argument, catalog }) {
-    const record = findSlayer(catalog, argument);
-    const { levels, tiers, name } = record;
-    checkAtMost('from', values.from, levels.length, name);
-    checkAtMost('level', values.level, levels.length, name);
-    checkAtMost('tier', values.tier, tiers.length, name);
+    const record = findSlayer(catalog, argument)
+    const { levels, tiers, name } = record
+    checkAtMost('from', values.from, levels.length, name)
+    checkAtMost('level', values.level, levels.length, name)
+    checkAtMost('tier', values.tier, tiers.length, name)
     // Level 0 has no total of its own: it starts at 0 XP.
-    const xp =
-      values.from === undefined
-        ? (values.xp ?? 0)
-        : (levels[values.from - 1] ?? 0);
-    const level =
-      values.level ?? Math.min(slayerLevel(record, xp) + 1, levels.length);
-    const answer = slayerGoal(catalog, record.id, { xp, level });
+    const xp = values.from === undefined ? (values.xp ?? 0) : (levels[values.from - 1] ?? 0)
+    const level = values.level ?? Math.min(slayerLevel(record, xp) + 1, levels.length)
+    const answer = slayerGoal(catalog, record.id, { xp, level })
     if (values.json) {
-      console.log(JSON.stringify(answer, null, 2));
-      return;
+      console.log(JSON.stringify(answer, null, 2))
+      return
     }
-    const shown = answer.tiers.filter(
-      ({ tier }) => values.tier === undefined || tier === values.tier,
-    );
-    console.log(formatSlayer(record, { ...answer, tiers: shown }, catalog));
+    const shown = answer.tiers.filter(({ tier }) => values.tier === undefined || tier === values.tier)
+    console.log(formatSlayer(record, { ...answer, tiers: shown }, catalog))
   },
-});
+})

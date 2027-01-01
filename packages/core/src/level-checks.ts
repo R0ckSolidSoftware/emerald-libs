@@ -1,14 +1,13 @@
-import type { DeepReadonly } from './catalog.ts';
-import type { LevelCurve } from './level-curve.ts';
-import type { SlayerRecord } from './slayer.ts';
+import type { DeepReadonly } from './catalog.ts'
+import type { LevelCurve } from './level-curve.ts'
+import type { SlayerRecord } from './slayer.ts'
 
 /**
  * Whether level totals rise from at least 1, as a curve's and a slayer's must for their
  * queries to read them.
  */
 const levelsRise = (levels: readonly number[]): boolean =>
-  levels.length > 0 &&
-  levels.every((total, index) => total > (levels[index - 1] ?? 0));
+  levels.length > 0 && levels.every((total, index) => total > (levels[index - 1] ?? 0))
 
 /**
  * Checks the rules a level curve must keep for its queries to answer exactly: totals that
@@ -21,15 +20,13 @@ const levelsRise = (levels: readonly number[]): boolean =>
  */
 export function checkLevelCurve(name: string, { levels }: LevelCurve): void {
   if (!levelsRise(levels)) {
-    throw new Error(
-      `The ${name} curve's level totals must rise from at least 1, not: ${levels.join(', ')}.`,
-    );
+    throw new Error(`The ${name} curve's level totals must rise from at least 1, not: ${levels.join(', ')}.`)
   }
   // Rising totals are all below the last.
   if (!Number.isSafeInteger(levels.at(-1))) {
     throw new Error(
       `The ${name} curve's level totals must be at most ${Number.MAX_SAFE_INTEGER}, not: ${levels.join(', ')}.`,
-    );
+    )
   }
 }
 
@@ -41,22 +38,15 @@ export function checkLevelCurve(name: string, { levels }: LevelCurve): void {
  * @param records - The snapshot's slayer records.
  * @throws Error naming the first slayer that breaks a rule, and its totals or tiers.
  */
-export function checkSlayers(
-  records: readonly DeepReadonly<SlayerRecord>[],
-): void {
+export function checkSlayers(records: readonly DeepReadonly<SlayerRecord>[]): void {
   for (const { id, levels, tiers } of records) {
     if (!levelsRise(levels)) {
-      throw new Error(
-        `The ${id} slayer's level totals must rise from at least 1, not: ${levels.join(', ')}.`,
-      );
+      throw new Error(`The ${id} slayer's level totals must rise from at least 1, not: ${levels.join(', ')}.`)
     }
-    if (
-      tiers.length === 0 ||
-      !tiers.every(({ tier }, index) => tier === index + 1)
-    ) {
+    if (tiers.length === 0 || !tiers.every(({ tier }, index) => tier === index + 1)) {
       throw new Error(
         `The ${id} slayer's tiers must be numbered from 1 in order, not: ${tiers.map(({ tier }) => tier).join(', ')}.`,
-      );
+      )
     }
   }
 }

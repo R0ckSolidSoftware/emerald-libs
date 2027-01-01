@@ -1,10 +1,10 @@
 // The sources an enchanted book's lore names: reading its block, and the hand-kept table
 // that gives each source name its place in the taxonomy.
-import { z } from 'zod';
-import { fromRoman } from './level-style.ts';
-import { perk, when } from './gates.ts';
-import type { EventTag } from './gates.ts';
-import type { ListedMethod } from './ways.ts';
+import { z } from 'zod'
+import { fromRoman } from './level-style.ts'
+import { perk, when } from './gates.ts'
+import type { EventTag } from './gates.ts'
+import type { ListedMethod } from './ways.ts'
 
 /**
  * A way a book's lore or a shard's hunting line names and nothing else states: the
@@ -14,26 +14,24 @@ import type { ListedMethod } from './ways.ts';
 export const ListedSourceSchema = z.strictObject({
   kind: z.literal('listed'),
   name: z.string().min(1),
-});
-export type ListedSource = z.infer<typeof ListedSourceSchema>;
+})
+export type ListedSource = z.infer<typeof ListedSourceSchema>
 
 /** One line of a source block: the source's name and the levels it gives, both included. */
-export type SourceLine = { name: string; from: number; to: number };
+export type SourceLine = { name: string; from: number; to: number }
 
 /** A bulleted source line, the range last, such as ` - Catacombs (I-V)`. */
-const BULLETED_LINE =
-  /^ - (?<name>.+) \((?<from>[IVXLCDM]+)(?:-(?<to>[IVXLCDM]+))?\)$/;
+const BULLETED_LINE = /^ - (?<name>.+) \((?<from>[IVXLCDM]+)(?:-(?<to>[IVXLCDM]+))?\)$/
 /** A source line with its range first, such as `I-II: Enchantment Table,`. */
-const RANGE_FIRST_LINE =
-  /^(?<from>[IVXLCDM]+)(?:-(?<to>[IVXLCDM]+))?: (?<name>.+?)(?<more>,?)$/;
+const RANGE_FIRST_LINE = /^(?<from>[IVXLCDM]+)(?:-(?<to>[IVXLCDM]+))?: (?<name>.+?)(?<more>,?)$/
 /** The name a range-first line's trailing comma carries onto the next line. */
-const CONTINUED_LINE = /^(?<name>.+?)(?<more>,?)$/;
+const CONTINUED_LINE = /^(?<name>.+?)(?<more>,?)$/
 
 /** Reads a line's range, which gives no levels when a numeral or its order is wrong. */
 function levelsOf(fromNumeral: string, toNumeral: string) {
-  const from = fromRoman(fromNumeral);
-  const to = fromRoman(toNumeral);
-  return from && to && from <= to ? { from, to } : undefined;
+  const from = fromRoman(fromNumeral)
+  const to = fromRoman(toNumeral)
+  return from && to && from <= to ? { from, to } : undefined
 }
 
 /**
@@ -45,27 +43,21 @@ function levelsOf(fromNumeral: string, toNumeral: string) {
  * @returns Every line of the block in lore order, with its source when the line parses.
  */
 function sourceBlockOf(lore: readonly string[]) {
-  const heading = lore.findIndex((line) => /^Sources?:$/.test(line));
+  const heading = lore.findIndex((line) => /^Sources?:$/.test(line))
   if (heading < 0) {
-    return [];
+    return []
   }
-  const block: { text: string; source?: SourceLine }[] = [];
-  let open: ReturnType<typeof levelsOf>;
-  const end = lore.indexOf('', heading);
+  const block: { text: string; source?: SourceLine }[] = []
+  let open: ReturnType<typeof levelsOf>
+  const end = lore.indexOf('', heading)
   for (const text of lore.slice(heading + 1, end < 0 ? undefined : end)) {
     const { name, from, to, more } =
-      (
-        BULLETED_LINE.exec(text) ??
-        RANGE_FIRST_LINE.exec(text) ??
-        (open && CONTINUED_LINE.exec(text))
-      )?.groups ?? {};
-    const levels = from ? levelsOf(from, to ?? from) : open;
-    block.push(
-      name && levels ? { text, source: { name, ...levels } } : { text },
-    );
-    open = more ? levels : undefined;
+      (BULLETED_LINE.exec(text) ?? RANGE_FIRST_LINE.exec(text) ?? (open && CONTINUED_LINE.exec(text)))?.groups ?? {}
+    const levels = from ? levelsOf(from, to ?? from) : open
+    block.push(name && levels ? { text, source: { name, ...levels } } : { text })
+    open = more ? levels : undefined
   }
-  return block;
+  return block
 }
 
 /**
@@ -75,7 +67,7 @@ function sourceBlockOf(lore: readonly string[]) {
  * @returns The lines of its source block that parse, or none without a block.
  */
 export function sourceLinesOf(lore: readonly string[]): readonly SourceLine[] {
-  return sourceBlockOf(lore).flatMap(({ source }) => source ?? []);
+  return sourceBlockOf(lore).flatMap(({ source }) => source ?? [])
 }
 
 /**
@@ -89,19 +81,20 @@ export function sourceLinesOf(lore: readonly string[]): readonly SourceLine[] {
  */
 export type SourcePlace =
   | {
-      kind: 'way';
-      method: ListedMethod;
-      ids: readonly string[];
-      tags: readonly EventTag[];
+      kind: 'way'
+      method: ListedMethod
+      ids: readonly string[]
+      tags: readonly EventTag[]
     }
-  | { kind: 'upgrade' };
+  | { kind: 'upgrade' }
 
-const at = (
-  method: ListedMethod,
-  ids: readonly string[] = [],
-  tags: readonly EventTag[] = [],
-): SourcePlace => ({ kind: 'way', method, ids, tags });
-const npc = (id: string) => at('npcShopsAndTrades', [id]);
+const at = (method: ListedMethod, ids: readonly string[] = [], tags: readonly EventTag[] = []): SourcePlace => ({
+  kind: 'way',
+  method,
+  ids,
+  tags,
+})
+const npc = (id: string) => at('npcShopsAndTrades', [id])
 
 const UPGRADE_ITEMS = [
   "A Beginner's Guide to Pesthunting",
@@ -125,7 +118,7 @@ const UPGRADE_ITEMS = [
   'Turbo Gourd',
   'Vibrant Coral',
   'Water Hyacinth',
-];
+]
 
 /**
  * Every source name a book's lore writes, exactly, and its place. Exact names keep
@@ -135,20 +128,14 @@ const UPGRADE_ITEMS = [
 export const SOURCE_PLACES: ReadonlyMap<string, SourcePlace> = new Map([
   ['Fireproof Witch', at('mobDrops', ['FIREPROOF_WITCH_SC'])],
   ['Bayou Sludge', at('mobDrops', ['BAYOU_SLUDGE_SC'])],
-  [
-    'Chillblade and Chillshot',
-    at('mobDrops', ['CHILLBLADE_MONSTER', 'CHILLSHOT_MONSTER']),
-  ],
+  ['Chillblade and Chillshot', at('mobDrops', ['CHILLBLADE_MONSTER', 'CHILLSHOT_MONSTER'])],
   ['Beetle Pest', at('mobDrops', ['BEETLE_CREATURE'])],
   ['Lunar Moth Pest', at('mobDrops', ['LUNAR_MOTH_CREATURE'])],
   ['Barbarian Duke X', at('mobDrops', ['BARBARIAN_DUKE_X_MINIBOSS'])],
   ['Mage Outlaw', at('mobDrops', ['MAGE_OUTLAW_MINIBOSS'])],
   ['End Stone Protector', at('mobDrops', ['END_STONE_PROTECTOR_BOSS'])],
   // The event carries its own gate, so the row stays gated in a catalog without the mob.
-  [
-    'Mythological Event',
-    at('mobDrops', ['MINOS_INQUISITOR_MONSTER'], [perk('Mythological Ritual')]),
-  ],
+  ['Mythological Event', at('mobDrops', ['MINOS_INQUISITOR_MONSTER'], [perk('Mythological Ritual')])],
   // Its mob's Mythological type gates it too; the row carries the gate itself, as the
   // event's row does, so it stays gated in a catalog without the mob.
   ['Sphinx', at('mobDrops', ['SPHINX_MONSTER'], [perk('Mythological Ritual')])],
@@ -157,34 +144,16 @@ export const SOURCE_PLACES: ReadonlyMap<string, SourcePlace> = new Map([
   ['Shiny Pigs', at('mobDrops', ['SHINY_PIG_CREATURE'])],
   [
     'Tarantula Broodfather',
-    at('slayers', [
-      'TARANTULA_BROODFATHER_3_BOSS',
-      'TARANTULA_BROODFATHER_4_BOSS',
-      'TARANTULA_BROODFATHER_5_BOSS',
-    ]),
+    at('slayers', ['TARANTULA_BROODFATHER_3_BOSS', 'TARANTULA_BROODFATHER_4_BOSS', 'TARANTULA_BROODFATHER_5_BOSS']),
   ],
-  [
-    'Sven Packmaster',
-    at('slayers', [
-      'SVEN_PACKMASTER_3_BOSS',
-      'SVEN_PACKMASTER_4_BOSS',
-      'SVEN_PACKMASTER_5_BOSS',
-    ]),
-  ],
+  ['Sven Packmaster', at('slayers', ['SVEN_PACKMASTER_3_BOSS', 'SVEN_PACKMASTER_4_BOSS', 'SVEN_PACKMASTER_5_BOSS'])],
   ['Inferno Demonlord', at('slayers', ['INFERNO_DEMONLORD_4_BOSS'])],
-  [
-    'Voidgloom Seraph',
-    at('slayers', ['VOIDGLOOM_SERAPH_3_BOSS', 'VOIDGLOOM_SERAPH_4_BOSS']),
-  ],
+  ['Voidgloom Seraph', at('slayers', ['VOIDGLOOM_SERAPH_3_BOSS', 'VOIDGLOOM_SERAPH_4_BOSS'])],
   ['Riftstalker Bloodfiend', at('slayers')],
   ['Catacombs', at('dungeons', ['NECRON_BOSS'])],
   [
     'Frozen Corpses',
-    at('glaciteMineshafts', [
-      'SKYBLOCK_CORPSE_TUNGSTEN',
-      'SKYBLOCK_CORPSE_UMBER',
-      'SKYBLOCK_CORPSE_VANGUARD',
-    ]),
+    at('glaciteMineshafts', ['SKYBLOCK_CORPSE_TUNGSTEN', 'SKYBLOCK_CORPSE_UMBER', 'SKYBLOCK_CORPSE_VANGUARD']),
   ],
   [
     'Fishing',
@@ -203,11 +172,7 @@ export const SOURCE_PLACES: ReadonlyMap<string, SourcePlace> = new Map([
   ],
   [
     'Tree Gifts',
-    at('treeGifts', [
-      'SKYBLOCK_FIG_TREE_GIFTS',
-      'SKYBLOCK_HELIX_TREE_GIFTS',
-      'SKYBLOCK_MANGROVE_TREE_GIFTS',
-    ]),
+    at('treeGifts', ['SKYBLOCK_FIG_TREE_GIFTS', 'SKYBLOCK_HELIX_TREE_GIFTS', 'SKYBLOCK_MANGROVE_TREE_GIFTS']),
   ],
   ['Kuudra', at('kuudra')],
   ['Crystal Nucleus', at('crystalNucleus')],
@@ -216,10 +181,7 @@ export const SOURCE_PLACES: ReadonlyMap<string, SourcePlace> = new Map([
   ['Ravenous Rhino Garden Visitor', at('gardenVisitors')],
   ['Experiments', at('experimentationTable')],
   ["Jacob's Farming Contest", at('contests')],
-  [
-    'Raffle of the Century',
-    at('contests', [], [when('Raffle of the Century')]),
-  ],
+  ['Raffle of the Century', at('contests', [], [when('Raffle of the Century')])],
   ['Mining Events', at('miningEvents')],
   ['Bazaar', at('bazaarAndAuctionHouse')],
   ['Pearl Dealer', npc('PEARL_DEALER_NPC')],
@@ -261,11 +223,8 @@ export const SOURCE_PLACES: ReadonlyMap<string, SourcePlace> = new Map([
   ['Ice Collection', at('crafting')],
   ['Pufferfish Collection', at('crafting')],
   ['Enchantment Table', at('enchantmentTable')],
-  ...UPGRADE_ITEMS.map((name): [string, SourcePlace] => [
-    name,
-    { kind: 'upgrade' },
-  ]),
-]);
+  ...UPGRADE_ITEMS.map((name): [string, SourcePlace] => [name, { kind: 'upgrade' }]),
+])
 
 /**
  * Finds the lines of a book's source block that have no place: ones that don't parse, and
@@ -275,10 +234,6 @@ export const SOURCE_PLACES: ReadonlyMap<string, SourcePlace> = new Map([
  * @param lore - The book's lore.
  * @returns Those lines as the lore writes them.
  */
-export function unplacedSourceLines(
-  lore: readonly string[],
-): readonly string[] {
-  return sourceBlockOf(lore).flatMap(({ text, source }) =>
-    source && SOURCE_PLACES.has(source.name) ? [] : text,
-  );
+export function unplacedSourceLines(lore: readonly string[]): readonly string[] {
+  return sourceBlockOf(lore).flatMap(({ text, source }) => (source && SOURCE_PLACES.has(source.name) ? [] : text))
 }

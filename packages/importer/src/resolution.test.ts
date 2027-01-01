@@ -1,7 +1,7 @@
-import { strToU8, zipSync } from 'fflate';
-import { expect, it, vi } from 'vitest';
-import { resourceArchive } from './minecraft/resources.ts';
-import { resolveIcon } from './icons.ts';
+import { strToU8, zipSync } from 'fflate'
+import { expect, it, vi } from 'vitest'
+import { resourceArchive } from './minecraft/resources.ts'
+import { resolveIcon } from './icons.ts'
 
 /** Only original synthetic model definitions and placeholder PNG bytes. */
 function resources() {
@@ -67,44 +67,39 @@ function resources() {
         ],
       },
     },
-  };
+  }
   return resourceArchive([
     zipSync({
-      ...Object.fromEntries(
-        Object.entries(files).map(([path, value]) => [
-          path,
-          strToU8(JSON.stringify(value)),
-        ]),
-      ),
+      ...Object.fromEntries(Object.entries(files).map(([path, value]) => [path, strToU8(JSON.stringify(value))])),
       'assets/minecraft/textures/item/paper.png': new Uint8Array([1]),
       'assets/hypixel_skyblock/textures/item/custom.png': new Uint8Array([2]),
     }),
-  ]);
+  ])
 }
 
 it('prefers supported custom models over paper and heads, preserves explicit fallbacks and leaves display icons unchanged', () => {
-  const skin = 'a'.repeat(64);
+  const skin = 'a'.repeat(64)
   const texture = Buffer.from(
     JSON.stringify({
       textures: {
         SKIN: { url: `https://textures.minecraft.net/texture/${skin}` },
       },
     }),
-  ).toString('base64');
+  ).toString('base64')
   const paper = {
     itemid: 'minecraft:paper',
     nbttag: '{ItemModel:"hypixel_skyblock:item/custom",color:1193046}',
-  };
+  }
   const head = {
     itemid: 'minecraft:skull',
     damage: 3,
     nbttag: `{ItemModel:"hypixel_skyblock:item/custom",Value:"${texture}"}`,
-  };
-  const read = resources();
+  }
+  const read = resources()
   const network = vi.fn(() => {
-    throw new Error('Skin acquisition is forbidden.');
-  });
-  vi.stubGlobal('fetch', network);
+    throw new Error('Skin acquisition is forbidden.')
+  })
+  vi.stubGlobal('fetch', network)
   try {
     expect(resolveIcon(paper, read)).toMatchObject({
       icon: {
@@ -123,72 +118,61 @@ it('prefers supported custom models over paper and heads, preserves explicit fal
           ],
         },
       },
-    });
+    })
     expect(resolveIcon(head, read)).toMatchObject({
       icon: { kind: 'generated' },
-    });
+    })
     const unsupported = {
       ...head,
       nbttag: head.nbttag.replace('item/custom', 'item/unsupported'),
-    };
+    }
     expect(resolveIcon(unsupported, read)).toMatchObject({
       icon: { kind: 'head', skin },
       fallbackReason: expect.stringMatching(/Unsupported/),
-    });
+    })
     const missing = {
       ...paper,
       nbttag: '{ItemModel:"hypixel_skyblock:item/missing"}',
-    };
+    }
     expect(resolveIcon(missing, read)).toMatchObject({
       icon: {
         kind: 'generated',
         recipe: { parts: [{ layers: [{ texture: 'minecraft:item/paper' }] }] },
       },
       fallbackReason: expect.stringMatching(/missing/),
-    });
-    expect(
-      resolveIcon({ itemid: 'minecraft:not_present' }, read),
-    ).toMatchObject({
+    })
+    expect(resolveIcon({ itemid: 'minecraft:not_present' }, read)).toMatchObject({
       icon: { kind: 'none' },
       fallbackReason: expect.any(String),
-    });
+    })
     expect(resolveIcon(head, resourceArchive([])).icon).toEqual({
       kind: 'head',
       skin,
-    });
-    expect(network).not.toHaveBeenCalled();
+    })
+    expect(network).not.toHaveBeenCalled()
   } finally {
-    vi.unstubAllGlobals();
+    vi.unstubAllGlobals()
   }
-});
+})
 
 it.each([
   ['posed', /Unsupported posed sprite hypixel_skyblock:item\/posed/],
-  [
-    'front_lit',
-    /Unsupported front-lit model hypixel_skyblock:block\/front_lit/,
-  ],
-  [
-    'mixed',
-    /Unsupported mix of sprite and model parts in hypixel_skyblock:item\/mixed/,
-  ],
-])(
-  'falls back to the vanilla item for a %s custom model the renderer cannot draw',
-  (model, reason) => {
-    expect(
-      resolveIcon(
-        {
-          itemid: 'minecraft:paper',
-          nbttag: `{ItemModel:"hypixel_skyblock:item/${model}"}`,
-        },
-        resources(),
-      ),
-    ).toMatchObject({
-      icon: {
-        kind: 'generated',
-        recipe: { parts: [{ layers: [{ texture: 'minecraft:item/paper' }] }] },
+  ['front_lit', /Unsupported front-lit model hypixel_skyblock:block\/front_lit/],
+  ['mixed', /Unsupported mix of sprite and model parts in hypixel_skyblock:item\/mixed/],
+])('falls back to the vanilla item for a %s custom model the renderer cannot draw', (model, reason) => {
+  expect(
+    resolveIcon(
+      {
+        itemid: 'minecraft:paper',
+        nbttag: `{ItemModel:"hypixel_skyblock:item/${model}"}`,
       },
-      fallbackReason: expect.stringMatching(reason),
-    });
-  },
-);
+      resources(),
+    ),
+  ).toMatchObject({
+    icon: {
+      kind: 'generated',
+      recipe: { parts: [{ layers: [{ texture: 'minecraft:item/paper' }] }] },
+    },
+    fallbackReason: expect.stringMatching(reason),
+  })
+})

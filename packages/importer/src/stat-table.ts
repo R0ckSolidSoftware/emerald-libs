@@ -1,18 +1,6 @@
-import {
-  STAT_COLOURS,
-  codePointLabel,
-  isPrivateUse,
-  itemDetails,
-} from '@r0cksolid/emerald-core';
-import type {
-  CoverageEntry,
-  GlyphTable,
-  Item,
-  StatColour,
-  StatLook,
-  StatTable,
-} from '@r0cksolid/emerald-core';
-import { stripDecoration } from './formatting.ts';
+import { STAT_COLOURS, codePointLabel, isPrivateUse, itemDetails } from '@r0cksolid/emerald-core'
+import type { CoverageEntry, GlyphTable, Item, StatColour, StatLook, StatTable } from '@r0cksolid/emerald-core'
+import { stripDecoration } from './formatting.ts'
 
 /**
  * The fortune families: each crop, tree, metal or block whose "<member> Fortune" stat
@@ -45,28 +33,28 @@ export const FORTUNE_FAMILIES: Readonly<Record<string, string>> = {
   Block: 'Mining Fortune',
   Gemstone: 'Mining Fortune',
   'Dwarven Metal': 'Mining Fortune',
-};
+}
 
 /** One imported item file, as the stat table reads it. */
 export type StatSource = {
   /** The file, as `meta.skipped` names it. */
-  file: string;
+  file: string
   /** The parsed item, whose stripped lore and pet type decide its stats. */
-  item: Pick<Item, 'lore' | 'petType'>;
+  item: Pick<Item, 'lore' | 'petType'>
   /** The item's lore as NEU stores it, with its formatting codes. */
-  rawLore: readonly string[];
-};
+  rawLore: readonly string[]
+}
 
 /** A stat table, and the stat lines and fortunes it could not account for. */
 export type StatTableResult = {
   /** Every stat name, mapped to its glyph and colour when the lore gives them. */
-  stats: StatTable;
+  stats: StatTable
   /**
    * One entry per stat line whose colour the majority overrules, and per fortune left
    * without a glyph, for `meta.skipped`.
    */
-  skipped: CoverageEntry[];
-};
+  skipped: CoverageEntry[]
+}
 
 /**
  * Derives the stat table from NEU's lore: each stat's name, glyph and colour.
@@ -104,40 +92,37 @@ export type StatTableResult = {
  * @throws Error naming the stat and the tied codes or characters when two colours, two
  * pack glyphs or two font symbols are equally common for a stat.
  */
-export function statTable(
-  sources: readonly StatSource[],
-  glyphs: Readonly<GlyphTable>,
-): StatTableResult {
-  const { firstFile, colourLines } = statLines(sources);
+export function statTable(sources: readonly StatSource[], glyphs: Readonly<GlyphTable>): StatTableResult {
+  const { firstFile, colourLines } = statLines(sources)
   // Plain `sort` compares UTF-16 code units, whatever the machine's locale.
-  const names = [...firstFile.keys()].sort();
+  const names = [...firstFile.keys()].sort()
   const preceding = precedingSymbols(
     names,
     sources.flatMap(({ item }) => item.lore),
-  );
+  )
   const looks = names.map((name) => {
-    const glyph = statGlyph(name, preceding, glyphs, firstFile.get(name) ?? '');
-    const colour = statColour(name, colourLines.get(name) ?? []);
+    const glyph = statGlyph(name, preceding, glyphs, firstFile.get(name) ?? '')
+    const colour = statColour(name, colourLines.get(name) ?? [])
     const look: StatLook = {
       ...(glyph.value !== undefined && { glyph: glyph.value }),
       ...(colour.value && { colour: colour.value }),
-    };
-    return { name, look, skipped: [...glyph.skipped, ...colour.skipped] };
-  });
+    }
+    return { name, look, skipped: [...glyph.skipped, ...colour.skipped] }
+  })
   return {
     stats: Object.fromEntries(looks.map(({ name, look }) => [name, look])),
     skipped: looks.flatMap(({ skipped }) => skipped),
-  };
+  }
 }
 
 /** A stat's glyph or colour, and the coverage entries deriving it produced. */
-type Derived<Value> = { value: Value | undefined; skipped: CoverageEntry[] };
+type Derived<Value> = { value: Value | undefined; skipped: CoverageEntry[] }
 
 /** One stat line's colour, and the file it is in. */
-type ColourLine = { file: string; code: StatColour };
+type ColourLine = { file: string; code: StatColour }
 
 /** For each stat name, how often each character precedes it in lore text. */
-type Preceding = ReadonlyMap<string, ReadonlyMap<string, number>>;
+type Preceding = ReadonlyMap<string, ReadonlyMap<string, number>>
 
 /**
  * Reads every stat line of every source.
@@ -156,30 +141,28 @@ type Preceding = ReadonlyMap<string, ReadonlyMap<string, number>>;
  * stat's coloured lines, in file order. See {@link statTable} for how a raw line is found.
  */
 function statLines(sources: readonly StatSource[]): {
-  firstFile: Map<string, string>;
-  colourLines: Map<string, ColourLine[]>;
+  firstFile: Map<string, string>
+  colourLines: Map<string, ColourLine[]>
 } {
-  const firstFile = new Map<string, string>();
-  const colourLines = new Map<string, ColourLine[]>();
+  const firstFile = new Map<string, string>()
+  const colourLines = new Map<string, ColourLine[]>()
   for (const { file, item, rawLore } of sources) {
     for (const { label, value } of itemDetails(item, {}).stats) {
-      const name = label.replace(LEADING_SYMBOL, '');
+      const name = label.replace(LEADING_SYMBOL, '')
       if (!firstFile.has(name)) {
-        firstFile.set(name, file);
+        firstFile.set(name, file)
       }
-      const line = rawLore.find(
-        (raw) => stripDecoration(raw).trim() === `${label}: ${value}`,
-      );
-      const code = line === undefined ? undefined : lineColour(line, name);
+      const line = rawLore.find((raw) => stripDecoration(raw).trim() === `${label}: ${value}`)
+      const code = line === undefined ? undefined : lineColour(line, name)
       if (code === undefined) {
-        continue;
+        continue
       }
-      const lines = colourLines.get(name) ?? [];
-      lines.push({ file, code });
-      colourLines.set(name, lines);
+      const lines = colourLines.get(name) ?? []
+      lines.push({ file, code })
+      colourLines.set(name, lines)
     }
   }
-  return { firstFile, colourLines };
+  return { firstFile, colourLines }
 }
 
 /**
@@ -194,35 +177,26 @@ function statLines(sources: readonly StatSource[]): {
  * of its own and no listed family.
  * @throws Error when two pack glyphs or two font symbols tie; see {@link winner}.
  */
-function statGlyph(
-  name: string,
-  preceding: Preceding,
-  glyphs: Readonly<GlyphTable>,
-  file: string,
-): Derived<string> {
+function statGlyph(name: string, preceding: Preceding, glyphs: Readonly<GlyphTable>, file: string): Derived<string> {
   /** The character that most often precedes a stat's name, among those that qualify. */
   const mostPreceding = (stat: string, qualifies: (char: string) => boolean) =>
     winner(
       stat,
       'preceded by',
       [...(preceding.get(stat) ?? [])].filter(([char]) => qualifies(char)),
-    );
+    )
   /** Says whether a character is a pack glyph: private-use and in the glyph table. */
-  const isPackGlyph = (char: string) =>
-    isPrivateUse(char) && Object.hasOwn(glyphs, char);
+  const isPackGlyph = (char: string) => isPrivateUse(char) && Object.hasOwn(glyphs, char)
   /** Says whether a character is a font symbol: outside private use, in the glyph table. */
-  const isFontSymbol = (char: string) =>
-    !isPrivateUse(char) && Object.hasOwn(glyphs, char);
+  const isFontSymbol = (char: string) => !isPrivateUse(char) && Object.hasOwn(glyphs, char)
 
-  const own = mostPreceding(name, isPackGlyph);
+  const own = mostPreceding(name, isPackGlyph)
   if (own !== undefined) {
-    return { value: own, skipped: [] };
+    return { value: own, skipped: [] }
   }
-  const member = FORTUNE_MEMBER.exec(name)?.[1];
+  const member = FORTUNE_MEMBER.exec(name)?.[1]
   if (member !== undefined && !FAMILY_STATS.has(name)) {
-    const family = Object.hasOwn(FORTUNE_FAMILIES, member)
-      ? FORTUNE_FAMILIES[member]
-      : undefined;
+    const family = Object.hasOwn(FORTUNE_FAMILIES, member) ? FORTUNE_FAMILIES[member] : undefined
     if (family === undefined) {
       return {
         value: undefined,
@@ -233,14 +207,14 @@ function statGlyph(
             reason: `Stat ${name} has no glyph of its own and no family to borrow one from; add ${member} to FORTUNE_FAMILIES.`,
           },
         ],
-      };
+      }
     }
-    const borrowed = mostPreceding(family, isPackGlyph);
+    const borrowed = mostPreceding(family, isPackGlyph)
     if (borrowed !== undefined) {
-      return { value: borrowed, skipped: [] };
+      return { value: borrowed, skipped: [] }
     }
   }
-  return { value: mostPreceding(name, isFontSymbol), skipped: [] };
+  return { value: mostPreceding(name, isFontSymbol), skipped: [] }
 }
 
 /**
@@ -251,15 +225,12 @@ function statGlyph(
  * @returns The colour most lines give, if any; and one entry per line that gives another.
  * @throws Error when two colours tie; see {@link winner}.
  */
-function statColour(
-  name: string,
-  lines: readonly ColourLine[],
-): Derived<StatColour> {
-  const counts = new Map<StatColour, number>();
+function statColour(name: string, lines: readonly ColourLine[]): Derived<StatColour> {
+  const counts = new Map<StatColour, number>()
   for (const { code } of lines) {
-    counts.set(code, (counts.get(code) ?? 0) + 1);
+    counts.set(code, (counts.get(code) ?? 0) + 1)
   }
-  const chosen = winner(name, 'coloured', [...counts]);
+  const chosen = winner(name, 'coloured', [...counts])
   return {
     value: chosen,
     skipped: lines
@@ -269,23 +240,21 @@ function statColour(
         file,
         reason: `Stat ${name} is coloured ${code} on this line, but ${chosen} on most; it takes ${chosen}.`,
       })),
-  };
+  }
 }
 
 /** A "<member> Fortune" stat name, capturing the member. */
-const FORTUNE_MEMBER = /^(.+) Fortune$/;
+const FORTUNE_MEMBER = /^(.+) Fortune$/
 /** The family stats of {@link FORTUNE_FAMILIES}, which are fortunes without a member. */
-const FAMILY_STATS: ReadonlySet<string> = new Set(
-  Object.values(FORTUNE_FAMILIES),
-);
+const FAMILY_STATS: ReadonlySet<string> = new Set(Object.values(FORTUNE_FAMILIES))
 /**
  * A symbol and a space before a stat's name in its label, as in `❤ Health`: a non-ASCII
  * symbol or other punctuation, as core's stat symbols are, or a resource pack's own
  * glyph, a private-use character, which core also reads back as a stat's glyph.
  */
-export const LEADING_SYMBOL = /^(?![\0-\x7F])[\p{S}\p{Po}\p{Co}] /u;
+export const LEADING_SYMBOL = /^(?![\0-\x7F])[\p{S}\p{Po}\p{Co}] /u
 /** A Minecraft colour code at the start of a value. */
-const COLOUR_CODE = /^[0-9a-f]$/;
+const COLOUR_CODE = /^[0-9a-f]$/
 
 /**
  * Reads the colour a stat line gives its value.
@@ -297,12 +266,12 @@ const COLOUR_CODE = /^[0-9a-f]$/;
  * counts for nothing.
  */
 function lineColour(line: string, name: string): StatColour | undefined {
-  const prefix = `§7${name}: §`;
+  const prefix = `§7${name}: §`
   if (line.slice(0, prefix.length).toLowerCase() !== prefix.toLowerCase()) {
-    return undefined;
+    return undefined
   }
-  const code = line.charAt(prefix.length).toLowerCase();
-  return STAT_COLOURS.find((colour) => colour === code);
+  const code = line.charAt(prefix.length).toLowerCase()
+  return STAT_COLOURS.find((colour) => colour === code)
 }
 
 /**
@@ -318,33 +287,27 @@ function lineColour(line: string, name: string): StatColour | undefined {
  * @param lines - Lore lines without formatting codes.
  * @returns For each stat name, how often each character precedes it.
  */
-function precedingSymbols(
-  names: readonly string[],
-  lines: readonly string[],
-): Preceding {
-  const counts = new Map<string, Map<string, number>>();
+function precedingSymbols(names: readonly string[], lines: readonly string[]): Preceding {
+  const counts = new Map<string, Map<string, number>>()
   if (names.length === 0) {
-    return counts;
+    return counts
   }
-  const longestFirst = [...names].sort((a, b) => b.length - a.length);
-  const pattern = new RegExp(
-    `(?:${longestFirst.map(escapeRegExp).join('|')})(?!\\p{L})`,
-    'gu',
-  );
+  const longestFirst = [...names].sort((a, b) => b.length - a.length)
+  const pattern = new RegExp(`(?:${longestFirst.map(escapeRegExp).join('|')})(?!\\p{L})`, 'gu')
   for (const line of lines) {
     for (const match of line.matchAll(pattern)) {
-      const end = line[match.index - 1] === ' ' ? match.index - 1 : match.index;
-      const char = codePointBefore(line, end);
+      const end = line[match.index - 1] === ' ' ? match.index - 1 : match.index
+      const char = codePointBefore(line, end)
       if (char === undefined) {
-        continue;
+        continue
       }
-      const name = match[0];
-      const chars = counts.get(name) ?? new Map<string, number>();
-      chars.set(char, (chars.get(char) ?? 0) + 1);
-      counts.set(name, chars);
+      const name = match[0]
+      const chars = counts.get(name) ?? new Map<string, number>()
+      chars.set(char, (chars.get(char) ?? 0) + 1)
+      counts.set(name, chars)
     }
   }
-  return counts;
+  return counts
 }
 
 /**
@@ -358,7 +321,7 @@ function precedingSymbols(
  * @returns The code point, or `undefined` at the start of the text.
  */
 function codePointBefore(text: string, end: number): string | undefined {
-  return Array.from(text.slice(Math.max(0, end - 2), end)).at(-1);
+  return Array.from(text.slice(Math.max(0, end - 2), end)).at(-1)
 }
 
 /**
@@ -375,17 +338,17 @@ function winner<Candidate extends string>(
   verb: string,
   counts: readonly (readonly [Candidate, number])[],
 ): Candidate | undefined {
-  const most = Math.max(0, ...counts.map(([, count]) => count));
+  const most = Math.max(0, ...counts.map(([, count]) => count))
   const leaders = counts
     .filter(([, count]) => count === most && most > 0)
     .map(([candidate]) => candidate)
-    .sort();
+    .sort()
   if (leaders.length > 1) {
     throw new Error(
       `Stat ${name} is ${verb} ${leaders.map(describe).join(' and ')} equally often, so the import cannot choose between them.`,
-    );
+    )
   }
-  return leaders[0];
+  return leaders[0]
 }
 
 /**
@@ -396,9 +359,9 @@ function winner<Candidate extends string>(
  */
 function describe(candidate: string): string {
   if (COLOUR_CODE.test(candidate)) {
-    return candidate;
+    return candidate
   }
-  return `${codePointLabel(candidate)} (${candidate})`;
+  return `${codePointLabel(candidate)} (${candidate})`
 }
 
 /**
@@ -408,5 +371,5 @@ function describe(candidate: string): string {
  * @returns The name with every syntax character escaped.
  */
 function escapeRegExp(text: string): string {
-  return text.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
+  return text.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`)
 }

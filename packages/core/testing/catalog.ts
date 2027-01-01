@@ -1,5 +1,5 @@
-import { readFileSync } from 'node:fs';
-import { MetaSchema, SCHEMA_VERSION, createItemCatalog } from '../src/index.ts';
+import { readFileSync } from 'node:fs'
+import { MetaSchema, SCHEMA_VERSION, createItemCatalog } from '../src/index.ts'
 import type {
   CatalogOptions,
   DigitTable,
@@ -10,7 +10,7 @@ import type {
   MobVariant,
   Snapshot,
   StoredDropSource,
-} from '../src/index.ts';
+} from '../src/index.ts'
 
 /**
  * Provenance for catalogs built in tests: the snapshot fixture's meta, so a schema change
@@ -19,18 +19,13 @@ import type {
  * names.
  */
 function readFixtureMeta(): Meta {
-  const meta: unknown = JSON.parse(
-    readFileSync(
-      new URL('snapshot/snapshot.meta.json', import.meta.url),
-      'utf8',
-    ),
-  );
-  return MetaSchema.parse(meta);
+  const meta: unknown = JSON.parse(readFileSync(new URL('snapshot/snapshot.meta.json', import.meta.url), 'utf8'))
+  return MetaSchema.parse(meta)
 }
-const FIXTURE_META = readFixtureMeta();
+const FIXTURE_META = readFixtureMeta()
 
 /** The made-up asset every digit of a test catalog names. */
-export const TEST_DIGIT_ASSET = 'b'.repeat(64);
+export const TEST_DIGIT_ASSET = 'b'.repeat(64)
 
 /** The digit table of catalogs built in tests. */
 const DIGIT_TABLE: DigitTable = {
@@ -44,7 +39,7 @@ const DIGIT_TABLE: DigitTable = {
   '7': TEST_DIGIT_ASSET,
   '8': TEST_DIGIT_ASSET,
   '9': TEST_DIGIT_ASSET,
-};
+}
 
 /**
  * Splits drop sources as the catalog answers them into the snapshot's mob variants and
@@ -56,32 +51,21 @@ const DIGIT_TABLE: DigitTable = {
  * @throws Error when a mob gives an island name without its id, which would store no
  * island, or when two drop sources give one mob id different variants.
  */
-function storedDrops(
-  drops: readonly DropSource[],
-): Pick<Snapshot, 'mobVariants' | 'dropSources'> {
-  const variants = new Map<string, MobVariant>();
-  const rows = drops.map(
-    ({
-      item,
-      mob: { island, ...mob },
-      mobRequirements,
-      ...details
-    }): StoredDropSource => {
-      if (island !== undefined && mob.islandId === undefined) {
-        throw new Error(
-          `The test gives mob ${mob.id} the island ${island} but no islandId, so it would get no island.`,
-        );
-      }
-      const variant = { ...mob, requirements: mobRequirements };
-      const known = variants.get(mob.id);
-      if (known && JSON.stringify(known) !== JSON.stringify(variant)) {
-        throw new Error(`The test gives mob ${mob.id} two different variants.`);
-      }
-      variants.set(mob.id, variant);
-      return { item, mob: mob.id, ...details };
-    },
-  );
-  return { mobVariants: [...variants.values()], dropSources: rows };
+function storedDrops(drops: readonly DropSource[]): Pick<Snapshot, 'mobVariants' | 'dropSources'> {
+  const variants = new Map<string, MobVariant>()
+  const rows = drops.map(({ item, mob: { island, ...mob }, mobRequirements, ...details }): StoredDropSource => {
+    if (island !== undefined && mob.islandId === undefined) {
+      throw new Error(`The test gives mob ${mob.id} the island ${island} but no islandId, so it would get no island.`)
+    }
+    const variant = { ...mob, requirements: mobRequirements }
+    const known = variants.get(mob.id)
+    if (known && JSON.stringify(known) !== JSON.stringify(variant)) {
+      throw new Error(`The test gives mob ${mob.id} two different variants.`)
+    }
+    variants.set(mob.id, variant)
+    return { item, mob: mob.id, ...details }
+  })
+  return { mobVariants: [...variants.values()], dropSources: rows }
 }
 
 /**
@@ -99,7 +83,7 @@ export function testCatalog(
     ...records
   }: Partial<
     Omit<Snapshot, 'schemaVersion' | 'mobVariants' | 'dropSources'> & {
-      dropSources: readonly DropSource[];
+      dropSources: readonly DropSource[]
     }
   > = {},
   options?: CatalogOptions,
@@ -129,19 +113,15 @@ export function testCatalog(
     },
     FIXTURE_META,
     options,
-  );
+  )
 }
 
 /** An item with one line of lore, no wiki links and no icon. */
-export const testItem = (
-  id: string,
-  displayName: string,
-  rarity: Item['rarity'] = 'RARE',
-): Item => ({
+export const testItem = (id: string, displayName: string, rarity: Item['rarity'] = 'RARE'): Item => ({
   id,
   displayName,
   rarity,
   lore: ['A line of lore.'],
   wikiLinks: [],
   icon: { kind: 'none' },
-});
+})

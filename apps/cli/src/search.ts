@@ -1,5 +1,5 @@
-import { defineCommand, wholeNumber } from './command.ts';
-import { formatSearch } from './format-search.ts';
+import { defineCommand, wholeNumber } from './command.ts'
+import { formatSearch } from './format-search.ts'
 
 /**
  * `emerald search <query>...`: finds items by name or id, ranked as the core's search ranks
@@ -31,11 +31,11 @@ export const search = defineCommand({
     },
   },
   async run({ values, argument, catalog }) {
-    const page = catalog.search(argument, values.limit, values.offset);
+    const page = catalog.search(argument, values.limit, values.offset)
     if (values.json) {
-      console.log(JSON.stringify(page, null, 2));
+      console.log(JSON.stringify(page, null, 2))
     } else if (page.rows.length > 0) {
-      console.log(formatSearch(page));
+      console.log(formatSearch(page))
     }
   },
-});
+})

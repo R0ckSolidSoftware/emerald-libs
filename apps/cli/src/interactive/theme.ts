@@ -1,18 +1,18 @@
 // How the interactive mode looks: GitHub Dimmed for the interface, and the game's own colours
 // for what the game colours, softened just enough to sit on the dimmed canvas. The colours
 // are data; the adapter supplies the Paint that turns them into terminal text.
-import type { Rarity } from '@r0cksolid/emerald-core';
+import type { Rarity } from '@r0cksolid/emerald-core'
 
 /** A colour as `#rrggbb`. */
-export type Colour = `#${string}`;
+export type Colour = `#${string}`
 
 /** How a run of text is drawn. */
 export type Style = {
-  readonly fg?: Colour;
-  readonly bg?: Colour;
-  readonly bold?: boolean;
-  readonly strikethrough?: boolean;
-};
+  readonly fg?: Colour
+  readonly bg?: Colour
+  readonly bold?: boolean
+  readonly strikethrough?: boolean
+}
 
 /**
  * Text drawing the view needs, which the adapter implements with the terminal library
@@ -23,28 +23,22 @@ export type Paint = {
    * Draws text in a style, closing only what it opens, so a line's background survives
    * inline styling.
    */
-  readonly style: (text: string, style: Style) => string;
+  readonly style: (text: string, style: Style) => string
   /** Reopens a background after text that closed its own. */
-  readonly background: (colour: Colour) => string;
+  readonly background: (colour: Colour) => string
   /**
    * Text cut or padded to exactly `width` columns on a background that holds across the
    * whole line, even past a reset inside it, such as the one truncation leaves.
    */
-  readonly line: (text: string, width: number, colour: Colour) => string;
-  readonly width: (text: string) => number;
+  readonly line: (text: string, width: number, colour: Colour) => string
+  readonly width: (text: string) => number
   /** Cuts text to at most `width` columns, ending a cut one with `…`. */
-  readonly truncate: (text: string, width: number) => string;
+  readonly truncate: (text: string, width: number) => string
   /** Wraps text to lines of at most `width` columns, keeping styles across breaks. */
-  readonly wrap: (text: string, width: number) => readonly string[];
+  readonly wrap: (text: string, width: number) => readonly string[]
   /** Draws `top`, `topWidth` columns wide, over `base` from column `column`. */
-  readonly overlay: (
-    base: string,
-    top: string,
-    column: number,
-    topWidth: number,
-    width: number,
-  ) => string;
-};
+  readonly overlay: (base: string, top: string, column: number, topWidth: number, width: number) => string
+}
 
 /** GitHub Dimmed's colours, by Primer role. */
 export const colours = {
@@ -63,8 +57,8 @@ export const colours = {
   success: '#57ab5a',
   attention: '#c69026',
   danger: '#e5534b',
-} as const satisfies Record<string, Colour>;
-export type Surface = (typeof colours)[keyof typeof colours];
+} as const satisfies Record<string, Colour>
+export type Surface = (typeof colours)[keyof typeof colours]
 
 /**
  * The game's chat colours (`§` codes) the interface uses, softened for the dimmed canvas;
@@ -82,7 +76,7 @@ const game = {
   lightPurple: '#ec78ec',
   yellow: '#ecd96a',
   white: '#e6edf3',
-} as const satisfies Record<string, Colour>;
+} as const satisfies Record<string, Colour>
 
 /** Each rarity's colour, as the game draws its name. */
 const RARITY: Readonly<Record<Rarity, Colour>> = {
@@ -98,24 +92,17 @@ const RARITY: Readonly<Record<Rarity, Colour>> = {
   ULTIMATE: game.darkRed,
   ADMIN: game.darkRed,
   UNKNOWN: game.gray,
-};
+}
 
 /**
  * The colours that tell a Greenhouse layout's plant kinds apart, by the kind's place in
  * its legend. Letters carry the meaning; colour only helps the eye, so they may repeat.
  */
-const PLANT_KINDS: readonly Colour[] = [
-  game.green,
-  game.aqua,
-  game.gold,
-  game.lightPurple,
-  game.blue,
-  game.red,
-];
+const PLANT_KINDS: readonly Colour[] = [game.green, game.aqua, game.gold, game.lightPurple, game.blue, game.red]
 
 /** Text styles by meaning, drawn with a Paint. */
 export function themed(paint: Paint) {
-  const as = (style: Style) => (text: string) => paint.style(text, style);
+  const as = (style: Style) => (text: string) => paint.style(text, style)
   return {
     text: as({ fg: colours.fg }),
     muted: as({ fg: colours.muted }),
@@ -144,8 +131,7 @@ export function themed(paint: Paint) {
         bold: true,
       }),
     /** An item's name in its rarity's colour, bold for a title. */
-    rarity: (text: string, rarity: Rarity, bold = false) =>
-      paint.style(text, { fg: RARITY[rarity], bold }),
-  };
+    rarity: (text: string, rarity: Rarity, bold = false) => paint.style(text, { fg: RARITY[rarity], bold }),
+  }
 }
-export type Theme = ReturnType<typeof themed>;
+export type Theme = ReturnType<typeof themed>

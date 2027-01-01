@@ -1,4 +1,4 @@
-import type { DropSource } from './model.ts';
+import type { DropSource } from './model.ts'
 
 /**
  * Names one of a mob's drop tables, for a drop source's `mob.id`: the mob's item id and the
@@ -11,7 +11,7 @@ import type { DropSource } from './model.ts';
  * @returns The mob id, such as `MAGE_OUTLAW_MINIBOSS__0`.
  */
 export function mobId(itemId: string, tier: number): string {
-  return `${itemId}__${tier}`;
+  return `${itemId}__${tier}`
 }
 
 /**
@@ -22,7 +22,7 @@ export function mobId(itemId: string, tier: number): string {
  * - `unknown`: odds the data doesn't give: no chance, a chance the importer could not
  *   read, or a count that can be zero, whose percentage is the roll's, not the odds of getting any.
  */
-export type DropOddsKind = 'plain' | 'qualified' | 'unknown';
+export type DropOddsKind = 'plain' | 'qualified' | 'unknown'
 
 /**
  * Tells how a drop's odds can be read.
@@ -36,9 +36,9 @@ export function dropOddsKind({
   minCount,
 }: Pick<DropSource, 'chance' | 'qualifier' | 'minCount'>): DropOddsKind {
   if (chance.kind !== 'parsed' || minCount === 0) {
-    return 'unknown';
+    return 'unknown'
   }
-  return qualifier === undefined ? 'plain' : 'qualified';
+  return qualifier === undefined ? 'plain' : 'qualified'
 }
 
 /** The order drop odds rank in, best first. */
@@ -46,7 +46,7 @@ const ODDS_RANK: Readonly<Record<DropOddsKind, number>> = {
   plain: 0,
   qualified: 1,
   unknown: 2,
-};
+}
 
 /**
  * Orders drop sources for display, best odds first.
@@ -56,15 +56,12 @@ const ODDS_RANK: Readonly<Record<DropOddsKind, number>> = {
  * percentage, highest first; ties go by mob level, lowest first with unlevelled mobs
  * last, then mob name, then mob id. The sources keep their type, read-only or not.
  */
-export function sortDropSources<Source extends DropSource>(
-  sources: readonly Source[],
-): Source[] {
+export function sortDropSources<Source extends DropSource>(sources: readonly Source[]): Source[] {
   // A missing or unread chance has no percentage; 0 sorts it after every other drop
   // with unknown odds.
-  const percent = ({ chance }: Source) =>
-    chance.kind === 'parsed' ? chance.percent : 0;
-  const rank = (source: Source) => ODDS_RANK[dropOddsKind(source)];
-  const level = (source: Source) => source.mob.level ?? Number.MAX_SAFE_INTEGER;
+  const percent = ({ chance }: Source) => (chance.kind === 'parsed' ? chance.percent : 0)
+  const rank = (source: Source) => ODDS_RANK[dropOddsKind(source)]
+  const level = (source: Source) => source.mob.level ?? Number.MAX_SAFE_INTEGER
   return sources.toSorted(
     (a, b) =>
       rank(a) - rank(b) ||
@@ -72,5 +69,5 @@ export function sortDropSources<Source extends DropSource>(
       level(a) - level(b) ||
       a.mob.displayName.localeCompare(b.mob.displayName, 'en') ||
       a.mob.id.localeCompare(b.mob.id, 'en'),
-  );
+  )
 }

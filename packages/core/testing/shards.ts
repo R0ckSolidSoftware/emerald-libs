@@ -1,4 +1,4 @@
-import type { ShardRecord } from '../src/shard.ts';
+import type { ShardRecord } from '../src/shard.ts'
 
 /**
  * Real records of the shards the fusion tests name, hand-picked from SkyShards at commit
@@ -149,10 +149,7 @@ export const SHARDS = {
     inputAmount: 5,
     synthesizable: true,
     chameleonable: true,
-    huntingLines: [
-      'Catch with Pocket Black Hole.',
-      'Charm Howling Spirit or Pack Spirit.',
-    ],
+    huntingLines: ['Catch with Pocket Black Hole.', 'Charm Howling Spirit or Pack Spirit.'],
     fusingLines: [],
   },
   fly: {
@@ -218,10 +215,7 @@ export const SHARDS = {
     inputAmount: 5,
     synthesizable: true,
     chameleonable: true,
-    huntingLines: [
-      'Place Hunting Traps in Galatea. (On Land).',
-      'Floor Drop in Moonglade Marsh.',
-    ],
+    huntingLines: ['Place Hunting Traps in Galatea. (On Land).', 'Floor Drop in Moonglade Marsh.'],
     fusingLines: [],
   },
   borealOwl: {
@@ -378,11 +372,7 @@ export const SHARDS = {
       ],
       genericPlus: false,
     },
-    huntingLines: [
-      'Catch with Pocket Black Hole.',
-      'Catch with Lasso.',
-      'Charm Earthworm.',
-    ],
+    huntingLines: ['Catch with Pocket Black Hole.', 'Catch with Lasso.', 'Charm Earthworm.'],
     fusingLines: ['Fusing Bug Family with Mining Attribute Category.'],
   },
   woodlouse: {
@@ -410,9 +400,7 @@ export const SHARDS = {
     inputAmount: 5,
     synthesizable: true,
     chameleonable: true,
-    huntingLines: [
-      "Purchased from Brynmor's Shop while Mayor Cole's Mining Fiesta perk is active.",
-    ],
+    huntingLines: ["Purchased from Brynmor's Shop while Mayor Cole's Mining Fiesta perk is active."],
     fusingLines: [],
   },
   rat: {
@@ -590,9 +578,7 @@ export const SHARDS = {
       genericPlus: false,
     },
     huntingLines: [],
-    fusingLines: [
-      'Fusing Trash Lover Family with Bug Family and Uncommon or higher.',
-    ],
+    fusingLines: ['Fusing Trash Lover Family with Bug Family and Uncommon or higher.'],
   },
   tenebris: {
     id: 'ATTRIBUTE_SHARD_SHADOW_ELEMENTAL;1',
@@ -625,9 +611,7 @@ export const SHARDS = {
       genericPlus: false,
     },
     huntingLines: [],
-    fusingLines: [
-      'Fusing Forest Category and Legendary with Elemental Family and Epic or higher.',
-    ],
+    fusingLines: ['Fusing Forest Category and Legendary with Elemental Family and Epic or higher.'],
   },
   blizzard: {
     id: 'ATTRIBUTE_SHARD_SNOW_ELEMENTAL;1',
@@ -660,9 +644,7 @@ export const SHARDS = {
       genericPlus: false,
     },
     huntingLines: [],
-    fusingLines: [
-      'Fusing Water Category and Legendary with Elemental Family and Epic or higher.',
-    ],
+    fusingLines: ['Fusing Water Category and Legendary with Elemental Family and Epic or higher.'],
   },
   tempest: {
     id: 'ATTRIBUTE_SHARD_STORM_ELEMENTAL;1',
@@ -695,9 +677,7 @@ export const SHARDS = {
       genericPlus: false,
     },
     huntingLines: [],
-    fusingLines: [
-      'Fusing Combat Category and Legendary with Elemental Family and Epic or higher.',
-    ],
+    fusingLines: ['Fusing Combat Category and Legendary with Elemental Family and Epic or higher.'],
   },
   chameleon: {
     id: 'ATTRIBUTE_SHARD_REPTILOID;1',
@@ -724,11 +704,7 @@ export const SHARDS = {
     inputAmount: 5,
     synthesizable: true,
     chameleonable: true,
-    huntingLines: [
-      'Catch with Pocket Black Hole.',
-      'Charm Taurus.',
-      'Obtained from Kuudra.',
-    ],
+    huntingLines: ['Catch with Pocket Black Hole.', 'Charm Taurus.', 'Obtained from Kuudra.'],
     fusingLines: [],
   },
   moltenfish: {
@@ -766,9 +742,7 @@ export const SHARDS = {
     inputAmount: 2,
     synthesizable: false,
     chameleonable: false,
-    huntingLines: [
-      'Catch a Doomspiral with a Critter Capsule in the Haunted Biome of the Critter Safari.',
-    ],
+    huntingLines: ['Catch a Doomspiral with a Critter Capsule in the Haunted Biome of the Critter Safari.'],
     fusingLines: [],
   },
   macaw: {
@@ -782,9 +756,7 @@ export const SHARDS = {
     inputAmount: 5,
     synthesizable: false,
     chameleonable: false,
-    huntingLines: [
-      'Catch a Macaw with a Critter Capsule in the Forest Biome of the Critter Safari.',
-    ],
+    huntingLines: ['Catch a Macaw with a Critter Capsule in the Forest Biome of the Critter Safari.'],
     fusingLines: [],
   },
   shinyfish: {
@@ -812,11 +784,7 @@ export const SHARDS = {
     inputAmount: 5,
     synthesizable: true,
     chameleonable: true,
-    huntingLines: [
-      'Catch with Pocket Black Hole.',
-      'Charm Lord Jawbus. (Guaranteed Drop)',
-      'Obtained from Kuudra.',
-    ],
+    huntingLines: ['Catch with Pocket Black Hole.', 'Charm Lord Jawbus. (Guaranteed Drop)', 'Obtained from Kuudra.'],
     fusingLines: [],
   },
   hellwisp: {
@@ -873,9 +841,7 @@ export const SHARDS = {
       inputs: [
         {
           join: 'and',
-          tokens: [
-            { kind: 'shard', id: 'ATTRIBUTE_SHARD_CLOAK_IMPROVEMENT;1' },
-          ],
+          tokens: [{ kind: 'shard', id: 'ATTRIBUTE_SHARD_CLOAK_IMPROVEMENT;1' }],
         },
         {
           join: 'and',
@@ -888,9 +854,7 @@ export const SHARDS = {
       genericPlus: false,
     },
     huntingLines: [],
-    fusingLines: [
-      'Fusing Tortoise Shard with Water Category and Epic or higher.',
-    ],
+    fusingLines: ['Fusing Tortoise Shard with Water Category and Epic or higher.'],
   },
   powerDragon: {
     id: 'ATTRIBUTE_SHARD_ELITE;1',
@@ -930,4 +894,4 @@ export const SHARDS = {
     huntingLines: ['Obtained from Master Catacombs Floor VII.'],
     fusingLines: ['Fusing Power Dragon Shard with any Shard.'],
   },
-} satisfies Record<string, ShardRecord>;
+} satisfies Record<string, ShardRecord>

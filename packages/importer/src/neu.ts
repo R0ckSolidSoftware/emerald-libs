@@ -6,7 +6,7 @@ import {
   itemCategory,
   mobId,
   mobTypeLine,
-} from '@r0cksolid/emerald-core';
+} from '@r0cksolid/emerald-core'
 import type {
   Completeness,
   Cost,
@@ -22,75 +22,75 @@ import type {
   RecipeIssue,
   StoredDropSource,
   TradeCost,
-} from '@r0cksolid/emerald-core';
-import { stripDecoration, rarityName, stripColors } from './formatting.ts';
+} from '@r0cksolid/emerald-core'
+import { stripDecoration, rarityName, stripColors } from './formatting.ts'
 
 type NeuCraftRecipe = Partial<Record<(typeof CRAFT_SLOTS)[number], string>> & {
-  type?: 'crafting';
-  count?: number;
-  overrideOutputId?: string;
-};
+  type?: 'crafting'
+  count?: number
+  overrideOutputId?: string
+}
 
 type NeuForgeRecipe = {
-  type: 'forge';
-  inputs?: string[];
-  count?: number;
-  overrideOutputId?: string;
+  type: 'forge'
+  inputs?: string[]
+  count?: number
+  overrideOutputId?: string
   /** Seconds. */
-  duration?: number;
-};
+  duration?: number
+}
 
 type NeuKatRecipe = {
-  type: 'katgrade';
+  type: 'katgrade'
   /** The pet one tier below `output`. */
-  input?: string;
-  output?: string;
-  items?: string[];
-  coins?: number;
+  input?: string
+  output?: string
+  items?: string[]
+  coins?: number
   /** Seconds. */
-  time?: number;
-};
+  time?: number
+}
 
 type NeuTradeRecipe = {
-  type: 'trade';
-  cost?: string;
+  type: 'trade'
+  cost?: string
   /** With `max`, the quantity range of the cost item; `cost` then carries no count. */
-  min?: number;
-  max?: number;
-  result?: string;
-};
+  min?: number
+  max?: number
+  result?: string
+}
 
 /** Listed in the seller's file, not the sold item's. */
 type NeuNpcRecipe = {
-  type: 'npc_shop';
-  cost?: string[];
-  result?: string;
-};
+  type: 'npc_shop'
+  cost?: string[]
+  result?: string
+}
 
 type NeuDrop = {
   /** `ID:COUNT` or a bare `ID`. */
-  id: string;
+  id: string
   /** `2.5%`, `5% per Hit`, or a count range such as `x2-4`. */
-  chance?: string;
-  extra?: string[];
+  chance?: string
+  extra?: string[]
   /** Drops that can take this drop's place, each with its own chance. */
-  alternatives?: NeuDrop[];
-};
+  alternatives?: NeuDrop[]
+}
 
 /** One mob, or one tier of a mob whose file lists several. */
 type NeuDropsRecipe = {
-  type: 'drops';
-  name?: string;
-  level?: number;
+  type: 'drops'
+  name?: string
+  level?: number
   /**
    * The island NEU shows the mob on as its backdrop, by id; for a mob found in many places,
    * such as a sea creature, it is one of them.
    */
-  panorama?: string;
+  panorama?: string
   /** Requirements of the mob itself, applying to all of its drops. */
-  extra?: string[];
-  drops?: NeuDrop[];
-};
+  extra?: string[]
+  drops?: NeuDrop[]
+}
 
 type NeuRecipe =
   | NeuDropsRecipe
@@ -98,7 +98,7 @@ type NeuRecipe =
   | NeuForgeRecipe
   | NeuKatRecipe
   | NeuTradeRecipe
-  | NeuNpcRecipe;
+  | NeuNpcRecipe
 
 /**
  * The fields of a NEU `items/*.json` file that the importer reads.
@@ -110,60 +110,58 @@ type NeuRecipe =
  * writes a wrong record.
  */
 export type NeuItemFile = {
-  internalname: string;
-  displayname?: string;
+  internalname: string
+  displayname?: string
   /** The 1.8 item the game shows, such as `minecraft:skull`. */
-  itemid?: string;
+  itemid?: string
   /** The 1.8 variant of `itemid`, such as a dye colour or a potion effect. */
-  damage?: number;
+  damage?: number
   /** The item's NBT in Minecraft's stringified form. */
-  nbttag?: string;
-  lore?: string[];
-  info?: string[];
+  nbttag?: string
+  lore?: string[]
+  info?: string[]
   /** Unlock requirement of the item, applying to every recipe in the file. */
-  crafttext?: string;
+  crafttext?: string
   /** The legacy place for a single crafting recipe. */
-  recipe?: NeuCraftRecipe;
-  recipes?: NeuRecipe[];
+  recipe?: NeuCraftRecipe
+  recipes?: NeuRecipe[]
   /** The island an NPC stands on, by id. A few mob files give one too. */
-  island?: string;
+  island?: string
   /** Where on the island an NPC stands. */
-  x?: number;
-  y?: number;
-  z?: number;
-};
+  x?: number
+  y?: number
+  z?: number
+}
 
-type DistributiveOmit<Type, Key extends PropertyKey> = Type extends unknown
-  ? Omit<Type, Key>
-  : never;
+type DistributiveOmit<Type, Key extends PropertyKey> = Type extends unknown ? Omit<Type, Key> : never
 
 /** A recipe before the importer numbers it; ordinals span files. */
-export type UnnumberedRecipe = DistributiveOmit<Recipe, 'id'>;
+export type UnnumberedRecipe = DistributiveOmit<Recipe, 'id'>
 
 /** A coverage entry before the importer adds the source file. */
-export type Skip = Omit<CoverageEntry, 'file'>;
+export type Skip = Omit<CoverageEntry, 'file'>
 
 /** What one NEU item file contributes to the snapshot. */
 export type ParsedFile = {
-  item: Item;
+  item: Item
   /** In source order. */
-  recipes: UnnumberedRecipe[];
+  recipes: UnnumberedRecipe[]
   /** One per drops entry, in source order. */
-  mobVariants: MobVariant[];
+  mobVariants: MobVariant[]
   /** In source order. */
-  dropSources: StoredDropSource[];
+  dropSources: StoredDropSource[]
   /** Where the file's NPC stands, when the file is an NPC's and NEU gives its island. */
-  npc?: NpcRecord;
-  skipped: Skip[];
+  npc?: NpcRecord
+  skipped: Skip[]
   /** Source facts that disagree, where the file is kept as it is; for the operator. */
-  warnings: string[];
-};
+  warnings: string[]
+}
 
 /** Records something the parsers left out. */
-type Report = (kind: Skip['kind'], reason: string) => void;
+type Report = (kind: Skip['kind'], reason: string) => void
 
 /** Records source facts that disagree, where the parsers kept the record. */
-type Warn = (warning: string) => void;
+type Warn = (warning: string) => void
 
 /**
  * Collects the issues of one recipe while its costs are parsed.
@@ -175,12 +173,12 @@ type Warn = (warning: string) => void;
  */
 type Issues = {
   /** Records source text that cannot be a cost here, and why. */
-  readonly invalid: (text: string, reason: string, slot?: CraftSlot) => void;
+  readonly invalid: (text: string, reason: string, slot?: CraftSlot) => void
   /** Records a required cost the source does not give. */
-  readonly missing: () => void;
+  readonly missing: () => void
   /** The recipe's completeness, from what was recorded so far. */
-  readonly completeness: () => Completeness;
-};
+  readonly completeness: () => Completeness
+}
 
 /**
  * Starts the issues of one recipe.
@@ -189,26 +187,26 @@ type Issues = {
  * @returns An empty collector.
  */
 function collectIssues(report: Report): Issues {
-  const issues: RecipeIssue[] = [];
+  const issues: RecipeIssue[] = []
   return {
     invalid: (text, reason, slot) => {
-      report('ingredient', reason);
-      issues.push({ kind: 'invalid-cost', text, ...(slot && { slot }) });
+      report('ingredient', reason)
+      issues.push({ kind: 'invalid-cost', text, ...(slot && { slot }) })
     },
     missing: () => issues.push({ kind: 'missing-cost' }),
     completeness: () => completenessOf(issues),
-  };
+  }
 }
 
 /** NEU's name for coins where an item id is expected. No such item exists. */
-const COIN_ID = 'SKYBLOCK_COIN';
+const COIN_ID = 'SKYBLOCK_COIN'
 
 /** Zero as NEU writes a coin amount, such as `0` or `0.0`. */
-const ZERO = /^0+(?:\.0+)?$/;
+const ZERO = /^0+(?:\.0+)?$/
 
-const PET_LEVEL_PREFIX = /^\[Lvl \{LVL\}\]\s+/i;
+const PET_LEVEL_PREFIX = /^\[Lvl \{LVL\}\]\s+/i
 
-const WEB_PROTOCOLS = new Set(['http:', 'https:']);
+const WEB_PROTOCOLS = new Set(['http:', 'https:'])
 
 /**
  * Whether a link is safe to show in a browser: it parses as a URL and uses http or https.
@@ -217,8 +215,7 @@ const WEB_PROTOCOLS = new Set(['http:', 'https:']);
  * Anything else, such as `javascript:` or `http://[`, which passes a prefix check but
  * makes `new URL` throw, is left out.
  */
-const isWebAddress = (link: string): boolean =>
-  WEB_PROTOCOLS.has(URL.parse(link)?.protocol ?? '');
+const isWebAddress = (link: string): boolean => WEB_PROTOCOLS.has(URL.parse(link)?.protocol ?? '')
 
 /**
  * The rarity a Minecraft colour stands for, for text whose keyword is not a rarity. Dark red
@@ -238,7 +235,7 @@ const COLOR_TO_RARITY = new Map<string, Rarity>([
   ['d', 'MYTHIC'],
   ['b', 'DIVINE'],
   ['c', 'SPECIAL'],
-]);
+])
 
 /**
  * Derives an item's rarity from its last non-empty lore line, which reads
@@ -250,25 +247,22 @@ const COLOR_TO_RARITY = new Map<string, Rarity>([
  * display name's leading colour, else `UNKNOWN`.
  */
 function deriveRarity(lore: readonly string[], displayName: string): Rarity {
-  const lastLine = lore.findLast((line) => line.trim().length > 0) ?? '';
-  const words = stripDecoration(lastLine).trim().split(/\s+/);
+  const lastLine = lore.findLast((line) => line.trim().length > 0) ?? ''
+  const words = stripDecoration(lastLine).trim().split(/\s+/)
   // Lore names a rarity as the model does, except for the space in VERY SPECIAL.
-  const pair = words.slice(0, 2).join('_');
-  const byKeyword = RARITIES.find(
-    (rarity) =>
-      rarity !== 'UNKNOWN' && (rarity === pair || rarity === words[0]),
-  );
+  const pair = words.slice(0, 2).join('_')
+  const byKeyword = RARITIES.find((rarity) => rarity !== 'UNKNOWN' && (rarity === pair || rarity === words[0]))
   if (byKeyword) {
-    return byKeyword;
+    return byKeyword
   }
 
-  const lineColor = /^§([0-9a-f])§l/i.exec(lastLine)?.[1];
-  const nameColor = /^§([0-9a-f])/i.exec(displayName)?.[1];
+  const lineColor = /^§([0-9a-f])§l/i.exec(lastLine)?.[1]
+  const nameColor = /^§([0-9a-f])/i.exec(displayName)?.[1]
   return (
     COLOR_TO_RARITY.get(lineColor?.toLowerCase() ?? '') ??
     COLOR_TO_RARITY.get(nameColor?.toLowerCase() ?? '') ??
     'UNKNOWN'
-  );
+  )
 }
 
 /**
@@ -278,15 +272,11 @@ function deriveRarity(lore: readonly string[], displayName: string): Rarity {
  * @param value - The NEU text.
  * @returns The id and a positive whole count, or `undefined` when either is missing.
  */
-function parseCounted(
-  value: string,
-): { id: string; count: number } | undefined {
-  const separator = value.lastIndexOf(':');
-  const id = separator === -1 ? value : value.slice(0, separator);
-  const count = separator === -1 ? 1 : Number(value.slice(separator + 1));
-  return id !== '' && Number.isInteger(count) && count > 0
-    ? { id, count }
-    : undefined;
+function parseCounted(value: string): { id: string; count: number } | undefined {
+  const separator = value.lastIndexOf(':')
+  const id = separator === -1 ? value : value.slice(0, separator)
+  const count = separator === -1 ? 1 : Number(value.slice(separator + 1))
+  return id !== '' && Number.isInteger(count) && count > 0 ? { id, count } : undefined
 }
 
 /**
@@ -298,32 +288,24 @@ function parseCounted(
  * @param slot - The crafting grid slot the text fills, if any.
  * @returns The cost, or `undefined` after recording an issue.
  */
-function parseCost(
-  value: string,
-  issues: Issues,
-  slot?: CraftSlot,
-): Cost | undefined {
+function parseCost(value: string, issues: Issues, slot?: CraftSlot): Cost | undefined {
   if (value === COIN_ID || value.startsWith(`${COIN_ID}:`)) {
     // A bare id means one, as it does for items.
-    const text = value === COIN_ID ? '1' : value.slice(COIN_ID.length + 1);
-    const amount = Number(text);
+    const text = value === COIN_ID ? '1' : value.slice(COIN_ID.length + 1)
+    const amount = Number(text)
     // `Number` also gives zero for a blank text and for an amount too small to hold.
     if (Number.isFinite(amount) && (amount > 0 || ZERO.test(text))) {
-      return { kind: 'coins', amount };
+      return { kind: 'coins', amount }
     }
-    issues.invalid(value, `Coin amount is not zero or more: ${value}`, slot);
-    return undefined;
+    issues.invalid(value, `Coin amount is not zero or more: ${value}`, slot)
+    return undefined
   }
-  const counted = parseCounted(value);
+  const counted = parseCounted(value)
   if (counted) {
-    return { kind: 'item', ...counted };
+    return { kind: 'item', ...counted }
   }
-  issues.invalid(
-    value,
-    `Ingredient is not an item id with a positive whole count: ${value}`,
-    slot,
-  );
-  return undefined;
+  issues.invalid(value, `Ingredient is not an item id with a positive whole count: ${value}`, slot)
+  return undefined
 }
 
 /**
@@ -337,7 +319,7 @@ function parseCost(
 function parseCosts(values: readonly string[], issues: Issues): Cost[] {
   return values
     .flatMap((value) => parseCost(value, issues) ?? [])
-    .filter((cost) => cost.kind === 'item' || cost.amount > 0);
+    .filter((cost) => cost.kind === 'item' || cost.amount > 0)
 }
 
 /**
@@ -349,16 +331,12 @@ function parseCosts(values: readonly string[], issues: Issues): Cost[] {
  * @returns The item cost, or `undefined` after recording an issue.
  */
 function parseItemCost(value: string, issues: Issues, slot?: CraftSlot) {
-  const cost = parseCost(value, issues, slot);
+  const cost = parseCost(value, issues, slot)
   if (cost?.kind === 'coins') {
-    issues.invalid(
-      value,
-      `Coins are not a valid ingredient here: ${value}`,
-      slot,
-    );
-    return undefined;
+    issues.invalid(value, `Coins are not a valid ingredient here: ${value}`, slot)
+    return undefined
   }
-  return cost;
+  return cost
 }
 
 /**
@@ -370,27 +348,23 @@ function parseItemCost(value: string, issues: Issues, slot?: CraftSlot) {
  * @returns The recipe with its filled slots in grid order, incomplete when a slot
  * cannot be represented.
  */
-function parseCraft(
-  recipe: NeuCraftRecipe,
-  file: NeuItemFile,
-  report: Report,
-): UnnumberedRecipe {
-  const issues = collectIssues(report);
+function parseCraft(recipe: NeuCraftRecipe, file: NeuItemFile, report: Report): UnnumberedRecipe {
+  const issues = collectIssues(report)
   const costs = CRAFT_SLOTS.flatMap((slot): CraftCost[] => {
-    const value = recipe[slot];
-    const cost = value ? parseItemCost(value, issues, slot) : undefined;
-    return cost ? [{ ...cost, slot }] : [];
-  });
+    const value = recipe[slot]
+    const cost = value ? parseItemCost(value, issues, slot) : undefined
+    return cost ? [{ ...cost, slot }] : []
+  })
   return {
     kind: 'craft',
     output: recipe.overrideOutputId ?? file.internalname,
     outputCount: recipe.count ?? 1,
     completeness: issues.completeness(),
     costs,
-  };
+  }
 }
 
-const HOTM_TIER = /Requires:\s*HotM\s*(\d+)/i;
+const HOTM_TIER = /Requires:\s*HotM\s*(\d+)/i
 
 /**
  * Parses one forge entry.
@@ -400,14 +374,10 @@ const HOTM_TIER = /Requires:\s*HotM\s*(\d+)/i;
  * @param report - Receives each input that cannot be represented.
  * @returns The forge recipe, incomplete when an input cannot be represented.
  */
-function parseForge(
-  recipe: NeuForgeRecipe,
-  file: NeuItemFile,
-  report: Report,
-): UnnumberedRecipe {
-  const hotmTier = HOTM_TIER.exec(file.crafttext ?? '')?.[1];
-  const issues = collectIssues(report);
-  const costs = parseCosts(recipe.inputs ?? [], issues);
+function parseForge(recipe: NeuForgeRecipe, file: NeuItemFile, report: Report): UnnumberedRecipe {
+  const hotmTier = HOTM_TIER.exec(file.crafttext ?? '')?.[1]
+  const issues = collectIssues(report)
+  const costs = parseCosts(recipe.inputs ?? [], issues)
   return {
     kind: 'forge',
     output: recipe.overrideOutputId ?? file.internalname,
@@ -416,7 +386,7 @@ function parseForge(
     ...(hotmTier !== undefined && { hotmTier: Number(hotmTier) }),
     completeness: issues.completeness(),
     costs,
-  };
+  }
 }
 
 /**
@@ -427,28 +397,21 @@ function parseForge(
  * @returns The Kat recipe, incomplete without its input pet or with a cost that cannot
  * be represented, or `undefined` after reporting.
  */
-function parseKat(
-  recipe: NeuKatRecipe,
-  report: Report,
-): UnnumberedRecipe | undefined {
+function parseKat(recipe: NeuKatRecipe, report: Report): UnnumberedRecipe | undefined {
   if (!recipe.output) {
-    report('recipe', 'Kat upgrade is missing its output pet.');
-    return undefined;
+    report('recipe', 'Kat upgrade is missing its output pet.')
+    return undefined
   }
-  const issues = collectIssues(report);
+  const issues = collectIssues(report)
   if (!recipe.input) {
-    issues.missing();
+    issues.missing()
   }
-  const items = parseCosts(recipe.items ?? [], issues);
+  const items = parseCosts(recipe.items ?? [], issues)
   // Zero is a free upgrade, as NEU writes the Bee pet's; it is no cost at all.
-  const coins = recipe.coins ?? 0;
-  const coinsValid =
-    typeof coins === 'number' && Number.isFinite(coins) && coins >= 0;
+  const coins = recipe.coins ?? 0
+  const coinsValid = typeof coins === 'number' && Number.isFinite(coins) && coins >= 0
   if (!coinsValid) {
-    issues.invalid(
-      String(coins),
-      `Kat coin amount is not zero or more: ${String(coins)}`,
-    );
+    issues.invalid(String(coins), `Kat coin amount is not zero or more: ${String(coins)}`)
   }
   return {
     kind: 'kat',
@@ -457,15 +420,11 @@ function parseKat(
     durationSeconds: recipe.time ?? 0,
     completeness: issues.completeness(),
     costs: [
-      ...(recipe.input
-        ? [{ kind: 'item' as const, id: recipe.input, count: 1 }]
-        : []),
+      ...(recipe.input ? [{ kind: 'item' as const, id: recipe.input, count: 1 }] : []),
       ...items,
-      ...(coinsValid && coins > 0
-        ? [{ kind: 'coins' as const, amount: coins }]
-        : []),
+      ...(coinsValid && coins > 0 ? [{ kind: 'coins' as const, amount: coins }] : []),
     ],
-  };
+  }
 }
 
 /**
@@ -477,32 +436,27 @@ function parseKat(
  * @returns The trade recipe, incomplete without a usable cost, or `undefined` after
  * reporting.
  */
-function parseTrade(
-  recipe: NeuTradeRecipe,
-  report: Report,
-): UnnumberedRecipe | undefined {
-  const result = parseCounted(recipe.result ?? '');
+function parseTrade(recipe: NeuTradeRecipe, report: Report): UnnumberedRecipe | undefined {
+  const result = parseCounted(recipe.result ?? '')
   if (!result) {
-    report('recipe', `Trade result is not an item: ${String(recipe.result)}`);
-    return undefined;
+    report('recipe', `Trade result is not an item: ${String(recipe.result)}`)
+    return undefined
   }
-  const issues = collectIssues(report);
+  const issues = collectIssues(report)
   if (!recipe.cost) {
-    issues.missing();
+    issues.missing()
   }
-  const parsed = recipe.cost ? parseItemCost(recipe.cost, issues) : undefined;
-  const { min, max } = recipe;
+  const parsed = recipe.cost ? parseItemCost(recipe.cost, issues) : undefined
+  const { min, max } = recipe
   const cost: TradeCost | undefined =
-    parsed && min !== undefined && max !== undefined
-      ? { ...parsed, count: min, maxCount: max }
-      : parsed;
+    parsed && min !== undefined && max !== undefined ? { ...parsed, count: min, maxCount: max } : parsed
   return {
     kind: 'trade',
     output: result.id,
     outputCount: result.count,
     completeness: issues.completeness(),
     costs: cost ? [cost] : [],
-  };
+  }
 }
 
 /**
@@ -515,38 +469,32 @@ function parseTrade(
  * @returns The offer, incomplete when it lists no cost or one that cannot be
  * represented, or `undefined` after reporting.
  */
-function parseNpcOffer(
-  recipe: NeuNpcRecipe,
-  file: NeuItemFile,
-  report: Report,
-): UnnumberedRecipe | undefined {
-  const result = parseCounted(recipe.result ?? '');
+function parseNpcOffer(recipe: NeuNpcRecipe, file: NeuItemFile, report: Report): UnnumberedRecipe | undefined {
+  const result = parseCounted(recipe.result ?? '')
   if (!result) {
-    report('offer', `Offer result is not an item: ${String(recipe.result)}`);
-    return undefined;
+    report('offer', `Offer result is not an item: ${String(recipe.result)}`)
+    return undefined
   }
-  const issues = collectIssues(report);
+  const issues = collectIssues(report)
   if (!recipe.cost?.length) {
-    issues.missing();
+    issues.missing()
   }
-  const costs = parseCosts(recipe.cost ?? [], issues);
+  const costs = parseCosts(recipe.cost ?? [], issues)
   return {
     kind: 'npc',
     output: result.id,
     outputCount: result.count,
     seller: {
       id: file.internalname,
-      displayName: stripDecoration(
-        file.displayname ?? file.internalname,
-      ).replace(/\s+\(NPC\)$/i, ''),
+      displayName: stripDecoration(file.displayname ?? file.internalname).replace(/\s+\(NPC\)$/i, ''),
     },
     completeness: issues.completeness(),
     costs,
-  };
+  }
 }
 
-const COUNT_RANGE = /^x(\d+)-(\d+)$/i;
-const PERCENT = /^(\d+(?:\.\d+)?|\.\d+)%\s*(.*)$/;
+const COUNT_RANGE = /^x(\d+)-(\d+)$/i
+const PERCENT = /^(\d+(?:\.\d+)?|\.\d+)%\s*(.*)$/
 
 /**
  * Parses a drop's `chance` text, which NEU also uses for count ranges.
@@ -558,28 +506,27 @@ const PERCENT = /^(\d+(?:\.\d+)?|\.\d+)%\s*(.*)$/;
  */
 function parseChance(
   text: string,
-): Pick<StoredDropSource, 'chance'> &
-  Partial<Pick<StoredDropSource, 'minCount' | 'maxCount' | 'qualifier'>> {
-  const range = COUNT_RANGE.exec(text);
+): Pick<StoredDropSource, 'chance'> & Partial<Pick<StoredDropSource, 'minCount' | 'maxCount' | 'qualifier'>> {
+  const range = COUNT_RANGE.exec(text)
   if (range) {
-    const minCount = Number(range[1]);
-    const maxCount = Number(range[2]);
+    const minCount = Number(range[1])
+    const maxCount = Number(range[2])
     if (maxCount >= 1 && minCount <= maxCount) {
-      return { chance: { kind: 'parsed', percent: 100 }, minCount, maxCount };
+      return { chance: { kind: 'parsed', percent: 100 }, minCount, maxCount }
     }
   }
-  const match = PERCENT.exec(text);
+  const match = PERCENT.exec(text)
   if (match && Number(match[1]) > 0) {
     return {
       chance: { kind: 'parsed', percent: Number(match[1]) },
       ...(match[2] && { qualifier: match[2] }),
-    };
+    }
   }
-  return { chance: text ? { kind: 'raw', text } : { kind: 'unknown' } };
+  return { chance: text ? { kind: 'raw', text } : { kind: 'unknown' } }
 }
 
 /** A note that is only a count: `x1`, `x1-2`, `Drop Count: x2-3` or `Drop Count: x0-2`. */
-const COUNT_NOTE = /^(?:Drop Count:\s*)?x(\d+)(?:-(\d+))?$/i;
+const COUNT_NOTE = /^(?:Drop Count:\s*)?x(\d+)(?:-(\d+))?$/i
 
 /**
  * Parses a drop note that gives the drop's count, such as `x1`, `x1-2` or
@@ -589,18 +536,14 @@ const COUNT_NOTE = /^(?:Drop Count:\s*)?x(\d+)(?:-(\d+))?$/i;
  * @returns The counts, from 0 when a kill can drop none, or `undefined` when the note is
  * anything else.
  */
-function parseCountNote(
-  note: string,
-): Pick<StoredDropSource, 'minCount' | 'maxCount'> | undefined {
-  const match = COUNT_NOTE.exec(note.trim());
+function parseCountNote(note: string): Pick<StoredDropSource, 'minCount' | 'maxCount'> | undefined {
+  const match = COUNT_NOTE.exec(note.trim())
   if (!match) {
-    return undefined;
+    return undefined
   }
-  const minCount = Number(match[1]);
-  const maxCount = Number(match[2] ?? match[1]);
-  return Number.isSafeInteger(maxCount) && maxCount >= 1 && minCount <= maxCount
-    ? { minCount, maxCount }
-    : undefined;
+  const minCount = Number(match[1])
+  const maxCount = Number(match[2] ?? match[1])
+  return Number.isSafeInteger(maxCount) && maxCount >= 1 && minCount <= maxCount ? { minCount, maxCount } : undefined
 }
 
 /**
@@ -612,22 +555,22 @@ function parseCountNote(
  */
 function takeCountNote(notes: readonly string[]):
   | {
-      note: string;
-      counts: Pick<StoredDropSource, 'minCount' | 'maxCount'>;
-      rest: string[];
+      note: string
+      counts: Pick<StoredDropSource, 'minCount' | 'maxCount'>
+      rest: string[]
     }
   | undefined {
   for (const [index, note] of notes.entries()) {
-    const counts = parseCountNote(note);
+    const counts = parseCountNote(note)
     if (counts) {
-      return { note, counts, rest: notes.toSpliced(index, 1) };
+      return { note, counts, rest: notes.toSpliced(index, 1) }
     }
   }
-  return undefined;
+  return undefined
 }
 
 /** The dash that starts a note of a list, such as ` - Catch with Lasso.` */
-const LIST_DASH = /^\s*-\s*/;
+const LIST_DASH = /^\s*-\s*/
 
 /**
  * Reads a drop's notes, one per entry. NEU writes a shard's as a dashed list and wraps a
@@ -640,17 +583,17 @@ const LIST_DASH = /^\s*-\s*/;
  */
 function joinedNotes(notes: readonly string[]): readonly string[] {
   if (!notes.some((note) => LIST_DASH.test(note))) {
-    return notes;
+    return notes
   }
   return notes.reduce<string[]>((entries, line) => {
-    const last = entries.at(-1);
-    const text = line.replace(LIST_DASH, '').trim();
+    const last = entries.at(-1)
+    const text = line.replace(LIST_DASH, '').trim()
     if (last === undefined || LIST_DASH.test(line)) {
-      return [...entries, text];
+      return [...entries, text]
     }
-    const start = text.startsWith('(') ? last : last.replace(/\.$/, '');
-    return [...entries.slice(0, -1), `${start} ${text}`];
-  }, []);
+    const start = text.startsWith('(') ? last : last.replace(/\.$/, '')
+    return [...entries.slice(0, -1), `${start} ${text}`]
+  }, [])
 }
 
 /**
@@ -664,13 +607,13 @@ const GRIFFIN_PREFIXES = [
   ['Venerable', 'EPIC'],
   ['Exalted', 'LEGENDARY'],
   ['Empyrean', 'MYTHIC'],
-] as const satisfies readonly (readonly [string, Rarity])[];
+] as const satisfies readonly (readonly [string, Rarity])[]
 
 /**
  * The Mythological mobs whose one tier has no prefix, yet only a Mythic Griffin digs up.
  * NEU doesn't say so; the Mythic Griffin's lore count includes them.
  */
-const MYTHIC_GRIFFIN_ONLY = new Set(['MANTICORE_MONSTER']);
+const MYTHIC_GRIFFIN_ONLY = new Set(['MANTICORE_MONSTER'])
 
 /**
  * Names the Griffin rarity that digs up one tier of a Mythological mob. NEU states it only
@@ -683,22 +626,15 @@ const MYTHIC_GRIFFIN_ONLY = new Set(['MANTICORE_MONSTER']);
  * @returns A requirement line such as `Uncommon Griffin`, or `undefined` when the mob is
  * not Mythological.
  */
-function griffinRequirement(
-  file: NeuItemFile,
-  displayName: string,
-): string | undefined {
-  const mythological = (file.lore ?? []).some((line) =>
-    mobTypeLine(stripColors(line))?.includes('Mythological'),
-  );
+function griffinRequirement(file: NeuItemFile, displayName: string): string | undefined {
+  const mythological = (file.lore ?? []).some((line) => mobTypeLine(stripColors(line))?.includes('Mythological'))
   if (!mythological) {
-    return undefined;
+    return undefined
   }
   const rarity = MYTHIC_GRIFFIN_ONLY.has(file.internalname)
     ? 'MYTHIC'
-    : (GRIFFIN_PREFIXES.find(([prefix]) =>
-        displayName.startsWith(`${prefix} `),
-      )?.[1] ?? 'COMMON');
-  return `${rarityName(rarity)} Griffin`;
+    : (GRIFFIN_PREFIXES.find(([prefix]) => displayName.startsWith(`${prefix} `))?.[1] ?? 'COMMON')
+  return `${rarityName(rarity)} Griffin`
 }
 
 /**
@@ -711,23 +647,14 @@ const MOB_NAME_CORRECTIONS = new Map([
   ['CRYPT_LURKER_MONSTER', { wrong: 'Crypt Dreadlord', right: 'Crypt Lurker' }],
   ['GLACITE_CAVER_MONSTER', { wrong: 'Glacite Mage', right: 'Glacite Caver' }],
   // Misspelt, where the mob's item has it right.
-  [
-    'ANGRY_ARCHEOLOGIST_MINIBOSS',
-    { wrong: 'Angry Archeologist', right: 'Angry Archaeologist' },
-  ],
+  ['ANGRY_ARCHEOLOGIST_MINIBOSS', { wrong: 'Angry Archeologist', right: 'Angry Archaeologist' }],
   ['AUTONULL_MONSTER', { wrong: 'dAutonull', right: 'Autonull' }],
   ['SPIDER_JOCKEY_MONSTER', { wrong: 'Spider Jokey', right: 'Spider Jockey' }],
-  [
-    'VOIDLING_RADICAL_MINIBOSS',
-    { wrong: 'Voidgloom Radical', right: 'Voidling Radical' },
-  ],
+  ['VOIDLING_RADICAL_MINIBOSS', { wrong: 'Voidgloom Radical', right: 'Voidling Radical' }],
   // The game shows these as their items do.
   ['FIREFOX_CREATURE', { wrong: 'Fox', right: 'Firefox' }],
-  [
-    'FROZEN_ADVENTURER_MINIBOSS',
-    { wrong: 'Frozen Lost Adventurer', right: 'Frozen Adventurer' },
-  ],
-]);
+  ['FROZEN_ADVENTURER_MINIBOSS', { wrong: 'Frozen Lost Adventurer', right: 'Frozen Adventurer' }],
+])
 
 /**
  * Item titles NEU gets wrong, corrected as {@link MOB_NAME_CORRECTIONS} corrects drop table
@@ -735,11 +662,8 @@ const MOB_NAME_CORRECTIONS = new Map([
  * table and wiki link name it right.
  */
 const ITEM_NAME_CORRECTIONS = new Map([
-  [
-    'FOLLOWER_SOUL_MINIBOSS',
-    { wrong: 'Primal Soul (MINIBOSS)', right: 'Follower Soul (MINIBOSS)' },
-  ],
-]);
+  ['FOLLOWER_SOUL_MINIBOSS', { wrong: 'Primal Soul (MINIBOSS)', right: 'Follower Soul (MINIBOSS)' }],
+])
 
 /** The name corrected for its item id, when `corrections` lists the id with that name. */
 function corrected(
@@ -747,12 +671,12 @@ function corrected(
   id: string,
   name: string,
 ): string {
-  const correction = corrections.get(id);
-  return correction?.wrong === name ? correction.right : name;
+  const correction = corrections.get(id)
+  return correction?.wrong === name ? correction.right : name
 }
 
 /** A mob kind ending a name, such as ` (Sea Creature)`, which the mob's item already states. */
-const KIND_SUFFIX = new RegExp(`\\s*\\((?:${MOB_KINDS.join('|')})\\)$`, 'i');
+const KIND_SUFFIX = new RegExp(`\\s*\\((?:${MOB_KINDS.join('|')})\\)$`, 'i')
 
 /**
  * Parses one tier of a mob into its mob variant and a drop row per dropped item. Its shown
@@ -775,55 +699,40 @@ function parseDrops(
   report: Report,
   warn: Warn,
 ): { variant: MobVariant; drops: StoredDropSource[] } {
-  const sourceName = stripDecoration(
-    recipe.name ?? file.displayname ?? file.internalname,
-  )
+  const sourceName = stripDecoration(recipe.name ?? file.displayname ?? file.internalname)
     .trim()
-    .replace(KIND_SUFFIX, '');
-  const displayName = corrected(
-    MOB_NAME_CORRECTIONS,
-    file.internalname,
-    sourceName,
-  );
-  const griffin = griffinRequirement(file, displayName);
+    .replace(KIND_SUFFIX, '')
+  const displayName = corrected(MOB_NAME_CORRECTIONS, file.internalname, sourceName)
+  const griffin = griffinRequirement(file, displayName)
   const variant = {
     id: mobId(file.internalname, tier),
     itemId: file.internalname,
     displayName,
     ...(recipe.level !== undefined && { level: recipe.level }),
     ...(recipe.panorama !== undefined && { islandId: recipe.panorama }),
-    requirements: [
-      ...(recipe.extra ?? []).map(stripColors),
-      ...(griffin ? [griffin] : []),
-    ],
-  };
+    requirements: [...(recipe.extra ?? []).map(stripColors), ...(griffin ? [griffin] : [])],
+  }
 
   const drops = (recipe.drops ?? [])
     .flatMap((drop) => [drop, ...(drop.alternatives ?? [])])
     .flatMap((drop): StoredDropSource[] => {
-      const counted = parseCounted(drop.id);
+      const counted = parseCounted(drop.id)
       if (!counted) {
-        report(
-          'drop',
-          `Drop is not an item id with a positive whole count: ${drop.id}`,
-        );
-        return [];
+        report('drop', `Drop is not an item id with a positive whole count: ${drop.id}`)
+        return []
       }
-      const notes = (drop.extra ?? []).map(stripColors);
-      const countNote = takeCountNote(notes);
-      const fromId = { minCount: counted.count, maxCount: counted.count };
+      const notes = (drop.extra ?? []).map(stripColors)
+      const countNote = takeCountNote(notes)
+      const fromId = { minCount: counted.count, maxCount: counted.count }
       // An id's count of one is NEU's default, so a count note gives the real count and
       // goes. Any other count stands, and the notes stay as written.
-      const fromNote = counted.count === 1 ? countNote : undefined;
+      const fromNote = counted.count === 1 ? countNote : undefined
       if (
         countNote &&
         !fromNote &&
-        (countNote.counts.minCount !== counted.count ||
-          countNote.counts.maxCount !== counted.count)
+        (countNote.counts.minCount !== counted.count || countNote.counts.maxCount !== counted.count)
       ) {
-        warn(
-          `Drop count note ${countNote.note.trim()} disagrees with the id's count, which is kept: ${drop.id}`,
-        );
+        warn(`Drop count note ${countNote.note.trim()} disagrees with the id's count, which is kept: ${drop.id}`)
       }
       return [
         {
@@ -833,9 +742,9 @@ function parseDrops(
           ...parseChance(stripColors(drop.chance ?? '').trim()),
           notes: joinedNotes(fromNote?.rest ?? notes),
         },
-      ];
-    });
-  return { variant, drops };
+      ]
+    })
+  return { variant, drops }
 }
 
 /**
@@ -849,13 +758,12 @@ function parseDrops(
  * `undefined` when the item is no NPC or the file gives no island.
  */
 function npcOf(file: NeuItemFile, item: Item): NpcRecord | undefined {
-  const { island: islandId, x, y, z } = file;
+  const { island: islandId, x, y, z } = file
   if (islandId === undefined || itemCategory(item) !== 'npc') {
-    return undefined;
+    return undefined
   }
-  const placed =
-    typeof x === 'number' && typeof y === 'number' && typeof z === 'number';
-  return { id: item.id, islandId, ...(placed && { coordinates: { x, y, z } }) };
+  const placed = typeof x === 'number' && typeof y === 'number' && typeof z === 'number'
+  return { id: item.id, islandId, ...(placed && { coordinates: { x, y, z } }) }
 }
 
 /**
@@ -869,31 +777,27 @@ function npcOf(file: NeuItemFile, item: Item): NpcRecord | undefined {
  * @returns The type, and the tier when it names a rarity, or `undefined` when the NBT
  * holds no readable `petInfo` with a type.
  */
-function petInfoOf(
-  nbttag: string,
-): { type: string; tier?: Rarity } | undefined {
-  const quoted = /\bpetInfo:"((?:[^"\\]|\\.)*)"/.exec(nbttag)?.[1];
+function petInfoOf(nbttag: string): { type: string; tier?: Rarity } | undefined {
+  const quoted = /\bpetInfo:"((?:[^"\\]|\\.)*)"/.exec(nbttag)?.[1]
   if (quoted === undefined) {
-    return undefined;
+    return undefined
   }
-  let info: unknown;
+  let info: unknown
   try {
-    info = JSON.parse(quoted.replaceAll(/\\(.)/g, '$1'));
+    info = JSON.parse(quoted.replaceAll(/\\(.)/g, '$1'))
   } catch {
-    return undefined;
+    return undefined
   }
   if (typeof info !== 'object' || info === null || !('type' in info)) {
-    return undefined;
+    return undefined
   }
-  const { type } = info;
+  const { type } = info
   if (typeof type !== 'string' || type === '') {
-    return undefined;
+    return undefined
   }
-  const tier = 'tier' in info ? info.tier : undefined;
-  const rarity = RARITIES.find(
-    (rarity) => rarity !== 'UNKNOWN' && rarity === tier,
-  );
-  return { type, ...(rarity && { tier: rarity }) };
+  const tier = 'tier' in info ? info.tier : undefined
+  const rarity = RARITIES.find((rarity) => rarity !== 'UNKNOWN' && rarity === tier)
+  return { type, ...(rarity && { tier: rarity }) }
 }
 
 /**
@@ -907,63 +811,57 @@ function petInfoOf(
  */
 export function parseFile(json: NeuItemFile, icon: Icon): ParsedFile {
   if (typeof json.internalname !== 'string' || json.internalname === '') {
-    throw new Error('The file has no internalname.');
+    throw new Error('The file has no internalname.')
   }
-  const rawName = json.displayname ?? json.internalname;
-  const lore = json.lore ?? [];
-  const skipped: Skip[] = [];
-  const report: Report = (kind, reason) => skipped.push({ kind, reason });
-  const warnings: string[] = [];
-  const warn: Warn = (warning) => warnings.push(warning);
+  const rawName = json.displayname ?? json.internalname
+  const lore = json.lore ?? []
+  const skipped: Skip[] = []
+  const report: Report = (kind, reason) => skipped.push({ kind, reason })
+  const warnings: string[] = []
+  const warn: Warn = (warning) => warnings.push(warning)
 
   const parseRecipe = (recipe: NeuRecipe): UnnumberedRecipe | undefined => {
     switch (recipe.type) {
       case 'drops':
         // Drop sources, not recipes; parsed below.
-        return undefined;
+        return undefined
       case 'crafting':
-        return parseCraft(recipe, json, report);
+        return parseCraft(recipe, json, report)
       case 'forge':
-        return parseForge(recipe, json, report);
+        return parseForge(recipe, json, report)
       case 'katgrade':
-        return parseKat(recipe, report);
+        return parseKat(recipe, report)
       case 'trade':
-        return parseTrade(recipe, report);
+        return parseTrade(recipe, report)
       case 'npc_shop':
-        return parseNpcOffer(recipe, json, report);
+        return parseNpcOffer(recipe, json, report)
       default: {
         // Unreachable by the NeuRecipe claim, which newer NEU data can break.
-        const { type } = recipe as { type?: unknown };
-        report('recipe', `Recipe type is not supported: ${String(type)}`);
-        return undefined;
+        const { type } = recipe as { type?: unknown }
+        report('recipe', `Recipe type is not supported: ${String(type)}`)
+        return undefined
       }
     }
-  };
+  }
   // `crafttext` is the unlock requirement of this file's item. An NPC offer is for
   // another item, so it gets none.
   const recipes = [
     ...(json.recipe ? [parseCraft(json.recipe, json, report)] : []),
     ...(json.recipes ?? []).flatMap((recipe) => parseRecipe(recipe) ?? []),
   ].map((recipe): UnnumberedRecipe =>
-    json.crafttext && recipe.kind !== 'npc'
-      ? { ...recipe, unlockText: stripColors(json.crafttext) }
-      : recipe,
-  );
+    json.crafttext && recipe.kind !== 'npc' ? { ...recipe, unlockText: stripColors(json.crafttext) } : recipe,
+  )
 
   const mobs = (json.recipes ?? [])
     .filter((recipe) => recipe.type === 'drops')
-    .map((recipe, tier) => parseDrops(recipe, tier, json, report, warn));
+    .map((recipe, tier) => parseDrops(recipe, tier, json, report, warn))
 
   // A pet's name starts with a level placeholder; rarity is its own field. A pet is
   // recognized only when that placeholder and its NBT agree.
-  const plainName = corrected(
-    ITEM_NAME_CORRECTIONS,
-    json.internalname,
-    stripDecoration(rawName),
-  );
-  const hasPetName = PET_LEVEL_PREFIX.test(plainName);
-  const pet = hasPetName ? petInfoOf(json.nbttag ?? '') : undefined;
-  const loreRarity = deriveRarity(lore, rawName);
+  const plainName = corrected(ITEM_NAME_CORRECTIONS, json.internalname, stripDecoration(rawName))
+  const hasPetName = PET_LEVEL_PREFIX.test(plainName)
+  const pet = hasPetName ? petInfoOf(json.nbttag ?? '') : undefined
+  const loreRarity = deriveRarity(lore, rawName)
   const item: Item = {
     id: json.internalname,
     displayName: plainName.replace(PET_LEVEL_PREFIX, ''),
@@ -972,18 +870,18 @@ export function parseFile(json: NeuItemFile, icon: Icon): ParsedFile {
     lore: lore.map(stripDecoration),
     wikiLinks: (json.info ?? []).filter((link) => {
       if (isWebAddress(link)) {
-        return true;
+        return true
       }
       // An empty entry is NEU's way of listing no link; nothing is left out.
       if (link !== '') {
-        report('link', `Wiki link is not a web address: ${link}`);
+        report('link', `Wiki link is not a web address: ${link}`)
       }
-      return false;
+      return false
     }),
     icon,
     ...(pet && { petType: pet.type }),
-  };
-  const npc = npcOf(json, item);
+  }
+  const npc = npcOf(json, item)
 
   return {
     recipes,
@@ -993,5 +891,5 @@ export function parseFile(json: NeuItemFile, icon: Icon): ParsedFile {
     skipped,
     warnings,
     item,
-  };
+  }
 }

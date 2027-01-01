@@ -1,12 +1,12 @@
-import { z } from 'zod';
-import type { Snapshot } from '@r0cksolid/emerald-core';
-import { readJson } from './checked.ts';
+import { z } from 'zod'
+import type { Snapshot } from '@r0cksolid/emerald-core'
+import { readJson } from './checked.ts'
 
 /** Where NEU keeps its level curves in a checkout. */
-const LEVELING_FILE = 'constants/leveling.json';
+const LEVELING_FILE = 'constants/leveling.json'
 
 /** A level's XP, which is always some. */
-const StepSchema = z.int().min(1);
+const StepSchema = z.int().min(1)
 
 /**
  * The part of NEU's leveling file the importer reads: the XP each Catacombs level takes,
@@ -15,7 +15,7 @@ const StepSchema = z.int().min(1);
 const LevelingSchema = z.object({
   catacombs: z.array(StepSchema),
   leveling_caps: z.object({ catacombs: StepSchema }),
-});
+})
 
 /**
  * Reads the Catacombs level curve.
@@ -31,27 +31,21 @@ const LevelingSchema = z.object({
  * @throws Error when the file is missing or misshapen, or when the steps past the cap are
  * missing or differ.
  */
-export async function readCatacombs(
-  directory: string,
-): Promise<Snapshot['catacombs']> {
+export async function readCatacombs(directory: string): Promise<Snapshot['catacombs']> {
   const {
     catacombs: steps,
     leveling_caps: { catacombs: cap },
-  } = await readJson(directory, LEVELING_FILE, LevelingSchema);
-  const [overflowXp, ...overflow] = steps.slice(cap);
+  } = await readJson(directory, LEVELING_FILE, LevelingSchema)
+  const [overflowXp, ...overflow] = steps.slice(cap)
   if (overflowXp === undefined) {
-    throw new Error(
-      `${LEVELING_FILE} gives no Catacombs level past its cap of ${cap}.`,
-    );
+    throw new Error(`${LEVELING_FILE} gives no Catacombs level past its cap of ${cap}.`)
   }
   if (overflow.some((step) => step !== overflowXp)) {
-    throw new Error(
-      `${LEVELING_FILE} gives Catacombs levels past its cap of ${cap} different XP.`,
-    );
+    throw new Error(`${LEVELING_FILE} gives Catacombs levels past its cap of ${cap} different XP.`)
   }
-  let total = 0;
+  let total = 0
   return {
     levels: steps.slice(0, cap).map((step) => (total += step)),
     overflowXp,
-  };
+  }
 }

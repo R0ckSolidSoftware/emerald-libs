@@ -1,47 +1,37 @@
-import type { FamilyTag } from './summary.ts';
-import { toRoman, writeLevel } from './level-style.ts';
-import type { LevelStyle } from './level-style.ts';
-import type { Cost, Item, Rarity } from './model.ts';
+import type { FamilyTag } from './summary.ts'
+import { toRoman, writeLevel } from './level-style.ts'
+import type { LevelStyle } from './level-style.ts'
+import type { Cost, Item, Rarity } from './model.ts'
 
 /** The fields family membership is decided from. */
-export type FamilyEvidence = Pick<
-  Item,
-  'id' | 'displayName' | 'rarity' | 'lore' | 'petType'
->;
+export type FamilyEvidence = Pick<Item, 'id' | 'displayName' | 'rarity' | 'lore' | 'petType'>
 
 /** Pet rarities by id suffix: `BEE;0` is Common, `BEE;5` is Mythic. */
-const PET_RARITIES = [
-  'COMMON',
-  'UNCOMMON',
-  'RARE',
-  'EPIC',
-  'LEGENDARY',
-  'MYTHIC',
-] as const satisfies readonly Rarity[];
+const PET_RARITIES = ['COMMON', 'UNCOMMON', 'RARE', 'EPIC', 'LEGENDARY', 'MYTHIC'] as const satisfies readonly Rarity[]
 
 /** A pet or book id: its base, then the variant, such as `BEE;4` or `AIMING;5`. */
-const VARIANT_ID = /^([A-Z0-9_]+);([0-9]+)$/;
+const VARIANT_ID = /^([A-Z0-9_]+);([0-9]+)$/
 /** A minion id: its base, then the tier, such as `ACACIA_GENERATOR_12`. */
-const MINION_ID = /^([A-Z0-9_]+)_GENERATOR_([0-9]+)$/;
+const MINION_ID = /^([A-Z0-9_]+)_GENERATOR_([0-9]+)$/
 /** A minion name: the shared base, then the tier as a numeral, such as `Acacia Minion XII`. */
-const MINION_NAME = /^(.+ Minion) ([IVXLCDM]+)$/;
+const MINION_NAME = /^(.+ Minion) ([IVXLCDM]+)$/
 /**
  * A book's name line: the enchantment, then its level, such as `Dragon Tracer V`. Scuba
  * above level 1 writes a number, as in `Scuba 2`.
  */
-const BOOK_LINE = /^(.+) (?:[IVXLCDM]+|[0-9]+)$/;
+const BOOK_LINE = /^(.+) (?:[IVXLCDM]+|[0-9]+)$/
 
 /** A levelled enchanted book's in-game name, read from its lore, and its id's parts. */
 export type BookName = {
   /** The id before the `;`, such as `AIMING`. */
-  enchantment: string;
+  enchantment: string
   /** The level the id gives, such as 5 for `AIMING;5`. */
-  order: number;
+  order: number
   /** The name with its level as a Roman numeral, such as `Dragon Tracer V`. */
-  line: string;
+  line: string
   /** The enchantment without its level, such as `Dragon Tracer`. */
-  name: string;
-};
+  name: string
+}
 
 /**
  * Tells whether an item is a levelled enchanted book: named "Enchanted Book", with an
@@ -49,11 +39,8 @@ export type BookName = {
  *
  * @param item - The item's identifying fields.
  */
-export function isLevelledBook({
-  id,
-  displayName,
-}: Pick<Item, 'id' | 'displayName'>): boolean {
-  return displayName === 'Enchanted Book' && VARIANT_ID.test(id);
+export function isLevelledBook({ id, displayName }: Pick<Item, 'id' | 'displayName'>): boolean {
+  return displayName === 'Enchanted Book' && VARIANT_ID.test(id)
 }
 
 /**
@@ -71,23 +58,17 @@ export function isLevelledBook({
  */
 export function bookName(item: FamilyEvidence): BookName | undefined {
   if (!isLevelledBook(item)) {
-    return undefined;
+    return undefined
   }
-  const [, enchantment, suffix] = VARIANT_ID.exec(item.id) ?? [];
-  const [anvil, blank, line = ''] = item.lore;
-  const [, name] = BOOK_LINE.exec(line) ?? [];
-  const order = Number(suffix);
-  const level = toRoman(order);
-  if (
-    !enchantment ||
-    anvil !== 'Combinable in Anvil' ||
-    blank !== '' ||
-    !name ||
-    !level
-  ) {
-    return undefined;
+  const [, enchantment, suffix] = VARIANT_ID.exec(item.id) ?? []
+  const [anvil, blank, line = ''] = item.lore
+  const [, name] = BOOK_LINE.exec(line) ?? []
+  const order = Number(suffix)
+  const level = toRoman(order)
+  if (!enchantment || anvil !== 'Combinable in Anvil' || blank !== '' || !name || !level) {
+    return undefined
   }
-  return { enchantment, order, line: `${name} ${level}`, name };
+  return { enchantment, order, line: `${name} ${level}`, name }
 }
 
 /**
@@ -104,30 +85,30 @@ export function bookName(item: FamilyEvidence): BookName | undefined {
  * @returns The item's tag, or `undefined` when any check fails.
  */
 export function tagOf(item: FamilyEvidence): FamilyTag | undefined {
-  const { id, displayName, rarity, petType } = item;
-  const book = bookName(item);
+  const { id, displayName, rarity, petType } = item
+  const book = bookName(item)
   if (book) {
-    const { enchantment, name, order } = book;
-    return { kind: 'book', key: `book:${enchantment}`, base: name, order };
+    const { enchantment, name, order } = book
+    return { kind: 'book', key: `book:${enchantment}`, base: name, order }
   }
   if (petType !== undefined) {
-    const [, base, suffix] = VARIANT_ID.exec(id) ?? [];
-    const order = Number(suffix);
+    const [, base, suffix] = VARIANT_ID.exec(id) ?? []
+    const order = Number(suffix)
     if (base !== petType || PET_RARITIES[order] !== rarity) {
-      return undefined;
+      return undefined
     }
-    return { kind: 'pet', key: `pet:${petType}`, base: displayName, order };
+    return { kind: 'pet', key: `pet:${petType}`, base: displayName, order }
   }
-  const [, base, tierText] = MINION_ID.exec(id) ?? [];
+  const [, base, tierText] = MINION_ID.exec(id) ?? []
   if (base === undefined) {
-    return undefined;
+    return undefined
   }
-  const [, name, numeral] = MINION_NAME.exec(displayName) ?? [];
-  const tier = Number(tierText);
+  const [, name, numeral] = MINION_NAME.exec(displayName) ?? []
+  const tier = Number(tierText)
   if (name === undefined || toRoman(tier) !== numeral) {
-    return undefined;
+    return undefined
   }
-  return { kind: 'minion', key: `minion:${base}`, base: name, order: tier };
+  return { kind: 'minion', key: `minion:${base}`, base: name, order: tier }
 }
 
 /**
@@ -142,18 +123,16 @@ export function tagOf(item: FamilyEvidence): FamilyTag | undefined {
  * @param items - Every item of the snapshot.
  * @returns The tag of each member, by item id. Items absent from it stay individual.
  */
-export function familyTags(
-  items: readonly FamilyEvidence[],
-): ReadonlyMap<string, FamilyTag> {
-  const families = new Map<string, { id: string; tag: FamilyTag }[]>();
+export function familyTags(items: readonly FamilyEvidence[]): ReadonlyMap<string, FamilyTag> {
+  const families = new Map<string, { id: string; tag: FamilyTag }[]>()
   for (const item of items) {
-    const tag = tagOf(item);
+    const tag = tagOf(item)
     if (!tag) {
-      continue;
+      continue
     }
-    const members = families.get(tag.key) ?? [];
-    members.push({ id: item.id, tag });
-    families.set(tag.key, members);
+    const members = families.get(tag.key) ?? []
+    members.push({ id: item.id, tag })
+    families.set(tag.key, members)
   }
   return new Map(
     [...families.values()]
@@ -165,7 +144,7 @@ export function familyTags(
       )
       .flat()
       .map(({ id, tag }) => [id, tag]),
-  );
+  )
 }
 
 /**
@@ -181,16 +160,16 @@ export function earlierTierInputOf(
   recipe: { output: string; costs: readonly Cost[] },
   familyOf: (id: string) => FamilyTag | undefined,
 ): string | undefined {
-  const family = familyOf(recipe.output);
+  const family = familyOf(recipe.output)
   if (family === undefined) {
-    return undefined;
+    return undefined
   }
   return recipe.costs
     .flatMap((cost) => (cost.kind === 'item' ? [cost.id] : []))
     .find((id) => {
-      const tag = familyOf(id);
-      return tag?.key === family.key && tag.order < family.order;
-    });
+      const tag = familyOf(id)
+      return tag?.key === family.key && tag.order < family.order
+    })
 }
 
 /**
@@ -206,9 +185,7 @@ export function petInputOf(
   recipe: { output: string; costs: readonly Cost[] },
   familyOf: (id: string) => FamilyTag | undefined,
 ): string | undefined {
-  return familyOf(recipe.output)?.kind === 'pet'
-    ? earlierTierInputOf(recipe, familyOf)
-    : undefined;
+  return familyOf(recipe.output)?.kind === 'pet' ? earlierTierInputOf(recipe, familyOf) : undefined
 }
 
 /**
@@ -223,48 +200,41 @@ export function petInputOf(
  * consecutive ones as a run and every gap splitting it, such as `I – III, V`, or
  * `1 – 3, 5` in the `number` style.
  */
-export function familyVariants(
-  members: readonly FamilyTag[],
-  style: LevelStyle,
-): string {
-  const [first] = members;
+export function familyVariants(members: readonly FamilyTag[], style: LevelStyle): string {
+  const [first] = members
   if (!first) {
-    return '';
+    return ''
   }
   if (first.kind === 'pet') {
-    return members.length === 1 ? '1 rarity' : `${members.length} rarities`;
+    return members.length === 1 ? '1 rarity' : `${members.length} rarities`
   }
-  const orders = members.map((tag) => tag.order).toSorted((a, b) => a - b);
+  const orders = members.map((tag) => tag.order).toSorted((a, b) => a - b)
   // Consecutive variants form one run; each gap starts a new one.
-  const runs: { from: number; to: number }[] = [];
+  const runs: { from: number; to: number }[] = []
   for (const order of orders) {
-    const run = runs.at(-1);
+    const run = runs.at(-1)
     if (run && run.to === order - 1) {
-      run.to = order;
+      run.to = order
     } else {
-      runs.push({ from: order, to: order });
+      runs.push({ from: order, to: order })
     }
   }
-  const write = (order: number) => writeLevel(order, style);
-  return runs
-    .map(({ from, to }) =>
-      from === to ? write(from) : `${write(from)} – ${write(to)}`,
-    )
-    .join(', ');
+  const write = (order: number) => writeLevel(order, style)
+  return runs.map(({ from, to }) => (from === to ? write(from) : `${write(from)} – ${write(to)}`)).join(', ')
 }
 
 /** The fewest characters, besides the variant word, that a variant query needs. */
-const MIN_BASE_LETTERS = 3;
+const MIN_BASE_LETTERS = 3
 
 /** A variant named in a query, and the query without that word. */
 export type VariantWord = {
   /** The rest of the query, which is matched against names as usual. */
-  base: string;
+  base: string
   /** A pet's rarity, or a number: a minion's tier or a book's level. */
-  kind: 'pet' | 'tier';
+  kind: 'pet' | 'tier'
   /** The variant's `order`, as in {@link FamilyTag}. */
-  order: number;
-};
+  order: number
+}
 
 /**
  * Reads one word of a query as a variant, if it can only be one.
@@ -273,29 +243,24 @@ export type VariantWord = {
  * @param maxTier - The highest tier or level worth naming.
  * @returns The variant the word names, or `undefined`.
  */
-function variantOf(
-  word: string,
-  maxTier: number,
-): Omit<VariantWord, 'base'> | undefined {
+function variantOf(word: string, maxTier: number): Omit<VariantWord, 'base'> | undefined {
   if (word.length >= 3) {
-    const order = PET_RARITIES.findIndex((rarity) =>
-      rarity.toLowerCase().startsWith(word),
-    );
+    const order = PET_RARITIES.findIndex((rarity) => rarity.toLowerCase().startsWith(word))
     if (order !== -1) {
-      return { kind: 'pet', order };
+      return { kind: 'pet', order }
     }
   }
   const tier = /^[0-9]+$/.test(word)
     ? Number(word)
     : Array.from({ length: maxTier }, (_, index) => index + 1).find(
         (candidate) => toRoman(candidate).toLowerCase() === word,
-      );
+      )
   // One letter is a numeral only as V or X; I, L, C, D and M are far more often words.
-  const numeralTooShort = /^[a-z]$/.test(word) && !['v', 'x'].includes(word);
+  const numeralTooShort = /^[a-z]$/.test(word) && !['v', 'x'].includes(word)
   if (tier === undefined || tier < 1 || tier > maxTier || numeralTooShort) {
-    return undefined;
+    return undefined
   }
-  return { kind: 'tier', order: tier };
+  return { kind: 'tier', order: tier }
 }
 
 /**
@@ -312,23 +277,20 @@ function variantOf(
  * @param maxTier - The highest tier or level worth naming, so that `13` or `mix` is a word.
  * @returns The variant and the rest of the query, or `undefined`.
  */
-export function parseVariantWord(
-  query: string,
-  maxTier: number,
-): VariantWord | undefined {
-  const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+export function parseVariantWord(query: string, maxTier: number): VariantWord | undefined {
+  const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean)
   const found = words.flatMap((word, index) => {
-    const variant = variantOf(word, maxTier);
-    return variant ? [{ index, variant }] : [];
-  });
-  const [only, ...others] = found;
+    const variant = variantOf(word, maxTier)
+    return variant ? [{ index, variant }] : []
+  })
+  const [only, ...others] = found
   if (!only || others.length > 0) {
-    return undefined;
+    return undefined
   }
-  const rest = words.filter((_, index) => index !== only.index);
+  const rest = words.filter((_, index) => index !== only.index)
   // A letter or two matches nearly every family, so it would open them all.
   if (rest.join('').length < MIN_BASE_LETTERS) {
-    return undefined;
+    return undefined
   }
-  return { base: rest.join(' '), ...only.variant };
+  return { base: rest.join(' '), ...only.variant }
 }

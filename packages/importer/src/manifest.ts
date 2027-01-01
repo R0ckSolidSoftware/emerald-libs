@@ -1,40 +1,30 @@
-import { createHash } from 'node:crypto';
-import { z } from 'zod';
-import {
-  DIGITS,
-  HypixelReleaseSchema,
-  MetaSchema,
-  MODEL_SIZES,
-} from '@r0cksolid/emerald-core';
-import type { Meta } from '@r0cksolid/emerald-core';
-import {
-  DirectionSchema,
-  ElementSchema,
-  FaceSchema,
-  VectorSchema,
-} from './minecraft/recipes.ts';
-import { fits } from './checked.ts';
-import { resourceId } from './minecraft/resources.ts';
-import type { FontGlyph } from './minecraft/glyphs.ts';
-import type { UnifontRelease } from './minecraft/unifont.ts';
-import type { IconResolution } from './icons.ts';
+import { createHash } from 'node:crypto'
+import { z } from 'zod'
+import { DIGITS, HypixelReleaseSchema, MetaSchema, MODEL_SIZES } from '@r0cksolid/emerald-core'
+import type { Meta } from '@r0cksolid/emerald-core'
+import { DirectionSchema, ElementSchema, FaceSchema, VectorSchema } from './minecraft/recipes.ts'
+import { fits } from './checked.ts'
+import { resourceId } from './minecraft/resources.ts'
+import type { FontGlyph } from './minecraft/glyphs.ts'
+import type { UnifontRelease } from './minecraft/unifont.ts'
+import type { IconResolution } from './icons.ts'
 
-const sha256 = z.string().regex(/^[0-9a-f]{64}$/);
-const resource = z.string().min(1).max(512);
+const sha256 = z.string().regex(/^[0-9a-f]{64}$/)
+const resource = z.string().min(1).max(512)
 const tint = z.strictObject({
   kind: z.literal('fixed'),
   color: z.string().regex(/^#[0-9a-f]{6}$/),
-});
+})
 const gui = z.strictObject({
   rotation: VectorSchema,
   translation: VectorSchema,
   scale: VectorSchema,
-});
+})
 const texture = {
   texture: resource,
   atlas: resource,
   forceTranslucent: z.boolean().exactOptional(),
-};
+}
 const spritePart = z.strictObject({
   kind: z.literal('sprite'),
   model: resource,
@@ -42,7 +32,7 @@ const spritePart = z.strictObject({
     .array(z.strictObject({ ...texture, tint: tint.exactOptional() }))
     .min(1)
     .max(4096),
-});
+})
 const modelPart = z.strictObject({
   kind: z.literal('model'),
   model: resource,
@@ -52,30 +42,24 @@ const modelPart = z.strictObject({
     .array(
       z.strictObject({
         ...ElementSchema.shape,
-        faces: z.partialRecord(
-          DirectionSchema,
-          z.strictObject({ ...FaceSchema.shape, ...texture }),
-        ),
+        faces: z.partialRecord(DirectionSchema, z.strictObject({ ...FaceSchema.shape, ...texture })),
       }),
     )
     .min(1)
     .max(4096),
-});
+})
 /** A recipe draws all sprites at their native size, or renders all models at each size. */
 const recipeSchema = z.strictObject({
-  parts: z.union([
-    z.array(spritePart).min(1).max(1024),
-    z.array(modelPart).min(1).max(1024),
-  ]),
+  parts: z.union([z.array(spritePart).min(1).max(1024), z.array(modelPart).min(1).max(1024)]),
   frame: z.literal(0),
   glint: z.literal(false),
-});
+})
 
 const SourcesSchema = z.strictObject({
   neuRevision: z.string().min(1),
   minecraft: MetaSchema.shape.minecraft,
   hypixel: HypixelReleaseSchema,
-});
+})
 /**
  * Which revision of the icon renderer draws generated icons, and at which model sizes: exactly
  * core's {@link MODEL_SIZES}, in order.
@@ -87,7 +71,7 @@ const RendererSchema = z.strictObject({
     // changes length.
     modelSizes: z.tuple([z.literal(MODEL_SIZES[0]), z.literal(MODEL_SIZES[1])]),
   }),
-});
+})
 const CatalogueSchema = z.strictObject({
   revision: z.int().min(1),
   conditions: z.literal(false),
@@ -95,7 +79,7 @@ const CatalogueSchema = z.strictObject({
   ranges: z.literal('fallback'),
   frame: z.literal(0),
   glint: z.literal(false),
-});
+})
 const MappingSchema = z.strictObject({
   id: z.string().min(1),
   icon: z.discriminatedUnion('kind', [
@@ -115,9 +99,9 @@ const MappingSchema = z.strictObject({
     }),
   ]),
   fallbackReason: z.string().min(1).exactOptional(),
-});
-const cells = z.int().min(1).max(256);
-const cell = z.int().min(0).max(255);
+})
+const cells = z.int().min(1).max(256)
+const cell = z.int().min(0).max(255)
 /** Where a glyph sits on its font sheet: the sheet, its grid, and the cell. */
 const sheetCell = {
   texture: resource,
@@ -125,12 +109,12 @@ const sheetCell = {
   rows: cells,
   column: cell,
   row: cell,
-};
+}
 /** What every glyph entry holds besides its source and recipe: the character and its asset id. */
 const glyphEntry = {
   char: z.string().min(1).max(2),
   id: sha256,
-};
+}
 /**
  * One character of the game's font, its glyph's asset id, and the recipe the generator
  * draws it by, by the `source` that draws it in game.
@@ -166,9 +150,9 @@ const GlyphSchema = z.discriminatedUnion('source', [
       bits: z.string().regex(/^(?:[0-9A-F]{32}){1,4}$/),
     }),
   }),
-]);
-type Glyph = z.infer<typeof GlyphSchema>;
-const CountSchema = z.int().min(0);
+])
+type Glyph = z.infer<typeof GlyphSchema>
+const CountSchema = z.int().min(0)
 const CoverageSchema = z.strictObject({
   sprites: CountSchema,
   models: CountSchema,
@@ -176,7 +160,7 @@ const CoverageSchema = z.strictObject({
   none: CountSchema,
   fallbacks: CountSchema,
   missingSources: CountSchema,
-});
+})
 /**
  * The build manifest: everything needed to draw each generated icon and glyph.
  *
@@ -208,13 +192,13 @@ const ManifestSchema = z.strictObject({
    */
   unifont: MetaSchema.shape.unifont,
   coverage: CoverageSchema,
-});
-export type IconManifest = z.infer<typeof ManifestSchema>;
-export type IconSources = z.infer<typeof SourcesSchema>;
-export type Renderer = z.infer<typeof RendererSchema>;
+})
+export type IconManifest = z.infer<typeof ManifestSchema>
+export type IconSources = z.infer<typeof SourcesSchema>
+export type Renderer = z.infer<typeof RendererSchema>
 
 /** The manifest's file in the data directory, written by the import beside the snapshot. */
-export const ICON_MANIFEST_FILE = 'icon-manifest.json';
+export const ICON_MANIFEST_FILE = 'icon-manifest.json'
 
 /**
  * The icon renderer in `packages/textures`, hashed into every generated icon's id.
@@ -231,7 +215,7 @@ export const ICON_MANIFEST_FILE = 'icon-manifest.json';
 export const RENDERER: Renderer = {
   revision: 1,
   settings: { modelSizes: [...MODEL_SIZES] },
-};
+}
 const CATALOGUE: z.infer<typeof CatalogueSchema> = {
   revision: 1,
   conditions: false,
@@ -239,71 +223,58 @@ const CATALOGUE: z.infer<typeof CatalogueSchema> = {
   ranges: 'fallback',
   frame: 0,
   glint: false,
-};
+}
 
 /** Orders identifiers and JSON keys without depending on the machine's locale. */
 function compareText(a: string, b: string): number {
   if (a < b) {
-    return -1;
+    return -1
   }
   if (a > b) {
-    return 1;
+    return 1
   }
-  return 0;
+  return 0
 }
 
 /** Encodes one JSON value with bounded recursion. */
 function jsonAt(value: unknown, depth: number): string {
   if (depth > 64) {
-    throw new Error('Excessive JSON depth.');
+    throw new Error('Excessive JSON depth.')
   }
   if (Array.isArray(value)) {
-    return (
-      '[' +
-      Array.from(value, (entry) => jsonAt(entry, depth + 1)).join(',') +
-      ']'
-    );
+    return '[' + Array.from(value, (entry) => jsonAt(entry, depth + 1)).join(',') + ']'
   }
   if (value !== null && typeof value === 'object') {
-    if (
-      Object.getPrototypeOf(value) !== Object.prototype &&
-      Object.getPrototypeOf(value) !== null
-    ) {
-      throw new Error('Non-JSON object.');
+    if (Object.getPrototypeOf(value) !== Object.prototype && Object.getPrototypeOf(value) !== null) {
+      throw new Error('Non-JSON object.')
     }
     return (
       '{' +
       Object.entries(value)
         .sort(([a], [b]) => compareText(a, b))
-        .map(
-          ([key, entry]) =>
-            JSON.stringify(key) + ':' + jsonAt(entry, depth + 1),
-        )
+        .map(([key, entry]) => JSON.stringify(key) + ':' + jsonAt(entry, depth + 1))
         .join(',') +
       '}'
-    );
+    )
   }
   if (typeof value === 'number' && !Number.isFinite(value)) {
-    throw new Error('Non-finite JSON number.');
+    throw new Error('Non-finite JSON number.')
   }
-  const json = JSON.stringify(value);
-  if (
-    json === undefined ||
-    !['string', 'number', 'boolean', 'object'].includes(typeof value)
-  ) {
-    throw new Error('Non-JSON value.');
+  const json = JSON.stringify(value)
+  if (json === undefined || !['string', 'number', 'boolean', 'object'].includes(typeof value)) {
+    throw new Error('Non-JSON value.')
   }
-  return json;
+  return json
 }
 
 /** Serializes finite JSON with stable object keys while retaining meaningful array order. */
 export function canonicalJson(value: unknown): string {
-  return jsonAt(value, 0);
+  return jsonAt(value, 0)
 }
 
 /** Content identity of a complete render input; item ids and import timestamps are excluded. */
 export function assetIdentity(input: unknown): string {
-  return createHash('sha256').update(canonicalJson(input)).digest('hex');
+  return createHash('sha256').update(canonicalJson(input)).digest('hex')
 }
 
 /**
@@ -315,7 +286,7 @@ export function assetIdentity(input: unknown): string {
  * anything else a glyph's identity hashes, so bump this whenever it can change the pixels
  * of a glyph that already exists. That renames every glyph, so no stale PNG is served under its old id.
  */
-export const GLYPH_REVISION = 1;
+export const GLYPH_REVISION = 1
 
 /**
  * Names one glyph by what draws it: the pins its pixels come from, the
@@ -332,37 +303,31 @@ export const GLYPH_REVISION = 1;
  * @param glyph - The glyph's source and recipe.
  * @returns The lowercase SHA-256 that names its `-glyph.png` file.
  */
-function glyphIdentity(
-  sources: IconSources,
-  unifont: UnifontRelease,
-  glyph: GlyphDrawing,
-): string {
-  const glyphRevision = GLYPH_REVISION;
+function glyphIdentity(sources: IconSources, unifont: UnifontRelease, glyph: GlyphDrawing): string {
+  const glyphRevision = GLYPH_REVISION
   switch (glyph.source) {
     case 'pack':
       return assetIdentity({
         hypixel: sources.hypixel,
         glyphRevision,
         glyph: glyph.recipe,
-      });
+      })
     case 'minecraft':
       return assetIdentity({
         minecraft: sources.minecraft,
         hypixel: sources.hypixel,
         glyphRevision,
         glyph: glyph.recipe,
-      });
+      })
     case 'unifont':
-      return assetIdentity({ unifont, glyphRevision, glyph: glyph.recipe });
+      return assetIdentity({ unifont, glyphRevision, glyph: glyph.recipe })
   }
 }
 
 /** Keeps the `source` and `recipe` of each member of the glyph union. */
-type DrawingOf<Entry> = Entry extends Glyph
-  ? Pick<Entry, 'source' | 'recipe'>
-  : never;
+type DrawingOf<Entry> = Entry extends Glyph ? Pick<Entry, 'source' | 'recipe'> : never
 /** How a glyph is drawn: its source, and the recipe the generator follows for it. */
-type GlyphDrawing = DrawingOf<Glyph>;
+type GlyphDrawing = DrawingOf<Glyph>
 
 /**
  * Says how the generator draws a glyph.
@@ -373,202 +338,172 @@ type GlyphDrawing = DrawingOf<Glyph>;
 function glyphDrawing(glyph: FontGlyph): GlyphDrawing {
   switch (glyph.source) {
     case 'pack':
-      return { source: 'pack', recipe: { ...glyph.cell, scale: 2 } };
+      return { source: 'pack', recipe: { ...glyph.cell, scale: 2 } }
     case 'minecraft':
       return {
         source: 'minecraft',
         recipe: { ...glyph.cell, ascent: glyph.ascent, height: glyph.height },
-      };
+      }
     case 'unifont':
-      return { source: 'unifont', recipe: { bits: glyph.bits } };
+      return { source: 'unifont', recipe: { bits: glyph.bits } }
   }
 }
 
 /** Removes Mojang's non-rendering source annotations before validating resolved recipes. */
 function withoutSourceComments(value: unknown, depth = 0): unknown {
   if (depth > 64) {
-    throw new Error('Excessive rendering recipe depth.');
+    throw new Error('Excessive rendering recipe depth.')
   }
   if (Array.isArray(value)) {
-    return Array.from(value, (entry) =>
-      withoutSourceComments(entry, depth + 1),
-    );
+    return Array.from(value, (entry) => withoutSourceComments(entry, depth + 1))
   }
   if (value !== null && typeof value === 'object') {
     return Object.fromEntries(
       Object.entries(value)
         .filter(([key]) => key !== '__comment')
         .map(([key, entry]) => [key, withoutSourceComments(entry, depth + 1)]),
-    );
+    )
   }
-  return value;
+  return value
 }
 
 /** Counts displayed recipe categories and separates supported fallbacks from missing sources. */
 function coverageOf(items: IconManifest['items']): IconManifest['coverage'] {
   return {
-    sprites: items.filter(
-      ({ icon }) => icon.kind === 'generated' && icon.renderKind === 'sprite',
-    ).length,
-    models: items.filter(
-      ({ icon }) => icon.kind === 'generated' && icon.renderKind === 'model',
-    ).length,
+    sprites: items.filter(({ icon }) => icon.kind === 'generated' && icon.renderKind === 'sprite').length,
+    models: items.filter(({ icon }) => icon.kind === 'generated' && icon.renderKind === 'model').length,
     remoteHeads: items.filter(({ icon }) => icon.kind === 'head').length,
     none: items.filter(({ icon }) => icon.kind === 'none').length,
-    fallbacks: items.filter(
-      ({ fallbackReason }) => fallbackReason !== undefined,
-    ).length,
-    missingSources: items.filter(
-      ({ icon }) => icon.kind === 'none' && icon.missingSource,
-    ).length,
-  };
+    fallbacks: items.filter(({ fallbackReason }) => fallbackReason !== undefined).length,
+    missingSources: items.filter(({ icon }) => icon.kind === 'none' && icon.missingSource).length,
+  }
 }
 
 /** Rejects a resource id that is not already fully qualified. */
 function checkResource(id: string): void {
   if (resourceId(id) !== id) {
-    throw new Error(`Unqualified manifest resource ${id}.`);
+    throw new Error(`Unqualified manifest resource ${id}.`)
   }
 }
 
 /** Rejects malformed build manifests before publication. */
-export function validateManifest(
-  value: unknown,
-  expectedItems?: readonly string[],
-): IconManifest {
+export function validateManifest(value: unknown, expectedItems?: readonly string[]): IconManifest {
   if (!fits(ManifestSchema, value)) {
-    throw new Error('Invalid icon manifest.');
+    throw new Error('Invalid icon manifest.')
   }
-  const { sources, renderer, catalogue } = value;
+  const { sources, renderer, catalogue } = value
   if (
     sources.hypixel.url !==
       `https://resourcepacks.hypixel.net/SkyBlock/${sources.hypixel.deployId}/${sources.hypixel.packFormat}.zip` ||
-    sources.minecraft.jarUrl !==
-      `https://piston-data.mojang.com/v1/objects/${sources.minecraft.jarSha1}/client.jar`
+    sources.minecraft.jarUrl !== `https://piston-data.mojang.com/v1/objects/${sources.minecraft.jarSha1}/client.jar`
   ) {
-    throw new Error('Inconsistent icon manifest source pin.');
+    throw new Error('Inconsistent icon manifest source pin.')
   }
-  const recipes = new Map<string, IconManifest['recipes'][number]['recipe']>();
+  const recipes = new Map<string, IconManifest['recipes'][number]['recipe']>()
   for (const entry of value.recipes) {
     if (recipes.has(entry.id)) {
-      throw new Error(`Duplicate manifest recipe ${entry.id}.`);
+      throw new Error(`Duplicate manifest recipe ${entry.id}.`)
     }
     for (const part of entry.recipe.parts) {
-      checkResource(part.model);
+      checkResource(part.model)
       if (part.kind === 'sprite') {
         part.layers.forEach((layer) => {
-          checkResource(layer.texture);
-          checkResource(layer.atlas);
-        });
+          checkResource(layer.texture)
+          checkResource(layer.atlas)
+        })
       } else {
         part.elements.forEach((element) => {
           if (
             Object.keys(element.faces).length === 0 ||
-            element.from.some(
-              (from, index) => from > (element.to[index] ?? from),
-            )
+            element.from.some((from, index) => from > (element.to[index] ?? from))
           ) {
-            throw new Error('Invalid manifest model geometry.');
+            throw new Error('Invalid manifest model geometry.')
           }
           Object.values(element.faces).forEach((face) => {
             if (face) {
-              checkResource(face.texture);
-              checkResource(face.atlas);
+              checkResource(face.texture)
+              checkResource(face.atlas)
             }
-          });
-        });
+          })
+        })
       }
     }
-    if (
-      entry.id !==
-      assetIdentity({ sources, renderer, catalogue, recipe: entry.recipe })
-    ) {
-      throw new Error(`Invalid manifest asset identity ${entry.id}.`);
+    if (entry.id !== assetIdentity({ sources, renderer, catalogue, recipe: entry.recipe })) {
+      throw new Error(`Invalid manifest asset identity ${entry.id}.`)
     }
-    recipes.set(entry.id, entry.recipe);
+    recipes.set(entry.id, entry.recipe)
   }
-  const items = new Set<string>();
-  const used = new Set<string>();
+  const items = new Set<string>()
+  const used = new Set<string>()
   for (const item of value.items) {
     if (items.has(item.id)) {
-      throw new Error(`Conflicting manifest item mapping ${item.id}.`);
+      throw new Error(`Conflicting manifest item mapping ${item.id}.`)
     }
-    items.add(item.id);
-    if (
-      item.fallbackReason !== undefined &&
-      (item.icon.kind === 'none' || !item.fallbackReason.trim())
-    ) {
-      throw new Error('Invalid manifest fallback reason.');
+    items.add(item.id)
+    if (item.fallbackReason !== undefined && (item.icon.kind === 'none' || !item.fallbackReason.trim())) {
+      throw new Error('Invalid manifest fallback reason.')
     }
     if (item.icon.kind === 'generated') {
-      const recipe = recipes.get(item.icon.assetId);
+      const recipe = recipes.get(item.icon.assetId)
       if (!recipe) {
-        throw new Error(`Missing manifest recipe for ${item.id}.`);
+        throw new Error(`Missing manifest recipe for ${item.id}.`)
       }
-      const kind = recipe.parts.some((part) => part.kind === 'model')
-        ? 'model'
-        : 'sprite';
+      const kind = recipe.parts.some((part) => part.kind === 'model') ? 'model' : 'sprite'
       if (item.icon.renderKind !== kind) {
-        throw new Error(`Incorrect manifest render kind for ${item.id}.`);
+        throw new Error(`Incorrect manifest render kind for ${item.id}.`)
       }
-      used.add(item.icon.assetId);
+      used.add(item.icon.assetId)
     }
   }
   if (used.size !== recipes.size) {
-    throw new Error('Unreferenced manifest recipe.');
+    throw new Error('Unreferenced manifest recipe.')
   }
-  const checkGlyphs = (
-    glyphs: readonly Glyph[],
-    isChar: (char: string) => boolean,
-  ) => {
-    const chars = new Set<string>();
+  const checkGlyphs = (glyphs: readonly Glyph[], isChar: (char: string) => boolean) => {
+    const chars = new Set<string>()
     for (const glyph of glyphs) {
-      const { char, id } = glyph;
+      const { char, id } = glyph
       if (glyph.source !== 'unifont') {
-        checkResource(glyph.recipe.texture);
+        checkResource(glyph.recipe.texture)
       }
       if (
         [...char].length !== 1 ||
         !isChar(char) ||
         chars.has(char) ||
         (glyph.source !== 'unifont' &&
-          (glyph.recipe.column >= glyph.recipe.columns ||
-            glyph.recipe.row >= glyph.recipe.rows)) ||
+          (glyph.recipe.column >= glyph.recipe.columns || glyph.recipe.row >= glyph.recipe.rows)) ||
         id !== glyphIdentity(sources, value.unifont, glyph)
       ) {
-        throw new Error(`Invalid manifest glyph ${id}.`);
+        throw new Error(`Invalid manifest glyph ${id}.`)
       }
-      chars.add(char);
+      chars.add(char)
     }
-  };
-  const digits = new Set<string>(DIGITS);
-  checkGlyphs(value.glyphs, (char) => !digits.has(char));
-  checkGlyphs(value.digits, (char) => digits.has(char));
+  }
+  const digits = new Set<string>(DIGITS)
+  checkGlyphs(value.glyphs, (char) => !digits.has(char))
+  checkGlyphs(value.digits, (char) => digits.has(char))
   if (
     expectedItems &&
     (new Set(expectedItems).size !== expectedItems.length ||
       items.size !== expectedItems.length ||
       expectedItems.some((id) => !items.has(id)))
   ) {
-    throw new Error('Incomplete icon manifest item mapping.');
+    throw new Error('Incomplete icon manifest item mapping.')
   }
-  if (
-    canonicalJson(value.coverage) !== canonicalJson(coverageOf(value.items))
-  ) {
-    throw new Error('Incorrect icon manifest coverage.');
+  if (canonicalJson(value.coverage) !== canonicalJson(coverageOf(value.items))) {
+    throw new Error('Incorrect icon manifest coverage.')
   }
-  return value;
+  return value
 }
 
 /** What {@link createManifest} builds a manifest with beside its items and pins. */
 export type ManifestOptions = {
   /** The renderer that draws generated icons; {@link RENDERER} by default. */
-  readonly renderer?: Renderer;
+  readonly renderer?: Renderer
   /** The game font's glyphs, in provider order; the generator draws one PNG each. */
-  readonly glyphs?: readonly FontGlyph[];
+  readonly glyphs?: readonly FontGlyph[]
   /** The game font's digits, apart from `glyphs`; the generator draws one PNG each too. */
-  readonly digits?: readonly FontGlyph[];
-};
+  readonly digits?: readonly FontGlyph[]
+}
 
 /**
  * Creates a deterministic build-only manifest with one mapping per imported item.
@@ -588,51 +523,49 @@ export function createManifest(
   { renderer = RENDERER, glyphs = [], digits = [] }: ManifestOptions = {},
 ): IconManifest {
   if (new Set(itemIds).size !== itemIds.length) {
-    throw new Error('Conflicting manifest item mapping.');
+    throw new Error('Conflicting manifest item mapping.')
   }
   if (resolutions.size !== itemIds.length) {
-    throw new Error('Incomplete icon resolution set.');
+    throw new Error('Incomplete icon resolution set.')
   }
-  const recipes = new Map<string, IconManifest['recipes'][number]>();
+  const recipes = new Map<string, IconManifest['recipes'][number]>()
   const entryOf = (glyph: FontGlyph) => {
-    const drawing = glyphDrawing(glyph);
+    const drawing = glyphDrawing(glyph)
     return {
       ...drawing,
       char: glyph.char,
       id: glyphIdentity(sources, unifont, drawing),
-    };
-  };
+    }
+  }
   const items = [...itemIds].sort().map((id): IconManifest['items'][number] => {
-    const result = resolutions.get(id);
+    const result = resolutions.get(id)
     if (!result) {
-      throw new Error(`Missing icon resolution for ${id}.`);
+      throw new Error(`Missing icon resolution for ${id}.`)
     }
     switch (result.icon.kind) {
       case 'generated': {
-        const recipe = withoutSourceComments(result.icon.recipe);
+        const recipe = withoutSourceComments(result.icon.recipe)
         if (!fits(recipeSchema, recipe)) {
-          throw new Error(`Invalid rendering recipe for ${id}.`);
+          throw new Error(`Invalid rendering recipe for ${id}.`)
         }
         const assetId = assetIdentity({
           sources,
           renderer,
           catalogue: CATALOGUE,
           recipe,
-        });
-        recipes.set(assetId, { id: assetId, recipe });
+        })
+        recipes.set(assetId, { id: assetId, recipe })
         return {
           id,
           icon: {
             kind: 'generated',
             assetId,
-            renderKind: recipe.parts.some((part) => part.kind === 'model')
-              ? 'model'
-              : 'sprite',
+            renderKind: recipe.parts.some((part) => part.kind === 'model') ? 'model' : 'sprite',
           },
           ...(result.fallbackReason && {
             fallbackReason: result.fallbackReason,
           }),
-        };
+        }
       }
       case 'head':
         return {
@@ -641,19 +574,18 @@ export function createManifest(
           ...(result.fallbackReason && {
             fallbackReason: result.fallbackReason,
           }),
-        };
+        }
       case 'none':
         return {
           id,
           icon: {
             kind: 'none',
-            reason:
-              result.fallbackReason ?? 'Catalogue definition has no picture.',
+            reason: result.fallbackReason ?? 'Catalogue definition has no picture.',
             missingSource: result.fallbackReason !== undefined,
           },
-        };
+        }
     }
-  });
+  })
   const manifest = {
     schemaVersion: 1,
     sources,
@@ -665,8 +597,8 @@ export function createManifest(
     digits: digits.map(entryOf),
     unifont,
     coverage: coverageOf(items),
-  };
-  return validateManifest(JSON.parse(canonicalJson(manifest)), itemIds);
+  }
+  return validateManifest(JSON.parse(canonicalJson(manifest)), itemIds)
 }
 
 /**
@@ -680,13 +612,11 @@ export function checkManifestPins(
   manifest: IconManifest,
   meta: Pick<Meta, 'neuRevision' | 'minecraft' | 'hypixel' | 'unifont'>,
 ): void {
-  const { neuRevision, minecraft, hypixel, unifont } = meta;
+  const { neuRevision, minecraft, hypixel, unifont } = meta
   if (
     canonicalJson({ sources: manifest.sources, unifont: manifest.unifont }) !==
     canonicalJson({ sources: { neuRevision, minecraft, hypixel }, unifont })
   ) {
-    throw new Error(
-      'The icon manifest and the snapshot pin different sources.',
-    );
+    throw new Error('The icon manifest and the snapshot pin different sources.')
   }
 }

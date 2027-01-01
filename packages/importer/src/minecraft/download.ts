@@ -1,22 +1,16 @@
-import { createHash, randomUUID } from 'node:crypto';
-import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
-import { isMissing } from '../errors.ts';
+import { createHash, randomUUID } from 'node:crypto'
+import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import { isMissing } from '../errors.ts'
 
 /** How long one request may take, a whole jar included, before it is abandoned. */
-const FETCH_TIMEOUT_MS = 120_000;
+const FETCH_TIMEOUT_MS = 120_000
 
 /** Fetches and parses JSON; tests pass their own, so they never touch the network. */
-export type FetchJson = (
-  url: string,
-  headers?: Readonly<Record<string, string>>,
-) => Promise<unknown>;
+export type FetchJson = (url: string, headers?: Readonly<Record<string, string>>) => Promise<unknown>
 
 /** Fetches a body as bytes; tests pass their own, so they never touch the network. */
-export type FetchBytes = (
-  url: string,
-  headers?: Readonly<Record<string, string>>,
-) => Promise<Uint8Array>;
+export type FetchBytes = (url: string, headers?: Readonly<Record<string, string>>) => Promise<Uint8Array>
 
 /**
  * Fetches a URL for its body.
@@ -26,27 +20,23 @@ export type FetchBytes = (
  * @returns The response.
  * @throws Error when the server does not answer 200.
  */
-async function fetchOk(
-  url: string,
-  headers: Readonly<Record<string, string>> = {},
-): Promise<Response> {
+async function fetchOk(url: string, headers: Readonly<Record<string, string>> = {}): Promise<Response> {
   const response = await fetch(url, {
     headers,
     signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-  });
+  })
   if (!response.ok) {
-    throw new Error(`${url} answered ${response.status}.`);
+    throw new Error(`${url} answered ${response.status}.`)
   }
-  return response;
+  return response
 }
 
 /** Fetches JSON over the network. */
-export const fetchJson: FetchJson = async (url, headers) =>
-  (await fetchOk(url, headers)).json();
+export const fetchJson: FetchJson = async (url, headers) => (await fetchOk(url, headers)).json()
 
 /** Fetches bytes over the network. */
 export const fetchBytes: FetchBytes = async (url, headers) =>
-  new Uint8Array(await (await fetchOk(url, headers)).arrayBuffer());
+  new Uint8Array(await (await fetchOk(url, headers)).arrayBuffer())
 
 /**
  * Parses JSON from bytes that must be UTF-8.
@@ -56,7 +46,7 @@ export const fetchBytes: FetchBytes = async (url, headers) =>
  * @throws Error when the bytes are not UTF-8 or not JSON.
  */
 export function parseJson(bytes: Uint8Array): unknown {
-  return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
+  return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes))
 }
 
 /**
@@ -73,7 +63,7 @@ export function at(value: unknown, ...keys: string[]): unknown {
         ? Object.getOwnPropertyDescriptor(current, key)?.value
         : undefined,
     value,
-  );
+  )
 }
 
 /**
@@ -83,7 +73,7 @@ export function at(value: unknown, ...keys: string[]): unknown {
  * @returns Their lower-case hex SHA-1.
  */
 export function sha1Of(bytes: Uint8Array): string {
-  return createHash('sha1').update(bytes).digest('hex');
+  return createHash('sha1').update(bytes).digest('hex')
 }
 
 /**
@@ -95,14 +85,14 @@ export function sha1Of(bytes: Uint8Array): string {
  * @throws Error when the bytes have another SHA-1.
  */
 export function checkSha1(bytes: Uint8Array, sha1: string, name: string): void {
-  const actual = sha1Of(bytes);
+  const actual = sha1Of(bytes)
   if (actual !== sha1) {
-    throw new Error(`${name} has SHA-1 ${actual}, but ${sha1} was expected.`);
+    throw new Error(`${name} has SHA-1 ${actual}, but ${sha1} was expected.`)
   }
 }
 
 /** A pinned download: where it comes from, its SHA-1, and its name in the cache. */
-export type PinnedFile = { name: string; url: string; sha1: string };
+export type PinnedFile = { name: string; url: string; sha1: string }
 
 /**
  * Gets a pinned file through a cache directory, downloading it when the cache lacks it.
@@ -120,40 +110,36 @@ export type PinnedFile = { name: string; url: string; sha1: string };
  * @throws Error naming the file and the cache directory when the cache cannot be read or
  * written, or the download fails or does not match the pin.
  */
-export async function cachedDownload(
-  file: PinnedFile,
-  cache: string,
-  fetch: FetchBytes,
-): Promise<Uint8Array> {
-  const path = join(cache, file.name);
+export async function cachedDownload(file: PinnedFile, cache: string, fetch: FetchBytes): Promise<Uint8Array> {
+  const path = join(cache, file.name)
   const cached = await readFile(path).catch((error: unknown) => {
     if (isMissing(error)) {
-      return undefined;
+      return undefined
     }
     throw new Error(`Could not read ${file.name} in ${cache}.`, {
       cause: error,
-    });
-  });
+    })
+  })
   if (cached && sha1Of(cached) === file.sha1) {
-    return cached;
+    return cached
   }
-  const bytes = await fetch(file.url);
-  const actual = sha1Of(bytes);
+  const bytes = await fetch(file.url)
+  const actual = sha1Of(bytes)
   if (actual !== file.sha1) {
     throw new Error(
       `${file.name} from ${file.url} has SHA-1 ${actual}, but the pin names ${file.sha1}; nothing was cached in ${cache}.`,
-    );
+    )
   }
-  const temporary = join(cache, `${file.name}.${randomUUID()}.tmp`);
+  const temporary = join(cache, `${file.name}.${randomUUID()}.tmp`)
   try {
-    await mkdir(cache, { recursive: true });
-    await writeFile(temporary, bytes);
-    await rename(temporary, path);
+    await mkdir(cache, { recursive: true })
+    await writeFile(temporary, bytes)
+    await rename(temporary, path)
   } catch (error) {
-    await rm(temporary, { force: true });
+    await rm(temporary, { force: true })
     throw new Error(`Could not cache ${file.name} in ${cache}.`, {
       cause: error,
-    });
+    })
   }
-  return bytes;
+  return bytes
 }
