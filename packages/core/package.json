@@ -72,6 +72,10 @@
       "types": "./data-types/mobs.d.ts",
       "default": "./data/mobs.json"
     },
+    "./data/meta.json": {
+      "types": "./data-types/meta.d.ts",
+      "default": "./data/meta.json"
+    },
     "./package.json": "./package.json"
   },
   "publishConfig": {
@@ -164,6 +168,10 @@
       "./data/mobs.json": {
         "types": "./data-types/mobs.d.ts",
         "default": "./data/mobs.json"
+      },
+      "./data/meta.json": {
+        "types": "./data-types/meta.d.ts",
+        "default": "./data/meta.json"
       },
       "./package.json": "./package.json"
     }
