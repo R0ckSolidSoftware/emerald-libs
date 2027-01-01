@@ -1,4 +1,3 @@
-import assert from 'node:assert/strict';
 import {
   mkdtemp,
   readFile,
@@ -11,7 +10,7 @@ import {
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { test } from 'node:test';
+import { expect, test } from 'vitest';
 import { createHash } from 'node:crypto';
 import { syntheticArchive } from '../importer/src/minecraft/archive-fixture.test-helper.ts';
 import { MODEL_SIZES } from '../core/src/icon-path.ts';
@@ -45,13 +44,13 @@ test('a head/no-picture-only build publishes an empty complete set without reque
         },
       },
     );
-    assert.deepEqual(result.outputs, []);
-    assert.deepEqual(await readdir(result.directory), []);
+    expect(result.outputs).toStrictEqual([]);
+    expect(await readdir(result.directory)).toStrictEqual([]);
     const second = await buildIcons(manifest, {
       cacheRoot: join(root, 'cache'),
       publicationRoot: join(root, 'published'),
     });
-    assert.notEqual(result.generation, second.generation);
+    expect(result.generation).not.toBe(second.generation);
   } finally {
     await rm(root, { recursive: true, force: true });
   }
@@ -107,9 +106,9 @@ async function fixture() {
     sources: pins,
   });
   const request = async (url: string, init: RequestInit) => {
-    assert.equal(init.redirect, 'error');
-    assert(init.signal);
-    assert([pins.minecraft.jarUrl, pins.hypixel.url].includes(url));
+    expect(init.redirect).toBe('error');
+    expect.assert(init.signal);
+    expect([pins.minecraft.jarUrl, pins.hypixel.url]).toContain(url);
     return new Response(
       new Uint8Array(url === pins.minecraft.jarUrl ? jar : pack),
     );
@@ -132,26 +131,25 @@ test('cold and warm builds deduplicate recipes and sources and preserve the PNG 
         return data.request(url, init);
       },
     });
-    assert.equal(calls, 2);
-    assert.equal(cold.outputs.length, 1);
+    expect(calls).toBe(2);
+    expect(cold.outputs.length).toBe(1);
     const file = join(cold.directory, cold.outputs[0]?.file ?? 'missing');
-    assert.deepEqual(await pixelsOf(file), data.pixels);
+    expect(await pixelsOf(file)).toStrictEqual(data.pixels);
     const bytes = await readFile(file);
-    assert.equal(cold.reused, 0);
-    assert.equal(cold.generated, 1);
+    expect(cold.reused).toBe(0);
+    expect(cold.generated).toBe(1);
     const warm = await buildIcons(data.manifest, locations, {
       request: async () => {
         throw new Error('Warm build must not download.');
       },
     });
-    assert.equal(warm.reused, 1);
-    assert.equal(warm.generated, 0);
-    assert.deepEqual(warm.outputs, cold.outputs);
-    assert.equal(warm.notices?.hypixel, 'Original synthetic Hypixel notice');
-    assert.deepEqual(
+    expect(warm.reused).toBe(1);
+    expect(warm.generated).toBe(0);
+    expect(warm.outputs).toStrictEqual(cold.outputs);
+    expect(warm.notices?.hypixel).toBe('Original synthetic Hypixel notice');
+    expect(
       await readFile(join(warm.directory, warm.outputs[0]?.file ?? 'missing')),
-      bytes,
-    );
+    ).toStrictEqual(bytes);
   } finally {
     await rm(root, { recursive: true, force: true });
   }
@@ -163,7 +161,7 @@ test('timeouts cancel stalled streamed bodies and retry only a finite number of 
   let calls = 0;
   let cancelled = 0;
   try {
-    await assert.rejects(
+    await expect(
       buildIcons(
         data.manifest,
         {
@@ -184,11 +182,12 @@ test('timeouts cancel stalled streamed bodies and retry only a finite number of 
           downloadPolicy: { timeoutMs: 10, retryDelays: [0, 0] },
         },
       ),
-      /timed out/,
-    );
-    assert.equal(calls, 6);
-    assert.equal(cancelled, 6);
-    await assert.rejects(readdir(join(root, 'published')), { code: 'ENOENT' });
+    ).rejects.toThrow(/timed out/);
+    expect(calls).toBe(6);
+    expect(cancelled).toBe(6);
+    await expect(readdir(join(root, 'published'))).rejects.toMatchObject({
+      code: 'ENOENT',
+    });
   } finally {
     await rm(root, { recursive: true, force: true });
   }
@@ -206,7 +205,7 @@ test('corrupt sources and PNGs repair once, changed pins miss, and cache repair 
       request: data.request,
     });
     const output = first.outputs[0];
-    assert(output);
+    expect.assert(output);
     const published = await readFile(join(first.directory, output.file));
     await writeFile(
       join(root, 'cache/assets', output.assetId, output.file),
@@ -217,10 +216,9 @@ test('corrupt sources and PNGs repair once, changed pins miss, and cache repair 
         throw new Error('Source cache should be valid.');
       },
     });
-    assert.equal(repaired.generated, 1);
-    assert.equal(repaired.reused, 0);
-    assert.deepEqual(
-      await readFile(join(first.directory, output.file)),
+    expect(repaired.generated).toBe(1);
+    expect(repaired.reused).toBe(0);
+    expect(await readFile(join(first.directory, output.file))).toStrictEqual(
       published,
     );
     await writeFile(
@@ -235,12 +233,12 @@ test('corrupt sources and PNGs repair once, changed pins miss, and cache repair 
     const sourceRepair = await buildIcons(data.manifest, locations, {
       request: async (url, init) => {
         requests++;
-        assert.equal(url, data.pins.minecraft.jarUrl);
+        expect(url).toBe(data.pins.minecraft.jarUrl);
         return data.request(url, init);
       },
     });
-    assert.equal(requests, 1);
-    assert.equal(sourceRepair.reused, 1);
+    expect(requests).toBe(1);
+    expect(sourceRepair.reused).toBe(1);
     const changed = fixtureManifest({
       items: { RED: { icon: { kind: 'generated', recipe: data.recipe } } },
       sources: { ...data.pins, neuRevision: 'e'.repeat(40) },
@@ -250,17 +248,16 @@ test('corrupt sources and PNGs repair once, changed pins miss, and cache repair 
         throw new Error('Archive pins did not change.');
       },
     });
-    assert.equal(refresh.generated, 1);
-    assert.notEqual(refresh.outputs[0]?.assetId, output.assetId);
+    expect(refresh.generated).toBe(1);
+    expect(refresh.outputs[0]?.assetId).not.toBe(output.assetId);
     await writeFile(
       join(root, 'cache/assets', output.assetId, 'outputs.json'),
       '{}',
     );
-    assert.equal(
+    expect(
       (await buildIcons(data.manifest, locations, { request: data.request }))
         .generated,
-      1,
-    );
+    ).toBe(1);
     // A directory link, because Windows lets only administrators link files.
     const outside = join(root, 'outside');
     const recipeCache = join(root, 'cache/assets', output.assetId);
@@ -270,15 +267,13 @@ test('corrupt sources and PNGs repair once, changed pins miss, and cache repair 
       recipeCache,
       process.platform === 'win32' ? 'junction' : 'dir',
     );
-    await assert.rejects(
-      buildIcons(data.manifest, locations),
+    await expect(buildIcons(data.manifest, locations)).rejects.toThrow(
       /Redirected managed path/,
     );
-    assert.deepEqual(
-      await readFile(join(first.directory, output.file)),
+    expect(await readFile(join(first.directory, output.file))).toStrictEqual(
       published,
     );
-    assert.deepEqual(await readFile(join(outside, output.file)), published);
+    expect(await readFile(join(outside, output.file))).toStrictEqual(published);
   } finally {
     await rm(root, { recursive: true, force: true });
   }
@@ -300,13 +295,13 @@ test('a failure after one generated recipe leaves only the previous set in the p
       items: { GOOD: { icon: { kind: 'generated', recipe: data.recipe } } },
       sources: pins,
     }).recipes[0];
-    assert(good);
+    expect.assert(good);
     let broken = data.manifest;
     for (let i = 0; i < 100; i++) {
       const bad = structuredClone(data.recipe);
       const part = bad.parts[0];
-      assert(part);
-      assert(part.kind === 'sprite');
+      expect.assert(part);
+      expect.assert(part.kind === 'sprite');
       part.model = `probe:item/missing${i}`;
       part.layers[0] = { texture: 'probe:missing', atlas: 'minecraft:items' };
       broken = fixtureManifest({
@@ -320,29 +315,25 @@ test('a failure after one generated recipe leaves only the previous set in the p
         break;
       }
     }
-    assert.equal(
+    expect(
       broken.recipes[0]?.id,
-      good.id,
       'successful recipe executes before the controlled failure',
-    );
-    await assert.rejects(
+    ).toBe(good.id);
+    await expect(
       buildIcons(broken, locations, { request: data.request }),
-      /Missing texture/,
-    );
-    assert.deepEqual(await readdir(locations.publicationRoot), [
+    ).rejects.toThrow(/Missing texture/);
+    expect(await readdir(locations.publicationRoot)).toStrictEqual([
       original.generation,
     ]);
-    assert.deepEqual(
+    expect(
       await pixelsOf(
         join(original.directory, original.outputs[0]?.file ?? 'missing'),
       ),
-      data.pixels,
-    );
-    assert.equal(
+    ).toStrictEqual(data.pixels);
+    expect(
       (await readdir(join(root, 'cache/assets', good.id))).length,
-      2,
       'first recipe completed and was cached before the second failed',
-    );
+    ).toBe(2);
   } finally {
     await rm(root, { recursive: true, force: true });
   }
@@ -361,24 +352,22 @@ test('managed directory redirects and invalid manifest paths fail before outside
       join(root, 'redirect'),
       process.platform === 'win32' ? 'junction' : 'dir',
     );
-    await assert.rejects(
+    await expect(
       buildIcons(manifest, {
         cacheRoot: join(root, 'cache'),
         publicationRoot: join(root, 'redirect'),
       }),
-      /Redirected managed path/,
-    );
-    assert.deepEqual(await readdir(join(root, 'outside')), []);
+    ).rejects.toThrow(/Redirected managed path/);
+    expect(await readdir(join(root, 'outside'))).toStrictEqual([]);
     const malformed = structuredClone(manifest);
     malformed.sources.minecraft.jarUrl = 'https://evil.example/../client.jar';
-    await assert.rejects(
+    await expect(
       buildIcons(malformed, {
         cacheRoot: join(root, 'untouched'),
         publicationRoot: join(root, 'never'),
       }),
-      /manifest|source pin/,
-    );
-    await assert.rejects(
+    ).rejects.toThrow(/manifest|source pin/);
+    await expect(
       buildIcons(
         fixtureManifest({
           items: head,
@@ -389,9 +378,10 @@ test('managed directory redirects and invalid manifest paths fail before outside
           publicationRoot: join(root, 'never'),
         },
       ),
-      /renderer revision/,
-    );
-    await assert.rejects(readdir(join(root, 'untouched')), { code: 'ENOENT' });
+    ).rejects.toThrow(/renderer revision/);
+    await expect(readdir(join(root, 'untouched'))).rejects.toMatchObject({
+      code: 'ENOENT',
+    });
   } finally {
     await rm(root, { recursive: true, force: true });
   }
@@ -438,7 +428,7 @@ test('streamed size limits, redirects, permanent HTTP failures and fresh hash mi
       const cacheRoot = join(root, scenario.name, 'cache');
       const publicationRoot = join(root, scenario.name, 'published');
       let requests = 0;
-      await assert.rejects(
+      await expect(
         buildIcons(
           data.manifest,
           { cacheRoot, publicationRoot },
@@ -450,11 +440,12 @@ test('streamed size limits, redirects, permanent HTTP failures and fresh hash mi
             downloadPolicy: scenario.policy,
           },
         ),
-        scenario.pattern,
-      );
-      assert.equal(requests, 2, scenario.name);
-      assert.deepEqual(await readdir(join(cacheRoot, 'sources')), []);
-      await assert.rejects(readdir(publicationRoot), { code: 'ENOENT' });
+      ).rejects.toThrow(scenario.pattern);
+      expect(requests, scenario.name).toBe(2);
+      expect(await readdir(join(cacheRoot, 'sources'))).toStrictEqual([]);
+      await expect(readdir(publicationRoot)).rejects.toMatchObject({
+        code: 'ENOENT',
+      });
     }
   } finally {
     await rm(root, { recursive: true, force: true });
@@ -467,7 +458,7 @@ test('transient HTTP and streamed transport failures exhaust three attempts per 
   try {
     for (const status of [408, 429, 503, 'body'] as const) {
       let calls = 0;
-      await assert.rejects(
+      await expect(
         buildIcons(
           data.manifest,
           {
@@ -489,9 +480,8 @@ test('transient HTTP and streamed transport failures exhaust three attempts per 
             downloadPolicy: { retryDelays: [0, 0] },
           },
         ),
-        /answered|transport/,
-      );
-      assert.equal(calls, 6);
+      ).rejects.toThrow(/answered|transport/);
+      expect(calls).toBe(6);
     }
   } finally {
     await rm(root, { recursive: true, force: true });
@@ -541,7 +531,7 @@ test('matched hashes cannot qualify malformed archives, traversal entries or mis
         cacheRoot: join(root, scenario.name, 'cache'),
         publicationRoot: join(root, scenario.name, 'published'),
       };
-      await assert.rejects(
+      await expect(
         buildIcons(manifest, locations, {
           request: async (url) => {
             calls++;
@@ -552,19 +542,17 @@ test('matched hashes cannot qualify malformed archives, traversal entries or mis
             );
           },
         }),
-        scenario.pattern,
-      );
-      assert.equal(calls, 2);
-      await assert.rejects(
+      ).rejects.toThrow(scenario.pattern);
+      expect(calls).toBe(2);
+      await expect(
         readFile(
           join(locations.cacheRoot, 'sources', `minecraft-${jarSha1}.jar`),
         ),
-        { code: 'ENOENT' },
-      );
-      await assert.rejects(readdir(locations.publicationRoot), {
+      ).rejects.toMatchObject({ code: 'ENOENT' });
+      await expect(readdir(locations.publicationRoot)).rejects.toMatchObject({
         code: 'ENOENT',
       });
-      await assert.rejects(readFile(join(root, 'outside.png')), {
+      await expect(readFile(join(root, 'outside.png'))).rejects.toMatchObject({
         code: 'ENOENT',
       });
     }
@@ -621,13 +609,12 @@ test('successful retries and missing model sizes repair', async () => {
       },
       downloadPolicy: { retryDelays: [0, 0] },
     });
-    assert.deepEqual([...attempts.values()], [2, 2]);
-    assert.deepEqual(
-      cold.outputs.map((output) => output.width),
+    expect([...attempts.values()]).toStrictEqual([2, 2]);
+    expect(cold.outputs.map((output) => output.width)).toStrictEqual(
       MODEL_SIZES,
     );
     const missing = cold.outputs.at(-1);
-    assert(missing);
+    expect.assert(missing);
     await rm(
       join(locations.cacheRoot, 'assets', missing.assetId, missing.file),
     );
@@ -636,8 +623,8 @@ test('successful retries and missing model sizes repair', async () => {
         throw new Error('No download expected.');
       },
     });
-    assert.equal(repaired.generated, 1);
-    assert.deepEqual(repaired.outputs, cold.outputs);
+    expect(repaired.generated).toBe(1);
+    expect(repaired.outputs).toStrictEqual(cold.outputs);
   } finally {
     await rm(root, { recursive: true, force: true });
   }

@@ -4,12 +4,11 @@
 // consumer. It covers the build, the `exports` swap, the packed files, the data lookup and
 // the declarations, none of which the source-based suite sees. Run with `pnpm test:package`,
 // which supplies the pinned pnpm.
-import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import type { SpawnSyncOptions } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import {
   mkdirSync,
-  mkdtempSync,
   readdirSync,
   readFileSync,
   realpathSync,
@@ -18,7 +17,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { after, before, test } from 'node:test';
+import { afterAll, beforeAll, expect, test } from 'vitest';
 import { fileURLToPath } from 'node:url';
 import { itemPlan, itemWays } from '@r0cksolid/emerald-core';
 import {
@@ -27,7 +26,9 @@ import {
 } from '@r0cksolid/emerald-core/loader';
 
 const repository = fileURLToPath(new URL('../../', import.meta.url));
-const temporary = mkdtempSync(join(tmpdir(), 'emerald-package-'));
+// Only named here: a run that skips every test in this file never calls the hooks that
+// create and remove it.
+const temporary = join(tmpdir(), `emerald-package-${randomUUID()}`);
 const tarballs = join(temporary, 'tarballs');
 const consumer = join(temporary, 'consumer');
 
@@ -36,9 +37,7 @@ const env = { ...process.env, XDG_CONFIG_HOME: join(temporary, 'settings') };
 
 // The pnpm running this test: the repository's pinned release, as an executable. Spawning it
 // directly, never through a shell, keeps paths with spaces whole on Windows.
-const pnpm =
-  process.env['npm_execpath'] ??
-  assert.fail('Run this test with `pnpm test:package`.');
+const pnpm = process.env['npm_execpath'] ?? '';
 
 /** Runs a command to completion. */
 function run(command: string, args: string[], options: SpawnSyncOptions) {
@@ -48,11 +47,10 @@ function run(command: string, args: string[], options: SpawnSyncOptions) {
 /** Like {@link run}, but fails the test with the command's output when it fails. */
 function succeed(command: string, args: string[], cwd: string): string {
   const result = run(command, args, { cwd });
-  assert.equal(
+  expect(
     result.status,
-    0,
     `${command} ${args.join(' ')} failed:\n${result.stdout}${result.stderr}`,
-  );
+  ).toBe(0);
   return String(result.stdout);
 }
 
@@ -68,13 +66,16 @@ function pack(directory: string, label: string): string {
   const destination = join(tarballs, label);
   succeed(pnpm, ['pack', '--pack-destination', destination], directory);
   const [tarball] = readdirSync(destination);
-  assert.ok(tarball, `pnpm pack wrote nothing for ${label}`);
+  expect.assert(tarball, `pnpm pack wrote nothing for ${label}`);
   // Forward slashes keep the path literal inside the YAML and `file:` specifiers below.
   return join(destination, tarball).replaceAll('\\', '/');
 }
 
-before(() => {
-  mkdirSync(consumer);
+beforeAll(() => {
+  if (!pnpm) {
+    throw new Error('Run this test with `pnpm test:package`.');
+  }
+  mkdirSync(consumer, { recursive: true });
   const core = pack(join(repository, 'packages/core'), 'core');
   const cli = pack(join(repository, 'apps/cli'), 'cli');
   // Zod comes from its installed copy, so the install never needs the registry.
@@ -103,14 +104,13 @@ before(() => {
   const { packageManager } = JSON.parse(
     readFileSync(join(repository, 'package.json'), 'utf8'),
   );
-  assert.equal(
-    `pnpm@${succeed(pnpm, ['--version'], consumer).trim()}`,
+  expect(`pnpm@${succeed(pnpm, ['--version'], consumer).trim()}`).toBe(
     packageManager,
   );
   succeed(pnpm, ['add', '--offline', cli, core, zod], consumer);
 });
 
-after(() => rmSync(temporary, { recursive: true, force: true }));
+afterAll(() => rmSync(temporary, { recursive: true, force: true }));
 
 test('the installed emerald answers as the sources do', () => {
   for (const args of [
@@ -119,9 +119,9 @@ test('the installed emerald answers as the sources do', () => {
   ]) {
     const expected = fromSource(...args);
     const actual = installed(...args);
-    assert.equal(expected.status, 0, String(expected.stderr));
-    assert.equal(actual.status, 0, String(actual.stderr));
-    assert.equal(actual.stdout, expected.stdout);
+    expect(expected.status, String(expected.stderr)).toBe(0);
+    expect(actual.status, String(actual.stderr)).toBe(0);
+    expect(actual.stdout).toBe(expected.stdout);
   }
 });
 
@@ -138,12 +138,12 @@ test('the installed emerald answers with a saved setting and an edited snapshot'
   };
   const answer = (...args: string[]) => {
     const { status, stdout, stderr } = installed(...args);
-    assert.equal(status, 0, String(stderr));
+    expect(status, String(stderr)).toBe(0);
     return String(stdout);
   };
   try {
     answer('config', 'levels', 'number');
-    assert.match(answer('ways', 'SHARPNESS;7'), /^Sharpness 7 /);
+    expect(answer('ways', 'SHARPNESS;7')).toMatch(/^Sharpness 7 /);
     // A changed snapshot is validated, which loads a chunk no other command here does.
     replace(
       shipped.replace(
@@ -151,7 +151,7 @@ test('the installed emerald answers with a saved setting and an edited snapshot'
         '"displayName":"Edited Diamond"',
       ),
     );
-    assert.match(answer('ways', 'REFINED_DIAMOND'), /^Edited Diamond /);
+    expect(answer('ways', 'REFINED_DIAMOND')).toMatch(/^Edited Diamond /);
   } finally {
     replace(shipped);
     rmSync(env.XDG_CONFIG_HOME, { recursive: true, force: true });
@@ -161,15 +161,15 @@ test('the installed emerald answers with a saved setting and an edited snapshot'
 test('the installed emerald rejects an unknown command as the sources do', () => {
   const expected = fromSource('bogus');
   const actual = installed('bogus');
-  assert.equal(actual.status, expected.status);
-  assert.equal(actual.stderr, expected.stderr);
+  expect(actual.status).toBe(expected.status);
+  expect(actual.stderr).toBe(expected.stderr);
 });
 
 test('the installed emerald prints the version it was packed at', () => {
   const { version } = JSON.parse(
     readFileSync(join(repository, 'apps/cli/package.json'), 'utf8'),
   );
-  assert.equal(installed('--version').stdout, `${version}\n`);
+  expect(installed('--version').stdout).toBe(`${version}\n`);
 });
 
 test('each installed package carries the licences of the code it inlines', () => {
@@ -178,18 +178,17 @@ test('each installed package carries the licences of the code it inlines', () =>
       join(consumer, 'node_modules', name, 'dist/THIRD-PARTY-NOTICES.txt'),
       'utf8',
     );
-  assert.match(
-    noticesOf('@r0cksolid/emerald-core'),
+  expect(noticesOf('@r0cksolid/emerald-core')).toMatch(
     /^zod@\S+ \(MIT\)$[^]*Copyright[^]*Permission is hereby granted/m,
   );
   const notices = noticesOf('@r0cksolid/emerald-cli');
-  assert.match(notices, /^zod@\S+ \(MIT\)$/m);
-  assert.match(notices, /^@earendil-works\/pi-tui@\S+ \(MIT\)$/m);
+  expect(notices).toMatch(/^zod@\S+ \(MIT\)$/m);
+  expect(notices).toMatch(/^@earendil-works\/pi-tui@\S+ \(MIT\)$/m);
   // MIT requires each copyright and permission notice itself, not a mention of the licence.
-  assert.match(notices, /Copyright \(c\) 2026 Earendil Inc\./);
+  expect(notices).toMatch(/Copyright \(c\) 2026 Earendil Inc\./);
   for (const entry of notices.split(/^-{72}$/m)) {
-    assert.match(entry, /Copyright/);
-    assert.match(entry, /Permission is hereby granted/);
+    expect(entry).toMatch(/Copyright/);
+    expect(entry).toMatch(/Permission is hereby granted/);
   }
 });
 
@@ -198,11 +197,10 @@ test('each installed package carries the licences of the code it inlines', () =>
 test("each installed package carries the repository's licence", () => {
   const licence = readFileSync(join(repository, 'LICENSE'), 'utf8');
   for (const name of ['@r0cksolid/emerald-core', '@r0cksolid/emerald-cli']) {
-    assert.equal(
+    expect(
       readFileSync(join(consumer, 'node_modules', name, 'LICENSE'), 'utf8'),
-      licence,
       `${name} ships no copy of the repository's LICENSE`,
-    );
+    ).toBe(licence);
   }
 });
 
@@ -224,8 +222,7 @@ test("the installed core's JavaScript answers as the sources do", async () => {
     itemWays(catalog, 'PIGGY_BANK'),
   ];
   const output = succeed(process.execPath, ['runtime.mjs'], consumer);
-  // oxlint-disable-next-line unicorn/prefer-structured-clone -- the round trip drops undefined fields, as the consumer's JSON output does.
-  assert.deepEqual(JSON.parse(output), JSON.parse(JSON.stringify(expected)));
+  expect(output).toBe(`${JSON.stringify(expected)}\n`);
 });
 
 test("a consumer's Zod composes the schemas the installed core exports", () => {

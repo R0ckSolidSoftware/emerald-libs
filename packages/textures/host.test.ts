@@ -1,4 +1,3 @@
-import assert from 'node:assert/strict';
 import {
   mkdtemp,
   mkdir,
@@ -9,7 +8,7 @@ import {
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, parse } from 'node:path';
-import { test } from 'node:test';
+import { expect, test } from 'vitest';
 import type { ExportLocations } from './export.ts';
 import { runAssets } from './host.ts';
 import type { Exporter } from './host.ts';
@@ -52,25 +51,22 @@ test('the asset command reads the committed data and replaces only owned public 
       calls.push(locations);
       return exporter(locations);
     });
-    assert.equal(calls.length, 1);
-    assert.equal(calls[0]?.dataDirectory, join(root, 'packages/core/data'));
-    assert.equal(
-      await readFile(join(publicRoot, 'favicon.svg'), 'utf8'),
+    expect(calls.length).toBe(1);
+    expect(calls[0]?.dataDirectory).toBe(join(root, 'packages/core/data'));
+    expect(await readFile(join(publicRoot, 'favicon.svg'), 'utf8')).toBe(
       'original',
     );
-    assert.equal(
-      await readFile(join(publicRoot, 'textures/keep.png'), 'utf8'),
+    expect(await readFile(join(publicRoot, 'textures/keep.png'), 'utf8')).toBe(
       'theirs',
     );
-    assert.deepEqual(await readdir(join(publicRoot, 'generated-icons')), [
+    expect(await readdir(join(publicRoot, 'generated-icons'))).toStrictEqual([
       'current.png',
     ]);
-    assert.equal(
+    expect(
       await readFile(join(publicRoot, 'asset-notices/index.txt'), 'utf8'),
-      'notices',
-    );
+    ).toBe('notices');
     // Nothing of the run's work directory stays behind.
-    assert.deepEqual((await readdir(publicRoot)).sort(), [
+    expect((await readdir(publicRoot)).sort()).toStrictEqual([
       'asset-notices',
       'favicon.svg',
       'generated-icons',
@@ -104,11 +100,12 @@ test('--record writes the golden list and --check refuses an export that differs
     await runAssets(['--out', publicRoot, '--record'], root, exporter(0));
     await runAssets(['--out', publicRoot, '--check'], root, exporter(0));
     await rm(publicRoot, { recursive: true });
-    await assert.rejects(
+    await expect(
       runAssets(['--out', publicRoot, '--check'], root, exporter(1)),
-      /changed: current\.png/,
-    );
-    await assert.rejects(readdir(join(publicRoot, 'generated-icons')), {
+    ).rejects.toThrow(/changed: current\.png/);
+    await expect(
+      readdir(join(publicRoot, 'generated-icons')),
+    ).rejects.toMatchObject({
       code: 'ENOENT',
     });
   } finally {
@@ -126,27 +123,24 @@ test('failed partial installation restores existing images, and owned or root ou
     await writeFile(join(publicRoot, 'generated-icons/old.png'), 'old image');
     await writeFile(join(publicRoot, 'unrelated/keep.txt'), 'keep');
     await writeFile(join(publicRoot, 'asset-notices'), 'blocks installation');
-    await assert.rejects(
+    await expect(
       runAssets(['--out', publicRoot], root, fakeExport('new.png')),
-      /installation failed/,
-    );
-    assert.deepEqual(await readdir(join(publicRoot, 'generated-icons')), [
+    ).rejects.toThrow(/installation failed/);
+    expect(await readdir(join(publicRoot, 'generated-icons'))).toStrictEqual([
       'old.png',
     ]);
-    assert.equal(
-      await readFile(join(publicRoot, 'unrelated/keep.txt'), 'utf8'),
+    expect(await readFile(join(publicRoot, 'unrelated/keep.txt'), 'utf8')).toBe(
       'keep',
     );
     for (const out of [
       join(publicRoot, 'generated-icons'),
       parse(publicRoot).root,
     ]) {
-      await assert.rejects(
+      await expect(
         runAssets(['--out', out], root, async () => {
           throw new Error('The export must not run.');
         }),
-        /public asset root/,
-      );
+      ).rejects.toThrow(/public asset root/);
     }
   } finally {
     await rm(root, { recursive: true, force: true });

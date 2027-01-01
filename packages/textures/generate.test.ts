@@ -1,8 +1,7 @@
-import assert from 'node:assert/strict';
 import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { test } from 'node:test';
+import { beforeEach, expect, test, vi } from 'vitest';
 import { MODEL_SIZES } from '../core/src/icon-path.ts';
 import { RENDERER } from '../importer/src/manifest.ts';
 import {
@@ -17,9 +16,11 @@ import type {
   SpriteRecipe,
 } from '../importer/src/minecraft/recipes.ts';
 
-globalThis.fetch = async () => {
-  throw new Error('Network forbidden during generator tests.');
-};
+beforeEach(() => {
+  vi.stubGlobal('fetch', async () => {
+    throw new Error('Network forbidden during generator tests.');
+  });
+});
 
 /** Encodes RGBA pixels, `width` pixels to a row, as a PNG. */
 function png(width: number, pixels: readonly number[]): Uint8Array {
@@ -50,15 +51,14 @@ test('heads and no-picture outcomes generate no files and read no resources', as
     throw new Error('Unexpected resource read.');
   };
   try {
-    assert.deepEqual(
+    expect(
       await generateIcons(
         manifest,
         { json: forbidden, texture: forbidden },
         out,
       ),
-      [],
-    );
-    assert.deepEqual(await readdir(out), []);
+    ).toStrictEqual([]);
+    expect(await readdir(out)).toStrictEqual([]);
   } finally {
     await rm(out, { recursive: true, force: true });
   }
@@ -116,15 +116,14 @@ test('multi-part sprite recipes preserve their ordered overlays', async () => {
       },
       out,
     );
-    assert.equal(outputs.length, 1);
+    expect(outputs.length).toBe(1);
     const composite = outputs[0];
-    assert(composite);
+    expect.assert(composite);
     const { pixels } = await decoded(join(out, composite.file));
-    assert.deepEqual(
-      [...pixels.subarray((9 * 16 + 9) * 4, (9 * 16 + 9) * 4 + 4)],
-      [0, 255, 0, 255],
-    );
-    assert.equal(pixels[(7 * 16 + 7) * 4 + 3], 128);
+    expect([
+      ...pixels.subarray((9 * 16 + 9) * 4, (9 * 16 + 9) * 4 + 4),
+    ]).toStrictEqual([0, 255, 0, 255]);
+    expect(pixels[(7 * 16 + 7) * 4 + 3]).toBe(128);
   } finally {
     await rm(out, { recursive: true, force: true });
   }
@@ -182,7 +181,7 @@ test('geometry outputs preserve visible face orientation, UV markers, stair leve
   };
   const reverse = structuredClone(cube);
   const north = reverse.elements[0]?.faces.north;
-  assert(north);
+  expect.assert(north);
   north.uv = [16, 0, 0, 16];
   textures.set(
     'probe:transparent',
@@ -263,24 +262,26 @@ test('geometry outputs preserve visible face orientation, UV markers, stair leve
       },
       out,
     );
-    assert.equal(outputs.length, 12);
+    expect(outputs.length).toBe(12);
     const image = async (id: string, size: number) => {
       const mapping = manifest.items.find((item) => item.id === id);
-      assert(mapping?.icon.kind === 'generated');
+      expect.assert(mapping?.icon.kind === 'generated');
       const assetId = mapping.icon.assetId;
       const output = outputs.find(
         (output) => output.assetId === assetId && output.width === size,
       );
-      assert(output);
-      assert.equal(output.file, `${output.assetId}-${size}.png`);
+      expect.assert(output);
+      expect(output.file).toBe(`${output.assetId}-${size}.png`);
       const { pixels: data, ...info } = await decoded(join(out, output.file));
-      assert.equal(info.width, size);
-      assert.equal(info.height, size);
+      expect(info.width).toBe(size);
+      expect(info.height).toBe(size);
       const pixels = Array.from({ length: size * size }, (_, i) => [
         ...data.subarray(i * 4, i * 4 + 4),
       ]);
-      assert(pixels.filter((pixel) => (pixel[3] ?? 0) > 0).length > 10);
-      assert(
+      expect(
+        pixels.filter((pixel) => (pixel[3] ?? 0) > 0).length,
+      ).toBeGreaterThan(10);
+      expect(
         pixels.every(
           (pixel, i) =>
             (i % size !== 0 &&
@@ -290,7 +291,7 @@ test('geometry outputs preserve visible face orientation, UV markers, stair leve
             pixel[3] === 0,
         ),
         'clear outer border',
-      );
+      ).toBe(true);
       return {
         data,
         pixels,
@@ -304,46 +305,45 @@ test('geometry outputs preserve visible face orientation, UV markers, stair leve
       const slab = await image('SLAB', size);
       const reversed = await image('REVERSED', size);
       const translucent = await image('TINTED', size);
-      assert(
+      expect(
         translucent.pixels.some(
           ([r = 0, g = 0, b = 0, a = 0]) => a > 0 && a < 255 && g > b && b > r,
         ),
         'model face tint and partial alpha survive rendering',
-      );
-      assert.notDeepEqual(
+      ).toBe(true);
+      expect(
         full.data,
-        reversed.data,
         'asymmetric UV reversal changes pixels',
-      );
-      assert(
+      ).not.toStrictEqual(reversed.data);
+      expect(
         stair.occupied < full.occupied &&
           slab.occupied < stair.occupied &&
           fence.occupied < stair.occupied,
-      );
-      assert(
+      ).toBe(true);
+      expect(
         full.pixels.some(
           ([r = 0, g = 0, b = 0, a = 0]) => a > 0 && r > g * 2 && r > b * 2,
         ),
         'north face is red',
-      );
-      assert(
+      ).toBe(true);
+      expect(
         full.pixels.some(
           ([r = 0, g = 0, b = 0, a = 0]) => a > 0 && g > r * 2 && b > r * 2,
         ),
         'east face is cyan',
-      );
-      assert(
+      ).toBe(true);
+      expect(
         full.pixels.some(
           ([r = 0, g = 0, b = 0, a = 0]) => a > 0 && r > b * 2 && g > b * 2,
         ),
         'top face is yellow',
-      );
-      assert(
-        !full.pixels.some(
+      ).toBe(true);
+      expect(
+        full.pixels.some(
           ([r = 0, g = 0, b = 0, a = 0]) => a > 0 && b > r * 2 && b > g * 2,
         ),
         'hidden west face is absent',
-      );
+      ).toBe(false);
       let gaps = 0;
       for (let x = 0; x < size; x++) {
         const rows = Array.from({ length: size }, (_, y) => y).filter(
@@ -358,7 +358,10 @@ test('geometry outputs preserve visible face orientation, UV markers, stair leve
           ).filter((y) => fence.pixels[y * size + x]?.[3] === 0).length;
         }
       }
-      assert(gaps > 0, 'transparent pixels remain between fence rails');
+      expect(
+        gaps,
+        'transparent pixels remain between fence rails',
+      ).toBeGreaterThan(0);
     }
   } finally {
     await rm(out, { recursive: true, force: true });
@@ -415,16 +418,15 @@ test('sprite composition selects the first animation entry and retains tint, ove
       },
       out,
     );
-    assert.equal(outputs.length, 1);
+    expect(outputs.length).toBe(1);
     const output = outputs[0];
-    assert(output);
+    expect.assert(output);
     const { pixels } = await decoded(join(out, output.file));
-    assert.deepEqual(
-      [...pixels],
-      [255, 0, 0, 255, 128, 255, 64, 128, 128, 255, 64, 255, 0, 0, 0, 0],
-    );
-    assert.equal(output.width, 2);
-    assert.equal(output.height, 2);
+    expect([...pixels]).toStrictEqual([
+      255, 0, 0, 255, 128, 255, 64, 128, 128, 255, 64, 255, 0, 0, 0, 0,
+    ]);
+    expect(output.width).toBe(2);
+    expect(output.height).toBe(2);
   } finally {
     await rm(out, { recursive: true, force: true });
   }
@@ -458,18 +460,17 @@ test('native single sprites retain every source pixel and share one declared out
       { json: () => undefined, texture: () => png(2, source) },
       out,
     );
-    assert.equal(outputs.length, 1);
+    expect(outputs.length).toBe(1);
     const output = outputs[0];
-    assert(output);
-    assert.equal(output.assetId, manifest.recipes[0]?.id);
-    assert.equal(output.width, 2);
-    assert.equal(output.height, 2);
-    assert.equal(output.file, `${output.assetId}-native.png`);
-    assert.deepEqual(
-      (await decoded(join(out, output.file))).pixels,
+    expect.assert(output);
+    expect(output.assetId).toBe(manifest.recipes[0]?.id);
+    expect(output.width).toBe(2);
+    expect(output.height).toBe(2);
+    expect(output.file).toBe(`${output.assetId}-native.png`);
+    expect((await decoded(join(out, output.file))).pixels).toStrictEqual(
       new Uint8Array(source),
     );
-    assert.deepEqual(await readdir(out), [output.file]);
+    expect(await readdir(out)).toStrictEqual([output.file]);
   } finally {
     await rm(out, { recursive: true, force: true });
   }
@@ -511,12 +512,11 @@ test('repeated generation reproduces bytes and changed pins select new identitie
       resources,
       join(out, 'repeat'),
     );
-    assert.deepEqual(first, repeat);
+    expect(first).toStrictEqual(repeat);
     const a = first[0];
     const b = repeat[0];
-    assert(a && b);
-    assert.deepEqual(
-      await readFile(join(out, 'first', a.file)),
+    expect.assert(a && b);
+    expect(await readFile(join(out, 'first', a.file))).toStrictEqual(
       await readFile(join(out, 'repeat', b.file)),
     );
     const changedOutputs = await generateIcons(
@@ -524,18 +524,17 @@ test('repeated generation reproduces bytes and changed pins select new identitie
       resources,
       join(out, 'changed'),
     );
-    assert.notEqual(changedOutputs[0]?.assetId, a.assetId);
-    assert.notEqual(changedOutputs[0]?.file, a.file);
-    await assert.rejects(
+    expect(changedOutputs[0]?.assetId).not.toBe(a.assetId);
+    expect(changedOutputs[0]?.file).not.toBe(a.file);
+    await expect(
       generateIcons(
         { ...manifest, items: [] },
         resources,
         join(out, 'invalid'),
       ),
-      /manifest/,
-    );
+    ).rejects.toThrow(/manifest/);
     // Its ids name another renderer revision, so they would mislabel this revision's pixels.
-    await assert.rejects(
+    await expect(
       generateIcons(
         fixtureManifest({
           items,
@@ -544,18 +543,16 @@ test('repeated generation reproduces bytes and changed pins select new identitie
         resources,
         join(out, 'revision'),
       ),
-      /renderer revision/,
-    );
-    await assert.rejects(
+    ).rejects.toThrow(/renderer revision/);
+    await expect(
       generateIcons(
         manifest,
         { json: () => undefined, texture: () => new Uint8Array([1, 2, 3]) },
         join(out, 'corrupt'),
       ),
-      /PNG/,
-    );
-    assert.deepEqual(await readdir(join(out, 'corrupt')), []);
-    assert.deepEqual((await readdir(out)).sort(), [
+    ).rejects.toThrow(/PNG/);
+    expect(await readdir(join(out, 'corrupt'))).toStrictEqual([]);
+    expect((await readdir(out)).sort()).toStrictEqual([
       'changed',
       'corrupt',
       'first',

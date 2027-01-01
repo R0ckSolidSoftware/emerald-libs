@@ -1,8 +1,7 @@
-import assert from 'node:assert/strict';
 import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { test } from 'node:test';
+import { expect, test } from 'vitest';
 import { fixtureManifest } from '../importer/src/manifest-fixture.test-helper.ts';
 import { resourceArchive } from '../importer/src/minecraft/resources.ts';
 import { syntheticArchive } from '../importer/src/minecraft/archive-fixture.test-helper.ts';
@@ -71,20 +70,18 @@ test('slices a pack glyph as its whole cell, crisp at twice its size', async () 
   const out = await mkdtemp(join(tmpdir(), 'emerald-glyphs-'));
   try {
     const files = await writeGlyphs(manifest, resources, out);
-    assert.deepEqual(await readdir(out), files);
+    expect(await readdir(out)).toStrictEqual(files);
     const [file] = files;
-    assert(file);
+    expect.assert(file);
     const glyph = await glyphPixels(join(out, file));
-    assert.deepEqual([glyph.width, glyph.height], [14, 14]);
+    expect([glyph.width, glyph.height]).toStrictEqual([14, 14]);
     // Each source pixel becomes one 2×2 block.
     for (let y = 0; y < 14; y++) {
       for (let x = 0; x < 14; x++) {
-        assert.equal(
-          glyph.rgba(x, y),
+        expect(glyph.rgba(x, y), `${x},${y}`).toBe(
           Math.floor(x / 2) <= Math.floor(y / 2)
             ? '255,255,255,255'
             : '0,0,0,0',
-          `${x},${y}`,
         );
       }
     }
@@ -133,13 +130,11 @@ test('trims and frames a tall Minecraft cell and a Unifont bitmap at two pixels 
     // 7 inked columns doubled with a pixel each side; 12 rows doubled, and one unit below
     // so 10 up and 3 down centre on the line 3.5 units up.
     const cell = await glyphPixels(join(out, accented));
-    assert.deepEqual([cell.width, cell.height], [16, 26]);
+    expect([cell.width, cell.height]).toStrictEqual([16, 26]);
     for (let y = 0; y < 26; y++) {
       for (let x = 0; x < 16; x++) {
-        assert.equal(
-          cell.alpha(x, y),
+        expect(cell.alpha(x, y), `${x},${y}`).toBe(
           y >= 4 && y < 22 && x >= 1 && x < 15 ? 255 : 0,
-          `${x},${y}`,
         );
       }
     }
@@ -147,13 +142,11 @@ test('trims and frames a tall Minecraft cell and a Unifont bitmap at two pixels 
     // 12 inked columns at Unifont's half-unit pixels with a pixel each side; one unit on
     // top so 8 up and 1 down centre on the same line.
     const bitmap = await glyphPixels(join(out, unifont));
-    assert.deepEqual([bitmap.width, bitmap.height], [14, 18]);
+    expect([bitmap.width, bitmap.height]).toStrictEqual([14, 18]);
     for (let y = 0; y < 18; y++) {
       for (let x = 0; x < 14; x++) {
-        assert.equal(
-          bitmap.alpha(x, y),
+        expect(bitmap.alpha(x, y), `${x},${y}`).toBe(
           y >= 2 && x >= 1 && x < 13 ? 255 : 0,
-          `${x},${y}`,
         );
       }
     }
@@ -189,8 +182,7 @@ test('draws a digit as it draws a glyph', async () => {
   const out = await mkdtemp(join(tmpdir(), 'emerald-glyphs-'));
   try {
     const files = await writeGlyphs(manifest, resources, out);
-    assert.deepEqual(
-      files,
+    expect(files).toStrictEqual(
       [...manifest.glyphs, ...manifest.digits].map(
         ({ id }) => `${id}-glyph.png`,
       ),
@@ -198,8 +190,8 @@ test('draws a digit as it draws a glyph', async () => {
     const [glyph, digit] = await Promise.all(
       files.map((file) => readFile(join(out, file))),
     );
-    assert(glyph && digit);
-    assert.deepEqual(decodePng(digit), decodePng(glyph));
+    expect.assert(glyph && digit);
+    expect(decodePng(digit)).toStrictEqual(decodePng(glyph));
   } finally {
     await rm(out, { recursive: true, force: true });
   }
@@ -233,7 +225,9 @@ test('refuses a sheet cell that would scale beyond the cap', async () => {
   });
   const out = await mkdtemp(join(tmpdir(), 'emerald-glyphs-'));
   try {
-    await assert.rejects(writeGlyphs(manifest, resources, out), /scale/);
+    await expect(writeGlyphs(manifest, resources, out)).rejects.toThrow(
+      /scale/,
+    );
   } finally {
     await rm(out, { recursive: true, force: true });
   }

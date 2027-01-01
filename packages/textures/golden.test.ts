@@ -1,8 +1,7 @@
-import assert from 'node:assert/strict';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { test } from 'node:test';
+import { expect, test } from 'vitest';
 import { checkGolden, recordGolden } from './golden.ts';
 import { encodePng } from './png.ts';
 
@@ -42,13 +41,11 @@ test('the check names every changed, missing and extra file', () =>
     await rm(join(icons, 'missing.png'));
     await writeIcon(icons, 'changed.png', 9);
     await writeIcon(icons, 'extra.png');
-    await assert.rejects(checkGolden(icons, list), (error: Error) => {
-      assert.match(error.message, /changed: changed\.png/);
-      assert.match(error.message, /missing: missing\.png/);
-      assert.match(error.message, /extra: extra\.png/);
-      assert.doesNotMatch(error.message, /same\.png/);
-      return true;
-    });
+    const check = expect(checkGolden(icons, list)).rejects;
+    await check.toThrow(/changed: changed\.png/);
+    await check.toThrow(/missing: missing\.png/);
+    await check.toThrow(/extra: extra\.png/);
+    await check.not.toThrow(/same\.png/);
   }));
 
 test('re-recording accepts renamed files but refuses new pixels under a kept name', () =>
@@ -63,7 +60,7 @@ test('re-recording accepts renamed files but refuses new pixels under a kept nam
     await recordGolden(icons, list);
     const recorded = await readFile(list, 'utf8');
     await recordGolden(icons, list);
-    assert.equal(await readFile(list, 'utf8'), recorded);
+    expect(await readFile(list, 'utf8')).toBe(recorded);
 
     await rm(join(icons, 'old.png'));
     await writeIcon(icons, 'new.png', 9);
@@ -72,10 +69,10 @@ test('re-recording accepts renamed files but refuses new pixels under a kept nam
 
     await writeIcon(icons, 'kept.png', 9);
     await writeIcon(icons, glyph, 9);
-    await assert.rejects(recordGolden(icons, list), (error: Error) => {
-      assert.match(error.message, /kept\.png/);
-      assert.match(error.message, new RegExp(glyph));
-      return true;
-    });
-    await assert.rejects(checkGolden(icons, list), /changed: kept\.png/);
+    const record = expect(recordGolden(icons, list)).rejects;
+    await record.toThrow(/kept\.png/);
+    await record.toThrow(glyph);
+    await expect(checkGolden(icons, list)).rejects.toThrow(
+      /changed: kept\.png/,
+    );
   }));

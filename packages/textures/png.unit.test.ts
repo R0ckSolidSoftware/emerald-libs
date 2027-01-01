@@ -1,5 +1,4 @@
-import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { expect, test } from 'vitest';
 import { crc32, deflateSync, inflateSync } from 'node:zlib';
 import { decodePng, encodePng } from './png.ts';
 
@@ -58,7 +57,7 @@ test('decodes RGBA split over several IDAT chunks, skipping ancillary chunks', (
     chunk('IDAT', data.subarray(5)),
   );
 
-  assert.deepEqual(decodePng(bytes), {
+  expect(decodePng(bytes)).toStrictEqual({
     width: 2,
     height: 2,
     pixels: new Uint8Array([
@@ -73,8 +72,7 @@ test('expands grey, grey with alpha and RGB, keeping the colour under a tRNS key
     chunk('tRNS', [0, 4, 0, 5, 0, 6]),
     chunk('IDAT', deflateRows([[0, 1, 2, 3, 4, 5, 6]])),
   );
-  assert.deepEqual(
-    decodePng(rgb).pixels,
+  expect(decodePng(rgb).pixels).toStrictEqual(
     new Uint8Array([1, 2, 3, 255, 4, 5, 6, 0]),
   );
 
@@ -82,8 +80,7 @@ test('expands grey, grey with alpha and RGB, keeping the colour under a tRNS key
     ihdr(2, 1, 8, 4),
     chunk('IDAT', deflateRows([[0, 7, 200, 9, 0]])),
   );
-  assert.deepEqual(
-    decodePng(greyAlpha).pixels,
+  expect(decodePng(greyAlpha).pixels).toStrictEqual(
     new Uint8Array([7, 7, 7, 200, 9, 9, 9, 0]),
   );
 
@@ -92,8 +89,7 @@ test('expands grey, grey with alpha and RGB, keeping the colour under a tRNS key
     chunk('tRNS', [0, 20]),
     chunk('IDAT', deflateRows([[0, 10, 20]])),
   );
-  assert.deepEqual(
-    decodePng(greyKey).pixels,
+  expect(decodePng(greyKey).pixels).toStrictEqual(
     new Uint8Array([10, 10, 10, 255, 20, 20, 20, 0]),
   );
 
@@ -103,8 +99,7 @@ test('expands grey, grey with alpha and RGB, keeping the colour under a tRNS key
     chunk('tRNS', [0, 1]),
     chunk('IDAT', deflateRows([[0, 0b0001_1011, 0b0100_0000]])),
   );
-  assert.deepEqual(
-    decodePng(subByte).pixels,
+  expect(decodePng(subByte).pixels).toStrictEqual(
     new Uint8Array([
       0, 0, 0, 255, 85, 85, 85, 0, 170, 170, 170, 255, 255, 255, 255, 255, 85,
       85, 85, 0,
@@ -160,10 +155,8 @@ test('looks up palette indices at every depth, with tRNS alpha for the first ent
       chunk('tRNS', [0, 128]),
       chunk('IDAT', deflateRows(packed.map((row) => [0, ...row]))),
     );
-    assert.deepEqual(
-      decodePng(bytes).pixels,
+    expect(decodePng(bytes).pixels, `depth ${depth}`).toStrictEqual(
       new Uint8Array(indices.flatMap((i) => rgba[i] ?? [])),
-      `depth ${depth}`,
     );
   }
 });
@@ -178,11 +171,10 @@ test('refuses a zero or oversized dimension before inflating', () => {
     [4096, 4097],
     [2 ** 31, 2 ** 31],
   ] as const) {
-    assert.throws(
+    expect(
       () => decodePng(png(ihdr(width, height, 8, 6), garbage)),
-      /dimensions/,
       `${width} × ${height}`,
-    );
+    ).toThrow(/dimensions/);
   }
 });
 
@@ -208,10 +200,8 @@ test('refuses short, excess or corrupt image data', () => {
     ),
   };
   for (const [name, data] of Object.entries(cases)) {
-    assert.throws(
-      () => decodePng(png(header, data)),
+    expect(() => decodePng(png(header, data)), name).toThrow(
       /image data|filter/,
-      name,
     );
   }
 
@@ -220,33 +210,27 @@ test('refuses short, excess or corrupt image data', () => {
     chunk('PLTE', [1, 2, 3]),
     chunk('IDAT', deflateRows([[0, 1]])),
   );
-  assert.throws(() => decodePng(outsidePalette), /palette index 1/);
+  expect(() => decodePng(outsidePalette)).toThrow(/palette index 1/);
 });
 
 test('refuses 16-bit, interlaced and other unsupported forms with an error naming the form', () => {
   const data = chunk('IDAT', deflateRows([[0, 0, 0]]));
-  assert.throws(() => decodePng(png(ihdr(1, 1, 16, 6), data)), /16-bit/);
-  assert.throws(() => decodePng(png(ihdr(1, 1, 8, 6, 1), data)), /interlaced/);
-  assert.throws(
-    () => decodePng(png(ihdr(1, 1, 4, 2), data)),
+  expect(() => decodePng(png(ihdr(1, 1, 16, 6), data))).toThrow(/16-bit/);
+  expect(() => decodePng(png(ihdr(1, 1, 8, 6, 1), data))).toThrow(/interlaced/);
+  expect(() => decodePng(png(ihdr(1, 1, 4, 2), data))).toThrow(
     /4-bit colour type 2/,
   );
-  assert.throws(
-    () =>
-      decodePng(
-        png(chunk('IHDR', [0, 0, 0, 1, 0, 0, 0, 1, 8, 6, 1, 0, 0]), data),
-      ),
-    /compression method 1/,
-  );
-  assert.throws(
-    () =>
-      decodePng(
-        png(chunk('IHDR', [0, 0, 0, 1, 0, 0, 0, 1, 8, 6, 0, 1, 0]), data),
-      ),
-    /filter method 1/,
-  );
-  assert.throws(
-    () => decodePng(png(ihdr(1, 1, 8, 6), chunk('ABCD'), data)),
+  expect(() =>
+    decodePng(
+      png(chunk('IHDR', [0, 0, 0, 1, 0, 0, 0, 1, 8, 6, 1, 0, 0]), data),
+    ),
+  ).toThrow(/compression method 1/);
+  expect(() =>
+    decodePng(
+      png(chunk('IHDR', [0, 0, 0, 1, 0, 0, 0, 1, 8, 6, 0, 1, 0]), data),
+    ),
+  ).toThrow(/filter method 1/);
+  expect(() => decodePng(png(ihdr(1, 1, 8, 6), chunk('ABCD'), data))).toThrow(
     /critical chunk ABCD/,
   );
 });
@@ -255,16 +239,15 @@ test('refuses a malformed file structure', () => {
   const header = ihdr(1, 1, 8, 0);
   const data = chunk('IDAT', deflateRows([[0, 7]]));
   const valid = png(header, data);
-  assert.equal(decodePng(valid).width, 1);
+  expect(decodePng(valid).width).toBe(1);
 
-  assert.throws(() => decodePng(valid.subarray(1)), /Not a PNG/);
-  assert.throws(
-    () => decodePng(valid.subarray(0, valid.length - 1)),
+  expect(() => decodePng(valid.subarray(1))).toThrow(/Not a PNG/);
+  expect(() => decodePng(valid.subarray(0, valid.length - 1))).toThrow(
     /truncated/,
   );
-  assert.throws(() => decodePng(new Uint8Array([...valid, 0])), /after IEND/);
-  assert.throws(() => decodePng(png(data, header)), /IHDR/);
-  assert.throws(() => decodePng(png(ihdr(1, 1, 8, 3), data)), /PLTE/);
+  expect(() => decodePng(new Uint8Array([...valid, 0]))).toThrow(/after IEND/);
+  expect(() => decodePng(png(data, header))).toThrow(/IHDR/);
+  expect(() => decodePng(png(ihdr(1, 1, 8, 3), data))).toThrow(/PLTE/);
 });
 
 test('reverses all five filter types', () => {
@@ -293,11 +276,10 @@ test('reverses all five filter types', () => {
     ],
   };
   for (const [name, rows] of Object.entries(filtered)) {
-    assert.deepEqual(
+    expect(
       decodePng(png(ihdr(4, 2, 8, 0), chunk('IDAT', deflateRows(rows)))).pixels,
-      grey(50, 60, 40, 35, 30, 70, 45, 48),
       name,
-    );
+    ).toStrictEqual(grey(50, 60, 40, 35, 30, 70, 45, 48));
   }
 });
 
@@ -313,8 +295,8 @@ const image = {
 test('encodes an image that decodes to the same pixels, with the same bytes every time', () => {
   const bytes = encodePng(image);
 
-  assert.deepEqual(decodePng(bytes), image);
-  assert.deepEqual(encodePng(image), bytes);
+  expect(decodePng(bytes)).toStrictEqual(image);
+  expect(encodePng(image)).toStrictEqual(bytes);
 });
 
 test('encodes RGBA8 with valid CRCs and zlib data', () => {
@@ -323,22 +305,21 @@ test('encodes RGBA8 with valid CRCs and zlib data', () => {
   for (let at = SIGNATURE.length; at < bytes.length;) {
     const length = bytes.readUInt32BE(at);
     const type = bytes.toString('latin1', at + 4, at + 8);
-    assert.equal(
-      bytes.readUInt32BE(at + 8 + length),
+    expect(bytes.readUInt32BE(at + 8 + length), type).toBe(
       crc32(bytes.subarray(at + 4, at + 8 + length)),
-      type,
     );
     chunks.push({ type, data: bytes.subarray(at + 8, at + 8 + length) });
     at += 12 + length;
   }
 
-  assert.deepEqual(
-    chunks.map(({ type }) => type),
-    ['IHDR', 'IDAT', 'IEND'],
-  );
+  expect(chunks.map(({ type }) => type)).toStrictEqual([
+    'IHDR',
+    'IDAT',
+    'IEND',
+  ]);
   const [header, data] = chunks;
-  assert(header && data);
-  assert.deepEqual([...header.data.subarray(8)], [8, 6, 0, 0, 0]);
+  expect.assert(header && data);
+  expect([...header.data.subarray(8)]).toStrictEqual([8, 6, 0, 0, 0]);
   // Node's inflate checks the Adler-32 that fflate's own inflate skips.
-  assert.equal(inflateSync(data.data).length, (3 * 4 + 1) * 2);
+  expect(inflateSync(data.data).length).toBe((3 * 4 + 1) * 2);
 });
