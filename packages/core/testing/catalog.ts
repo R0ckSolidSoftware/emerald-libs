@@ -113,11 +113,7 @@ export function testCatalog(
       },
       pets: {
         schemaVersion: SCHEMA_VERSION,
-        pets:
-          pets ??
-          items.flatMap(({ id, category, family, lore = [] }) =>
-            category === 'pet' ? [{ id, ...(family && { family }), lore }] : [],
-          ),
+        pets: pets ?? items.flatMap(({ id, category, lore = [] }) => (category === 'pet' ? [{ id, lore }] : [])),
         upgrades: recipes.filter((recipe) => recipe.kind === 'kat'),
       },
       recipes: {

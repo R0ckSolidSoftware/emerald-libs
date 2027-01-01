@@ -4,7 +4,6 @@ import type { KatRecipe, PetRecord } from './schema.ts'
 
 const pet = (type: string, order: number, more: Partial<PetRecord> = {}): PetRecord => ({
   id: `${type};${order}`,
-  family: { kind: 'pet', key: `pet:${type}`, base: type, order },
   lore: [],
   ...more,
 })
@@ -41,14 +40,6 @@ describe('katChainTo', () => {
     expect(pets.katChainTo('BEE;0')).toEqual([])
     expect(pets.katChainTo('BEE;3')).toEqual([])
     expect(pets.katChainTo('HONEY')).toEqual([])
-  })
-
-  it('finds the pet input of a pet outside any family', () => {
-    const phoenix = createPets({
-      pets: ['PHOENIX;7', 'PHOENIX;8'].map((id) => ({ id, lore: [] })),
-      upgrades: [upgrade('PHOENIX;8', [honey, { kind: 'item', id: 'PHOENIX;7', count: 1 }])],
-    })
-    expect(stepsTo(phoenix, 'PHOENIX;8')).toEqual([['PHOENIX;8:kat:0', 'PHOENIX;7']])
   })
 
   it('finds the upgrades that use an item', () => {

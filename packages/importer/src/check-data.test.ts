@@ -182,7 +182,6 @@ describe('checkShards', () => {
 describe('checkPets', () => {
   const pet = (order: number): PetRecord => ({
     id: `BEE;${order}`,
-    family: { kind: 'pet', key: 'pet:BEE', base: 'Bee', order },
     lore: ['Farming Pet'],
   })
   const pets = [pet(0), pet(1)]

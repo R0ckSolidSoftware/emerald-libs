@@ -2,7 +2,7 @@
 import { z } from 'zod'
 import type { DeepReadonly } from '../shared/deep-readonly.ts'
 import { SCHEMA_VERSION } from '../shared/schema-version.ts'
-import { CostSchema, FamilyTagSchema, IdSchema, ImmutableArray, recipeProperties } from '../shared/schema.ts'
+import { CostSchema, IdSchema, ImmutableArray, recipeProperties } from '../shared/schema.ts'
 
 /** A whole pet level, from 1. */
 const LevelSchema = z.int().min(1)
@@ -27,11 +27,6 @@ export type PetLevels = z.infer<typeof PetLevelsSchema>
 export const PetRecordSchema = z.strictObject({
   /** The pet's item id, such as `BEE;4`. */
   id: IdSchema,
-  /**
-   * The family of the pet's rarities, as its item's summary has it. Absent for a pet that belongs
-   * to no recognized family, such as one with a single rarity.
-   */
-  family: FamilyTagSchema.exactOptional(),
   /** The lore of the pet's item, which keeps a placeholder such as `{DEFENSE}` as written. */
   lore: ImmutableArray(z.string()),
   /** The values of those placeholders; absent for a pet whose lore has none. */

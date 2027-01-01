@@ -38,17 +38,14 @@
     },
     {
       "id": "EERIE;0",
-      "family": { "kind": "pet", "key": "pet:EERIE", "base": "Eerie", "order": 0 },
       "lore": ["COMMON"]
     },
     {
       "id": "EERIE;2",
-      "family": { "kind": "pet", "key": "pet:EERIE", "base": "Eerie", "order": 2 },
       "lore": ["RARE"]
     },
     {
       "id": "EERIE;4",
-      "family": { "kind": "pet", "key": "pet:EERIE", "base": "Eerie", "order": 4 },
       "lore": ["LEGENDARY"]
     },
     {
@@ -106,27 +103,22 @@
     },
     {
       "id": "TIGER;0",
-      "family": { "kind": "pet", "key": "pet:TIGER", "base": "Tiger", "order": 0 },
       "lore": ["COMMON"]
     },
     {
       "id": "TIGER;1",
-      "family": { "kind": "pet", "key": "pet:TIGER", "base": "Tiger", "order": 1 },
       "lore": ["UNCOMMON"]
     },
     {
       "id": "TIGER;2",
-      "family": { "kind": "pet", "key": "pet:TIGER", "base": "Tiger", "order": 2 },
       "lore": ["RARE"]
     },
     {
       "id": "TIGER;3",
-      "family": { "kind": "pet", "key": "pet:TIGER", "base": "Tiger", "order": 3 },
       "lore": ["EPIC"]
     },
     {
       "id": "TIGER;4",
-      "family": { "kind": "pet", "key": "pet:TIGER", "base": "Tiger", "order": 4 },
       "lore": ["LEGENDARY"]
     }
   ],

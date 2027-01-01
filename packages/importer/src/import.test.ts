@@ -1990,11 +1990,8 @@ describe('importDirectory', () => {
     })
     // The lore keeps its placeholders, and a pet without any has no values.
     expect(pet('ARMADILLO;2')?.lore).toContain('Defense: +{DEFENSE}')
-    // The only rarity of its pet here has no family either.
-    expect(pet('ARMADILLO;2')).not.toHaveProperty('family')
     expect(pet('SHEEP;0')).toEqual({
       id: 'SHEEP;0',
-      family: { kind: 'pet', key: 'pet:SHEEP', base: 'Sheep', order: 0 },
       lore: ['Alchemy Pet', '', 'COMMON'],
     })
   })

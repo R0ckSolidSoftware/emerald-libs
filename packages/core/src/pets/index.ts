@@ -13,6 +13,6 @@ export {
   type PetRecord,
   type PetsData,
 } from './schema.ts'
-export type { Completeness, Cost, FamilyTag, RecipeIssue } from '../shared/schema.ts'
+export type { Completeness, Cost, RecipeIssue } from '../shared/schema.ts'
 export type { CraftSlot } from '../shared/recipe.ts'
 export type { DeepReadonly } from '../shared/deep-readonly.ts'

@@ -1,6 +1,5 @@
 import { z } from 'zod'
 import { RARITIES } from '@r0cksolid/emerald-core'
-import { familyTags } from './family.ts'
 import type { SourceItem } from './items.ts'
 import type { ItemRecord } from '@r0cksolid/emerald-core/items'
 import type { KatRecipe, PetLevels, PetRecord } from '@r0cksolid/emerald-core/pets'
@@ -187,14 +186,12 @@ function petLevelsOf(
  */
 export function petRecordsOf(items: ReadonlyArray<SourceItem>, petnums: PetNums): Array<PetRecord> {
   const levels = petLevelsOf(items, petnums)
-  const families = familyTags(items)
   return items.flatMap(({ id, petType, lore }) => {
     if (petType === undefined) {
       return []
     }
-    const family = families.get(id)
     const petLevels = levels.get(id)
-    return [{ id, ...(family && { family }), lore, ...(petLevels && { levels: petLevels }) }]
+    return [{ id, lore, ...(petLevels && { levels: petLevels }) }]
   })
 }
 
