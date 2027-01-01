@@ -1,7 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { z } from 'zod'
-import { everyValue } from './json.ts'
 
 /**
  * Whether a value holds a `__proto__` key at any depth. Zod's records skip that key without
@@ -9,7 +8,9 @@ import { everyValue } from './json.ts'
  * `validate.ts` has the same rule for the files it loads.
  */
 const holdsProtoKey = (value: unknown): boolean =>
-  !everyValue(value, (inner) => typeof inner !== 'object' || inner === null || !Object.hasOwn(inner, '__proto__'))
+  typeof value === 'object' &&
+  value !== null &&
+  (Object.hasOwn(value, '__proto__') || Object.values(value).some(holdsProtoKey))
 
 /**
  * Whether a value fits a schema. The importer keeps the value it checked and never Zod's
