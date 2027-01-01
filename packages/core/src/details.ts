@@ -247,11 +247,7 @@ const MARKER_LINES: Readonly<Record<Marker, string>> = {
 
 /** The marker each marker line states, for lookup by line. */
 const MARKER_BY_LINE: ReadonlyMap<string, Marker> = new Map(
-  Object.entries(MARKER_LINES).map(([marker, line]) => [
-    line,
-    // `Object.entries` widens keys to string; MARKER_LINES's keys are exactly the markers.
-    marker as Marker,
-  ]),
+  MarkerSchema.options.map((marker) => [MARKER_LINES[marker], marker]),
 )
 
 /**

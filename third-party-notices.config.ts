@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { TsdownPlugin } from 'tsdown'
+import { z } from 'zod'
 
 /**
  * The directory of the installed package a bundled module comes from, or `undefined` for
@@ -17,7 +18,7 @@ function packageRootOf(moduleId: string): string | undefined {
   return parts.slice(0, at + 1 + width).join('/')
 }
 
-type Manifest = { name: string; version: string; license?: string }
+const ManifestSchema = z.object({ name: z.string(), version: z.string(), license: z.string().exactOptional() })
 
 /**
  * Licence texts for bundled packages that ship none, copied from the upstream release they
@@ -28,7 +29,7 @@ const VENDORED_LICENCES = new URL('./apps/cli/licences/', import.meta.url)
 
 /** One package's entry: its own licence file, else the vendored copy of its licence. */
 function noticeOf(root: string): string {
-  const { name, version, license }: Manifest = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
+  const { name, version, license } = ManifestSchema.parse(JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')))
   const licenceFile = readdirSync(root).find((file) => /^licen[cs]e/i.test(file))
   const vendored = new URL(`${name.replace('/', '+')}@${version}.txt`, VENDORED_LICENCES)
   if (licenceFile === undefined && !existsSync(vendored)) {

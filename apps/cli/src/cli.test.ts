@@ -5,6 +5,7 @@ import { join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { format } from 'node:util'
 import { greenhouseLayout, itemPlan, itemWays, slayerGoal } from '@r0cksolid/emerald-core'
+import type { ItemPlan, Snapshot } from '@r0cksolid/emerald-core'
 import { loadItemCatalog } from '@r0cksolid/emerald-core/loader'
 import { afterAll, describe, expect, it, vi } from 'vitest'
 import manifest from '../package.json' with { type: 'json' }
@@ -102,11 +103,13 @@ describe('emerald ways', () => {
     const directory = join(temporary, 'costless')
     cpSync(fixture, directory, { recursive: true })
     const path = join(directory, 'snapshot.json')
-    const snapshot = JSON.parse(readFileSync(path, 'utf8'))
-    const offer = snapshot.recipes.find(({ id }: { id: string }) => id === 'DIAMONITE:npc:0')
-    offer.costs = []
-    offer.completeness.issues = [{ kind: 'missing-cost' }]
-    writeFileSync(path, JSON.stringify(snapshot))
+    const snapshot: Snapshot = JSON.parse(readFileSync(path, 'utf8'))
+    const recipes = snapshot.recipes.map((recipe) =>
+      recipe.id === 'DIAMONITE:npc:0'
+        ? { ...recipe, costs: [], completeness: { ...recipe.completeness, issues: [{ kind: 'missing-cost' }] } }
+        : recipe,
+    )
+    writeFileSync(path, JSON.stringify({ ...snapshot, recipes }))
 
     const run = await emerald('ways', '--snapshot', directory, 'DIAMONITE')
     expect(run.stdout).toMatch(/^ {2}Mine Merchant[^:]*: incomplete$/m)
@@ -287,7 +290,7 @@ describe('naming an item', () => {
 
     expect(bat.status).toBe(1)
     expect(lines[0]).toBe('emerald ways: "bat" names 8 items:')
-    expect(lines.slice(1, 6)).toEqual(Array.from({ length: 5 }, () => expect.stringMatching(/^ {2}Bat {2}/)))
+    expect(lines.slice(1, 6).filter((line) => line.startsWith('  Bat  '))).toHaveLength(5)
     expect(lines.slice(6)).toEqual(['  +3 more'])
 
     const fire = await emerald('ways', 'fire', '2')
@@ -324,15 +327,9 @@ describe('emerald plan', () => {
     const run = await emerald('plan', '--json', '--snapshot', fixture, 'TIGER;4')
 
     expect(run.status).toBe(0)
-    const plan = JSON.parse(run.stdout)
+    const plan: ItemPlan = JSON.parse(run.stdout)
     expect(plan).toEqual(itemPlan(catalog, 'TIGER;4'))
-    expect(plan.steps.map((step: { item: string }) => step.item)).toEqual([
-      'TIGER;0',
-      'TIGER;1',
-      'TIGER;2',
-      'TIGER;3',
-      'TIGER;4',
-    ])
+    expect(plan.steps.map((step) => step.item)).toEqual(['TIGER;0', 'TIGER;1', 'TIGER;2', 'TIGER;3', 'TIGER;4'])
   })
 
   it('plans for --count, and rejects a count below one before loading', async () => {

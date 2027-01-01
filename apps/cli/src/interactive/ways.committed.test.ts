@@ -61,9 +61,9 @@ it.each([
 describe('a name that others share', () => {
   /** The ids a row leads to once the snapshot also holds an NPC of each name. */
   const idsAmong = async (item: string, says: string, names: Array<string>) => {
-    const read = async (name: string) => JSON.parse(await readFile(join(committedDataDirectory(), name), 'utf8'))
-    const snapshot: Snapshot = await read('snapshot.json')
-    const meta: Meta = await read('snapshot.meta.json')
+    const read = (name: string) => readFile(join(committedDataDirectory(), name), 'utf8')
+    const snapshot: Snapshot = JSON.parse(await read('snapshot.json'))
+    const meta: Meta = JSON.parse(await read('snapshot.meta.json'))
     const others = snapshot.items
       .filter(({ id }) => id === 'RUSTY_NPC')
       .flatMap((rusty) =>

@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
 import { setTimeout as delay } from 'node:timers/promises'
+import { isUint8Array } from 'node:util/types'
 import type { IconSources } from '../importer/src/manifest.ts'
 import { resourceArchive } from '../importer/src/minecraft/resources.ts'
 import { hypixelLicense, minecraftLicense } from '../importer/src/minecraft/sources.ts'
@@ -83,11 +84,15 @@ async function download(url: string, request: ArchiveRequest, policy: DownloadPo
           if (next.done) {
             break
           }
-          count += next.value.length
+          const chunk: unknown = next.value
+          if (!isUint8Array(chunk)) {
+            throw new TypeError('Archive body is not bytes.')
+          }
+          count += chunk.length
           if (count > policy.maxBytes) {
             throw new Error('Archive exceeds byte limit.')
           }
-          chunks.push(next.value)
+          chunks.push(chunk)
         }
         controller.signal.throwIfAborted()
         return Buffer.concat(chunks, count)

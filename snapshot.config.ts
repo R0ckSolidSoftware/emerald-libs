@@ -48,13 +48,15 @@ function prepare(): PreparedSnapshot {
  * The core's build ships this text as `dist/prepared.json`. It is kept to ASCII, which the
  * loader reads and parses in about half the time of text that needs two bytes a character.
  */
-export const prepared = JSON.stringify(prepare()).replaceAll(
+const preparedSnapshot = prepare()
+export const prepared = JSON.stringify(preparedSnapshot).replaceAll(
   /[\u0080-\uffff]/g,
   (char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, '0')}`,
 )
 
 // The loader trusts these positions, so prove them here on the bytes they are for.
-const opened = openPrepared(data, JSON.parse(prepared))
+deepStrictEqual(JSON.parse(prepared), preparedSnapshot)
+const opened = openPrepared(data, preparedSnapshot)
 const recipesOf = opened.recipesByOutput()
 deepStrictEqual({ ...opened.snapshot }, snapshot)
 for (const [position, item] of snapshot.items.entries()) {

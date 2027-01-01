@@ -23,6 +23,8 @@ const DataSchema = z.object({
     }),
   ),
 })
+/** SkyShards-Greenhouse's plant data, as far as it is read. */
+export type PlantData = z.infer<typeof DataSchema>
 /** Where the plant data lives in a SkyShards-Greenhouse checkout. */
 export const DATA_FILE = 'public/greenhouse/data.json'
 

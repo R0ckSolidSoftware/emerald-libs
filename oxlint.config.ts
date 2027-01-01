@@ -5,8 +5,8 @@ import { defineConfig } from 'oxlint'
 const packagePaths = { regex: '(^|/)packages/' }
 
 /**
- * Cloudflare's preset, whose rules all apply as published. Only the four kinds of exception
- * below differ from it, and an `oxlint-disable` comment would be another.
+ * Cloudflare's preset as published, but for the four kinds of exception below and one rule
+ * that is still off. An `oxlint-disable` comment would be another exception.
  */
 export default defineConfig({
   extends: [cloudflare],
@@ -21,15 +21,10 @@ export default defineConfig({
     // 2. Four-digit hex literals here are code points, which are read whole.
     'unicorn/numeric-separators-style': ['error', { hexadecimal: { minimumDigits: 5, groupLength: 2 } }],
 
-    // Off until the sources meet them, one at a time.
+    // Off until `packages/core/src/prepared.ts` meets it, the one file with findings. It types
+    // the records it parses by what the build checked those bytes for, since checking them
+    // again would load Zod at every start.
     'typescript/no-unsafe-type-assertion': 'off',
-    'quality/no-unknown-returns': 'off',
-    'quality/no-unsafe-dictionary-type': 'off',
-    'typescript/no-unsafe-return': 'off',
-    'typescript/no-unsafe-assignment': 'off',
-    'typescript/no-unsafe-call': 'off',
-    'typescript/no-unsafe-argument': 'off',
-    'typescript/no-unsafe-member-access': 'off',
   },
   overrides: [
     // 3. The boundaries between the packages, which the preset can't know.

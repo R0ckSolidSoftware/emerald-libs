@@ -14,8 +14,8 @@ import { fits } from './checked.ts'
 import { fetchCollections } from './collections.ts'
 import { fetchMobTables } from './mob-health.ts'
 import { fetchItemsResource } from './skill-actions.ts'
-import { CHECKOUT_SOURCES } from './data-sources.ts'
-import type { CheckoutEntry, CheckoutSourceId } from './data-sources.ts'
+import { byCheckout, CHECKOUT_SOURCES } from './data-sources.ts'
+import type { CheckoutEntry } from './data-sources.ts'
 import { isMissing } from './errors.ts'
 import { importDirectory } from './import.ts'
 import type { Checkout, ImportSources } from './import.ts'
@@ -223,11 +223,14 @@ async function run(neuRepository: string | undefined, recorded: boolean): Promis
       })
     }
     const cloneSeconds = (performance.now() - cloneStarted) / 1000
-    const byCheckoutId = <T>(value: (entry: (typeof checkouts)[number]) => T): Record<CheckoutSourceId, T> =>
-      // The loop pushed one entry per checkout source, selected by the same `repository`
-      // that CheckoutSourceId is derived from, so every key is present; Object.fromEntries
-      // types its keys only as strings.
-      Object.fromEntries(checkouts.map((entry) => [entry.source.id, value(entry)])) as Record<CheckoutSourceId, T>
+    const byCheckoutId = <T>(value: (entry: (typeof checkouts)[number]) => T) =>
+      byCheckout(['id'], ({ id, name }) => {
+        const entry = checkouts.find(({ source }) => source.id === id)
+        if (!entry) {
+          throw new Error(`${name} was not cloned.`)
+        }
+        return value(entry)
+      })
 
     const jar = await downloadJar(release)
     const pack = await acquireHypixel(pin)

@@ -3,24 +3,16 @@
 // the fixture lacks.
 import { readFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
-import { CRAFT_SLOTS, createItemCatalog } from '@r0cksolid/emerald-core'
-import type {
-  Item,
-  ItemCatalog,
-  LevelStyle,
-  Meta,
-  MobVariant,
-  Snapshot,
-  StoredDropSource,
-} from '@r0cksolid/emerald-core'
+import { CRAFT_SLOTS, MetaSchema, SnapshotSchema, createItemCatalog } from '@r0cksolid/emerald-core'
+import type { Item, ItemCatalog, LevelStyle, MobVariant, StoredDropSource } from '@r0cksolid/emerald-core'
 import type { Row } from './quest.ts'
 import { initialState, reduce } from './state.ts'
 import type { Action, State } from './state.ts'
 
 const fixture = new URL('../../../../packages/core/testing/snapshot/', import.meta.url)
-const read = async (name: string) => JSON.parse(await readFile(fileURLToPath(new URL(name, fixture)), 'utf8'))
-const snapshot: Snapshot = await read('snapshot.json')
-const meta: Meta = await read('snapshot.meta.json')
+const read = (name: string) => readFile(fileURLToPath(new URL(name, fixture)), 'utf8')
+const snapshot = SnapshotSchema.parse(JSON.parse(await read('snapshot.json')))
+const meta = MetaSchema.parse(JSON.parse(await read('snapshot.meta.json')))
 
 /** A shard of the fixture's, which Zealot's hunts catch. */
 export const SHARD = 'ATTRIBUTE_SHARD_FORTUNATE_FARMER;1'

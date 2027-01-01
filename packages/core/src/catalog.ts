@@ -2,7 +2,7 @@ import type { Collection } from './collections.ts'
 import type { FloorXp } from './floor-xp.ts'
 import { createFusion } from './fusion.ts'
 import type { Fusion, ShardOrigins } from './fusion.ts'
-import { DIGITS, codePointLabel } from './characters.ts'
+import { codePointLabel } from './characters.ts'
 import type { DigitGlyphs, Glyph } from './glyphs.ts'
 import type { MutationRecord, Plant, PlantSite } from './greenhouse.ts'
 import { checkLevelCurve, checkSlayers } from './level-checks.ts'
@@ -274,8 +274,19 @@ function sizedGlyphs(table: Snapshot['glyphs'], sizes: ReadonlyMap<string, Glyph
  * @throws Error naming the first digit whose asset has no size, and its code point.
  */
 function sizedDigits(table: Snapshot['digits'], sizes: ReadonlyMap<string, GlyphSize>): DigitGlyphs {
-  // `Object.fromEntries` loses the key types; the map covers every digit.
-  return Object.fromEntries(DIGITS.map((digit) => [digit, sizedGlyph(digit, table[digit], sizes)])) as DigitGlyphs
+  const sized = (digit: keyof DigitGlyphs) => sizedGlyph(digit, table[digit], sizes)
+  return {
+    0: sized('0'),
+    1: sized('1'),
+    2: sized('2'),
+    3: sized('3'),
+    4: sized('4'),
+    5: sized('5'),
+    6: sized('6'),
+    7: sized('7'),
+    8: sized('8'),
+    9: sized('9'),
+  }
 }
 
 /** A plant or mutation record's site, without its other fields. */
