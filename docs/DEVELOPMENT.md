@@ -49,7 +49,7 @@ GitHub runs the export in the Icons workflow, `.github/workflows/icons.yml`. A p
 pnpm emerald
 ```
 
-`pnpm emerald` runs the `emerald` command from its sources and passes on its arguments, such as `pnpm emerald plan REFINED_DIAMOND --count 2`. It loads the snapshot in `packages/core/data/` without generated icons, so it needs no build and no `pnpm textures` run. It runs from the repository root, so a relative path given to it, such as `--snapshot`'s, starts there. [The CLI's README](../apps/cli/README.md) describes the commands and their options, the interactive mode, the output contract for scripts and agents, and the settings.
+`pnpm emerald` runs the `emerald` command from its sources and passes on its arguments, such as `pnpm emerald plan REFINED_DIAMOND --count 2`. It loads the snapshot in `packages/core/data/` without generated icons, so it needs no build and no `pnpm textures` run. [The CLI's README](../apps/cli/README.md) describes the commands and their options, the interactive mode, the output contract for scripts and agents, and the settings.
 
 ## Release
 

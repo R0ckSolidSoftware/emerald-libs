@@ -8,13 +8,14 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, relative } from 'node:path';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { format } from 'node:util';
 import { itemPlan, itemWays, slayerGoal } from '@r0cksolid/emerald-core';
 import { loadItemCatalog } from '@r0cksolid/emerald-core/loader';
 import { afterAll, describe, expect, it, vi } from 'vitest';
 import manifest from '../package.json' with { type: 'json' };
+import type { LoadCatalog } from './command.ts';
 import { fusionOptionLines } from './format-ways.ts';
 import { run as runEmerald } from './run.ts';
 
@@ -29,11 +30,16 @@ const unused = join(temporary, 'unused');
 afterAll(() => rmSync(temporary, { recursive: true, force: true }));
 
 /**
- * Runs `emerald` in-process with settings in `settings`, capturing what it prints. Starting
- * a process per case costs about half a second, so only the cases about the process itself,
- * such as colour on a real stream, use {@link spawned}.
+ * Runs `emerald` in-process with settings in `settings`, capturing what it prints. It answers
+ * from the shipped data, unless `load` loads other data. Starting a process per case costs
+ * about half a second, so only the cases about the process itself, such as colour on a real
+ * stream, use {@link spawned}.
  */
-async function emeraldIn(settings: string, args: readonly string[]) {
+async function emeraldIn(
+  settings: string,
+  args: readonly string[],
+  load?: LoadCatalog,
+) {
   vi.stubEnv('XDG_CONFIG_HOME', settings);
   // The colour switches come from each test, never from the machine running the suite.
   vi.stubEnv('FORCE_COLOR', undefined);
@@ -47,7 +53,7 @@ async function emeraldIn(settings: string, args: readonly string[]) {
     stderr += `${format(...parts)}\n`;
   });
   try {
-    return { status: await runEmerald(args), stdout, stderr };
+    return { status: await runEmerald(args, load), stdout, stderr };
   } finally {
     log.mockRestore();
     error.mockRestore();
@@ -57,6 +63,12 @@ async function emeraldIn(settings: string, args: readonly string[]) {
 
 /** Runs `emerald` in-process with the suite's empty settings. */
 const emerald = (...args: string[]) => emeraldIn(unused, args);
+
+/** Like {@link emerald}, answering from the data in `directory`. */
+const emeraldOn = (directory: string, ...args: string[]) =>
+  emeraldIn(unused, args, (options) =>
+    loadItemCatalog(directory, null, options),
+  );
 
 /**
  * Runs the real `emerald` command as a process, as a user would, with the suite's empty
@@ -73,13 +85,7 @@ const spawned = (args: readonly string[], extra: NodeJS.ProcessEnv = {}) => {
 describe('emerald ways', () => {
   it('prints the query answer exactly with --json', async () => {
     const catalog = await loadItemCatalog(fixture, null);
-    const run = await emerald(
-      'ways',
-      '--json',
-      '--snapshot',
-      fixture,
-      'REFINED_DIAMOND',
-    );
+    const run = await emeraldOn(fixture, 'ways', '--json', 'REFINED_DIAMOND');
 
     expect(run.status).toBe(0);
     expect(JSON.parse(run.stdout)).toEqual(
@@ -88,7 +94,7 @@ describe('emerald ways', () => {
   });
 
   it('names each group and station with its ways and their tags', async () => {
-    const run = await emerald('ways', '--snapshot', fixture, 'TIGER;4');
+    const run = await emeraldOn(fixture, 'ways', 'TIGER;4');
 
     expect(run.status).toBe(0);
     expect(run.stdout).toContain('Buy › NPC shops and trades');
@@ -96,22 +102,14 @@ describe('emerald ways', () => {
     expect(run.stdout).toMatch(/Tiger · Epic.*\[upgrade\]/);
     // Each hunting method is a way of its own.
     expect(
-      (
-        await emerald(
-          'ways',
-          '--snapshot',
-          fixture,
-          'ATTRIBUTE_SHARD_FORTUNATE_FARMER;1',
-        )
-      ).stdout,
+      (await emeraldOn(fixture, 'ways', 'ATTRIBUTE_SHARD_FORTUNATE_FARMER;1'))
+        .stdout,
     ).toContain('\n  Lasso\n  Charm · Fly\n');
   });
 
   it('titles an item by its shown name, such as a book by its enchantment', async () => {
     const title = async (command: string) =>
-      (
-        await emerald(command, '--snapshot', fixture, 'LIFE_STEAL;3')
-      ).stdout.split('\n')[0];
+      (await emeraldOn(fixture, command, 'LIFE_STEAL;3')).stdout.split('\n')[0];
 
     expect(await title('ways')).toBe('Life Steal III  LIFE_STEAL;3');
     expect(await title('plan')).toBe('Life Steal III  LIFE_STEAL;3');
@@ -138,7 +136,7 @@ describe('emerald ways', () => {
     offer.completeness.issues = [{ kind: 'missing-cost' }];
     writeFileSync(path, JSON.stringify(snapshot));
 
-    const run = await emerald('ways', '--snapshot', directory, 'DIAMONITE');
+    const run = await emeraldOn(directory, 'ways', 'DIAMONITE');
     expect(run.stdout).toMatch(/^ {2}Mine Merchant[^:]*: incomplete$/m);
   });
 
@@ -245,16 +243,16 @@ describe('emerald ways', () => {
 
   it('colours text only where colour can show', async () => {
     const escape = String.fromCharCode(27);
-    const piped = await emerald('ways', '--snapshot', fixture, 'TIGER;4');
+    const piped = await emerald('ways', 'TIGER;4');
     expect(piped.stdout).not.toContain(escape);
 
     // FORCE_COLOR stands in for a terminal, as Node's styleText honours it.
-    const coloured = spawned(['ways', '--snapshot', fixture, 'TIGER;4'], {
+    const coloured = spawned(['ways', 'TIGER;4'], {
       FORCE_COLOR: '1',
     });
     expect(coloured.stdout).toContain(escape);
     // JSON is never styled, even where colour could show.
-    const json = spawned(['ways', '--json', '--snapshot', fixture, 'TIGER;4'], {
+    const json = spawned(['ways', '--json', 'TIGER;4'], {
       FORCE_COLOR: '1',
     });
     expect(json.stdout).not.toContain(escape);
@@ -265,22 +263,17 @@ describe('emerald ways', () => {
   });
 
   it('names an unknown id and exits with code 1', async () => {
-    const run = await emerald('ways', '--snapshot', fixture, 'NO_SUCH_ITEM');
+    const run = await emeraldOn(fixture, 'ways', 'NO_SUCH_ITEM');
 
     expect(run.status).toBe(1);
     expect(run.stderr).toContain('NO_SUCH_ITEM');
     expect(
-      await emerald('ways', '--json', '--snapshot', fixture, 'NO_SUCH_ITEM'),
+      await emeraldOn(fixture, 'ways', '--json', 'NO_SUCH_ITEM'),
     ).toMatchObject({ status: 1, stdout: '' });
   });
 
   it('reports a snapshot it cannot load in one line, without a stack trace', async () => {
-    const run = await emerald(
-      'ways',
-      '--snapshot',
-      `${fixture}missing`,
-      'TIGER;4',
-    );
+    const run = await emeraldOn(`${fixture}missing`, 'ways', 'TIGER;4');
 
     expect(run.status).toBe(1);
     expect(run.stderr).toMatch(/^emerald ways: .*missing/);
@@ -397,13 +390,7 @@ describe('naming an item', () => {
 describe('emerald plan', () => {
   it('prints the plan query answer exactly with --json', async () => {
     const catalog = await loadItemCatalog(fixture, null);
-    const run = await emerald(
-      'plan',
-      '--json',
-      '--snapshot',
-      fixture,
-      'TIGER;4',
-    );
+    const run = await emeraldOn(fixture, 'plan', '--json', 'TIGER;4');
 
     expect(run.status).toBe(0);
     const plan = JSON.parse(run.stdout);
@@ -418,13 +405,12 @@ describe('emerald plan', () => {
   });
 
   it('plans for --count, and rejects a count below one before loading', async () => {
-    const run = await emerald(
+    const run = await emeraldOn(
+      fixture,
       'plan',
       '--json',
       '--count',
       '3',
-      '--snapshot',
-      fixture,
       'REFINED_DIAMOND',
     );
     expect(JSON.parse(run.stdout).steps).toMatchObject([
@@ -432,12 +418,11 @@ describe('emerald plan', () => {
       { item: 'REFINED_DIAMOND', count: 3 },
     ]);
 
-    const zero = await emerald(
+    const zero = await emeraldOn(
+      `${fixture}missing`,
       'plan',
       '--count',
       '0',
-      '--snapshot',
-      `${fixture}missing`,
       'REFINED_DIAMOND',
     );
     expect(zero.status).toBe(2);
@@ -447,13 +432,8 @@ describe('emerald plan', () => {
   it('leads with a summary, then Needs, Gather and Steps, leaving out an empty one', async () => {
     const headings = (stdout: string) =>
       stdout.split('\n').filter((line) => /^[A-Z][a-z]+$/.test(line));
-    const tiger = await emerald('plan', '--snapshot', fixture, 'TIGER;4');
-    const diamond = await emerald(
-      'plan',
-      '--snapshot',
-      fixture,
-      'REFINED_DIAMOND',
-    );
+    const tiger = await emeraldOn(fixture, 'plan', 'TIGER;4');
+    const diamond = await emeraldOn(fixture, 'plan', 'REFINED_DIAMOND');
 
     expect(tiger.status).toBe(0);
     expect(tiger.stdout.split('\n').slice(0, 2)).toEqual([
@@ -482,9 +462,7 @@ describe('emerald plan', () => {
 
   it('adds the forge time after the station time with --slots, only for a plan that forges', async () => {
     const summary = async (...args: string[]) =>
-      (await emerald('plan', '--snapshot', fixture, ...args)).stdout.split(
-        '\n',
-      )[1];
+      (await emeraldOn(fixture, 'plan', ...args)).stdout.split('\n')[1];
 
     expect(
       await summary(
@@ -508,13 +486,7 @@ describe('emerald plan', () => {
 
   it('rejects the forge flags without --slots, out of range, or with --json', async () => {
     const usage = async (...args: string[]) => {
-      const run = await emerald(
-        'plan',
-        '--snapshot',
-        fixture,
-        'DIAMONITE',
-        ...args,
-      );
+      const run = await emeraldOn(fixture, 'plan', 'DIAMONITE', ...args);
       expect(run.status).toBe(2);
       return run.stderr.split('\n')[0];
     };
@@ -529,10 +501,9 @@ describe('emerald plan', () => {
   });
 
   it('rejects a forge flag without --slots before loading the snapshot', async () => {
-    const run = await emerald(
-      'plan',
-      '--snapshot',
+    const run = await emeraldOn(
       `${fixture}missing`,
+      'plan',
       'DIAMONITE',
       '--cole',
     );
@@ -544,19 +515,17 @@ describe('emerald plan', () => {
   });
 
   it('names the pair a fuse step fuses, prints runs only when they differ from the count, and its other pairs under it', async () => {
-    const one = await emerald(
-      'plan',
-      '--snapshot',
+    const one = await emeraldOn(
       fixture,
+      'plan',
       'ATTRIBUTE_SHARD_NATURE_ELEMENTAL;1',
     );
     // A run of this pair gives 2, so 4 take 2 runs.
-    const four = await emerald(
+    const four = await emeraldOn(
+      fixture,
       'plan',
       '--count',
       '4',
-      '--snapshot',
-      fixture,
       'ATTRIBUTE_SHARD_NATURE_ELEMENTAL;1',
     );
 
@@ -636,7 +605,7 @@ describe('emerald plan', () => {
   });
 
   it('names an unknown id and exits with code 1', async () => {
-    const run = await emerald('plan', '--snapshot', fixture, 'NO_SUCH_ITEM');
+    const run = await emeraldOn(fixture, 'plan', 'NO_SUCH_ITEM');
 
     expect(run.status).toBe(1);
     expect(run.stderr).toContain('NO_SUCH_ITEM');
@@ -646,13 +615,7 @@ describe('emerald plan', () => {
 describe('emerald greenhouse', () => {
   it('prints the layout query answer exactly with --json', async () => {
     const catalog = await loadItemCatalog(fixture, null);
-    const run = await emerald(
-      'greenhouse',
-      '--json',
-      '--snapshot',
-      fixture,
-      'CINDERSHADE',
-    );
+    const run = await emeraldOn(fixture, 'greenhouse', '--json', 'CINDERSHADE');
 
     expect(run.status).toBe(0);
     expect(JSON.parse(run.stdout)).toEqual(
@@ -661,7 +624,7 @@ describe('emerald greenhouse', () => {
   });
 
   it('draws a 1x1 layout with a legend of plants and surfaces, then its input mutations', async () => {
-    const run = await emerald('greenhouse', '--snapshot', fixture, 'DUSKBLOOM');
+    const run = await emeraldOn(fixture, 'greenhouse', 'DUSKBLOOM');
 
     expect(run.status).toBe(0);
     expect(run.stdout).toBe(
@@ -689,24 +652,19 @@ describe('emerald greenhouse', () => {
   });
 
   it('draws a large plant on every slot it covers, and names Fire', async () => {
-    const noctilume = await emerald(
-      'greenhouse',
-      '--snapshot',
-      fixture,
-      'NOCTILUME',
-    );
+    const noctilume = await emeraldOn(fixture, 'greenhouse', 'NOCTILUME');
 
     expect(noctilume.status).toBe(0);
     expect(noctilume.stdout).toContain(
       ['  A A A A', '  A * * A', '  B * * B', '  B B B B'].join('\n'),
     );
     expect(
-      (await emerald('greenhouse', '--snapshot', fixture, 'ASHWREATH')).stdout,
+      (await emeraldOn(fixture, 'greenhouse', 'ASHWREATH')).stdout,
     ).toContain('  B  Fire · on netherrack');
   });
 
   it('states the rule of a special mutation', async () => {
-    const run = await emerald('greenhouse', '--snapshot', fixture, 'LONELILY');
+    const run = await emeraldOn(fixture, 'greenhouse', 'LONELILY');
 
     expect(run).toMatchObject({
       status: 0,
@@ -716,7 +674,7 @@ describe('emerald greenhouse', () => {
   });
 
   it('says an item is not a mutation, and exits with code 1', async () => {
-    const run = await emerald('greenhouse', '--snapshot', fixture, 'WHEAT');
+    const run = await emeraldOn(fixture, 'greenhouse', 'WHEAT');
 
     expect(run).toMatchObject({ status: 1, stdout: '' });
     expect(run.stderr).toMatch(
@@ -728,11 +686,10 @@ describe('emerald greenhouse', () => {
 describe('emerald slayer', () => {
   it("prints the slayer goal query's answer exactly with --json, to the level after the XP's by default", async () => {
     const catalog = await loadItemCatalog(fixture, null);
-    const run = await emerald(
+    const run = await emeraldOn(
+      fixture,
       'slayer',
       '--json',
-      '--snapshot',
-      fixture,
       'zombie',
       '--xp',
       '12000',
@@ -745,10 +702,9 @@ describe('emerald slayer', () => {
   });
 
   it("takes the boss's name, and prints a row per tier from the XP given", async () => {
-    const run = await emerald(
-      'slayer',
-      '--snapshot',
+    const run = await emeraldOn(
       fixture,
+      'slayer',
       'Revenant',
       'horror',
       '--xp',
@@ -771,10 +727,9 @@ describe('emerald slayer', () => {
   });
 
   it('counts from the start of a level given with --from, and prints only the tier --tier names', async () => {
-    const run = await emerald(
-      'slayer',
-      '--snapshot',
+    const run = await emeraldOn(
       fixture,
+      'slayer',
       'zombie',
       '--from',
       '6',
@@ -795,14 +750,7 @@ describe('emerald slayer', () => {
   });
 
   it('aims for the highest level once it is reached', async () => {
-    const run = await emerald(
-      'slayer',
-      '--snapshot',
-      fixture,
-      'zombie',
-      '--from',
-      '9',
-    );
+    const run = await emeraldOn(fixture, 'slayer', 'zombie', '--from', '9');
 
     expect(run).toMatchObject({
       status: 0,
@@ -812,7 +760,7 @@ describe('emerald slayer', () => {
   });
 
   it('lists the slayers for a name that is none, and exits with code 1', async () => {
-    const run = await emerald('slayer', '--snapshot', fixture, 'rev');
+    const run = await emeraldOn(fixture, 'slayer', 'rev');
 
     expect(run).toMatchObject({
       status: 1,
@@ -837,13 +785,7 @@ describe('emerald slayer', () => {
       '--tier applies to text output; the JSON answer lists every tier.',
     ],
   ])('rejects %j as a usage error', async (options, message) => {
-    const run = await emerald(
-      'slayer',
-      '--snapshot',
-      fixture,
-      'zombie',
-      ...options,
-    );
+    const run = await emeraldOn(fixture, 'slayer', 'zombie', ...options);
 
     expect(run.status).toBe(2);
     expect(run.stderr.split('\n')[0]).toBe(`emerald slayer: ${message}`);
@@ -934,12 +876,7 @@ describe('emerald xp', () => {
   });
 
   it('names a curve it has no data for as a usage error, before loading', async () => {
-    const run = await emerald(
-      'xp',
-      'farming',
-      '--snapshot',
-      `${fixture}missing`,
-    );
+    const run = await emeraldOn(`${fixture}missing`, 'xp', 'farming');
 
     expect(run.status).toBe(2);
     expect(run.stderr).toMatch(/^emerald xp: .*catacombs/);
@@ -998,7 +935,7 @@ describe('emerald', () => {
     expect(run.stdout).toMatch(
       /^Usage: emerald plan <item>\.\.\. \[options\]\n\nExamples:\n {2}emerald plan terminator\n/,
     );
-    for (const option of ['--json', '--snapshot <dir>', '--help']) {
+    for (const option of ['--json', '--levels <style>', '--help']) {
       expect(run.stdout).toContain(option);
     }
     expect(run.stdout).toContain('Exit codes:');
@@ -1042,48 +979,26 @@ describe('emerald', () => {
     expect(run.stderr).toMatch(/^emerald ways: .*--frob/);
     expect(run.stderr).toContain('emerald ways --help');
   });
-
-  // A package manager sets INIT_CWD for the scripts it runs, so an emerald inside a
-  // script inherits the directory the outer command was typed in.
-  it('resolves a relative --snapshot from the current directory, not INIT_CWD', async () => {
-    vi.stubEnv('INIT_CWD', temporary);
-    const run = await emerald(
-      'ways',
-      '--snapshot',
-      relative(process.cwd(), fixture),
-      'TIGER;4',
-    );
-
-    expect(run.status).toBe(0);
-    expect(run.stdout).toContain('TIGER;4');
-  });
 });
 
 describe('emerald search', () => {
   it('prints the search page exactly with --json', async () => {
     const catalog = await loadItemCatalog(fixture, null);
-    const run = await emerald(
-      'search',
-      '--json',
-      '--snapshot',
-      fixture,
-      'diamond',
-    );
+    const run = await emeraldOn(fixture, 'search', '--json', 'diamond');
 
     expect(run.status).toBe(0);
     expect(JSON.parse(run.stdout)).toEqual(catalog.search('diamond', 25, 0));
     expect(
       JSON.parse(
         (
-          await emerald(
+          await emeraldOn(
+            fixture,
             'search',
             '--json',
             '--limit',
             '1',
             '--offset',
             '1',
-            '--snapshot',
-            fixture,
             'diamond',
           )
         ).stdout,
@@ -1092,7 +1007,7 @@ describe('emerald search', () => {
   });
 
   it("prints a family row's members, each by an id emerald ways takes", async () => {
-    const run = await emerald('search', '--snapshot', fixture, 'tiger');
+    const run = await emeraldOn(fixture, 'search', 'tiger');
 
     expect(run.status).toBe(0);
     expect(run.stdout).toMatch(/^Tiger\b.*pet/m);
@@ -1103,33 +1018,25 @@ describe('emerald search', () => {
 
   it('joins several words into one query, marking the member it names', async () => {
     expect(
-      (await emerald('search', '--snapshot', fixture, 'refined', 'diamond'))
-        .stdout,
+      (await emeraldOn(fixture, 'search', 'refined', 'diamond')).stdout,
     ).toMatch(/^Refined Diamond  REFINED_DIAMOND$/m);
-    expect(
-      (await emerald('search', '--snapshot', fixture, 'leg', 'tiger')).stdout,
-    ).toMatch(/^> Tiger  TIGER;4/m);
+    expect((await emeraldOn(fixture, 'search', 'leg', 'tiger')).stdout).toMatch(
+      /^> Tiger  TIGER;4/m,
+    );
     expect((await emerald('search', 'hyperion')).stdout).toMatch(
       /^Hyperion  HYPERION$/m,
     );
   });
 
   it('says which offset shows the rows after a full page', async () => {
-    const run = await emerald(
-      'search',
-      '--limit',
-      '1',
-      '--snapshot',
-      fixture,
-      'diamond',
-    );
+    const run = await emeraldOn(fixture, 'search', '--limit', '1', 'diamond');
 
     expect(run.stdout.trimEnd().split('\n')).toHaveLength(2);
     expect(run.stdout).toMatch(/^more: --offset 1$/m);
   });
 
   it('prints nothing for no matches and exits 0', async () => {
-    const run = await emerald('search', '--snapshot', fixture, 'zzqqxx');
+    const run = await emeraldOn(fixture, 'search', 'zzqqxx');
 
     expect(run.status).toBe(0);
     expect(run.stdout).toBe('');
@@ -1138,12 +1045,11 @@ describe('emerald search', () => {
   it('rejects a bad --limit before loading anything', async () => {
     // Too many digits to hold exactly is as bad as no digits.
     for (const limit of ['abc', '9'.repeat(20)]) {
-      const run = await emerald(
+      const run = await emeraldOn(
+        `${fixture}missing`,
         'search',
         '--limit',
         limit,
-        '--snapshot',
-        `${fixture}missing`,
         'tiger',
       );
 
@@ -1164,7 +1070,7 @@ describe('level style', () => {
   const config = join(temporary, 'config');
   const inConfig = (...args: string[]) => emeraldIn(config, args);
   const title = (run: { stdout: string }) => run.stdout.split('\n')[0];
-  const ways = ['ways', '--snapshot', fixture, 'LIFE_STEAL;3'];
+  const ways = ['ways', 'LIFE_STEAL;3'];
 
   it('saves a style, which commands then use unless --levels pins one', async () => {
     expect((await inConfig('config', 'levels')).stdout).toBe('roman\n');

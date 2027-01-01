@@ -7,7 +7,7 @@ import {
 } from '@r0cksolid/emerald-core/loader';
 import manifest from '../package.json' with { type: 'json' };
 import { EXIT_CODES, examplesHelp, messageOf, UsageError } from './command.ts';
-import type { Command } from './command.ts';
+import type { Command, LoadCatalog } from './command.ts';
 import { config } from './config.ts';
 import { greenhouse } from './greenhouse.ts';
 import { plan } from './plan.ts';
@@ -48,21 +48,28 @@ const usage = [
   ...EXIT_CODES.map((line) => `  ${line}`),
 ].join('\n');
 
+/** Loads the data that ships with the core, without generated images. */
+const loadShipped: LoadCatalog = (options) =>
+  loadItemCatalog(committedDataDirectory(), null, options);
+
 /**
  * Runs `emerald` with the arguments after the program name, printing to the console.
  * `main.ts` calls it for the real command; tests call it in-process.
  *
+ * @param argv - The arguments.
+ * @param load - Loads the catalog to answer from; a test passes one over other data.
  * @returns The exit code: 0 success, 1 an unanswerable request, 2 a usage error.
  */
-export async function run(argv: readonly string[]): Promise<number> {
+export async function run(
+  argv: readonly string[],
+  load: LoadCatalog = loadShipped,
+): Promise<number> {
   const [name, ...args] = argv;
   const command = name === undefined ? undefined : COMMANDS.get(name);
   if (name === undefined && process.stdin.isTTY && process.stdout.isTTY) {
     try {
       const { levels } = await readSettings();
-      const catalog = await loadItemCatalog(committedDataDirectory(), null, {
-        levels,
-      });
+      const catalog = await load({ levels });
       // Loaded only here, so a subcommand never loads the terminal library.
       const { runInteractive } = await import('./interactive/terminal.ts');
       const { questFile } = await import('./interactive/quest-file.ts');
@@ -88,7 +95,7 @@ export async function run(argv: readonly string[]): Promise<number> {
   }
   if (command) {
     try {
-      await command.run(args);
+      await command.run(args, load);
       return 0;
     } catch (error) {
       console.error(`emerald ${command.name}: ${messageOf(error)}`);
