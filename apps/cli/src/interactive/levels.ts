@@ -209,7 +209,7 @@ type Changed = { readonly screen: LevelScreen; readonly xp: number }
  * Puts a number in the selected row, typed there or stepped to: the total XP on a slayer's
  * page, as the game's slayer menu shows it, and on a curve's a level or the XP into the level
  * the player is at, as the Catacombs menu shows them. A level the curve has no room for
- * becomes the nearest one it has, and for Reach one the player is past the next. Changing the
+ * becomes the nearest one it has, and for the goal one the player is past the next. Changing the
  * level the player is at keeps the XP into it, up to all but one of what that level needs. On a
  * floor it is the XP one run gives.
  *
