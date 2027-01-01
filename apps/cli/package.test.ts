@@ -359,6 +359,16 @@ test('the installed core loads without Zod or a schema, and refuses each data fi
   expect(inlined).toEqual([])
 })
 
+// A bundler can leave out a file nothing is used from, but not a schema that shares one with a query.
+test('the installed core keeps the code of the ways and the plan apart from Zod and the schemas', () => {
+  const { sources, inlined } = loadedBy(
+    "await import(new URL('dist/queries.mjs', import.meta.resolve('@r0cksolid/emerald-core/package.json')));",
+  )
+  expect(sources).toEqual(expect.arrayContaining(['ways.ts', 'plan/plan.ts']))
+  expect(sources.filter((source) => /schemas?\.ts$/.test(source))).toEqual([])
+  expect(inlined).toEqual([])
+})
+
 test("the installed core's and icons' declarations keep their real types", () => {
   // Each @ts-expect-error is unused, and fails the check, if its type became `any`.
   writeFileSync(

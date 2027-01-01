@@ -22,6 +22,9 @@ export default defineConfig({
     recipes: 'src/recipes/index.ts',
     mobs: 'src/mobs/index.ts',
     plan: 'src/plan/index.ts',
+    // Not a public entry: it gives the ways and the plan files of their own. In a file with their
+    // schemas, a consumer's bundler would keep Zod along with either.
+    queries: 'src/plan/plan.ts',
   },
   format: 'esm',
   platform: 'node',
