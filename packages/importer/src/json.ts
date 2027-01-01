@@ -9,23 +9,28 @@ export const isJsonObject = (value: Json | undefined): value is JsonObject =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 
 /**
- * Whether a value holds only what JSON text can, at any depth. It keeps a list of what is
- * left to look at instead of calling itself, which would overflow on JSON that nests deeply.
+ * Whether a value and everything inside it, at any depth, pass a test. It keeps a list of what
+ * is left to test instead of calling itself, which would overflow on JSON that nests deeply.
  */
-function isJson(value: unknown): value is Json {
+export function everyValue(value: unknown, passes: (value: unknown) => boolean): boolean {
   const left = [value]
   while (left.length > 0) {
     const next = left.pop()
+    if (!passes(next)) {
+      return false
+    }
     if (typeof next === 'object' && next !== null) {
       for (const inner of Object.values(next)) {
         left.push(inner)
       }
-    } else if (next !== null && !['string', 'number', 'boolean'].includes(typeof next)) {
-      return false
     }
   }
   return true
 }
+
+/** Whether a value holds only what JSON text can, at any depth. */
+const isJson = (value: unknown): value is Json =>
+  everyValue(value, (inner) => inner === null || ['string', 'number', 'boolean', 'object'].includes(typeof inner))
 
 /**
  * Parses JSON text.

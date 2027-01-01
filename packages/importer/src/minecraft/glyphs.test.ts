@@ -62,6 +62,12 @@ describe('fontGlyphs', () => {
     expect(() => fontGlyphs(resourcesWith([malformed]), unifont, ['❤'])).toThrow(/minecraft:default.*malformed/)
   })
 
+  it('reads a provider with a field that nests deeper than the call stack', () => {
+    const nested: unknown = JSON.parse('['.repeat(5000) + ']'.repeat(5000))
+    const sheet = { type: 'bitmap', file: 'minecraft:staff.png', ascent: 7, chars: ['\uE001'], nested }
+    expect(fontGlyphs(resourcesWith([sheet]), unifont, []).map(({ char }) => char)).toEqual(['\uE001'])
+  })
+
   it('refuses a font that holds a `__proto__` key', () => {
     const resources = resourcesWith([], undefined, { ['__proto__']: 1 })
     expect(() => fontGlyphs(resources, unifont, ['❤'])).toThrow('no readable font minecraft:default')
