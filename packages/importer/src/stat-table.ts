@@ -252,7 +252,7 @@ const FAMILY_STATS: ReadonlySet<string> = new Set(Object.values(FORTUNE_FAMILIES
  * symbol or other punctuation, as core's stat symbols are, or a resource pack's own
  * glyph, a private-use character, which core also reads back as a stat's glyph.
  */
-export const LEADING_SYMBOL = /^(?![\0-\x7F])[\p{S}\p{Po}\p{Co}] /u
+export const LEADING_SYMBOL = /^(?![\0-\u007F])[\p{S}\p{Po}\p{Co}] /u
 /** A Minecraft colour code at the start of a value. */
 const COLOUR_CODE = /^[0-9a-f]$/
 

@@ -1,3 +1,4 @@
+import { setTimeout as delay } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
 import { stripVTControlCharacters } from 'node:util'
 import type { Terminal } from '@earendil-works/pi-tui'
@@ -43,7 +44,7 @@ function fakeTerminal(rows = 20) {
     setProgramStatus: () => {},
   }
   // Drawing is scheduled, so a press settles before the screen is read.
-  const settle = () => new Promise((resolve) => setTimeout(resolve, 20))
+  const settle = () => delay(20)
   return {
     terminal,
     press: async (...keys: Array<string>) => {

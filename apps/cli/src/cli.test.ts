@@ -799,10 +799,10 @@ describe('emerald search', () => {
 
   it('joins several words into one query, marking the member it names', async () => {
     expect((await emerald('search', '--snapshot', fixture, 'refined', 'diamond')).stdout).toMatch(
-      /^Refined Diamond  REFINED_DIAMOND$/m,
+      /^Refined Diamond {2}REFINED_DIAMOND$/m,
     )
-    expect((await emerald('search', '--snapshot', fixture, 'leg', 'tiger')).stdout).toMatch(/^> Tiger  TIGER;4/m)
-    expect((await emerald('search', 'hyperion')).stdout).toMatch(/^Hyperion  HYPERION$/m)
+    expect((await emerald('search', '--snapshot', fixture, 'leg', 'tiger')).stdout).toMatch(/^> Tiger {2}TIGER;4/m)
+    expect((await emerald('search', 'hyperion')).stdout).toMatch(/^Hyperion {2}HYPERION$/m)
   })
 
   it('says which offset shows the rows after a full page', async () => {

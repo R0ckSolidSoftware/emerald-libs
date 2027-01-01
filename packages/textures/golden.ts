@@ -82,7 +82,7 @@ export async function checkGolden(directory: string, listFile: string): Promise<
  */
 export async function recordGolden(directory: string, listFile: string): Promise<void> {
   const entries = await readEntries(directory)
-  const previous = await readFile(listFile, 'utf8').then(parseList, (error) => {
+  const previous = await readFile(listFile, 'utf8').then(parseList, (error: unknown) => {
     if (absent(error)) {
       return undefined
     }

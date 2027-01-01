@@ -175,10 +175,8 @@ export async function loadItemCatalog(
         throw new Error(`Invalid generated image ${file}.`)
       }
     }
-  } catch (cause) {
-    throw new Error('A required generated image is missing or redirected.', {
-      cause,
-    })
+  } catch (error) {
+    throw new Error('A required generated image is missing or redirected.', { cause: error })
   }
 
   const glyphSizes = new Map(

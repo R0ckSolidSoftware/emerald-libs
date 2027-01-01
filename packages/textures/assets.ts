@@ -26,7 +26,7 @@ async function noLinks(path: string): Promise<void> {
     }
   }
   for (const current of parents.reverse()) {
-    const info = await lstat(current).catch((error) => {
+    const info = await lstat(current).catch((error: unknown) => {
       if (absent(error)) {
         return undefined
       }
@@ -65,7 +65,7 @@ export async function managedPath(root: string, name: string): Promise<string> {
 /** Reads bounded regular files, preserving genuine I/O failures. */
 export async function regularBytes(root: string, name: string, limit: number): Promise<Buffer | undefined> {
   const path = await managedPath(root, name)
-  const info = await lstat(path).catch((error) => {
+  const info = await lstat(path).catch((error: unknown) => {
     if (absent(error)) {
       return undefined
     }
@@ -90,7 +90,7 @@ export async function regularBytes(root: string, name: string, limit: number): P
 /** Replaces one cache file only after its sibling temporary file is complete. */
 export async function atomicFile(root: string, name: string, bytes: Uint8Array | string): Promise<void> {
   const destination = await managedPath(root, name)
-  const existing = await lstat(destination).catch((error) => {
+  const existing = await lstat(destination).catch((error: unknown) => {
     if (absent(error)) {
       return undefined
     }
@@ -123,8 +123,8 @@ export async function checkOutputs(
     let width: number, height: number
     try {
       ;({ width, height } = decodePng(bytes))
-    } catch (cause) {
-      throw new Error(`Invalid generated PNG ${plan.file}.`, { cause })
+    } catch (error) {
+      throw new Error(`Invalid generated PNG ${plan.file}.`, { cause: error })
     }
     if (plan.kind === 'rendered' && (width !== plan.size || height !== plan.size)) {
       throw new Error(`Invalid generated PNG ${plan.file}.`)
@@ -149,7 +149,7 @@ export async function cachedOutputs(
   staging: string,
 ): Promise<Array<CheckedOutput> | undefined> {
   const directory = await managedPath(cache, entry.id)
-  const info = await lstat(directory).catch((error) => {
+  const info = await lstat(directory).catch((error: unknown) => {
     if (absent(error)) {
       return undefined
     }

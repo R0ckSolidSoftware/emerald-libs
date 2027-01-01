@@ -95,7 +95,7 @@ it.each([
   // Zod's records skip this key, so `false` would read as a tick.
   ['with a `__proto__` key', '{"quests":[{"item":"A","count":1,"have":{"__proto__":false}}]}'],
   // One byte that is not UTF-8, which would read as another item's id.
-  ['with a damaged character', Buffer.from('{"quests":[{"item":"A","count":1,"have":{"\xFE":true}}]}', 'latin1')],
+  ['with a damaged character', Buffer.from('{"quests":[{"item":"A","count":1,"have":{"\u00FE":true}}]}', 'latin1')],
 ])('names a file %s rather than reading it as empty', (_, content) => {
   write(content)
   expect(() => questFile.read()).toThrow(questFilePath())

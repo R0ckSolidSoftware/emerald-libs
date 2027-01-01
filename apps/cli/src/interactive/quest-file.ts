@@ -63,7 +63,7 @@ export const questFile: QuestStore = {
       if (isMissing(error)) {
         return undefined
       }
-      throw new Error(`${path} can't be read: ${messageOf(error)}`)
+      throw new Error(`${path} can't be read: ${messageOf(error)}`, { cause: error })
     }
     // Decoding replaces a byte that isn't UTF-8, which would turn a tick into another item's.
     const saved = isUtf8(bytes) ? parseJson(isQuests, bytes.toString('utf8')) : undefined

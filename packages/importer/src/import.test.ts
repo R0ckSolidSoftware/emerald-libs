@@ -1297,7 +1297,7 @@ describe('importDirectory', () => {
     expect(
       offers
         .filter(({ completeness }) => completeness.status === 'complete')
-        .map(({ outputCount }) => amounts[outputCount - 1])
+        .map(({ outputCount }) => amounts[outputCount - 1] ?? 'no amount')
         .toSorted(),
     ).toEqual(['0', '0.0'])
   })
@@ -2065,7 +2065,7 @@ describe('importDirectory', () => {
           ...book('SMITE;1', withSources(' - New One (I)')),
           ...book('SMITE;2', withSources(' - New Two (II)')),
         }),
-      ).rejects.toThrow(/SMITE;1:  - New One \(I\)\n- SMITE;2:  - New Two/)
+      ).rejects.toThrow(/SMITE;1: {2}- New One \(I\)\n- SMITE;2: {2}- New Two/)
     })
 
     it('rejects the import when no item file parses', async () => {

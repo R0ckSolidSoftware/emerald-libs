@@ -29,7 +29,7 @@ async function installPublicAssets(exportRoot: string, publicRoot: string, work:
     for (const name of OWNED_DIRECTORIES) {
       const destination = await managedPath(publicRoot, name)
       const backup = join(work, `previous-${name}`)
-      const info = await lstat(destination).catch((error) => {
+      const info = await lstat(destination).catch((error: unknown) => {
         if (absent(error)) {
           return undefined
         }
@@ -94,7 +94,7 @@ export async function runAssets(args: Array<string>, root: string, exporter: Exp
       cacheRoot: ICON_CACHE,
       publicationRoot: join(work, 'publication'),
       outputRoot: output,
-      ...(parsed.jar ? { jarSeed: resolve(parsed.jar) } : {}),
+      ...(parsed.jar && { jarSeed: resolve(parsed.jar) }),
     })
     console.log(
       `Exported ${result.pngs} icons and ${result.glyphs} glyphs: generated ${result.generated} recipes and reused ${result.reused} from ${ICON_CACHE}.`,

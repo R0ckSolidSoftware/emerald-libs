@@ -39,6 +39,9 @@ const craft = (
   }),
 })
 
+/** The costs of a craft that takes a gem in every slot. */
+const nineGems = CRAFT_SLOTS.map((): readonly [string, number] => ['GEM', 1])
+
 /** An NPC offer of `output` from a seller, which may gate it. */
 const npc = (output: string, costs: Array<Cost>, seller = 'SHOP_NPC', outputCount = 1): NpcRecipe => ({
   kind: 'npc',
@@ -147,7 +150,7 @@ describe('itemPlan', () => {
 
   describe('a block pair', () => {
     const catalog = catalogOf({
-      recipes: [craft('BLOCK', Array(9).fill(['GEM', 1])), craft('GEM', [['BLOCK', 1]], 9)],
+      recipes: [craft('BLOCK', nineGems), craft('GEM', [['BLOCK', 1]], 9)],
     })
 
     it('never unpacks the block', () => {
@@ -480,7 +483,7 @@ describe('itemPlan', () => {
       const unpack = npc('GEM', [item('BLOCK', 1)], 'SHOP_NPC', 9)
       const plan = itemPlan(
         catalogOf({
-          recipes: [unpack, craft('BLOCK', Array(9).fill(['GEM', 1]))],
+          recipes: [unpack, craft('BLOCK', nineGems)],
         }),
         'GEM',
       )

@@ -7,7 +7,7 @@ function image(rows: Array<Array<ReadonlyArray<number>>>): DecodedImage {
   return {
     width: rows[0]?.length ?? 0,
     height: rows.length,
-    pixels: new Uint8Array(rows.flat(2)),
+    pixels: new Uint8Array(rows.flat().flat()),
   }
 }
 

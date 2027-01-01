@@ -220,7 +220,7 @@ describe('a quest', () => {
 describe("a row's number field", () => {
   const erase: Action = { type: 'erase', what: 'character' }
   // The checklist reads 128 Raw Chicken, 1,024 Enchanted Raw Chicken, then Tiger 0 to 4.
-  const quest = after([type('tiger'), ...Array<Action>(4).fill({ type: 'side', by: 1 }), open])
+  const quest = after([type('tiger'), ...Array.from({ length: 4 }, (): Action => ({ type: 'side', by: 1 })), open])
   const counted = after([type('1,00'), open], quest)
 
   it('saves the number typed on Enter, in place of the one before it', () => {

@@ -89,7 +89,7 @@ function git(...args: Array<string>): string | null {
 const mib = (bytes: number) => Math.round((bytes / 2 ** 20) * 10) / 10
 
 /** Heap and resident memory after a forced collection, in MiB. */
-function settledMemory(gc: () => void) {
+function settledMemory(gc: NodeJS.GCFunction) {
   gc()
   const { heapUsed, rss } = process.memoryUsage()
   return { heapUsedMiB: mib(heapUsed), rssMiB: mib(rss) }
