@@ -1,5 +1,7 @@
 import { z } from 'zod'
 import { fits } from '../checked.ts'
+import { isJsonObject } from '../json.ts'
+import type { Json } from '../json.ts'
 import { tintOf } from './definitions.ts'
 import type { LayerTint } from './definitions.ts'
 import { resourceId } from './resources.ts'
@@ -31,17 +33,16 @@ export const FaceSchema = z.object({
   cullface: DirectionSchema.exactOptional(),
   tintindex: z.int().min(-1).exactOptional(),
 })
+export const RotationSchema = z.object({
+  origin: VectorSchema,
+  axis: z.enum(['x', 'y', 'z']),
+  angle: z.number().min(-360).max(360),
+  rescale: z.boolean().exactOptional(),
+})
 export const ElementSchema = z.object({
   from: VectorSchema,
   to: VectorSchema,
-  rotation: z
-    .object({
-      origin: VectorSchema,
-      axis: z.enum(['x', 'y', 'z']),
-      angle: z.number().min(-360).max(360),
-      rescale: z.boolean().exactOptional(),
-    })
-    .exactOptional(),
+  rotation: RotationSchema.exactOptional(),
   shade: z.boolean().exactOptional(),
   light_emission: z.int().min(0).max(15).exactOptional(),
   faces: z.partialRecord(DirectionSchema, FaceSchema),
@@ -79,7 +80,7 @@ export type RecipeTexture = {
 export type SpriteRecipe = {
   kind: 'sprite'
   model: string
-  layers: (RecipeTexture & { tint?: LayerTint })[]
+  layers: Array<RecipeTexture & { tint?: LayerTint }>
 }
 /**
  * Actual cuboids and their resolved face textures under the model's GUI pose, always lit
@@ -88,19 +89,21 @@ export type SpriteRecipe = {
 export type GeometryRecipe = {
   kind: 'model'
   model: string
-  elements: (Omit<z.infer<typeof ElementSchema>, 'faces'> & {
-    faces: Partial<
-      Record<
-        z.infer<typeof DirectionSchema>,
-        z.infer<typeof FaceSchema> & {
-          atlas: string
-          forceTranslucent?: boolean
-        }
+  elements: Array<
+    Omit<z.infer<typeof ElementSchema>, 'faces'> & {
+      faces: Partial<
+        Record<
+          z.infer<typeof DirectionSchema>,
+          z.infer<typeof FaceSchema> & {
+            atlas: string
+            forceTranslucent?: boolean
+          }
+        >
       >
-    >
-  })[]
+    }
+  >
   gui: GuiTransform
-  tints: LayerTint[]
+  tints: Array<LayerTint>
 }
 type ModelRecipe = SpriteRecipe | GeometryRecipe
 /**
@@ -108,18 +111,13 @@ type ModelRecipe = SpriteRecipe | GeometryRecipe
  * are all sprites, drawn at their native size, or all models, rendered at each model size.
  */
 export type RenderingRecipe = {
-  parts: SpriteRecipe[] | GeometryRecipe[]
+  parts: Array<SpriteRecipe> | Array<GeometryRecipe>
   frame: 0
   glint: false
 }
 
-/** Narrows source JSON without accepting arrays as objects. */
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
-
 /** Supports literal resource characters and one .* wildcard without executing source regexes. */
-function atlasFilter(pattern: unknown, atlas: string): (value: string) => boolean {
+function atlasFilter(pattern: Json | undefined, atlas: string): (value: string) => boolean {
   if (pattern === undefined) {
     return () => true
   }
@@ -139,13 +137,13 @@ function atlasFilter(pattern: unknown, atlas: string): (value: string) => boolea
 /** Resolves the atlas's supported directory/single mapping to the source PNG. */
 function atlasTexture(sprite: string, atlas: string, resources: Resources): string | undefined {
   const definition = resources.json('atlases', atlas)
-  if (!isRecord(definition) || !Array.isArray(definition.sources)) {
+  if (!isJsonObject(definition) || !Array.isArray(definition.sources)) {
     return undefined
   }
   const [namespace, path] = sprite.split(':')
   let texture: string | undefined
   for (const source of definition.sources) {
-    if (!isRecord(source) || typeof source.type !== 'string') {
+    if (!isJsonObject(source) || typeof source.type !== 'string') {
       throw new Error(`Malformed atlas ${atlas}.`)
     }
     const type = resourceId(source.type)
@@ -169,7 +167,7 @@ function atlasTexture(sprite: string, atlas: string, resources: Resources): stri
         texture = candidate
       }
     } else if (type === 'minecraft:filter') {
-      if (!isRecord(source.pattern)) {
+      if (!isJsonObject(source.pattern)) {
         throw new Error(`Malformed atlas filter in ${atlas}.`)
       }
       const namespaceMatches = atlasFilter(source.pattern.namespace, atlas)
@@ -226,8 +224,8 @@ function textureIn(
 }
 
 /** Reads child-to-parent data until an ordinary root or the generated sprite builtin. */
-function modelChain(id: string, resources: Resources): { chain: Model[]; generated: boolean } {
-  const chain: Model[] = []
+function modelChain(id: string, resources: Resources): { chain: Array<Model>; generated: boolean } {
+  const chain: Array<Model> = []
   const seen = new Set<string>()
   let name = resourceId(id)
   while (name !== 'minecraft:builtin/generated') {
@@ -254,7 +252,7 @@ function modelChain(id: string, resources: Resources): { chain: Model[]; generat
  * @throws Error for a part the renderer can't draw, such as a posed sprite or a front-lit
  * model, so the item falls back as for any unsupported model.
  */
-function modelRecipe(id: string, tints: LayerTint[], resources: Resources): ModelRecipe {
+function modelRecipe(id: string, tints: Array<LayerTint>, resources: Resources): ModelRecipe {
   const { chain, generated } = modelChain(id, resources)
   const textures: NonNullable<Model['textures']> = Object.fromEntries(
     chain.toReversed().flatMap((model) => Object.entries(model.textures ?? {})),
@@ -336,11 +334,11 @@ function modelRecipe(id: string, tints: LayerTint[], resources: Resources): Mode
 export function resolveDefinition(id: string, resources: Resources): RenderingRecipe {
   const definition = resources.json('items', id)
   let nodes = 0
-  const walk = (node: unknown, depth = 0): ModelRecipe[] => {
+  const walk = (node: Json | undefined, depth = 0): Array<ModelRecipe> => {
     if (++nodes > MAX_CATALOGUE_NODES || depth > MAX_REFERENCE_DEPTH) {
       throw new Error(`Excessive catalogue definition ${id}.`)
     }
-    if (!isRecord(node) || typeof node.type !== 'string') {
+    if (!isJsonObject(node) || typeof node.type !== 'string') {
       throw new Error(`Missing or malformed item definition ${id}.`)
     }
     switch (resourceId(node.type)) {
@@ -351,7 +349,7 @@ export function resolveDefinition(id: string, resources: Resources): RenderingRe
         if (node.tints !== undefined && !Array.isArray(node.tints)) {
           throw new Error(`Malformed model tints in ${id}.`)
         }
-        const tints = (node.tints ?? []).map((value: unknown) => {
+        const tints = (node.tints ?? []).map((value) => {
           const tint = tintOf(value)
           if (!tint) {
             throw new Error(`Unsupported model tint in ${id}.`)
@@ -372,14 +370,14 @@ export function resolveDefinition(id: string, resources: Resources): RenderingRe
         if (!Array.isArray(node.models) || node.models.length === 0) {
           throw new Error(`Malformed composite in ${id}.`)
         }
-        return node.models.flatMap((child: unknown) => walk(child, depth + 1))
+        return node.models.flatMap((child) => walk(child, depth + 1))
       case 'minecraft:empty':
         return []
       default:
         throw new Error(`Unsupported item definition ${node.type} in ${id}.`)
     }
   }
-  const parts = walk(isRecord(definition) ? definition.model : undefined)
+  const parts = walk(isJsonObject(definition) ? definition.model : undefined)
   const sprites = parts.filter((part) => part.kind === 'sprite')
   const models = parts.filter((part) => part.kind === 'model')
   if (sprites.length > 0 && models.length > 0) {

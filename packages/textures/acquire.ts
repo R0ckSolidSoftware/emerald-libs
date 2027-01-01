@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
 import { setTimeout as delay } from 'node:timers/promises'
+import { isUint8Array } from 'node:util/types'
 import type { IconSources } from '../importer/src/manifest.ts'
 import { resourceArchive } from '../importer/src/minecraft/resources.ts'
 import { hypixelLicense, minecraftLicense } from '../importer/src/minecraft/sources.ts'
@@ -19,7 +20,7 @@ export const DOWNLOAD_POLICY = {
 }
 export type DownloadPolicy = typeof DOWNLOAD_POLICY
 
-class Retryable extends Error {}
+class RetryableError extends Error {}
 
 /** Streams a bounded body under one deadline, including requests whose injected transport stalls. */
 async function download(url: string, request: ArchiveRequest, policy: DownloadPolicy): Promise<Uint8Array> {
@@ -28,7 +29,7 @@ async function download(url: string, request: ArchiveRequest, policy: DownloadPo
     let timer: ReturnType<typeof setTimeout> | undefined
     const deadline = new Promise<never>((_, reject) => {
       timer = setTimeout(() => {
-        const error = new Retryable('Archive request timed out.')
+        const error = new RetryableError('Archive request timed out.')
         controller.abort(error)
         reject(error)
       }, policy.timeoutMs)
@@ -44,7 +45,7 @@ async function download(url: string, request: ArchiveRequest, policy: DownloadPo
         if (error instanceof Error && error.cause instanceof Error && /redirect/i.test(error.cause.message)) {
           throw error
         }
-        throw new Retryable(`Archive transport failed: ${url}.`, {
+        throw new RetryableError(`Archive transport failed: ${url}.`, {
           cause: error,
         })
       }
@@ -52,7 +53,7 @@ async function download(url: string, request: ArchiveRequest, policy: DownloadPo
         void response.body?.cancel().catch(() => undefined)
         const text = `${url} answered ${response.status}.`
         if ([408, 429].includes(response.status) || response.status >= 500) {
-          throw new Retryable(text)
+          throw new RetryableError(text)
         }
         throw new Error(text)
       }
@@ -71,23 +72,27 @@ async function download(url: string, request: ArchiveRequest, policy: DownloadPo
         void reader.cancel().catch(() => undefined)
       }
       controller.signal.addEventListener('abort', cancel, { once: true })
-      const chunks: Uint8Array[] = []
+      const chunks: Array<Uint8Array> = []
       let count = 0
       try {
         while (true) {
-          const next = await reader.read().catch((error) => {
-            throw new Retryable('Archive body transport failed.', {
+          const next = await reader.read().catch((error: unknown) => {
+            throw new RetryableError('Archive body transport failed.', {
               cause: error,
             })
           })
           if (next.done) {
             break
           }
-          count += next.value.length
+          const chunk: unknown = next.value
+          if (!isUint8Array(chunk)) {
+            throw new TypeError('Archive body is not bytes.')
+          }
+          count += chunk.length
           if (count > policy.maxBytes) {
             throw new Error('Archive exceeds byte limit.')
           }
-          chunks.push(next.value)
+          chunks.push(chunk)
         }
         controller.signal.throwIfAborted()
         return Buffer.concat(chunks, count)
@@ -101,7 +106,7 @@ async function download(url: string, request: ArchiveRequest, policy: DownloadPo
     } catch (error) {
       clearTimeout(timer)
       controller.abort(error)
-      if (!(error instanceof Retryable) || attempt + 1 === policy.attempts) {
+      if (!(error instanceof RetryableError) || attempt + 1 === policy.attempts) {
         throw error
       }
       await delay(policy.retryDelays[attempt] ?? 0)

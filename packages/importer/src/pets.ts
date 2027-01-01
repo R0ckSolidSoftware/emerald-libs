@@ -67,7 +67,7 @@ const LEVELLING_CURVE = /^(\d+):(\d+):1$/
  * @param item - The item; its display name and lore are its text.
  * @returns Each placeholder's name without braces, once, in the order the text first uses it.
  */
-function placeholdersOf(item: Pick<Item, 'displayName' | 'lore'>): string[] {
+function placeholdersOf(item: Pick<Item, 'displayName' | 'lore'>): Array<string> {
   const names = [item.displayName, ...item.lore].flatMap((text) =>
     [...text.matchAll(PLACEHOLDER)].flatMap(([, name]) =>
       name === undefined || name === LEVEL_PLACEHOLDER ? [] : [name],
@@ -128,7 +128,7 @@ function rangeOf(entry: Entry, label: string): Pick<PetLevels, 'min' | 'max'> {
  * pet and rarity when a petnums entry is used by no item or has a curve it cannot read.
  */
 export function petLevelsOf(
-  items: readonly Pick<Item, 'id' | 'displayName' | 'lore'>[],
+  items: ReadonlyArray<Pick<Item, 'id' | 'displayName' | 'lore'>>,
   petnums: PetNums,
 ): Map<string, PetLevels> {
   const levels = new Map<string, PetLevels>()

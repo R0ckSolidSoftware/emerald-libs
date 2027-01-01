@@ -102,7 +102,7 @@ export function itemGlyphs(
   { glyphs, stats }: Pick<ItemCatalog, 'glyphs' | 'stats'>,
 ): ItemGlyphs {
   const used = new Set([
-    ...[item.displayName, ...item.lore, ...packStatSymbols(item.lore, stats)].flatMap((text) => [...text]),
+    ...[item.displayName, ...item.lore, ...packStatSymbols(item.lore, stats)].flatMap((text) => Array.from(text)),
     ...details.stats.flatMap(({ glyph }) => glyph ?? []),
   ])
   const looks = Object.values(stats)
@@ -124,7 +124,7 @@ export function itemGlyphs(
  * @returns The colour every stat that names the glyph with a colour gives, or `undefined`
  * when they disagree or there are none.
  */
-function glyphColour(char: string, looks: readonly StatLook[]): StatColour | undefined {
+function glyphColour(char: string, looks: ReadonlyArray<StatLook>): StatColour | undefined {
   const [colour, ...others] = new Set(
     looks.flatMap(({ glyph, colour }) => (glyph === char && colour !== undefined ? [colour] : [])),
   )

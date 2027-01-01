@@ -114,7 +114,7 @@ function brewOf(name: string, ingredients: NonNullable<Potion['ingredients']>, l
 }
 
 /** The id of the one item among those a name fits, or throws naming it. */
-function onlyItem(name: string, among: readonly Item[]): string {
+function onlyItem(name: string, among: ReadonlyArray<Item>): string {
   const [item, ...others] = among
   if (!item || others.length > 0) {
     throw new Error(`The wiki's brewing names ${name}, which ${among.length} items are.`)
@@ -149,7 +149,10 @@ function awkwardBrewOf(text: string): Omit<Brew, 'baseLevel'> {
  * brewing another way, or when either names a potion or ingredient that isn't exactly one
  * item, or a plain base NEU has no item for.
  */
-export async function readBrewing(items: readonly Item[], wiki: WikiReader): Promise<Omit<BrewRecipe, 'id'>[]> {
+export async function readBrewing(
+  items: ReadonlyArray<Item>,
+  wiki: WikiReader,
+): Promise<Array<Omit<BrewRecipe, 'id'>>> {
   const [module, awkwardPage] = await wiki([[POTIONS_MODULE], [AWKWARD_POTION]])
   const potions = checked(PotionsSchema, readLuaTable(module?.text ?? ''), `The wiki page ${POTIONS_MODULE}`)
 
@@ -178,7 +181,7 @@ export async function readBrewing(items: readonly Item[], wiki: WikiReader): Pro
     return plain
   }
 
-  const recipesOf = (name: string, { maxLevel, ingredients = {} }: Potion): Omit<BrewRecipe, 'id'>[] =>
+  const recipesOf = (name: string, { maxLevel, ingredients = {} }: Potion): Array<Omit<BrewRecipe, 'id'>> =>
     Array.from({ length: maxLevel }, (_, index) => index + 1).flatMap((level) => {
       const brew = brewOf(name, ingredients, level)
       if (!brew) {

@@ -3,7 +3,8 @@
 import { z } from 'zod'
 import type { Meta } from '@r0cksolid/emerald-core'
 import { checked } from './checked.ts'
-import { fetchJson, parseJson, sha1Of } from './minecraft/download.ts'
+import { parseJson } from './json.ts'
+import { fetchJson, sha1Of } from './minecraft/download.ts'
 import type { FetchBytes, FetchJson } from './minecraft/download.ts'
 
 const WIKI = 'https://hypixelskyblock.minecraft.wiki'
@@ -60,7 +61,7 @@ export type WikiPage = {
  * Reads pages of the wiki, one per request, in the order asked. A request lists the titles
  * the page may have, and the first that exists wins.
  */
-export type WikiReader = (requests: readonly (readonly string[])[]) => Promise<readonly WikiPage[]>
+export type WikiReader = (requests: ReadonlyArray<ReadonlyArray<string>>) => Promise<ReadonlyArray<WikiPage>>
 
 /** A title the wiki reads as another: spelled its own way, or redirected. */
 const RenamesSchema = z.array(z.object({ from: z.string(), to: z.string() })).exactOptional()
@@ -102,7 +103,7 @@ type Revision = Omit<WikiPage, 'title'>
  * @returns Each batch's answer.
  * @throws Error when an answer has another shape, such as an error's, or isn't whole.
  */
-async function ask(read: FetchJson, by: 'titles' | 'revids', values: readonly (string | number)[]) {
+async function ask(read: FetchJson, by: 'titles' | 'revids', values: ReadonlyArray<string | number>) {
   const answers = []
   for (let start = 0; start < values.length; start += BATCH) {
     const parameters = new URLSearchParams({
@@ -125,7 +126,7 @@ async function ask(read: FetchJson, by: 'titles' | 'revids', values: readonly (s
 }
 
 /** The revisions some answers hold, each with its page's own title. */
-const revisionsIn = (answers: Awaited<ReturnType<typeof ask>>): WikiPage[] =>
+const revisionsIn = (answers: Awaited<ReturnType<typeof ask>>): Array<WikiPage> =>
   answers.flatMap(({ pages = [] }) =>
     pages.flatMap(({ title, revisions = [] }) =>
       revisions.map(({ revid, slots }) => {
@@ -139,13 +140,13 @@ const revisionsIn = (answers: Awaited<ReturnType<typeof ask>>): WikiPage[] =>
   )
 
 /** The pages at these revisions, by revision. */
-async function atRevisions(read: FetchJson, revisions: readonly number[]) {
+async function atRevisions(read: FetchJson, revisions: ReadonlyArray<number>) {
   const pages = revisionsIn(await ask(read, 'revids', revisions))
   return new Map<number, Revision>(pages.map((page) => [page.revision, page]))
 }
 
 /** The newest revision of each of these titles that has a page, by the title asked for. */
-async function atNewest(read: FetchJson, titles: readonly string[]) {
+async function atNewest(read: FetchJson, titles: ReadonlyArray<string>) {
   const answers = await ask(read, 'titles', titles)
   const pages = new Map(revisionsIn(answers).map((page) => [page.title, page]))
   // The wiki spells a title its own way first, then follows the redirect of that.
@@ -180,7 +181,7 @@ export function wikiReader(
   report: (message: string) => void = console.log,
 ): WikiReader {
   const pins = new Map(Object.entries(recorded ?? {}))
-  const pinOf = (titles: readonly string[]) => titles.find((title) => pins.has(title))
+  const pinOf = (titles: ReadonlyArray<string>) => titles.find((title) => pins.has(title))
   return async (requests) => {
     const unpinned = requests.filter((titles) => pinOf(titles) === undefined)
     const old = await atRevisions(read, [...new Set(requests.flatMap((titles) => pins.get(pinOf(titles) ?? '') ?? []))])
@@ -232,10 +233,10 @@ const askBytes = (read: FetchBytes, parameters: Record<string, string>) =>
 export async function readTable(
   read: FetchBytes,
   table: string,
-  fields: readonly string[],
-): Promise<{ rows: readonly unknown[]; sha1: string }> {
-  const rows: unknown[] = []
-  const bodies: Uint8Array[] = []
+  fields: ReadonlyArray<string>,
+): Promise<{ rows: ReadonlyArray<unknown>; sha1: string }> {
+  const rows: Array<unknown> = []
+  const bodies: Array<Uint8Array> = []
   const select = fields.map((field) => `'${field}'`).join(',')
   for (;;) {
     const body = await askBytes(read, {

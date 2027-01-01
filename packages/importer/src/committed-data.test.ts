@@ -1,4 +1,6 @@
 import { readFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { expect, it } from 'vitest'
 import { createItemCatalog } from '@r0cksolid/emerald-core'
 import type { CatalogData } from '@r0cksolid/emerald-core'
@@ -7,20 +9,22 @@ import { DATA_FILES } from './data-files.ts'
 import { ICON_MANIFEST_FILE } from './manifest.ts'
 import { checkImportRecords } from './write-import.ts'
 
-const dataDirectory = new URL('../../core/data/', import.meta.url)
+const dataDirectory = fileURLToPath(new URL('../../core/data/', import.meta.url))
 
-/** Parses one committed data file. */
-async function readData(file: string): Promise<unknown> {
-  return JSON.parse(await readFile(new URL(file, dataDirectory), 'utf8'))
-}
+const read = (file: string) => readFile(join(dataDirectory, file), 'utf8')
 
 // The first test checks each file against its schema.
-const data = Object.fromEntries(
-  await Promise.all(Object.entries(DATA_FILES).map(async ([name, file]) => [name, await readData(file)])),
-) as CatalogData
+const data: CatalogData = Object.fromEntries(
+  await Promise.all(
+    Object.entries(DATA_FILES).map(async ([name, file]) => {
+      const content: unknown = JSON.parse(await read(file))
+      return [name, content]
+    }),
+  ),
+)
 
 it('keeps the committed data files and icon manifest in agreement', async () => {
-  const iconManifest = await readData(ICON_MANIFEST_FILE)
+  const iconManifest: unknown = JSON.parse(await read(ICON_MANIFEST_FILE))
   expect(() => checkImportRecords({ ...data, iconManifest })).not.toThrow()
 })
 
@@ -38,7 +42,7 @@ it("names one tier of as many mobs per Griffin rarity as the Griffin's lore coun
     }
   }
   // The count's line, where the game draws a glyph before Mythological.
-  const counted = (lore: readonly string[]) => {
+  const counted = (lore: ReadonlyArray<string>) => {
     const count = Number(lore.map((line) => /^(\d+) types of .*Mythological mobs can$/.exec(line)).find(Boolean)?.[1])
     return { tiers: count, mobs: count }
   }
@@ -90,7 +94,7 @@ const MASTER_MODE = / \(Master Mode\)$/
  * adding one, check it in the game or on the community wiki: a name NEU gets wrong belongs
  * in `MOB_NAME_CORRECTIONS` in `neu.ts` instead.
  */
-const KNOWN_NAMES: Readonly<Record<string, readonly string[]>> = {
+const KNOWN_NAMES: Readonly<Record<string, ReadonlyArray<string>>> = {
   BAYOU_SLUDGE_SC: ['Bayou Sludgling'],
   BUNBUN_CREATURE: ['BunBun'],
   ENDERMAN_PRIVATE_ISLAND_MONSTER: ['Enderman'],
@@ -159,8 +163,8 @@ it('lists every enchantment whose wiki page states no Anvil cap', async () => {
 it('lists every mob variant and wiki page whose health joins nothing', async () => {
   const { skipped } = data.meta
   const entries = skipped.filter(({ kind }) => kind === 'mobHealth')
-  const variants: Record<string, string[]> = {}
-  const pages: string[] = []
+  const variants: Record<string, Array<string>> = {}
+  const pages: Array<string> = []
   for (const { file, reason } of entries) {
     const [, name, problem] = /^No health for (.*?): (.*)\.$/.exec(reason) ?? []
     if (name && problem) {

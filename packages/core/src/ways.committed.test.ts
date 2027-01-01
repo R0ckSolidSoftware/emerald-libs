@@ -138,7 +138,7 @@ describe('event tags on the committed snapshot', () => {
         itemWays(catalog, item).flatMap((way) =>
           way.evidence === 'drop' &&
           way.tags.some((tag) => tag.kind === 'mayorPerk' && tag.perk === 'Mythological Ritual')
-            ? [catalog.summaryOf(way.record.mob.itemId)?.displayName]
+            ? [catalog.summaryOf(way.record.mob.itemId)?.displayName ?? 'no mob']
             : [],
         ),
       ),

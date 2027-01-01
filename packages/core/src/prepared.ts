@@ -11,15 +11,15 @@ import type { Snapshot } from './snapshot.ts'
 /** What the build derives from `snapshot.json`: where its records are, and what search reads. */
 export type PreparedSnapshot = {
   /** The bytes each property's value takes, from its start up to its end. */
-  readonly sections: readonly (readonly [name: string, start: number, end: number])[]
+  readonly sections: ReadonlyArray<readonly [name: string, start: number, end: number]>
   /** Where each item's line starts, then where the last ends. */
-  readonly itemLines: readonly number[]
+  readonly itemLines: ReadonlyArray<number>
   /** Where each recipe's line starts, then where the last ends. */
-  readonly recipeLines: readonly number[]
+  readonly recipeLines: ReadonlyArray<number>
   /** Each output, then its recipes by their place in that list. */
-  readonly recipesByOutput: readonly (readonly [string, readonly number[]])[]
+  readonly recipesByOutput: ReadonlyArray<readonly [string, ReadonlyArray<number>]>
   /** Each item's search record. */
-  readonly searchRecords: readonly SearchRecord[]
+  readonly searchRecords: ReadonlyArray<SearchRecord>
 }
 
 /**
@@ -28,11 +28,12 @@ export type PreparedSnapshot = {
  * @param data - The snapshot's bytes.
  * @param lines - Where each record's line starts, then where the last ends.
  */
-function recordsAt<Value>(data: Buffer, lines: readonly number[]) {
+function recordsAt<Value>(data: Buffer, lines: ReadonlyArray<number>) {
   return onceEach((line: number): Value => {
     // The line goes on to the list's punctuation after the record.
     const text = data.toString('utf8', lines[line], lines[line + 1])
-    return JSON.parse(text.slice(0, text.lastIndexOf('}') + 1))
+    // The build checked every record of these bytes.
+    return JSON.parse(text.slice(0, text.lastIndexOf('}') + 1)) as Value
   })
 }
 
@@ -51,7 +52,10 @@ export function openPrepared(
   for (const [name, start, end] of sections) {
     Object.defineProperty(snapshot, name, {
       enumerable: true,
-      get: once(() => JSON.parse(data.toString('utf8', start, end))),
+      get: once(() => {
+        const value: unknown = JSON.parse(data.toString('utf8', start, end))
+        return value
+      }),
     })
   }
   return {

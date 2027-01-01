@@ -2,7 +2,7 @@ import type { Collection } from './collections.ts'
 import type { FloorXp } from './floor-xp.ts'
 import { createFusion } from './fusion.ts'
 import type { Fusion, ShardOrigins } from './fusion.ts'
-import { DIGITS, codePointLabel } from './characters.ts'
+import { codePointLabel } from './characters.ts'
 import type { DigitGlyphs, Glyph } from './glyphs.ts'
 import { createGreenhouse } from './greenhouse/greenhouse.ts'
 import type { Greenhouse } from './greenhouse/greenhouse.ts'
@@ -62,27 +62,27 @@ export type ItemCatalog = {
    * The XP a run of each Catacombs floor gives before any bonus, by floor, the normal mode before
    * Master Mode. A floor the wiki states none for is missing.
    */
-  readonly floorXp: DeepReadonly<FloorXp[]>
+  readonly floorXp: DeepReadonly<Array<FloorXp>>
   /** The item with this id. */
   readonly item: (id: string) => DeepReadonly<Item> | undefined
   /** Every recipe that produces the item, in snapshot order. */
-  readonly recipesFor: (id: string) => DeepReadonly<Recipe[]>
+  readonly recipesFor: (id: string) => DeepReadonly<Array<Recipe>>
   /** Every recipe whose costs include the item. Drop sources are not uses. */
-  readonly usesOf: (id: string) => DeepReadonly<Recipe[]>
+  readonly usesOf: (id: string) => DeepReadonly<Array<Recipe>>
   /** Every offer the NPC with this id sells, in snapshot order. */
-  readonly offersBy: (id: string) => DeepReadonly<NpcRecipe[]>
+  readonly offersBy: (id: string) => DeepReadonly<Array<NpcRecipe>>
   /** Every mob drop of the item, in snapshot order: the mobs that drop it. */
-  readonly dropSourcesFor: (id: string) => DeepReadonly<DropSource[]>
+  readonly dropSourcesFor: (id: string) => DeepReadonly<Array<DropSource>>
   /**
    * Every drop of the mob the item is, in snapshot order: what it drops, the other
    * direction from `dropSourcesFor`, by each drop source's `mob.itemId`.
    */
-  readonly dropsOf: (id: string) => DeepReadonly<DropSource[]>
+  readonly dropsOf: (id: string) => DeepReadonly<Array<DropSource>>
   /**
    * Every mob variant's record, in snapshot order: its name, such as `Exalted Sphinx`, can
    * differ from the name of the item its mob is.
    */
-  readonly mobVariants: DeepReadonly<MobVariant[]>
+  readonly mobVariants: DeepReadonly<Array<MobVariant>>
   /** The item's summary, with its family when it has one. */
   readonly summaryOf: (id: string) => RelatedItem | undefined
   /**
@@ -93,7 +93,7 @@ export type ItemCatalog = {
    */
   readonly sharesName: (id: string) => boolean
   /** Every shard record, lowest rarity first, then lower number. */
-  readonly shards: DeepReadonly<ShardRecord[]>
+  readonly shards: DeepReadonly<Array<ShardRecord>>
   /**
    * The shard record of a shard item and the pairs that fuse into it, from the fusion
    * engine's index, built once on first use; `undefined` for any other item.
@@ -105,27 +105,24 @@ export type ItemCatalog = {
    * lists every pair, Specials included. The first call builds the table by fusing every
    * pair of shards and keeps it; docs/SHARDS.md says what that costs.
    */
-  readonly fusionsInto: (id: string) => DeepReadonly<Fusion[]>
+  readonly fusionsInto: (id: string) => DeepReadonly<Array<Fusion>>
   /** An item's collection, naming its skill; `undefined` for an item no collection counts. */
   readonly collectionOf: (id: string) => DeepReadonly<Collection> | undefined
   /** Every mined block that drops the item, in snapshot order. */
-  readonly minedBlocksOf: (id: string) => DeepReadonly<MinedBlock[]>
+  readonly minedBlocksOf: (id: string) => DeepReadonly<Array<MinedBlock>>
   /** Every row of a reward chest's loot table that holds the item, in snapshot order. */
-  readonly chestLootFor: (id: string) => DeepReadonly<ChestLoot[]>
+  readonly chestLootFor: (id: string) => DeepReadonly<Array<ChestLoot>>
   /** Every skill action the item earns XP for, in snapshot order. */
-  readonly skillActionsOf: (id: string) => DeepReadonly<SkillAction[]>
+  readonly skillActionsOf: (id: string) => DeepReadonly<Array<SkillAction>>
   /**
    * Where the NPC with this id stands; `undefined` for any other id, or an NPC NEU places on
    * no island.
    */
   readonly npcOf: (id: string) => DeepReadonly<NpcPlace> | undefined
-  /**
-   * The Greenhouse's mutations and plants. In a catalog from `loadItemCatalog`, its first use
-   * reads `greenhouse.json`, and throws when the file can't be read.
-   */
+  /** The Greenhouse's mutations and plants. */
   readonly greenhouse: Greenhouse
   /** Every slayer's record, in `SLAYERS` order; `slayerGoal` answers what a level takes. */
-  readonly slayers: DeepReadonly<SlayerRecord[]>
+  readonly slayers: DeepReadonly<Array<SlayerRecord>>
   /**
    * One page of rows for the items whose display name or id best matches the query:
    * at most `limit` rows, best first, after skipping the best `offset` rows. Matching
@@ -178,7 +175,7 @@ export type CatalogOptions = {
  */
 function indexUnique<Source, Value>(
   kind: string,
-  records: readonly Source[],
+  records: ReadonlyArray<Source>,
   entryOf: (record: Source, position: number) => readonly [string, Value],
 ): Map<string, Value> {
   const index = new Map<string, Value>()
@@ -247,8 +244,19 @@ function sizedGlyphs(table: Snapshot['glyphs'], sizes: ReadonlyMap<string, Glyph
  * @throws Error naming the first digit whose asset has no size, and its code point.
  */
 function sizedDigits(table: Snapshot['digits'], sizes: ReadonlyMap<string, GlyphSize>): DigitGlyphs {
-  // `Object.fromEntries` loses the key types; the map covers every digit.
-  return Object.fromEntries(DIGITS.map((digit) => [digit, sizedGlyph(digit, table[digit], sizes)])) as DigitGlyphs
+  const sized = (digit: keyof DigitGlyphs) => sizedGlyph(digit, table[digit], sizes)
+  return {
+    0: sized('0'),
+    1: sized('1'),
+    2: sized('2'),
+    3: sized('3'),
+    4: sized('4'),
+    5: sized('5'),
+    6: sized('6'),
+    7: sized('7'),
+    8: sized('8'),
+    9: sized('9'),
+  }
 }
 
 /** An island's shown name, or its id when the snapshot's `islands` has no name for it. */
@@ -311,9 +319,9 @@ export type CatalogRecords = {
   /** The item at a position in the snapshot's order. */
   readonly itemAt: (position: number) => Item | undefined
   /** Builds the lookup of recipes by output, each list in the snapshot's order. */
-  readonly recipesByOutput: () => (id: string) => readonly Recipe[] | undefined
+  readonly recipesByOutput: () => (id: string) => ReadonlyArray<Recipe> | undefined
   /** Every item's search record, in the snapshot's order. */
-  readonly searchRecords: () => readonly SearchRecord[]
+  readonly searchRecords: () => ReadonlyArray<SearchRecord>
 }
 
 /** The records of a snapshot parsed whole. */
@@ -331,7 +339,7 @@ export function recordsOf(snapshot: Snapshot): CatalogRecords {
 
 /**
  * The records a catalog looks up, each property one data file's content. A module's is read
- * once, when its group of lookups is first used, so a getter can load it then.
+ * once, when its group of lookups is first used, so a getter can parse it then.
  */
 export type CatalogData = {
   readonly snapshot: Snapshot

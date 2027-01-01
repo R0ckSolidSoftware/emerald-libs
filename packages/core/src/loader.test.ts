@@ -9,6 +9,7 @@ import { generatedGlyphFile } from './icon-path.ts'
 import { committedDataDirectory, loadItemCatalog } from './loader.ts'
 import type { Item } from './model.ts'
 import { MetaSchema, SnapshotSchema } from './snapshot.ts'
+import type { Meta, Snapshot } from './snapshot.ts'
 import { SCHEMA_VERSION } from './shared/schema-version.ts'
 
 const fixture = fileURLToPath(new URL('../testing/snapshot/', import.meta.url))
@@ -75,9 +76,9 @@ describe('loadItemCatalog', () => {
     try {
       await cp(fixture, directory, { recursive: true })
       const path = join(directory, 'snapshot.json')
-      const snapshot = JSON.parse(await readFile(path, 'utf8'))
-      snapshot.mobVariants = snapshot.mobVariants.filter(({ id }: { id: string }) => id !== 'DIAMOND_GOBLIN_MONSTER__0')
-      await writeFile(path, JSON.stringify(snapshot))
+      const snapshot: Snapshot = JSON.parse(await readFile(path, 'utf8'))
+      const mobVariants = snapshot.mobVariants.filter(({ id }) => id !== 'DIAMOND_GOBLIN_MONSTER__0')
+      await writeFile(path, JSON.stringify({ ...snapshot, mobVariants }))
       await expect(loadItemCatalog(directory, null)).rejects.toThrow(
         'A drop of REFINED_DIAMOND names the mob variant DIAMOND_GOBLIN_MONSTER__0, which has no record.',
       )
@@ -215,29 +216,6 @@ describe('loadItemCatalog', () => {
     })
   })
 
-  it("reads a module's file when its lookups are first used, refusing another schema version", async () => {
-    const directory = await mkdtemp(join(tmpdir(), 'emerald-module-file-'))
-    try {
-      await cp(fixture, directory, { recursive: true })
-      const catalog = await loadItemCatalog(directory, null)
-      const path = join(directory, 'greenhouse.json')
-      const content = JSON.parse(await readFile(path, 'utf8'))
-      const write = (changed: object) => writeFile(path, JSON.stringify({ ...content, ...changed }))
-      await write({ schemaVersion: SCHEMA_VERSION - 1 })
-      expect(() => catalog.greenhouse).toThrow(
-        `Unsupported item-catalog schema version ${SCHEMA_VERSION - 1} in greenhouse.json`,
-      )
-
-      const mutations = content.mutations.slice(0, 1)
-      await write({ mutations })
-      expect(catalog.greenhouse.all()).toEqual(mutations)
-      await rm(path)
-      expect(catalog.greenhouse.all()).toEqual(mutations)
-    } finally {
-      await rm(directory, { recursive: true, force: true })
-    }
-  })
-
   it("answers a pet with its placeholders' values at both ends of its level range", async () => {
     const data = await loadItemCatalog(fixture, join(fixture, 'generated-icons'))
 
@@ -256,13 +234,13 @@ describe('loadItemCatalog', () => {
     })
   })
 
-  it.each(['snapshot.json', 'snapshot.meta.json'])(
+  it.each(['snapshot.json', 'snapshot.meta.json', 'greenhouse.json'])(
     'rejects %s written in an unsupported schema version',
     async (name) => {
       const directory = await mkdtemp(join(tmpdir(), 'emerald-items-'))
       try {
         await cp(fixture, directory, { recursive: true })
-        const content: Record<string, unknown> = JSON.parse(await readFile(join(directory, name), 'utf8'))
+        const content: Snapshot | Meta = JSON.parse(await readFile(join(directory, name), 'utf8'))
         await writeFile(
           join(directory, name),
           // The format before this build, such as a snapshot written before a model change.
@@ -278,21 +256,24 @@ describe('loadItemCatalog', () => {
     },
   )
 
-  it.each(['snapshot.json', 'snapshot.meta.json'])('names %s when it cannot be parsed', async (name) => {
-    const directory = await mkdtemp(join(tmpdir(), 'emerald-items-'))
-    try {
-      await cp(fixture, directory, { recursive: true })
-      const content = await readFile(join(directory, name), 'utf8')
-      // A file cut short, as an interrupted write or a bad hand edit leaves it.
-      await writeFile(join(directory, name), content.slice(0, 20))
+  it.each(['snapshot.json', 'snapshot.meta.json', 'greenhouse.json'])(
+    'names %s when it cannot be parsed',
+    async (name) => {
+      const directory = await mkdtemp(join(tmpdir(), 'emerald-items-'))
+      try {
+        await cp(fixture, directory, { recursive: true })
+        const content = await readFile(join(directory, name), 'utf8')
+        // A file cut short, as an interrupted write or a bad hand edit leaves it.
+        await writeFile(join(directory, name), content.slice(0, 20))
 
-      const failure = loadItemCatalog(directory, join(directory, 'generated-icons'))
-      await expect(failure).rejects.toThrow(`Item-catalog file ${name} could not be parsed`)
-      await expect(failure).rejects.toHaveProperty('cause', expect.any(SyntaxError))
-    } finally {
-      await rm(directory, { recursive: true })
-    }
-  })
+        const failure = loadItemCatalog(directory, join(directory, 'generated-icons'))
+        await expect(failure).rejects.toThrow(`Item-catalog file ${name} could not be parsed`)
+        await expect(failure).rejects.toHaveProperty('cause', expect.any(SyntaxError))
+      } finally {
+        await rm(directory, { recursive: true })
+      }
+    },
+  )
 })
 
 describe('committed snapshot', () => {

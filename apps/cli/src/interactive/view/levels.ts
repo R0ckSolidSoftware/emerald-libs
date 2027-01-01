@@ -56,14 +56,14 @@ export function levelsView(kit: Kit) {
   const picked = (value: string) => `${t.accent('‹')} ${t.title(value)} ${t.accent('›')}`
 
   /** The first of `lines`, which say ever less, that fits in `width`, or the last. */
-  const fitting = (lines: readonly string[], width: number) =>
+  const fitting = (lines: ReadonlyArray<string>, width: number) =>
     lines.reduce((chosen, line) => (paint.width(chosen) <= width ? chosen : line))
 
   /**
    * The first of `starts` that leaves room in `width` for how much XP is left after it, with
    * its unit, or the last without one.
    */
-  function withLeft(starts: readonly string[], xp: number, width: number): string {
+  function withLeft(starts: ReadonlyArray<string>, xp: number, width: number): string {
     const amounts = starts.map((start) => start + t.text(number(xp)))
     const lines = amounts.flatMap((line) => [' XP left', ' left'].map((unit) => line + t.muted(unit)))
     return fitting([...lines, ...amounts.slice(-1)], width)
@@ -71,15 +71,15 @@ export function levelsView(kit: Kit) {
 
   /** A table's column titles, and its rows' cells. */
   type Table = {
-    readonly titles: readonly string[]
-    readonly rows: readonly (readonly string[])[]
+    readonly titles: ReadonlyArray<string>
+    readonly rows: ReadonlyArray<ReadonlyArray<string>>
   }
 
   /**
    * A table's lines: the column titles, then a row each, the numbers right-aligned. Of
    * `tables`, which say the same in ever less room, the first that fits is drawn, or the last.
    */
-  function tableLines(tables: readonly Table[], selected: number | undefined, width: number): string[] {
+  function tableLines(tables: ReadonlyArray<Table>, selected: number | undefined, width: number): Array<string> {
     const sized = ({ titles, rows }: Table) => {
       const lines = [titles.map((title) => t.subtle(title)), ...rows]
       const widths = titles.map((_, column) => Math.max(...lines.map((line) => paint.width(line[column] ?? ''))))
@@ -123,7 +123,12 @@ export function levelsView(kit: Kit) {
   }
 
   /** A page's floors as table lines, none on a page without floors. */
-  function floorLines({ page, cursor, field }: LevelScreen, saved: SavedXp, xpLeft: number, width: number): string[] {
+  function floorLines(
+    { page, cursor, field }: LevelScreen,
+    saved: SavedXp,
+    xpLeft: number,
+    width: number,
+  ): Array<string> {
     const floors = floorRuns(catalog, page, saved, xpLeft)
     if (floors.length === 0) {
       return []
@@ -157,12 +162,12 @@ export function levelsView(kit: Kit) {
 
   /** A page's body, the line of its selected row, and its own keys. */
   type Body = {
-    readonly lines: readonly string[]
+    readonly lines: ReadonlyArray<string>
     /** Rows below those lines, which scroll when the window can't hold them all. */
-    readonly list?: readonly string[]
+    readonly list?: ReadonlyArray<string>
     /** Counted over the lines, then the list. */
     readonly selected: number | undefined
-    readonly keys: readonly (readonly [string, string])[]
+    readonly keys: ReadonlyArray<readonly [string, string]>
   }
 
   function slayerBody(
@@ -283,7 +288,7 @@ export function levelsView(kit: Kit) {
     width: number,
     rows: number,
   ): {
-    lines: string[]
+    lines: Array<string>
     scroll: number
     selectedLine: number | undefined
     pageSize: PageSize | undefined

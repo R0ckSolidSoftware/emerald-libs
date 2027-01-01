@@ -6,7 +6,7 @@ export type LevelStyle = (typeof LEVEL_STYLES)[number]
 export const DEFAULT_LEVEL_STYLE: LevelStyle = 'roman'
 
 /** Whether some text names a level style, for a setting or an option a person typed. */
-export const isLevelStyle = (text: string): text is LevelStyle => (LEVEL_STYLES as readonly string[]).includes(text)
+export const isLevelStyle = (text: string): text is LevelStyle => (LEVEL_STYLES as ReadonlyArray<string>).includes(text)
 
 /** Roman numeral steps, largest first, subtractive pairs included. */
 const NUMERALS = [

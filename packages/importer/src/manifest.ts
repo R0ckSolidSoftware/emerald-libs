@@ -2,8 +2,11 @@ import { createHash } from 'node:crypto'
 import { z } from 'zod'
 import { DIGITS, HypixelReleaseSchema, MetaSchema, MODEL_SIZES } from '@r0cksolid/emerald-core'
 import type { Meta } from '@r0cksolid/emerald-core'
-import { DirectionSchema, ElementSchema, FaceSchema, VectorSchema } from './minecraft/recipes.ts'
+import { DirectionSchema, ElementSchema, FaceSchema, RotationSchema, VectorSchema } from './minecraft/recipes.ts'
+import type { RenderingRecipe } from './minecraft/recipes.ts'
 import { fits } from './checked.ts'
+import { isJsonObject } from './json.ts'
+import type { Json } from './json.ts'
 import { resourceId } from './minecraft/resources.ts'
 import type { FontGlyph } from './minecraft/glyphs.ts'
 import type { UnifontRelease } from './minecraft/unifont.ts'
@@ -42,12 +45,15 @@ const modelPart = z.strictObject({
     .array(
       z.strictObject({
         ...ElementSchema.shape,
+        rotation: z.strictObject(RotationSchema.shape).exactOptional(),
         faces: z.partialRecord(DirectionSchema, z.strictObject({ ...FaceSchema.shape, ...texture })),
       }),
     )
     .min(1)
     .max(4096),
 })
+const partSchema = z.discriminatedUnion('kind', [spritePart, modelPart])
+
 /** A recipe draws all sprites at their native size, or renders all models at each size. */
 const recipeSchema = z.strictObject({
   parts: z.union([z.array(spritePart).min(1).max(1024), z.array(modelPart).min(1).max(1024)]),
@@ -350,14 +356,15 @@ function glyphDrawing(glyph: FontGlyph): GlyphDrawing {
 }
 
 /** Removes Mojang's non-rendering source annotations before validating resolved recipes. */
-function withoutSourceComments(value: unknown, depth = 0): unknown {
+function withoutSourceComments(value: Json, depth = 0): Json {
+  // No field the renderer knows nests this deeply, so the strict schemas refuse what holds it.
   if (depth > 64) {
-    throw new Error('Excessive rendering recipe depth.')
+    return value
   }
   if (Array.isArray(value)) {
-    return Array.from(value, (entry) => withoutSourceComments(entry, depth + 1))
+    return value.map((entry) => withoutSourceComments(entry, depth + 1))
   }
-  if (value !== null && typeof value === 'object') {
+  if (isJsonObject(value)) {
     return Object.fromEntries(
       Object.entries(value)
         .filter(([key]) => key !== '__comment')
@@ -365,6 +372,25 @@ function withoutSourceComments(value: unknown, depth = 0): unknown {
     )
   }
   return value
+}
+
+/**
+ * Says why an item's recipe doesn't fit the manifest. A field the renderer doesn't know is
+ * named, since someone has to decide whether it changes the picture.
+ */
+function recipeProblem(id: string, { parts }: RenderingRecipe): string {
+  for (const part of parts) {
+    const { error } = partSchema.safeParse(withoutSourceComments(part))
+    const issue = error?.issues[0]
+    if (issue?.code === 'unrecognized_keys') {
+      const field = z.core.toDotPath([...issue.path, ...issue.keys.slice(0, 1)])
+      return (
+        `${id}: the model ${part.model}, or one it inherits from, has a field the renderer doesn't know: ${field}.\n` +
+        'Teach the renderer the field, or drop it in modelRecipe, then import again.'
+      )
+    }
+  }
+  return `Invalid rendering recipe for ${id}.`
 }
 
 /** Counts displayed recipe categories and separates supported fallbacks from missing sources. */
@@ -387,7 +413,7 @@ function checkResource(id: string): void {
 }
 
 /** Rejects malformed build manifests before publication. */
-export function validateManifest(value: unknown, expectedItems?: readonly string[]): IconManifest {
+export function validateManifest(value: unknown, expectedItems?: ReadonlyArray<string>): IconManifest {
   if (!fits(ManifestSchema, value)) {
     throw new Error('Invalid icon manifest.')
   }
@@ -458,7 +484,7 @@ export function validateManifest(value: unknown, expectedItems?: readonly string
   if (used.size !== recipes.size) {
     throw new Error('Unreferenced manifest recipe.')
   }
-  const checkGlyphs = (glyphs: readonly Glyph[], isChar: (char: string) => boolean) => {
+  const checkGlyphs = (glyphs: ReadonlyArray<Glyph>, isChar: (char: string) => boolean) => {
     const chars = new Set<string>()
     for (const glyph of glyphs) {
       const { char, id } = glyph
@@ -466,7 +492,7 @@ export function validateManifest(value: unknown, expectedItems?: readonly string
         checkResource(glyph.recipe.texture)
       }
       if (
-        [...char].length !== 1 ||
+        Array.from(char).length !== 1 ||
         !isChar(char) ||
         chars.has(char) ||
         (glyph.source !== 'unifont' &&
@@ -500,9 +526,9 @@ export type ManifestOptions = {
   /** The renderer that draws generated icons; {@link RENDERER} by default. */
   readonly renderer?: Renderer
   /** The game font's glyphs, in provider order; the generator draws one PNG each. */
-  readonly glyphs?: readonly FontGlyph[]
+  readonly glyphs?: ReadonlyArray<FontGlyph>
   /** The game font's digits, apart from `glyphs`; the generator draws one PNG each too. */
-  readonly digits?: readonly FontGlyph[]
+  readonly digits?: ReadonlyArray<FontGlyph>
 }
 
 /**
@@ -516,7 +542,7 @@ export type ManifestOptions = {
  * @returns The validated manifest.
  */
 export function createManifest(
-  itemIds: readonly string[],
+  itemIds: ReadonlyArray<string>,
   resolutions: ReadonlyMap<string, IconResolution>,
   sources: IconSources,
   unifont: UnifontRelease,
@@ -537,7 +563,7 @@ export function createManifest(
       id: glyphIdentity(sources, unifont, drawing),
     }
   }
-  const items = [...itemIds].sort().map((id): IconManifest['items'][number] => {
+  const itemOf = (id: string): IconManifest['items'][number] => {
     const result = resolutions.get(id)
     if (!result) {
       throw new Error(`Missing icon resolution for ${id}.`)
@@ -546,7 +572,7 @@ export function createManifest(
       case 'generated': {
         const recipe = withoutSourceComments(result.icon.recipe)
         if (!fits(recipeSchema, recipe)) {
-          throw new Error(`Invalid rendering recipe for ${id}.`)
+          throw new Error(recipeProblem(id, result.icon.recipe))
         }
         const assetId = assetIdentity({
           sources,
@@ -585,7 +611,8 @@ export function createManifest(
           },
         }
     }
-  })
+  }
+  const items = [...itemIds].sort().map(itemOf)
   const manifest = {
     schemaVersion: 1,
     sources,

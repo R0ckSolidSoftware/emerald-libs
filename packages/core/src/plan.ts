@@ -207,7 +207,7 @@ const runsFor = ({ outputCount }: { readonly outputCount: number }, needed: numb
 /** The coins-only offer costing least for `needed` of its output, then the first. */
 function cheapest<Offer extends RecipeWay>(
   catalog: ItemCatalog,
-  offers: readonly [Offer, ...Offer[]],
+  offers: readonly [Offer, ...Array<Offer>],
   needed: number,
 ): Offer {
   const price = (offer: Offer) => runCosts(catalog, offer).coins * runsFor(offer.record, needed)
@@ -267,7 +267,7 @@ type Choice =
   | { readonly kind: 'way'; readonly way: RecipeWay }
   | {
       readonly kind: 'coinOffers'
-      readonly offers: readonly [RecipeWay, ...RecipeWay[]]
+      readonly offers: readonly [RecipeWay, ...Array<RecipeWay>]
     }
   | Extract<ShardChoice, { kind: 'fusion' }>
   | { readonly kind: 'material' }
@@ -298,7 +298,7 @@ const isCollected = (catalog: ItemCatalog, item: string) =>
  * always-open coins-only NPC offer costing least for the count, then the first, with its
  * runs and coins; `undefined` when the material has no such offer.
  */
-function purchaseOf(catalog: ItemCatalog, ways: readonly Way[], count: number): Purchase | undefined {
+function purchaseOf(catalog: ItemCatalog, ways: ReadonlyArray<Way>, count: number): Purchase | undefined {
   const [first, ...rest] = ways
     .filter(isRecipeWay)
     .filter((way) => expands(way) && way.record.completeness.status === 'complete' && isOpen(way))
@@ -339,7 +339,7 @@ export function priceFor({ offer }: Pick<Purchase, 'offer'>, count: number): Pur
 }
 
 /** An item's ways, as the ways query lists them. */
-type WaysOf = (item: string) => readonly Way[]
+type WaysOf = (item: string) => ReadonlyArray<Way>
 
 /** Whether each item a way takes has a way passing `test`. */
 const sourced = (catalog: ItemCatalog, waysOf: WaysOf, way: RecipeWay, test: (input: Way) => boolean) =>
@@ -411,7 +411,7 @@ export function rulesPayFor(catalog: ItemCatalog, waysOf: WaysOf, shard: string)
 
 /** Lists an item's ways that give it, once each, however often it is asked. */
 function memoWays(catalog: ItemCatalog): WaysOf {
-  const ways = new Map<string, readonly Way[]>()
+  const ways = new Map<string, ReadonlyArray<Way>>()
   return (item) => {
     const known = ways.get(item)
     if (known) {
@@ -504,7 +504,7 @@ export function itemPlan(catalog: ItemCatalog, id: string, count = 1): ItemPlan 
     return shard.kind === 'rules' ? ruleChoice(catalog, waysOf, item, path) : shard
   }
   const visited = new Set<string>()
-  const order: { item: string; choice: Choice }[] = []
+  const order: Array<{ item: string; choice: Choice }> = []
   const visit = (item: string) => {
     if (visited.has(item)) {
       return
@@ -531,8 +531,8 @@ export function itemPlan(catalog: ItemCatalog, id: string, count = 1): ItemPlan 
   // before it, so an item's demand is whole when its runs are set. Every input a step
   // takes is visited here, so checking each demand checks every input count.
   const demand = new Map([[id, count]])
-  const steps: PlanStep[] = []
-  const materials: PlanMaterial[] = []
+  const steps: Array<PlanStep> = []
+  const materials: Array<PlanMaterial> = []
   for (const { item, choice } of order.toReversed()) {
     const needed = exact(demand.get(item) ?? 0, item)
     const options = shards.options(item, choice.kind === 'fusion' ? choice.fusion : undefined)

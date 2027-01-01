@@ -25,7 +25,7 @@ const VERB: Readonly<Record<StepWay['method'], string>> = {
 }
 
 /** The heading over a checklist row: Gather over the first row unless it is a step, and Make, in order over the first step. */
-function headingAt(rows: readonly Row[], index: number): string | undefined {
+function headingAt(rows: ReadonlyArray<Row>, index: number): string | undefined {
   const row = rows[index]
   if (row?.kind === 'step') {
     return rows[index - 1]?.kind === 'step' ? undefined : 'Make, in order'
@@ -34,7 +34,7 @@ function headingAt(rows: readonly Row[], index: number): string | undefined {
 }
 
 /** Requirements on one line under Needs. */
-const needsLine = (needs: readonly string[]) => needs.join(' · ')
+const needsLine = (needs: ReadonlyArray<string>) => needs.join(' · ')
 
 /** The coins `runs` runs of a step cost. */
 const coinsFor = (step: PlanStep, runs: number) => (step.coins / step.runs) * runs
@@ -45,7 +45,7 @@ function keyHints(
   flash: Flash | undefined,
   progress: Progress,
   canGoBack: boolean,
-): readonly (readonly [string, string])[] {
+): ReadonlyArray<readonly [string, string]> {
   if (field) {
     return FIELD_HINTS
   }
@@ -75,7 +75,7 @@ export function questView(kit: Kit) {
    * The home splash, `rows` lines: the title, and the steps of a quest above the key
    * hints. `enter` is what Enter does in the palette over it, if anything.
    */
-  function splash(width: number, rows: number, enter: string | undefined): string[] {
+  function splash(width: number, rows: number, enter: string | undefined): Array<string> {
     const steps = [
       ['①', 'Name it', 'any item, ×N for more'],
       ['②', 'Work the list', 'materials, then each step'],
@@ -261,10 +261,10 @@ export function questView(kit: Kit) {
    * What the quest's steps need unlocked, at most `room` lines of `width` columns, each
    * requirement kept whole. When they don't all fit, the last line ends `+N more`.
    */
-  function needsLines(quest: Quest, width: number, room: number): string[] {
+  function needsLines(quest: Quest, width: number, room: number): Array<string> {
     const needs = needsOf(quest.rows.flatMap((row) => (row.kind === 'step' ? [row.step] : [])))
-    const fits = (parts: readonly string[]) => paint.width(needsLine(parts)) <= width
-    const packed: string[][] = []
+    const fits = (parts: ReadonlyArray<string>) => paint.width(needsLine(parts)) <= width
+    const packed: Array<Array<string>> = []
     for (const need of needs) {
       const line = packed.at(-1)
       if (line && fits([...line, need])) {
@@ -298,7 +298,7 @@ export function questView(kit: Kit) {
     width: number,
     rows: number,
   ): {
-    lines: string[]
+    lines: Array<string>
     scroll: number
     selectedLine: number | undefined
     pageSize: PageSize
@@ -355,7 +355,7 @@ export function questView(kit: Kit) {
           ]
         : []
     // Every row is two lines, its item then what it is for, under its section's heading.
-    const starts: number[] = []
+    const starts: Array<number> = []
     quest.rows.forEach((row, index) => {
       const heading = headingAt(quest.rows, index)
       if (heading) {

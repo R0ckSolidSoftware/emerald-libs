@@ -6,16 +6,8 @@
 // which supplies the pinned pnpm.
 import { spawnSync } from 'node:child_process'
 import type { SpawnSyncOptions } from 'node:child_process'
-import {
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readdirSync,
-  readFileSync,
-  realpathSync,
-  rmSync,
-  writeFileSync,
-} from 'node:fs'
+import { randomUUID } from 'node:crypto'
+import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, expect, test } from 'vitest'
@@ -24,7 +16,9 @@ import { itemPlan, itemWays } from '@r0cksolid/emerald-core'
 import { committedDataDirectory, loadItemCatalog } from '@r0cksolid/emerald-core/loader'
 
 const repository = fileURLToPath(new URL('../../', import.meta.url))
-const temporary = mkdtempSync(join(tmpdir(), 'emerald-package-'))
+// Only named here: a run that skips every test in this file never calls the hooks that
+// create and remove it.
+const temporary = join(tmpdir(), `emerald-package-${randomUUID()}`)
 const tarballs = join(temporary, 'tarballs')
 const consumer = join(temporary, 'consumer')
 
@@ -34,33 +28,30 @@ const env = { ...process.env, XDG_CONFIG_HOME: join(temporary, 'settings') }
 // The pnpm running this test: the repository's pinned release, as an executable. Spawning it
 // directly, never through a shell, keeps paths with spaces whole on Windows.
 const pnpm = process.env['npm_execpath'] ?? ''
-if (!pnpm) {
-  throw new Error('Run this test with `pnpm test:package`.')
-}
 
 /** Runs a command to completion. */
-function run(command: string, args: string[], options: SpawnSyncOptions) {
+function run(command: string, args: Array<string>, options: SpawnSyncOptions) {
   return spawnSync(command, args, { encoding: 'utf8', env, ...options })
 }
 
 /** Like {@link run}, but fails the test with the command's output when it fails. */
-function succeed(command: string, args: string[], cwd: string): string {
+function succeed(command: string, args: Array<string>, cwd: string): string {
   const result = run(command, args, { cwd })
   expect(result.status, `${command} ${args.join(' ')} failed:\n${result.stdout}${result.stderr}`).toBe(0)
   return String(result.stdout)
 }
 
-const fromSource = (...args: string[]) =>
+const fromSource = (...args: Array<string>) =>
   run(process.execPath, [join(repository, 'apps/cli/src/main.ts'), ...args], {
     cwd: repository,
   })
-const installed = (...args: string[]) => run(pnpm, ['exec', 'emerald', ...args], { cwd: consumer })
+const installed = (...args: Array<string>) => run(pnpm, ['exec', 'emerald', ...args], { cwd: consumer })
 
 /**
  * Runs code in the consumer and lists what it loads from the installed packages: the core's
  * source files its chunks were built from, and the data files it imports.
  */
-function loadedBy(code: string): { sources: string[]; data: string[] } {
+function loadedBy(code: string): { sources: Array<string>; data: Array<string> } {
   const script = join(consumer, 'loaded.mjs')
   writeFileSync(
     script,
@@ -74,7 +65,7 @@ function loadedBy(code: string): { sources: string[]; data: string[] } {
     ].join('\n'),
   )
   succeed(process.execPath, [script], consumer)
-  const urls: string[] = JSON.parse(readFileSync(join(consumer, 'loaded.json'), 'utf8'))
+  const urls: Array<string> = JSON.parse(readFileSync(join(consumer, 'loaded.json'), 'utf8'))
   const files = urls.filter((url) => url.includes('/@r0cksolid/'))
   return {
     // The build names each source file in a comment above its code.
@@ -86,7 +77,7 @@ function loadedBy(code: string): { sources: string[]; data: string[] } {
         ),
       ])
       .map(([, source]) => source ?? ''),
-    data: files.filter((url) => url.endsWith('.json')).map((url) => url.slice(url.lastIndexOf('/') + 1)),
+    data: files.flatMap((url) => (url.endsWith('.json') ? [url.slice(url.lastIndexOf('/') + 1)] : [])),
   }
 }
 
@@ -101,7 +92,10 @@ function pack(directory: string, label: string): string {
 }
 
 beforeAll(() => {
-  mkdirSync(consumer)
+  if (!pnpm) {
+    throw new Error('Run this test with `pnpm test:package`.')
+  }
+  mkdirSync(consumer, { recursive: true })
   const core = pack(join(repository, 'packages/core'), 'core')
   const cli = pack(join(repository, 'apps/cli'), 'cli')
   // Zod comes from its installed copy, so the install never needs the registry.
@@ -144,7 +138,7 @@ test('the installed emerald answers with a saved setting and an edited snapshot'
     rmSync(snapshot, { force: true })
     writeFileSync(snapshot, text)
   }
-  const answer = (...args: string[]) => {
+  const answer = (...args: Array<string>) => {
     const { status, stdout, stderr } = installed(...args)
     expect(status, String(stderr)).toBe(0)
     return String(stdout)
@@ -222,8 +216,12 @@ test("the installed core's JavaScript answers as the sources do", async () => {
 
 // The workspace resolves the sources, so only the package shows an entry its build left out.
 test('the installed core ships every entry the sources have', () => {
-  const exportsOf = (directory: string): Record<string, string | Record<string, string>> =>
-    JSON.parse(readFileSync(join(directory, 'package.json'), 'utf8')).exports
+  const exportsOf = (directory: string) => {
+    const manifest: { exports: Record<string, string | Record<string, string>> } = JSON.parse(
+      readFileSync(join(directory, 'package.json'), 'utf8'),
+    )
+    return manifest.exports
+  }
   const core = join(consumer, 'node_modules/@r0cksolid/emerald-core')
   const shipped = exportsOf(core)
   expect(Object.keys(shipped)).toEqual(Object.keys(exportsOf(join(repository, 'packages/core'))))
@@ -303,7 +301,7 @@ test('the installed loader validates only a snapshot that changed', () => {
       'assert.deepEqual(answersOf(await load()), answers);',
       'await writeFile(prepared, derived);',
       'hooks.deregister();',
-      "const firstFields = { 'snapshot.json': 'items', 'snapshot.meta.json': 'neuRevision' };",
+      "const firstFields = { 'snapshot.json': 'items', 'snapshot.meta.json': 'neuRevision', 'greenhouse.json': 'mutations' };",
       'const names = Object.keys(firstFields);',
       'for (const name of names) {',
       '  const original = await readFile(join(committedDataDirectory(), name));',

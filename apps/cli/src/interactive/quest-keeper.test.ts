@@ -27,9 +27,9 @@ function memoryStore(): QuestStore & {
 }
 
 /** What is kept when only these quests are. */
-const quests = (...opened: Opened[]): Saved => ({ ...NOTHING_SAVED, opened })
+const quests = (...opened: Array<Opened>): Saved => ({ ...NOTHING_SAVED, opened })
 
-const quest = (id: string, ...done: string[]): Opened => ({
+const quest = (id: string, ...done: Array<string>): Opened => ({
   id,
   count: 1,
   done: new Set(done),
@@ -37,7 +37,7 @@ const quest = (id: string, ...done: string[]): Opened => ({
 })
 
 /** Quest A with these counts and ticks. */
-const counted = (counts: Record<string, number>, ...done: string[]): Opened => ({
+const counted = (counts: Record<string, number>, ...done: Array<string>): Opened => ({
   ...quest('A', ...done),
   counts: new Map(Object.entries(counts)),
 })

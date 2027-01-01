@@ -16,7 +16,7 @@ beforeEach(() => {
 })
 
 /** Encodes RGBA pixels, `width` pixels to a row, as a PNG. */
-function png(width: number, pixels: readonly number[]): Uint8Array {
+function png(width: number, pixels: ReadonlyArray<number>): Uint8Array {
   return encodePng({
     width,
     height: pixels.length / 4 / width,

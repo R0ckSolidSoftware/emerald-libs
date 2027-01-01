@@ -1,6 +1,8 @@
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { at, checkSha1, fetchBytes, parseJson } from './download.ts'
+import type { Json } from '../json.ts'
+import { at, parseJson } from '../json.ts'
+import { checkSha1, fetchBytes } from './download.ts'
 import type { FetchBytes } from './download.ts'
 
 /** Where downloaded Minecraft files, the client jar and Unifont, are kept between runs. */
@@ -25,7 +27,7 @@ const VERSION_MANIFEST = `${PISTON_META}mc/game/version_manifest_v2.json`
  * @throws Error when the version is not listed, its JSON is not from Mojang, or the JSON
  * does not match its SHA-1.
  */
-export async function versionJson(version: string, fetch: FetchBytes = fetchBytes): Promise<unknown> {
+export async function versionJson(version: string, fetch: FetchBytes = fetchBytes): Promise<Json> {
   const versions = at(parseJson(await fetch(VERSION_MANIFEST)), 'versions')
   const entry = Array.isArray(versions) ? versions.find((candidate) => at(candidate, 'id') === version) : undefined
   if (entry === undefined) {

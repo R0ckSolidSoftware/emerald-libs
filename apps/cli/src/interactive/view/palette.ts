@@ -86,7 +86,7 @@ export function paletteView(kit: Kit) {
     state: State,
     width: number,
     rows: number,
-  ): { lines: string[]; selectedLine: number | undefined; pageSize: number } {
+  ): { lines: Array<string>; selectedLine: number | undefined; pageSize: number } {
     const open = state.palette
     if (!open) {
       return { lines: [], selectedLine: undefined, pageSize: 0 }

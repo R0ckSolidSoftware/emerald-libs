@@ -75,7 +75,7 @@ function dungeonRows(
   { title, text }: WikiPage,
   { floor, masterMode }: Floor,
   find: ItemFinder,
-): readonly DungeonChestLoot[] {
+): ReadonlyArray<DungeonChestLoot> {
   const [, ...entries] = text.split(ENTRY)
   if (entries.length === 0) {
     throw new Error(`The wiki page ${title} holds no chest loot.`)
@@ -114,7 +114,10 @@ function dungeonRows(
  * @returns One record per table row, by floor, mode and then as the page orders them.
  * @throws Error when a row isn't in the known form, or names what isn't exactly one item.
  */
-export async function readDungeonLoot(items: readonly Item[], wiki: WikiReader): Promise<readonly DungeonChestLoot[]> {
+export async function readDungeonLoot(
+  items: ReadonlyArray<Item>,
+  wiki: WikiReader,
+): Promise<ReadonlyArray<DungeonChestLoot>> {
   const find = itemFinder(items)
   const pages = await wiki(FLOORS.map(({ title }) => [title]))
   return FLOORS.flatMap((floor, index) => {

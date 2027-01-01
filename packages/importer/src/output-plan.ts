@@ -9,20 +9,20 @@ export type OutputPlan =
   | {
       kind: 'native'
       file: string
-      parts: Extract<Parts, { kind: 'sprite' }[]>
+      parts: Extract<Parts, Array<{ kind: 'sprite' }>>
     }
   | {
       kind: 'rendered'
       file: string
       size: ModelSize
-      parts: Extract<Parts, { kind: 'model' }[]>
+      parts: Extract<Parts, Array<{ kind: 'model' }>>
     }
 
 /**
  * Plans a recipe's output files, named as core names them, for generation, cache validation
  * and completeness checks.
  */
-export function planOutputs(entry: RecipeEntry, renderer: Renderer): OutputPlan[] {
+export function planOutputs(entry: RecipeEntry, renderer: Renderer): Array<OutputPlan> {
   const { parts } = entry.recipe
   if (parts.every((part) => part.kind === 'sprite')) {
     // A native picture is one file at every model size, so any size names it.

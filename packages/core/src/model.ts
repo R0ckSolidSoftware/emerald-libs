@@ -113,7 +113,7 @@ export type Completeness = z.infer<typeof CompletenessSchema>
  * @param issues - Everything about the recipe that is not represented faithfully.
  * @returns `complete` when there are none, else `incomplete` with all of them.
  */
-export function completenessOf(issues: readonly RecipeIssue[]): Completeness {
+export function completenessOf(issues: ReadonlyArray<RecipeIssue>): Completeness {
   return issues.length > 0 ? { status: 'incomplete', issues: [...issues] } : { status: 'complete' }
 }
 
@@ -218,7 +218,7 @@ export const RECIPE_KINDS = [
   'brew',
   'npc',
   'trade',
-] as const satisfies readonly RecipeKind[]
+] as const satisfies ReadonlyArray<RecipeKind>
 
 /** A mob variant's names and level. A mob is not an item, so its names live here. */
 const mobProperties = {

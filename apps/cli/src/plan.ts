@@ -1,5 +1,5 @@
 import { FORGE_SLOTS, QUICK_FORGE_LEVELS, itemPlan } from '@r0cksolid/emerald-core'
-import { UsageError, defineCommand, wholeNumber, wholeNumberIn } from './command.ts'
+import { UsageError, defineCommand, readOption, wholeNumber, wholeNumberIn } from './command.ts'
 import { formatPlan } from './format-plan.ts'
 
 /**
@@ -21,20 +21,17 @@ export const plan = defineCommand({
       type: 'string',
       value: 'n',
       default: '1',
-      parse: wholeNumber(1),
       description: 'How many of the item to plan for.',
     },
     slots: {
       type: 'string',
       value: 'n',
-      parse: wholeNumberIn(FORGE_SLOTS),
       description: 'Add the forge time for a Forge with this many slots.',
     },
     // No parseArgs default, so giving it without --slots can be told apart.
     'quick-forge': {
       type: 'string',
       value: 'n',
-      parse: wholeNumberIn(QUICK_FORGE_LEVELS),
       description: 'With --slots, the Quick Forge level (default: 0).',
     },
     cole: {
@@ -42,7 +39,10 @@ export const plan = defineCommand({
       description: "With --slots, Cole's Molten Forge perk is active.",
     },
   },
-  check({ slots, 'quick-forge': quickForge, cole, json }) {
+  read({ json, cole, ...given }) {
+    const count = readOption(given, 'count', wholeNumber(1))
+    const slots = readOption(given, 'slots', wholeNumberIn(FORGE_SLOTS))
+    const quickForge = readOption(given, 'quick-forge', wholeNumberIn(QUICK_FORGE_LEVELS))
     if (slots === undefined && (quickForge !== undefined || cole)) {
       throw new UsageError(`${quickForge !== undefined ? '--quick-forge' : '--cole'} needs --slots.`)
     }
@@ -51,9 +51,10 @@ export const plan = defineCommand({
         "--slots, --quick-forge and --cole apply to text output; for JSON, forgeTime in @r0cksolid/emerald-core answers a plan's forge time.",
       )
     }
+    return { json, count, slots, quickForge, cole }
   },
   async run({ values, argument, catalog, item }) {
-    const { slots, 'quick-forge': quickForge, cole } = values
+    const { slots, quickForge, cole } = values
     const found = item(argument)
     const answer = itemPlan(catalog, found.id, values.count)
     const forge = slots === undefined ? undefined : { slots, quickForge: quickForge ?? 0, cole: cole ?? false }

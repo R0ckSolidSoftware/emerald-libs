@@ -15,9 +15,9 @@ import type { FamilyTag, ItemSummary } from './summary.ts'
  */
 export type SearchFilter = {
   /** The categories to keep. */
-  readonly categories?: readonly ItemCategory[]
+  readonly categories?: ReadonlyArray<ItemCategory>
   /** The rarities to keep. */
-  readonly rarities?: readonly Rarity[]
+  readonly rarities?: ReadonlyArray<Rarity>
 }
 
 /** A run of what separates words: whitespace, underscores, and hyphens. */
@@ -64,7 +64,7 @@ export type SearchRecord = Omit<ItemSummary, 'icon'> & {
  * Derives every item's search record, in the items' order. This reads every item's lore,
  * so the package build does it once for the snapshot it ships.
  */
-export function searchRecords(items: readonly Item[]): SearchRecord[] {
+export function searchRecords(items: ReadonlyArray<Item>): Array<SearchRecord> {
   const families = familyTags(items)
   return items.map((item) => {
     const { icon: _icon, ...summary } = summarize(item)
@@ -118,7 +118,7 @@ type Searchable = {
    * style, since a source name holds at most the game's spelling (a book's holds neither),
    * and a variant word finds only a family member, and a lone "I" is never one.
    */
-  readonly shown: readonly string[]
+  readonly shown: ReadonlyArray<string>
   readonly id: string
 }
 
@@ -429,7 +429,7 @@ type Ranked = { entry: Searchable; score: number }
  * @returns Every match with its score, best first. A query of nothing but
  * separators matches nothing.
  */
-function rankMatches(entries: readonly Searchable[], query: string, levels: LevelStyle): Ranked[] {
+function rankMatches(entries: ReadonlyArray<Searchable>, query: string, levels: LevelStyle): Array<Ranked> {
   const needle = normalise(query)
   if (needle === '') {
     return []
@@ -462,11 +462,11 @@ export type SearchIndex = {
    * Every item, prepared for matching. It lives and dies with the index, so a new
    * snapshot never matches against an old one's names.
    */
-  readonly entries: readonly Searchable[]
+  readonly entries: ReadonlyArray<Searchable>
   /** Each family's members with their tags, in variant order, by family key. */
-  readonly members: ReadonlyMap<string, readonly Member[]>
+  readonly members: ReadonlyMap<string, ReadonlyArray<Member>>
   /** Every family member of each kind, so a variant word scans only those. */
-  readonly kindMembers: ReadonlyMap<FamilyTag['kind'], readonly Searchable[]>
+  readonly kindMembers: ReadonlyMap<FamilyTag['kind'], ReadonlyArray<Searchable>>
   /** The highest minion tier or book level present, so a larger number reads as a word. */
   readonly maxTier: number
   /** How its rows show an item. */
@@ -488,10 +488,10 @@ export type SearchIndex = {
  * @returns The index, which holds the records themselves, not copies.
  * @throws Error naming the family when its members fall in different categories.
  */
-export function searchIndex(records: readonly SearchRecord[], style: SummaryStyle): SearchIndex {
+export function searchIndex(records: ReadonlyArray<SearchRecord>, style: SummaryStyle): SearchIndex {
   const entries = records.map(searchable)
-  const members = new Map<string, Member[]>()
-  const kindMembers = new Map<FamilyTag['kind'], Searchable[]>()
+  const members = new Map<string, Array<Member>>()
+  const kindMembers = new Map<FamilyTag['kind'], Array<Searchable>>()
   let maxTier = 0
   for (const entry of entries) {
     const { family, category } = entry.record
@@ -552,7 +552,7 @@ type Group =
   | {
       kind: 'family'
       key: string
-      members: Member[]
+      members: Array<Member>
       /**
        * The member the query named; a targeted group holds the family's members the
        * filter keeps.
@@ -571,7 +571,7 @@ type FamilyGroup = Extract<Group, { kind: 'family' }>
  * @param needle - The normalised query.
  * @returns That member's id, or `undefined` when the query names none or several.
  */
-function namedMember(members: readonly Member[], needle: string): string | undefined {
+function namedMember(members: ReadonlyArray<Member>, needle: string): string | undefined {
   const named = members.filter(
     ({ entry: { id, name, shown } }) => id === needle || name === needle || shown.includes(needle),
   )
@@ -636,9 +636,9 @@ function targeted(index: SearchIndex, key: string, target: string, kept: Keeps):
  * @param kept - The search filter's test.
  * @returns Family groups with their target, best base match first.
  */
-function targetedGroups(index: SearchIndex, variant: VariantWord, kept: Keeps): FamilyGroup[] {
+function targetedGroups(index: SearchIndex, variant: VariantWord, kept: Keeps): Array<FamilyGroup> {
   const groups = new Map<string, FamilyGroup>()
-  const kinds: readonly FamilyTag['kind'][] = variant.kind === 'pet' ? ['pet'] : ['minion', 'book']
+  const kinds: ReadonlyArray<FamilyTag['kind']> = variant.kind === 'pet' ? ['pet'] : ['minion', 'book']
   const candidates = kinds.flatMap((kind) => index.kindMembers.get(kind) ?? []).filter(kept)
   for (const { entry, score } of rankMatches(candidates, variant.base, index.style.levels)) {
     // A base nothing holds as written ranks only misspellings and scattered letters,

@@ -36,7 +36,7 @@ export function stripColors(text: string): string {
  */
 export function stripDecoration(text: string): string {
   let obfuscated = false
-  const runs: { text: string; obfuscated: boolean }[] = []
+  const runs: Array<{ text: string; obfuscated: boolean }> = []
   for (const [index, part] of text.split(COLOR_CODE_SPLIT).entries()) {
     // Odd parts are the codes the split captured; even parts are the text after each.
     if (index % 2 === 1) {

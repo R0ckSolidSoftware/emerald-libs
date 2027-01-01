@@ -42,12 +42,12 @@ function levelsOf(fromNumeral: string, toNumeral: string) {
  * @param lore - The book's lore.
  * @returns Every line of the block in lore order, with its source when the line parses.
  */
-function sourceBlockOf(lore: readonly string[]) {
+function sourceBlockOf(lore: ReadonlyArray<string>) {
   const heading = lore.findIndex((line) => /^Sources?:$/.test(line))
   if (heading < 0) {
     return []
   }
-  const block: { text: string; source?: SourceLine }[] = []
+  const block: Array<{ text: string; source?: SourceLine }> = []
   let open: ReturnType<typeof levelsOf>
   const end = lore.indexOf('', heading)
   for (const text of lore.slice(heading + 1, end < 0 ? undefined : end)) {
@@ -66,7 +66,7 @@ function sourceBlockOf(lore: readonly string[]) {
  * @param lore - The book's lore.
  * @returns The lines of its source block that parse, or none without a block.
  */
-export function sourceLinesOf(lore: readonly string[]): readonly SourceLine[] {
+export function sourceLinesOf(lore: ReadonlyArray<string>): ReadonlyArray<SourceLine> {
   return sourceBlockOf(lore).flatMap(({ source }) => source ?? [])
 }
 
@@ -83,12 +83,16 @@ export type SourcePlace =
   | {
       kind: 'way'
       method: ListedMethod
-      ids: readonly string[]
-      tags: readonly EventTag[]
+      ids: ReadonlyArray<string>
+      tags: ReadonlyArray<EventTag>
     }
   | { kind: 'upgrade' }
 
-const at = (method: ListedMethod, ids: readonly string[] = [], tags: readonly EventTag[] = []): SourcePlace => ({
+const at = (
+  method: ListedMethod,
+  ids: ReadonlyArray<string> = [],
+  tags: ReadonlyArray<EventTag> = [],
+): SourcePlace => ({
   kind: 'way',
   method,
   ids,
@@ -234,6 +238,6 @@ export const SOURCE_PLACES: ReadonlyMap<string, SourcePlace> = new Map([
  * @param lore - The book's lore.
  * @returns Those lines as the lore writes them.
  */
-export function unplacedSourceLines(lore: readonly string[]): readonly string[] {
+export function unplacedSourceLines(lore: ReadonlyArray<string>): ReadonlyArray<string> {
   return sourceBlockOf(lore).flatMap(({ text, source }) => (source && SOURCE_PLACES.has(source.name) ? [] : text))
 }

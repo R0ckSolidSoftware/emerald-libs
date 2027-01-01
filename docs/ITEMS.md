@@ -97,7 +97,7 @@ Every recipe carries a `completeness`: `{ status: 'complete' }`, or `{ status: '
 
 ## Loading the catalog
 
-`loadItemCatalog(directory, generatedDirectory, options?)` from `@r0cksolid/emerald-core/loader` (`packages/core/src/loader.ts`) reads `snapshot.json` and `snapshot.meta.json` and indexes them once. It reads `greenhouse.json` when `catalog.greenhouse` is first used, and checks only its version, because the importer and the package build checked its records. It is the only part of the core that reads files; reading needs no git, network or database access. Records are checked before any image is read, and its doc comment lists every way loading can fail.
+`loadItemCatalog(directory, generatedDirectory, options?)` from `@r0cksolid/emerald-core/loader` (`packages/core/src/loader.ts`) reads `snapshot.json`, `greenhouse.json` and `snapshot.meta.json` and indexes them once. It is the only part of the core that reads files; reading needs no git, network or database access. Records are checked before any image is read, and its doc comment lists every way loading can fail.
 
 The second argument says whether generated images exist, and is never optional, so a missing setting cannot skip the image checks unnoticed:
 

@@ -50,11 +50,37 @@ it('normalizes source comments out of geometry without changing render identity'
   expect(manifest.coverage.models).toBe(2)
 })
 
+const turn: NonNullable<GeometryRecipe['elements'][number]['rotation']> = { origin: [0, 0, 0], axis: 'x', angle: 45 }
+
+it.each([
+  ['an element field', { glow: true }, {}, 'elements[0].glow'],
+  ['a face field', {}, { glow: true }, 'elements[0].faces.north.glow'],
+  ['a rotation field', { rotation: { ...turn, glow: true } }, {}, 'elements[0].rotation.glow'],
+  ['a deeply nested field', { glow: JSON.parse('['.repeat(100) + ']'.repeat(100)) }, {}, 'elements[0].glow'],
+])('refuses %s the renderer does not know, naming the item, the model and the field', (_, element, face, field) => {
+  const north = { texture: 'minecraft:block/stone', atlas: 'minecraft:blocks', ...face }
+  const lamp: GeometryRecipe = {
+    kind: 'model',
+    model: 'minecraft:block/lamp',
+    gui: { rotation: [0, 0, 0], translation: [0, 0, 0], scale: [1, 1, 1] },
+    tints: [],
+    elements: [{ from: [0, 0, 0], to: [16, 16, 16], faces: { north }, ...element }],
+  }
+
+  expect(() =>
+    fixtureManifest({
+      items: { LAMP: { icon: { kind: 'generated', recipe: { frame: 0, glint: false, parts: [lamp] } } } },
+    }),
+  ).toThrow(
+    `LAMP: the model minecraft:block/lamp, or one it inherits from, has a field the renderer doesn't know: ${field}.`,
+  )
+})
+
 it('rejects non-JSON identity inputs instead of silently collapsing them', () => {
   for (const input of [
     new Date('2026-10-01'),
     new Map([['a', 1]]),
-    // oxlint-disable-next-line unicorn/no-new-array -- the holes are the case under test; JSON.stringify would turn them into nulls.
+    // The holes are the case under test; JSON.stringify would turn them into nulls.
     new Array(2),
     { a: undefined },
     { a: Number.NaN },
@@ -269,7 +295,7 @@ it("refuses a renderer whose model sizes are not core's MODEL_SIZES", () => {
 })
 
 describe('glyphs', () => {
-  const glyphs: FontGlyph[] = [
+  const glyphs: Array<FontGlyph> = [
     {
       source: 'pack',
       char: '',

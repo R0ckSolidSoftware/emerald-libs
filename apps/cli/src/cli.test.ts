@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { format } from 'node:util'
 import { itemPlan, itemWays, slayerGoal } from '@r0cksolid/emerald-core'
+import type { ItemPlan, Snapshot } from '@r0cksolid/emerald-core'
 import { loadItemCatalog } from '@r0cksolid/emerald-core/loader'
 import { afterAll, describe, expect, it, vi } from 'vitest'
 import manifest from '../package.json' with { type: 'json' }
@@ -26,7 +27,7 @@ afterAll(() => rmSync(temporary, { recursive: true, force: true }))
  * about half a second, so only the cases about the process itself, such as colour on a real
  * stream, use {@link spawned}.
  */
-async function emeraldIn(settings: string, args: readonly string[], load?: LoadCatalog) {
+async function emeraldIn(settings: string, args: ReadonlyArray<string>, load?: LoadCatalog) {
   vi.stubEnv('XDG_CONFIG_HOME', settings)
   // The colour switches come from each test, never from the machine running the suite.
   vi.stubEnv('FORCE_COLOR', undefined)
@@ -49,17 +50,17 @@ async function emeraldIn(settings: string, args: readonly string[], load?: LoadC
 }
 
 /** Runs `emerald` in-process with the suite's empty settings. */
-const emerald = (...args: string[]) => emeraldIn(unused, args)
+const emerald = (...args: Array<string>) => emeraldIn(unused, args)
 
 /** Like {@link emerald}, answering from the data in `directory`. */
-const emeraldOn = (directory: string, ...args: string[]) =>
+const emeraldOn = (directory: string, ...args: Array<string>) =>
   emeraldIn(unused, args, (options) => loadItemCatalog(directory, null, options))
 
 /**
  * Runs the real `emerald` command as a process, as a user would, with the suite's empty
  * settings and no colour switches but those in `extra`.
  */
-const spawned = (args: readonly string[], extra: NodeJS.ProcessEnv = {}) => {
+const spawned = (args: ReadonlyArray<string>, extra: NodeJS.ProcessEnv = {}) => {
   const { FORCE_COLOR: _force, NO_COLOR: _none, ...machine } = process.env
   return spawnSync(process.execPath, [main, ...args], {
     encoding: 'utf8',
@@ -107,11 +108,13 @@ describe('emerald ways', () => {
     const directory = join(temporary, 'costless')
     cpSync(fixture, directory, { recursive: true })
     const path = join(directory, 'snapshot.json')
-    const snapshot = JSON.parse(readFileSync(path, 'utf8'))
-    const offer = snapshot.recipes.find(({ id }: { id: string }) => id === 'DIAMONITE:npc:0')
-    offer.costs = []
-    offer.completeness.issues = [{ kind: 'missing-cost' }]
-    writeFileSync(path, JSON.stringify(snapshot))
+    const snapshot: Snapshot = JSON.parse(readFileSync(path, 'utf8'))
+    const recipes = snapshot.recipes.map((recipe) =>
+      recipe.id === 'DIAMONITE:npc:0'
+        ? { ...recipe, costs: [], completeness: { ...recipe.completeness, issues: [{ kind: 'missing-cost' }] } }
+        : recipe,
+    )
+    writeFileSync(path, JSON.stringify({ ...snapshot, recipes }))
 
     const run = await emeraldOn(directory, 'ways', 'DIAMONITE')
     expect(run.stdout).toMatch(/^ {2}Mine Merchant[^:]*: incomplete$/m)
@@ -289,7 +292,7 @@ describe('naming an item', () => {
 
     expect(bat.status).toBe(1)
     expect(lines[0]).toBe('emerald ways: "bat" names 8 items:')
-    expect(lines.slice(1, 6)).toEqual(Array.from({ length: 5 }, () => expect.stringMatching(/^ {2}Bat {2}/)))
+    expect(lines.slice(1, 6).filter((line) => line.startsWith('  Bat  '))).toHaveLength(5)
     expect(lines.slice(6)).toEqual(['  +3 more'])
 
     const fire = await emerald('ways', 'fire', '2')
@@ -326,15 +329,9 @@ describe('emerald plan', () => {
     const run = await emeraldOn(fixture, 'plan', '--json', 'TIGER;4')
 
     expect(run.status).toBe(0)
-    const plan = JSON.parse(run.stdout)
+    const plan: ItemPlan = JSON.parse(run.stdout)
     expect(plan).toEqual(itemPlan(catalog, 'TIGER;4'))
-    expect(plan.steps.map((step: { item: string }) => step.item)).toEqual([
-      'TIGER;0',
-      'TIGER;1',
-      'TIGER;2',
-      'TIGER;3',
-      'TIGER;4',
-    ])
+    expect(plan.steps.map((step) => step.item)).toEqual(['TIGER;0', 'TIGER;1', 'TIGER;2', 'TIGER;3', 'TIGER;4'])
   })
 
   it('plans for --count, and rejects a count below one before loading', async () => {
@@ -376,7 +373,7 @@ describe('emerald plan', () => {
   })
 
   it('adds the forge time after the station time with --slots, only for a plan that forges', async () => {
-    const summary = async (...args: string[]) => (await emeraldOn(fixture, 'plan', ...args)).stdout.split('\n')[1]
+    const summary = async (...args: Array<string>) => (await emeraldOn(fixture, 'plan', ...args)).stdout.split('\n')[1]
 
     expect(await summary('DIAMONITE', '--slots', '7', '--quick-forge', '20', '--cole')).toBe(
       '50,000 coins · 1h station time, 32m forge time (7 slots, −47.5%) · 1 step · 1 material  (base values)',
@@ -386,7 +383,7 @@ describe('emerald plan', () => {
   })
 
   it('rejects the forge flags without --slots, out of range, or with --json', async () => {
-    const usage = async (...args: string[]) => {
+    const usage = async (...args: Array<string>) => {
       const run = await emeraldOn(fixture, 'plan', 'DIAMONITE', ...args)
       expect(run.status).toBe(2)
       return run.stderr.split('\n')[0]
@@ -724,7 +721,7 @@ describe('emerald', () => {
 
   it('runs every example its help prints, each exiting 0', async () => {
     // One at a time, as each run captures the console.
-    const helps: string[] = []
+    const helps: Array<string> = []
     for (const command of [[], ...COMMAND_NAMES.map((name) => [name])]) {
       helps.push((await emerald(...command, '--help')).stdout)
     }
@@ -786,10 +783,10 @@ describe('emerald search', () => {
 
   it('joins several words into one query, marking the member it names', async () => {
     expect((await emeraldOn(fixture, 'search', 'refined', 'diamond')).stdout).toMatch(
-      /^Refined Diamond  REFINED_DIAMOND$/m,
+      /^Refined Diamond {2}REFINED_DIAMOND$/m,
     )
-    expect((await emeraldOn(fixture, 'search', 'leg', 'tiger')).stdout).toMatch(/^> Tiger  TIGER;4/m)
-    expect((await emerald('search', 'hyperion')).stdout).toMatch(/^Hyperion  HYPERION$/m)
+    expect((await emeraldOn(fixture, 'search', 'leg', 'tiger')).stdout).toMatch(/^> Tiger {2}TIGER;4/m)
+    expect((await emerald('search', 'hyperion')).stdout).toMatch(/^Hyperion {2}HYPERION$/m)
   })
 
   it('says which offset shows the rows after a full page', async () => {
@@ -824,7 +821,7 @@ describe('emerald search', () => {
 
 describe('level style', () => {
   const config = join(temporary, 'config')
-  const inConfig = (...args: string[]) => emeraldIn(config, args)
+  const inConfig = (...args: Array<string>) => emeraldIn(config, args)
   const title = (run: { stdout: string }) => run.stdout.split('\n')[0]
   const ways = ['ways', 'LIFE_STEAL;3']
 
@@ -876,7 +873,7 @@ describe('level style', () => {
     const path = join(corrupt, 'emerald', 'settings.json')
     mkdirSync(join(corrupt, 'emerald'), { recursive: true })
     writeFileSync(path, '{ not json')
-    const run = (...args: string[]) => emeraldIn(corrupt, args)
+    const run = (...args: Array<string>) => emeraldIn(corrupt, args)
 
     const failed = await run(...ways)
     expect(failed.status).toBe(1)

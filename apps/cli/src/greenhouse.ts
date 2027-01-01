@@ -16,6 +16,7 @@ export const greenhouse = defineCommand({
       description: "Print the layout query's answer as JSON.",
     },
   },
+  read: (values) => values,
   async run({ values, argument, catalog, item }) {
     const { id } = item(argument)
     const answer = layoutFor(catalog, id)

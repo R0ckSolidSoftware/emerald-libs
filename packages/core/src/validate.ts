@@ -1,4 +1,6 @@
 import { z } from 'zod'
+import type { CatalogData } from './catalog.ts'
+import { GreenhouseDataSchema } from './greenhouse/schema.ts'
 import { MetaSchema, SnapshotSchema } from './snapshot.ts'
 
 /**
@@ -30,14 +32,23 @@ function check<Schema extends z.ZodType>(
 }
 
 /**
- * Checks both parsed files against the model.
+ * Checks each parsed data file against its schema.
  *
  * @returns The files' own content, not Zod's copy of it, whose keys follow the schema's
  * order rather than the file's and whose arrays are frozen.
  * @throws Error naming the first invalid file, and the first problem in it.
  */
-export function checkRecords(snapshot: unknown, meta: unknown) {
+export function checkRecords({
+  snapshot,
+  meta,
+  greenhouse,
+}: {
+  snapshot: unknown
+  meta: unknown
+  greenhouse: unknown
+}): CatalogData {
   check(SnapshotSchema, snapshot, 'snapshot.json')
   check(MetaSchema, meta, 'snapshot.meta.json')
-  return { snapshot, meta }
+  check(GreenhouseDataSchema, greenhouse, 'greenhouse.json')
+  return { snapshot, meta, greenhouse }
 }

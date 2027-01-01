@@ -5,11 +5,11 @@ import { checkGreenhouse } from './check-data.ts'
 describe('checkGreenhouse', () => {
   const wart = { kind: 'item', id: 'NETHER_STALK' } as const
   const fire = { kind: 'fire' } as const
-  const plants: PlantRecord[] = [
+  const plants: Array<PlantRecord> = [
     { plant: wart, size: 1, surface: 'soul_sand' },
     { plant: fire, size: 1, surface: 'netherrack' },
   ]
-  const ashwreath = (...required: PlantRecord['plant'][]): MutationRecord => ({
+  const ashwreath = (...required: Array<PlantRecord['plant']>): MutationRecord => ({
     id: 'ASHWREATH',
     size: 1,
     surface: 'soul_sand',

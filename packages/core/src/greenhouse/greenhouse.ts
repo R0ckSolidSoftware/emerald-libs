@@ -9,7 +9,7 @@ import type { GreenhouseData, GreenhouseLayout, MutationRecord, Plant, PlantSite
  */
 export type Greenhouse = {
   /** Every mutation, in the source's order. */
-  readonly all: () => DeepReadonly<MutationRecord[]>
+  readonly all: () => DeepReadonly<Array<MutationRecord>>
   /** The mutation with this id: its size, its surface and what it spawns from. */
   readonly get: (mutationId: string) => DeepReadonly<MutationRecord> | undefined
   /**

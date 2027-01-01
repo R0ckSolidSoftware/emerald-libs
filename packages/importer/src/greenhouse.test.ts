@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { DATA_FILE, readGreenhouse } from './greenhouse.ts'
+import type { PlantData } from './greenhouse.ts'
 
 const fixture = fileURLToPath(new URL('../testing/skyshards-greenhouse/', import.meta.url))
 
@@ -28,11 +29,8 @@ const LORE = new Map([
  */
 async function readWith(
   rewrite: (data: {
-    crops: Record<string, unknown>
-    mutations: Record<string, unknown> & {
-      witherbloom: { requirements: unknown[] }
-      lonelily: { special: string; requirements: unknown[] }
-    }
+    crops: PlantData['crops']
+    mutations: PlantData['mutations'] & Record<'witherbloom' | 'lonelily', PlantData['mutations'][string]>
   }) => void,
   lore = LORE,
 ) {

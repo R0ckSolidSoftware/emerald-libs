@@ -230,8 +230,8 @@ describe('plans on the committed snapshot', () => {
       }
     }
     const done = new Set<string>()
-    const onPath: string[] = []
-    const loops: string[][] = []
+    const onPath: Array<string> = []
+    const loops: Array<Array<string>> = []
     const walk = (item: string) => {
       if (done.has(item)) {
         return

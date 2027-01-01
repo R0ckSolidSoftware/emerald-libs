@@ -16,18 +16,15 @@ import { LEADING_SYMBOL } from './stat-table.ts'
  * Greenhouse's rules, as {@link checkGreenhouse} checks them; then the meta's counts against
  * {@link dataCounts}.
  *
- * @param files - Each file's parsed content.
- * @returns The same content, now typed.
+ * @param data - Each file's content, whose types are only claims until this has passed.
  * @throws Error naming the first check that fails; a misfit of a schema names the file's
  * records and the first thing that does not fit, and a catalog rule fails with the
  * catalog's own message.
  */
-export function checkData(files: Readonly<Record<keyof CatalogData, unknown>>): CatalogData {
-  const data: CatalogData = {
-    snapshot: checked(SnapshotSchema, files.snapshot, 'Snapshot'),
-    meta: checked(MetaSchema, files.meta, 'Meta'),
-    greenhouse: checked(GreenhouseDataSchema, files.greenhouse, 'Greenhouse data'),
-  }
+export function checkData(data: CatalogData): void {
+  checked(SnapshotSchema, data.snapshot, 'Snapshot')
+  checked(MetaSchema, data.meta, 'Meta')
+  checked(GreenhouseDataSchema, data.greenhouse, 'Greenhouse data')
   createItemCatalog(data)
   checkStatNames(data.snapshot)
   checkGreenhouse(data.greenhouse)
@@ -35,7 +32,6 @@ export function checkData(files: Readonly<Record<keyof CatalogData, unknown>>): 
   if (recorded !== counted) {
     throw new Error(`The meta's counts ${recorded} disagree with the records' ${counted}.`)
   }
-  return data
 }
 
 /**
@@ -63,7 +59,7 @@ function checkStatNames({ items, stats }: Snapshot): void {
 }
 
 /** Throws an error naming the first id that more than one record has. */
-function checkUnique(kind: string, ids: readonly string[]): void {
+function checkUnique(kind: string, ids: ReadonlyArray<string>): void {
   const seen = new Set<string>()
   for (const id of ids) {
     if (seen.has(id)) {

@@ -35,6 +35,8 @@ import type { IconManifest } from './manifest.ts'
 import { digitTable, displayIcons, glyphTable } from './display-icons.ts'
 import { fontDigits, fontGlyphs } from './minecraft/glyphs.ts'
 import { misfit } from './checked.ts'
+import { parseJsonText } from './json.ts'
+import type { Json } from './json.ts'
 import { readAnvil } from './anvil.ts'
 import { readBrewing } from './brewing.ts'
 import { readDungeonLoot } from './dungeon-loot.ts'
@@ -56,8 +58,8 @@ import type { SkillActionsSource } from './skill-actions.ts'
 import { byCheckout } from './data-sources.ts'
 import type { CheckoutSourceId } from './data-sources.ts'
 import { statTable } from './stat-table.ts'
-import { parseFile } from './neu.ts'
-import type { NeuItemFile, ParsedFile, UnnumberedRecipe } from './neu.ts'
+import { itemFileOf, parseFile } from './neu.ts'
+import type { ParsedFile, UnnumberedRecipe } from './neu.ts'
 import type { WikiPage, WikiReader } from './wiki.ts'
 import { errorMessage } from './errors.ts'
 
@@ -133,7 +135,7 @@ const compareText = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0)
  * @param recipes - The recipes in the order that decides their ordinals.
  * @returns The same recipes with ids, in the same order.
  */
-function numberRecipes(recipes: readonly UnnumberedRecipe[]): Recipe[] {
+function numberRecipes(recipes: ReadonlyArray<UnnumberedRecipe>): Array<Recipe> {
   const next = new Map<string, number>()
   return recipes.map((recipe) => {
     const prefix = `${recipe.output}:${recipe.kind}`
@@ -156,7 +158,7 @@ function numberRecipes(recipes: readonly UnnumberedRecipe[]): Recipe[] {
  * @returns The recipe, with an `unknown-item` issue per such cost.
  */
 function withUnknownItems(recipe: UnnumberedRecipe, hasItemFile: (id: string) => boolean): UnnumberedRecipe {
-  const unknown = recipe.costs.flatMap((cost): RecipeIssue[] =>
+  const unknown = recipe.costs.flatMap((cost): Array<RecipeIssue> =>
     cost.kind === 'item' && !hasItemFile(cost.id)
       ? [
           {
@@ -184,7 +186,7 @@ function withUnknownItems(recipe: UnnumberedRecipe, hasItemFile: (id: string) =>
  * Parsing gives equal counts one form and every record one key order, so equal recipes have
  * equal JSON.
  */
-function withoutRepeats(recipes: readonly UnnumberedRecipe[]): UnnumberedRecipe[] {
+function withoutRepeats(recipes: ReadonlyArray<UnnumberedRecipe>): Array<UnnumberedRecipe> {
   const byText = new Map(recipes.map((recipe) => [JSON.stringify(recipe), recipe]))
   return [...byText.values()]
 }
@@ -269,7 +271,7 @@ function describeData(
   data: Omit<CatalogData, 'meta'>,
   sources: ImportSources,
   importedAt: string,
-  skipped: readonly CoverageEntry[],
+  skipped: ReadonlyArray<CoverageEntry>,
   resourcePins: Pick<Meta, 'collections' | 'itemsResource' | 'wiki'>,
 ): Meta {
   return {
@@ -321,7 +323,7 @@ const REMOVED_CRAFTS: ReadonlyMap<string, Readonly<Record<string, number>>> = ne
  * @throws Error when a listed item no longer has exactly the listed craft, so that an entry
  * hides only the recipe it was written for. An item the checkout lacks has none to hide.
  */
-function removedCraftsOf(parsed: readonly (ParsedFile & { file: string })[]): ReadonlyMap<UnnumberedRecipe, string> {
+function removedCraftsOf(parsed: ReadonlyArray<ParsedFile & { file: string }>): ReadonlyMap<UnnumberedRecipe, string> {
   return new Map(
     [...REMOVED_CRAFTS].flatMap(([output, takes]) => {
       if (!parsed.some(({ item }) => item.id === output)) {
@@ -361,7 +363,7 @@ type FileResult = { file: string } & (
   | {
       parsed: ParsedFile
       resolution: IconResolution
-      rawLore: readonly string[]
+      rawLore: ReadonlyArray<string>
     }
   | { failure: string }
 )
@@ -373,20 +375,20 @@ type FileResult = { file: string } & (
  * @param name - The file to read from it.
  * @param source - Resolves official build recipes from verified resources.
  * @returns What the file contributes, or the failure when it cannot be read, is not
- * JSON, makes its parser throw, or yields a record that does not fit the model. A file
- * that fails contributes nothing, and it never makes this function throw.
+ * JSON, has another shape than the importer reads, or yields a record that does not fit
+ * the model. A file that fails contributes nothing, and it never makes this function throw.
  */
 async function importFile(itemsDirectory: string, name: string, source: MinecraftSource): Promise<FileResult> {
   const file = `items/${name}`
 
-  let json: NeuItemFile
+  let content: Json
   try {
-    // An unchecked claim; see NeuItemFile.
-    json = JSON.parse(await readFile(join(itemsDirectory, name), 'utf8')) as NeuItemFile
+    content = parseJsonText(await readFile(join(itemsDirectory, name), 'utf8'))
   } catch (error) {
     return { file, failure: `Cannot be read as JSON: ${errorMessage(error)}` }
   }
   try {
+    const json = itemFileOf(content)
     const parsed = parseFile(json, { kind: 'none' })
     const failure = findMisfit(parsed)
     return failure === undefined
@@ -394,7 +396,6 @@ async function importFile(itemsDirectory: string, name: string, source: Minecraf
           file,
           parsed,
           resolution: resolveIcon(json, source.official.resources),
-          // parseFile has read every line as text, or it would have thrown.
           rawLore: json.lore ?? [],
         }
       : { file, failure }
@@ -410,7 +411,7 @@ export type ImportResult = CatalogData & {
   /** Build-only recipes used to produce the finished display PNGs. */
   iconManifest: IconManifest
   /** Printed for the operator, not written. */
-  warnings: ImportWarning[]
+  warnings: Array<ImportWarning>
 }
 
 /** A source fact that disagrees where the import kept the record, and its file. */
@@ -423,11 +424,11 @@ export type ImportWarning = { file: string; reason: string }
  * It records facts and selects nothing: every recipe and offer is kept, once if NEU
  * repeats it, except the crafts of {@link REMOVED_CRAFTS}, and whatever cannot be
  * represented is listed in `meta.skipped`. One policy covers every way a file can go
- * wrong: it is left out whole and listed, whether it cannot be read, makes its parser
- * throw, or yields a record that does not fit the model. A fault in the importer itself
- * shows up as many failed files, which the ratio below rejects. The item files of
- * {@link COLLECTION_AGGREGATES} and {@link NON_ITEMS} are left out unlisted, since they
- * are no items.
+ * wrong: it is left out whole and listed, whether it cannot be read, has another shape
+ * than the importer reads, or yields a record that does not fit the model. A fault in the
+ * importer itself shows up as many failed files, which the ratio below rejects. The item
+ * files of {@link COLLECTION_AGGREGATES} and {@link NON_ITEMS} are left out unlisted, since
+ * they are no items.
  * Nothing is written here, so a rejected import leaves an existing snapshot untouched.
  * The same input gives the same records.
  *
@@ -449,7 +450,7 @@ export type ImportWarning = { file: string; reason: string }
  */
 export async function importDirectory(sources: ImportSources, importedAt: string): Promise<ImportResult> {
   const { neu, skyshards, 'skyshards-greenhouse': greenhouse, minecraft, collections, skillActions } = sources
-  const wikiPages: WikiPage[] = []
+  const wikiPages: Array<WikiPage> = []
   const wiki: WikiReader = async (requests) => {
     const pages = await sources.wiki(requests)
     wikiPages.push(...pages)
@@ -459,7 +460,7 @@ export async function importDirectory(sources: ImportSources, importedAt: string
   const names = (await readdir(itemsDirectory)).filter((name) => name.endsWith('.json')).sort()
   // One at a time, which keeps a checkout of thousands of files within the open-file
   // limit without a pool; the clone takes longer than these reads.
-  const read: FileResult[] = []
+  const read: Array<FileResult> = []
   for (const name of names) {
     read.push(await importFile(itemsDirectory, name, minecraft))
   }
@@ -567,8 +568,9 @@ export async function importDirectory(sources: ImportSources, importedAt: string
   const unnumbered = withoutRepeats([
     ...parsed
       .flatMap((file) => file.recipes)
-      .filter((recipe) => hasItemFile(recipe.output) && !removedCrafts.has(recipe))
-      .map((recipe) => withUnknownItems(recipe, hasItemFile)),
+      .flatMap((recipe) =>
+        hasItemFile(recipe.output) && !removedCrafts.has(recipe) ? [withUnknownItems(recipe, hasItemFile)] : [],
+      ),
     ...anvil.recipes,
     ...brews,
   ])
@@ -641,7 +643,7 @@ export async function importDirectory(sources: ImportSources, importedAt: string
     stats,
   }
 
-  const skipped: CoverageEntry[] = [
+  const skipped: Array<CoverageEntry> = [
     ...failed.map(({ file, failure }) => ({
       kind: 'file' as const,
       file,

@@ -61,7 +61,7 @@ function amountOf(text: string): number | undefined {
 }
 
 /** Reads one floor's page. */
-function floorXpOf({ title, text }: WikiPage, floor: number): FloorXp[] {
+function floorXpOf({ title, text }: WikiPage, floor: number): Array<FloorXp> {
   const [, infobox] = INFOBOX.exec(text) ?? []
   if (infobox === undefined) {
     throw new Error(`The wiki page ${title} has no infobox of a dungeon floor at its top.`)
@@ -114,7 +114,7 @@ function floorXpOf({ title, text }: WikiPage, floor: number): FloorXp[] {
  * @throws Error when a page has no infobox at its top, or one with a line that isn't a single
  * field in the markup it knows, or gives a base XP in a form it doesn't know.
  */
-export async function readFloorXp(wiki: WikiReader): Promise<readonly FloorXp[]> {
+export async function readFloorXp(wiki: WikiReader): Promise<ReadonlyArray<FloorXp>> {
   const pages = await wiki(FLOORS.map(({ title }) => [title]))
   return FLOORS.flatMap(({ floor, title }, index) => {
     const page = pages[index]

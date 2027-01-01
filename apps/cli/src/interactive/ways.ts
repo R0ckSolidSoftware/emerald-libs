@@ -16,7 +16,7 @@ const USES_SHOWN = 6
 export type WaysSection = {
   readonly heading?: string
   /** Each with the things it names that have a screen of their own, once each. */
-  readonly rows: readonly Line[]
+  readonly rows: ReadonlyArray<Line>
 }
 
 /** A slayer boss's id at a tier, as NEU writes it, such as `VOIDGLOOM_SERAPH_4_BOSS`. */
@@ -78,7 +78,7 @@ export function waysSectionsOf(
   row: Row,
   styles: WayStyles,
   names: WayNamer,
-): readonly WaysSection[] {
+): ReadonlyArray<WaysSection> {
   const ways = itemWays(catalog, row.item)
   const listed = waySections(ways, styles, names, {
     special: catalog.shardOf(row.item)?.shard.recipe,
@@ -88,7 +88,7 @@ export function waysSectionsOf(
   const uses = [...new Set(catalog.usesOf(row.item).map((recipe) => recipe.output))]
   const shown = uses.slice(0, USES_SHOWN)
   const more = uses.length > shown.length ? styles.dim(` +${uses.length - shown.length} more`) : ''
-  const sections: WaysSection[] = [
+  const sections: Array<WaysSection> = [
     // Only a material can lack a way: a currency is earned, and a step is planned by one.
     ...(row.kind === 'material' && !ways.some(givesItem) ? [{ rows: [{ text: NO_WAY, targets: [] }] }] : []),
     ...listed.map(({ heading, lines }) => ({ heading, rows: lines })),
@@ -114,7 +114,7 @@ export function waysSectionsOf(
         ]
       : []),
   ]
-  const opens = (targets: readonly Target[]) =>
+  const opens = (targets: ReadonlyArray<Target>) =>
     targets.filter(
       (target, index) =>
         target.id !== row.item &&
@@ -134,7 +134,7 @@ export function waysSectionsOf(
 const plain = (text: string) => text
 
 /** What each of the overlay's rows leads to, in the cursor's order. */
-export const rowTargets = (catalog: ItemCatalog, row: Row): readonly (readonly Target[])[] =>
+export const rowTargets = (catalog: ItemCatalog, row: Row): ReadonlyArray<ReadonlyArray<Target>> =>
   waysSectionsOf(catalog, row, { dim: plain, tag: plain }, namerOf(catalog, { name: plain, aside: plain })).flatMap(
     ({ rows }) => rows.map(({ targets }) => targets),
   )

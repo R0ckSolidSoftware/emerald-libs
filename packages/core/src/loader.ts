@@ -4,14 +4,13 @@ import { lstat, readdir, readFile, realpath } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { checkStatGlyphs, createItemCatalog, indexCatalog, recordsOf } from './catalog.ts'
-import type { CatalogData, CatalogOptions, GlyphSize, ItemCatalog } from './catalog.ts'
-import type { GreenhouseData } from './greenhouse/schema.ts'
+import type { CatalogData, CatalogOptions, CatalogRecords, GlyphSize, ItemCatalog } from './catalog.ts'
 import { generatedGlyphFile, generatedIconFile, MODEL_SIZES } from './icon-path.ts'
 import { once } from './shared/once.ts'
 import { openPrepared } from './prepared.ts'
 import type { PreparedSnapshot } from './prepared.ts'
-import type { Meta, Snapshot } from './snapshot.ts'
 import { parseVersioned } from './snapshot-file.ts'
+import type { Versioned } from './snapshot-file.ts'
 
 /**
  * Finds the committed snapshot's directory, `data/` in the `@r0cksolid/emerald-core`
@@ -29,12 +28,26 @@ export function committedDataDirectory(): string {
   return fileURLToPath(new URL('data/', import.meta.resolve('@r0cksolid/emerald-core/package.json')))
 }
 
-// Replaced by both package builds. The sources always run the full checks.
-declare const EMERALD_DATA: Readonly<Record<'snapshot' | 'meta' | 'prepared', string>>
+/** What each file the build recorded holds, as the build checked it. */
+type Shipped = CatalogData & { readonly prepared: PreparedSnapshot }
 
-/** Whether these are the bytes of the file the build recorded, wherever they were read from. */
-const isShipped = (file: keyof typeof EMERALD_DATA, bytes: Buffer) =>
-  typeof EMERALD_DATA === 'object' && hash('sha256', bytes) === EMERALD_DATA[file]
+// Replaced by both package builds. The sources always run the full checks.
+declare const EMERALD_DATA: Readonly<Record<keyof Shipped, string>>
+
+/** A file's bytes, and its content, which is parsed on first use. */
+type DataFile<Content> = { readonly bytes: Buffer; readonly parse: () => Content }
+
+const dataFile = (directory: string, name: string): DataFile<Versioned> => {
+  const bytes = readFileSync(join(directory, name))
+  return { bytes, parse: once(() => parseVersioned(bytes.toString(), name)) }
+}
+
+/**
+ * Whether these are the bytes of the file the build recorded, wherever they were read from.
+ * The same bytes parse to the same content, so it has the type the build's checks gave it.
+ */
+const isShipped = <Name extends keyof Shipped>(name: Name, file: DataFile<unknown>): file is DataFile<Shipped[Name]> =>
+  typeof EMERALD_DATA === 'object' && hash('sha256', file.bytes) === EMERALD_DATA[name]
 
 /**
  * Reads what the build derived from the shipped snapshot, or `undefined` when that file is
@@ -46,41 +59,50 @@ function readPrepared(): PreparedSnapshot | undefined {
       new URL('dist/prepared.json', import.meta.resolve('@r0cksolid/emerald-core/package.json')),
     )
     // The build writes it as ASCII.
-    return isShipped('prepared', bytes) ? JSON.parse(bytes.toString('latin1')) : undefined
+    const parse = () => {
+      const content: unknown = JSON.parse(bytes.toString('latin1'))
+      return content
+    }
+    const file: DataFile<unknown> = { bytes, parse }
+    return isShipped('prepared', file) ? file.parse() : undefined
   } catch {
     return undefined
   }
 }
 
 /**
- * The records of a snapshot directory, checked here unless they are the shipped ones. The
+ * The content of a data directory, checked here unless every file is the shipped one. The
  * files are read synchronously, which takes the thread for less time than handling the
- * chunks of an asynchronous read does.
+ * chunks of an asynchronous read does. A module's shipped file is parsed when its group of
+ * lookups is first used.
  */
-async function readRecords(directory: string) {
-  const data = readFileSync(join(directory, 'snapshot.json'))
-  const parse = () => parseVersioned(data.toString(), 'snapshot.json')
-  const shipped = isShipped('snapshot', data)
-  // Parsed before the meta is read, so a broken snapshot is reported first.
-  const parsed = shipped ? undefined : parse()
-  const metadata = readFileSync(join(directory, 'snapshot.meta.json'))
-  const meta = parseVersioned(metadata.toString(), 'snapshot.meta.json')
-  if (shipped && isShipped('meta', metadata)) {
-    // The build ran checkRecords and createItemCatalog on these exact files.
+async function readData(directory: string): Promise<{ data: CatalogData; records?: CatalogRecords }> {
+  const snapshot = dataFile(directory, 'snapshot.json')
+  const shipped = isShipped('snapshot', snapshot)
+  if (!shipped) {
+    // Parsed before the other files are read, so a broken snapshot is reported first.
+    snapshot.parse()
+  }
+  const meta = dataFile(directory, 'snapshot.meta.json')
+  const greenhouse = dataFile(directory, 'greenhouse.json')
+  if (shipped && isShipped('meta', meta) && isShipped('greenhouse', greenhouse)) {
+    // The build checked these exact files, and ran createItemCatalog on them.
     const prepared = readPrepared()
-    const records = prepared ? openPrepared(data, prepared) : recordsOf(parse() as Snapshot)
-    return { snapshot: records.snapshot, meta: meta as Meta, records }
+    const records = prepared ? openPrepared(snapshot.bytes, prepared) : recordsOf(snapshot.parse())
+    return {
+      data: {
+        snapshot: records.snapshot,
+        meta: meta.parse(),
+        get greenhouse() {
+          return greenhouse.parse()
+        },
+      },
+      records,
+    }
   }
   const { checkRecords } = await import('./validate.ts')
-  return checkRecords(parsed ?? parse(), meta)
+  return { data: checkRecords({ snapshot: snapshot.parse(), meta: meta.parse(), greenhouse: greenhouse.parse() }) }
 }
-
-/**
- * Reads one module's data file, which the importer checked when it wrote it, so its records
- * are trusted to be `Data`.
- */
-const readModule = <Data>(directory: string, name: string) =>
-  parseVersioned(readFileSync(join(directory, name), 'utf8'), name) as Data
 
 /** The eight bytes every PNG starts with. */
 const PNG_SIGNATURE = Buffer.from('89504e470d0a1a0a', 'hex')
@@ -110,11 +132,11 @@ async function glyphSize(directory: string, file: string): Promise<GlyphSize> {
 }
 
 /**
- * Reads `snapshot.json` and `snapshot.meta.json` and indexes them once. A module's file, such
- * as `greenhouse.json`, is read when its group of lookups is first used.
+ * Reads a directory's data files, `snapshot.json`, `snapshot.meta.json` and each module's,
+ * such as `greenhouse.json`, and indexes them once.
  *
  * @remarks
- * The package build validates both files. A change to either runs the same schema checks
+ * The package build validates every file. A change to any of them runs the same schema checks
  * here, as does loading from the sources. Stat glyphs are checked against the glyph table
  * before any image is read and before indexing. With a generated-image directory, every
  * unique generated PNG reference, icons, glyphs and digits alike, is checked too, and each
@@ -130,9 +152,7 @@ async function glyphSize(directory: string, file: string): Promise<GlyphSize> {
  * @param options - How to write levels; see `CatalogOptions`. Glyph sizes come from the
  * generated images.
  * @returns Lookups that build the search index on first use for prevalidated data.
- * A module's file is not checked beyond its `schemaVersion`, and the first use of its group
- * throws when it cannot be read or parsed, or has another version.
- * @throws The file system's error when either snapshot file cannot be read. Error naming the
+ * @throws The file system's error when a file cannot be read. Error naming the
  * file when it cannot be parsed, its `schemaVersion` is not `SCHEMA_VERSION`, or its
  * records are malformed. Any error `createItemCatalog` throws. With a generated-image
  * directory, also Error when the directory or a PNG the snapshot names is missing, not a
@@ -144,19 +164,10 @@ export async function loadItemCatalog(
   generatedDirectory: string | null,
   options: Pick<CatalogOptions, 'levels'> = {},
 ): Promise<ItemCatalog> {
-  const read = await readRecords(directory)
-  const { snapshot } = read
-  // A module's file is read later, when the working directory may have changed.
-  const from = resolve(directory)
-  const data: CatalogData = {
-    snapshot,
-    meta: read.meta,
-    get greenhouse() {
-      return readModule<GreenhouseData>(from, 'greenhouse.json')
-    },
-  }
+  const { data, records } = await readData(directory)
+  const { snapshot } = data
   const index = (all: CatalogOptions) =>
-    'records' in read ? indexCatalog(read.records, data, all, once) : createItemCatalog(data, all)
+    records ? indexCatalog(records, data, all, once) : createItemCatalog(data, all)
   checkStatGlyphs(snapshot)
   if (generatedDirectory === null) {
     return index(options)
@@ -195,10 +206,8 @@ export async function loadItemCatalog(
         throw new Error(`Invalid generated image ${file}.`)
       }
     }
-  } catch (cause) {
-    throw new Error('A required generated image is missing or redirected.', {
-      cause,
-    })
+  } catch (error) {
+    throw new Error('A required generated image is missing or redirected.', { cause: error })
   }
 
   const glyphSizes = new Map(

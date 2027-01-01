@@ -16,7 +16,7 @@ const mobOf = (way: Way) => (way.evidence === 'drop' || way.evidence === 'hunt' 
 
 it("gives each way's line the things it names, in order, a mob with its drop table", () => {
   const evidence = new Set<string>()
-  const wrong: string[] = []
+  const wrong: Array<string> = []
   for (const { id } of items) {
     for (const way of itemWays(catalog, id)) {
       // Names an item or seller as its id in guillemets, so a line shows which it names.
@@ -65,7 +65,7 @@ it('gives the menu lines of a Special recipe every shard they name, in order', (
     )
     const given = linesOf(id).flatMap(({ targets }) => targets.map((target) => target.id))
     // A shard can fuse with itself, and lines can share one.
-    const once = (ids: readonly string[]) => [...new Set(ids)].sort().join()
+    const once = (ids: ReadonlyArray<string>) => [...new Set(ids)].sort().join()
     return once(wanted) !== once(given)
   })
   expect(missed.map(({ id }) => id)).toEqual([])

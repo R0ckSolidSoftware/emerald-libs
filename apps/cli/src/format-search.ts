@@ -1,6 +1,6 @@
 import type { SearchPage } from '@r0cksolid/emerald-core'
 import { rarityName } from './namer.ts'
-import * as style from './style.ts'
+import { style } from './style.ts'
 
 /**
  * Prints a search page as text: an item row as its shown name, then its id, dimmed, then
@@ -13,7 +13,7 @@ import * as style from './style.ts'
  * @param page - A page the core's search answered.
  */
 export function formatSearch({ rows, nextOffset }: SearchPage): string {
-  const lines = rows.flatMap((row): string[] => {
+  const lines = rows.flatMap((row): Array<string> => {
     if (row.kind === 'item') {
       const { id, displayName, category } = row.item
       const kind = category === 'item' ? '' : `  ${style.dim(category)}`

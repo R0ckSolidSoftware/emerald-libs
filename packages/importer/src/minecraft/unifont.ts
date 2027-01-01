@@ -1,6 +1,7 @@
 import { unzipSync } from 'fflate'
 import type { Meta } from '@r0cksolid/emerald-core'
-import { at, cachedDownload, checkSha1, fetchBytes, parseJson } from './download.ts'
+import { at, parseJson } from '../json.ts'
+import { cachedDownload, checkSha1, fetchBytes } from './download.ts'
 import type { FetchBytes } from './download.ts'
 import { MINECRAFT_CACHE, PISTON_META, versionJson } from './mojang.ts'
 
@@ -124,7 +125,7 @@ export function readUnifont(zip: Uint8Array): UnifontBitmaps {
       decoder
         .decode(bytes)
         .split('\n')
-        .flatMap((raw, index): [number, string][] => {
+        .flatMap((raw, index): Array<[number, string]> => {
           const line = raw.trim().toUpperCase()
           if (!line) {
             return []

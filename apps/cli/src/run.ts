@@ -50,7 +50,7 @@ const loadShipped: LoadCatalog = (options) => loadItemCatalog(committedDataDirec
  * @param load - Loads the catalog to answer from; a test passes one over other data.
  * @returns The exit code: 0 success, 1 an unanswerable request, 2 a usage error.
  */
-export async function run(argv: readonly string[], load: LoadCatalog = loadShipped): Promise<number> {
+export async function run(argv: ReadonlyArray<string>, load: LoadCatalog = loadShipped): Promise<number> {
   const [name, ...args] = argv
   const command = name === undefined ? undefined : COMMANDS.get(name)
   if (name === undefined && process.stdin.isTTY && process.stdout.isTTY) {

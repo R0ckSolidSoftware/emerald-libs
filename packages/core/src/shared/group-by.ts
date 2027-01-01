@@ -6,10 +6,10 @@
  * @returns The groups by key, each in input order and never empty.
  */
 export function groupBy<Value>(
-  values: readonly Value[],
+  values: ReadonlyArray<Value>,
   keysOf: (value: Value) => Iterable<string>,
-): Map<string, [Value, ...Value[]]> {
-  const groups = new Map<string, [Value, ...Value[]]>()
+): Map<string, [Value, ...Array<Value>]> {
+  const groups = new Map<string, [Value, ...Array<Value>]>()
   for (const value of values) {
     for (const key of keysOf(value)) {
       const group = groups.get(key)

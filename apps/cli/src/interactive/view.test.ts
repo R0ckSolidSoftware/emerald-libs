@@ -9,7 +9,7 @@ import { drawFrame, MIN_SIZE } from './view.ts'
 import type { Frame } from './view.ts'
 import { kitOf } from './view/kit.ts'
 
-const after = (actions: Action[]) =>
+const after = (actions: Array<Action>) =>
   actions.reduce<State>((state, action) => reduce(catalog, state, action), initialState(catalog))
 const type = (text: string): Action => ({ type: 'type', text })
 const open: Action = { type: 'open' }
@@ -59,7 +59,11 @@ const unselected: Record<string, State> = {
 const screens = { ...selecting, ...unselected }
 
 /** What breaks drawFrame's rule in a frame of a window `size`; empty when it holds. */
-function broken(frame: Frame, size: { readonly width: number; readonly height: number }, selects: boolean): string[] {
+function broken(
+  frame: Frame,
+  size: { readonly width: number; readonly height: number },
+  selects: boolean,
+): Array<string> {
   const { selectedLine } = frame
   const inWindow = selectedLine !== undefined && selectedLine >= 0 && selectedLine < size.height
   return [
@@ -145,7 +149,7 @@ it("shows a mob's type as its Type, not in its Where", () => {
 
 it('reports no selected line where the surface in front has none in view', () => {
   const quest = after([type('tiger'), open])
-  const cases: [string, State, { width: number; height: number }][] = [
+  const cases: Array<[string, State, { width: number; height: number }]> = [
     [
       'a palette with no result',
       reduce(catalog, reduce(catalog, quest, { type: 'search' }), type('qqqzzz')),
@@ -290,7 +294,7 @@ it("words the ways overlay's count and the untick flash by what is left", () => 
   }
   const at = (item: string) =>
     quest.screen.kind === 'quest' ? quest.screen.quest.rows.findIndex((row) => row.item === item) : -1
-  const draw = (actions: Action[]) =>
+  const draw = (actions: Array<Action>) =>
     drawFrame(
       crafts,
       actions.reduce((state, action) => reduce(crafts, state, action), quest),
@@ -378,6 +382,7 @@ it("names, on every page row's strip, the item Enter opens from it", () => {
   const itemOf = ({ screen }: State) => {
     switch (screen.kind) {
       case 'home':
+      case 'levels':
         return undefined
       case 'quest':
         return screen.quest.item
@@ -435,7 +440,7 @@ it("shows a quest's progress on its palette row, and that Enter resumes it", () 
 })
 
 it('shows a number being typed in its row, then the count in hand and what is left', () => {
-  const lines = (...actions: Action[]) =>
+  const lines = (...actions: Array<Action>) =>
     drawFrame(catalog, after([...longQuest, ...actions]), { width: 80, height: 30 }, plain).lines.map((line) =>
       line.trim(),
     )

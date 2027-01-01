@@ -31,7 +31,7 @@ type Case = {
  * The fixed workload. Labels key the results, so renaming one breaks comparison with
  * older reports; add new cases rather than editing old ones.
  */
-const WORKLOAD: readonly Case[] = [
+const WORKLOAD: ReadonlyArray<Case> = [
   { label: 'exact name: hyperion', query: 'hyperion', offset: 0 },
   { label: 'common word: enchanted, page 1', query: 'enchanted', offset: 0 },
   { label: 'common word: enchanted, page 2', query: 'enchanted', offset: 25 },
@@ -77,7 +77,7 @@ const ResultsSchema = z.object({
  *
  * @returns Its trimmed output, or null when git is unavailable.
  */
-function git(...args: string[]): string | null {
+function git(...args: Array<string>): string | null {
   try {
     return execFileSync('git', args, { encoding: 'utf8' }).trim()
   } catch {
@@ -89,7 +89,7 @@ function git(...args: string[]): string | null {
 const mib = (bytes: number) => Math.round((bytes / 2 ** 20) * 10) / 10
 
 /** Heap and resident memory after a forced collection, in MiB. */
-function settledMemory(gc: () => void) {
+function settledMemory(gc: NodeJS.GCFunction) {
   gc()
   const { heapUsed, rss } = process.memoryUsage()
   return { heapUsedMiB: mib(heapUsed), rssMiB: mib(rss) }
@@ -111,7 +111,7 @@ const ms = (value: number) => Math.round(value * 1000) / 1000
  *
  * @returns Whether every case present in both reports has the same ids in the same order.
  */
-async function compareResults(path: string, results: Record<string, string[]>): Promise<boolean> {
+async function compareResults(path: string, results: Record<string, Array<string>>): Promise<boolean> {
   const saved: unknown = JSON.parse(await readFile(path, 'utf8'))
   const { data: report } = ResultsSchema.safeParse(saved)
   if (!report) {

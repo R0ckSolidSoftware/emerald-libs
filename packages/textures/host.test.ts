@@ -38,7 +38,7 @@ test('the asset command reads the committed data and replaces only owned public 
     // A textures directory belongs to the caller, so the install must leave it alone.
     await mkdir(join(publicRoot, 'textures'))
     await writeFile(join(publicRoot, 'textures/keep.png'), 'theirs')
-    const calls: ExportLocations[] = []
+    const calls: Array<ExportLocations> = []
     const exporter = fakeExport()
     await runAssets(['--out', publicRoot], root, async (locations) => {
       calls.push(locations)

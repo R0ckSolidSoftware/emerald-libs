@@ -16,7 +16,7 @@ Work deferred until a release of `@r0cksolid/emerald-core` and `@r0cksolid/emera
   - Read the records from `greenhouse.json` instead of `mutations` and `plants` in `snapshot.json`, and pass `createItemCatalog` one object, `{ snapshot, meta, greenhouse }`, before its options. The data format is version 20.
   - Check records of your own before building a catalog from them: `createItemCatalog` no longer refuses a Greenhouse mutation that shares its id, or requires a plant that has no record or that it already requires.
 - [ ] Say in the same release that `emerald` no longer takes `--snapshot`: every command answers from the data it ships with. A program with data of its own passes it to `createItemCatalog`.
-- [ ] Remove the directory `loadItemCatalog` takes before the release, so that it only loads the shipped data. Until then it checks an edited `snapshot.json`, but not the records of an edited `greenhouse.json`, which then give wrong answers.
+- [ ] Remove the directory `loadItemCatalog` takes before the release, so that it only loads the shipped data.
 - [ ] Say in the same release that a strict Content-Security-Policy reports one violation when the core is imported, and link to the core's README for how to avoid it.
 - [ ] Say in the same release that the core's download grows by about a fifth, from about 1,300 KB to 1,580 KB, mostly for `dist/prepared.json`, which lets the loader read single records of the snapshot.
 - [ ] Measure on HJEMME-HOS-OS, a quiet machine, whether importing the main entry and loading the shipped snapshot got slower with Zod. [ADR 0008](../docs/adr/0008-define-the-schemas-in-zod.md) has the reason and the first measurement.

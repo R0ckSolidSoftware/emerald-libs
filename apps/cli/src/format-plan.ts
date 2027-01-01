@@ -13,7 +13,7 @@ import {
 } from './format-ways.ts'
 import { textNamer } from './namer.ts'
 import type { Name, NameLookups } from './namer.ts'
-import * as style from './style.ts'
+import { style } from './style.ts'
 
 /** A count of an item, such as `128 Raw Chicken`. */
 const counted = (count: number, id: string, name: Name) => `${number(count)} ${name(id)}`
@@ -26,18 +26,13 @@ const SOURCES_SHOWN = 2
  * distinct sources, as {@link waySource} names them, and how many more, such as `Mob drops:
  * Enderman, Zealot +N more`; `no known way` when it has none.
  */
-function gatherText(ways: readonly Way[], name: Name): string {
+function gatherText(ways: ReadonlyArray<Way>, name: Name): string {
   const first = firstWay(ways)
   if (!first) {
     return 'no known way'
   }
   const sources = [
-    ...new Set(
-      ways
-        .filter((way) => way.method === first.method)
-        .map((way) => waySource(way, name))
-        .filter(Boolean),
-    ),
+    ...new Set(ways.flatMap((way) => (way.method === first.method ? [waySource(way, name)] : [])).filter(Boolean)),
   ]
   const method = METHOD_NAMES[first.method]
   if (sources.length === 0) {
@@ -101,7 +96,7 @@ function takesText(step: PlanStep, name: Name): string {
  * also gives fusion options to some shard steps that buy or craft, and under those an `or`
  * pair would read as another way to do that step.
  */
-function otherPairLines(step: PlanStep, name: Name, indent: string): string[] {
+function otherPairLines(step: PlanStep, name: Name, indent: string): Array<string> {
   if (step.way.evidence !== 'fusion') {
     return []
   }
@@ -113,7 +108,7 @@ function otherPairLines(step: PlanStep, name: Name, indent: string): string[] {
 const shownWidth = (text: string) => stripVTControlCharacters(text).length
 
 /** The Gather section's lines: one per material, its count and name in columns. */
-function gatherLines(materials: readonly PlanMaterial[], name: Name): string[] {
+function gatherLines(materials: ReadonlyArray<PlanMaterial>, name: Name): Array<string> {
   const rows = materials.map((material) => ({
     count: number(material.count),
     name: name(material.item),
@@ -135,7 +130,7 @@ function gatherLines(materials: readonly PlanMaterial[], name: Name): string[] {
 export const needed = (requirement: string) => requirement.replace(/^Requires:?\s*/, '')
 
 /** What a plan's steps need unlocked, as Needs lists it: each requirement once, in step order. */
-export const needsOf = (steps: readonly PlanStep[]): readonly string[] => [
+export const needsOf = (steps: ReadonlyArray<PlanStep>): ReadonlyArray<string> => [
   ...new Set(steps.flatMap((step) => (step.requirement ? [needed(step.requirement)] : []))),
 ]
 
@@ -144,7 +139,7 @@ export const needsOf = (steps: readonly PlanStep[]): readonly string[] => [
  * −47.5%)`, the percentage to one decimal and left out when it is 0; nothing when the plan
  * has no forge step.
  */
-function forgeText(plan: ItemPlan, setup: ForgeSetup): string[] {
+function forgeText(plan: ItemPlan, setup: ForgeSetup): Array<string> {
   const { seconds, steps } = forgeTime(plan, setup)
   if (steps.length === 0) {
     return []

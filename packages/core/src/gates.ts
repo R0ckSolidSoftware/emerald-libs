@@ -201,7 +201,7 @@ function gateKey(gate: EventTag): string {
  * @param lists - The gate lists, in order.
  * @returns Each gate once, by value, in the order first seen.
  */
-export function mergeGates(...lists: readonly (readonly EventTag[])[]): EventTag[] {
+export function mergeGates(...lists: ReadonlyArray<ReadonlyArray<EventTag>>): Array<EventTag> {
   return [...new Map(lists.flat().map((gate) => [gateKey(gate), gate])).values()]
 }
 
@@ -290,7 +290,7 @@ export const HUNT_SHARD_TAGS: ReadonlyMap<string, EventTag> = new Map(
  * Every gate map, for the test that checks they use exactly the listed events. The table
  * in `sources.ts` is left out, because it builds its rows from this module.
  */
-export const GATE_MAPS: readonly ReadonlyMap<string, EventTag>[] = [
+export const GATE_MAPS: ReadonlyArray<ReadonlyMap<string, EventTag>> = [
   REQUIREMENT_TAGS,
   MOB_TYPE_TAGS,
   HUNT_LINE_TAGS,
@@ -300,13 +300,13 @@ export const GATE_MAPS: readonly ReadonlyMap<string, EventTag>[] = [
 ]
 
 /** The gate a map holds for a key, as a list of none or one. */
-function gateIn<Key>(map: ReadonlyMap<Key, EventTag> | undefined, key: Key | undefined): EventTag[] {
+function gateIn<Key>(map: ReadonlyMap<Key, EventTag> | undefined, key: Key | undefined): Array<EventTag> {
   const gate = key === undefined ? undefined : map?.get(key)
   return gate ? [gate] : []
 }
 
 /** The gates a mob's types give, each type's in turn. */
-function mobTypeGates(types: readonly MobType[] | undefined): EventTag[] {
+function mobTypeGates(types: ReadonlyArray<MobType> | undefined): Array<EventTag> {
   return (types ?? []).flatMap((type) => gateIn(MOB_TYPE_TAGS, type))
 }
 
@@ -318,9 +318,9 @@ function mobTypeGates(types: readonly MobType[] | undefined): EventTag[] {
  * @returns Each gate once, the mob types' first, then in line order.
  */
 export function dropGatesOf(
-  source: { readonly mobRequirements: readonly string[] },
-  mobTypes: readonly MobType[] | undefined,
-): EventTag[] {
+  source: { readonly mobRequirements: ReadonlyArray<string> },
+  mobTypes: ReadonlyArray<MobType> | undefined,
+): Array<EventTag> {
   return mergeGates(mobTypeGates(mobTypes), ...source.mobRequirements.map((line) => gateIn(REQUIREMENT_TAGS, line)))
 }
 
@@ -332,7 +332,7 @@ export function dropGatesOf(
  * @param line - The line the way comes from, as the snapshot holds it, if any.
  * @returns Each gate once, the shard's first.
  */
-export function huntGatesOf(shard: string, line?: string): EventTag[] {
+export function huntGatesOf(shard: string, line?: string): Array<EventTag> {
   return mergeGates(gateIn(HUNT_SHARD_TAGS, shard), gateIn(HUNT_LINE_TAGS, line))
 }
 
@@ -342,7 +342,7 @@ export function huntGatesOf(shard: string, line?: string): EventTag[] {
  * @param recipe - A recipe; only an NPC offer can be gated.
  * @returns Each gate once, the offer's first.
  */
-export function offerGatesOf(recipe: DeepReadonly<Recipe>): EventTag[] {
+export function offerGatesOf(recipe: DeepReadonly<Recipe>): Array<EventTag> {
   if (recipe.kind !== 'npc') {
     return []
   }
@@ -359,8 +359,8 @@ export function offerGatesOf(recipe: DeepReadonly<Recipe>): EventTag[] {
  * @returns Each gate once, in that order.
  */
 export function listedGatesOf(
-  { ids, tags }: { readonly ids: readonly string[]; readonly tags: readonly EventTag[] },
-  mobTypesOf: (id: string) => readonly MobType[] | undefined,
-): EventTag[] {
+  { ids, tags }: { readonly ids: ReadonlyArray<string>; readonly tags: ReadonlyArray<EventTag> },
+  mobTypesOf: (id: string) => ReadonlyArray<MobType> | undefined,
+): Array<EventTag> {
   return mergeGates(tags, ...ids.map((id) => gateIn(SELLER_TAGS, id)), ...ids.map((id) => mobTypeGates(mobTypesOf(id))))
 }

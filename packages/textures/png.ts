@@ -23,12 +23,12 @@ type Chunks = {
   /** Empty when the file has no `PLTE` chunk. */
   palette: Uint8Array
   transparency: Uint8Array | undefined
-  data: Uint8Array[]
+  data: Array<Uint8Array>
 }
 
 const SIGNATURE = [137, 80, 78, 71, 13, 10, 26, 10]
 /** Samples per pixel and the supported bit depths of each supported colour type. */
-const FORMS: Record<number, { channels: number; depths: readonly number[] }> = {
+const FORMS: Record<number, { channels: number; depths: ReadonlyArray<number> }> = {
   0: { channels: 1, depths: [1, 2, 4, 8] },
   2: { channels: 3, depths: [8] },
   3: { channels: 1, depths: [1, 2, 4, 8] },
@@ -94,7 +94,7 @@ function readChunks(bytes: Uint8Array): Chunks {
   let header: Header | undefined
   let palette: Uint8Array = new Uint8Array(0)
   let transparency: Uint8Array | undefined
-  const data: Uint8Array[] = []
+  const data: Array<Uint8Array> = []
   for (let at = SIGNATURE.length; ;) {
     if (at + 12 > bytes.length) {
       throw new Error('PNG is truncated.')
@@ -320,7 +320,7 @@ function crc32(bytes: Uint8Array): number {
 }
 
 /** Joins byte arrays end to end. */
-function concat(parts: Uint8Array[]): Uint8Array {
+function concat(parts: Array<Uint8Array>): Uint8Array {
   const bytes = new Uint8Array(parts.reduce((total, part) => total + part.length, 0))
   parts.reduce((offset, part) => (bytes.set(part, offset), offset + part.length), 0)
   return bytes

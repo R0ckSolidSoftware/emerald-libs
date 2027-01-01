@@ -69,7 +69,7 @@ const rareDrop: DropSource = {
 }
 
 /** The Obtain ways in `groups`, in the answer's order. */
-const obtainedBy = (ways: readonly Way[], ...groups: readonly ObtainGroup[]) =>
+const obtainedBy = (ways: ReadonlyArray<Way>, ...groups: ReadonlyArray<ObtainGroup>) =>
   ways.filter((way): way is Extract<Way, { branch: 'obtain' }> => way.branch === 'obtain' && groups.includes(way.group))
 
 describe('itemWays', () => {
@@ -187,7 +187,7 @@ describe('itemWays', () => {
   })
 
   it('lists the same taxonomy in its constants and its answer', () => {
-    expectTypeOf(ways).toEqualTypeOf<readonly Way[]>()
+    expectTypeOf(ways).toEqualTypeOf<ReadonlyArray<Way>>()
     expectTypeOf<Way['method']>().toEqualTypeOf<ObtainMethod | MakeStation>()
   })
 
@@ -209,7 +209,7 @@ describe('itemWays on drop sources', () => {
     mobRequirements: [],
     ...overrides,
   })
-  const mob = (id: string, lore: readonly string[] = ['A mob.'], displayName = id) => ({
+  const mob = (id: string, lore: ReadonlyArray<string> = ['A mob.'], displayName = id) => ({
     ...testItem(id, displayName),
     lore,
   })
@@ -298,7 +298,7 @@ describe('itemWays on drop sources', () => {
       method: 'gathering',
       tags: [],
     }
-    const waysWith = (collections: readonly Collection[]) =>
+    const waysWith = (collections: ReadonlyArray<Collection>) =>
       itemWays(testCatalog({ collections, minedBlocks: blocks }), 'LOOT')
 
     expect(waysWith([])).toEqual(blocks.map((record) => ({ ...gathering, evidence: 'block', record })))
@@ -314,7 +314,7 @@ describe('itemWays on drop sources', () => {
       xp: 6,
     } as const
     const skillActions = [breaking, { ...breaking, action: 'MINION_STORAGE', xp: 0.3 }] as const
-    const waysWith = (lore: string[], collections: readonly Collection[]) =>
+    const waysWith = (lore: Array<string>, collections: ReadonlyArray<Collection>) =>
       itemWays(
         testCatalog({
           items: [{ ...testItem('SPORE', 'Spore'), lore }],
@@ -517,7 +517,7 @@ describe('itemWays on menu lines naming a reward chest', () => {
     ['Obtained from Master Catacombs Floor I.', [kuudra, floor(1, false), floor(2, true)], [floor(1, true)]],
     [both, [floor(7, true)], [floor(7, false), floor(7, true)]],
   ])('keeps "%s" until those chests hold the shard', (line, others, own) => {
-    const huntsWith = (chestLoot: ChestLoot[]) =>
+    const huntsWith = (chestLoot: Array<ChestLoot>) =>
       itemWays(
         testCatalog({
           items: [testItem(id, 'Skeletor Shard')],
@@ -534,7 +534,7 @@ describe('itemWays on menu lines naming a reward chest', () => {
 })
 
 describe('itemWays on upgrades', () => {
-  const craft = (output: string, ...inputs: string[]): CraftRecipe => ({
+  const craft = (output: string, ...inputs: Array<string>): CraftRecipe => ({
     kind: 'craft',
     id: `${output}:craft:0`,
     output,
@@ -623,7 +623,7 @@ describe('itemWays on events and mayor perks', () => {
     costs: [{ kind: 'coins', amount: 10 }],
     seller: { id: seller, displayName: seller },
   })
-  const drop = (mobRequirements: readonly string[]): DropSource => ({
+  const drop = (mobRequirements: ReadonlyArray<string>): DropSource => ({
     item: 'LOOT',
     mob: { id: 'MOB__0', itemId: 'MOB', displayName: 'Mob' },
     minCount: 1,
@@ -669,7 +669,7 @@ describe('itemWays on events and mayor perks', () => {
   })
 
   it('tags a drop by its requirement lines', () => {
-    const tags = (...lines: string[]) => tagsOf(testCatalog({ dropSources: [drop(lines)] }), 'LOOT')
+    const tags = (...lines: Array<string>) => tagsOf(testCatalog({ dropSources: [drop(lines)] }), 'LOOT')
     expect(tags("- Jerry's Workshop")).toEqual([[{ kind: 'when', event: "Jerry's Workshop" }]])
     expect(tags('Only during', 'the Year of the Pig event.')).toEqual([[{ kind: 'when', event: 'Year of the Pig' }]])
     expect(tags('- Spooky Festival')).toEqual([[{ kind: 'when', event: 'Spooky Festival' }]])
@@ -713,7 +713,7 @@ describe('itemWays on events and mayor perks', () => {
 
 describe('itemWays on listed sources', () => {
   /** A levelled book whose lore holds the given source block. */
-  const book = (id: string, ...block: readonly string[]): Item => ({
+  const book = (id: string, ...block: ReadonlyArray<string>): Item => ({
     ...testItem(id, 'Enchanted Book'),
     lore: [
       'Combinable in Anvil',
@@ -796,7 +796,7 @@ describe('itemWays on listed sources', () => {
   })
 
   it("keeps only lines whose level range covers the book's level", () => {
-    const names = (id: string, ...block: readonly string[]) =>
+    const names = (id: string, ...block: ReadonlyArray<string>) =>
       listedOf(book(id, 'Sources:', ...block)).map((way) => way.record.name)
     expect(names('TEST;6', ' - Catacombs (VII)')).toEqual([])
     expect(names('TEST;6', ' - Catacombs (VI-VII)')).toEqual(['Catacombs'])
@@ -805,7 +805,8 @@ describe('itemWays on listed sources', () => {
   })
 
   it('reads both headings and both line shapes, in the first block only', () => {
-    const names = (id: string, ...lore: readonly string[]) => listedOf(book(id, ...lore)).map((way) => way.record.name)
+    const names = (id: string, ...lore: ReadonlyArray<string>) =>
+      listedOf(book(id, ...lore)).map((way) => way.record.name)
     expect(names('TEST;7', 'Source:', ' - Catacombs (VII)')).toEqual(['Catacombs'])
     expect(names('TEST;3', 'Source:', 'I-V: Catacombs')).toEqual(['Catacombs'])
     expect(names('TEST;6', 'Source:', 'I-V: Catacombs')).toEqual([])
@@ -831,7 +832,7 @@ describe('itemWays on listed sources', () => {
     const names = (item: Item, records: Parameters<typeof testCatalog>[0]) =>
       listedOf(item, records).map((way) => way.record.name)
     const id = 'TEST;1'
-    const blockOf = (...lines: readonly string[]) => book(id, 'Sources:', ...lines)
+    const blockOf = (...lines: ReadonlyArray<string>) => book(id, 'Sources:', ...lines)
 
     const fromMob = (itemId: string): DropSource => ({
       ...drop,

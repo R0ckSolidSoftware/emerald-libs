@@ -35,15 +35,15 @@ const BlockFileSchema = z.object({
 export async function readMinedBlocks(
   directory: string,
   hasItemFile: (id: string) => boolean,
-): Promise<{ minedBlocks: MinedBlock[]; skipped: CoverageEntry[] }> {
+): Promise<{ minedBlocks: Array<MinedBlock>; skipped: Array<CoverageEntry> }> {
   // A recursive listing separates directories the platform's way; a path in the meta
   // always uses `/`, so the order and the skipped entries are the same on every platform.
   const files = (await readdir(join(directory, BLOCKS_DIRECTORY), { recursive: true }))
     .filter((name) => name.endsWith('.json'))
     .map((name) => `${BLOCKS_DIRECTORY}/${name.split(sep).join('/')}`)
     .sort()
-  const minedBlocks: MinedBlock[] = []
-  const skipped: CoverageEntry[] = []
+  const minedBlocks: Array<MinedBlock> = []
+  const skipped: Array<CoverageEntry> = []
   for (const file of files) {
     const block = await readJson(directory, file, BlockFileSchema)
     const { baseDrop, breakingPower } = block

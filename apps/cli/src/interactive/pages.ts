@@ -27,13 +27,13 @@ export type MobVariant = {
   /** The island NEU shows it on, by name, when the data has one. */
   readonly island: string | undefined
   /** Its health, one entry per floor for a dungeon mob; empty when the data has none. */
-  readonly health: DeepReadonly<MobHealth[]>
+  readonly health: DeepReadonly<Array<MobHealth>>
   /** Its requirement lines, such as a skill level, without the heading. */
-  readonly needs: readonly string[]
+  readonly needs: ReadonlyArray<string>
   /** What it drops, best odds first as `sortDropSources` orders them, each identical drop once. */
-  readonly drops: readonly DeepReadonly<DropSource>[]
+  readonly drops: ReadonlyArray<DeepReadonly<DropSource>>
   /** The shards hunted from it, one row per method. */
-  readonly hunts: readonly MobHunt[]
+  readonly hunts: ReadonlyArray<MobHunt>
 }
 
 /**
@@ -44,7 +44,7 @@ export type Mob = {
   readonly id: string
   /** The lore's prose: where it lives and how it behaves, without its type lines. */
   readonly about: string
-  readonly variants: readonly MobVariant[]
+  readonly variants: ReadonlyArray<MobVariant>
 }
 
 /** An NPC's page: where it stands, what its lore says, and what it sells. */
@@ -53,7 +53,7 @@ export type Npc = {
   /** Its island and coordinates, when the data places it. */
   readonly place: DeepReadonly<NpcPlace> | undefined
   readonly about: string
-  readonly offers: DeepReadonly<NpcRecipe[]>
+  readonly offers: DeepReadonly<Array<NpcRecipe>>
 }
 
 /**
@@ -62,8 +62,8 @@ export type Npc = {
  */
 export type NoWay = {
   readonly id: string
-  readonly ways: readonly Way[]
-  readonly uses: DeepReadonly<Recipe[]>
+  readonly ways: ReadonlyArray<Way>
+  readonly uses: DeepReadonly<Array<Recipe>>
 }
 
 /** A mutation's Greenhouse page: how the layout query says to spawn it. */
@@ -85,7 +85,7 @@ export type PlantRow = PlantKind & {
 export const noteText = (line: string) => line.replace(/^\s*-\s*/, '').trim()
 
 /** Rows whose key repeats one before them dropped, keeping the first. */
-const unique = <Row>(rows: readonly Row[], key: (row: Row) => string): Row[] => {
+const unique = <Row>(rows: ReadonlyArray<Row>, key: (row: Row) => string): Array<Row> => {
   const seen = new Set<string>()
   return rows.filter((row) => {
     const each = key(row)
@@ -268,19 +268,19 @@ export type UseRow = {
 export type Section =
   | {
       readonly kind: 'drops'
-      readonly rows: readonly DeepReadonly<DropSource>[]
+      readonly rows: ReadonlyArray<DeepReadonly<DropSource>>
     }
-  | { readonly kind: 'hunts'; readonly rows: readonly MobHunt[] }
-  | { readonly kind: 'plants'; readonly rows: readonly PlantRow[] }
-  | { readonly kind: 'offers'; readonly rows: readonly OfferRow[] }
-  | { readonly kind: 'uses'; readonly rows: readonly UseRow[] }
+  | { readonly kind: 'hunts'; readonly rows: ReadonlyArray<MobHunt> }
+  | { readonly kind: 'plants'; readonly rows: ReadonlyArray<PlantRow> }
+  | { readonly kind: 'offers'; readonly rows: ReadonlyArray<OfferRow> }
+  | { readonly kind: 'uses'; readonly rows: ReadonlyArray<UseRow> }
 
 /**
  * A page's tables in the order it shows them, which is the order its cursor moves through
  * their rows: the view draws these, and the reducer opens {@link rowItems} of them. A mob
  * only hunted, such as an Axolotl, has no empty Drops table.
  */
-export function sectionsOf(page: Page): readonly Section[] {
+export function sectionsOf(page: Page): ReadonlyArray<Section> {
   switch (page.kind) {
     case 'mob': {
       const variant = page.mob.variants[page.variant]
@@ -325,5 +325,5 @@ export function sectionsOf(page: Page): readonly Section[] {
  * The item each row of the sections opens, in the cursor's order: the reducer opens the
  * selected one, and the page's strip names it.
  */
-export const rowItems = (sections: readonly Section[]): readonly string[] =>
+export const rowItems = (sections: ReadonlyArray<Section>): ReadonlyArray<string> =>
   sections.flatMap((section) => section.rows.map((row) => row.item))

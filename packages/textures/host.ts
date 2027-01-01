@@ -19,17 +19,17 @@ export type Exporter = typeof exportAssets
 
 /** Replaces only pipeline-owned directories, rolling back an interrupted installation. */
 async function installPublicAssets(exportRoot: string, publicRoot: string, work: string): Promise<void> {
-  const changes: {
+  const changes: Array<{
     destination: string
     backup: string
     existed: boolean
     installed: boolean
-  }[] = []
+  }> = []
   try {
     for (const name of OWNED_DIRECTORIES) {
       const destination = await managedPath(publicRoot, name)
       const backup = join(work, `previous-${name}`)
-      const info = await lstat(destination).catch((error) => {
+      const info = await lstat(destination).catch((error: unknown) => {
         if (absent(error)) {
           return undefined
         }
@@ -66,7 +66,7 @@ async function installPublicAssets(exportRoot: string, publicRoot: string, work:
  * cache with a local copy of the pinned client jar. Before installing, `--check` compares
  * the PNGs with the golden list and `--record` re-records it; see `golden.ts`.
  */
-export async function runAssets(args: string[], root: string, exporter: Exporter = exportAssets): Promise<void> {
+export async function runAssets(args: Array<string>, root: string, exporter: Exporter = exportAssets): Promise<void> {
   const parsed = parseArgs({
     args,
     options: {
@@ -94,7 +94,7 @@ export async function runAssets(args: string[], root: string, exporter: Exporter
       cacheRoot: ICON_CACHE,
       publicationRoot: join(work, 'publication'),
       outputRoot: output,
-      ...(parsed.jar ? { jarSeed: resolve(parsed.jar) } : {}),
+      ...(parsed.jar && { jarSeed: resolve(parsed.jar) }),
     })
     console.log(
       `Exported ${result.pngs} icons and ${result.glyphs} glyphs: generated ${result.generated} recipes and reused ${result.reused} from ${ICON_CACHE}.`,

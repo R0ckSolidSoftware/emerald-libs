@@ -23,6 +23,8 @@ const DataSchema = z.object({
     }),
   ),
 })
+/** SkyShards-Greenhouse's plant data, as far as it is read. */
+export type PlantData = z.infer<typeof DataSchema>
 /** Where the plant data lives in a SkyShards-Greenhouse checkout. */
 export const DATA_FILE = 'public/greenhouse/data.json'
 
@@ -61,7 +63,7 @@ const SPECIALS = new Map<string, SpecialRule>([
 ])
 
 /** Whether an item's lore marks it a mutation: its last line ends in `MUTATION`. */
-const isMutationItem = (lines: readonly string[] | undefined) => lines?.at(-1)?.endsWith('MUTATION') === true
+const isMutationItem = (lines: ReadonlyArray<string> | undefined) => lines?.at(-1)?.endsWith('MUTATION') === true
 
 /**
  * Reads the Greenhouse records from a SkyShards-Greenhouse checkout.
@@ -83,8 +85,8 @@ const isMutationItem = (lines: readonly string[] | undefined) => lines?.at(-1)?.
  */
 export async function readGreenhouse(
   directory: string,
-  lore: ReadonlyMap<string, readonly string[]>,
-): Promise<{ mutations: MutationRecord[]; plants: PlantRecord[] }> {
+  lore: ReadonlyMap<string, ReadonlyArray<string>>,
+): Promise<{ mutations: Array<MutationRecord>; plants: Array<PlantRecord> }> {
   const data = await readJson(directory, DATA_FILE, DataSchema)
 
   const plantOf = new Map<string, Plant>()

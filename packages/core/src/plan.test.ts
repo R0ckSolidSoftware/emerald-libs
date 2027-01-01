@@ -24,7 +24,7 @@ import type { StepWay } from './ways.ts'
 /** A complete craft of `output` from the given `[id, count]` costs, one slot each. */
 const craft = (
   output: string,
-  costs: readonly (readonly [string, number])[],
+  costs: ReadonlyArray<readonly [string, number]>,
   outputCount = 1,
   ordinal = 0,
 ): CraftRecipe => ({
@@ -33,14 +33,17 @@ const craft = (
   output,
   outputCount,
   completeness: { status: 'complete' },
-  costs: CRAFT_SLOTS.flatMap((slot, index): CraftCost[] => {
+  costs: CRAFT_SLOTS.flatMap((slot, index): Array<CraftCost> => {
     const cost = costs[index]
     return cost ? [{ kind: 'item', id: cost[0], count: cost[1], slot }] : []
   }),
 })
 
+/** The costs of a craft that takes a gem in every slot. */
+const nineGems = CRAFT_SLOTS.map((): readonly [string, number] => ['GEM', 1])
+
 /** An NPC offer of `output` from a seller, which may gate it. */
-const npc = (output: string, costs: Cost[], seller = 'SHOP_NPC', outputCount = 1): NpcRecipe => ({
+const npc = (output: string, costs: Array<Cost>, seller = 'SHOP_NPC', outputCount = 1): NpcRecipe => ({
   kind: 'npc',
   id: `${output}:npc:${seller}:${outputCount}`,
   output,
@@ -57,7 +60,7 @@ const item = (id: string, count: number) => ({
 })
 
 /** A trade of `output`; a cost with a `maxCount` above its `count` is ranged. */
-const trade = (output: string, costs: TradeCost[], ordinal = 0): TradeRecipe => ({
+const trade = (output: string, costs: Array<TradeCost>, ordinal = 0): TradeRecipe => ({
   kind: 'trade',
   id: `${output}:trade:${ordinal}`,
   output,
@@ -76,7 +79,10 @@ const listedBook = (id: string, line: string): Item => ({
  * A catalog holding an item for every id the recipes name, and the given records. The
  * listed currencies carry NEU's currency lore line.
  */
-const catalogOf = (records: Partial<Pick<Snapshot, 'recipes' | 'collections'>>, currencies: readonly string[] = []) => {
+const catalogOf = (
+  records: Partial<Pick<Snapshot, 'recipes' | 'collections'>>,
+  currencies: ReadonlyArray<string> = [],
+) => {
   const ids = new Set(
     (records.recipes ?? []).flatMap((recipe) => [
       recipe.output,
@@ -144,7 +150,7 @@ describe('itemPlan', () => {
 
   describe('a block pair', () => {
     const catalog = catalogOf({
-      recipes: [craft('BLOCK', Array(9).fill(['GEM', 1])), craft('GEM', [['BLOCK', 1]], 9)],
+      recipes: [craft('BLOCK', nineGems), craft('GEM', [['BLOCK', 1]], 9)],
     })
 
     it('never unpacks the block', () => {
@@ -163,7 +169,7 @@ describe('itemPlan', () => {
     const viaCurrency = craft('TOP', [['SKYBLOCK_BIT', 5]], 1, 1)
     const sourced = craft('TOP', [['SOURCED', 1]], 1, 2)
     /** The step for `TOP` when its recipes are these, `SOURCED` itself crafted. */
-    const topStep = (...recipes: CraftRecipe[]) =>
+    const topStep = (...recipes: Array<CraftRecipe>) =>
       itemPlan(
         testCatalog({
           items: [
@@ -340,7 +346,7 @@ describe('itemPlan', () => {
       const bought = npc('TOP', [coins(10)])
       const crafted = craft('TOP', [['BASE', 1]])
       const bartered = npc('TOP', [item('BASE', 1)], 'BARTER_NPC')
-      const catalog = (...recipes: Recipe[]) => catalogOf({ recipes })
+      const catalog = (...recipes: Array<Recipe>) => catalogOf({ recipes })
       expect(recordOf(itemPlan(catalog(crafted, bartered, bought), 'TOP'), 'TOP')).toEqual(bought)
       expect(recordOf(itemPlan(catalog(bartered, crafted), 'TOP'), 'TOP')).toEqual(crafted)
     })
@@ -465,7 +471,7 @@ describe('itemPlan', () => {
     it('leaves an item with differing offers, or only a ranged trade, a material', () => {
       const differing = [trade('TOP', [item('BASE', 3)], 0), trade('TOP', [item('OTHER', 1)], 1)]
       const ranged = trade('TOP', [{ ...item('BASE', 3), maxCount: 5 }])
-      const material = (recipes: Recipe[]) => itemPlan(catalogOf({ recipes }), 'TOP')
+      const material = (recipes: Array<Recipe>) => itemPlan(catalogOf({ recipes }), 'TOP')
       expect(material(differing)).toMatchObject({
         steps: [],
         materials: [{ item: 'TOP', ways: differing.map((record) => ({ record })) }],
@@ -477,7 +483,7 @@ describe('itemPlan', () => {
       const unpack = npc('GEM', [item('BLOCK', 1)], 'SHOP_NPC', 9)
       const plan = itemPlan(
         catalogOf({
-          recipes: [unpack, craft('BLOCK', Array(9).fill(['GEM', 1]))],
+          recipes: [unpack, craft('BLOCK', nineGems)],
         }),
         'GEM',
       )
@@ -757,8 +763,8 @@ describe('itemPlan', () => {
     const lasso = ['Catch with Lasso.']
     const charm = ['Charm Howling Spirit.']
     /** A Special recipe taking any of `first` in one slot and any of `second` in the other. */
-    const fusedFrom = (first: readonly ShardRecord[], second: readonly ShardRecord[]): Partial<ShardRecord> => {
-      const anyOf = (shards: readonly ShardRecord[]) => ({
+    const fusedFrom = (first: ReadonlyArray<ShardRecord>, second: ReadonlyArray<ShardRecord>): Partial<ShardRecord> => {
+      const anyOf = (shards: ReadonlyArray<ShardRecord>) => ({
         join: 'or' as const,
         tokens: shards.map(({ id }) => ({ kind: 'shard' as const, id })),
       })
@@ -769,7 +775,7 @@ describe('itemPlan', () => {
       return { recipe, fusingLines: ['Fusing the test shards.'] }
     }
     /** A catalog of shards, each also an item, plus any other records. */
-    const shardCatalog = (shards: readonly ShardRecord[], recipes: Recipe[] = []) =>
+    const shardCatalog = (shards: ReadonlyArray<ShardRecord>, recipes: Array<Recipe> = []) =>
       testCatalog({
         items: shards.map(({ id }) => testItem(id, id)),
         shards: [...shards],

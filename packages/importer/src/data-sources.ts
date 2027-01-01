@@ -40,7 +40,7 @@ type DataSource = {
   /** The line above its notice in the asset `index.txt`. */
   readonly heading: string
   /** Its credit lines in the asset `index.txt`, from the manifest's recorded pins. */
-  readonly credits: (manifest: IconManifest) => readonly string[]
+  readonly credits: (manifest: IconManifest) => ReadonlyArray<string>
   /**
    * How the asset export checks the committed notice: `archive` requires it to equal the
    * notice in the acquired archive, `present` only that it is not blank.
@@ -141,7 +141,7 @@ export const DATA_SOURCES = [
     // Written by the importer (`WIKI_NOTICE` in `wiki.ts`), since the wiki serves none.
     check: 'present',
   },
-] as const satisfies readonly DataSource[]
+] as const satisfies ReadonlyArray<DataSource>
 
 /** One entry of {@link DATA_SOURCES}. */
 type Entry = (typeof DATA_SOURCES)[number]
@@ -174,17 +174,25 @@ export const CHECKOUT_SOURCES = DATA_SOURCES.filter((entry): entry is CheckoutEn
 type CheckoutKey = 'id' | keyof CheckoutSource['meta']
 
 /** The name of one checkout source's property for one key. */
-type KeyName<Source extends CheckoutEntry, Key extends CheckoutKey> = Key extends 'id'
-  ? Source['id']
-  : Source['meta'][Exclude<Key, 'id'>]
+type KeyName<Source extends CheckoutEntry, Key extends CheckoutKey> = (Source['meta'] & Pick<Source, 'id'>)[Key]
 
-/** The name of one checkout source's property for one key, as {@link KeyName} states it. */
-const nameOf = (source: CheckoutEntry, key: CheckoutKey) => (key === 'id' ? source.id : source.meta[key])
+/** The name of one checkout source's property for one key. */
+const nameOf = <Source extends CheckoutEntry, Key extends CheckoutKey>(
+  { meta, id }: Source,
+  key: Key,
+): KeyName<Source, Key> => ({ ...meta, id })[key]
 
 /** One property per checkout source and key, named as {@link byCheckout} names it. */
 export type ByCheckout<Key extends CheckoutKey, Value> = {
   readonly [Source in CheckoutEntry as KeyName<Source, Key>]: Value
 }
+
+/** Whether a record holds every property {@link byCheckout} names for these keys. */
+const holdsEach = <Key extends CheckoutKey, Value>(
+  record: Readonly<Record<string, Value>>,
+  keys: ReadonlyArray<Key>,
+): record is ByCheckout<Key, Value> =>
+  CHECKOUT_SOURCES.every((source) => keys.every((key) => Object.hasOwn(record, nameOf(source, key))))
 
 /**
  * Builds an object with one property per checkout source and key, so the meta's fields and
@@ -200,15 +208,17 @@ export type ByCheckout<Key extends CheckoutKey, Value> = {
  * @returns The properties of every checkout source, in registry order.
  */
 export function byCheckout<Key extends CheckoutKey, Value>(
-  keys: readonly Key[],
+  keys: ReadonlyArray<Key>,
   value: (source: CheckoutEntry, key: Key) => Value,
 ): ByCheckout<Key, Value> {
-  // Object.fromEntries types its keys only as strings. Each source names its own property
-  // for each key, as KeyName does, so the keys are exactly ByCheckout's; the import checks
-  // the meta it builds this way against MetaSchema.
-  return Object.fromEntries(
+  const record = Object.fromEntries(
     CHECKOUT_SOURCES.flatMap((source) => keys.map((key) => [nameOf(source, key), value(source, key)])),
-  ) as ByCheckout<Key, Value>
+  )
+  // Object.fromEntries types its keys only as strings, so this gives the names back their types.
+  if (!holdsEach(record, keys)) {
+    throw new Error('A checkout source is missing from a record keyed by source.')
+  }
+  return record
 }
 
 /** One original notice per data source, as text or the bytes read from its source. */

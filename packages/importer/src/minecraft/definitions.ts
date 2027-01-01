@@ -1,3 +1,6 @@
+import { isJsonObject } from '../json.ts'
+import type { Json } from '../json.ts'
+
 /** Where a layer's tint comes from: the item's own data, or a colour the jar fixes. */
 export type LayerTint =
   | { kind: 'dye'; default: string }
@@ -15,16 +18,6 @@ const DEFAULT_DYE = -6_265_536
 
 /** The jar's water colour, for a `potion` tint that names no default. */
 const DEFAULT_POTION = -13_083_194
-
-/**
- * Narrows parsed JSON to an object.
- *
- * @param value - Any parsed JSON.
- * @returns Whether it is a plain object.
- */
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
 
 /**
  * Drops the `minecraft:` namespace, which the jar writes on some names and not others.
@@ -48,8 +41,8 @@ export const colorOf = (value: number) => `#${(value & 0xff_ff_ff).toString(16).
  * @param tint - The entry.
  * @returns Where the tint comes from, or `undefined` for an unsupported tint kind.
  */
-export function tintOf(tint: unknown): LayerTint | undefined {
-  if (!isRecord(tint) || typeof tint.type !== 'string') {
+export function tintOf(tint: Json): LayerTint | undefined {
+  if (!isJsonObject(tint) || typeof tint.type !== 'string') {
     return undefined
   }
   const fallback = typeof tint.default === 'number' ? tint.default : undefined
