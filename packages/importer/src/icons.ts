@@ -5,10 +5,11 @@ import type { LayerTint } from './minecraft/definitions.ts'
 import { resolveDefinition } from './minecraft/recipes.ts'
 import type { RenderingRecipe } from './minecraft/recipes.ts'
 import type { Resources } from './minecraft/resources.ts'
+import { textOf } from './neu.ts'
 import type { NeuItemFile } from './neu.ts'
 
 /** The fields of a NEU item file that say how the game draws it. */
-export type IconFields = Pick<NeuItemFile, 'itemid' | 'damage' | 'nbttag'>
+export type IconFields = Partial<Pick<NeuItemFile, 'itemid' | 'damage' | 'nbttag'>>
 
 /** The sixteen colours in the order 1.8 damage values count them, from white. */
 const COLORS = [
@@ -135,22 +136,23 @@ function skinOf(nbt: string): string | undefined {
 
 /** Finds the vanilla fallback independently of a custom ItemModel. */
 function legacyIdOf({ itemid, damage = 0 }: IconFields): string | undefined {
-  const legacy = itemid === undefined ? undefined : local(itemid)
+  const legacy = itemid === undefined ? undefined : local(textOf('itemid', itemid))
   if (legacy === undefined || legacy === '' || legacy.includes(':')) {
     return undefined
   }
-  return BY_DAMAGE.get(legacy)?.[damage] ?? RENAMED.get(legacy) ?? legacy
+  const variant = BY_DAMAGE.get(legacy)?.find((_, index) => String(index) === String(damage))
+  return variant ?? RENAMED.get(legacy) ?? legacy
 }
 
 /** Resolves a source tint using the item's NBT or legacy potion damage. */
 function tintColor(tint: LayerTint, { damage = 0, nbttag }: IconFields): string {
   switch (tint.kind) {
     case 'dye': {
-      const color = /\bcolor:(-?\d+)\b/.exec(nbttag ?? '')?.[1]
+      const color = /\bcolor:(-?\d+)\b/.exec(String(nbttag ?? ''))?.[1]
       return color === undefined ? tint.default : colorOf(Number(color))
     }
     case 'potion':
-      return POTION_COLORS.get(damage & 15) ?? tint.default
+      return POTION_COLORS.get(Number(damage) & 15) ?? tint.default
     case 'fixed':
       return tint.color
   }
@@ -196,9 +198,11 @@ function generatedIcon(id: string, file: IconFields, resources: Resources): Reso
 /**
  * Resolves supported official models before vanilla or remote-head fallbacks.
  * This pure reader never acquires a skin; build mappings become finished display descriptors.
+ *
+ * @throws Error when it needs the item id, and that is not text.
  */
 export function resolveIcon(file: IconFields, resources: Resources): IconResolution {
-  const custom = /\bItemModel:"([^"]+)"/.exec(file.nbttag ?? '')?.[1]
+  const custom = /\bItemModel:"([^"]+)"/.exec(String(file.nbttag ?? ''))?.[1]
   let fallbackReason: string | undefined
   if (custom !== undefined) {
     try {
@@ -207,8 +211,8 @@ export function resolveIcon(file: IconFields, resources: Resources): IconResolut
       fallbackReason = errorMessage(error)
     }
   }
-  if (file.itemid !== undefined && local(file.itemid) === 'skull' && file.damage === 3) {
-    const skin = skinOf(file.nbttag ?? '')
+  if (file.itemid !== undefined && local(textOf('itemid', file.itemid)) === 'skull' && file.damage === 3) {
+    const skin = skinOf(String(file.nbttag ?? ''))
     return {
       icon: skin === undefined ? { kind: 'none' } : { kind: 'head', skin },
       ...(fallbackReason && { fallbackReason }),

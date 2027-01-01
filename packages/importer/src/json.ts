@@ -8,18 +8,23 @@ export type JsonObject = { readonly [key: string]: Json }
 export const isJsonObject = (value: Json | undefined): value is JsonObject =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 
-/** Whether a value holds only what JSON text can, at any depth. */
+/**
+ * Whether a value holds only what JSON text can, at any depth. It keeps a list of what is
+ * left to look at instead of calling itself, which would overflow on JSON that nests deeply.
+ */
 function isJson(value: unknown): value is Json {
-  switch (typeof value) {
-    case 'string':
-    case 'number':
-    case 'boolean':
-      return true
-    case 'object':
-      return value === null || Object.values(value).every(isJson)
-    default:
+  const left = [value]
+  while (left.length > 0) {
+    const next = left.pop()
+    if (typeof next === 'object' && next !== null) {
+      for (const inner of Object.values(next)) {
+        left.push(inner)
+      }
+    } else if (next !== null && !['string', 'number', 'boolean'].includes(typeof next)) {
       return false
+    }
   }
+  return true
 }
 
 /**

@@ -2101,7 +2101,7 @@ describe('importDirectory', () => {
 
     it.each([
       ['a field', { info: 'https://example.com' }, 'expected array, received string\n  → at info'],
-      ['a recipe', { recipes: [{ type: 'forge', inputs: [1] }] }, 'expected string, received number\n  → at inputs[0]'],
+      ['a recipe', { recipes: [{ type: 'forge', count: '1' }] }, 'expected number, received string\n  → at count'],
     ])('reports a file where %s has another shape than the importer reads', async (_, fields, problem) => {
       const { snapshot, meta } = await importWith({ 'ODD.json': JSON.stringify({ internalname: 'ODD', ...fields }) })
 
@@ -2111,6 +2111,36 @@ describe('importDirectory', () => {
         file: 'items/ODD.json',
         reason: `It does not fit the shape the importer reads:\n✖ Invalid input: ${problem}`,
       })
+    })
+
+    it.each([
+      ['a null recipe', { recipes: [null] }, 'A recipe of the file is null.'],
+      ['an ingredient', { recipes: [{ type: 'forge', inputs: [1] }] }, 'Its ingredient is not text: 1'],
+      ['an item id', { itemid: 5 }, 'Its itemid is not text: 5'],
+    ])('reports a file where %s cannot be used', async (_, fields, reason) => {
+      const { snapshot, meta } = await importWith({ 'ODD.json': JSON.stringify({ internalname: 'ODD', ...fields }) })
+
+      expect(snapshot.items).toHaveLength(34)
+      expect(meta.skipped).toContainEqual({ kind: 'file', file: 'items/ODD.json', reason })
+    })
+
+    it('keeps an item that others need when a field it has no use for is odd', async () => {
+      const diamond: object = JSON.parse(await readFile(join(fixture, 'items', 'DIAMOND.json'), 'utf8'))
+      // A text damage value, an island of an item that is no NPC, and a key no reader knows.
+      const odd = { ...diamond, damage: '0', island: 42, x: 'far', ['__proto__']: 1 }
+      const plain = await importWith({})
+
+      const { snapshot, meta } = await importWith({ 'DIAMOND.json': JSON.stringify(odd) })
+
+      expect(snapshot).toEqual(plain.snapshot)
+      expect(meta.skipped).toEqual(plain.meta.skipped)
+    })
+
+    it('reads past a field that nests deeper than the call stack', async () => {
+      const nested = '['.repeat(50_000) + ']'.repeat(50_000)
+      const { snapshot } = await importWith({ 'DEEP.json': `{"internalname":"DEEP","extra":${nested}}` })
+
+      expect(snapshot.items.find(({ id }) => id === 'DEEP')).toBeDefined()
     })
 
     it('reads a null field as absent', async () => {
