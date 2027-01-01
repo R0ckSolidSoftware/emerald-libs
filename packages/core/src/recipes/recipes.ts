@@ -23,7 +23,7 @@ export type Recipes = {
  * @param records - The content of `recipes.json`, which the importer checked. The lookups trust
  * it, so other records must pass `RecipesDataSchema`.
  */
-export function createRecipes({ recipes }: Pick<RecipesData, 'recipes'>): Recipes {
+export function createRecipes({ recipes }: Omit<RecipesData, 'schemaVersion'>): Recipes {
   const byOutput = once(() => groupBy(recipes, ({ output }) => [output]))
   const byCost = once(() => groupBy(recipes, costItems))
   return {

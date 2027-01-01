@@ -187,6 +187,10 @@ describe('checkPets', () => {
   })
   const pets = [pet(0), pet(1)]
   const lore = pets.map((each) => ({ id: each.id, lines: each.lore, wikiLinks: [] }))
+  const items = [
+    { id: 'BEE;0', displayName: 'Bee', rarity: 'COMMON', category: 'pet' },
+    { id: 'BEE;1', displayName: 'Bee', rarity: 'UNCOMMON', category: 'pet' },
+  ] satisfies Array<ItemRecord>
   const upgrade = (ordinal: number): KatRecipe => ({
     kind: 'kat',
     id: `BEE;1:kat:${ordinal}`,
@@ -199,37 +203,48 @@ describe('checkPets', () => {
   const upgrades = [upgrade(0)]
 
   it("takes pets with their items' lore, and one upgrade to a pet", () => {
-    expect(() => checkPets({ pets, upgrades }, { lore })).not.toThrow()
+    expect(() => checkPets({ pets, upgrades }, { lore }, { items })).not.toThrow()
   })
 
   it('rejects two pets with one id', () => {
-    expect(() => checkPets({ pets: [...pets, pet(1)], upgrades }, { lore })).toThrow(
+    expect(() => checkPets({ pets: [...pets, pet(1)], upgrades }, { lore }, { items })).toThrow(
       'The pet BEE;1 has more than one record.',
     )
   })
 
-  it('rejects an upgrade that costs no other pet, or two', () => {
+  it('rejects an upgrade that makes no pet, or costs no pet or two', () => {
     const honey = { kind: 'item', id: 'HONEY', count: 8 } as const
-    const own = { kind: 'item', id: 'BEE;1', count: 1 } as const
-    const message = "The Kat upgrade to BEE;1 doesn't cost exactly one other pet."
-    expect(() => checkPets({ pets, upgrades: [{ ...upgrade(0), costs: [honey, own] }] }, { lore })).toThrow(message)
-    const twice = [...upgrade(0).costs, { kind: 'item', id: 'BEE;0', count: 1 } as const]
-    expect(() => checkPets({ pets, upgrades: [{ ...upgrade(0), costs: twice }] }, { lore })).toThrow(message)
+    const bee = { kind: 'item', id: 'BEE;0', count: 1 } as const
+    const check = (changed: Partial<KatRecipe>) => () =>
+      checkPets({ pets, upgrades: [{ ...upgrade(0), ...changed }] }, { lore }, { items })
+    expect(check({ output: 'HONEY' })).toThrow('The Kat upgrade to HONEY makes no pet.')
+    const message = "The Kat upgrade to BEE;1 doesn't cost exactly one pet."
+    expect(check({ costs: [honey] })).toThrow(message)
+    expect(check({ costs: [bee, bee] })).toThrow(message)
+    // A chain could take the pet the upgrade makes for its input.
+    expect(check({ costs: [{ ...bee, id: 'BEE;1' }, bee] })).toThrow(message)
+  })
+
+  it('rejects an upgrade from a pet of no lower rarity, which a Kat chain could follow in a circle', () => {
+    const back = { ...upgrade(0), output: 'BEE;0', costs: [{ kind: 'item', id: 'BEE;1', count: 1 } as const] }
+    expect(() => checkPets({ pets, upgrades: [...upgrades, back] }, { lore }, { items })).toThrow(
+      "The Kat upgrade to BEE;0 doesn't cost a pet of a lower rarity.",
+    )
   })
 
   it("rejects a pet with other lore than its item's, or without an item", () => {
     const reworded = { ...pet(1), lore: ['Mining Pet'] }
-    expect(() => checkPets({ pets: [pet(0), reworded], upgrades }, { lore })).toThrow(
+    expect(() => checkPets({ pets: [pet(0), reworded], upgrades }, { lore }, { items })).toThrow(
       'The pet BEE;1 has other lore than its item.',
     )
-    expect(() => checkPets({ pets, upgrades }, { lore: lore.slice(0, 1) })).toThrow(
+    expect(() => checkPets({ pets, upgrades }, { lore: lore.slice(0, 1) }, { items })).toThrow(
       'The pet BEE;1 has other lore than its item.',
     )
   })
 
   it('rejects two Kat upgrades to one pet', () => {
-    expect(() => checkPets({ pets, upgrades: [...upgrades, upgrade(1)] }, { lore })).toThrow(
-      'The Kat upgrade to BEE;1 has more than one record.',
+    expect(() => checkPets({ pets, upgrades: [...upgrades, upgrade(1)] }, { lore }, { items })).toThrow(
+      'The Kat upgrade to BEE;1 comes after another upgrade to that pet.',
     )
   })
 })

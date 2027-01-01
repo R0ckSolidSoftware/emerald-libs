@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { expect, it } from 'vitest'
 import { createItemCatalog } from '@r0cksolid/emerald-core'
 import { rarityName } from './formatting.ts'
-import { DATA_FILES, ICONS_FILE, dataDirectoriesIn } from './data-files.ts'
+import { DATA_NAMES, ICONS_FILE, dataDirectoriesIn, dataFile } from './data-files.ts'
 import type { ImportData } from './data-files.ts'
 import { ICON_MANIFEST_FILE } from './manifest.ts'
 import { checkImportRecords } from './write-import.ts'
@@ -19,9 +19,7 @@ const read = async (directory: string, file: string) => {
 // The first test checks each file against its schema.
 const data: ImportData = {
   ...Object.fromEntries(
-    await Promise.all(
-      Object.entries(DATA_FILES).map(async ([name, file]) => [name, await read(directories.core, file)]),
-    ),
+    await Promise.all(DATA_NAMES.map(async (name) => [name, await read(directories.core, dataFile(name))])),
   ),
   icons: await read(directories.icons, ICONS_FILE),
 }

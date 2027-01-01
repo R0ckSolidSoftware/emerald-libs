@@ -146,7 +146,7 @@ type Context<Read> = {
 }
 
 /** Loads the catalog a command answers from, with its levels written in one style. */
-export type LoadCatalog = (options: Pick<CatalogOptions, 'levels'>) => ItemCatalog
+export type LoadCatalog = (options: CatalogOptions) => ItemCatalog
 
 /** A subcommand, as `run.ts` runs it. */
 export type Command = {

@@ -37,7 +37,7 @@ export type Npcs = {
  * @param records - The content of `npcs.json`, which the importer checked. The lookups trust
  * it, so other records must pass `NpcsDataSchema`, and no two places may share an id.
  */
-export function createNpcs({ places, offers }: Pick<NpcsData, 'places' | 'offers'>): Npcs {
+export function createNpcs({ places, offers }: Omit<NpcsData, 'schemaVersion'>): Npcs {
   const npcs = once(() => {
     const byId = new Map(places.map((place) => [place.id, place]))
     const bySeller = groupBy(offers, ({ seller }) => [seller.id])

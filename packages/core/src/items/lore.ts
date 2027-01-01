@@ -12,14 +12,14 @@ export type Lore = {
    * An item's lore as the game writes it, a pet's with its placeholders, such as `{DEFENSE}`;
    * empty for an item without lore or an id that is no item.
    */
-  readonly linesOf: (id: string) => ReadonlyArray<string>
+  readonly linesOf: (itemId: string) => ReadonlyArray<string>
   /** The web addresses of an item's wiki pages; empty for an item without any or an id that is no item. */
-  readonly wikiLinksOf: (id: string) => ReadonlyArray<string>
+  readonly wikiLinksOf: (itemId: string) => ReadonlyArray<string>
   /**
    * An item's lore read into structure, as {@link loreDetails} reads it with these records'
    * stat table, or `undefined` for an id that is no item.
    */
-  readonly detailsOf: (id: string) => LoreDetails | undefined
+  readonly detailsOf: (itemId: string) => LoreDetails | undefined
   /** Each stat's glyph and colour, by name; see `StatTableSchema`. */
   readonly statStyles: () => DeepReadonly<StatTable>
 }
@@ -33,10 +33,10 @@ export type Lore = {
 export function createLore({ lore, stats }: Omit<LoreData, 'schemaVersion'>): Lore {
   const byId = once(() => new Map(lore.map((record) => [record.id, record])))
   return {
-    linesOf: (id) => byId().get(id)?.lines ?? [],
-    wikiLinksOf: (id) => byId().get(id)?.wikiLinks ?? [],
-    detailsOf: (id) => {
-      const record = byId().get(id)
+    linesOf: (itemId) => byId().get(itemId)?.lines ?? [],
+    wikiLinksOf: (itemId) => byId().get(itemId)?.wikiLinks ?? [],
+    detailsOf: (itemId) => {
+      const record = byId().get(itemId)
       return record && loreDetails(record, stats)
     },
     statStyles: () => stats,

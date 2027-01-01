@@ -35,7 +35,7 @@ const chestKey = (chest: Chest) => JSON.stringify(chestOf(chest))
  * @param records - The content of `loot.json`, which the importer checked. The lookups trust
  * it, so other records must pass `LootDataSchema`.
  */
-export function createLoot({ rows }: Pick<LootData, 'rows'>): Loot {
+export function createLoot({ rows }: Omit<LootData, 'schemaVersion'>): Loot {
   const byChest = once(() => groupBy(rows, (row) => [chestKey(row)]))
   const byItem = once(() => groupBy(rows, ({ item }) => [item]))
   const chests = once(() =>

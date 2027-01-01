@@ -15,7 +15,7 @@ import { fits } from './checked.ts'
 import { fetchCollections } from './collections.ts'
 import { fetchMobTables } from './mob-health.ts'
 import { fetchItemsResource } from './skill-actions.ts'
-import { DATA_FILES, dataDirectoriesIn } from './data-files.ts'
+import { dataDirectoriesIn, dataFile } from './data-files.ts'
 import { byCheckout, CHECKOUT_SOURCES } from './data-sources.ts'
 import type { CheckoutEntry } from './data-sources.ts'
 import { isMissing } from './errors.ts'
@@ -65,9 +65,9 @@ async function currentOnlySources(
       mobHealth: { kind: 'served', tables: await fetchMobTables() },
     }
   }
-  const items: unknown = JSON.parse(await readFile(join(dataDirectory, DATA_FILES.items), 'utf8'))
-  const levels: unknown = JSON.parse(await readFile(join(dataDirectory, DATA_FILES.levels), 'utf8'))
-  const mobs: unknown = JSON.parse(await readFile(join(dataDirectory, DATA_FILES.mobs), 'utf8'))
+  const items: unknown = JSON.parse(await readFile(join(dataDirectory, dataFile('items')), 'utf8'))
+  const levels: unknown = JSON.parse(await readFile(join(dataDirectory, dataFile('levels')), 'utf8'))
+  const mobs: unknown = JSON.parse(await readFile(join(dataDirectory, dataFile('mobs')), 'utf8'))
   if (!fits(CommittedItemsSchema, items) || !fits(CommittedLevelsSchema, levels) || !fits(CommittedMobsSchema, mobs)) {
     throw new Error('The committed data files hold no usable collection, skill action and mob variant records.')
   }
@@ -200,7 +200,7 @@ async function run(neuRepository: string | undefined, recorded: boolean): Promis
   }
   try {
     const recordedInputs = recorded
-      ? recordedPins(JSON.parse(await readFile(join(dataDirectory, DATA_FILES.meta), 'utf8')))
+      ? recordedPins(JSON.parse(await readFile(join(dataDirectory, dataFile('meta')), 'utf8')))
       : undefined
     const { release, hypixel: pin, unifont: unifontPin } = recordedInputs ?? (await latestPins())
 
@@ -286,7 +286,7 @@ async function run(neuRepository: string | undefined, recorded: boolean): Promis
     console.log(
       `Icons from Minecraft ${release.version}: ${(((generated + head) / meta.counts.items) * 100).toFixed(1)}% pictured, ${none} show the rarity glyph.`,
     )
-    console.log(`${meta.skipped.length} skipped entries are listed in ${DATA_FILES.meta}.`)
+    console.log(`${meta.skipped.length} skipped entries are listed in ${dataFile('meta')}.`)
     // Warnings quote NEU text, so control characters are replaced before they reach
     // the terminal.
     for (const { file, reason } of result.warnings) {

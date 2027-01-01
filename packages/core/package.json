@@ -15,17 +15,7 @@
   },
   "files": [
     "dist",
-    "data/meta.json",
-    "data/items.json",
-    "data/lore.json",
-    "data/greenhouse.json",
-    "data/levels.json",
-    "data/loot.json",
-    "data/shards.json",
-    "data/npcs.json",
-    "data/pets.json",
-    "data/recipes.json",
-    "data/mobs.json",
+    "data/*.json",
     "data/LICENSE*",
     "data-types"
   ],

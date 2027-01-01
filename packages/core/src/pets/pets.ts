@@ -13,7 +13,7 @@ export type Pets = {
   /** Every pet, each rarity a record of its own, in the data's order. */
   readonly all: () => DeepReadonly<Array<PetRecord>>
   /** One pet, or `undefined` for an id that is no pet. */
-  readonly get: (id: string) => DeepReadonly<PetRecord> | undefined
+  readonly get: (petId: string) => DeepReadonly<PetRecord> | undefined
   /**
    * A pet's lore at a level: each placeholder, such as `{DEFENSE}`, replaced by its value as
    * {@link petValueAt} calculates it. Lore without placeholders is returned as it is.
@@ -23,17 +23,17 @@ export type Pets = {
    * digits where those keep more, as for `0.0002`. The data's own values need no more, so both
    * ends of a pet's range read as the data has them.
    *
-   * @param id - The pet.
+   * @param petId - The pet.
    * @param level - The level, within the pet's `levels`. One outside them is not refused: each
    * value continues along its line.
    * @returns The lore's lines, or `undefined` for an id that is no pet.
    */
-  readonly loreAt: (id: string, level: number) => ReadonlyArray<string> | undefined
+  readonly loreAt: (petId: string, level: number) => ReadonlyArray<string> | undefined
   /**
    * The Kat upgrades that lead to a pet, lowest first. The last is the pet's own upgrade; the one
    * before it makes that upgrade's pet input. Empty for a pet Kat makes no upgrade to.
    */
-  readonly katChainTo: (id: string) => ReadonlyArray<KatChainStep>
+  readonly katChainTo: (petId: string) => ReadonlyArray<KatChainStep>
   /** Every Kat upgrade whose costs include the item, each once, in the data's order. */
   readonly katUpgradesUsing: (itemId: string) => DeepReadonly<Array<KatRecipe>>
 }
@@ -56,21 +56,21 @@ const valueText = (value: number) =>
  * so other records must pass `PetsDataSchema`, no two pets may share an id, no two upgrades may
  * make the same pet, and each must cost exactly one pet, of a lower rarity.
  */
-export function createPets({ pets, upgrades }: Pick<PetsData, 'pets' | 'upgrades'>): Pets {
+export function createPets({ pets, upgrades }: Omit<PetsData, 'schemaVersion'>): Pets {
   const byId = once(() => new Map(pets.map((pet) => [pet.id, pet])))
   const byOutput = once(() => new Map(upgrades.map((recipe) => [recipe.output, recipe])))
   const byCost = once(() => groupBy(upgrades, costItems))
-  const katChainTo: Pets['katChainTo'] = (id) => {
-    const recipe = byOutput().get(id)
+  const katChainTo: Pets['katChainTo'] = (petId) => {
+    const recipe = byOutput().get(petId)
     // The input is always a lower rarity, so the walk ends.
     const petInput = recipe && [...costItems(recipe)].find((item) => byId().has(item))
     return recipe && petInput !== undefined ? [...katChainTo(petInput), { recipe, petInput }] : []
   }
   return {
     all: () => pets,
-    get: (id) => byId().get(id),
-    loreAt: (id, level) => {
-      const { lore, levels } = byId().get(id) ?? {}
+    get: (petId) => byId().get(petId),
+    loreAt: (petId, level) => {
+      const { lore, levels } = byId().get(petId) ?? {}
       return levels
         ? lore?.map((line) =>
             line.replaceAll(PLACEHOLDER, (placeholder, name: string) => {

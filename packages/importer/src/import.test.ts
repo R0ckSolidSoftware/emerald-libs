@@ -16,8 +16,9 @@ import type { PetNums } from './pets.ts'
 import { resourceArchive } from './minecraft/resources.ts'
 import { readUnifont } from './minecraft/unifont.ts'
 import { DATA_SOURCES } from './data-sources.ts'
-import { DATA_FILES, ICONS_FILE, dataTexts, iconsText } from './data-files.ts'
+import { DATA_NAMES, ICONS_FILE, dataFile, dataTexts, iconsText } from './data-files.ts'
 import type { ImportData } from './data-files.ts'
+import { checkData } from './check-data.ts'
 import { writeImport } from './write-import.ts'
 import { acquireHypixel } from './minecraft/sources.ts'
 import { sha1Of } from './minecraft/download.ts'
@@ -327,6 +328,10 @@ async function diamondFile(): Promise<JsonObject> {
   return diamond
 }
 
+/** NBT holding `petInfo` as NEU writes it: JSON inside a quoted SNBT string. */
+const petTag = (type: string, tier: string) =>
+  `{ExtraAttributes:{petInfo:"${JSON.stringify({ type, tier }).replaceAll('"', String.raw`\"`)}"}}`
+
 /** A notice for every data source, for the tests that write an import. */
 const notices = {
   neu: Buffer.from('Synthetic NEU notice.'),
@@ -342,7 +347,7 @@ const notices = {
 async function earlierImport(temporary: string) {
   const directories = { core: join(temporary, 'core'), icons: join(temporary, 'icons') }
   const files = [
-    ...Object.values(DATA_FILES).map((name) => join(directories.core, name)),
+    ...DATA_NAMES.map((name) => join(directories.core, dataFile(name))),
     join(directories.icons, ICONS_FILE),
     join(directories.icons, 'icon-manifest.json'),
   ]
@@ -1469,26 +1474,11 @@ describe('importDirectory', () => {
   })
 
   it('keeps a recipe with a cost it cannot represent as incomplete, with its valid costs', async () => {
-    const { recipes, pets, npcs, meta } = await importWith({
+    const { recipes, npcs, meta } = await importWith({
       'ODDITY.json': JSON.stringify({
         internalname: 'ODDITY',
         recipes: [
           { type: 'forge', inputs: ['DIAMOND:2', 'DIAMOND:lots'] },
-          { type: 'katgrade', output: 'ODDITY', items: ['DIAMOND:1'] },
-          {
-            type: 'katgrade',
-            input: 'DIAMOND',
-            output: 'ODDITY',
-            coins: -3,
-          },
-          // No coins at all is a free upgrade, as NEU writes the Bee pet's.
-          { type: 'katgrade', input: 'DIAMOND', output: 'ODDITY', coins: 0 },
-          {
-            type: 'katgrade',
-            input: 'DIAMOND',
-            output: 'ODDITY',
-            coins: 'lots',
-          },
           { type: 'trade', cost: 'SKYBLOCK_COIN:3', result: 'ODDITY' },
           { type: 'trade', result: 'ODDITY' },
           { type: 'trade', cost: '', result: 'ODDITY:2' },
@@ -1504,8 +1494,8 @@ describe('importDirectory', () => {
         ],
       }),
     })
-    const oddities = [...recipes.recipes, ...pets.upgrades, ...npcs.offers].flatMap(
-      ({ id, output, costs, completeness }) => (output === 'ODDITY' ? [{ id, costs, completeness }] : []),
+    const oddities = [...recipes.recipes, ...npcs.offers].flatMap(({ id, output, costs, completeness }) =>
+      output === 'ODDITY' ? [{ id, costs, completeness }] : [],
     )
 
     expect(oddities).toEqual([
@@ -1543,35 +1533,6 @@ describe('importDirectory', () => {
       },
       // Offers order by seller and then cost, so the one without costs comes first.
       {
-        id: 'ODDITY:kat:0',
-        costs: [{ kind: 'item', id: 'DIAMOND', count: 1 }],
-        completeness: {
-          status: 'incomplete',
-          issues: [{ kind: 'missing-cost' }],
-        },
-      },
-      {
-        id: 'ODDITY:kat:1',
-        costs: [{ kind: 'item', id: 'DIAMOND', count: 1 }],
-        completeness: {
-          status: 'incomplete',
-          issues: [{ kind: 'invalid-cost', text: '-3' }],
-        },
-      },
-      {
-        id: 'ODDITY:kat:2',
-        costs: [{ kind: 'item', id: 'DIAMOND', count: 1 }],
-        completeness: { status: 'complete' },
-      },
-      {
-        id: 'ODDITY:kat:3',
-        costs: [{ kind: 'item', id: 'DIAMOND', count: 1 }],
-        completeness: {
-          status: 'incomplete',
-          issues: [{ kind: 'invalid-cost', text: 'lots' }],
-        },
-      },
-      {
         id: 'ODDITY:npc:0',
         costs: [],
         completeness: {
@@ -1598,16 +1559,6 @@ describe('importDirectory', () => {
       {
         kind: 'ingredient',
         file: 'items/ODDITY.json',
-        reason: 'Kat coin amount is not zero or more: -3',
-      },
-      {
-        kind: 'ingredient',
-        file: 'items/ODDITY.json',
-        reason: 'Kat coin amount is not zero or more: lots',
-      },
-      {
-        kind: 'ingredient',
-        file: 'items/ODDITY.json',
         reason: 'Coins are not a valid ingredient here: SKYBLOCK_COIN:3',
       },
       {
@@ -1626,6 +1577,69 @@ describe('importDirectory', () => {
         reason: 'Trade result is not an item: ODDITY:x',
       },
     ])
+  })
+
+  it('keeps a Kat upgrade with a cost it cannot represent, and lists one a Kat chain cannot follow', async () => {
+    const sheep = (order: number, rarity: string, upgrades: ReadonlyArray<JsonObject>) => ({
+      [`SHEEP;${order}.json`]: JSON.stringify({
+        internalname: `SHEEP;${order}`,
+        displayname: '[Lvl {LVL}] Sheep',
+        nbttag: petTag('SHEEP', rarity),
+        recipes: upgrades.map((upgrade) => ({ type: 'katgrade', output: `SHEEP;${order}`, ...upgrade })),
+      }),
+    })
+    const result = await importWith({
+      ...sheep(1, 'UNCOMMON', [
+        { items: ['DIAMOND:1'] },
+        { input: 'DIAMOND' },
+        { input: 'SHEEP;2' },
+        // No coins at all is a free upgrade, as NEU writes the Bee pet's.
+        { input: 'SHEEP;0', coins: 0 },
+        { input: 'SHEEP;0', coins: 5 },
+        { input: 'SHEEP;0', output: 'DIAMOND' },
+      ]),
+      ...sheep(2, 'RARE', [{ input: 'SHEEP;1', coins: -3 }]),
+      ...sheep(3, 'EPIC', [{ input: 'SHEEP;2', coins: 'lots', items: ['DIAMOND:x'] }]),
+    })
+
+    expect(result.pets.upgrades.map(({ id, costs, completeness }) => ({ id, costs, completeness }))).toEqual([
+      {
+        id: 'SHEEP;1:kat:0',
+        costs: [{ kind: 'item', id: 'SHEEP;0', count: 1 }],
+        completeness: { status: 'complete' },
+      },
+      {
+        id: 'SHEEP;2:kat:0',
+        costs: [{ kind: 'item', id: 'SHEEP;1', count: 1 }],
+        completeness: { status: 'incomplete', issues: [{ kind: 'invalid-cost', text: '-3' }] },
+      },
+      {
+        id: 'SHEEP;3:kat:0',
+        costs: [{ kind: 'item', id: 'SHEEP;2', count: 1 }],
+        completeness: {
+          status: 'incomplete',
+          issues: [
+            { kind: 'invalid-cost', text: 'DIAMOND:x' },
+            { kind: 'invalid-cost', text: 'lots' },
+          ],
+        },
+      },
+    ])
+    expect(result.meta.skipped.filter(({ file }) => file.startsWith('items/SHEEP'))).toEqual([
+      ...[
+        ['items/SHEEP;2.json', 'Kat coin amount is not zero or more: -3'],
+        ['items/SHEEP;3.json', 'Ingredient is not an item id with a positive whole count: DIAMOND:x'],
+        ['items/SHEEP;3.json', 'Kat coin amount is not zero or more: lots'],
+      ].map(([file, reason]) => ({ kind: 'ingredient', file, reason })),
+      ...[
+        "The Kat upgrade to SHEEP;1 doesn't cost exactly one pet.",
+        "The Kat upgrade to SHEEP;1 doesn't cost exactly one pet.",
+        "The Kat upgrade to SHEEP;1 doesn't cost a pet of a lower rarity.",
+        'The Kat upgrade to SHEEP;1 comes after another upgrade to that pet.',
+        'The Kat upgrade to DIAMOND makes no pet.',
+      ].map((reason) => ({ kind: 'recipe', file: 'items/SHEEP;1.json', reason })),
+    ])
+    expect(() => checkData(result)).not.toThrow()
   })
 
   it('keeps an ingredient with no item file as a cost of an incomplete recipe', async () => {
@@ -1689,17 +1703,9 @@ describe('importDirectory', () => {
 
     const texts = dataTexts(first)
     expect(dataTexts(second)).toEqual(texts)
-    expect(JSON.parse(texts[DATA_FILES.items])).toEqual(first.items)
-    expect(JSON.parse(texts[DATA_FILES.lore])).toEqual(first.lore)
-    expect(JSON.parse(texts[DATA_FILES.meta])).toEqual(first.meta)
-    expect(JSON.parse(texts[DATA_FILES.greenhouse])).toEqual(first.greenhouse)
-    expect(JSON.parse(texts[DATA_FILES.levels])).toEqual(first.levels)
-    expect(JSON.parse(texts[DATA_FILES.loot])).toEqual(first.loot)
-    expect(JSON.parse(texts[DATA_FILES.shards])).toEqual(first.shards)
-    expect(JSON.parse(texts[DATA_FILES.npcs])).toEqual(first.npcs)
-    expect(JSON.parse(texts[DATA_FILES.pets])).toEqual(first.pets)
-    expect(JSON.parse(texts[DATA_FILES.recipes])).toEqual(first.recipes)
-    expect(JSON.parse(texts[DATA_FILES.mobs])).toEqual(first.mobs)
+    for (const name of DATA_NAMES) {
+      expect(JSON.parse(texts[dataFile(name)] ?? '')).toEqual(first[name])
+    }
     expect(iconsText(second.icons)).toBe(iconsText(first.icons))
     expect(JSON.parse(iconsText(first.icons))).toEqual(first.icons)
     // File-name order decides item order, whatever order the file system lists them in.
@@ -1707,7 +1713,7 @@ describe('importDirectory', () => {
     expect(ids).toEqual([...ids].sort())
     expect(Object.keys(first.icons.icons)).toEqual(ids)
     // One record per line keeps a data refresh reviewable as a diff.
-    expect(texts[DATA_FILES.items].split('\n')).toContain(`${JSON.stringify(first.items.items[0])},`)
+    expect(texts[dataFile('items')]?.split('\n')).toContain(`${JSON.stringify(first.items.items[0])},`)
     expect(first.meta).toMatchObject({
       importedAt,
       counts: {
@@ -1917,9 +1923,6 @@ describe('importDirectory', () => {
   })
 
   it('keeps a pet type only when the record is a pet by both its name and its NBT', async () => {
-    /** NBT holding `petInfo` as NEU writes it: JSON inside a quoted SNBT string. */
-    const petTag = (type: string, tier: string) =>
-      `{ExtraAttributes:{petInfo:"${JSON.stringify({ type, tier }).replaceAll('"', String.raw`\"`)}"}}`
     const { items } = await importWith({
       // No rarity line in the lore, as NEU writes the Bingo pet.
       'BINGO;4.json': JSON.stringify({

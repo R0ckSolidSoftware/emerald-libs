@@ -34,7 +34,7 @@ import { COLLECTION_AGGREGATES, collectionsOf } from './collections.ts'
 import type { CollectionsSource } from './collections.ts'
 import { mobHealthOf } from './mob-health.ts'
 import type { MobHealthSource } from './mob-health.ts'
-import { petRecordsOf, readPetNums } from './pets.ts'
+import { petRecordsOf, readPetNums, unusableUpgrades } from './pets.ts'
 import { readGreenhouse } from './greenhouse.ts'
 import { islandName, readIslands } from './islands.ts'
 import { readCatacombs } from './leveling.ts'
@@ -431,8 +431,9 @@ export type ImportWarning = { file: string; reason: string }
  *
  * @remarks
  * It records facts and selects nothing: every recipe and offer is kept, once if NEU
- * repeats it, except the crafts of {@link REMOVED_CRAFTS}, and whatever cannot be
- * represented is listed in `meta.skipped`. One policy covers every way a file can go
+ * repeats it, except the crafts of {@link REMOVED_CRAFTS} and the Kat upgrades that
+ * {@link unusableUpgrades} finds, and whatever cannot be represented is listed in
+ * `meta.skipped`. One policy covers every way a file can go
  * wrong: it is left out whole and listed, whether it cannot be read, has another shape
  * than the importer reads, or yields a record that does not fit the model. A fault in the
  * importer itself shows up as many failed files, which the ratio below rejects. The item
@@ -586,11 +587,21 @@ export async function importDirectory(sources: ImportSources, importedAt: string
       })),
   ])
   const removedCrafts = removedCraftsOf(parsed)
+  const unusableKat = unusableUpgrades(
+    parsed
+      .flatMap((file) => file.recipes)
+      .filter((recipe) => recipe.kind === 'kat')
+      .filter((recipe) => hasItemFile(recipe.output)),
+    pets,
+    items,
+  )
   const unnumbered = withoutRepeats([
     ...parsed
       .flatMap((file) => file.recipes)
       .flatMap((recipe) =>
-        hasItemFile(recipe.output) && !removedCrafts.has(recipe) ? [withUnknownItems(recipe, hasItemFile)] : [],
+        hasItemFile(recipe.output) && !removedCrafts.has(recipe) && !unusableKat.has(recipe)
+          ? [withUnknownItems(recipe, hasItemFile)]
+          : [],
       ),
     ...anvil.recipes,
     ...brews,
@@ -663,6 +674,12 @@ export async function importDirectory(sources: ImportSources, importedAt: string
       file,
       reason: `The game removed the craft of this book: ${output}`,
     })),
+    ...parsed.flatMap(({ file, recipes }) =>
+      recipes.flatMap((recipe): Array<CoverageEntry> => {
+        const reason = unusableKat.get(recipe)
+        return reason === undefined ? [] : [{ kind: 'recipe', file, reason }]
+      }),
+    ),
     ...statCoverage,
     ...gathered.skipped,
     ...mined.skipped,

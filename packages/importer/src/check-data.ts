@@ -22,6 +22,7 @@ import { checked } from './checked.ts'
 import type { ImportData } from './data-files.ts'
 import { dataCounts } from './import.ts'
 import { canonicalJson } from './manifest.ts'
+import { unusableUpgrades } from './pets.ts'
 import { LEADING_SYMBOL } from './stat-table.ts'
 
 /**
@@ -60,7 +61,7 @@ export function checkData(data: ImportData): void {
   checkLevels(data.levels)
   checkShards(data.shards)
   checkNpcs(data.npcs)
-  checkPets(data.pets, data.lore)
+  checkPets(data.pets, data.lore, data.items)
   checkMobs(data.mobs)
   const [recorded, counted] = [data.meta.counts, dataCounts(data)].map(canonicalJson)
   if (recorded !== counted) {
@@ -273,15 +274,15 @@ export function checkNpcs({ places }: Pick<NpcsData, 'places'>): void {
 }
 
 /**
- * Checks that no two pets share an id, that each pet's lore is its item's, that no two Kat
- * upgrades make the same pet, since a Kat chain follows one, and that each costs exactly one pet
- * besides the one it makes, since the chain goes on from it.
+ * Checks that no two pets share an id, that each pet's lore is its item's, and that a Kat chain
+ * can follow every upgrade, as {@link unusableUpgrades} says.
  *
- * @throws Error naming the first pet that breaks a rule.
+ * @throws Error naming the first pet, or the pet of the first upgrade, that breaks a rule.
  */
 export function checkPets(
   { pets, upgrades }: Pick<PetsData, 'pets' | 'upgrades'>,
   { lore }: Pick<LoreData, 'lore'>,
+  { items }: Pick<ItemsData, 'items'>,
 ): void {
   checkUnique(
     'pet',
@@ -292,17 +293,9 @@ export function checkPets(
   if (reworded) {
     throw new Error(`The pet ${reworded.id} has other lore than its item.`)
   }
-  checkUnique(
-    'Kat upgrade to',
-    upgrades.map(({ output }) => output),
-  )
-  const petIds = new Set(pets.map(({ id }) => id))
-  const unclear = upgrades.find(
-    ({ output, costs }) =>
-      costs.filter((cost) => cost.kind === 'item' && cost.id !== output && petIds.has(cost.id)).length !== 1,
-  )
-  if (unclear) {
-    throw new Error(`The Kat upgrade to ${unclear.output} doesn't cost exactly one other pet.`)
+  const [unusable] = unusableUpgrades(upgrades, pets, items).values()
+  if (unusable !== undefined) {
+    throw new Error(unusable)
   }
 }
 

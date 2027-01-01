@@ -102,7 +102,7 @@ function sizedDigits(table: DigitTable, sizes: ReadonlyMap<string, GlyphSize>): 
  * @throws Error naming the first glyph or digit whose asset has no size in `sizes`.
  */
 export function createIcons(
-  { icons, glyphs: glyphTable, digits: digitTable }: Pick<IconsData, 'icons' | 'glyphs' | 'digits'>,
+  { icons, glyphs: glyphTable, digits: digitTable }: Omit<IconsData, 'schemaVersion'>,
   sizes?: ReadonlyMap<string, GlyphSize>,
 ): Icons {
   const glyphs = sizes ? sizedGlyphs(glyphTable, sizes) : {}

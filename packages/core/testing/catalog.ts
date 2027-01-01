@@ -37,7 +37,7 @@ function storedDrops(dropSources: ReadonlyArray<DropSource>): Pick<MobsData, 'va
 }
 
 /** An item as a test names it: its record in `items.json`, with what `lore.json` says of it. */
-export type TestItem = ItemRecord & Partial<Pick<LoreRecord, 'wikiLinks'>> & { readonly lore?: LoreRecord['lines'] }
+export type TestItem = ItemRecord & { readonly lore?: LoreRecord['lines'] }
 
 /**
  * Builds a catalog in memory from the records a test names; every other list is empty.
@@ -81,16 +81,16 @@ export function testCatalog(
       meta: FIXTURE_META,
       items: {
         schemaVersion: SCHEMA_VERSION,
-        items: items.map(({ lore: _lore, wikiLinks: _wikiLinks, ...record }) => record),
+        items: items.map(({ lore: _lore, ...record }) => record),
         collections,
         minedBlocks,
       },
       lore: {
         schemaVersion: SCHEMA_VERSION,
-        lore: items.map(({ id, category, lore = [], wikiLinks = [] }) => ({
+        lore: items.map(({ id, category, lore = [] }) => ({
           id,
           lines: lore,
-          wikiLinks,
+          wikiLinks: [],
           ...(category === 'pet' && { pet: true }),
         })),
         stats,

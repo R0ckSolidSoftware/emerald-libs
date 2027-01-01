@@ -37,7 +37,7 @@ export type Mobs = {
  * it, so other records must pass `MobsDataSchema`, no two variants may share an id, and each
  * drop must name a variant.
  */
-export function createMobs({ variants, drops }: Pick<MobsData, 'variants' | 'drops'>): Mobs {
+export function createMobs({ variants, drops }: Omit<MobsData, 'schemaVersion'>): Mobs {
   const mobs = once(() => {
     const byVariant = groupBy(drops, ({ mob }) => [mob])
     return new Map(

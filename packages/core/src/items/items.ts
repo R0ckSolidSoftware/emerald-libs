@@ -15,7 +15,7 @@ export type Items = {
   /** Every item's summary, as {@link Items.get} answers it, in the data's order. */
   readonly all: () => DeepReadonly<Array<RelatedItem>>
   /** One item's summary, with its family when it has one, or `undefined` for an id that is no item. */
-  readonly get: (id: string) => DeepReadonly<RelatedItem> | undefined
+  readonly get: (itemId: string) => DeepReadonly<RelatedItem> | undefined
   /**
    * One page of rows for the items whose display name or id best matches the query:
    * at most `limit` rows, best first, after skipping the best `offset` rows. Matching
@@ -44,11 +44,11 @@ export type Items = {
    * `STARRED_ADAPTIVE_BELT`. Text that names items by their shown names needs something
    * more for these, such as the id. An unknown id answers false.
    */
-  readonly sharesName: (id: string) => boolean
+  readonly sharesName: (itemId: string) => boolean
   /** An item's collection, naming its skill; `undefined` for an item no collection counts. */
-  readonly collectionOf: (id: string) => DeepReadonly<Collection> | undefined
+  readonly collectionOf: (itemId: string) => DeepReadonly<Collection> | undefined
   /** Every mined block that drops the item, in the data's order. */
-  readonly minedBlocksFor: (id: string) => DeepReadonly<Array<MinedBlock>>
+  readonly minedBlocksFor: (itemId: string) => DeepReadonly<Array<MinedBlock>>
   /** How the shown names write a level; pass it to `familyVariants`. */
   readonly levelStyle: () => LevelStyle
 }
@@ -85,17 +85,17 @@ export function createItems(
   })
   return {
     all: once(() => items.map(related)),
-    get: onceEach((id) => {
-      const record = byId().get(id)
+    get: onceEach((itemId) => {
+      const record = byId().get(itemId)
       return record && related(record)
     }),
     search: (query, limit, offset, filter) => searchPage(search(), query, limit, offset, filter),
-    sharesName: (id) => {
-      const record = byId().get(id)
+    sharesName: (itemId) => {
+      const record = byId().get(itemId)
       return record !== undefined && (byName().get(shownNameOf(record, levels))?.length ?? 0) > 1
     },
-    collectionOf: (id) => byCollected().get(id),
-    minedBlocksFor: (id) => byDrop().get(id) ?? [],
+    collectionOf: (itemId) => byCollected().get(itemId),
+    minedBlocksFor: (itemId) => byDrop().get(itemId) ?? [],
     levelStyle: () => levels,
   }
 }

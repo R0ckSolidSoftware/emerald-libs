@@ -23,20 +23,26 @@ export type ImportData = CatalogData & { readonly icons: IconsData }
 /** The icons package's data file. */
 export const ICONS_FILE = 'icons.json'
 
-/** The core's data file that holds each property of the catalog's data. */
-export const DATA_FILES = {
-  meta: 'meta.json',
-  items: 'items.json',
-  lore: 'lore.json',
-  greenhouse: 'greenhouse.json',
-  levels: 'levels.json',
-  loot: 'loot.json',
-  shards: 'shards.json',
-  npcs: 'npcs.json',
-  pets: 'pets.json',
-  recipes: 'recipes.json',
-  mobs: 'mobs.json',
-} as const satisfies Record<keyof CatalogData, string>
+/**
+ * The properties of the catalog's data, each of which the core keeps in a file of its own, in the
+ * order an import writes them.
+ */
+export const DATA_NAMES = [
+  'items',
+  'lore',
+  'greenhouse',
+  'levels',
+  'loot',
+  'shards',
+  'npcs',
+  'pets',
+  'recipes',
+  'mobs',
+  'meta',
+] as const satisfies ReadonlyArray<keyof CatalogData>
+
+/** The core's data file that holds a property of the catalog's data. */
+export const dataFile = (name: keyof CatalogData): string => `${name}.json`
 
 /** An object's JSON with one property per line. */
 const linedObject = (content: object) =>
@@ -61,19 +67,13 @@ const linedText = (content: object) =>
  *
  * @returns Each file's content by its name.
  */
-export const dataTexts = (data: CatalogData): Record<(typeof DATA_FILES)[keyof CatalogData], string> => ({
-  [DATA_FILES.items]: linedText(data.items),
-  [DATA_FILES.lore]: linedText(data.lore),
-  [DATA_FILES.greenhouse]: linedText(data.greenhouse),
-  [DATA_FILES.levels]: linedText(data.levels),
-  [DATA_FILES.loot]: linedText(data.loot),
-  [DATA_FILES.shards]: linedText(data.shards),
-  [DATA_FILES.npcs]: linedText(data.npcs),
-  [DATA_FILES.pets]: linedText(data.pets),
-  [DATA_FILES.recipes]: linedText(data.recipes),
-  [DATA_FILES.mobs]: linedText(data.mobs),
-  [DATA_FILES.meta]: `${JSON.stringify(data.meta, null, 2)}\n`,
-})
+export const dataTexts = (data: CatalogData): Readonly<Record<string, string>> =>
+  Object.fromEntries(
+    DATA_NAMES.map((name) => [
+      dataFile(name),
+      name === 'meta' ? `${JSON.stringify(data.meta, null, 2)}\n` : linedText(data[name]),
+    ]),
+  )
 
 /** Writes the text of {@link ICONS_FILE}, with one icon per line, as {@link dataTexts} writes the core's files. */
 export const iconsText = ({ schemaVersion, icons, glyphs, digits }: IconsData): string =>

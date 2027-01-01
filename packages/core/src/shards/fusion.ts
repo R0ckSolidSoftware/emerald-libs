@@ -109,9 +109,8 @@ function offer(
  * @remarks
  * Call it once per record set; `fuse` then answers each pair without scanning every pair,
  * and `originsOf` confirms only the pairs of the shard it is asked for. `fusionsFor`
- * builds its table of every pair on its first call. `shards` holds the records in record
- * order. The records must be the whole set, because ID and Chameleon results depend on
- * which numbers exist.
+ * builds its table of every pair on its first call. The records must be the whole set,
+ * because ID and Chameleon results depend on which numbers exist.
  *
  * @param shards - Every shard record.
  */
@@ -351,5 +350,5 @@ export function createFusion(shards: ReadonlyArray<ShardRecord>) {
     return fusions.get(id) ?? []
   }
 
-  return { shards: inRecordOrder, fuse, originsOf, fusionsFor }
+  return { fuse, originsOf, fusionsFor }
 }

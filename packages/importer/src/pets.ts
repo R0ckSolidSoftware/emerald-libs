@@ -2,7 +2,8 @@ import { z } from 'zod'
 import { RARITIES } from '@r0cksolid/emerald-core'
 import { familyTags } from './family.ts'
 import type { SourceItem } from './items.ts'
-import type { PetLevels, PetRecord } from '@r0cksolid/emerald-core/pets'
+import type { ItemRecord } from '@r0cksolid/emerald-core/items'
+import type { KatRecipe, PetLevels, PetRecord } from '@r0cksolid/emerald-core/pets'
 import { readJson } from './checked.ts'
 
 /** One end of a petnums entry: the numbered values in order, and the named ones. */
@@ -195,4 +196,53 @@ export function petRecordsOf(items: ReadonlyArray<SourceItem>, petnums: PetNums)
     const petLevels = levels.get(id)
     return [{ id, ...(family && { family }), lore, ...(petLevels && { levels: petLevels }) }]
   })
+}
+
+/** A Kat upgrade as {@link unusableUpgrades} reads it, numbered or not. */
+type Upgrade = Pick<KatRecipe, 'output' | 'costs'>
+
+/**
+ * Finds the Kat upgrades a Kat chain can't follow. Each upgrade must make a pet and cost exactly
+ * one pet, of a lower rarity, so the chain goes on from that pet and ends. Of the upgrades to one
+ * pet that do, only the first can be used.
+ *
+ * @param upgrades - The upgrades, in the data's order.
+ * @param pets - Every pet.
+ * @param items - Every item, for the pets' rarities.
+ * @returns Why each unusable upgrade is one, by the upgrade, in the order given.
+ */
+export function unusableUpgrades(
+  upgrades: ReadonlyArray<Upgrade>,
+  pets: ReadonlyArray<Pick<PetRecord, 'id'>>,
+  items: ReadonlyArray<Pick<ItemRecord, 'id' | 'rarity'>>,
+): ReadonlyMap<Upgrade, string> {
+  const petIds = new Set(pets.map(({ id }) => id))
+  const ranks = new Map(
+    items.flatMap(({ id, rarity }) => (petIds.has(id) ? [[id, RARITIES.indexOf(rarity)] as const] : [])),
+  )
+  const made = new Set<string>()
+  const problemOf = ({ output, costs }: Upgrade): string | undefined => {
+    const rank = ranks.get(output)
+    if (rank === undefined) {
+      return 'makes no pet'
+    }
+    const [input, ...others] = costs.flatMap((cost) => (cost.kind === 'item' ? (ranks.get(cost.id) ?? []) : []))
+    if (input === undefined || others.length > 0) {
+      return "doesn't cost exactly one pet"
+    }
+    if (input >= rank) {
+      return "doesn't cost a pet of a lower rarity"
+    }
+    return made.has(output) ? 'comes after another upgrade to that pet' : undefined
+  }
+  const unusable = new Map<Upgrade, string>()
+  for (const upgrade of upgrades) {
+    const problem = problemOf(upgrade)
+    if (problem === undefined) {
+      made.add(upgrade.output)
+    } else {
+      unusable.set(upgrade, `The Kat upgrade to ${upgrade.output} ${problem}.`)
+    }
+  }
+  return unusable
 }

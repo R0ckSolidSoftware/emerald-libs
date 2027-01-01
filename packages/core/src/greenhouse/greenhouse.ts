@@ -34,7 +34,7 @@ const plantKey = (plant: DeepReadonly<Plant>) => (plant.kind === 'fire' ? 'fire'
  * trust it, so other records must pass `GreenhouseDataSchema`, give each mutation an id of its
  * own and every required plant a record, and not require one plant twice for one mutation.
  */
-export function createGreenhouse({ mutations, plants }: Pick<GreenhouseData, 'mutations' | 'plants'>): Greenhouse {
+export function createGreenhouse({ mutations, plants }: Omit<GreenhouseData, 'schemaVersion'>): Greenhouse {
   const byId = once(() => new Map(mutations.map((mutation) => [mutation.id, mutation])))
   const sites = once(
     () =>

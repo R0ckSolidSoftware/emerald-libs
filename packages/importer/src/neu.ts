@@ -247,7 +247,7 @@ export type UnnumberedRecipe = DistributiveOmit<ItemRecipe, 'id'>
 export type Skip = Omit<CoverageEntry, 'file'>
 
 /** Where an NPC stands, before the importer names its island. */
-export type UnnamedPlace = Omit<NpcRecord, 'island'>
+type UnnamedPlace = Omit<NpcRecord, 'island'>
 
 /** What one NEU item file contributes to the snapshot. */
 export type ParsedFile = {
@@ -505,7 +505,8 @@ function parseForge(recipe: NeuForgeRecipe, file: NeuItemFile, report: Report): 
  * @param entry - The NEU Kat entry.
  * @param report - Receives the entry when it names no output pet, and each unusable cost.
  * @returns The Kat recipe, incomplete without its input pet or with a cost that cannot
- * be represented, or `undefined` after reporting.
+ * be represented, or `undefined` after reporting. Whether it costs the one pet it must is the
+ * whole import's to check, since only that knows every pet.
  */
 function parseKat(entry: NeuKatEntry, report: Report): UnnumberedRecipe | undefined {
   const { output } = entry

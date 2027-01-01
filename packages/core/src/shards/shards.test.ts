@@ -5,14 +5,6 @@ import { createShards } from './shards.ts'
 const { flash, crow, harpy, borealOwl, howlingSpirit } = SHARDS
 const shards = createShards({ shards: Object.values(SHARDS) })
 
-describe('all', () => {
-  it('lists every record, lowest rarity first, then lower number', () => {
-    const { folf, revenant, chocobun, foxtrot } = SHARDS
-    const { all } = createShards({ shards: [folf, foxtrot, revenant, chocobun] })
-    expect(all()).toEqual([chocobun, foxtrot, revenant, folf])
-  })
-})
-
 describe('get', () => {
   it("answers a shard's record, and nothing for an id that is no shard", () => {
     expect(shards.get(harpy.id)).toBe(harpy)
