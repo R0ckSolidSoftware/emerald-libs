@@ -33,17 +33,16 @@ export const FaceSchema = z.object({
   cullface: DirectionSchema.exactOptional(),
   tintindex: z.int().min(-1).exactOptional(),
 })
+export const RotationSchema = z.object({
+  origin: VectorSchema,
+  axis: z.enum(['x', 'y', 'z']),
+  angle: z.number().min(-360).max(360),
+  rescale: z.boolean().exactOptional(),
+})
 export const ElementSchema = z.object({
   from: VectorSchema,
   to: VectorSchema,
-  rotation: z
-    .object({
-      origin: VectorSchema,
-      axis: z.enum(['x', 'y', 'z']),
-      angle: z.number().min(-360).max(360),
-      rescale: z.boolean().exactOptional(),
-    })
-    .exactOptional(),
+  rotation: RotationSchema.exactOptional(),
   shade: z.boolean().exactOptional(),
   light_emission: z.int().min(0).max(15).exactOptional(),
   faces: z.partialRecord(DirectionSchema, FaceSchema),
