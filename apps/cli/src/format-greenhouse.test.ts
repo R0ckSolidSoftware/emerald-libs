@@ -1,4 +1,4 @@
-import type { PlacedPlant } from '@r0cksolid/emerald-core';
+import type { PlacedPlant } from '@r0cksolid/emerald-core/greenhouse';
 import {
   committedDataDirectory,
   loadItemCatalog,

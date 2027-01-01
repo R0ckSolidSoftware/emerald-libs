@@ -5,8 +5,10 @@ import {
   itemDetails,
 } from '@r0cksolid/emerald-core';
 import type { CatalogData, Snapshot } from '@r0cksolid/emerald-core';
+import { GreenhouseDataSchema } from '@r0cksolid/emerald-core/greenhouse';
+import type { GreenhouseData, Plant } from '@r0cksolid/emerald-core/greenhouse';
 import { checked } from './checked.ts';
-import { snapshotCounts } from './import.ts';
+import { dataCounts } from './import.ts';
 import { canonicalJson } from './manifest.ts';
 import { LEADING_SYMBOL } from './stat-table.ts';
 
@@ -15,8 +17,9 @@ import { LEADING_SYMBOL } from './stat-table.ts';
  * trusts its records, so this is what an import must pass before it writes them, and what
  * the committed files must still pass. In order: each file's schema; the rules
  * {@link createItemCatalog} enforces without glyph sizes, such as every stat glyph being in
- * the glyph table; the stat table's names, as {@link checkStatNames} checks them; then the
- * meta's counts against {@link snapshotCounts}.
+ * the glyph table; the stat table's names, as {@link checkStatNames} checks them; the
+ * Greenhouse's rules, as {@link checkGreenhouse} checks them; then the meta's counts against
+ * {@link dataCounts}.
  *
  * @param files - Each file's parsed content.
  * @returns The same content, now typed.
@@ -30,16 +33,21 @@ export function checkData(
   const data: CatalogData = {
     snapshot: checked(SnapshotSchema, files.snapshot, 'Snapshot'),
     meta: checked(MetaSchema, files.meta, 'Meta'),
+    greenhouse: checked(
+      GreenhouseDataSchema,
+      files.greenhouse,
+      'Greenhouse data',
+    ),
   };
   createItemCatalog(data);
   checkStatNames(data.snapshot);
-  const [recorded, counted] = [
-    data.meta.counts,
-    snapshotCounts(data.snapshot),
-  ].map(canonicalJson);
+  checkGreenhouse(data.greenhouse);
+  const [recorded, counted] = [data.meta.counts, dataCounts(data)].map(
+    canonicalJson,
+  );
   if (recorded !== counted) {
     throw new Error(
-      `The meta's counts ${recorded} disagree with the snapshot's ${counted}.`,
+      `The meta's counts ${recorded} disagree with the records' ${counted}.`,
     );
   }
   return data;
@@ -75,5 +83,63 @@ function checkStatNames({ items, stats }: Snapshot): void {
     throw new Error(
       `The lore reads a stat ${missing.label}, which the stat table lacks.`,
     );
+  }
+}
+
+/** Throws an error naming the first id that more than one record has. */
+function checkUnique(kind: string, ids: readonly string[]): void {
+  const seen = new Set<string>();
+  for (const id of ids) {
+    if (seen.has(id)) {
+      throw new Error(`The ${kind} ${id} has more than one record.`);
+    }
+    seen.add(id);
+  }
+}
+
+/** A plant as an error message names it. */
+const plantName = (plant: Plant) => (plant.kind === 'fire' ? 'Fire' : plant.id);
+
+/** A plant's identity, which no item id can share with Fire. */
+const plantKey = (plant: Plant) =>
+  plant.kind === 'fire' ? 'fire' : `item:${plant.id}`;
+
+/**
+ * Checks that no two mutations share an id, and that every requirement names a plant with a
+ * mutation or plant record, and a different one from the mutation's other requirements.
+ *
+ * @throws Error naming the first mutation that breaks a rule, and the plant it requires.
+ */
+export function checkGreenhouse({
+  mutations,
+  plants,
+}: Pick<GreenhouseData, 'mutations' | 'plants'>): void {
+  checkUnique(
+    'mutation',
+    mutations.map(({ id }) => id),
+  );
+  const recorded = new Set([
+    ...plants.map(({ plant }) => plantKey(plant)),
+    ...mutations.map(({ id }) => plantKey({ kind: 'item', id })),
+  ]);
+  for (const mutation of mutations) {
+    if (!('requirements' in mutation)) {
+      continue;
+    }
+    const required = new Set<string>();
+    for (const { plant } of mutation.requirements) {
+      const key = plantKey(plant);
+      if (!recorded.has(key)) {
+        throw new Error(
+          `The mutation ${mutation.id} requires ${plantName(plant)}, which has no plant or mutation record.`,
+        );
+      }
+      if (required.has(key)) {
+        throw new Error(
+          `The mutation ${mutation.id} requires ${plantName(plant)} twice.`,
+        );
+      }
+      required.add(key);
+    }
   }
 }

@@ -234,13 +234,16 @@ function findMisfit(parsed: ParsedFile): string | undefined {
 }
 
 /**
- * Counts what a snapshot holds, as its meta records it. The meta writer and the write
- * gate both use it, so a meta whose counts disagree with its snapshot cannot be written.
+ * Counts what the data files hold, as the meta records it. The meta writer and the write
+ * gate both use it, so a meta whose counts disagree with the records cannot be written.
  *
- * @param snapshot - The snapshot to count.
+ * @param data - The records to count.
  * @returns The meta's `counts`.
  */
-export function snapshotCounts(snapshot: Snapshot): Meta['counts'] {
+export function dataCounts({
+  snapshot,
+  greenhouse,
+}: Omit<CatalogData, 'meta'>): Meta['counts'] {
   const countOf = (kind: RecipeKind) =>
     snapshot.recipes.filter((recipe) => recipe.kind === kind).length;
   const iconsOf = (kind: Item['icon']['kind']) =>
@@ -253,7 +256,7 @@ export function snapshotCounts(snapshot: Snapshot): Meta['counts'] {
     minedBlocks: snapshot.minedBlocks.length,
     skillActions: snapshot.skillActions.length,
     chestLoot: snapshot.chestLoot.length,
-    mutations: snapshot.mutations.length,
+    mutations: greenhouse.mutations.length,
     // Spelled out so a new recipe kind fails to compile here.
     recipes: {
       craft: countOf('craft'),
@@ -276,9 +279,9 @@ export function snapshotCounts(snapshot: Snapshot): Meta['counts'] {
 }
 
 /**
- * Builds the meta that is written next to a snapshot.
+ * Builds the meta that is written next to the data files.
  *
- * @param snapshot - The snapshot to count.
+ * @param data - The records to count.
  * @param sources - Where its data comes from; meta records each source's pin.
  * @param importedAt - When the import ran.
  * @param skipped - Everything the import left out.
@@ -286,10 +289,10 @@ export function snapshotCounts(snapshot: Snapshot): Meta['counts'] {
  * records come from, and the wiki pages it read. They are passed apart from `sources`
  * because a served resource has no pin until {@link collectionsOf} or {@link skillActionsOf}
  * reads it, and the wiki none until a page is asked for.
- * @returns The meta, with its counts from {@link snapshotCounts}.
+ * @returns The meta, with its counts from {@link dataCounts}.
  */
-function describeSnapshot(
-  snapshot: Snapshot,
+function describeData(
+  data: Omit<CatalogData, 'meta'>,
   sources: ImportSources,
   importedAt: string,
   skipped: readonly CoverageEntry[],
@@ -306,7 +309,7 @@ function describeSnapshot(
     unifont: sources.minecraft.unifont.pin,
     hypixel: sources.minecraft.official.pin,
     ...resourcePins,
-    counts: snapshotCounts(snapshot),
+    counts: dataCounts(data),
     skipped,
   };
 }
@@ -575,7 +578,7 @@ export async function importDirectory(
 
   const items = parsed.map(({ item }) => item);
   const shards = await readShards(skyshards.directory, neu.directory, itemIds);
-  const { mutations, plants } = await readGreenhouse(
+  const greenhouseRecords = await readGreenhouse(
     greenhouse.directory,
     new Map(parsed.map(({ item }) => [item.id, item.lore])),
   );
@@ -708,8 +711,6 @@ export async function importDirectory(
     chestLoot,
     catacombs,
     floorXp,
-    mutations,
-    plants,
     slayers,
     glyphs,
     digits: digitTable(iconManifest),
@@ -738,7 +739,11 @@ export async function importDirectory(
     ...anvil.skipped,
     ...mobs.skipped,
   ];
-  const meta = describeSnapshot(snapshot, sources, importedAt, skipped, {
+  const data: Omit<CatalogData, 'meta'> = {
+    snapshot,
+    greenhouse: { schemaVersion: SCHEMA_VERSION, ...greenhouseRecords },
+  };
+  const meta = describeData(data, sources, importedAt, skipped, {
     collections: gathered.pin,
     itemsResource: experience.pin,
     wiki: {
@@ -756,7 +761,7 @@ export async function importDirectory(
   }
 
   return {
-    snapshot,
+    ...data,
     meta,
     resolvedIcons,
     iconManifest,

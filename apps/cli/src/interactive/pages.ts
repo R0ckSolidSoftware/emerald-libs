@@ -1,7 +1,6 @@
 // What each kind of page holds, read from the catalog. Pure data: the view lays it out.
 import {
   givesItem,
-  greenhouseLayout,
   huntsOfDrop,
   itemWays,
   mobTypeLine,
@@ -10,7 +9,6 @@ import {
 import type {
   DeepReadonly,
   DropSource,
-  GreenhouseLayout,
   Hunt,
   ItemCatalog,
   MobHealth,
@@ -19,7 +17,8 @@ import type {
   Recipe,
   Way,
 } from '@r0cksolid/emerald-core';
-import { greenhouseKey } from '../format-greenhouse.ts';
+import type { GreenhouseLayout } from '@r0cksolid/emerald-core/greenhouse';
+import { greenhouseKey, layoutFor } from '../format-greenhouse.ts';
 import type { PlantKind } from '../format-greenhouse.ts';
 
 /** One way to hunt a shard from a mob: the shard, and the method. */
@@ -218,7 +217,7 @@ export const noWayOf = (catalog: ItemCatalog, id: string): NoWay => ({
 /** The page of a Greenhouse mutation. */
 export const greenhouseOf = (catalog: ItemCatalog, id: string): Greenhouse => ({
   id,
-  answer: greenhouseLayout(catalog, id),
+  answer: layoutFor(catalog, id),
 });
 
 /**
@@ -244,7 +243,7 @@ export function destinationOf(catalog: ItemCatalog, id: string): Destination {
   if (category === 'mob' || category === 'npc') {
     return category;
   }
-  if (catalog.mutationOf(id)) {
+  if (catalog.greenhouse.get(id)) {
     return 'greenhouse';
   }
   if (!itemWays(catalog, id).some(givesItem)) {

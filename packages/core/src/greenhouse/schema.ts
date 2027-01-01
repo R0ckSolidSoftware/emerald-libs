@@ -2,7 +2,10 @@
 // anything that occupies a slot. A mutation is a plant that spawns in an empty slot from
 // the plants around it, and a base crop is a plant the player places.
 import { z } from 'zod';
-import { IdSchema } from './shared/schema.ts';
+import type { DeepReadonly } from '../shared/deep-readonly.ts';
+import { SCHEMA_VERSION } from '../shared/schema-version.ts';
+import { IdSchema, ImmutableArray } from '../shared/schema.ts';
+import { GRID } from './layout.ts';
 
 /** The blocks a plant stands on. Every slot of a plant's footprint needs its surface. */
 export const SURFACES = [
@@ -77,3 +80,63 @@ export const MutationRecordSchema = z.union([
   }),
 ]);
 export type MutationRecord = z.infer<typeof MutationRecordSchema>;
+
+/** What `greenhouse.json` holds. */
+export const GreenhouseDataSchema = z.strictObject({
+  schemaVersion: z.literal(SCHEMA_VERSION),
+  /** One record per mutation, in the source's order. */
+  mutations: ImmutableArray(MutationRecordSchema),
+  /** One record per plant that is not a mutation, in the source's order. */
+  plants: ImmutableArray(PlantRecordSchema),
+});
+export type GreenhouseData = z.infer<typeof GreenhouseDataSchema>;
+
+/** A slot's place along one side of the grid. */
+const CoordinateSchema = z
+  .int()
+  .min(0)
+  .max(GRID - 1);
+
+/**
+ * Where a plant stands: the footprint's corner nearest the grid's origin, in plot
+ * coordinates from 0 to 9, as the Hypixel API's `greenhouse_slots` uses them, and the
+ * footprint's size and surface.
+ */
+export const FootprintSchema = z.strictObject({
+  x: CoordinateSchema,
+  z: CoordinateSchema,
+  ...PlantSiteSchema.shape,
+});
+export type Footprint = DeepReadonly<z.infer<typeof FootprintSchema>>;
+
+/**
+ * A plant placed in a layout, and whether it is a mutation, whose own layout a caller can
+ * ask for, rather than a base crop or Fire.
+ */
+export const PlacedPlantSchema = z.strictObject({
+  plant: PlantSchema,
+  ...FootprintSchema.shape,
+  mutation: z.boolean(),
+});
+export type PlacedPlant = DeepReadonly<z.infer<typeof PlacedPlantSchema>>;
+
+/**
+ * How to spawn a mutation. A `layout` places the target and the plants around it so that
+ * its ring holds at least each required count. A `special` mutation answers its rule.
+ */
+export const GreenhouseLayoutSchema = z.discriminatedUnion('kind', [
+  z.strictObject({
+    kind: z.literal('layout'),
+    id: IdSchema,
+    target: FootprintSchema,
+    plants: ImmutableArray(PlacedPlantSchema),
+  }),
+  z.strictObject({
+    kind: z.literal('special'),
+    id: IdSchema,
+    rule: SpecialRuleSchema,
+  }),
+]);
+export type GreenhouseLayout = DeepReadonly<
+  z.infer<typeof GreenhouseLayoutSchema>
+>;

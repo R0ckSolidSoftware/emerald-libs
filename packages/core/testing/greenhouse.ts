@@ -1,15 +1,18 @@
-import type { GreenhouseLayout } from '../src/greenhouse-layout.ts';
-import type { MutationRecord, PlantRecord } from '../src/greenhouse.ts';
+import type {
+  GreenhouseLayout,
+  MutationRecord,
+  PlantRecord,
+} from '../src/greenhouse/index.ts';
 
 /**
  * Real Greenhouse records from SkyShards-Greenhouse at commit c6c8a7d (2026-11-04), with
- * item ids from NEU. The set is closed: every plant a requirement names has a record, as a
- * catalog requires.
+ * item ids from NEU. The set is closed: every plant a requirement names has a record, as the
+ * lookups need.
  *
  * @remarks
  * Between them they cover a mutation that needs Fire (Ashwreath), one that needs other
  * mutations (Cindershade), a 2x2 mutation (Noctilume) and one with a special rule
- * (Lonelily). The fixture snapshot holds the same records.
+ * (Lonelily). The fixture's `greenhouse.json` holds the same records.
  */
 export const MUTATIONS = {
   ashwreath: {

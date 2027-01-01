@@ -118,15 +118,20 @@ export function testCatalog(
     chestLoot: [],
     catacombs: { levels: [50], overflowXp: 75 },
     floorXp: [],
-    mutations: [],
-    plants: [],
     slayers: [],
     glyphs: {},
     digits: DIGIT_TABLE,
     stats: {},
     ...records,
   };
-  return createItemCatalog({ snapshot, meta: FIXTURE_META }, options);
+  return createItemCatalog(
+    {
+      snapshot,
+      meta: FIXTURE_META,
+      greenhouse: { schemaVersion: SCHEMA_VERSION, mutations: [], plants: [] },
+    },
+    options,
+  );
 }
 
 /** An item with one line of lore, no wiki links and no icon. */

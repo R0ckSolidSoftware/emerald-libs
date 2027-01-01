@@ -9,7 +9,13 @@ import {
   indexCatalog,
   recordsOf,
 } from './catalog.ts';
-import type { CatalogOptions, GlyphSize, ItemCatalog } from './catalog.ts';
+import type {
+  CatalogData,
+  CatalogOptions,
+  GlyphSize,
+  ItemCatalog,
+} from './catalog.ts';
+import type { GreenhouseData } from './greenhouse/schema.ts';
 import {
   generatedGlyphFile,
   generatedIconFile,
@@ -98,6 +104,13 @@ async function readRecords(directory: string) {
   return checkRecords(parsed ?? parse(), meta);
 }
 
+/**
+ * Reads one module's data file, which the importer checked when it wrote it, so its records
+ * are trusted to be `Data`.
+ */
+const readModule = <Data>(directory: string, name: string) =>
+  parseVersioned(readFileSync(join(directory, name), 'utf8'), name) as Data;
+
 /** The eight bytes every PNG starts with. */
 const PNG_SIGNATURE = Buffer.from('89504e470d0a1a0a', 'hex');
 
@@ -126,7 +139,8 @@ async function glyphSize(directory: string, file: string): Promise<GlyphSize> {
 }
 
 /**
- * Reads `snapshot.json` and `snapshot.meta.json` and indexes them once.
+ * Reads `snapshot.json` and `snapshot.meta.json` and indexes them once. A module's file, such
+ * as `greenhouse.json`, is read when its group of lookups is first used.
  *
  * @remarks
  * The package build validates both files. A change to either runs the same schema checks
@@ -138,13 +152,14 @@ async function glyphSize(directory: string, file: string): Promise<GlyphSize> {
  * it has no digits, so item answers carry no glyphs; generated icon references are
  * returned unchecked.
  *
- * @param directory - The directory holding both files.
+ * @param directory - The directory holding the data files.
  * @param generatedDirectory - The trusted directory containing their finished PNGs, or
  * `null` to load without images. It is never optional, so a missing setting cannot skip
  * the image checks unnoticed.
  * @param options - How to write levels; see `CatalogOptions`. Glyph sizes come from the
  * generated images.
  * @returns Lookups that build the search index on first use for prevalidated data.
+ * A module's file is not checked beyond its `schemaVersion`.
  * @throws The file system's error when either file cannot be read. Error naming the file
  * when it cannot be parsed, its `schemaVersion` is not `SCHEMA_VERSION`, or its
  * records are malformed. Any error `createItemCatalog` throws. With a generated-image
@@ -158,11 +173,18 @@ export async function loadItemCatalog(
   options: Pick<CatalogOptions, 'levels'> = {},
 ): Promise<ItemCatalog> {
   const read = await readRecords(directory);
-  const { snapshot, meta } = read;
+  const { snapshot } = read;
+  const data: CatalogData = {
+    snapshot,
+    meta: read.meta,
+    get greenhouse() {
+      return readModule<GreenhouseData>(directory, 'greenhouse.json');
+    },
+  };
   const index = (all: CatalogOptions) =>
     'records' in read
-      ? indexCatalog(read.records, meta, all, once)
-      : createItemCatalog({ snapshot, meta }, all);
+      ? indexCatalog(read.records, data, all, once)
+      : createItemCatalog(data, all);
   checkStatGlyphs(snapshot);
   if (generatedDirectory === null) {
     return index(options);

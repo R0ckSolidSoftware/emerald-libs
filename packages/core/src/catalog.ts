@@ -4,7 +4,9 @@ import { createFusion } from './fusion.ts';
 import type { Fusion, ShardOrigins } from './fusion.ts';
 import { DIGITS, codePointLabel } from './characters.ts';
 import type { DigitGlyphs, Glyph } from './glyphs.ts';
-import type { MutationRecord, Plant, PlantSite } from './greenhouse.ts';
+import { createGreenhouse } from './greenhouse/greenhouse.ts';
+import type { Greenhouse } from './greenhouse/greenhouse.ts';
+import type { GreenhouseData } from './greenhouse/schema.ts';
 import { checkLevelCurve, checkSlayers } from './level-checks.ts';
 import type { LevelCurve } from './level-curve.ts';
 import { DEFAULT_LEVEL_STYLE } from './shared/level-style.ts';
@@ -125,21 +127,13 @@ export type ItemCatalog = {
   readonly chestLootFor: (id: string) => DeepReadonly<ChestLoot[]>;
   /** Every skill action the item earns XP for, in snapshot order. */
   readonly skillActionsOf: (id: string) => DeepReadonly<SkillAction[]>;
-  /** The Greenhouse mutation with this id; `undefined` for any other item. */
-  readonly mutationOf: (id: string) => DeepReadonly<MutationRecord> | undefined;
   /**
    * Where the NPC with this id stands; `undefined` for any other id, or an NPC NEU places on
    * no island.
    */
   readonly npcOf: (id: string) => DeepReadonly<NpcPlace> | undefined;
-  /**
-   * Where a Greenhouse plant can stand, from its mutation or plant record. It takes a
-   * plant rather than an id, so it can answer for Fire. Every plant a requirement names
-   * has an answer; anything else answers `undefined`.
-   */
-  readonly plantOf: (
-    plant: DeepReadonly<Plant>,
-  ) => DeepReadonly<PlantSite> | undefined;
+  /** The Greenhouse's mutations and plants. */
+  readonly greenhouse: Greenhouse;
   /** Every slayer's record, in `SLAYERS` order; `slayerGoal` answers what a level takes. */
   readonly slayers: DeepReadonly<SlayerRecord[]>;
   /**
@@ -296,71 +290,6 @@ function sizedDigits(
   ) as DigitGlyphs;
 }
 
-/** A plant or mutation record's site, without its other fields. */
-const siteOf = ({ size, surface }: PlantSite): PlantSite => ({ size, surface });
-
-/** A plant as an error message names it. */
-const plantName = (plant: DeepReadonly<Plant>) =>
-  plant.kind === 'fire' ? 'Fire' : plant.id;
-
-/** A plant's identity, which no item id can share with Fire. */
-const plantKey = (plant: DeepReadonly<Plant>) =>
-  plant.kind === 'fire' ? 'fire' : `item:${plant.id}`;
-
-/**
- * Indexes where every Greenhouse plant can stand, mutations and plant records alike, and
- * checks that every requirement names one of them, and a different one from the
- * mutation's other requirements.
- *
- * @param snapshot - A snapshot that has passed its schema check.
- * @returns The catalog's `plantOf` lookup.
- * @throws Error naming the first mutation with a requirement on a plant that has no
- * record, or on a plant another of its requirements names.
- */
-function greenhouseSites({
-  mutations,
-  plants,
-}: Pick<Snapshot, 'mutations' | 'plants'>): ItemCatalog['plantOf'] {
-  const items = new Map<string, PlantSite>();
-  let fire: PlantSite | undefined;
-  for (const record of plants) {
-    if (record.plant.kind === 'fire') {
-      fire = siteOf(record);
-    } else {
-      items.set(record.plant.id, siteOf(record));
-    }
-  }
-  for (const mutation of mutations) {
-    items.set(mutation.id, siteOf(mutation));
-  }
-
-  const plantOf = (plant: DeepReadonly<Plant>) =>
-    plant.kind === 'fire' ? fire : items.get(plant.id);
-  for (const mutation of mutations) {
-    if (!('requirements' in mutation)) {
-      continue;
-    }
-    const keys = mutation.requirements.map(({ plant }) => plantKey(plant));
-    const missing = mutation.requirements.find(
-      (requirement) => !plantOf(requirement.plant),
-    )?.plant;
-    if (missing) {
-      throw new Error(
-        `The mutation ${mutation.id} requires ${plantName(missing)}, which has no plant or mutation record.`,
-      );
-    }
-    const twice = mutation.requirements.find(
-      ({ plant }, index) => keys.indexOf(plantKey(plant)) !== index,
-    )?.plant;
-    if (twice) {
-      throw new Error(
-        `The mutation ${mutation.id} requires ${plantName(twice)} twice.`,
-      );
-    }
-  }
-  return plantOf;
-}
-
 /** An island's shown name, or its id when the snapshot's `islands` has no name for it. */
 type IslandName = (id: string) => string;
 
@@ -445,11 +374,15 @@ export function recordsOf(snapshot: Snapshot): CatalogRecords {
   };
 }
 
-/** The records a catalog looks up, each property one data file's content. */
+/**
+ * The records a catalog looks up, each property one data file's content. A module's is read
+ * once, when its group of lookups is first used, so a getter can load it then.
+ */
 export type CatalogData = {
   readonly snapshot: Snapshot;
   /** Where the records came from. */
   readonly meta: Meta;
+  readonly greenhouse: GreenhouseData;
 };
 
 /**
@@ -462,11 +395,9 @@ export type CatalogData = {
  * @param options - What to build it with; see {@link CatalogOptions}.
  * @returns Lookups backed by maps shared across queries.
  * @throws Error naming the first stat whose glyph the glyph table lacks, a glyph whose
- * asset has no size in `glyphSizes`, an item, mob variant, collection, mutation or NPC
- * with more than one record, a family whose members fall in different categories,
- * a drop row whose mob variant has no record, or a Greenhouse mutation with a requirement
- * on a plant that has no plant or mutation record, or on a plant another of its
- * requirements names, a slayer with more than one record or one that breaks a rule
+ * asset has no size in `glyphSizes`, an item, mob variant, collection or NPC with more than
+ * one record, a family whose members fall in different categories, a drop row whose mob
+ * variant has no record, a slayer with more than one record or one that breaks a rule
  * `checkSlayers` names, a Catacombs curve whose totals don't rise, or a Catacombs floor
  * with two base XPs for one mode.
  */
@@ -474,7 +405,7 @@ export function createItemCatalog(
   data: CatalogData,
   options: CatalogOptions = {},
 ): ItemCatalog {
-  const { snapshot, meta } = data;
+  const { snapshot } = data;
   checkStatGlyphs(snapshot);
   checkSlayers(snapshot.slayers);
   checkLevelCurve('Catacombs', snapshot.catacombs);
@@ -484,14 +415,14 @@ export function createItemCatalog(
     `${record.masterMode ? 'M' : 'F'}${record.floor}`,
     record,
   ]);
-  return indexCatalog(recordsOf(snapshot), meta, options, now);
+  return indexCatalog(recordsOf(snapshot), data, options, now);
 }
 
 /**
  * Builds the catalog's lookups.
  *
- * @param records - The records to look up.
- * @param meta - Their provenance.
+ * @param records - The snapshot's records to look up.
+ * @param data - Every other file's content.
  * @param options - What to build it with; see {@link CatalogOptions}.
  * @param checked - When to build an index whose build also checks its records: at once, or
  * on first use for records that passed every check when the package was built.
@@ -499,7 +430,7 @@ export function createItemCatalog(
  */
 export function indexCatalog(
   { snapshot, itemAt, recipesByOutput, searchRecords }: CatalogRecords,
-  meta: Meta,
+  data: Omit<CatalogData, 'snapshot'>,
   { glyphSizes, levels = DEFAULT_LEVEL_STYLE }: CatalogOptions,
   checked: <Value>(build: () => Value) => () => Value,
 ): ItemCatalog {
@@ -583,13 +514,7 @@ export function indexCatalog(
   const skillActions = once(() =>
     groupBy(snapshot.skillActions, (action) => [action.item]),
   );
-  const mutations = checked(() =>
-    indexUnique('mutation', snapshot.mutations, (mutation) => [
-      mutation.id,
-      mutation,
-    ]),
-  );
-  const plantOf = checked(() => greenhouseSites(snapshot));
+  const greenhouse = once(() => createGreenhouse(data.greenhouse));
   const npcs = checked(() =>
     indexUnique(
       'NPC',
@@ -602,7 +527,7 @@ export function indexCatalog(
   );
 
   return {
-    meta,
+    meta: data.meta,
     levels,
     glyphs,
     digits,
@@ -649,9 +574,10 @@ export function indexCatalog(
     minedBlocksOf: (id) => minedBlocks().get(id) ?? [],
     chestLootFor: (id) => chestLoot().get(id) ?? [],
     skillActionsOf: (id) => skillActions().get(id) ?? [],
-    mutationOf: (id) => mutations().get(id),
     npcOf: (id) => npcs().get(id),
-    plantOf: (plant) => plantOf()(plant),
+    get greenhouse() {
+      return greenhouse();
+    },
     get slayers() {
       return snapshot.slayers;
     },

@@ -1,67 +1,15 @@
-// The Greenhouse layout query: how to spawn one mutation, as the plants to place around it
-// on the 10x10 grid. It reads the catalog's mutation and plant records and does no I/O.
-import { z } from 'zod';
-import type { ItemCatalog } from './catalog.ts';
-import type { DeepReadonly } from './shared/deep-readonly.ts';
-import {
-  PlantSchema,
-  PlantSiteSchema,
-  SpecialRuleSchema,
-} from './greenhouse.ts';
-import { IdSchema, ImmutableArray } from './shared/schema.ts';
+// How to spawn one mutation, as the plants to place around it on the 10x10 grid.
+import type { DeepReadonly } from '../shared/deep-readonly.ts';
+import type { Greenhouse } from './greenhouse.ts';
+import type {
+  Footprint,
+  GreenhouseLayout,
+  MutationRecord,
+  PlacedPlant,
+} from './schema.ts';
 
 /** The Greenhouse is a square grid of this many slots a side. */
-const GRID = 10;
-
-/** A slot's place along one side of the grid. */
-const CoordinateSchema = z
-  .int()
-  .min(0)
-  .max(GRID - 1);
-
-/**
- * Where a plant stands: the footprint's corner nearest the grid's origin, in plot
- * coordinates from 0 to 9, as the Hypixel API's `greenhouse_slots` uses them, and the
- * footprint's size and surface.
- */
-export const FootprintSchema = z.strictObject({
-  x: CoordinateSchema,
-  z: CoordinateSchema,
-  ...PlantSiteSchema.shape,
-});
-export type Footprint = DeepReadonly<z.infer<typeof FootprintSchema>>;
-
-/**
- * A plant placed in a layout, and whether it is a mutation, whose own layout a caller can
- * ask for, rather than a base crop or Fire.
- */
-export const PlacedPlantSchema = z.strictObject({
-  plant: PlantSchema,
-  ...FootprintSchema.shape,
-  mutation: z.boolean(),
-});
-export type PlacedPlant = DeepReadonly<z.infer<typeof PlacedPlantSchema>>;
-
-/**
- * How to spawn a mutation. A `layout` places the target and the plants around it so that
- * its ring holds at least each required count. A `special` mutation answers its rule.
- */
-export const GreenhouseLayoutSchema = z.discriminatedUnion('kind', [
-  z.strictObject({
-    kind: z.literal('layout'),
-    id: IdSchema,
-    target: FootprintSchema,
-    plants: ImmutableArray(PlacedPlantSchema),
-  }),
-  z.strictObject({
-    kind: z.literal('special'),
-    id: IdSchema,
-    rule: SpecialRuleSchema,
-  }),
-]);
-export type GreenhouseLayout = DeepReadonly<
-  z.infer<typeof GreenhouseLayoutSchema>
->;
+export const GRID = 10;
 
 /** A slot as one number, `z * GRID + x`, so a set can hold it. */
 type Slot = number;
@@ -92,7 +40,7 @@ const onGrid = (at: number) => at >= 0 && at < GRID;
  * row order. A requirement counts the slots of its plant inside the target's ring, so a
  * large neighbour counts once per slot inside it.
  */
-export function ringSlots({ x, z, size }: Square): Slot[] {
+function ringSlots({ x, z, size }: Square): Slot[] {
   const inside = (column: number, row: number) =>
     column >= x && column < x + size && row >= z && row < z + size;
   return range(z - 1, z + size + 1).flatMap((row) =>
@@ -108,37 +56,32 @@ export function ringSlots({ x, z, size }: Square): Slot[] {
  * Answers how to spawn a mutation: its special rule, or a layout that centres the target
  * on the grid and places each required plant in its ring.
  *
- * @param catalog - The catalog whose mutation and plant records to read.
- * @param id - The mutation's catalog id.
- * @throws Error naming an id that is not a Greenhouse mutation.
+ * @param greenhouse - The lookups that tell where each required plant can stand, and
+ * whether it is a mutation.
+ * @param mutation - The mutation's record.
  */
-export function greenhouseLayout(
-  catalog: ItemCatalog,
-  id: string,
+export function layoutOf(
+  { get, siteOf }: Pick<Greenhouse, 'get' | 'siteOf'>,
+  mutation: DeepReadonly<MutationRecord>,
 ): GreenhouseLayout {
-  const mutation = catalog.mutationOf(id);
-  if (!mutation) {
-    throw new Error(`${id} is not a Greenhouse mutation.`);
-  }
+  const { id, size, surface } = mutation;
   if ('special' in mutation) {
     return { kind: 'special', id, rule: mutation.special };
   }
-  const corner = Math.floor((GRID - mutation.size) / 2);
-  const target = {
-    x: corner,
-    z: corner,
-    size: mutation.size,
-    surface: mutation.surface,
-  };
+  const corner = Math.floor((GRID - size) / 2);
+  const target = { x: corner, z: corner, size, surface };
   const needs = mutation.requirements.map(({ plant, count }) => {
-    const site = catalog.plantOf(plant);
-    // A catalog refuses a requirement on a plant without a record, so this never throws.
+    const site = siteOf(plant);
+    // The importer refuses a requirement on a plant without a record, so this never throws.
     if (!site) {
       throw new Error(`${id} requires a plant with no record.`);
     }
-    const mutation =
-      plant.kind === 'item' && catalog.mutationOf(plant.id) !== undefined;
-    return { plant, count, ...site, mutation };
+    return {
+      plant,
+      count,
+      ...site,
+      mutation: plant.kind === 'item' && get(plant.id) !== undefined,
+    };
   });
   const plants = arrange(target, needs);
   // The committed test finds a layout for every committed mutation.
@@ -177,7 +120,7 @@ function cornersReaching(size: Footprint['size'], ring: ReadonlySet<Slot>) {
  * Places the needs around a target. Large plants go first, by a search that tries the
  * corners reaching the most ring slots first and stops each plant once its count is met.
  * The 1x1 plants then take exactly their counts of the ring slots left. Each need names a
- * different plant, as a catalog guarantees, so no ring slot counts toward two needs.
+ * different plant, as the importer checks, so no ring slot counts toward two needs.
  *
  * @returns The placed plants, or `undefined` when no arrangement fits the grid.
  */

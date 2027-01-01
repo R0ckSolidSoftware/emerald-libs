@@ -18,7 +18,16 @@ const { snapshot, meta } = checkRecords(
   JSON.parse(data.toString()),
   JSON.parse(metadata.toString()),
 );
-createItemCatalog({ snapshot, meta });
+createItemCatalog({
+  snapshot,
+  meta,
+  greenhouse: JSON.parse(
+    readFileSync(
+      new URL('./packages/core/data/greenhouse.json', import.meta.url),
+      'utf8',
+    ),
+  ),
+});
 
 /** Where each line of a list starts, then where the last ends. */
 function linesOf(name: 'items' | 'recipes'): number[] {

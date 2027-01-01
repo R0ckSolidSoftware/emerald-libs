@@ -1,31 +1,74 @@
 import { describe, expect, it } from 'vitest';
-import { testCatalog } from '../testing/catalog.ts';
 import {
   footprintProblems,
   MUTATIONS,
   PLANTS,
   ringCounts,
-} from '../testing/greenhouse.ts';
-import type { ItemCatalog } from './catalog.ts';
-import { greenhouseLayout } from './greenhouse-layout.ts';
+} from '../../testing/greenhouse.ts';
+import { createGreenhouse } from './greenhouse.ts';
+import type { Greenhouse } from './greenhouse.ts';
+import { MutationRecordSchema } from './schema.ts';
 
-const catalog = testCatalog({
+const greenhouse = createGreenhouse({
   mutations: Object.values(MUTATIONS),
   plants: PLANTS,
 });
 
 /** The layout that spawns a mutation, failing the test on a special rule. */
-function layoutOf(from: ItemCatalog, id: string) {
-  const answer = greenhouseLayout(from, id);
-  if (answer.kind !== 'layout') {
+function layoutOf(from: Greenhouse, id: string) {
+  const answer = from.layoutFor(id);
+  if (answer?.kind !== 'layout') {
     throw new Error(`${id} has no layout.`);
   }
   return answer;
 }
 
-describe('greenhouseLayout', () => {
+describe('records', () => {
+  it('lists every mutation in the given order, each of which `get` answers', () => {
+    const { ashwreath, cindershade } = MUTATIONS;
+    const { all, get } = createGreenhouse({
+      mutations: [cindershade, ashwreath],
+      plants: PLANTS,
+    });
+    expect(all()).toEqual([cindershade, ashwreath]);
+    expect(all().map(({ id }) => get(id))).toEqual(all());
+    expect(get('NETHER_STALK')).toBeUndefined();
+  });
+
+  it('answers where any plant a requirement names can stand', () => {
+    const { siteOf } = greenhouse;
+    expect(siteOf({ kind: 'item', id: 'NETHER_STALK' })).toEqual({
+      size: 1,
+      surface: 'soul_sand',
+    });
+    expect(siteOf({ kind: 'fire' })).toEqual({
+      size: 1,
+      surface: 'netherrack',
+    });
+    expect(siteOf({ kind: 'item', id: 'NOCTILUME' })).toEqual({
+      size: 2,
+      surface: 'farmland',
+    });
+    expect(siteOf({ kind: 'item', id: 'DIAMOND' })).toBeUndefined();
+  });
+
+  it('hold a mutation to either requirements or a special rule', () => {
+    const { lonelily, dustgrain } = MUTATIONS;
+    expect(MutationRecordSchema.safeParse(lonelily).success).toBe(true);
+    expect(
+      MutationRecordSchema.safeParse({ ...dustgrain, special: 'emptyRing' })
+        .success,
+    ).toBe(false);
+    expect(
+      MutationRecordSchema.safeParse({ ...dustgrain, requirements: [] })
+        .success,
+    ).toBe(false);
+  });
+});
+
+describe('layoutFor', () => {
   it("fills a 1x1 mutation's ring with exactly its required counts", () => {
-    const layout = layoutOf(catalog, 'DUSKBLOOM');
+    const layout = layoutOf(greenhouse, 'DUSKBLOOM');
     expect(layout.target).toMatchObject({ size: 1, surface: 'farmland' });
     expect(layout.plants).toHaveLength(8);
     expect(ringCounts(layout)).toEqual(
@@ -37,19 +80,20 @@ describe('greenhouseLayout', () => {
       ]),
     );
   });
+
   it('marks a required mutation as one, and a base crop as not', () => {
-    const { plants } = layoutOf(catalog, 'CINDERSHADE');
+    const { plants } = layoutOf(greenhouse, 'CINDERSHADE');
     expect(
       plants.find(
         ({ plant }) => plant.kind === 'item' && plant.id === 'ASHWREATH',
       ),
     ).toMatchObject({ mutation: true, surface: 'soul_sand' });
-    const { plants: crops } = layoutOf(catalog, 'WITHERBLOOM');
+    const { plants: crops } = layoutOf(greenhouse, 'WITHERBLOOM');
     expect(crops.every(({ mutation }) => !mutation)).toBe(true);
   });
 
   it('places a Fire requirement as Fire, on netherrack', () => {
-    const layout = layoutOf(catalog, 'ASHWREATH');
+    const layout = layoutOf(greenhouse, 'ASHWREATH');
     expect(ringCounts(layout).get('fire')).toBe(2);
     expect(
       layout.plants.filter(({ plant }) => plant.kind === 'fire'),
@@ -60,7 +104,7 @@ describe('greenhouseLayout', () => {
   });
 
   it("fills a 2x2 target's 12-slot ring", () => {
-    const layout = layoutOf(catalog, 'NOCTILUME');
+    const layout = layoutOf(greenhouse, 'NOCTILUME');
     expect(layout.target).toMatchObject({ size: 2, surface: 'farmland' });
     expect(footprintProblems(layout)).toEqual([]);
     expect(ringCounts(layout)).toEqual(
@@ -74,7 +118,7 @@ describe('greenhouseLayout', () => {
   it('counts a large neighbour once per slot inside the ring', () => {
     // Thunderling's 8-slot ring holds exactly 5 Soggybud and 3 Noctilume slots. A 2x2
     // Noctilume reaches at most 2 ring slots, so it takes one reaching 2 and one reaching 1.
-    const thunderling = testCatalog({
+    const thunderling = createGreenhouse({
       mutations: [
         ...Object.values(MUTATIONS),
         {
@@ -108,16 +152,14 @@ describe('greenhouseLayout', () => {
   });
 
   it('answers a special mutation with its rule', () => {
-    expect(greenhouseLayout(catalog, 'LONELILY')).toEqual({
+    expect(greenhouse.layoutFor('LONELILY')).toEqual({
       kind: 'special',
       id: 'LONELILY',
       rule: 'emptyRing',
     });
   });
 
-  it('throws for an id that is not a mutation', () => {
-    expect(() => greenhouseLayout(catalog, 'WHEAT')).toThrow(
-      'WHEAT is not a Greenhouse mutation.',
-    );
+  it('answers nothing for an id that is not a mutation', () => {
+    expect(greenhouse.layoutFor('WHEAT')).toBeUndefined();
   });
 });

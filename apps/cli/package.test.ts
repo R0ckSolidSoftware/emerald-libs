@@ -63,6 +63,44 @@ const fromSource = (...args: string[]) =>
 const installed = (...args: string[]) =>
   run(pnpm, ['exec', 'emerald', ...args], { cwd: consumer });
 
+/**
+ * Runs code in the consumer and lists what it loads from the installed packages: the core's
+ * source files its chunks were built from, and the data files it imports.
+ */
+function loadedBy(code: string): { sources: string[]; data: string[] } {
+  const script = join(consumer, 'loaded.mjs');
+  writeFileSync(
+    script,
+    [
+      "import { writeFileSync } from 'node:fs';",
+      "import { registerHooks } from 'node:module';",
+      'const urls = [];',
+      'registerHooks({ load(url, context, next) { urls.push(url); return next(url, context); } });',
+      "process.on('exit', () => writeFileSync('loaded.json', JSON.stringify(urls)));",
+      code,
+    ].join('\n'),
+  );
+  succeed(process.execPath, [script], consumer);
+  const urls: string[] = JSON.parse(
+    readFileSync(join(consumer, 'loaded.json'), 'utf8'),
+  );
+  const files = urls.filter((url) => url.includes('/@r0cksolid/'));
+  return {
+    // The build names each source file in a comment above its code.
+    sources: files
+      .filter((url) => url.endsWith('.mjs'))
+      .flatMap((url) => [
+        ...readFileSync(fileURLToPath(url), 'utf8').matchAll(
+          /^\/\/ (?:\.\.\/\.\.\/packages\/core\/)?src\/(\S+\.ts)$/gm,
+        ),
+      ])
+      .map(([, source]) => source ?? ''),
+    data: files
+      .filter((url) => url.endsWith('.json'))
+      .map((url) => url.slice(url.lastIndexOf('/') + 1)),
+  };
+}
+
 /** Packs the package in `directory` into a folder of its own and returns the tarball's path. */
 function pack(directory: string, label: string): string {
   const destination = join(tarballs, label);
@@ -228,6 +266,37 @@ test("the installed core's JavaScript answers as the sources do", async () => {
   assert.deepEqual(JSON.parse(output), JSON.parse(JSON.stringify(expected)));
 });
 
+test('an installed module answers alone, from its own code and data', () => {
+  const { sources, data } = loadedBy(
+    [
+      "const { createGreenhouse } = await import('@r0cksolid/emerald-core/greenhouse');",
+      "const { default: data } = await import('@r0cksolid/emerald-core/data/greenhouse.json', { with: { type: 'json' } });",
+      "if (createGreenhouse(data).layoutFor('CINDERSHADE')?.kind !== 'layout') throw new Error('no layout');",
+    ].join('\n'),
+  );
+  assert.ok(sources.includes('greenhouse/greenhouse.ts'), String(sources));
+  assert.deepEqual(
+    sources.filter((source) => !/^(greenhouse|shared)\//.test(source)),
+    [],
+  );
+  assert.deepEqual(data, ['greenhouse.json']);
+});
+
+// No command checks a module's data, and building its schemas would slow each one's start.
+test("the installed emerald starts without the modules' schemas", () => {
+  const { sources } = loadedBy(
+    [
+      "process.argv.splice(2, Infinity, 'greenhouse', 'duskbloom');",
+      "await import('./node_modules/@r0cksolid/emerald-cli/dist/main.mjs');",
+    ].join('\n'),
+  );
+  assert.ok(sources.includes('greenhouse/greenhouse.ts'), String(sources));
+  assert.deepEqual(
+    sources.filter((source) => /^(?!shared\/)[^/]+\/schema\.ts$/.test(source)),
+    [],
+  );
+});
+
 test("a consumer's Zod composes the schemas the installed core exports", () => {
   writeFileSync(
     join(consumer, 'schemas.mjs'),
@@ -296,25 +365,14 @@ test('the installed loader validates only a snapshot that changed', () => {
 });
 
 test("the installed core's declarations keep their real types", () => {
-  writeFileSync(
-    join(consumer, 'tsconfig.json'),
-    JSON.stringify({
-      compilerOptions: {
-        module: 'nodenext',
-        strict: true,
-        noEmit: true,
-        skipLibCheck: true,
-        types: [],
-      },
-      files: ['consumer.mts'],
-    }),
-  );
   // Each @ts-expect-error is unused, and fails the check, if its type became `any`.
   writeFileSync(
     join(consumer, 'consumer.mts'),
     [
       "import { ItemSummarySchema, itemPlan, itemWays, type ItemCatalog } from '@r0cksolid/emerald-core';",
       "import { z } from 'zod';",
+      "import data from '@r0cksolid/emerald-core/data/greenhouse.json' with { type: 'json' };",
+      "import { createGreenhouse } from '@r0cksolid/emerald-core/greenhouse';",
       "import { committedDataDirectory, loadItemCatalog } from '@r0cksolid/emerald-core/loader';",
       'const catalog = await loadItemCatalog(committedDataDirectory(), null);',
       "const plan = itemPlan(catalog, 'REFINED_DIAMOND');",
@@ -332,13 +390,35 @@ test("the installed core's declarations keep their real types", () => {
       'const composed: number = answer.items[0].id;',
       // Fails if the type became `unknown`, which the line above lets through.
       'const id: string = answer.items[0].id;',
-      'export { steps, directory, loaded, composed, id };',
+      '// The data file fits its create function only while its declaration names the real types.',
+      'const greenhouse = createGreenhouse(data);',
+      '// @ts-expect-error A data file keeps the types of its records.',
+      'const surface: number = data.plants[0]?.surface;',
+      'export { steps, directory, loaded, composed, id, greenhouse, surface };',
       '',
     ].join('\n'),
   );
-  succeed(
-    process.execPath,
-    [join(repository, 'node_modules/typescript/bin/tsc'), '-p', consumer],
-    consumer,
-  );
+  for (const resolution of [
+    { module: 'nodenext' },
+    { module: 'preserve', moduleResolution: 'bundler' },
+  ]) {
+    writeFileSync(
+      join(consumer, 'tsconfig.json'),
+      JSON.stringify({
+        compilerOptions: {
+          ...resolution,
+          strict: true,
+          noEmit: true,
+          skipLibCheck: true,
+          types: [],
+        },
+        files: ['consumer.mts'],
+      }),
+    );
+    succeed(
+      process.execPath,
+      [join(repository, 'node_modules/typescript/bin/tsc'), '-p', consumer],
+      consumer,
+    );
+  }
 });

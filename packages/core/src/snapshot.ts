@@ -2,7 +2,6 @@ import { z } from 'zod';
 import { CollectionSchema } from './collections.ts';
 import { FloorXpSchema } from './floor-xp.ts';
 import { DigitTableSchema, GlyphTableSchema } from './glyphs.ts';
-import { MutationRecordSchema, PlantRecordSchema } from './greenhouse.ts';
 import { ChestLootSchema } from './chest-loot.ts';
 import { MinedBlockSchema } from './mined-blocks.ts';
 import {
@@ -47,10 +46,6 @@ export const SnapshotSchema = z.strictObject({
   catacombs: LevelCurveSchema,
   /** One record per Catacombs floor and mode the wiki states a run's XP for, by floor, the normal mode before Master Mode. */
   floorXp: ImmutableArray(FloorXpSchema),
-  /** One record per Greenhouse mutation, in the source's order. */
-  mutations: ImmutableArray(MutationRecordSchema),
-  /** One record per Greenhouse plant that is not a mutation, in the source's order. */
-  plants: ImmutableArray(PlantRecordSchema),
   /** One record per slayer, in `SLAYERS` order. */
   slayers: ImmutableArray(SlayerRecordSchema),
   glyphs: GlyphTableSchema,

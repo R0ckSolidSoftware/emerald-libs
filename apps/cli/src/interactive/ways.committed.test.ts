@@ -1,13 +1,11 @@
-import { readFile } from 'node:fs/promises';
-import { join } from 'node:path';
 import { createItemCatalog } from '@r0cksolid/emerald-core';
-import type { Meta, Snapshot } from '@r0cksolid/emerald-core';
 import {
   committedDataDirectory,
   loadItemCatalog,
 } from '@r0cksolid/emerald-core/loader';
 import { describe, expect, it } from 'vitest';
 import { namerOf } from '../namer.ts';
+import { readData } from './data.test-helper.ts';
 import { waysOf } from './fixture.test-helper.ts';
 import { reduce, waysOn } from './state.ts';
 import type { Action, State } from './state.ts';
@@ -74,11 +72,8 @@ it.each([
 describe('a name that others share', () => {
   /** The ids a row leads to once the snapshot also holds an NPC of each name. */
   const idsAmong = async (item: string, says: string, names: string[]) => {
-    const read = async (name: string) =>
-      JSON.parse(await readFile(join(committedDataDirectory(), name), 'utf8'));
-    const snapshot: Snapshot = await read('snapshot.json');
-    const meta: Meta = await read('snapshot.meta.json');
-    const others = snapshot.items
+    const data = await readData(committedDataDirectory());
+    const others = data.snapshot.items
       .filter(({ id }) => id === 'RUSTY_NPC')
       .flatMap((rusty) =>
         names.map((name, index) => ({
@@ -88,8 +83,11 @@ describe('a name that others share', () => {
         })),
       );
     const shared = createItemCatalog({
-      snapshot: { ...snapshot, items: [...snapshot.items, ...others] },
-      meta,
+      ...data,
+      snapshot: {
+        ...data.snapshot,
+        items: [...data.snapshot.items, ...others],
+      },
     });
     return rowsOf(item, shared).find(({ text }) => text === says)?.ids;
   };

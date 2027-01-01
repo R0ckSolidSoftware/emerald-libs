@@ -1,13 +1,11 @@
-import { readFile } from 'node:fs/promises';
-import { join } from 'node:path';
 import { createItemCatalog, itemPlan } from '@r0cksolid/emerald-core';
-import type { Meta, Snapshot } from '@r0cksolid/emerald-core';
 import {
   committedDataDirectory,
   loadItemCatalog,
 } from '@r0cksolid/emerald-core/loader';
 import { expect, it } from 'vitest';
 import { needsOf } from '../format-plan.ts';
+import { readData } from './data.test-helper.ts';
 import { pageOf, rowItems, sectionsOf } from './pages.ts';
 import { plain } from './paint.test-helper.ts';
 import { waysOf } from './fixture.test-helper.ts';
@@ -16,9 +14,7 @@ import type { Action, State } from './state.ts';
 import { drawFrame, MIN_SIZE } from './view.ts';
 
 const catalog = await loadItemCatalog(committedDataDirectory(), null);
-const snapshot: Snapshot = JSON.parse(
-  await readFile(join(committedDataDirectory(), 'snapshot.json'), 'utf8'),
-);
+const data = await readData(committedDataDirectory());
 
 /** Plays actions from the start state on the committed catalog. */
 const started = (actions: Action[]) =>
@@ -89,22 +85,16 @@ it('writes one of a thing as one, on a quest and on an NPC page', () => {
 });
 
 it('prints a fractional price whole on a quest and on an NPC page', async () => {
-  const meta: Meta = JSON.parse(
-    await readFile(
-      join(committedDataDirectory(), 'snapshot.meta.json'),
-      'utf8',
-    ),
-  );
   const priced = createItemCatalog({
+    ...data,
     snapshot: {
-      ...snapshot,
-      recipes: snapshot.recipes.map((recipe) =>
+      ...data.snapshot,
+      recipes: data.snapshot.recipes.map((recipe) =>
         recipe.kind === 'npc' && recipe.output === 'STICK'
           ? { ...recipe, costs: [{ kind: 'coins', amount: 1.00000000001 }] }
           : recipe,
       ),
     },
-    meta,
   });
   // Moving the cursor clears what opening the quest says on the strip.
   const actions = (text: string): Action[] => [
@@ -152,7 +142,7 @@ it("draws every committed mutation's whole layout or rule and its selected row, 
   // The smallest height at which a layout's table keeps its blank line, rule and titles too.
   const chromeWholeFrom = new Map<string, number>();
   const layouts: string[] = [];
-  const problems = snapshot.mutations.flatMap(({ id }) => {
+  const problems = data.greenhouse.mutations.flatMap(({ id }) => {
     const page = { ...pageOf(catalog, 'greenhouse', id), cursor: 0, scroll: 0 };
     const state: State = {
       ...initialState(catalog),

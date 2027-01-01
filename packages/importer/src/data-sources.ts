@@ -10,7 +10,7 @@ type TextField = {
 /**
  * A git checkout source: where the command clones it from, and the meta fields that record
  * the revision it cloned and that revision's commit date. Its `meta` keys name the matching
- * fields of the import's `Checkout`, which `describeSnapshot` reads them from. The fields
+ * fields of the import's `Checkout`, which `describeData` reads them from. The fields
  * are named `<source>Revision` and `<source>CommitDate`, because the Refresh items workflow
  * (`.github/workflows/refresh-items.yml`) finds the revisions by that suffix.
  */

@@ -1,6 +1,8 @@
 # Greenhouse
 
-The Greenhouse's mutation and plant records in the snapshot, where they come from, and the layout query that reads them. The rest of the snapshot and its refresh are in [Item catalog](ITEMS.md).
+The Greenhouse's mutation and plant records, where they come from, and the lookups over them. The other records and their refresh are in [Item catalog](ITEMS.md).
+
+The Greenhouse is a module of its own, `packages/core/src/greenhouse/`, with its data in `greenhouse.json`. `createGreenhouse(records)` builds its lookups, which a catalog carries as `catalog.greenhouse`, and the `Greenhouse` type documents each one.
 
 The Greenhouse is a 10x10 grid of slots in the Garden. A plant is anything that occupies a slot. A base crop is a plant the player places, and a mutation is a plant that spawns in an empty slot from the plants around it. NEU holds the mutation items, but not what each one spawns from. Those facts come from [SkyShards-Greenhouse](https://github.com/Campionnn/SkyShards-Greenhouse), which `pnpm items:import` reads the way it reads NEU and [SkyShards](SHARDS.md): a fresh shallow clone of the default branch's HEAD in the same run, with the revision and commit date recorded in the meta and its MIT licence kept as `LICENSE.skyshards-greenhouse`. `--recorded` fetches the recorded revision instead. The importer reads one file, `public/greenhouse/data.json`, and only these fields:
 
@@ -34,18 +36,18 @@ SkyShards-Greenhouse is an app's data file, not a published dataset, so the impo
 
 ## The records
 
-`snapshot.plants` holds one record per crop, in the file's order: the plant, an item by id or Fire, and its size and surface.
+`plants` holds one record per crop, in the file's order: the plant, an item by id or Fire, and its size and surface.
 
-`snapshot.mutations` holds one record per mutation, in the file's order: its id, its footprint (1, 2 or 3 slots square), its surface, and either its requirements or its special rule, never both. A requirement is a plant and the minimum number of slots around the mutation's footprint that must hold it. Building a catalog fails when a requirement names a plant with neither a plant nor a mutation record, or a plant another requirement of the same mutation names. `catalog.mutationOf(id)` answers a mutation's record, and `catalog.plantOf(plant)` the size and surface of any plant a requirement names.
+`mutations` holds one record per mutation, in the file's order: its id, its footprint (1, 2 or 3 slots square), its surface, and either its requirements or its special rule, never both. A requirement is a plant and the minimum number of slots around the mutation's footprint that must hold it. An import fails when two mutations share an id, or when a requirement names a plant with neither a plant nor a mutation record, or a plant another requirement of the same mutation names. The lookups trust the records, so they don't repeat those checks. `greenhouse.get(id)` answers a mutation's record, and `greenhouse.siteOf(plant)` the size and surface of any plant a requirement names.
 
 ## Layouts
 
-`greenhouseLayout(catalog, id)` in `packages/core/src/greenhouse-layout.ts` answers how to spawn one mutation. `GreenhouseLayoutSchema` describes the answer, a union on `kind`:
+`greenhouse.layoutFor(id)` answers how to spawn one mutation. `GreenhouseLayoutSchema` describes the answer, a union on `kind`:
 
 - `special`: a mutation with a special rule, answered with the rule, such as `emptyRing` for Lonelily.
 - `layout`: the target's footprint, and the plants to place around it. Each placed plant carries its plant, an item or Fire, its footprint and surface, and `mutation`, which is true when the plant is itself a mutation. A caller can then ask for that mutation's own layout.
 
-An id that is not a mutation throws an error naming it.
+An id that is not a mutation answers `undefined`.
 
 Positions are plot coordinates, `x` and `z` from 0 to 9, the frame the Hypixel API's `greenhouse_slots` uses. A footprint's `x` and `z` are its corner nearest the origin. The target stands at the centre of the grid, so its whole ring and any large neighbour lie on the grid.
 

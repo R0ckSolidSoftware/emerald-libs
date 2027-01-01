@@ -4,11 +4,11 @@ A library of Hypixel SkyBlock items, with a snapshot of the game's data built in
 
 ## What it answers
 
-- **Lookups.** An `ItemCatalog` holds every item record, recipe, NPC offer and trade, mob drop, attribute shard, collection item, Greenhouse mutation and slayer in the snapshot. `item`, `summaryOf`, `recipesFor`, `usesOf`, `offersBy`, `dropSourcesFor`, `dropsOf`, `shardOf`, `fusionsInto`, `collectionOf`, `minedBlocksOf`, `skillActionsOf`, `mutationOf` and `npcOf`, which says where an NPC stands, look them up by id, `sharesName` says whether another item has an item's shown name, `shards` lists every shard record, `slayers` every slayer record, and `plantOf` gives the size and surface of any plant a mutation needs, Fire included. An unknown id answers `undefined`, an empty list or `false`. The catalog also carries the snapshot's provenance as `meta`, the level style of its names as `levels`, the game font's `glyphs`, its `digits` for drawing stack counts (all ten, or `undefined` without generated images), and each stat's glyph and colour as `stats`.
+- **Lookups.** An `ItemCatalog` holds every item record, recipe, NPC offer and trade, mob drop, attribute shard, collection item and slayer in the snapshot. `item`, `summaryOf`, `recipesFor`, `usesOf`, `offersBy`, `dropSourcesFor`, `dropsOf`, `shardOf`, `fusionsInto`, `collectionOf`, `minedBlocksOf`, `skillActionsOf` and `npcOf`, which says where an NPC stands, look them up by id, `sharesName` says whether another item has an item's shown name, `shards` lists every shard record, and `slayers` every slayer record. An unknown id answers `undefined`, an empty list or `false`. The catalog also carries the snapshot's provenance as `meta`, the level style of its names as `levels`, the game font's `glyphs`, its `digits` for drawing stack counts (all ten, or `undefined` without generated images), and each stat's glyph and colour as `stats`.
 - **Search.** `catalog.search(query, limit, offset, filter?)` ranks items by name or id, tolerates typos, and groups pets, minions and enchanted books into one row per family. A variant word picks a member: `leg bee` targets the Legendary Bee.
 - **Ways to get an item.** `itemWays(catalog, id)` sorts every way to get an item into Obtain (activities, buying, opening containers) and Make (crafting, forging, Kat, shard fusion, the Enchantment Table, the Anvil, brewing), tagged with upgrades and the events or mayor perks that gate them. It answers one list in taxonomy order, each way naming its own place. A book's Enchantment Table row is the one that doesn't give the item, since the Table only enchants gear; `givesItem(way)` tells it apart.
 - **Plans.** `itemPlan(catalog, id, count)` expands an item into the steps that make it, inputs first, the materials those steps stop at, and the total coins, currencies and station time. A collected material an NPC sells, one with a collection or a Gathering way, carries a `purchase`, and `priceFor(purchase, count)` prices another count at the same offer.
-- **Greenhouse layouts.** `greenhouseLayout(catalog, id)` answers how to spawn a Greenhouse mutation: the plants to place around it on the 10x10 grid, each with its surface, or the special rule of a mutation that doesn't spawn from neighbours.
+- **The Greenhouse.** `catalog.greenhouse.layoutFor(id)` answers how to spawn a Greenhouse mutation: the plants to place around it on the 10x10 grid, each with its surface, or the special rule of a mutation that doesn't spawn from neighbours. `all()` lists every mutation's record, `get(id)` looks one up, and `siteOf(plant)` gives the size and surface of any plant a mutation needs, Fire included. The Greenhouse also works [without a catalog](#use-the-greenhouse-alone).
 - **Slayer goals.** `slayerGoal(catalog, slayer, { xp, level })` answers how many bosses of each tier take a slayer from some XP to a level, such as Zombie Slayer 7, and what starting them costs, and `slayerLevel(record, xp)` the level some XP reaches. Each slayer's record gives its levels and tiers, for a client to draw its controls.
 - **Item details.** `itemDetails` reads lore into a type, stats, tags, and blocks of abilities, stat lists and text. `itemGlyphs` picks the game-font glyphs a page needs to draw it, and `petValueAt` fills in a pet's values at a level.
 - **Catacombs and class levels.** `xpForLevel(catalog.catacombs, level)` answers the total XP to reach a Catacombs level, which the five dungeon classes level on too, `levelForXp(catalog.catacombs, xp)` the level a total XP reaches and the progress into the next, and `levelGoal(catalog.catacombs, { xp, level })` what some XP still needs for a level, the next one by default, shaped as a slayer goal is. `catalog.floorXp` holds the XP a run of a Catacombs floor gives before bonuses, for the floors the wiki states it for.
@@ -25,14 +25,16 @@ Zod 4 is a peer dependency, from the version its `package.json` names or later. 
 
 In a browser, a Content-Security-Policy without `unsafe-eval` reports one violation when the core is imported, because Zod tries whether it may compile its checks. The core works all the same, with checks that aren't compiled. To avoid the report, call `z.config({ jitless: true })` in a module you import before the core; the setting reaches the core's copy of Zod too.
 
-The package is ESM only and ships type declarations. It has two entries:
+The package is ESM only and ships type declarations. Its entries:
 
 - `@r0cksolid/emerald-core`, the main entry: the catalog, every query, the schemas and their types. It imports nothing from Node, so it runs in any JavaScript runtime.
 - `@r0cksolid/emerald-core/loader`: `loadItemCatalog`, which reads a snapshot from disk, and `committedDataDirectory`, which finds the snapshot this package ships. It needs Node.
+- `@r0cksolid/emerald-core/greenhouse`: the Greenhouse's lookups, schemas and types. Like the main entry, it imports nothing from Node.
+- `@r0cksolid/emerald-core/data/greenhouse.json`: the Greenhouse's records, typed as `GreenhouseData`.
 
 ## Load the snapshot
 
-The package ships its snapshot in `data/`: `snapshot.json` holds the records, and `snapshot.meta.json` records where they came from and when.
+The package ships its snapshot in `data/`: `snapshot.json` and `greenhouse.json` hold the records, and `snapshot.meta.json` records where they came from and when.
 
 ```js
 import { itemPlan, itemWays } from '@r0cksolid/emerald-core';
@@ -60,13 +62,27 @@ console.log(
 console.log(plan.totals); // { coins: 0, currencies: [], durationSeconds: 57600 }
 ```
 
-`loadItemCatalog(directory, generatedDirectory, options?)` checks both files against their schemas, unless they are the shipped ones, which were checked when the package was built. It fails, naming the file, when one is missing, cannot be parsed, or has another schema version. Its second argument is never optional. With `null`, no image is read, the catalog's glyph table is empty and its `digits` are `undefined`. With a directory of the generated icon and glyph PNGs, every PNG the snapshot names must be in it, and each glyph's and digit's size is read from its file. The options' `levels` writes the levels of runes, enchanted books and minions as `roman`, the default, or `number`.
+`loadItemCatalog(directory, generatedDirectory, options?)` checks `snapshot.json` and `snapshot.meta.json` against their schemas, unless they are the shipped ones, which were checked when the package was built. `greenhouse.json` is read when `catalog.greenhouse` is first used, and only its version is checked. It fails, naming the file, when one is missing, cannot be parsed, or has another schema version. Its second argument is never optional. With `null`, no image is read, the catalog's glyph table is empty and its `digits` are `undefined`. With a directory of the generated icon and glyph PNGs, every PNG the snapshot names must be in it, and each glyph's and digit's size is read from its file. The options' `levels` writes the levels of runes, enchanted books and minions as `roman`, the default, or `number`.
 
 Load the catalog once and keep it: it indexes the records once, some of them on first use, and its answers never change afterwards. A newer snapshot means a new catalog.
 
-Outside Node, read `snapshot.json` and `snapshot.meta.json` yourself and pass their contents to `createItemCatalog({ snapshot, meta }, options?)` from the main entry. It trusts its input, so check the records first and pass on what `SnapshotSchema.parse(snapshot)` and `MetaSchema.parse(meta)` return.
+Outside Node, read the three files yourself and pass their contents to `createItemCatalog({ snapshot, meta, greenhouse }, options?)` from the main entry. It trusts its input, so check records that aren't the shipped ones first, and pass on what `SnapshotSchema`, `MetaSchema` and `GreenhouseDataSchema` return from `parse`.
 
-Recipes carry a `completeness`, and a plan expands only complete ones. `itemPlan`, `greenhouseLayout` and `slayerGoal` throw on input they can't answer; their doc comments list when.
+Recipes carry a `completeness`, and a plan expands only complete ones. `itemPlan` and `slayerGoal` throw on input they can't answer; their doc comments list when.
+
+## Use the Greenhouse alone
+
+`createGreenhouse` needs only the Greenhouse's records, so a page that shows mutations doesn't have to load the whole snapshot:
+
+```js
+import { createGreenhouse } from '@r0cksolid/emerald-core/greenhouse';
+import records from '@r0cksolid/emerald-core/data/greenhouse.json' with { type: 'json' };
+
+const greenhouse = createGreenhouse(records);
+greenhouse.layoutFor('LONELILY'); // { kind: 'special', id: 'LONELILY', rule: 'emptyRing' }
+```
+
+The records name items by id; an item's shown name comes from the catalog.
 
 ## Requirements
 

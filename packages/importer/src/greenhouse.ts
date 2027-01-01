@@ -3,13 +3,13 @@ import {
   MutationRecordSchema,
   PlantSiteSchema,
   SurfaceSchema,
-} from '@r0cksolid/emerald-core';
+} from '@r0cksolid/emerald-core/greenhouse';
 import type {
   MutationRecord,
   Plant,
   PlantRecord,
   SpecialRule,
-} from '@r0cksolid/emerald-core';
+} from '@r0cksolid/emerald-core/greenhouse';
 import { misfit, readJson } from './checked.ts';
 
 // Only the fields the records need are checked; drops, weights, stages, decay, water and

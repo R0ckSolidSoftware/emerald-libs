@@ -1,30 +1,26 @@
 // The fixture snapshot, extended in memory with a mob that has variants and a shard to hunt,
 // a slayer boss's lore, a mob whose lore names its one type, and an NPC's own item, which
 // the fixture lacks.
-import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { CRAFT_SLOTS, createItemCatalog } from '@r0cksolid/emerald-core';
 import type {
   Item,
   ItemCatalog,
   LevelStyle,
-  Meta,
   MobVariant,
-  Snapshot,
   StoredDropSource,
 } from '@r0cksolid/emerald-core';
+import { readData } from './data.test-helper.ts';
 import type { Row } from './quest.ts';
 import { initialState, reduce } from './state.ts';
 import type { Action, State } from './state.ts';
 
-const fixture = new URL(
-  '../../../../packages/core/testing/snapshot/',
-  import.meta.url,
+const data = await readData(
+  fileURLToPath(
+    new URL('../../../../packages/core/testing/snapshot/', import.meta.url),
+  ),
 );
-const read = async (name: string) =>
-  JSON.parse(await readFile(fileURLToPath(new URL(name, fixture)), 'utf8'));
-const snapshot: Snapshot = await read('snapshot.json');
-const meta: Meta = await read('snapshot.meta.json');
+const { snapshot } = data;
 
 /** A shard of the fixture's, which Zealot's hunts catch. */
 export const SHARD = 'ATTRIBUTE_SHARD_FORTUNATE_FARMER;1';
@@ -71,6 +67,7 @@ export const catalogOfCrafts = (
     ),
   );
   return createItemCatalog({
+    ...data,
     snapshot: {
       ...snapshot,
       items: [...snapshot.items, ...[...ids].map((id) => item(id, id, []))],
@@ -89,7 +86,6 @@ export const catalogOfCrafts = (
         })),
       ],
     },
-    meta,
   });
 };
 
@@ -100,6 +96,7 @@ export const catalogOfCrafts = (
 export const catalogIn = (levels?: LevelStyle) =>
   createItemCatalog(
     {
+      ...data,
       snapshot: {
         ...snapshot,
         items: [
@@ -142,7 +139,6 @@ export const catalogIn = (levels?: LevelStyle) =>
           drop(1, 'EMERALD', 100),
         ],
       },
-      meta,
     },
     { levels },
   );

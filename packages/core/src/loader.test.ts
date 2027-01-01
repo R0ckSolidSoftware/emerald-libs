@@ -11,6 +11,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { GreenhouseDataSchema } from './greenhouse/schema.ts';
 import { generatedGlyphFile } from './icon-path.ts';
 import { committedDataDirectory, loadItemCatalog } from './loader.ts';
 import type { Item } from './model.ts';
@@ -252,6 +253,24 @@ describe('loadItemCatalog', () => {
     });
   });
 
+  it("reads a module's file when its lookups are first used", async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'emerald-module-file-'));
+    try {
+      await cp(fixture, directory, { recursive: true });
+      const catalog = await loadItemCatalog(directory, null);
+      const path = join(directory, 'greenhouse.json');
+      const content = JSON.parse(await readFile(path, 'utf8'));
+      const plants = content.mutations.slice(0, 1);
+      await writeFile(path, JSON.stringify({ ...content, mutations: plants }));
+
+      expect(catalog.greenhouse.all()).toEqual(plants);
+      await rm(path);
+      expect(catalog.greenhouse.all()).toEqual(plants);
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
+
   it("answers a pet with its placeholders' values at both ends of its level range", async () => {
     const data = await loadItemCatalog(
       fixture,
@@ -399,6 +418,7 @@ describe('fixture snapshot', () => {
   it.each([
     ['snapshot.json', SnapshotSchema],
     ['snapshot.meta.json', MetaSchema],
+    ['greenhouse.json', GreenhouseDataSchema],
   ])('%s validates against its schema', async (name, schema) => {
     const content: unknown = JSON.parse(
       await readFile(join(fixture, name), 'utf8'),

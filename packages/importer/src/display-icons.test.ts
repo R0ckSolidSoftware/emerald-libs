@@ -55,8 +55,6 @@ describe('checkDisplayIcons', () => {
       chestLoot: [],
       catacombs: { levels: [50], overflowXp: 75 },
       floorXp: [],
-      mutations: [],
-      plants: [],
       slayers: [],
       glyphs: {},
       digits: { ...digits, '7': digits['1'] },

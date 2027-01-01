@@ -103,34 +103,6 @@ export {
   type GlyphTable,
   type ItemGlyphs,
 } from './glyphs.ts';
-export {
-  MutationRecordSchema,
-  PlantRecordSchema,
-  PlantSchema,
-  PlantSiteSchema,
-  RequirementSchema,
-  SPECIAL_RULES,
-  SURFACES,
-  SpecialRuleSchema,
-  SurfaceSchema,
-  type MutationRecord,
-  type Plant,
-  type PlantRecord,
-  type PlantSite,
-  type Requirement,
-  type SpecialRule,
-  type Surface,
-} from './greenhouse.ts';
-// `ringSlots` stays internal: a layout's plants already stand in its target's ring.
-export {
-  FootprintSchema,
-  GreenhouseLayoutSchema,
-  PlacedPlantSchema,
-  greenhouseLayout,
-  type Footprint,
-  type GreenhouseLayout,
-  type PlacedPlant,
-} from './greenhouse-layout.ts';
 export { HuntSchema, huntsOfDrop, type Hunt } from './hunting.ts';
 export {
   GENERATED_ICON_PATH_PREFIX,

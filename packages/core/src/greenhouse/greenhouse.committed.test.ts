@@ -1,34 +1,28 @@
 // Every committed mutation's answer, checked against its own record: a refresh that adds a
 // mutation no layout fits, or changes a requirement, fails here rather than for a player.
-import { readFile } from 'node:fs/promises';
+import data from '@r0cksolid/emerald-core/data/greenhouse.json' with { type: 'json' };
 import { describe, expect, it } from 'vitest';
-import { footprintProblems, ringCounts } from '../testing/greenhouse.ts';
-import { greenhouseLayout } from './greenhouse-layout.ts';
-import { committedDataDirectory, loadItemCatalog } from './loader.ts';
-import type { Snapshot } from './snapshot.ts';
+import { footprintProblems, ringCounts } from '../../testing/greenhouse.ts';
+import { createGreenhouse } from './greenhouse.ts';
 
-const catalog = await loadItemCatalog(committedDataDirectory(), null);
-const { mutations }: Pick<Snapshot, 'mutations'> = JSON.parse(
-  await readFile(`${committedDataDirectory()}snapshot.json`, 'utf8'),
-);
-const planned = mutations.flatMap((mutation) =>
+const { all, get, siteOf, layoutFor } = createGreenhouse(data);
+const planned = all().flatMap((mutation) =>
   'requirements' in mutation ? [mutation] : [],
 );
 
-describe('greenhouseLayout on the committed snapshot', () => {
+describe('layoutFor on the committed data', () => {
   it.each(planned.map((mutation) => [mutation.id, mutation] as const))(
     'spawns %s: its ring holds each required count of plants standing as their records say, on the grid',
     (id, { size, surface, requirements }) => {
-      const answer = greenhouseLayout(catalog, id);
-      if (answer.kind !== 'layout') {
+      const answer = layoutFor(id);
+      if (answer?.kind !== 'layout') {
         throw new Error(`${id} has no layout.`);
       }
       expect(answer.target).toMatchObject({ size, surface });
       for (const { plant, size, surface, mutation } of answer.plants) {
         expect({ size, surface, mutation }).toEqual({
-          ...catalog.plantOf(plant),
-          mutation:
-            plant.kind === 'item' && catalog.mutationOf(plant.id) !== undefined,
+          ...siteOf(plant),
+          mutation: plant.kind === 'item' && get(plant.id) !== undefined,
         });
       }
       expect(footprintProblems(answer)).toEqual([]);
@@ -43,8 +37,8 @@ describe('greenhouseLayout on the committed snapshot', () => {
 
   it('answers the four special mutations with their rules', () => {
     expect(
-      mutations.flatMap((mutation) =>
-        'special' in mutation ? [greenhouseLayout(catalog, mutation.id)] : [],
+      all().flatMap((mutation) =>
+        'special' in mutation ? [layoutFor(mutation.id)] : [],
       ),
     ).toEqual([
       { kind: 'special', id: 'LONELILY', rule: 'emptyRing' },

@@ -1,13 +1,27 @@
+import type { ItemCatalog } from '@r0cksolid/emerald-core';
 import type {
   Footprint,
   GreenhouseLayout,
   PlacedPlant,
   SpecialRule,
   Surface,
-} from '@r0cksolid/emerald-core';
+} from '@r0cksolid/emerald-core/greenhouse';
 import { textNamer } from './namer.ts';
 import type { NameLookups } from './namer.ts';
 import * as style from './style.ts';
+
+/**
+ * How to spawn a mutation, as the catalog answers it.
+ *
+ * @throws Error naming an id that is not a Greenhouse mutation.
+ */
+export function layoutFor(catalog: ItemCatalog, id: string): GreenhouseLayout {
+  const answer = catalog.greenhouse.layoutFor(id);
+  if (!answer) {
+    throw new Error(`${id} is not a Greenhouse mutation.`);
+  }
+  return answer;
+}
 
 /** How each special rule brings its mutation about, said after the mutation's name. */
 const RULES: Readonly<Record<SpecialRule, string>> = {

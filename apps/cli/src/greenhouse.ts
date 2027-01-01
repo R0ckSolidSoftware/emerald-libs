@@ -1,6 +1,5 @@
-import { greenhouseLayout } from '@r0cksolid/emerald-core';
 import { defineCommand } from './command.ts';
-import { formatGreenhouse } from './format-greenhouse.ts';
+import { formatGreenhouse, layoutFor } from './format-greenhouse.ts';
 
 /**
  * `emerald greenhouse <mutation>...`: prints how to spawn a Greenhouse mutation, named by
@@ -19,7 +18,7 @@ export const greenhouse = defineCommand({
   },
   async run({ values, argument, catalog, item }) {
     const { id } = item(argument);
-    const answer = greenhouseLayout(catalog, id);
+    const answer = layoutFor(catalog, id);
     console.log(
       values.json
         ? JSON.stringify(answer, null, 2)

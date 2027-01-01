@@ -11,12 +11,7 @@ import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { format } from 'node:util';
-import {
-  greenhouseLayout,
-  itemPlan,
-  itemWays,
-  slayerGoal,
-} from '@r0cksolid/emerald-core';
+import { itemPlan, itemWays, slayerGoal } from '@r0cksolid/emerald-core';
 import { loadItemCatalog } from '@r0cksolid/emerald-core/loader';
 import { afterAll, describe, expect, it, vi } from 'vitest';
 import manifest from '../package.json' with { type: 'json' };
@@ -661,7 +656,7 @@ describe('emerald greenhouse', () => {
 
     expect(run.status).toBe(0);
     expect(JSON.parse(run.stdout)).toEqual(
-      greenhouseLayout(catalog, 'CINDERSHADE'),
+      catalog.greenhouse.layoutFor('CINDERSHADE'),
     );
   });
 

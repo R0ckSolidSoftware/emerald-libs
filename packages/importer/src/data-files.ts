@@ -4,6 +4,7 @@ import type { CatalogData } from '@r0cksolid/emerald-core';
 export const DATA_FILES = {
   snapshot: 'snapshot.json',
   meta: 'snapshot.meta.json',
+  greenhouse: 'greenhouse.json',
 } as const satisfies Record<keyof CatalogData, string>;
 
 /** A file's content with one record per line, so a data refresh is a reviewable diff at close to minified size. */
@@ -25,5 +26,6 @@ const linedText = (content: object) =>
  */
 export const dataTexts = (data: CatalogData): [string, string][] => [
   [DATA_FILES.snapshot, linedText(data.snapshot)],
+  [DATA_FILES.greenhouse, linedText(data.greenhouse)],
   [DATA_FILES.meta, `${JSON.stringify(data.meta, null, 2)}\n`],
 ];

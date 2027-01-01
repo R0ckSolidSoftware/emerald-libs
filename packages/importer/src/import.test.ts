@@ -17,7 +17,7 @@ import {
   SnapshotSchema,
   fromRoman,
 } from '@r0cksolid/emerald-core';
-import type { Meta, Snapshot } from '@r0cksolid/emerald-core';
+import type { CatalogData } from '@r0cksolid/emerald-core';
 import { importDirectory } from './import.ts';
 import type { ImportSources, MinecraftSource } from './import.ts';
 import { readPetNums } from './pets.ts';
@@ -475,12 +475,8 @@ describe('importDirectory', () => {
   it('refuses to write records the catalog rejects, wrong counts, or a schema misfit, naming the fault', async () => {
     const directory = await mkdtemp(join(tmpdir(), 'emerald-import-gate-'));
     const result = await importWith({});
-    const { snapshot, meta } = result;
-    const faults: {
-      snapshot?: Snapshot;
-      meta?: Meta;
-      error: string | RegExp;
-    }[] = [
+    const { snapshot, meta, greenhouse } = result;
+    const faults: (Partial<CatalogData> & { error: string | RegExp })[] = [
       {
         snapshot: {
           ...snapshot,
@@ -489,10 +485,10 @@ describe('importDirectory', () => {
         error: 'The stat Warmth has glyph U+2603, which the glyph table lacks.',
       },
       {
-        snapshot: {
-          ...snapshot,
+        greenhouse: {
+          ...greenhouse,
           mutations: [
-            ...snapshot.mutations,
+            ...greenhouse.mutations,
             {
               id: 'GHOSTBLOOM',
               size: 1,
@@ -511,7 +507,7 @@ describe('importDirectory', () => {
           ...meta,
           counts: { ...meta.counts, items: meta.counts.items + 1 },
         },
-        error: /The meta's counts .* disagree with the snapshot's/,
+        error: /The meta's counts .* disagree with the records'/,
       },
       {
         snapshot: {
@@ -752,16 +748,16 @@ describe('importDirectory', () => {
   });
 
   it('stores the Greenhouse records, and the SkyShards-Greenhouse revision in the meta', async () => {
-    const { snapshot, meta } = await importDirectory(sources, importedAt);
+    const { greenhouse, meta } = await importDirectory(sources, importedAt);
 
-    expect(snapshot.mutations.map(({ id }) => id)).toEqual([
+    expect(greenhouse.mutations.map(({ id }) => id)).toEqual([
       'ASHWREATH',
       'WITHERBLOOM',
       'LONELILY',
       'CINDERSHADE',
       'GODSEED',
     ]);
-    expect(snapshot.plants).toHaveLength(3);
+    expect(greenhouse.plants).toHaveLength(3);
     expect(meta).toMatchObject({
       greenhouseRevision: sources['skyshards-greenhouse'].revision,
       greenhouseCommitDate: sources['skyshards-greenhouse'].commitDate,
@@ -1798,6 +1794,7 @@ describe('importDirectory', () => {
     const textOf = (file: string) => texts.get(file) ?? '';
     expect(JSON.parse(textOf(DATA_FILES.snapshot))).toEqual(first.snapshot);
     expect(JSON.parse(textOf(DATA_FILES.meta))).toEqual(first.meta);
+    expect(JSON.parse(textOf(DATA_FILES.greenhouse))).toEqual(first.greenhouse);
     expect(
       SnapshotSchema.safeParse(first.snapshot).error?.issues,
     ).toBeUndefined();
