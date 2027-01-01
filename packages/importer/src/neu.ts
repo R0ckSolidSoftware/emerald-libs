@@ -67,8 +67,9 @@ const ForgeRecipeSchema = z.object({
 type NeuForgeRecipe = z.infer<typeof ForgeRecipeSchema>
 
 // A recipe without a usable output is left out on its own, so what else it holds must not
-// refuse the file. The three kinds that can lack one have an entry schema, which reads only
-// the output, and a schema of the other fields, for a recipe that is kept.
+// refuse the file. The three kinds that can lack one have an entry schema, which checks only
+// the output, and a schema of the other fields, for a recipe that is kept. An entry schema
+// must be a loose object: a plain one would drop the fields the second schema reads.
 
 const KatEntrySchema = z.looseObject({ type: z.literal('katgrade'), output: TextOrEmptySchema })
 type NeuKatEntry = z.infer<typeof KatEntrySchema>
@@ -99,7 +100,10 @@ type NeuNpcEntry = z.infer<typeof NpcEntrySchema>
 
 const NpcRecipeSchema = z.object({ cost: CostsSchema })
 
-/** `ID:COUNT` or a bare `ID`. A drop without one is reported, so the rest is read after it. */
+/**
+ * `ID:COUNT` or a bare `ID`. A drop without one is reported, so {@link DropSchema} reads the
+ * rest after it, which the loose object keeps.
+ */
 const DropIdSchema = z.looseObject({ id: CountedSchema })
 
 const DropSchema = z.object({
@@ -173,8 +177,8 @@ const ItemFileSchema = z.object({
 export type NeuItemFile = z.infer<typeof ItemFileSchema>
 
 /**
- * Reads the fields of a schema from a value. It gives Zod's copy, which has only those, so
- * what else the value holds doesn't matter.
+ * Reads the fields of a schema from a value. It gives Zod's copy, so a field the schema
+ * doesn't list never refuses the value. The copy has that field only if the schema is loose.
  *
  * @throws Error naming the first field that has another shape.
  */
@@ -921,8 +925,8 @@ function petInfoOf(nbttag: string): { type: string; tier?: Rarity } | undefined 
  * @param icon - How the item is pictured, which depends on the Minecraft jar as well.
  * @returns The item the file describes, the recipes it lists, and what was left out.
  * @throws Error when an entry of `recipes` is `null`, or when a field that the item, a kept
- * recipe, a kept drop or the NPC takes its value from has a shape that can't give it. So a
- * file that {@link itemFileOf} accepts can still be refused here.
+ * recipe, a mob variant, a kept drop or the NPC takes its value from has a shape that can't
+ * give it. So a file that {@link itemFileOf} accepts can still be refused here.
  */
 export function parseFile(json: NeuItemFile, icon: Icon): ParsedFile {
   const rawName = json.displayname ?? json.internalname

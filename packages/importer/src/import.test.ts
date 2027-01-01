@@ -8,6 +8,8 @@ import { KUUDRA_TIERS, SnapshotSchema, fromRoman } from '@r0cksolid/emerald-core
 import type { Meta, Snapshot } from '@r0cksolid/emerald-core'
 import { importDirectory } from './import.ts'
 import type { ImportSources, MinecraftSource } from './import.ts'
+import { isJsonObject, parseJsonText } from './json.ts'
+import type { JsonObject } from './json.ts'
 import { readPetNums } from './pets.ts'
 import type { PetNums } from './pets.ts'
 import { resourceArchive } from './minecraft/resources.ts'
@@ -304,6 +306,15 @@ async function importWith(files: Record<string, string>, petnums?: unknown) {
   } finally {
     await rm(directory, { recursive: true })
   }
+}
+
+/** The fixture's Diamond, which other records name, so an import without it fails. */
+async function diamondFile(): Promise<JsonObject> {
+  const diamond = parseJsonText(await readFile(join(fixture, 'items', 'DIAMOND.json'), 'utf8'))
+  if (!isJsonObject(diamond)) {
+    throw new Error('The fixture has no Diamond.')
+  }
+  return diamond
 }
 
 /** A notice for every data source, for the tests that write an import. */
@@ -2136,7 +2147,7 @@ describe('importDirectory', () => {
         'Drop is not an item id with a positive whole count: :',
       ],
     ])('leaves out a %s without a usable item, whatever else it holds', async (_, kind, recipe, reason) => {
-      const diamond: object = JSON.parse(await readFile(join(fixture, 'items', 'DIAMOND.json'), 'utf8'))
+      const diamond = await diamondFile()
       const plain = await importWith({})
 
       const { snapshot, meta } = await importWith({ 'DIAMOND.json': JSON.stringify({ ...diamond, recipes: [recipe] }) })
@@ -2147,7 +2158,7 @@ describe('importDirectory', () => {
     })
 
     it('keeps an item that others need when a field it has no use for is odd', async () => {
-      const diamond: object = JSON.parse(await readFile(join(fixture, 'items', 'DIAMOND.json'), 'utf8'))
+      const diamond = await diamondFile()
       // A text damage value, an island of an item that is no NPC, and a key no reader knows.
       const odd = { ...diamond, damage: '0', island: 42, x: 'far', ['__proto__']: 1 }
       const plain = await importWith({})

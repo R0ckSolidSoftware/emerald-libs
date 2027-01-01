@@ -103,6 +103,30 @@ describe('createItemCatalog', () => {
     expect(catalog.search('diamond', 5, 0).rows).toHaveLength(2)
   })
 
+  it('gives each digit its own glyph', () => {
+    const digits = {
+      '0': '0'.repeat(64),
+      '1': '1'.repeat(64),
+      '2': '2'.repeat(64),
+      '3': '3'.repeat(64),
+      '4': '4'.repeat(64),
+      '5': '5'.repeat(64),
+      '6': '6'.repeat(64),
+      '7': '7'.repeat(64),
+      '8': '8'.repeat(64),
+      '9': '9'.repeat(64),
+    }
+    const size = { width: 12, height: 16 }
+    const catalog = testCatalog(
+      { items: [], digits },
+      { glyphSizes: new Map(Object.values(digits).map((assetId) => [assetId, size])) },
+    )
+
+    expect(catalog.digits).toEqual(
+      Object.fromEntries(Object.entries(digits).map(([digit, assetId]) => [digit, { assetId, ...size }])),
+    )
+  })
+
   /** A craft of `output` with no costs. */
   const craftOf = (output: string): Recipe => ({
     kind: 'craft',
