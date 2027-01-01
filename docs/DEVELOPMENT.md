@@ -49,7 +49,7 @@ GitHub runs the export in the Icons workflow, `.github/workflows/icons.yml`. A p
 pnpm emerald
 ```
 
-`pnpm emerald` runs the `emerald` command from its sources and passes on its arguments, such as `pnpm emerald plan REFINED_DIAMOND --count 2`. It loads the snapshot in `packages/core/data/`, so it needs no build and no `pnpm textures` run. [The CLI's README](../apps/cli/README.md) describes the commands and their options, the interactive mode, the output contract for scripts and agents, and the settings.
+`pnpm emerald` runs the `emerald` command from its sources and passes on its arguments, such as `pnpm emerald plan REFINED_DIAMOND --count 2`. It loads the snapshot in `packages/core/data/`, so it needs no build and no `pnpm textures` run. The wiki describes [the commands](wiki/CLI-Commands.md) and the settings, [the interactive mode](wiki/Interactive-Mode.md), and [the output contract](wiki/Scripting-with-the-CLI.md) for scripts and agents.
 
 ## Release
 
@@ -65,7 +65,7 @@ pnpm emerald
 
    Only a repository admin can create, move or delete a `v*` tag, because pushing one starts the Release workflow, which can publish to npm.
 
-The Release workflow (`.github/workflows/release.yml`) is the only workflow a tag starts. It first checks the tag, and publishes nothing unless the tag is a plain version such as `v0.2.0`, is on `dev`, and matches every package's version. A job without publishing rights then runs `pnpm check` and packs the packages with pnpm, and a separate job, which installs nothing and runs no repository code, publishes the tarballs with npm, the core first. Only that job can mint an npm token, so no dependency's install script or test runs where it could publish. Packing with pnpm matters: only pnpm swaps in `publishConfig.exports` and rewrites the `workspace:*` dependencies, so running `npm publish` in a package's directory would ship `exports` that name the `.ts` sources. A version already on npm is skipped, so rerunning the workflow finishes a release that failed partway. npm authenticates the workflow through trusted publishing, with no stored token. The repository is public, so npm attaches provenance to each version the workflow publishes. A release also publishes the icon image, which [The icon image](ICONS.md#the-icon-image) describes.
+The Release workflow (`.github/workflows/release.yml`) is the only workflow a tag starts. It first checks the tag, and publishes nothing unless the tag is a plain version such as `v0.2.0`, is on `dev`, and matches every package's version. A job without publishing rights then runs `pnpm check` and packs the packages with pnpm, and a separate job, which installs nothing and runs no repository code, publishes the tarballs with npm, the core first. Only that job can mint an npm token, so no dependency's install script or test runs where it could publish. Packing with pnpm matters: only pnpm swaps in `publishConfig.exports` and rewrites the `workspace:*` dependencies, so running `npm publish` in a package's directory would ship `exports` that name the `.ts` sources. A version already on npm is skipped, so rerunning the workflow finishes a release that failed partway. npm authenticates the workflow through trusted publishing, with no stored token. The repository is public, so npm attaches provenance to each version the workflow publishes. A release also publishes the icon image, which [The icon image](ICONS.md#the-icon-image) describes, and updates [the wiki](#the-wiki).
 
 ### First release and trusted publishing
 
@@ -85,6 +85,12 @@ npm publish ../release/r0cksolid-emerald-cli-<version>.tgz --access public
 Then push the tag as above. The Release workflow finds those versions on npm and skips them, publishes the rest, then still publishes the icon image.
 
 npm matches a trusted publisher against the `repository` each package's `package.json` declares. Before the release after a package's first, configure a trusted publisher for it on npmjs.com, under the package's settings: GitHub Actions, the `R0ckSolidSoftware` organisation, the `emerald-libs` repository and the `release.yml` workflow, with no environment and with `npm publish` allowed, since the workflow publishes directly rather than staging. A new configuration expires unless a publish through it succeeds within 2 days, so configure it shortly before you push that release's tag. The first release can't use it, because the workflow skips a version published by hand.
+
+### The wiki
+
+The guides for the packages' users are in `docs/wiki/`, one file per page of the [GitHub wiki](https://github.com/R0ckSolidSoftware/emerald-libs/wiki). Edit them there, in the pull request that changes what they describe. Once npm has a release, the Release workflow makes the wiki an exact copy of that directory, so the wiki always describes the released version, and an edit made on GitHub is lost with the next release. Link from one page to another by its file name without `.md`, which is how the wiki names its pages.
+
+GitHub only creates the wiki's repository when someone saves the first page in the browser. Until then, the workflow's wiki job fails, after npm has the packages, and can be rerun on its own.
 
 ## Benchmark search
 
