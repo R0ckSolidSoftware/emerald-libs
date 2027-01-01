@@ -6,9 +6,9 @@
 // which supplies the pinned pnpm.
 import { spawnSync } from 'node:child_process';
 import type { SpawnSyncOptions } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import {
   mkdirSync,
-  mkdtempSync,
   readdirSync,
   readFileSync,
   realpathSync,
@@ -26,7 +26,9 @@ import {
 } from '@r0cksolid/emerald-core/loader';
 
 const repository = fileURLToPath(new URL('../../', import.meta.url));
-const temporary = mkdtempSync(join(tmpdir(), 'emerald-package-'));
+// Only named here: a run that skips every test in this file never calls the hooks that
+// create and remove it.
+const temporary = join(tmpdir(), `emerald-package-${randomUUID()}`);
 const tarballs = join(temporary, 'tarballs');
 const consumer = join(temporary, 'consumer');
 
@@ -36,9 +38,6 @@ const env = { ...process.env, XDG_CONFIG_HOME: join(temporary, 'settings') };
 // The pnpm running this test: the repository's pinned release, as an executable. Spawning it
 // directly, never through a shell, keeps paths with spaces whole on Windows.
 const pnpm = process.env['npm_execpath'] ?? '';
-if (!pnpm) {
-  throw new Error('Run this test with `pnpm test:package`.');
-}
 
 /** Runs a command to completion. */
 function run(command: string, args: string[], options: SpawnSyncOptions) {
@@ -73,7 +72,10 @@ function pack(directory: string, label: string): string {
 }
 
 beforeAll(() => {
-  mkdirSync(consumer);
+  if (!pnpm) {
+    throw new Error('Run this test with `pnpm test:package`.');
+  }
+  mkdirSync(consumer, { recursive: true });
   const core = pack(join(repository, 'packages/core'), 'core');
   const cli = pack(join(repository, 'apps/cli'), 'cli');
   // Zod comes from its installed copy, so the install never needs the registry.
