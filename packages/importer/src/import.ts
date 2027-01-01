@@ -425,8 +425,8 @@ type FileResult = { file: string } & (
  * @param name - The file to read from it.
  * @param source - Resolves official build recipes from verified resources.
  * @returns What the file contributes, or the failure when it cannot be read, is not
- * JSON, has another shape than the importer reads, or yields a record that does not fit the model. A file
- * that fails contributes nothing, and it never makes this function throw.
+ * JSON, has another shape than the importer reads, or yields a record that does not fit
+ * the model. A file that fails contributes nothing, and it never makes this function throw.
  */
 async function importFile(itemsDirectory: string, name: string, source: MinecraftSource): Promise<FileResult> {
   const file = `items/${name}`
@@ -478,11 +478,11 @@ export type ImportWarning = { file: string; reason: string }
  * It records facts and selects nothing: every recipe and offer is kept, once if NEU
  * repeats it, except the crafts of {@link REMOVED_CRAFTS}, and whatever cannot be
  * represented is listed in `meta.skipped`. One policy covers every way a file can go
- * wrong: it is left out whole and listed, whether it cannot be read, has another
- * shape than the importer reads, or yields a record that does not fit the model. A fault in the importer itself
- * shows up as many failed files, which the ratio below rejects. The item files of
- * {@link COLLECTION_AGGREGATES} and {@link NON_ITEMS} are left out unlisted, since they
- * are no items.
+ * wrong: it is left out whole and listed, whether it cannot be read, has another shape
+ * than the importer reads, or yields a record that does not fit the model. A fault in the
+ * importer itself shows up as many failed files, which the ratio below rejects. The item
+ * files of {@link COLLECTION_AGGREGATES} and {@link NON_ITEMS} are left out unlisted, since
+ * they are no items.
  * Nothing is written here, so a rejected import leaves an existing snapshot untouched.
  * The same input gives the same text.
  *

@@ -55,18 +55,27 @@ export const messageOf = (error: unknown) => (error instanceof Error ? error.mes
  * Reads a string option's value as what the command uses, such as a number. A command calls
  * it in its `read` step.
  *
- * @param name - The option's name.
- * @param text - Its value; one not given stays `undefined`.
+ * @param values - The command's option values.
+ * @param name - The option to read; one not given stays `undefined`.
  * @param parse - Turns the value into the result, or throws a {@link UsageError}, whose
  * message follows the option's name: `--limit must be …`.
  */
-export function readOption<Result>(name: string, text: string, parse: (text: string) => Result): Result
-export function readOption<Result>(
-  name: string,
-  text: string | undefined,
+export function readOption<Name extends string, Result>(
+  values: Readonly<Record<Name, string>>,
+  name: Name,
+  parse: (text: string) => Result,
+): Result
+export function readOption<Name extends string, Result>(
+  values: Readonly<Partial<Record<Name, string | undefined>>>,
+  name: Name,
   parse: (text: string) => Result,
 ): Result | undefined
-export function readOption<Result>(name: string, text: string | undefined, parse: (text: string) => Result) {
+export function readOption<Name extends string, Result>(
+  values: Readonly<Partial<Record<Name, string | undefined>>>,
+  name: Name,
+  parse: (text: string) => Result,
+) {
+  const text = values[name]
   if (text === undefined) {
     return undefined
   }
@@ -161,9 +170,10 @@ export type Command = {
 
 /**
  * Declares a subcommand. The returned command parses its arguments, prints `--help`,
- * runs the argument's `parse` step and the command's `read` step, loads the catalog from `--snapshot` or the committed snapshot, in the level style
- * of `--levels` or the saved setting, and then calls `run`. Everything before the load
- * rejects bad input as a usage error even when the snapshot can't be read.
+ * runs the argument's `parse` step and the command's `read` step, loads the catalog from
+ * `--snapshot` or the committed snapshot, in the level style of `--levels` or the saved
+ * setting, and then calls `run`. Everything before the load rejects bad input as a usage
+ * error even when the snapshot can't be read.
  *
  * @param spec - The command's name, summary, its one argument (several words when
  * `variadic`), its examples, its own options, and what it does with them.

@@ -92,11 +92,13 @@ async function readRecords(directory: string) {
       return { snapshot: records.snapshot, meta: meta.content, records }
     }
     const snapshot = parsedFile(data, 'snapshot.json')
+    // True for the bytes `shipped` tested; it gives their content its type.
     if (holdsShipped('snapshot', snapshot)) {
       return { snapshot: snapshot.content, meta: meta.content, records: recordsOf(snapshot.content) }
     }
   }
   const { checkRecords } = await import('./validate.ts')
+  // A shipped snapshot beside another meta isn't parsed yet.
   return checkRecords((parsed ?? parsedFile(data, 'snapshot.json')).content, meta.content)
 }
 

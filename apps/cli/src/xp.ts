@@ -54,9 +54,9 @@ export const xp = defineCommand({
     },
   },
   read({ json, ...given }) {
-    const earned = readOption('xp', given.xp, xpAmount)
-    const from = readOption('from', given.from, wholeNumber(0))
-    const level = readOption('level', given.level, wholeNumber(0))
+    const earned = readOption(given, 'xp', xpAmount)
+    const from = readOption(given, 'from', wholeNumber(0))
+    const level = readOption(given, 'level', wholeNumber(0))
     if (earned !== undefined && from !== undefined) {
       throw new UsageError('--from and --xp both say where to start; give one.')
     }

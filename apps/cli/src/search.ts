@@ -28,10 +28,10 @@ export const search = defineCommand({
       description: 'How many of the best rows to skip, for the next page.',
     },
   },
-  read: ({ json, limit, offset }) => ({
+  read: ({ json, ...given }) => ({
     json,
-    limit: readOption('limit', limit, wholeNumber(1)),
-    offset: readOption('offset', offset, wholeNumber(0)),
+    limit: readOption(given, 'limit', wholeNumber(1)),
+    offset: readOption(given, 'offset', wholeNumber(0)),
   }),
   async run({ values, argument, catalog }) {
     const page = catalog.search(argument, values.limit, values.offset)

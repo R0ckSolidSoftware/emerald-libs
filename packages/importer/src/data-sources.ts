@@ -174,12 +174,13 @@ export const CHECKOUT_SOURCES = DATA_SOURCES.filter((entry): entry is CheckoutEn
 type CheckoutKey = 'id' | keyof CheckoutSource['meta']
 
 /** The name of one checkout source's property for one key. */
-type KeyName<Source extends CheckoutEntry, Key extends CheckoutKey> = Key extends 'id'
-  ? Source['id']
-  : Source['meta'][Exclude<Key, 'id'>]
+type KeyName<Source extends CheckoutEntry, Key extends CheckoutKey> = (Source['meta'] & Pick<Source, 'id'>)[Key]
 
-/** The name of one checkout source's property for one key, as {@link KeyName} states it. */
-const nameOf = (source: CheckoutEntry, key: CheckoutKey) => (key === 'id' ? source.id : source.meta[key])
+/** The name of one checkout source's property for one key. */
+const nameOf = <Source extends CheckoutEntry, Key extends CheckoutKey>(
+  { meta, id }: Source,
+  key: Key,
+): KeyName<Source, Key> => ({ ...meta, id })[key]
 
 /** One property per checkout source and key, named as {@link byCheckout} names it. */
 export type ByCheckout<Key extends CheckoutKey, Value> = {
@@ -213,6 +214,7 @@ export function byCheckout<Key extends CheckoutKey, Value>(
   const record = Object.fromEntries(
     CHECKOUT_SOURCES.flatMap((source) => keys.map((key) => [nameOf(source, key), value(source, key)])),
   )
+  // Object.fromEntries types its keys only as strings, so this gives the names back their types.
   if (!holdsEach(record, keys)) {
     throw new Error('A checkout source is missing from a record keyed by source.')
   }

@@ -29,6 +29,7 @@ function isJson(value: unknown): value is Json {
  */
 export function parseJsonText(text: string): Json {
   const value: unknown = JSON.parse(text)
+  // `JSON.parse` returns nothing else; the check gives its result a type.
   if (!isJson(value)) {
     throw new TypeError('The text parsed to something JSON cannot hold.')
   }

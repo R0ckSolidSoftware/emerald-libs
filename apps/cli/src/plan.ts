@@ -40,9 +40,9 @@ export const plan = defineCommand({
     },
   },
   read({ json, cole, ...given }) {
-    const count = readOption('count', given.count, wholeNumber(1))
-    const slots = readOption('slots', given.slots, wholeNumberIn(FORGE_SLOTS))
-    const quickForge = readOption('quick-forge', given['quick-forge'], wholeNumberIn(QUICK_FORGE_LEVELS))
+    const count = readOption(given, 'count', wholeNumber(1))
+    const slots = readOption(given, 'slots', wholeNumberIn(FORGE_SLOTS))
+    const quickForge = readOption(given, 'quick-forge', wholeNumberIn(QUICK_FORGE_LEVELS))
     if (slots === undefined && (quickForge !== undefined || cole)) {
       throw new UsageError(`${quickForge !== undefined ? '--quick-forge' : '--cole'} needs --slots.`)
     }

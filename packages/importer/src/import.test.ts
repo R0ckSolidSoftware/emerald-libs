@@ -2113,6 +2113,15 @@ describe('importDirectory', () => {
       })
     })
 
+    it('reads a null field as absent', async () => {
+      const recipe = { A1: 'DIAMOND:2', A2: null, count: null }
+      const file = { internalname: 'NULLS', displayname: null, lore: null, info: null, recipe, recipes: null }
+      const { snapshot } = await importWith({ 'NULLS.json': JSON.stringify(file) })
+
+      expect(snapshot.items.find(({ id }) => id === 'NULLS')).toMatchObject({ displayName: 'NULLS', lore: [] })
+      expect(snapshot.recipes.find(({ output }) => output === 'NULLS')).toMatchObject({ kind: 'craft', outputCount: 1 })
+    })
+
     it('rejects the import when a pet placeholder has no value in petnums, naming the pet', async () => {
       const armadillo: { lore: Array<string> } = JSON.parse(
         await readFile(join(fixture, 'items', 'ARMADILLO;2.json'), 'utf8'),

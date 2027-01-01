@@ -143,10 +143,10 @@ function legacyIdOf({ itemid, damage = 0 }: IconFields): string | undefined {
 }
 
 /** Resolves a source tint using the item's NBT or legacy potion damage. */
-function tintColor(tint: LayerTint, { damage = 0, nbttag = '' }: IconFields): string {
+function tintColor(tint: LayerTint, { damage = 0, nbttag }: IconFields): string {
   switch (tint.kind) {
     case 'dye': {
-      const color = /\bcolor:(-?\d+)\b/.exec(nbttag)?.[1]
+      const color = /\bcolor:(-?\d+)\b/.exec(nbttag ?? '')?.[1]
       return color === undefined ? tint.default : colorOf(Number(color))
     }
     case 'potion':

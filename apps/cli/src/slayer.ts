@@ -75,10 +75,10 @@ export const slayer = defineCommand({
     },
   },
   read({ json, ...given }) {
-    const xp = readOption('xp', given.xp, xpAmount)
-    const from = readOption('from', given.from, wholeNumber(0))
-    const level = readOption('level', given.level, wholeNumber(1))
-    const tier = readOption('tier', given.tier, wholeNumber(1))
+    const xp = readOption(given, 'xp', xpAmount)
+    const from = readOption(given, 'from', wholeNumber(0))
+    const level = readOption(given, 'level', wholeNumber(1))
+    const tier = readOption(given, 'tier', wholeNumber(1))
     if (xp !== undefined && from !== undefined) {
       throw new UsageError('--from and --xp both say where to start; give one.')
     }
