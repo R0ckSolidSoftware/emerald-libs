@@ -13,8 +13,9 @@ const holdsProtoKey = (value: unknown): boolean =>
   (Object.hasOwn(value, '__proto__') || Object.values(value).some(holdsProtoKey))
 
 /**
- * Whether a value fits a schema. The importer keeps the value it checked and never Zod's
- * parsed copy, whose keys follow the schema's order: the data files would change with it.
+ * Whether a value fits a schema. Use it for a value the importer keeps: it keeps the value it
+ * checked and never Zod's parsed copy, whose keys follow the schema's order, so the data files
+ * would change with it. `read` in `neu.ts` is the one exception, and says why.
  *
  * @param schema - A schema that transforms nothing, so a value that fits has its type.
  * @param value - The value to check.

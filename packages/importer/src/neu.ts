@@ -35,7 +35,7 @@ import { stripDecoration, rarityName, stripColors } from './formatting.ts'
 /** Text that an empty value of any type stands in for, as in an empty crafting slot. */
 const TextOrEmptySchema = z.union([z.string(), z.literal([0, false])]).nullish()
 
-/** Ingredient texts, which {@link parseCosts} checks one at a time. */
+/** Ingredient texts, which {@link parseCosts} checks one at a time, once their recipe is kept. */
 const CostsSchema = z.array(z.unknown()).nullish()
 
 /** What {@link parseCounted} splits into an id and a count. */
@@ -101,8 +101,9 @@ type NeuNpcEntry = z.infer<typeof NpcEntrySchema>
 const NpcRecipeSchema = z.object({ cost: CostsSchema })
 
 /**
- * `ID:COUNT` or a bare `ID`. A drop without one is reported, so {@link DropSchema} reads the
- * rest after it, which the loose object keeps.
+ * `ID:COUNT` or a bare `ID`. An `id` that is missing, or neither text nor a list, refuses the
+ * file. One that names no item or no usable count, such as `''`, only leaves out its drop. So
+ * {@link DropSchema} reads the other fields after it, which the loose object keeps.
  */
 const DropIdSchema = z.looseObject({ id: CountedSchema })
 
@@ -179,6 +180,12 @@ export type NeuItemFile = z.infer<typeof ItemFileSchema>
 /**
  * Reads the fields of a schema from a value. It gives Zod's copy, so a field the schema
  * doesn't list never refuses the value. The copy has that field only if the schema is loose.
+ *
+ * @remarks
+ * The checks in `checked.ts` keep the original value instead, and refuse one that holds a
+ * `__proto__` key anywhere. They would refuse a whole file for such a key in a field nobody
+ * reads. The copy is safe here because no file is kept: the parsers build new records from it,
+ * and those go through `checked.ts`.
  *
  * @throws Error naming the first field that has another shape.
  */
@@ -415,12 +422,13 @@ function parseCost(value: string, issues: Issues, slot?: CraftSlot): Cost | unde
 }
 
 /**
- * Parses several ingredients, leaving out the ones that cannot be represented, and zero
+ * Parses several ingredients, leaving out the texts that cannot be represented, and zero
  * coins, which are no cost: an offer for only those is complete without costs.
  *
- * @param values - The NEU ingredient texts.
- * @param issues - Receives each one that cannot be represented.
+ * @param values - The NEU ingredients.
+ * @param issues - Receives each text that cannot be represented, such as `''`.
  * @returns The costs in source order.
+ * @throws Error when an ingredient is not text, such as `1`, which refuses the whole file.
  */
 function parseCosts(values: ReadonlyArray<unknown>, issues: Issues): Array<Cost> {
   return values

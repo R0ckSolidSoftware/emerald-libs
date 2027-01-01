@@ -2,7 +2,8 @@ import { createHash } from 'node:crypto'
 import { z } from 'zod'
 import { DIGITS, HypixelReleaseSchema, MetaSchema, MODEL_SIZES } from '@r0cksolid/emerald-core'
 import type { Meta } from '@r0cksolid/emerald-core'
-import { DirectionSchema, ElementSchema, FaceSchema, VectorSchema } from './minecraft/recipes.ts'
+import { DirectionSchema, ElementSchema, FaceSchema, RotationSchema, VectorSchema } from './minecraft/recipes.ts'
+import type { RenderingRecipe } from './minecraft/recipes.ts'
 import { fits } from './checked.ts'
 import { isJsonObject } from './json.ts'
 import type { Json } from './json.ts'
@@ -44,12 +45,15 @@ const modelPart = z.strictObject({
     .array(
       z.strictObject({
         ...ElementSchema.shape,
+        rotation: z.strictObject(RotationSchema.shape).exactOptional(),
         faces: z.partialRecord(DirectionSchema, z.strictObject({ ...FaceSchema.shape, ...texture })),
       }),
     )
     .min(1)
     .max(4096),
 })
+const partSchema = z.discriminatedUnion('kind', [spritePart, modelPart])
+
 /** A recipe draws all sprites at their native size, or renders all models at each size. */
 const recipeSchema = z.strictObject({
   parts: z.union([z.array(spritePart).min(1).max(1024), z.array(modelPart).min(1).max(1024)]),
@@ -353,8 +357,9 @@ function glyphDrawing(glyph: FontGlyph): GlyphDrawing {
 
 /** Removes Mojang's non-rendering source annotations before validating resolved recipes. */
 function withoutSourceComments(value: Json, depth = 0): Json {
+  // No field the renderer knows nests this deeply, so the strict schemas refuse what holds it.
   if (depth > 64) {
-    throw new Error('Excessive rendering recipe depth.')
+    return value
   }
   if (Array.isArray(value)) {
     return value.map((entry) => withoutSourceComments(entry, depth + 1))
@@ -367,6 +372,25 @@ function withoutSourceComments(value: Json, depth = 0): Json {
     )
   }
   return value
+}
+
+/**
+ * Says why an item's recipe doesn't fit the manifest. A field the renderer doesn't know is
+ * named, since someone has to decide whether it changes the picture.
+ */
+function recipeProblem(id: string, { parts }: RenderingRecipe): string {
+  for (const part of parts) {
+    const { error } = partSchema.safeParse(withoutSourceComments(part))
+    const issue = error?.issues[0]
+    if (issue?.code === 'unrecognized_keys') {
+      const field = z.core.toDotPath([...issue.path, ...issue.keys.slice(0, 1)])
+      return (
+        `${id}: the model ${part.model}, or one it inherits from, has a field the renderer doesn't know: ${field}.\n` +
+        'Teach the renderer the field, or drop it in modelRecipe, then import again.'
+      )
+    }
+  }
+  return `Invalid rendering recipe for ${id}.`
 }
 
 /** Counts displayed recipe categories and separates supported fallbacks from missing sources. */
@@ -548,7 +572,7 @@ export function createManifest(
       case 'generated': {
         const recipe = withoutSourceComments(result.icon.recipe)
         if (!fits(recipeSchema, recipe)) {
-          throw new Error(`Invalid rendering recipe for ${id}.`)
+          throw new Error(recipeProblem(id, result.icon.recipe))
         }
         const assetId = assetIdentity({
           sources,
