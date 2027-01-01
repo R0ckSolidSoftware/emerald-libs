@@ -9,11 +9,12 @@ import { resourceArchive } from './minecraft/resources.ts'
 import { acquireHypixel, minecraftLicense, resolveHypixelRelease, unifontLicense } from './minecraft/sources.ts'
 import { downloadUnifont, readUnifont, resolveUnifont } from './minecraft/unifont.ts'
 import { SnapshotSchema } from '@r0cksolid/emerald-core'
-import { z } from 'zod'
+import { LevelsDataSchema } from '@r0cksolid/emerald-core/levels'
 import { fits } from './checked.ts'
 import { fetchCollections } from './collections.ts'
 import { fetchMobTables } from './mob-health.ts'
 import { fetchItemsResource } from './skill-actions.ts'
+import { DATA_FILES } from './data-files.ts'
 import { byCheckout, CHECKOUT_SOURCES } from './data-sources.ts'
 import type { CheckoutEntry } from './data-sources.ts'
 import { isMissing } from './errors.ts'
@@ -38,21 +39,18 @@ const MINECRAFT_VERSION = '26.3'
 /** The official pack format qualified against this Minecraft release. */
 const HYPIXEL_PACK_FORMAT = 97
 
-/** The records of the sources that serve only their current version. */
-const CommittedRecordsSchema = z.object({
-  collections: SnapshotSchema.shape.collections,
-  skillActions: SnapshotSchema.shape.skillActions,
-  mobVariants: SnapshotSchema.shape.mobVariants,
-})
+// The records of the sources that serve only their current version, in the committed data files.
+const CommittedSnapshotSchema = SnapshotSchema.pick({ collections: true, mobVariants: true }).strip()
+const CommittedLevelsSchema = LevelsDataSchema.pick({ skillActions: true }).strip()
 
 /**
  * Where the records of the sources that serve only their current version come from,
  * Hypixel's collections and items resources and the wiki's tables of mobs: the sources as
- * served now, or, for a recorded import, the records the committed snapshot holds with the
- * pins its meta records. A meta that records no tables of mobs has them read now.
+ * served now, or, for a recorded import, the records the committed data files hold with the
+ * pins the meta records. A meta that records no tables of mobs has them read now.
  *
  * @param recorded - The recorded inputs, for a recorded import.
- * @throws Error when a recorded import finds no usable records in the committed snapshot.
+ * @throws Error when a recorded import finds no usable records in the committed data files.
  */
 async function currentOnlySources(
   recorded: ReturnType<typeof recordedPins> | undefined,
@@ -64,9 +62,10 @@ async function currentOnlySources(
       mobHealth: { kind: 'served', tables: await fetchMobTables() },
     }
   }
-  const snapshot: unknown = JSON.parse(await readFile(join(dataDirectory, 'snapshot.json'), 'utf8'))
-  if (!fits(CommittedRecordsSchema, snapshot)) {
-    throw new Error('The committed snapshot.json holds no usable collection, skill action and mob variant records.')
+  const snapshot: unknown = JSON.parse(await readFile(join(dataDirectory, DATA_FILES.snapshot), 'utf8'))
+  const levels: unknown = JSON.parse(await readFile(join(dataDirectory, DATA_FILES.levels), 'utf8'))
+  if (!fits(CommittedSnapshotSchema, snapshot) || !fits(CommittedLevelsSchema, levels)) {
+    throw new Error('The committed data files hold no usable collection, skill action and mob variant records.')
   }
   return {
     collections: {
@@ -77,7 +76,7 @@ async function currentOnlySources(
     skillActions: {
       kind: 'recorded',
       pin: recorded.itemsResource,
-      skillActions: snapshot.skillActions,
+      skillActions: levels.skillActions,
     },
     mobHealth: recorded.wiki.mobs
       ? {

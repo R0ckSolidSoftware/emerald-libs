@@ -1,38 +1,33 @@
 // The taxonomy of how an item comes to exist, and the query that sorts an item's records
 // into it. Records keep their snapshot shapes; only their place is derived here, and a
 // book's listed sources, which come from its lore.
-import { z } from 'zod'
 import { groupBy } from './shared/group-by.ts'
 import type { ItemCatalog } from './catalog.ts'
 import type { DeepReadonly } from './shared/deep-readonly.ts'
-import { DungeonChestLootSchema, KuudraChestLootSchema, sortChestLoot } from './chest-loot.ts'
+import { sortChestLoot } from './chest-loot.ts'
 import type { ChestLoot } from './chest-loot.ts'
-import { CollectionSchema } from './collections.ts'
-import { MinedBlockSchema } from './mined-blocks.ts'
-import { SkillActionSchema } from './skill-actions.ts'
-import type { SkillAction } from './skill-actions.ts'
+import type { SkillAction } from './levels/schema.ts'
 import { sortDropSources } from './drops.ts'
-import { dropGatesOf, EventTagSchema, huntGatesOf, listedGatesOf, mergeGates, offerGatesOf } from './gates.ts'
+import { dropGatesOf, huntGatesOf, listedGatesOf, mergeGates, offerGatesOf } from './gates.ts'
 import type { EventTag } from './gates.ts'
 import { bookName, earlierTierInputOf } from './family.ts'
 import type { FusionPair } from './fusion.ts'
-import { HUNT_LINE_SOURCES, HuntSchema, huntOf, huntsOfDrop } from './hunting.ts'
+import { HUNT_LINE_SOURCES, huntOf, huntsOfDrop } from './hunting.ts'
 import type { ChestPlace, Hunt } from './hunting.ts'
-import { SafariSchema, safariOf } from './safari.ts'
-import {
-  AnvilRecipeSchema,
-  BrewRecipeSchema,
-  CraftRecipeSchema,
-  DropSourceSchema,
-  ForgeRecipeSchema,
-  KatRecipeSchema,
-  NpcRecipeSchema,
-  TradeRecipeSchema,
-} from './model.ts'
-import { IdSchema, ImmutableArray } from './shared/schema.ts'
+import { safariOf } from './safari.ts'
 import type { AnvilRecipe, DropSource, Recipe } from './model.ts'
 import type { ShardRecord } from './shard.ts'
-import { ListedSourceSchema, sourceLinesOf, SOURCE_PLACES } from './sources.ts'
+import { sourceLinesOf, SOURCE_PLACES } from './sources.ts'
+import type {
+  BlockBreak,
+  MakeTag,
+  ObtainTag,
+  ShardInput,
+  ShardPair,
+  UpgradeTag,
+  Way,
+  WayEvidence,
+} from './ways-schema.ts'
 
 /**
  * Obtain's groups and each group's methods, in taxonomy order.
@@ -63,7 +58,7 @@ export const OBTAIN_GROUPS = {
   openAndBreakDown: ['openingContainers'],
 } as const
 export type ObtainGroup = keyof typeof OBTAIN_GROUPS
-type MethodOf<Group extends ObtainGroup> = (typeof OBTAIN_GROUPS)[Group][number]
+export type MethodOf<Group extends ObtainGroup> = (typeof OBTAIN_GROUPS)[Group][number]
 export type ObtainMethod = MethodOf<ObtainGroup>
 
 /**
@@ -142,23 +137,6 @@ export const PLANNABLE: Readonly<Record<MakeStation, boolean>> = {
 }
 
 /**
- * A recipe's tag when it takes an earlier tier of its output, such as a lower pet rarity,
- * minion tier or book level (see {@link earlierTierInputOf}). A Make way and an NPC offer
- * or trade can both carry it.
- */
-const UpgradeTagSchema = z.strictObject({ kind: z.literal('upgrade') })
-
-type UpgradeTag = z.infer<typeof UpgradeTagSchema>
-
-/** The facts a Make way can carry: only `upgrade`. */
-export const MakeTagSchema = z.discriminatedUnion('kind', [UpgradeTagSchema])
-export type MakeTag = z.infer<typeof MakeTagSchema>
-
-/** The facts an Obtain way can carry: its gates (see {@link EventTagSchema}) and `upgrade`. */
-export const ObtainTagSchema = z.discriminatedUnion('kind', [EventTagSchema, UpgradeTagSchema])
-export type ObtainTag = z.infer<typeof ObtainTagSchema>
-
-/**
  * Whether a tag gates its way. Every kind has a case and there is no default, so a new tag
  * kind fails to compile until it is judged here.
  */
@@ -175,89 +153,6 @@ export function isGate(tag: ObtainTag): tag is EventTag {
 /** Whether a way is always open: no tag gates it. The planner and its tests judge ways by it. */
 export const isOpen = (way: Way): boolean => !way.tags.some(isGate)
 
-/** What a way's record is (see {@link WaySchema}). */
-export type WayEvidence =
-  | 'recipe'
-  | 'drop'
-  | 'chest'
-  | 'collection'
-  | 'block'
-  | 'skillAction'
-  | 'hunt'
-  | 'safari'
-  | 'fusion'
-  | 'listed'
-
-/**
- * A way under Obtain, holding one record of a method its method schema takes. Nothing ties
- * the schema to `group`, so arms are built through {@link obtainWay} or {@link listedArm},
- * which do.
- */
-const obtainArm = <
-  Group extends ObtainGroup,
-  MethodSchema extends z.ZodType,
-  Kind extends WayEvidence,
-  RecordSchema extends z.ZodType,
->(
-  group: Group,
-  method: MethodSchema,
-  evidence: Kind,
-  record: RecordSchema,
-) =>
-  z.strictObject({
-    branch: z.literal('obtain'),
-    group: z.literal(group),
-    method,
-    evidence: z.literal(evidence),
-    record,
-    tags: ImmutableArray(ObtainTagSchema),
-  })
-
-/** A way under Obtain, holding one record of its method, of the kind its evidence names. */
-const obtainWay = <
-  Group extends ObtainGroup,
-  Method extends MethodOf<Group>,
-  Kind extends WayEvidence,
-  RecordSchema extends z.ZodType,
->(
-  group: Group,
-  method: Method,
-  evidence: Kind,
-  record: RecordSchema,
-) => obtainArm(group, z.literal(method), evidence, record)
-
-/** A listed source under Obtain, its method any of the group's `methods`. */
-const listedArm = <Group extends ObtainGroup, Methods extends ReadonlyArray<MethodOf<Group>>>(
-  group: Group,
-  methods: Methods,
-) => obtainArm(group, z.enum(methods), 'listed', ListedSourceSchema)
-
-/** A way under Make, holding one record of its station, of the kind its evidence names. */
-const makeWay = <Station extends MakeStation, Kind extends WayEvidence, RecordSchema extends z.ZodType>(
-  station: Station,
-  evidence: Kind,
-  record: RecordSchema,
-) =>
-  z.strictObject({
-    branch: z.literal('make'),
-    method: z.literal(station),
-    evidence: z.literal(evidence),
-    plannable: z.boolean(),
-    record,
-    tags: ImmutableArray(MakeTagSchema),
-  })
-
-/** One input of a fusion: a shard's item id, and how many of it the Fusion Machine takes. */
-export const ShardInputSchema = z.strictObject({
-  id: IdSchema,
-  amount: z.int().min(1),
-})
-export type ShardInput = z.infer<typeof ShardInputSchema>
-
-/** Two shards the Fusion Machine fuses, the origin first, then its partner. */
-export const ShardPairSchema = z.tuple([ShardInputSchema, ShardInputSchema]).readonly()
-export type ShardPair = z.infer<typeof ShardPairSchema>
-
 /** A shard as a way states it: its id and the amount the machine takes. */
 const shardInput = ({ id, inputAmount }: ShardRecord): ShardInput => ({
   id,
@@ -267,102 +162,6 @@ const shardInput = ({ id, inputAmount }: ShardRecord): ShardInput => ({
 /** A fusion pair as a way states it: each shard's id and the amount the machine takes. */
 const shardPair = ({ origin, partner }: FusionPair): ShardPair => [shardInput(origin), shardInput(partner)]
 
-/** A skill action of breaking the item's block: the only action that is a Gathering way. */
-const BlockBreakSchema = z.strictObject({
-  ...SkillActionSchema.shape,
-  action: z.literal('BREAK_BLOCK'),
-})
-type BlockBreak = z.infer<typeof BlockBreakSchema>
-
-const ActivityWaySchema = z.union([
-  obtainWay('activities', 'slayers', 'drop', DropSourceSchema),
-  obtainWay('activities', 'dungeons', 'drop', DropSourceSchema),
-  // A row of a reward chest's loot table.
-  obtainWay('activities', 'dungeons', 'chest', DungeonChestLootSchema),
-  obtainWay('activities', 'kuudra', 'chest', KuudraChestLootSchema),
-  obtainWay('activities', 'glaciteMineshafts', 'drop', DropSourceSchema),
-  obtainWay('activities', 'treeGifts', 'drop', DropSourceSchema),
-  // A collection item gathered by hand in its skill, any skill but Combat.
-  obtainWay('activities', 'gathering', 'collection', CollectionSchema),
-  // A mined block that drops an item no collection counts.
-  obtainWay('activities', 'gathering', 'block', MinedBlockSchema),
-  // The block an aggregate collection's member is broken from, for the skill XP it earns.
-  obtainWay('activities', 'gathering', 'skillAction', BlockBreakSchema),
-  obtainWay('activities', 'mobDrops', 'drop', DropSourceSchema),
-  // A listed source, at any activity `LISTED_METHODS` names.
-  listedArm('activities', LISTED_METHODS.obtain.activities),
-  // One method of hunting a shard, and the mob it is hunted from when a drop table names one.
-  obtainWay(
-    'activities',
-    'hunting',
-    'hunt',
-    z.strictObject({
-      hunt: HuntSchema,
-      mob: DropSourceSchema.shape.mob.exactOptional(),
-    }),
-  ),
-  // One way to get a shard in the Critter Safari, read from its Attribute Menu line.
-  obtainWay('activities', 'critterSafari', 'safari', SafariSchema),
-])
-const OfferWaySchema = obtainWay(
-  'buy',
-  'npcShopsAndTrades',
-  'recipe',
-  z.discriminatedUnion('kind', [NpcRecipeSchema, TradeRecipeSchema]),
-)
-const BuyWaySchema = z.union([OfferWaySchema, listedArm('buy', LISTED_METHODS.obtain.buy)])
-const OpenWaySchema = obtainWay('openAndBreakDown', 'openingContainers', 'drop', DropSourceSchema)
-const CraftRecipeWaySchema = makeWay('crafting', 'recipe', CraftRecipeSchema)
-const CraftingWaySchema = z.union([
-  CraftRecipeWaySchema,
-  // Make's listed sources keep one arm per station, among the station's ways.
-  makeWay('crafting', 'listed', ListedSourceSchema),
-])
-const ForgingWaySchema = makeWay('forging', 'recipe', ForgeRecipeSchema)
-const KatWaySchema = makeWay('kat', 'recipe', KatRecipeSchema)
-/**
- * A shard's fusion, as one fact about the item: the menu lines wording its Special
- * recipe, and the pairs whose ID fusion or Chameleon fusion makes it, kept apart. Both
- * lists put the highest-rarity origin first; the machine's three-output cap can hide
- * other pairs.
- */
-const ShardFusionWaySchema = makeWay(
-  'shardFusion',
-  'fusion',
-  z.strictObject({
-    fusingLines: ImmutableArray(z.string()),
-    idOrigins: ImmutableArray(ShardPairSchema),
-    chameleonOrigins: ImmutableArray(ShardPairSchema),
-  }),
-)
-
-const EnchantmentTableWaySchema = makeWay('enchantmentTable', 'listed', ListedSourceSchema)
-const AnvilWaySchema = makeWay('anvil', 'recipe', AnvilRecipeSchema)
-const BrewingWaySchema = makeWay('brewing', 'recipe', BrewRecipeSchema)
-
-/**
- * One way to get an item: its place in the taxonomy, what its record is, the record it
- * comes from, unchanged, and its tags. `method` names the place, so a way in a list still
- * says where it belongs. `evidence` names what the record is, so narrowing on it gives the
- * record's type; one method can hold several kinds, such as a drop and a listed source
- * under Dungeons. A `recipe` way's record tells a craft, forge, Kat upgrade, Anvil
- * combination, brew, NPC offer and trade apart by its own `kind`. A record is the catalog's own,
- * shared with every caller, so the type is read-only. Only a listed source is built from the
- * lore.
- */
-export const WaySchema = z.union([
-  ActivityWaySchema,
-  BuyWaySchema,
-  OpenWaySchema,
-  CraftingWaySchema,
-  ForgingWaySchema,
-  KatWaySchema,
-  ShardFusionWaySchema,
-  EnchantmentTableWaySchema,
-  AnvilWaySchema,
-  BrewingWaySchema,
-])
-export type Way = DeepReadonly<z.infer<typeof WaySchema>>
 type WayOf<Kind extends WayEvidence> = Extract<Way, { evidence: Kind }>
 
 /**
@@ -374,22 +173,6 @@ export const givesItem = (way: Way): boolean => way.method !== 'enchantmentTable
 
 /** A way holding a listed source. */
 export type ListedWay = WayOf<'listed'>
-
-/**
- * The ways a plan step takes: a recipe way, whose record is a craft, forge, Kat upgrade,
- * Anvil combination, brew, NPC offer or trade, or a shard's Shard fusion way. The planner builds
- * no other.
- */
-export const StepWaySchema = z.discriminatedUnion('method', [
-  OfferWaySchema,
-  CraftRecipeWaySchema,
-  ForgingWaySchema,
-  KatWaySchema,
-  AnvilWaySchema,
-  BrewingWaySchema,
-  ShardFusionWaySchema,
-])
-export type StepWay = DeepReadonly<z.infer<typeof StepWaySchema>>
 
 const obtain = <Group extends ObtainGroup, Method extends MethodOf<Group>, Kind extends WayEvidence, Data>(
   group: Group,
@@ -703,8 +486,8 @@ function gatheringWays(catalog: ItemCatalog, id: string): Array<Way> {
   if (!catalog.item(id)?.lore.includes(COLLECTION_ITEM_LINE)) {
     return []
   }
-  return catalog
-    .skillActionsOf(id)
+  return catalog.levels
+    .skillXpFromItem(id)
     .filter(isBlockBreak)
     .map((action) => obtain('activities', 'gathering', 'skillAction', action))
 }

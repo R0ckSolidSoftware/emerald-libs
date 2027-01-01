@@ -85,7 +85,8 @@ async function readData(directory: string): Promise<{ data: CatalogData; records
   }
   const meta = dataFile(directory, 'snapshot.meta.json')
   const greenhouse = dataFile(directory, 'greenhouse.json')
-  if (shipped && isShipped('meta', meta) && isShipped('greenhouse', greenhouse)) {
+  const levels = dataFile(directory, 'levels.json')
+  if (shipped && isShipped('meta', meta) && isShipped('greenhouse', greenhouse) && isShipped('levels', levels)) {
     // The build checked these exact files, and ran createItemCatalog on them.
     const prepared = readPrepared()
     const records = prepared ? openPrepared(snapshot.bytes, prepared) : recordsOf(snapshot.parse())
@@ -96,12 +97,22 @@ async function readData(directory: string): Promise<{ data: CatalogData; records
         get greenhouse() {
           return greenhouse.parse()
         },
+        get levels() {
+          return levels.parse()
+        },
       },
       records,
     }
   }
   const { checkRecords } = await import('./validate.ts')
-  return { data: checkRecords({ snapshot: snapshot.parse(), meta: meta.parse(), greenhouse: greenhouse.parse() }) }
+  return {
+    data: checkRecords({
+      snapshot: snapshot.parse(),
+      meta: meta.parse(),
+      greenhouse: greenhouse.parse(),
+      levels: levels.parse(),
+    }),
+  }
 }
 
 /** The eight bytes every PNG starts with. */

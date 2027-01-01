@@ -423,7 +423,7 @@ describe('importDirectory', () => {
   it('refuses to write records the catalog rejects, wrong counts, or a schema misfit, naming the fault', async () => {
     const directory = await mkdtemp(join(tmpdir(), 'emerald-import-gate-'))
     const result = await importWith({})
-    const { snapshot, meta, greenhouse } = result
+    const { snapshot, meta, greenhouse, levels } = result
     const faults: Array<Partial<CatalogData> & { error: string | RegExp }> = [
       {
         snapshot: {
@@ -446,6 +446,14 @@ describe('importDirectory', () => {
           ],
         },
         error: 'The mutation GHOSTBLOOM requires NOWHERE, which has no plant or mutation record.',
+      },
+      {
+        levels: { ...levels, catacombs: { ...levels.catacombs, levels: [50, 40] } },
+        error: "The Catacombs curve's level totals must rise from at least 1, not: 50, 40.",
+      },
+      {
+        levels: { ...levels, catacombs: { ...levels.catacombs, levels: [50, 2 ** 53] } },
+        error: /^Levels data does not fit the model:\n✖ .*\n {2}→ at catacombs\.levels\[1\]$/,
       },
       {
         meta: {
@@ -708,9 +716,9 @@ describe('importDirectory', () => {
   })
 
   it('stores a slayer record per slayer', async () => {
-    const { snapshot } = await importDirectory(sources, importedAt)
+    const { levels } = await importDirectory(sources, importedAt)
 
-    expect(snapshot.slayers.map(({ id }) => id)).toEqual(['zombie', 'spider', 'wolf', 'enderman', 'blaze', 'vampire'])
+    expect(levels.slayers.map(({ id }) => id)).toEqual(['zombie', 'spider', 'wolf', 'enderman', 'blaze', 'vampire'])
   })
 
   it("stores Hypixel's collection items, and the resource's version and SHA-1 in the meta", async () => {
@@ -744,9 +752,9 @@ describe('importDirectory', () => {
   })
 
   it("stores each skill action of Hypixel's items resource, and the resource's lastUpdated and SHA-1 in the meta", async () => {
-    const { snapshot, meta } = await importDirectory(sources, importedAt)
+    const { levels, meta } = await importDirectory(sources, importedAt)
 
-    expect(snapshot.skillActions).toEqual([
+    expect(levels.skillActions).toEqual([
       { item: 'DIAMOND', skill: 'MINING', action: 'BREAK_BLOCK', xp: 3 },
       { item: 'DIAMOND', skill: 'MINING', action: 'MINION_STORAGE', xp: 0.4 },
       { item: 'LOG-1', skill: 'FORAGING', action: 'BREAK_BLOCK', xp: 6 },
@@ -1662,6 +1670,7 @@ describe('importDirectory', () => {
     expect(JSON.parse(texts[DATA_FILES.snapshot])).toEqual(first.snapshot)
     expect(JSON.parse(texts[DATA_FILES.meta])).toEqual(first.meta)
     expect(JSON.parse(texts[DATA_FILES.greenhouse])).toEqual(first.greenhouse)
+    expect(JSON.parse(texts[DATA_FILES.levels])).toEqual(first.levels)
     expect(SnapshotSchema.safeParse(first.snapshot).error?.issues).toBeUndefined()
     // File-name order decides item order, whatever order the file system lists them in.
     const ids = first.snapshot.items.map((item) => item.id)

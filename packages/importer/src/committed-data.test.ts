@@ -291,7 +291,7 @@ it('lists every mob variant and wiki page whose health joins nothing', async () 
 // The wiki states no base XP for Master Mode IV to VII. A floor gains one, or one changes,
 // when an editor writes it, so a refresh shows here.
 it("holds the Catacombs' base XP for the floors the wiki states it for", async () => {
-  const { floorXp } = data.snapshot
+  const { floorXp } = data.levels
   expect(floorXp.map(({ floor, masterMode, baseXp }) => [`${masterMode ? 'M' : 'F'}${floor}`, baseXp])).toEqual([
     ['F1', 80],
     ['M1', 10_000],

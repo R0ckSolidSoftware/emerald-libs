@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import type { CatalogData } from './catalog.ts'
 import { GreenhouseDataSchema } from './greenhouse/schema.ts'
+import { LevelsDataSchema } from './levels/schema.ts'
 import { MetaSchema, SnapshotSchema } from './snapshot.ts'
 
 /**
@@ -42,13 +43,16 @@ export function checkRecords({
   snapshot,
   meta,
   greenhouse,
+  levels,
 }: {
   snapshot: unknown
   meta: unknown
   greenhouse: unknown
+  levels: unknown
 }): CatalogData {
   check(SnapshotSchema, snapshot, 'snapshot.json')
   check(MetaSchema, meta, 'snapshot.meta.json')
   check(GreenhouseDataSchema, greenhouse, 'greenhouse.json')
-  return { snapshot, meta, greenhouse }
+  check(LevelsDataSchema, levels, 'levels.json')
+  return { snapshot, meta, greenhouse, levels }
 }

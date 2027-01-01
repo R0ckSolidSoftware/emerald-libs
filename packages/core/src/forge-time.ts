@@ -3,7 +3,7 @@
 import { z } from 'zod'
 import type { DeepReadonly } from './shared/deep-readonly.ts'
 import { IdSchema, ImmutableArray } from './shared/schema.ts'
-import type { ItemPlan } from './plan.ts'
+import type { ItemPlan } from './plan-schema.ts'
 
 /**
  * The Forge's slot range: 2 slots at Heart of the Mountain tier 2, one more per tier up to

@@ -7,8 +7,10 @@ import type { DeepReadonly } from './shared/deep-readonly.ts'
 import type { ChestLoot } from './chest-loot.ts'
 import type { Collection, Skill } from './collections.ts'
 import type { CraftRecipe, DropSource, ForgeRecipe, Item, NpcRecipe, Recipe, TradeRecipe } from './model.ts'
-import { givesItem, itemWays, LISTED_METHODS, WaySchema } from './ways.ts'
-import type { MakeStation, ObtainGroup, ObtainMethod, Way } from './ways.ts'
+import { givesItem, itemWays, LISTED_METHODS } from './ways.ts'
+import type { MakeStation, ObtainGroup, ObtainMethod } from './ways.ts'
+import { WaySchema } from './ways-schema.ts'
+import type { Way } from './ways-schema.ts'
 
 const { skeletor, folf, revenant, chameleon } = SHARDS
 const id = skeletor.id
@@ -319,7 +321,7 @@ describe('itemWays on drop sources', () => {
         testCatalog({
           items: [{ ...testItem('SPORE', 'Spore'), lore }],
           collections,
-          skillActions,
+          levels: { skillActions },
         }),
         'SPORE',
       )

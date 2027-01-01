@@ -1,5 +1,5 @@
 // What emerald calls the things that level, for the commands and the interactive mode alike.
-import type { SlayerRecord } from '@r0cksolid/emerald-core'
+import type { SlayerRecord } from '@r0cksolid/emerald-core/levels'
 
 /** A slayer as the game's requirements name it, such as `Zombie Slayer`. */
 export const slayerTitle = ({ id }: Pick<SlayerRecord, 'id'>) => `${id.charAt(0).toUpperCase()}${id.slice(1)} Slayer`

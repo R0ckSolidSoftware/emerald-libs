@@ -1,4 +1,5 @@
 import { dropOddsKind, givesItem, toRoman } from '@r0cksolid/emerald-core'
+import type { XpSkill } from '@r0cksolid/emerald-core/levels'
 import type {
   DropSource,
   FusionOption,
@@ -10,7 +11,6 @@ import type {
   ShardRecipe,
   Skill,
   Way,
-  XpSkill,
 } from '@r0cksolid/emerald-core'
 import { placed, textNamer } from './namer.ts'
 import type { Name, NameLookups, Namer } from './namer.ts'

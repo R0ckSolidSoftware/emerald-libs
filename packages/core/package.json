@@ -18,6 +18,7 @@
     "data/snapshot.json",
     "data/snapshot.meta.json",
     "data/greenhouse.json",
+    "data/levels.json",
     "data/LICENSE*",
     "data-types"
   ],
@@ -25,9 +26,14 @@
     ".": "./src/index.ts",
     "./loader": "./src/loader.ts",
     "./greenhouse": "./src/greenhouse/index.ts",
+    "./levels": "./src/levels/index.ts",
     "./data/greenhouse.json": {
       "types": "./data-types/greenhouse.d.ts",
       "default": "./data/greenhouse.json"
+    },
+    "./data/levels.json": {
+      "types": "./data-types/levels.d.ts",
+      "default": "./data/levels.json"
     },
     "./package.json": "./package.json"
   },
@@ -46,9 +52,17 @@
         "types": "./dist/greenhouse.d.mts",
         "default": "./dist/greenhouse.mjs"
       },
+      "./levels": {
+        "types": "./dist/levels.d.mts",
+        "default": "./dist/levels.mjs"
+      },
       "./data/greenhouse.json": {
         "types": "./data-types/greenhouse.d.ts",
         "default": "./data/greenhouse.json"
+      },
+      "./data/levels.json": {
+        "types": "./data-types/levels.d.ts",
+        "default": "./data/levels.json"
       },
       "./package.json": "./package.json"
     }

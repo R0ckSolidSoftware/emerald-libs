@@ -1,6 +1,6 @@
 import { z } from 'zod'
-import { SLAYERS } from '@r0cksolid/emerald-core'
-import type { Cost, Slayer, SlayerRecord } from '@r0cksolid/emerald-core'
+import { SLAYERS } from '@r0cksolid/emerald-core/levels'
+import type { Cost, Slayer, SlayerRecord } from '@r0cksolid/emerald-core/levels'
 import { readJson } from './checked.ts'
 
 /** Where NEU states each slayer's levels, boss XP, highest tier and boss name. */
@@ -90,8 +90,8 @@ const isSlayer = (key: string): key is Slayer => (SLAYERS as ReadonlyArray<strin
  * updates its constants. Each tier has the XP a kill gives, from the
  * slayer's own list when NEU has one and the shared list otherwise, and its cost, from
  * {@link OWN_COSTS} when it lists the slayer and NEU's coins otherwise. Its level totals
- * are NEU's, unless {@link LEVEL_CORRECTIONS} corrects them. Whether the totals rise is the
- * catalog's rule, which the write gate checks on the corrected records.
+ * are NEU's, unless {@link LEVEL_CORRECTIONS} corrects them. Whether the totals rise is
+ * `checkLevels`'s rule, which the write gate checks on the corrected records.
  *
  * @param directory - The NEU checkout.
  * @param itemIds - The id of every item file the import read, which includes each boss's.
@@ -112,7 +112,7 @@ export async function readSlayers(directory: string, itemIds: ReadonlySet<string
   ].find((key) => !isSlayer(key))
   if (unknown !== undefined) {
     throw new Error(
-      `${LEVELING_FILE} gives slayer ${unknown}, which SLAYERS in packages/core/src/slayer.ts doesn't list.`,
+      `${LEVELING_FILE} gives slayer ${unknown}, which SLAYERS in packages/core/src/levels/slayer.ts doesn't list.`,
     )
   }
   return SLAYERS.map((slayer): SlayerRecord => {

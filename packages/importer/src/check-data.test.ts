@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { MutationRecord, PlantRecord } from '@r0cksolid/emerald-core/greenhouse'
-import { checkGreenhouse } from './check-data.ts'
+import type { SlayerRecord } from '@r0cksolid/emerald-core/levels'
+import { checkGreenhouse, checkLevels } from './check-data.ts'
 
 describe('checkGreenhouse', () => {
   const wart = { kind: 'item', id: 'NETHER_STALK' } as const
@@ -48,5 +49,45 @@ describe('checkGreenhouse', () => {
         plants,
       }),
     ).toThrow('The mutation ASHWREATH has more than one record.')
+  })
+})
+
+describe('checkLevels', () => {
+  const tier = (number: number) => ({ tier: number, xp: 5, cost: { kind: 'coins' as const, amount: 2000 } })
+  const zombie: SlayerRecord = {
+    id: 'zombie',
+    name: 'Revenant Horror',
+    levels: [5, 15],
+    tiers: [tier(1), tier(2)],
+  }
+  const sound = { slayers: [zombie], catacombs: { levels: [50, 125], overflowXp: 75 }, floorXp: [] }
+
+  it.each([
+    [{ ...zombie, levels: [10, 5] }, "The zombie slayer's level totals must rise from at least 1, not: 10, 5."],
+    [{ ...zombie, levels: [] }, "The zombie slayer's level totals must rise from at least 1, not: ."],
+    [{ ...zombie, tiers: [tier(2)] }, "The zombie slayer's tiers must be numbered from 1 in order, not: 2."],
+    [{ ...zombie, tiers: [] }, "The zombie slayer's tiers must be numbered from 1 in order, not: ."],
+  ])('rejects the slayer record %#', (record, message) => {
+    expect(() => checkLevels({ ...sound, slayers: [record] })).toThrow(message)
+  })
+
+  it('rejects two records of one slayer', () => {
+    expect(() => checkLevels({ ...sound, slayers: [zombie, zombie] })).toThrow(
+      'The slayer zombie has more than one record.',
+    )
+  })
+
+  it.each([[[50, 40]], [[50, 50]]])('rejects a curve whose totals %j do not rise', (levels) => {
+    expect(() => checkLevels({ ...sound, catacombs: { levels, overflowXp: 10 } })).toThrow(
+      `The Catacombs curve's level totals must rise from at least 1, not: ${levels.join(', ')}.`,
+    )
+  })
+
+  it('rejects two base XPs for one Catacombs floor and mode, and takes one for each mode', () => {
+    const run = (masterMode: boolean, baseXp: number) => ({ floor: 1, masterMode, baseXp })
+    expect(() => checkLevels({ ...sound, floorXp: [run(false, 80), run(true, 100)] })).not.toThrow()
+    expect(() => checkLevels({ ...sound, floorXp: [run(true, 80), run(true, 100)] })).toThrow(
+      'The Catacombs floor M1 has more than one record.',
+    )
   })
 })

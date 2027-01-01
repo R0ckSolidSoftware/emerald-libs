@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import type { Snapshot } from '@r0cksolid/emerald-core'
+import type { LevelCurve } from '@r0cksolid/emerald-core/levels'
 import { readJson } from './checked.ts'
 
 /** Where NEU keeps its level curves in a checkout. */
@@ -27,11 +27,11 @@ const LevelingSchema = z.object({
  * no cap of its own, and how far it can count is the core's `xpForLevel`'s to say.
  *
  * @param directory - The NEU checkout.
- * @returns The curve, as the snapshot's `catacombs` holds it.
+ * @returns The curve, as `catacombs` in `levels.json` holds it.
  * @throws Error when the file is missing or misshapen, or when the steps past the cap are
  * missing or differ.
  */
-export async function readCatacombs(directory: string): Promise<Snapshot['catacombs']> {
+export async function readCatacombs(directory: string): Promise<LevelCurve> {
   const {
     catacombs: steps,
     leveling_caps: { catacombs: cap },

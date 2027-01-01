@@ -12,10 +12,12 @@ const read = (name: string) => readFileSync(new URL(`./packages/core/data/${name
 const data = read('snapshot.json')
 const metadata = read('snapshot.meta.json')
 const greenhouse = read('greenhouse.json')
+const levels = read('levels.json')
 const records = checkRecords({
   snapshot: JSON.parse(data.toString()),
   meta: JSON.parse(metadata.toString()),
   greenhouse: JSON.parse(greenhouse.toString()),
+  levels: JSON.parse(levels.toString()),
 })
 createItemCatalog(records)
 const { snapshot } = records
@@ -81,6 +83,7 @@ export const snapshotDefines = {
     snapshot: hash('sha256', data),
     meta: hash('sha256', metadata),
     greenhouse: hash('sha256', greenhouse),
+    levels: hash('sha256', levels),
     prepared: hash('sha256', prepared),
   }),
 }

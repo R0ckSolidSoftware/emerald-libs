@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { testCatalog } from '../testing/catalog.ts'
-import { slayerGoal, slayerLevel } from './slayer.ts'
-import type { SlayerRecord } from './slayer.ts'
+import { createLevels } from './levels.ts'
+import type { SlayerRecord } from './schema.ts'
+import { slayerLevel } from './slayer.ts'
 
 const coins = (amount: number) => ({ kind: 'coins' as const, amount })
 const motes = (count: number) => ({
@@ -33,11 +33,16 @@ const VAMPIRE: SlayerRecord = {
   ],
 }
 
-const catalog = testCatalog({ slayers: [ZOMBIE, VAMPIRE] })
+const { slayerGoal } = createLevels({
+  slayers: [ZOMBIE, VAMPIRE],
+  catacombs: { levels: [50], overflowXp: 75 },
+  floorXp: [],
+  skillActions: [],
+})
 
 describe('slayerGoal', () => {
   it('answers how many bosses of each tier, and what they cost, reach a level from no XP', () => {
-    expect(slayerGoal(catalog, 'zombie', { xp: 0, level: 7 })).toEqual({
+    expect(slayerGoal('zombie', { xp: 0, level: 7 })).toEqual({
       slayer: 'zombie',
       xp: 0,
       level: 7,
@@ -54,7 +59,7 @@ describe('slayerGoal', () => {
   })
 
   it('counts from the XP already earned, and multiplies a cost in an item', () => {
-    expect(slayerGoal(catalog, 'vampire', { xp: 100, level: 3 })).toEqual({
+    expect(slayerGoal('vampire', { xp: 100, level: 3 })).toEqual({
       slayer: 'vampire',
       xp: 100,
       level: 3,
@@ -67,7 +72,7 @@ describe('slayerGoal', () => {
   })
 
   it('needs no boss when the XP already reaches the level', () => {
-    expect(slayerGoal(catalog, 'zombie', { xp: 100_000, level: 7 })).toEqual({
+    expect(slayerGoal('zombie', { xp: 100_000, level: 7 })).toEqual({
       slayer: 'zombie',
       xp: 100_000,
       level: 7,
@@ -83,11 +88,11 @@ describe('slayerGoal', () => {
     [{ xp: 0.5, level: 7 }, 'The XP must be a whole number from 0 to 9007199254740991, not 0.5.'],
     [{ xp: 2 ** 53, level: 7 }, 'The XP must be a whole number from 0 to 9007199254740991, not 9007199254740992.'],
   ])('rejects %o', (goal, message) => {
-    expect(() => slayerGoal(catalog, 'zombie', goal)).toThrow(new RangeError(message))
+    expect(() => slayerGoal('zombie', goal)).toThrow(new RangeError(message))
   })
 
-  it('rejects a slayer the catalog has no record of', () => {
-    expect(() => slayerGoal(catalog, 'wolf', { xp: 0, level: 1 })).toThrow('The snapshot has no wolf slayer.')
+  it('rejects a slayer without a record', () => {
+    expect(() => slayerGoal('wolf', { xp: 0, level: 1 })).toThrow('The snapshot has no wolf slayer.')
   })
 })
 
@@ -99,23 +104,5 @@ describe('slayerLevel', () => {
     [5_000_000, 9],
   ])('places %i XP at level %i', (xp, level) => {
     expect(slayerLevel(ZOMBIE, xp)).toBe(level)
-  })
-})
-
-describe('the slayer records a catalog accepts', () => {
-  it.each([
-    [{ ...ZOMBIE, levels: [10, 5] }, "The zombie slayer's level totals must rise from at least 1, not: 10, 5."],
-    [{ ...ZOMBIE, levels: [] }, "The zombie slayer's level totals must rise from at least 1, not: ."],
-    [
-      { ...ZOMBIE, tiers: ZOMBIE.tiers.slice(1) },
-      "The zombie slayer's tiers must be numbered from 1 in order, not: 2, 3, 4, 5.",
-    ],
-    [{ ...ZOMBIE, tiers: [] }, "The zombie slayer's tiers must be numbered from 1 in order, not: ."],
-  ])('rejects %#', (record, message) => {
-    expect(() => testCatalog({ slayers: [record] })).toThrow(message)
-  })
-
-  it('rejects two records of one slayer', () => {
-    expect(() => testCatalog({ slayers: [ZOMBIE, ZOMBIE] })).toThrow('The slayer zombie has more than one record.')
   })
 })

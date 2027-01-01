@@ -1,52 +1,19 @@
 // The cheapest way to get each shard, its own way or a fusion, by the shards a route
 // consumes, and the step and pairs a plan gives a shard from it. The planner is its only
 // caller.
-import { z } from 'zod'
 import type { ItemCatalog } from './catalog.ts'
 import type { DeepReadonly } from './shared/deep-readonly.ts'
 import type { Fusion } from './fusion.ts'
 import type { ShardRecord } from './shard.ts'
-import { isOpen, ShardInputSchema } from './ways.ts'
-import type { Way } from './ways.ts'
-
-/**
- * The shards one output takes, in three tiers: those hunted by a chance method, those paid
- * for (bought, traded or crafted), and those hunted every time. A Special gives 2 per
- * fusion, so any of them can be fractional.
- */
-export const ShardCostSchema = z.strictObject({
-  chance: z.number().min(0),
-  paid: z.number().min(0),
-  guaranteed: z.number().min(0),
-})
-export type ShardCost = DeepReadonly<z.infer<typeof ShardCostSchema>>
-
-/**
- * A pair that fuses into a shard: the two input shards in record order, each with the
- * amount a run takes, how many of the shard one run gives, and what one output costs.
- * `planned` is true only on the pair a Shard fusion step takes, so a material's options,
- * and those of a step that does not fuse, are all unplanned.
- */
-export const FusionOptionSchema = z.strictObject({
-  inputs: z.tuple([ShardInputSchema, ShardInputSchema]),
-  outputCount: z.int().min(1),
-  cost: ShardCostSchema,
-  planned: z.boolean(),
-})
-export type FusionOption = DeepReadonly<z.infer<typeof FusionOptionSchema>>
+import type { FusionOption, ShardCost } from './plan-schema.ts'
+import { isOpen } from './ways.ts'
+import type { Way } from './ways-schema.ts'
 
 /**
  * How many of a shard's cheapest pairs a plan lists. Three keeps plans small, since a
  * shard can have thousands of pairs.
  */
-const FUSION_OPTIONS = 3
-
-/**
- * Up to three of a shard's cheapest pairs, cheapest first; absent when no pair has both
- * inputs routed. A player who already holds other shards can pick another over the
- * plan's own route.
- */
-export const FusionOptionsSchema = z.array(FusionOptionSchema).min(1).max(FUSION_OPTIONS).readonly().exactOptional()
+export const FUSION_OPTIONS = 3
 
 /**
  * A shard's best way without fusing, by the tier one of it costs: hunted every time, paid

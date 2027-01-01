@@ -14,6 +14,7 @@ export default defineConfig({
     index: 'src/index.ts',
     loader: 'src/loader.ts',
     greenhouse: 'src/greenhouse/index.ts',
+    levels: 'src/levels/index.ts',
   },
   format: 'esm',
   platform: 'node',

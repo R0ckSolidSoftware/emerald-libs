@@ -1,5 +1,4 @@
 import type { Collection } from './collections.ts'
-import type { FloorXp } from './floor-xp.ts'
 import { createFusion } from './fusion.ts'
 import type { Fusion, ShardOrigins } from './fusion.ts'
 import { codePointLabel } from './characters.ts'
@@ -7,8 +6,9 @@ import type { DigitGlyphs, Glyph } from './glyphs.ts'
 import { createGreenhouse } from './greenhouse/greenhouse.ts'
 import type { Greenhouse } from './greenhouse/greenhouse.ts'
 import type { GreenhouseData } from './greenhouse/schema.ts'
-import { checkLevelCurve, checkSlayers } from './level-checks.ts'
-import type { LevelCurve } from './level-curve.ts'
+import { createLevels } from './levels/levels.ts'
+import type { Levels } from './levels/levels.ts'
+import type { LevelsData } from './levels/schema.ts'
 import { DEFAULT_LEVEL_STYLE } from './shared/level-style.ts'
 import type { LevelStyle } from './shared/level-style.ts'
 import type { ChestLoot } from './chest-loot.ts'
@@ -23,8 +23,6 @@ import type { SearchFilter, SearchRecord, SummaryStyle } from './search.ts'
 import type { SearchPage } from './search-schema.ts'
 import type { Meta, Snapshot } from './snapshot.ts'
 import type { ShardRecord } from './shard.ts'
-import type { SkillAction } from './skill-actions.ts'
-import type { SlayerRecord } from './slayer.ts'
 import type { StatTable } from './stats.ts'
 import type { RelatedItem } from './summary.ts'
 
@@ -42,7 +40,7 @@ export type ItemCatalog = {
   /** Provenance and counts of the loaded snapshot. */
   readonly meta: DeepReadonly<Meta>
   /** How this catalog's shown names write a level; pass it to `familyVariants`. */
-  readonly levels: LevelStyle
+  readonly levelStyle: () => LevelStyle
   /**
    * The game font's glyphs, by character, each with its PNG's size; see {@link Glyph}
    * and `GlyphTableSchema`. Empty when the catalog was built without generated images.
@@ -56,13 +54,6 @@ export type ItemCatalog = {
   readonly digits: DeepReadonly<DigitGlyphs> | undefined
   /** Each stat's glyph and colour, by name; see `StatTableSchema`. */
   readonly stats: DeepReadonly<StatTable>
-  /** The Catacombs level curve, for `xpForLevel`, `levelForXp` and `levelGoal`. */
-  readonly catacombs: LevelCurve
-  /**
-   * The XP a run of each Catacombs floor gives before any bonus, by floor, the normal mode before
-   * Master Mode. A floor the wiki states none for is missing.
-   */
-  readonly floorXp: DeepReadonly<Array<FloorXp>>
   /** The item with this id. */
   readonly item: (id: string) => DeepReadonly<Item> | undefined
   /** Every recipe that produces the item, in snapshot order. */
@@ -112,8 +103,6 @@ export type ItemCatalog = {
   readonly minedBlocksOf: (id: string) => DeepReadonly<Array<MinedBlock>>
   /** Every row of a reward chest's loot table that holds the item, in snapshot order. */
   readonly chestLootFor: (id: string) => DeepReadonly<Array<ChestLoot>>
-  /** Every skill action the item earns XP for, in snapshot order. */
-  readonly skillActionsOf: (id: string) => DeepReadonly<Array<SkillAction>>
   /**
    * Where the NPC with this id stands; `undefined` for any other id, or an NPC NEU places on
    * no island.
@@ -121,8 +110,8 @@ export type ItemCatalog = {
   readonly npcOf: (id: string) => DeepReadonly<NpcPlace> | undefined
   /** The Greenhouse's mutations and plants. */
   readonly greenhouse: Greenhouse
-  /** Every slayer's record, in `SLAYERS` order; `slayerGoal` answers what a level takes. */
-  readonly slayers: DeepReadonly<Array<SlayerRecord>>
+  /** The slayers, the Catacombs level curve, and what gives XP. */
+  readonly levels: Levels
   /**
    * One page of rows for the items whose display name or id best matches the query:
    * at most `limit` rows, best first, after skipping the best `offset` rows. Matching
@@ -346,6 +335,7 @@ export type CatalogData = {
   /** Where the records came from. */
   readonly meta: Meta
   readonly greenhouse: GreenhouseData
+  readonly levels: LevelsData
 }
 
 /**
@@ -359,22 +349,12 @@ export type CatalogData = {
  * @returns Lookups backed by maps shared across queries.
  * @throws Error naming the first stat whose glyph the glyph table lacks, a glyph whose
  * asset has no size in `glyphSizes`, an item, mob variant, collection or NPC with more than
- * one record, a family whose members fall in different categories, a drop row whose mob
- * variant has no record, a slayer with more than one record or one that breaks a rule
- * `checkSlayers` names, a Catacombs curve whose totals don't rise, or a Catacombs floor
- * with two base XPs for one mode.
+ * one record, a family whose members fall in different categories, or a drop row whose mob
+ * variant has no record.
  */
 export function createItemCatalog(data: CatalogData, options: CatalogOptions = {}): ItemCatalog {
   const { snapshot } = data
   checkStatGlyphs(snapshot)
-  checkSlayers(snapshot.slayers)
-  checkLevelCurve('Catacombs', snapshot.catacombs)
-  // These two are built only for the check that no two records share a key.
-  indexUnique('slayer', snapshot.slayers, (slayer) => [slayer.id, slayer])
-  indexUnique('Catacombs floor', snapshot.floorXp, (record) => [
-    `${record.masterMode ? 'M' : 'F'}${record.floor}`,
-    record,
-  ])
   return indexCatalog(recordsOf(snapshot), data, options, now)
 }
 
@@ -452,8 +432,8 @@ export function indexCatalog(
   )
   const chestLoot = once(() => groupBy(snapshot.chestLoot, (row) => [row.item]))
   const minedBlocks = once(() => groupBy(snapshot.minedBlocks, (block) => [block.drop]))
-  const skillActions = once(() => groupBy(snapshot.skillActions, (action) => [action.item]))
   const greenhouse = once(() => createGreenhouse(data.greenhouse))
+  const levelsGroup = once(() => createLevels(data.levels))
   const npcs = checked(() =>
     indexUnique('NPC', snapshot.npcs, ({ id, islandId, coordinates }): [string, NpcPlace] => [
       id,
@@ -463,17 +443,11 @@ export function indexCatalog(
 
   return {
     meta: data.meta,
-    levels,
+    levelStyle: () => levels,
     glyphs,
     digits,
     get stats() {
       return snapshot.stats
-    },
-    get catacombs() {
-      return snapshot.catacombs
-    },
-    get floorXp() {
-      return snapshot.floorXp
     },
     item,
     recipesFor: (id) => recipes()(id) ?? [],
@@ -505,13 +479,12 @@ export function indexCatalog(
     collectionOf: (id) => collections().get(id),
     minedBlocksOf: (id) => minedBlocks().get(id) ?? [],
     chestLootFor: (id) => chestLoot().get(id) ?? [],
-    skillActionsOf: (id) => skillActions().get(id) ?? [],
     npcOf: (id) => npcs().get(id),
     get greenhouse() {
       return greenhouse()
     },
-    get slayers() {
-      return snapshot.slayers
+    get levels() {
+      return levelsGroup()
     },
     search: (query, limit, offset, filter) => searchPage(search(), query, limit, offset, filter),
   }

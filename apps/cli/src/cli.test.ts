@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { format } from 'node:util'
-import { itemPlan, itemWays, slayerGoal } from '@r0cksolid/emerald-core'
+import { itemPlan, itemWays } from '@r0cksolid/emerald-core'
 import type { ItemPlan, Snapshot } from '@r0cksolid/emerald-core'
 import { loadItemCatalog } from '@r0cksolid/emerald-core/loader'
 import { afterAll, describe, expect, it, vi } from 'vitest'
@@ -541,7 +541,7 @@ describe('emerald slayer', () => {
     const run = await emeraldOn(fixture, 'slayer', '--json', 'zombie', '--xp', '12000')
 
     expect(run.status).toBe(0)
-    expect(JSON.parse(run.stdout)).toEqual(slayerGoal(catalog, 'zombie', { xp: 12_000, level: 6 }))
+    expect(JSON.parse(run.stdout)).toEqual(catalog.levels.slayerGoal('zombie', { xp: 12_000, level: 6 }))
   })
 
   it("takes the boss's name, and prints a row per tier from the XP given", async () => {

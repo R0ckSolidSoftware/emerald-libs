@@ -5,6 +5,7 @@ export const DATA_FILES = {
   snapshot: 'snapshot.json',
   meta: 'snapshot.meta.json',
   greenhouse: 'greenhouse.json',
+  levels: 'levels.json',
 } as const satisfies Record<keyof CatalogData, string>
 
 /** A file's content with one record per line, so a data refresh is a reviewable diff at close to minified size. */
@@ -27,5 +28,6 @@ const linedText = (content: object) =>
 export const dataTexts = (data: CatalogData): Record<(typeof DATA_FILES)[keyof CatalogData], string> => ({
   [DATA_FILES.snapshot]: linedText(data.snapshot),
   [DATA_FILES.greenhouse]: linedText(data.greenhouse),
+  [DATA_FILES.levels]: linedText(data.levels),
   [DATA_FILES.meta]: `${JSON.stringify(data.meta, null, 2)}\n`,
 })

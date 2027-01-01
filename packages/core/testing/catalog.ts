@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { MetaSchema, SCHEMA_VERSION, createItemCatalog } from '../src/index.ts'
 import type {
+  CatalogData,
   CatalogOptions,
   DigitTable,
   DropSource,
@@ -73,17 +74,20 @@ function storedDrops(drops: ReadonlyArray<DropSource>): Pick<Snapshot, 'mobVaria
  * Drop sources are named as the catalog answers them, and stored as the snapshot holds
  * them.
  *
- * @param records - The snapshot records to index.
+ * @param records - The snapshot records to index, and the records of `levels.json` under
+ * `levels`.
  * @param options - What to build the catalog with, as `createItemCatalog` takes it.
  */
 export function testCatalog(
   {
     dropSources = [],
     islands = {},
+    levels,
     ...records
   }: Partial<
     Omit<Snapshot, 'schemaVersion' | 'mobVariants' | 'dropSources'> & {
       dropSources: ReadonlyArray<DropSource>
+      levels: Partial<CatalogData['levels']>
     }
   > = {},
   options?: CatalogOptions,
@@ -98,11 +102,7 @@ export function testCatalog(
     shards: [],
     collections: [],
     minedBlocks: [],
-    skillActions: [],
     chestLoot: [],
-    catacombs: { levels: [50], overflowXp: 75 },
-    floorXp: [],
-    slayers: [],
     glyphs: {},
     digits: DIGIT_TABLE,
     stats: {},
@@ -113,6 +113,14 @@ export function testCatalog(
       snapshot,
       meta: FIXTURE_META,
       greenhouse: { schemaVersion: SCHEMA_VERSION, mutations: [], plants: [] },
+      levels: {
+        schemaVersion: SCHEMA_VERSION,
+        slayers: [],
+        catacombs: { levels: [50], overflowXp: 75 },
+        floorXp: [],
+        skillActions: [],
+        ...levels,
+      },
     },
     options,
   )

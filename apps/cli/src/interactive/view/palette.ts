@@ -61,7 +61,7 @@ export function paletteView(kit: Kit) {
   function familyText(entry: Extract<Entry, { kind: 'family' }>, label: string, isSelected: boolean): string {
     type Member = (typeof entry.members)[number]
     const word = (member: Member) =>
-      member.family.kind === 'pet' ? rarityName(member.rarity) : familyVariants([member.family], catalog.levels)
+      member.family.kind === 'pet' ? rarityName(member.rarity) : familyVariants([member.family], catalog.levelStyle())
     const first = entry.members[0]
     const last = entry.members.at(-1)
     const picked = entry.members[entry.selected]

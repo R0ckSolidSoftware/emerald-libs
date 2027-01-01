@@ -53,7 +53,7 @@ it('puts the page a query names exactly first, above the rows the search still f
 })
 
 it('puts the pages a query is part of a name of right below the top result', () => {
-  const slayers = catalog.slayers.map(({ id }) => id)
+  const slayers = catalog.levels.slayers().map(({ id }) => id)
   for (const [query, pages] of [
     ['cata', ['catacombs']],
     [' sven pack', ['wolf']],
@@ -92,7 +92,7 @@ it("counts a slayer's bosses to the level ←/→ picks, from the total typed", 
 })
 
 it("opens the selected tier's boss, and Esc returns to its row", () => {
-  for (const { id, name, tiers } of catalog.slayers) {
+  for (const { id, name, tiers } of catalog.levels.slayers()) {
     const row = page(id, last)
     const boss = after([open], row)
     expect(boss.screen, name).toMatchObject({
@@ -303,10 +303,12 @@ it('keeps the total within what can be saved when another window changes the lev
 
 it('draws every page whole in the smallest window, with its numbers uncut', () => {
   const states = [
-    ...catalog.slayers.flatMap(({ id }) => [
-      page(id, right, right, right, right, right, right, right, right, last),
-      page(id, type('999999999999')),
-    ]),
+    ...catalog.levels
+      .slayers()
+      .flatMap(({ id }) => [
+        page(id, right, right, right, right, right, right, right, right, last),
+        page(id, type('999999999999')),
+      ]),
     page('catacombs', type('569809639'), open),
     page('mage', type('2386038')),
   ]

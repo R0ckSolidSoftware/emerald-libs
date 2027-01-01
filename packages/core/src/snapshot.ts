@@ -1,16 +1,12 @@
 import { z } from 'zod'
 import { CollectionSchema } from './collections.ts'
-import { FloorXpSchema } from './floor-xp.ts'
 import { DigitTableSchema, GlyphTableSchema } from './glyphs.ts'
 import { ChestLootSchema } from './chest-loot.ts'
 import { MinedBlockSchema } from './mined-blocks.ts'
 import { ItemSchema, MobVariantSchema, RECIPE_KINDS, RecipeSchema, StoredDropSourceSchema } from './model.ts'
 import { ImmutableArray } from './shared/schema.ts'
-import { LevelCurveSchema } from './level-curve.ts'
 import { IslandTableSchema, NpcRecordSchema } from './places.ts'
 import { ShardRecordSchema } from './shard.ts'
-import { SlayerRecordSchema } from './slayer.ts'
-import { SkillActionSchema } from './skill-actions.ts'
 import { SCHEMA_VERSION } from './shared/schema-version.ts'
 import { StatTableSchema } from './stats.ts'
 
@@ -32,16 +28,8 @@ export const SnapshotSchema = z.strictObject({
   collections: ImmutableArray(CollectionSchema),
   /** One record per NEU mining block file, by the file's path. */
   minedBlocks: ImmutableArray(MinedBlockSchema),
-  /** One record per item, skill and action Hypixel's items resource awards XP for, by item id, then skill and action in `XP_SKILLS` and `XP_ACTIONS` order. */
-  skillActions: ImmutableArray(SkillActionSchema),
   /** One record per row of a reward chest's loot table: the Catacombs' by floor and mode, then Kuudra's by tier, each in the wiki page's order. */
   chestLoot: ImmutableArray(ChestLootSchema),
-  /** The XP each Catacombs level takes; see docs/ITEMS.md, "Catacombs levels". */
-  catacombs: LevelCurveSchema,
-  /** One record per Catacombs floor and mode the wiki states a run's XP for, by floor, the normal mode before Master Mode. */
-  floorXp: ImmutableArray(FloorXpSchema),
-  /** One record per slayer, in `SLAYERS` order. */
-  slayers: ImmutableArray(SlayerRecordSchema),
   glyphs: GlyphTableSchema,
   /** The digits a stack count is drawn with, apart from the glyphs of item text. */
   digits: DigitTableSchema,

@@ -50,7 +50,7 @@ describe('a catalog level style', () => {
       const tag = tags.get(`SMITE;${index + 1}`)
       return tag ? [tag] : []
     })
-    expect(familyVariants(smite, catalog.levels)).toBe('1 – 7')
+    expect(familyVariants(smite, catalog.levelStyle())).toBe('1 – 7')
     expect(catalog.item('ACACIA_GENERATOR_12')?.displayName).toBe('Acacia Minion XII')
     expect(catalog.item('SMITE;7')?.lore).toContain('Smite VII')
   })
@@ -69,7 +69,7 @@ describe('a catalog level style', () => {
   })
 
   it("keeps the game's numerals by default", () => {
-    expect(catalogIn().levels).toBe('roman')
+    expect(catalogIn().levelStyle()).toBe('roman')
     expect(shownName(undefined, 'SMITE;7')).toBe('Smite VII')
     expect(shownName(undefined, 'ACACIA_GENERATOR_12')).toBe('Acacia Minion XII')
     expect(shownName(undefined, 'ANTLERS_RUNE;3')).toBe('◆ Antlers Rune III')

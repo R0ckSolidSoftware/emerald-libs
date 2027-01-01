@@ -14,12 +14,14 @@ import type {
   TradeRecipe,
 } from './model.ts'
 import type { Cost } from './shared/schema.ts'
-import { itemPlan, PlanStepSchema, priceFor } from './plan.ts'
-import type { ItemPlan, PlanStep } from './plan.ts'
+import { itemPlan, priceFor } from './plan.ts'
+import { PlanStepSchema } from './plan-schema.ts'
+import type { ItemPlan, PlanStep } from './plan-schema.ts'
 import type { ShardRecipe, ShardRecord } from './shard.ts'
 import type { Snapshot } from './snapshot.ts'
-import { itemWays, StepWaySchema } from './ways.ts'
-import type { StepWay } from './ways.ts'
+import { itemWays } from './ways.ts'
+import { StepWaySchema } from './ways-schema.ts'
+import type { StepWay } from './ways-schema.ts'
 
 /** A complete craft of `output` from the given `[id, count]` costs, one slot each. */
 const craft = (
@@ -535,7 +537,7 @@ describe('itemPlan', () => {
       const gathered = testCatalog({
         items: [{ ...testItem('SPORE', 'Spore'), lore: ['Collection Item'] }, testItem('TOP', 'Top')],
         recipes: [sold, craft('TOP', [['SPORE', 2]])],
-        skillActions: [{ item: 'SPORE', skill: 'FARMING', action: 'BREAK_BLOCK', xp: 6 }],
+        levels: { skillActions: [{ item: 'SPORE', skill: 'FARMING', action: 'BREAK_BLOCK', xp: 6 }] },
       })
       const { steps, materials } = itemPlan(gathered, 'TOP')
       expect(steps.map((step) => step.item)).toEqual(['TOP'])

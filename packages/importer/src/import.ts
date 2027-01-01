@@ -223,7 +223,7 @@ function findMisfit(parsed: ParsedFile): string | undefined {
  * @param data - The records to count.
  * @returns The meta's `counts`.
  */
-export function dataCounts({ snapshot, greenhouse }: Omit<CatalogData, 'meta'>): Meta['counts'] {
+export function dataCounts({ snapshot, greenhouse, levels }: Omit<CatalogData, 'meta'>): Meta['counts'] {
   const countOf = (kind: RecipeKind) => snapshot.recipes.filter((recipe) => recipe.kind === kind).length
   const iconsOf = (kind: Item['icon']['kind']) => snapshot.items.filter((item) => item.icon.kind === kind).length
   return {
@@ -232,7 +232,7 @@ export function dataCounts({ snapshot, greenhouse }: Omit<CatalogData, 'meta'>):
     shards: snapshot.shards.length,
     collections: snapshot.collections.length,
     minedBlocks: snapshot.minedBlocks.length,
-    skillActions: snapshot.skillActions.length,
+    skillActions: levels.skillActions.length,
     chestLoot: snapshot.chestLoot.length,
     mutations: greenhouse.mutations.length,
     // Spelled out so a new recipe kind fails to compile here.
@@ -633,11 +633,7 @@ export async function importDirectory(sources: ImportSources, importedAt: string
     shards,
     collections: gathered.collections,
     minedBlocks: mined.minedBlocks,
-    skillActions: experience.skillActions,
     chestLoot,
-    catacombs,
-    floorXp,
-    slayers,
     glyphs,
     digits: digitTable(iconManifest),
     stats,
@@ -666,6 +662,13 @@ export async function importDirectory(sources: ImportSources, importedAt: string
   const data: Omit<CatalogData, 'meta'> = {
     snapshot,
     greenhouse: { schemaVersion: SCHEMA_VERSION, ...greenhouseRecords },
+    levels: {
+      schemaVersion: SCHEMA_VERSION,
+      slayers,
+      catacombs,
+      floorXp,
+      skillActions: experience.skillActions,
+    },
   }
   const meta = describeData(data, sources, importedAt, skipped, {
     collections: gathered.pin,

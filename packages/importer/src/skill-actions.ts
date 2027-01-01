@@ -2,8 +2,9 @@
 // such as breaking its block. It is the evidence for the Gathering way of an aggregate
 // collection's member, and the data a skill XP calculator needs.
 import { z } from 'zod'
-import { XP_ACTIONS, XP_SKILLS } from '@r0cksolid/emerald-core'
-import type { CoverageEntry, Meta, SkillAction, XpAction, XpSkill } from '@r0cksolid/emerald-core'
+import type { CoverageEntry, Meta } from '@r0cksolid/emerald-core'
+import { XP_ACTIONS, XP_SKILLS } from '@r0cksolid/emerald-core/levels'
+import type { SkillAction, XpAction, XpSkill } from '@r0cksolid/emerald-core/levels'
 import { assertFits } from './checked.ts'
 import { parseJson } from './json.ts'
 import { fetchBytes, sha1Of } from './minecraft/download.ts'

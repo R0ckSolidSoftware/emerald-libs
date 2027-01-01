@@ -7,10 +7,12 @@ import { fileURLToPath } from 'node:url'
 import { z } from 'zod'
 import { describe, expect, it } from 'vitest'
 import { loadItemCatalog } from './loader.ts'
-import { isCurrency, ItemPlanSchema, itemPlan, rulesPayFor } from './plan.ts'
+import { isCurrency, itemPlan, rulesPayFor } from './plan.ts'
+import { ItemPlanSchema } from './plan-schema.ts'
 import type { Snapshot } from './snapshot.ts'
-import { itemWays, WaySchema } from './ways.ts'
-import type { Way } from './ways.ts'
+import { itemWays } from './ways.ts'
+import { WaySchema } from './ways-schema.ts'
+import type { Way } from './ways-schema.ts'
 
 const committed = fileURLToPath(new URL('../data/', import.meta.url))
 const catalog = await loadItemCatalog(committed, null)

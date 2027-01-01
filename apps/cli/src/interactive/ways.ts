@@ -28,7 +28,7 @@ export const bossId = (name: string, tier: number) => `${name.toUpperCase().repl
  * page, is its highest tier: that one drops the most, and no way says which tier it means.
  */
 function whoIs(catalog: ItemCatalog, name: string, among: Among): Target | undefined {
-  const slayer = catalog.slayers.find((each) => each.name === name)
+  const slayer = catalog.levels.slayers().find((each) => each.name === name)
   if (slayer) {
     return { id: bossId(name, slayer.tiers.length) }
   }

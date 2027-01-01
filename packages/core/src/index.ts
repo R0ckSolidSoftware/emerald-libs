@@ -72,7 +72,7 @@ export {
 export { SHARD_RARITIES } from './fusion.ts'
 export type { Fusion, FusionKind, FusionPair, ShardOrigins } from './fusion.ts'
 // `ShardCostSchema` and shard routing stay internal: a cost is read from a plan's options.
-export { FusionOptionSchema, type FusionOption } from './fusion-routes.ts'
+export { FusionOptionSchema, type FusionOption } from './plan-schema.ts'
 export {
   DigitGlyphsSchema,
   DigitTableSchema,
@@ -97,18 +97,6 @@ export {
   MODEL_SIZES,
   type ModelSize,
 } from './icon-path.ts'
-export { FloorXpSchema, type FloorXp } from './floor-xp.ts'
-export {
-  LevelCurveSchema,
-  LevelGoalSchema,
-  LevelProgressSchema,
-  levelForXp,
-  levelGoal,
-  xpForLevel,
-  type LevelCurve,
-  type LevelGoal,
-  type LevelProgress,
-} from './level-curve.ts'
 // `styledName` stays internal: a catalog's answers already carry styled names.
 // `fromRoman` and `toRoman` are for the importer, which matches levels to names.
 export {
@@ -178,18 +166,17 @@ export { PetLevelsSchema, petValueAt, type PetLevels } from './pet.ts'
 export { NpcRecordSchema, type Coordinates, type NpcPlace, type NpcRecord } from './places.ts'
 export {
   ItemPlanSchema,
-  itemPlan,
   PlanMaterialSchema,
   PlanStepSchema,
   PlanTotalsSchema,
-  priceFor,
   PurchaseSchema,
   type ItemPlan,
   type PlanMaterial,
   type PlanStep,
   type PlanTotals,
   type Purchase,
-} from './plan.ts'
+} from './plan-schema.ts'
+export { itemPlan, priceFor } from './plan.ts'
 export { SafariSchema, type Safari } from './safari.ts'
 export { SearchPageSchema, SearchRowSchema, type SearchPage, type SearchRow } from './search-schema.ts'
 export type { SearchFilter } from './search.ts'
@@ -211,28 +198,6 @@ export {
   type ShardToken,
   type SkillTab,
 } from './shard.ts'
-export {
-  SkillActionSchema,
-  XP_ACTIONS,
-  XP_SKILLS,
-  type SkillAction,
-  type XpAction,
-  type XpSkill,
-} from './skill-actions.ts'
-export {
-  SLAYERS,
-  SlayerGoalSchema,
-  SlayerGoalTierSchema,
-  SlayerRecordSchema,
-  SlayerTierSchema,
-  slayerGoal,
-  slayerLevel,
-  type Slayer,
-  type SlayerGoal,
-  type SlayerGoalTier,
-  type SlayerRecord,
-  type SlayerTier,
-} from './slayer.ts'
 export {
   CoverageEntrySchema,
   HypixelReleaseSchema,
@@ -279,28 +244,30 @@ export {
 export {
   LISTED_METHODS,
   MAKE_STATIONS,
-  MakeTagSchema,
   OBTAIN_GROUPS,
-  ObtainTagSchema,
-  ShardInputSchema,
-  ShardPairSchema,
-  StepWaySchema,
-  WaySchema,
   givesItem,
   itemWays,
   type ListedMethod,
   type ListedWay,
   type MakeStation,
-  type MakeTag,
   type ObtainGroup,
   type ObtainMethod,
+} from './ways.ts'
+export {
+  MakeTagSchema,
+  ObtainTagSchema,
+  ShardInputSchema,
+  ShardPairSchema,
+  StepWaySchema,
+  WaySchema,
+  type MakeTag,
   type ObtainTag,
   type ShardInput,
   type ShardPair,
   type StepWay,
   type Way,
   type WayEvidence,
-} from './ways.ts'
+} from './ways-schema.ts'
 export type { DeepReadonly } from './shared/deep-readonly.ts'
 export { RARITIES, type Rarity } from './shared/rarities.ts'
 export { CostSchema, IdSchema, ImmutableArray, RaritySchema, type Cost } from './shared/schema.ts'

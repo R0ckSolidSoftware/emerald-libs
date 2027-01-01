@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 20,
+  "slayers": [
+    {
+      "id": "zombie",
+      "name": "Revenant Horror",
+      "levels": [5, 15, 200, 1000, 5000, 20000, 100000, 400000, 1000000],
+      "tiers": [
+        { "tier": 1, "xp": 5, "cost": { "kind": "coins", "amount": 2000 } },
+        { "tier": 2, "xp": 25, "cost": { "kind": "coins", "amount": 7500 } }
+      ]
+    }
+  ],
+  "catacombs": { "levels": [50, 125, 235], "overflowXp": 200000000 },
+  "floorXp": [],
+  "skillActions": []
+}

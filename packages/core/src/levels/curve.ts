@@ -1,51 +1,5 @@
 // Level curves: how much XP each level takes, and the level a total XP reaches.
-import { z } from 'zod'
-import type { DeepReadonly } from './shared/deep-readonly.ts'
-
-/** A positive whole amount of XP, which `z.int()` keeps small enough to count exactly. */
-export const XpSchema = z.int().min(1)
-
-/** A whole level, from 0. */
-const LevelSchema = z.int().min(0)
-
-/**
- * A level curve: the total XP each level needs up to its cap, level 1 first, as a slayer
- * record's `levels` holds them, then the XP each level past the cap takes.
- *
- * @remarks
- * `levels[n − 1]` is the total to reach level n from 0 XP, so the cap is its length and
- * level 0 needs nothing. The totals rise, which the schema can't state and
- * `checkLevelCurve` checks. Past the cap, every level takes `overflowXp` more, up to
- * the largest total a number holds exactly.
- */
-export const LevelCurveSchema = z.strictObject({
-  levels: z.array(XpSchema).min(1).readonly(),
-  overflowXp: XpSchema,
-})
-export type LevelCurve = DeepReadonly<z.infer<typeof LevelCurveSchema>>
-
-/** Where a total XP stands on a curve: its level, and its progress towards the next. */
-export const LevelProgressSchema = z.strictObject({
-  level: LevelSchema,
-  /** The XP past the total that `level` takes. */
-  xpIntoLevel: z.number().min(0),
-  /** The XP the next level takes, from the start of `level`. */
-  xpForNextLevel: XpSchema,
-})
-export type LevelProgress = DeepReadonly<z.infer<typeof LevelProgressSchema>>
-
-/**
- * What it takes to reach a level from some XP, shaped as a slayer goal is: the XP given,
- * the level, the XP still needed, and where the XP given stands.
- */
-export const LevelGoalSchema = z.strictObject({
-  xp: z.number().min(0),
-  level: LevelSchema,
-  /** The XP still needed, 0 once `level` is reached. */
-  xpNeeded: z.number().min(0),
-  start: LevelProgressSchema,
-})
-export type LevelGoal = DeepReadonly<z.infer<typeof LevelGoalSchema>>
+import type { LevelCurve, LevelGoal, LevelProgress } from './schema.ts'
 
 /**
  * Calculates the total XP to reach a level from 0 XP.
@@ -101,17 +55,7 @@ export function levelForXp(curve: LevelCurve, xp: number): LevelProgress {
   }
 }
 
-/**
- * Calculates what it takes to reach a level from some XP, as `slayerGoal` does for a
- * slayer: the XP from one level to another when the XP is a level's own total, from
- * {@link xpForLevel}.
- *
- * @param curve - The curve both are on.
- * @param goal - The XP already earned, as {@link levelForXp} takes it, and the level to
- * reach, as {@link xpForLevel} takes it; by default the level after the one the XP reaches.
- * @returns The XP and level, the XP still needed, never negative, and where the XP stands.
- * @throws RangeError as {@link levelForXp} and {@link xpForLevel} throw.
- */
+/** Answers `Levels.catacombsGoal` on a curve. */
 export function levelGoal(
   curve: LevelCurve,
   goal: { readonly xp: number; readonly level?: number | undefined },

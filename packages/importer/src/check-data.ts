@@ -2,6 +2,8 @@ import { MetaSchema, SnapshotSchema, createItemCatalog, itemDetails } from '@r0c
 import type { CatalogData, Snapshot } from '@r0cksolid/emerald-core'
 import { GreenhouseDataSchema } from '@r0cksolid/emerald-core/greenhouse'
 import type { GreenhouseData, Plant } from '@r0cksolid/emerald-core/greenhouse'
+import { LevelsDataSchema } from '@r0cksolid/emerald-core/levels'
+import type { LevelsData } from '@r0cksolid/emerald-core/levels'
 import { checked } from './checked.ts'
 import { dataCounts } from './import.ts'
 import { canonicalJson } from './manifest.ts'
@@ -13,8 +15,8 @@ import { LEADING_SYMBOL } from './stat-table.ts'
  * the committed files must still pass. In order: each file's schema; the rules
  * {@link createItemCatalog} enforces without glyph sizes, such as every stat glyph being in
  * the glyph table; the stat table's names, as {@link checkStatNames} checks them; the
- * Greenhouse's rules, as {@link checkGreenhouse} checks them; then the meta's counts against
- * {@link dataCounts}.
+ * Greenhouse's rules, as {@link checkGreenhouse} checks them; the levels' rules, as
+ * {@link checkLevels} checks them; then the meta's counts against {@link dataCounts}.
  *
  * @param data - Each file's content, whose types are only claims until this has passed.
  * @throws Error naming the first check that fails; a misfit of a schema names the file's
@@ -25,9 +27,11 @@ export function checkData(data: CatalogData): void {
   checked(SnapshotSchema, data.snapshot, 'Snapshot')
   checked(MetaSchema, data.meta, 'Meta')
   checked(GreenhouseDataSchema, data.greenhouse, 'Greenhouse data')
+  checked(LevelsDataSchema, data.levels, 'Levels data')
   createItemCatalog(data)
   checkStatNames(data.snapshot)
   checkGreenhouse(data.greenhouse)
+  checkLevels(data.levels)
   const [recorded, counted] = [data.meta.counts, dataCounts(data)].map(canonicalJson)
   if (recorded !== counted) {
     throw new Error(`The meta's counts ${recorded} disagree with the records' ${counted}.`)
@@ -108,4 +112,46 @@ export function checkGreenhouse({ mutations, plants }: Pick<GreenhouseData, 'mut
       required.add(key)
     }
   }
+}
+
+/** Whether level totals rise from at least 1, as the level lookups need them to. */
+const levelsRise = (levels: ReadonlyArray<number>): boolean =>
+  levels.length > 0 && levels.every((total, index) => total > (levels[index - 1] ?? 0))
+
+/**
+ * Checks that each slayer has one record, with at least one level, level totals that rise, and
+ * at least one tier, numbered from 1 in order; that the Catacombs curve's totals rise; and that
+ * no Catacombs floor has two base XPs for one mode.
+ *
+ * @throws Error naming the first slayer, curve or floor that breaks a rule, and its totals or
+ * tiers.
+ */
+export function checkLevels({
+  slayers,
+  catacombs,
+  floorXp,
+}: Pick<LevelsData, 'slayers' | 'catacombs' | 'floorXp'>): void {
+  checkUnique(
+    'slayer',
+    slayers.map(({ id }) => id),
+  )
+  for (const { id, levels, tiers } of slayers) {
+    if (!levelsRise(levels)) {
+      throw new Error(`The ${id} slayer's level totals must rise from at least 1, not: ${levels.join(', ')}.`)
+    }
+    if (tiers.length === 0 || !tiers.every(({ tier }, index) => tier === index + 1)) {
+      throw new Error(
+        `The ${id} slayer's tiers must be numbered from 1 in order, not: ${tiers.map(({ tier }) => tier).join(', ')}.`,
+      )
+    }
+  }
+  if (!levelsRise(catacombs.levels)) {
+    throw new Error(
+      `The Catacombs curve's level totals must rise from at least 1, not: ${catacombs.levels.join(', ')}.`,
+    )
+  }
+  checkUnique(
+    'Catacombs floor',
+    floorXp.map(({ floor, masterMode }) => `${masterMode ? 'M' : 'F'}${floor}`),
+  )
 }

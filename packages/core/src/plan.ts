@@ -1,15 +1,13 @@
 // An item's plan: the steps that make it, inputs first, and the materials they stop at.
 // It reads each item's ways from the ways query and does no I/O.
-import { z } from 'zod'
 import type { ItemCatalog } from './catalog.ts'
 import type { DeepReadonly } from './shared/deep-readonly.ts'
-import { NpcRecipeSchema } from './model.ts'
-import { IdSchema, ImmutableArray } from './shared/schema.ts'
 import type { Fusion } from './fusion.ts'
-import { FusionOptionsSchema, shardRouting } from './fusion-routes.ts'
+import { shardRouting } from './fusion-routes.ts'
 import type { ShardChoice, ShardFusionWay } from './fusion-routes.ts'
-import { givesItem, isGathered, isOpen, itemWays, StepWaySchema, WaySchema } from './ways.ts'
-import type { Way } from './ways.ts'
+import type { ItemPlan, PlanMaterial, PlanStep, Purchase } from './plan-schema.ts'
+import { givesItem, isGathered, isOpen, itemWays } from './ways.ts'
+import type { Way } from './ways-schema.ts'
 
 /**
  * Whether an item is a currency, such as Bits, Brass, Motes or Anita's medals: NEU marks
@@ -19,83 +17,6 @@ import type { Way } from './ways.ts'
  */
 export const isCurrency = (catalog: ItemCatalog, id: string): boolean =>
   catalog.item(id)?.lore.includes('Used for NEU NPC-Shops') ?? false
-
-/** An item and how many of it. */
-const ItemCountSchema = z.strictObject({ id: IdSchema, count: z.int().min(1) })
-
-/**
- * One step of a plan: the way chosen for an item, a recipe or Shard fusion way (see
- * {@link StepWaySchema}), how many of the item the plan needs, and the runs that takes,
- * each run yielding `outputCount` of it. `inputs` are its
- * item costs and `currencies` its currency costs; they, `coins` and `durationSeconds`
- * total every run, at the snapshot's base values. The requirement is the recipe's unlock
- * text. `otherWays` are the ways that give the item and the plan did not choose,
- * unexpanded. A shard's `fusionOptions` are its cheapest pairs.
- */
-export const PlanStepSchema = z.strictObject({
-  item: IdSchema,
-  way: StepWaySchema,
-  count: z.int().min(1),
-  runs: z.int().min(1),
-  outputCount: z.int().min(1),
-  inputs: ImmutableArray(ItemCountSchema),
-  currencies: ImmutableArray(ItemCountSchema),
-  coins: z.number().min(0),
-  durationSeconds: z.int().min(0),
-  requirement: z.string().exactOptional(),
-  otherWays: ImmutableArray(WaySchema),
-  fusionOptions: FusionOptionsSchema,
-})
-export type PlanStep = DeepReadonly<z.infer<typeof PlanStepSchema>>
-
-/**
- * What buying a collected material instead would take: the NPC offer, its runs for the
- * material's count, and their coins.
- */
-export const PurchaseSchema = z.strictObject({
-  offer: NpcRecipeSchema,
-  runs: z.int().min(1),
-  coins: z.number().min(0),
-})
-export type Purchase = DeepReadonly<z.infer<typeof PurchaseSchema>>
-
-/**
- * An item no step makes: how many of it the plan needs, and every way that gives it. An
- * empty list means the data knows no way. A currency is a material only when it is the item
- * planned. A collected material (see {@link itemPlan}) carries `purchase` when an NPC sells
- * it for coins; the totals leave that price out. A shard's `fusionOptions` are its cheapest pairs.
- */
-export const PlanMaterialSchema = z.strictObject({
-  item: IdSchema,
-  count: z.int().min(1),
-  ways: ImmutableArray(WaySchema),
-  purchase: PurchaseSchema.exactOptional(),
-  fusionOptions: FusionOptionsSchema,
-})
-export type PlanMaterial = DeepReadonly<z.infer<typeof PlanMaterialSchema>>
-
-/**
- * What a plan's steps need together: coins, each currency in the order the steps first
- * name it, and station time, at the snapshot's base values. They are requirements, not a
- * shopping list.
- */
-export const PlanTotalsSchema = z.strictObject({
-  coins: z.number().min(0),
-  currencies: ImmutableArray(ItemCountSchema),
-  durationSeconds: z.int().min(0),
-})
-export type PlanTotals = DeepReadonly<z.infer<typeof PlanTotalsSchema>>
-
-/**
- * An item's plan: its steps, inputs first and the item last, each item once, its
- * materials, and their totals.
- */
-export const ItemPlanSchema = z.strictObject({
-  steps: ImmutableArray(PlanStepSchema),
-  materials: ImmutableArray(PlanMaterialSchema),
-  totals: PlanTotalsSchema,
-})
-export type ItemPlan = DeepReadonly<z.infer<typeof ItemPlanSchema>>
 
 /**
  * A way with one list of costs: a Make station's recipe, or an NPC offer or trade. A

@@ -1,8 +1,10 @@
 // The pages of what levels: each slayer, Catacombs and each dungeon class. Pure: the reducer
 // finds, moves and edits them here and keeps the XP they show in its state, and
 // `view/levels.ts` draws them. The core's goal queries hold every number.
-import { levelForXp, levelGoal, slayerGoal, slayerLevel, toRoman, xpForLevel } from '@r0cksolid/emerald-core'
-import type { DeepReadonly, FloorXp, ItemCatalog, LevelGoal, SlayerGoal, SlayerRecord } from '@r0cksolid/emerald-core'
+import { toRoman } from '@r0cksolid/emerald-core'
+import type { DeepReadonly, ItemCatalog } from '@r0cksolid/emerald-core'
+import { levelForXp, slayerLevel, xpForLevel } from '@r0cksolid/emerald-core/levels'
+import type { FloorXp, LevelGoal, SlayerGoal, SlayerRecord } from '@r0cksolid/emerald-core/levels'
 import { CURVE_NAMES, slayerTitle } from '../level-names.ts'
 import type { NumberField } from './number-field.ts'
 import type { SavedXp } from './opened.ts'
@@ -78,7 +80,7 @@ export function levelPagesFor(
 } {
   const wanted = query.trim().toLowerCase()
   const pages: ReadonlyArray<LevelPage> = [
-    ...catalog.slayers.map((slayer) => ({
+    ...catalog.levels.slayers().map((slayer) => ({
       kind: 'slayer' as const,
       id: slayer.id,
       slayer,
@@ -122,22 +124,26 @@ export function slayerGoalOn(
 ): SlayerGoal {
   const next = slayerLevel(slayer, xp) + 1
   const level = Math.min(Math.max(reach ?? next, next), slayer.levels.length)
-  return slayerGoal(catalog, slayer.id, { xp, level })
+  return catalog.levels.slayerGoal(slayer.id, { xp, level })
 }
 
 /**
  * What is left of the Catacombs curve to the level a screen reaches for, and where the XP is
  * now. The curve has no highest level, so there is always a next one.
  */
-export function curveGoalOn({ catacombs }: ItemCatalog, reach: number | undefined, xp: number): LevelGoal {
+export function curveGoalOn({ levels }: ItemCatalog, reach: number | undefined, xp: number): LevelGoal {
+  const catacombs = levels.catacombs()
   const next = levelForXp(catacombs, xp).level + 1
   const last = levelForXp(catacombs, MAX_XP).level + 1
   const level = Math.min(Math.max(reach ?? next, next), last)
-  return levelGoal(catacombs, { xp, level })
+  return levels.catacombsGoal({ xp, level })
 }
 
 /** The total XP at the start of the level the player is at on the Catacombs curve. */
-const levelStart = ({ catacombs }: ItemCatalog, xp: number) => xpForLevel(catacombs, levelForXp(catacombs, xp).level)
+function levelStart({ levels }: ItemCatalog, xp: number) {
+  const catacombs = levels.catacombs()
+  return xpForLevel(catacombs, levelForXp(catacombs, xp).level)
+}
 
 /** The floor a screen has selected, if any. */
 const floorOn = ({ page, cursor }: LevelScreen): Floor | undefined => floorsOn(page)[cursor - CURVE_ROWS.length]
@@ -150,10 +156,10 @@ export const typedFor = (screen: LevelScreen): LevelPage | Floor => floorOn(scre
  * takes. The XP is what the player entered, or else the wiki's, before any bonus, and then
  * `isBase`. Both are undefined for a floor without either.
  */
-export const floorRuns = ({ floorXp }: ItemCatalog, page: LevelPage, saved: SavedXp, xpLeft: number) =>
+export const floorRuns = ({ levels }: ItemCatalog, page: LevelPage, saved: SavedXp, xpLeft: number) =>
   floorsOn(page).map((floor) => {
     const own = xpOn(saved, floor) || undefined
-    const base = floorXp.find((each) => each.floor === floor.floor && each.masterMode === floor.masterMode)
+    const base = levels.floorXp().find((each) => each.floor === floor.floor && each.masterMode === floor.masterMode)
     const xp = own ?? base?.baseXp
     return {
       floor,
@@ -216,7 +222,7 @@ export function enter(catalog: ItemCatalog, screen: LevelScreen, xp: number, val
   }
   switch (CURVE_ROWS[screen.cursor]) {
     case 'level': {
-      const { catacombs } = catalog
+      const catacombs = catalog.levels.catacombs()
       const { xpIntoLevel } = levelForXp(catacombs, xp)
       const last = levelForXp(catacombs, MAX_XP).level
       const level = Math.min(Math.max(value, 0), last)

@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { GreenhouseDataSchema } from './greenhouse/schema.ts'
 import { generatedGlyphFile } from './icon-path.ts'
+import { LevelsDataSchema } from './levels/schema.ts'
 import { committedDataDirectory, loadItemCatalog } from './loader.ts'
 import type { Item } from './model.ts'
 import { MetaSchema, SnapshotSchema } from './snapshot.ts'
@@ -234,7 +235,7 @@ describe('loadItemCatalog', () => {
     })
   })
 
-  it.each(['snapshot.json', 'snapshot.meta.json', 'greenhouse.json'])(
+  it.each(['snapshot.json', 'snapshot.meta.json', 'greenhouse.json', 'levels.json'])(
     'rejects %s written in an unsupported schema version',
     async (name) => {
       const directory = await mkdtemp(join(tmpdir(), 'emerald-items-'))
@@ -256,7 +257,7 @@ describe('loadItemCatalog', () => {
     },
   )
 
-  it.each(['snapshot.json', 'snapshot.meta.json', 'greenhouse.json'])(
+  it.each(['snapshot.json', 'snapshot.meta.json', 'greenhouse.json', 'levels.json'])(
     'names %s when it cannot be parsed',
     async (name) => {
       const directory = await mkdtemp(join(tmpdir(), 'emerald-items-'))
@@ -343,6 +344,7 @@ describe('fixture snapshot', () => {
     ['snapshot.json', SnapshotSchema],
     ['snapshot.meta.json', MetaSchema],
     ['greenhouse.json', GreenhouseDataSchema],
+    ['levels.json', LevelsDataSchema],
   ])('%s validates against its schema', async (name, schema) => {
     const content: unknown = JSON.parse(await readFile(join(fixture, name), 'utf8'))
 

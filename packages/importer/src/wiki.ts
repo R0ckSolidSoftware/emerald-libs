@@ -22,7 +22,7 @@ const BATCH = 50
 export const WIKI_NOTICE = `Hypixel SkyBlock Wiki
 ${WIKI}
 
-Parts of snapshot.json are adapted from pages of the Hypixel SkyBlock Wiki, written by
+Parts of the data files are adapted from pages of the Hypixel SkyBlock Wiki, written by
 its contributors, and are licensed under the Creative Commons
 Attribution-NonCommercial-ShareAlike 3.0 Unported licence (CC BY-NC-SA 3.0):
 https://creativecommons.org/licenses/by-nc-sa/3.0/
