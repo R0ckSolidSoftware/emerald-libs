@@ -4,14 +4,12 @@ import { isDeepStrictEqual } from 'node:util'
 import {
   bookName,
   completenessOf,
-  isLevelledBook,
   ItemRecipeSchema,
-  ItemSchema,
   MetaSchema,
   SCHEMA_VERSION,
   unplacedSourceLines,
 } from '@r0cksolid/emerald-core'
-import type { CoverageEntry, Meta, RecipeIssue, RecipeKind, Snapshot, HypixelRelease } from '@r0cksolid/emerald-core'
+import type { CoverageEntry, Meta, RecipeIssue, RecipeKind, HypixelRelease } from '@r0cksolid/emerald-core'
 import { MobVariantRecordSchema, StoredDropSourceSchema } from '@r0cksolid/emerald-core/mobs'
 import { NpcRecordSchema } from '@r0cksolid/emerald-core/npcs'
 import type { Icon, IconsData } from '@r0cksolid/emerald-icons'
@@ -49,6 +47,8 @@ import type { ImportData } from './data-files.ts'
 import { byCheckout } from './data-sources.ts'
 import type { CheckoutSourceId } from './data-sources.ts'
 import { statTable } from './stat-table.ts'
+import { isLevelledBook } from './family.ts'
+import { SourceItemSchema, itemRecordsOf, loreRecordOf } from './items.ts'
 import { itemFileOf, parseFile } from './neu.ts'
 import type { ParsedFile, UnnumberedRecipe } from './neu.ts'
 import type { WikiPage, WikiReader } from './wiki.ts'
@@ -200,7 +200,7 @@ const UnnamedPlaceSchema = NpcRecordSchema.omit({ island: true })
  */
 function findMisfit(parsed: ParsedFile): string | undefined {
   return [
-    misfit(ItemSchema, parsed.item, `Item ${parsed.item.id}`),
+    misfit(SourceItemSchema, parsed.item, `Item ${parsed.item.id}`),
     ...parsed.recipes.map((recipe) =>
       misfit(ItemRecipeSchema, { ...recipe, id: 'unnumbered' }, `A ${recipe.kind} recipe for ${recipe.output}`),
     ),
@@ -220,7 +220,7 @@ function findMisfit(parsed: ParsedFile): string | undefined {
  * @returns The meta's `counts`.
  */
 export function dataCounts({
-  snapshot,
+  items,
   greenhouse,
   levels,
   loot,
@@ -236,11 +236,11 @@ export function dataCounts({
   const pictures = Object.values(icons.icons)
   const iconsOf = (kind: Icon['kind']) => pictures.filter((icon) => icon.kind === kind).length
   return {
-    items: snapshot.items.length,
+    items: items.items.length,
     dropSources: mobs.drops.length,
     shards: shards.shards.length,
-    collections: snapshot.collections.length,
-    minedBlocks: snapshot.minedBlocks.length,
+    collections: items.collections.length,
+    minedBlocks: items.minedBlocks.length,
     skillActions: levels.skillActions.length,
     chestLoot: loot.rows.length,
     mutations: greenhouse.mutations.length,
@@ -502,7 +502,7 @@ export async function importDirectory(sources: ImportSources, importedAt: string
     itemIds.add(item.id)
     // A book's in-game name is read from its lore, so a changed layout must not
     // silently rename every book.
-    if (isLevelledBook(item) && !bookName(item)) {
+    if (isLevelledBook(item) && !bookName(item.id, item.lore)) {
       throw new Error(
         `Enchanted book ${item.id} lacks the expected lore: "Combinable in Anvil", a blank line, then its name and level. Its id must also give a level from 1 to 3999.`,
       )
@@ -649,13 +649,6 @@ export async function importDirectory(sources: ImportSources, importedAt: string
     digits: digitTable(iconManifest),
   }
   const { stats, skipped: statCoverage } = statTable(parsed, icons.glyphs)
-  const snapshot: Snapshot = {
-    schemaVersion: SCHEMA_VERSION,
-    items,
-    collections: gathered.collections,
-    minedBlocks: mined.minedBlocks,
-    stats,
-  }
 
   const skipped: Array<CoverageEntry> = [
     ...failed.map(({ file, failure }) => ({
@@ -678,7 +671,13 @@ export async function importDirectory(sources: ImportSources, importedAt: string
     ...mobHealth.skipped,
   ]
   const data: Omit<ImportData, 'meta'> = {
-    snapshot,
+    items: {
+      schemaVersion: SCHEMA_VERSION,
+      items: itemRecordsOf(items),
+      collections: gathered.collections,
+      minedBlocks: mined.minedBlocks,
+    },
+    lore: { schemaVersion: SCHEMA_VERSION, lore: items.map(loreRecordOf), stats },
     greenhouse: { schemaVersion: SCHEMA_VERSION, ...greenhouseRecords },
     levels: {
       schemaVersion: SCHEMA_VERSION,

@@ -1,21 +1,18 @@
 // The drop rules, the event map and the source table key on text NEU editors write by
 // hand, so they are checked against the committed snapshot: a refresh that moves a named
 // mob, splits a table, or renames a mapped seller, line or source fails here.
-import { readFile } from 'node:fs/promises'
-import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { HUNT_LINE_TAGS, HUNT_SHARD_TAGS, OFFER_TAGS, REQUIREMENT_TAGS, SELLER_TAGS } from './gates.ts'
-import { MOB_TYPES, mobTypeLine } from './category.ts'
-import { isLevelledBook } from './family.ts'
+import { MOB_TYPES } from './items/constants.ts'
+import { mobTypeLine } from './items/mob-types.ts'
 import { HUNT_LINE_SOURCES, huntsOfDrop } from './hunting.ts'
 import { loadItemCatalog } from './loader.ts'
-import type { Snapshot } from './snapshot.ts'
 import { SOURCE_PLACES, sourceLinesOf, unplacedSourceLines } from './sources.ts'
 import { isChestDrop, itemWays } from './ways.ts'
 
-const committed = fileURLToPath(new URL('../data/', import.meta.url))
-const catalog = await loadItemCatalog(committed)
-const { items }: Pick<Snapshot, 'items'> = JSON.parse(await readFile(`${committed}snapshot.json`, 'utf8'))
+const catalog = loadItemCatalog()
+const items = catalog.items.all()
+const { linesOf } = catalog.lore
 const shards = catalog.shards.all()
 const mobs = catalog.mobs.all()
 const stored = mobs.flatMap(({ variants }) => variants.flatMap(({ drops }) => drops))
@@ -72,7 +69,7 @@ describe('drop attribution on the committed snapshot', () => {
       return methods.length > 0 && methods.every((method) => notForMobs.has(method))
     }
     const unmarked = mobs
-      .filter(({ id }) => catalog.summaryOf(id)?.category !== 'mob')
+      .filter(({ id }) => catalog.items.get(id)?.category !== 'mob')
       .filter(({ variants }) => !variants.every((variant) => placedAsNotMob(variant.id)))
       .map(({ id }) => id)
     expect(unmarked).toEqual([])
@@ -100,7 +97,7 @@ describe('event tags on the committed snapshot', () => {
 
   // The gate keys on the closed type list, so a new type would otherwise go unread.
   it('names only the mob types MOB_TYPES lists', () => {
-    const named = new Set(items.flatMap(({ lore }) => lore.flatMap((line) => mobTypeLine(line) ?? [])))
+    const named = new Set(items.flatMap(({ id }) => linesOf(id).flatMap((line) => mobTypeLine(line) ?? [])))
     const listed = new Set<string>(MOB_TYPES)
     expect([...named].filter((name) => !listed.has(name))).toEqual([])
   })
@@ -108,10 +105,9 @@ describe('event tags on the committed snapshot', () => {
   // A refresh that adds a Mythological mob would otherwise leave its shard ungated.
   it('gates exactly the shards named after a Mythological mob', () => {
     const shardNames = new Set(
-      items.flatMap(({ id }) => {
-        const summary = catalog.summaryOf(id)
-        return summary?.mobTypes?.includes('Mythological') ? [`${summary.displayName} Shard`] : []
-      }),
+      items.flatMap(({ displayName, mobTypes }) =>
+        mobTypes?.includes('Mythological') ? [`${displayName} Shard`] : [],
+      ),
     )
     const named = items.filter(({ displayName }) => shardNames.has(displayName)).map(({ id }) => id)
     expect(named.toSorted()).toEqual([...HUNT_SHARD_TAGS.keys()].toSorted())
@@ -133,7 +129,7 @@ describe('event tags on the committed snapshot', () => {
         itemWays(catalog, item).flatMap((way) =>
           way.evidence === 'drop' &&
           way.tags.some((tag) => tag.kind === 'mayorPerk' && tag.perk === 'Mythological Ritual')
-            ? [catalog.summaryOf(way.record.mob.itemId)?.displayName ?? 'no mob']
+            ? [catalog.items.get(way.record.mob.itemId)?.displayName ?? 'no mob']
             : [],
         ),
       ),
@@ -209,29 +205,29 @@ describe('menu lines that are not hunting on the committed snapshot', () => {
 })
 
 describe('listed sources on the committed snapshot', () => {
-  const books = items.filter(isLevelledBook)
+  const books = items.filter(({ id, category }) => category === 'enchantedBook' && id.includes(';'))
   const listedOf = (id: string) => itemWays(catalog, id).filter((way) => way.evidence === 'listed')
 
   // Silex and Forest's Favor occur only out of any book's level, so every line counts.
   it('finds every row of the source table on a book', () => {
-    const names = new Set(books.flatMap(({ lore }) => sourceLinesOf(lore).map(({ name }) => name)))
+    const names = new Set(books.flatMap(({ id }) => sourceLinesOf(linesOf(id)).map(({ name }) => name)))
     expect([...SOURCE_PLACES.keys()].filter((name) => !names.has(name))).toEqual([])
   })
 
   it('names only catalog items in the source table', () => {
     const ids = [...SOURCE_PLACES.values()].flatMap((place) => (place.kind === 'way' ? place.ids : []))
-    expect(ids.filter((id) => !catalog.item(id))).toEqual([])
+    expect(ids.filter((id) => !catalog.items.get(id))).toEqual([])
   })
 
   // A book that loses its heading has no line left for the import to reject.
   it('finds a source block on every book', () => {
-    const bare = books.filter(({ lore }) => sourceLinesOf(lore).length === 0)
+    const bare = books.filter(({ id }) => sourceLinesOf(linesOf(id)).length === 0)
     expect(bare.map(({ id }) => id)).toEqual([])
   })
 
   // The import rejects these, but the table is edited by hand between imports.
   it("places every line of every book's source block", () => {
-    expect(books.flatMap(({ lore }) => unplacedSourceLines(lore))).toEqual([])
+    expect(books.flatMap(({ id }) => unplacedSourceLines(linesOf(id)))).toEqual([])
   })
 
   it.each([
@@ -273,7 +269,7 @@ describe('crafted books on the committed snapshot', () => {
   it('crafts no book whose recipe the game removed, and still SPIKED_HOOK;6', () => {
     const crafts = (id: string) => itemWays(catalog, id).some((way) => way.method === 'crafting')
     const books = ['LIFE_STEAL;2', 'LUCK;4', 'POWER;4', 'VENOMOUS;4']
-    expect(books.filter((id) => !catalog.item(id))).toEqual([])
+    expect(books.filter((id) => !catalog.items.get(id))).toEqual([])
     expect(books.filter(crafts)).toEqual([])
     expect(crafts('SPIKED_HOOK;6')).toBe(true)
   })
@@ -303,11 +299,11 @@ describe('the Anvil on the committed snapshot', () => {
   // An upgrade item, such as Vibrant Coral, takes a book past the Anvil's cap.
   it('combines no book into a level an upgrade item gives', () => {
     const upgraded = items
-      .filter(({ id, lore }) => {
+      .filter(({ id }) => {
         const level = Number(id.split(';')[1])
         return (
           anvilWaysOf(id).length > 0 &&
-          sourceLinesOf(lore).some(
+          sourceLinesOf(linesOf(id)).some(
             ({ name, from, to }) => SOURCE_PLACES.get(name)?.kind === 'upgrade' && from <= level && level <= to,
           )
         )

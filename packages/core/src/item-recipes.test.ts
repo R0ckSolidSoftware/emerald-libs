@@ -1,7 +1,7 @@
-import { expect, it } from 'vitest'
-import { testCatalog, testItem } from '../testing/catalog.ts'
-import { itemRecipes, itemUses } from './item-recipes.ts'
-import type { ItemRecipe } from './model.ts'
+import { describe, expect, it } from 'vitest'
+import { testCatalog, testMinion, testPet } from '../testing/catalog.ts'
+import { earlierTierInputOf, itemRecipes, itemUses } from './item-recipes.ts'
+import type { ItemRecipe } from './item-recipes-schema.ts'
 
 const shared = (kind: string, output: string, costs: ReadonlyArray<string>) => ({
   id: `${output}:${kind}:0`,
@@ -26,7 +26,7 @@ const offer = (output: string, ...costs: Array<string>): ItemRecipe => ({
 })
 
 const catalog = testCatalog({
-  items: ['BEE;0', 'BEE;1', 'BEE;2', 'WOLF;0', 'WOLF;1'].map((id) => ({ ...testItem(id, id), petType: 'PET' })),
+  items: ['BEE;0', 'BEE;1', 'BEE;2', 'WOLF;0', 'WOLF;1'].map((id) => testPet(id, id)),
   recipes: [
     offer('APPLE', 'HONEY'),
     offer('BEE;2'),
@@ -60,4 +60,30 @@ it('lists what makes a pet: its recipes, its own Kat upgrade alone, then offers'
 it('answers an unknown id with nothing', () => {
   expect(itemUses(catalog, 'MISSING')).toEqual([])
   expect(itemRecipes(catalog, 'MISSING')).toEqual([])
+})
+
+describe('earlierTierInputOf', () => {
+  const families = new Map(
+    [
+      testMinion('ACACIA_GENERATOR_1', 'Acacia Minion'),
+      testMinion('ACACIA_GENERATOR_2', 'Acacia Minion'),
+      testMinion('ACACIA_GENERATOR_3', 'Acacia Minion'),
+      testPet('BEE;0', 'Bee'),
+      testPet('BEE;1', 'Bee'),
+    ].map(({ id, family }) => [id, family]),
+  )
+  const earlierTierOf = (output: string, ...inputs: Array<string>) =>
+    earlierTierInputOf({ output, costs: inputs.map((id) => ({ kind: 'item', id, count: 1 })) }, (id) =>
+      families.get(id),
+    )
+
+  it("finds an input in the output's family at a lower order, of any family kind", () => {
+    expect(earlierTierOf('ACACIA_GENERATOR_2', 'OAK_LOG', 'ACACIA_GENERATOR_1')).toBe('ACACIA_GENERATOR_1')
+    expect(earlierTierOf('BEE;1', 'BEE;0')).toBe('BEE;0')
+  })
+
+  it('finds none for an input at an equal or higher order, or outside the family', () => {
+    expect(earlierTierOf('ACACIA_GENERATOR_2', 'ACACIA_GENERATOR_2', 'ACACIA_GENERATOR_3')).toBeUndefined()
+    expect(earlierTierOf('ACACIA_GENERATOR_2', 'BEE;0')).toBeUndefined()
+  })
 })

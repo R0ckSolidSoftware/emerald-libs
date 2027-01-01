@@ -1,10 +1,10 @@
 import { itemWays } from '@r0cksolid/emerald-core'
-import { committedDataDirectory, loadItemCatalog } from '@r0cksolid/emerald-core/loader'
+import { loadItemCatalog } from '@r0cksolid/emerald-core/loader'
 import { expect, it } from 'vitest'
 import { destinationOf, mobOf, noWayOf, pageOf } from './pages.ts'
 import { rowTargets } from './ways.ts'
 
-const catalog = await loadItemCatalog(committedDataDirectory())
+const catalog = loadItemCatalog()
 
 // NEU's hunting notes are prose its editors write by hand, and wrap over lines, so a
 // refresh can bring a wording or a wrap the reader splits wrongly.

@@ -36,7 +36,7 @@ it('keeps the committed data files and icon manifest in agreement', async () => 
 // count is both its number of mobs and its number of tiers. A game change to the tier
 // names then fails here instead of mislabelling mobs.
 it("names one tier of as many mobs per Griffin rarity as the Griffin's lore counts", async () => {
-  const { items } = data.snapshot
+  const catalog = createItemCatalog(data)
   const named = (rarity: string) => {
     const tiers = data.mobs.variants.filter((variant) => variant.requirements.includes(`${rarityName(rarity)} Griffin`))
     return {
@@ -49,10 +49,10 @@ it("names one tier of as many mobs per Griffin rarity as the Griffin's lore coun
     const count = Number(lore.map((line) => /^(\d+) types of .*Mythological mobs can$/.exec(line)).find(Boolean)?.[1])
     return { tiers: count, mobs: count }
   }
-  const griffins = items.filter((item) => item.petType === 'GRIFFIN')
+  const griffins = catalog.items.all().filter(({ id }) => id.startsWith('GRIFFIN;'))
   expect(griffins).toHaveLength(6)
   expect(Object.fromEntries(griffins.map(({ rarity }) => [rarity, named(rarity)]))).toEqual(
-    Object.fromEntries(griffins.map(({ rarity, lore }) => [rarity, counted(lore)])),
+    Object.fromEntries(griffins.map(({ id, rarity }) => [rarity, counted(catalog.lore.linesOf(id))])),
   )
 })
 
@@ -62,10 +62,10 @@ it('holds no GUI button or test entry, and files every mayor under NPCs', async 
   const catalog = createItemCatalog(data)
   expect(
     ['SKYBLOCK_MENU', 'SWAPPABLE_PREVIEW', 'TEST_BUCKET_PLEASE_IGNORE', 'MAXED_ENCHANT_BOOK'].filter((id) =>
-      catalog.item(id),
+      catalog.items.get(id),
     ),
   ).toEqual([])
-  expect(catalog.summaryOf('SCORPIUS_SPECIAL_MAYOR_MONSTER')).toMatchObject({
+  expect(catalog.items.get('SCORPIUS_SPECIAL_MAYOR_MONSTER')).toMatchObject({
     displayName: 'Scorpius',
     category: 'npc',
     badge: 'mayor',
@@ -122,7 +122,7 @@ it("names every mob variant as its mob's item does, or as a name known to be rig
   const catalog = createItemCatalog(data)
   const unknown = data.mobs.variants.filter(({ itemId, displayName }) => {
     const name = displayName.replace(TIER_PREFIX, '').replace(MASTER_MODE, '')
-    return name !== catalog.summaryOf(itemId)?.displayName && !KNOWN_NAMES[itemId]?.includes(name)
+    return name !== catalog.items.get(itemId)?.displayName && !KNOWN_NAMES[itemId]?.includes(name)
   })
   expect(unknown.map(({ itemId, displayName }) => `${itemId}: ${displayName}`)).toEqual([])
 })

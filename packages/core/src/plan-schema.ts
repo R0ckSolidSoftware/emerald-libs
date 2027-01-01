@@ -116,3 +116,18 @@ export const ItemPlanSchema = z.strictObject({
   totals: PlanTotalsSchema,
 })
 export type ItemPlan = DeepReadonly<z.infer<typeof ItemPlanSchema>>
+
+/** One forge step's time: the rounds its runs take across the slots, and their seconds. */
+export const ForgeStepTimeSchema = z.strictObject({
+  item: IdSchema,
+  rounds: z.int().min(1),
+  seconds: z.int().min(0),
+})
+export type ForgeStepTime = DeepReadonly<z.infer<typeof ForgeStepTimeSchema>>
+
+/** A plan's forge time: each forge step's, in plan order, and their sum in `seconds`. */
+export const ForgeTimeSchema = z.strictObject({
+  seconds: z.int().min(0),
+  steps: ImmutableArray(ForgeStepTimeSchema),
+})
+export type ForgeTime = DeepReadonly<z.infer<typeof ForgeTimeSchema>>

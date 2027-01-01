@@ -2,7 +2,7 @@
 // floor and mode, with a table per chest.
 import { z } from 'zod'
 import { toRoman } from '@r0cksolid/emerald-core'
-import type { Item } from '@r0cksolid/emerald-core'
+import type { SourceItem } from './items.ts'
 import { DUNGEON_CHESTS } from '@r0cksolid/emerald-core/loot'
 import type { DungeonChestLoot } from '@r0cksolid/emerald-core/loot'
 import { checked } from './checked.ts'
@@ -117,7 +117,7 @@ function dungeonRows(
  * @throws Error when a row isn't in the known form, or names what isn't exactly one item.
  */
 export async function readDungeonLoot(
-  items: ReadonlyArray<Item>,
+  items: ReadonlyArray<SourceItem>,
   wiki: WikiReader,
 ): Promise<ReadonlyArray<DungeonChestLoot>> {
   const find = itemFinder(items)

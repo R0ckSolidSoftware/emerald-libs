@@ -1,31 +1,11 @@
 // How an attribute shard is hunted: one method per line, read from the wording the
 // Attribute Menu and NEU's drop notes share.
-import { z } from 'zod'
 import type { ItemCatalog } from './catalog.ts'
 import type { DeepReadonly } from './shared/deep-readonly.ts'
 import type { DungeonChestLoot, KuudraChestLoot } from './loot/schema.ts'
 import type { StoredDropSource } from './mobs/schema.ts'
 import type { ListedMethod } from './ways.ts'
-
-/**
- * One way to hunt a shard. A line in none of the set wordings is `other`, kept as written,
- * since the menu also names shops and bosses in free prose.
- */
-export const HuntSchema = z.discriminatedUnion('kind', [
-  // "Catch with Lasso.", "Catch with a Fishing Net."
-  z.strictObject({ kind: z.literal('catch'), tool: z.string() }),
-  // "Place Hunting Traps in Galatea. (On Land)."
-  z.strictObject({
-    kind: z.literal('trap'),
-    place: z.string(),
-    condition: z.string().exactOptional(),
-  }),
-  // "Charm Howling Spirit or Pack Spirit.", or in NEU's older wording "Kill Bal while
-  // using Salts.": Salts only raise Charm Chance, so both name the one method.
-  z.strictObject({ kind: z.literal('charm'), mobs: z.string() }),
-  z.strictObject({ kind: z.literal('other'), text: z.string() }),
-])
-export type Hunt = z.infer<typeof HuntSchema>
+import type { Hunt } from './ways-schema.ts'
 
 /**
  * Reads one line naming a hunting method, such as `Place Hunting Traps in Spring Path.`
@@ -169,7 +149,7 @@ export function huntsOfDrop(
   catalog: ItemCatalog,
   drop: DeepReadonly<Pick<StoredDropSource, 'item' | 'notes'>>,
 ): ReadonlyArray<Hunt> {
-  if (catalog.summaryOf(drop.item)?.category !== 'shard') {
+  if (catalog.items.get(drop.item)?.category !== 'shard') {
     return []
   }
   const hunts = drop.notes.map(huntOf).filter((hunt) => !(hunt.kind === 'other' && hunt.text.startsWith('Fusing')))

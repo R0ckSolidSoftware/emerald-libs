@@ -1,126 +1,29 @@
 {
   "schemaVersion": 20,
-  "items": [
-    {
-      "id": "TIMBER_CRATE",
-      "displayName": "Timber Crate",
-      "rarity": "COMMON",
-      "lore": ["Holds a stack of logs.", "COMMON"],
-      "wikiLinks": []
-    },
-    {
-      "id": "TIMBERMAN_NPC",
-      "displayName": "Timberman (NPC)",
-      "rarity": "UNCOMMON",
-      "lore": ["Sells axes.", "UNCOMMON"],
-      "wikiLinks": []
-    },
-    {
-      "id": "TIMBER_SKIN",
-      "displayName": "Timber Skin",
-      "rarity": "EPIC",
-      "lore": ["Changes how your axe looks.", "", "EPIC COSMETIC"],
-      "wikiLinks": []
-    },
+  "lore": [
+    { "id": "TIMBER_CRATE", "lines": ["Holds a stack of logs.", "COMMON"], "wikiLinks": [] },
+    { "id": "TIMBERMAN_NPC", "lines": ["Sells axes.", "UNCOMMON"], "wikiLinks": [] },
+    { "id": "TIMBER_SKIN", "lines": ["Changes how your axe looks.", "", "EPIC COSMETIC"], "wikiLinks": [] },
     {
       "id": "REFINED_DIAMOND",
-      "displayName": "Refined Diamond",
-      "rarity": "EPIC",
-      "lore": ["A diamond of exceptional purity.", "EPIC"],
+      "lines": ["A diamond of exceptional purity.", "EPIC"],
       "wikiLinks": ["https://wiki.hypixel.net/Refined_Diamond"]
     },
-    {
-      "id": "ENCHANTED_DIAMOND_BLOCK",
-      "displayName": "Enchanted Diamond Block",
-      "rarity": "RARE",
-      "lore": ["RARE"],
-      "wikiLinks": []
-    },
-    {
-      "id": "DIAMONITE",
-      "displayName": "Diamonite",
-      "rarity": "LEGENDARY",
-      "lore": ["LEGENDARY"],
-      "wikiLinks": []
-    },
-    {
-      "id": "SHEEP;0",
-      "displayName": "Sheep",
-      "rarity": "COMMON",
-      "lore": ["COMMON"],
-      "wikiLinks": []
-    },
-    {
-      "id": "SHEEP;1",
-      "displayName": "Sheep",
-      "rarity": "UNCOMMON",
-      "lore": ["UNCOMMON"],
-      "wikiLinks": []
-    },
-    {
-      "id": "EMERALD",
-      "displayName": "Emerald",
-      "rarity": "COMMON",
-      "lore": ["COMMON"],
-      "wikiLinks": []
-    },
-    {
-      "id": "LOG-1",
-      "displayName": "Spruce Wood",
-      "rarity": "COMMON",
-      "lore": ["COMMON"],
-      "wikiLinks": []
-    },
-    {
-      "id": "MUMMY_CANDLE",
-      "displayName": "Mummy Candle",
-      "rarity": "RARE",
-      "lore": ["RARE"],
-      "wikiLinks": []
-    },
-    {
-      "id": "TRAINING_DUMMY",
-      "displayName": "Training Dummy",
-      "rarity": "UNCOMMON",
-      "lore": ["UNCOMMON"],
-      "wikiLinks": []
-    },
-    {
-      "id": "GARLIC_FLAVORED_GUMMY_BEAR",
-      "displayName": "Perma-Jelled Garlic-Flavored Re-Heated Gummy Polar Bear",
-      "rarity": "EPIC",
-      "lore": ["EPIC"],
-      "wikiLinks": []
-    },
-    {
-      "id": "EERIE;0",
-      "displayName": "Eerie",
-      "rarity": "COMMON",
-      "lore": ["COMMON"],
-      "wikiLinks": [],
-      "petType": "EERIE"
-    },
-    {
-      "id": "EERIE;2",
-      "displayName": "Eerie",
-      "rarity": "RARE",
-      "lore": ["RARE"],
-      "wikiLinks": [],
-      "petType": "EERIE"
-    },
-    {
-      "id": "EERIE;4",
-      "displayName": "Eerie",
-      "rarity": "LEGENDARY",
-      "lore": ["LEGENDARY"],
-      "wikiLinks": [],
-      "petType": "EERIE"
-    },
+    { "id": "ENCHANTED_DIAMOND_BLOCK", "lines": ["RARE"], "wikiLinks": [] },
+    { "id": "DIAMONITE", "lines": ["LEGENDARY"], "wikiLinks": [] },
+    { "id": "SHEEP;0", "lines": ["COMMON"], "wikiLinks": [] },
+    { "id": "SHEEP;1", "lines": ["UNCOMMON"], "wikiLinks": [] },
+    { "id": "EMERALD", "lines": ["COMMON"], "wikiLinks": [] },
+    { "id": "LOG-1", "lines": ["COMMON"], "wikiLinks": [] },
+    { "id": "MUMMY_CANDLE", "lines": ["RARE"], "wikiLinks": [] },
+    { "id": "TRAINING_DUMMY", "lines": ["UNCOMMON"], "wikiLinks": [] },
+    { "id": "GARLIC_FLAVORED_GUMMY_BEAR", "lines": ["EPIC"], "wikiLinks": [] },
+    { "id": "EERIE;0", "lines": ["COMMON"], "wikiLinks": [], "pet": true },
+    { "id": "EERIE;2", "lines": ["RARE"], "wikiLinks": [], "pet": true },
+    { "id": "EERIE;4", "lines": ["LEGENDARY"], "wikiLinks": [], "pet": true },
     {
       "id": "GOLDEN_DRAGON;4",
-      "displayName": "Golden Dragon",
-      "rarity": "LEGENDARY",
-      "lore": [
+      "lines": [
         "Combat Pet",
         "",
         "Strength: +{STRENGTH}",
@@ -133,13 +36,13 @@
         "by {0}%.",
         "",
         "Shining Scales",
-        "Grants +11.1\ue00d Strength and +2.2\ue01a",
+        "Grants +11.1 Strength and +2.2",
         "Magic Find to your pet for each digit",
         "in your Gold Collection.",
         "(Max 100M collection)",
         "",
         "Dragon's Greed",
-        "Grants +{1}%\ue00d Strength per 5\ue01a",
+        "Grants +{1}% Strength per 5",
         "Magic Find. (Max +{2}%)",
         "",
         "Legendary Treasure",
@@ -157,258 +60,46 @@
         "LEGENDARY"
       ],
       "wikiLinks": ["https://hypixelskyblock.minecraft.wiki/w/Golden_Dragon_Pet"],
-      "petType": "GOLDEN_DRAGON"
+      "pet": true
     },
-    {
-      "id": "FRACTURED_MONTEZUMA_SOUL;2",
-      "displayName": "[Lvl 100] Montezuma",
-      "rarity": "RARE",
-      "lore": ["RARE"],
-      "wikiLinks": []
-    },
-    {
-      "id": "FRACTURED_MONTEZUMA_SOUL;3",
-      "displayName": "[Lvl 100] Montezuma",
-      "rarity": "EPIC",
-      "lore": ["EPIC"],
-      "wikiLinks": []
-    },
-    {
-      "id": "ANTLERS_RUNE;1",
-      "displayName": "◆ Antlers Rune I",
-      "rarity": "COMMON",
-      "lore": ["COMMON"],
-      "wikiLinks": []
-    },
-    {
-      "id": "ANTLERS_RUNE;2",
-      "displayName": "◆ Antlers Rune II",
-      "rarity": "UNCOMMON",
-      "lore": ["UNCOMMON"],
-      "wikiLinks": []
-    },
-    {
-      "id": "ACACIA_GENERATOR_1",
-      "displayName": "Acacia Minion I",
-      "rarity": "RARE",
-      "lore": ["RARE"],
-      "wikiLinks": []
-    },
-    {
-      "id": "ACACIA_GENERATOR_2",
-      "displayName": "Acacia Minion II",
-      "rarity": "RARE",
-      "lore": ["RARE"],
-      "wikiLinks": []
-    },
-    {
-      "id": "ACACIA_GENERATOR_3",
-      "displayName": "Acacia Minion III",
-      "rarity": "RARE",
-      "lore": ["RARE"],
-      "wikiLinks": []
-    },
-    {
-      "id": "ACACIA_GENERATOR_5",
-      "displayName": "Acacia Minion V",
-      "rarity": "RARE",
-      "lore": ["RARE"],
-      "wikiLinks": []
-    },
-    {
-      "id": "COBBLESTONE_GENERATOR_1",
-      "displayName": "Cobblestone Minion I",
-      "rarity": "RARE",
-      "lore": ["RARE"],
-      "wikiLinks": []
-    },
-    {
-      "id": "OBSIDIAN_GENERATOR_1",
-      "displayName": "Obsidian Minion I",
-      "rarity": "RARE",
-      "lore": ["RARE"],
-      "wikiLinks": []
-    },
-    {
-      "id": "GLOWSTONE_GENERATOR_1",
-      "displayName": "Glowstone Minion I",
-      "rarity": "RARE",
-      "lore": ["RARE"],
-      "wikiLinks": []
-    },
-    {
-      "id": "GRAVEL_GENERATOR_1",
-      "displayName": "Gravel Minion I",
-      "rarity": "RARE",
-      "lore": ["RARE"],
-      "wikiLinks": []
-    },
-    {
-      "id": "SAND_GENERATOR_1",
-      "displayName": "Sand Minion I",
-      "rarity": "RARE",
-      "lore": ["RARE"],
-      "wikiLinks": []
-    },
-    {
-      "id": "CLAY_GENERATOR_1",
-      "displayName": "Clay Minion I",
-      "rarity": "RARE",
-      "lore": ["RARE"],
-      "wikiLinks": []
-    },
-    {
-      "id": "ICE_GENERATOR_1",
-      "displayName": "Ice Minion I",
-      "rarity": "RARE",
-      "lore": ["RARE"],
-      "wikiLinks": []
-    },
-    {
-      "id": "SNOW_GENERATOR_1",
-      "displayName": "Snow Minion I",
-      "rarity": "RARE",
-      "lore": ["RARE"],
-      "wikiLinks": []
-    },
-    {
-      "id": "COAL_GENERATOR_1",
-      "displayName": "Coal Minion I",
-      "rarity": "RARE",
-      "lore": ["RARE"],
-      "wikiLinks": []
-    },
-    {
-      "id": "IRON_GENERATOR_1",
-      "displayName": "Iron Minion I",
-      "rarity": "RARE",
-      "lore": ["RARE"],
-      "wikiLinks": []
-    },
-    {
-      "id": "GOLD_GENERATOR_1",
-      "displayName": "Gold Minion I",
-      "rarity": "RARE",
-      "lore": ["RARE"],
-      "wikiLinks": []
-    },
-    {
-      "id": "LAPIS_GENERATOR_1",
-      "displayName": "Lapis Minion I",
-      "rarity": "RARE",
-      "lore": ["RARE"],
-      "wikiLinks": []
-    },
-    {
-      "id": "REDSTONE_GENERATOR_1",
-      "displayName": "Redstone Minion I",
-      "rarity": "RARE",
-      "lore": ["RARE"],
-      "wikiLinks": []
-    },
-    {
-      "id": "QUARTZ_GENERATOR_1",
-      "displayName": "Quartz Minion I",
-      "rarity": "RARE",
-      "lore": ["RARE"],
-      "wikiLinks": []
-    },
-    {
-      "id": "WHEAT_GENERATOR_1",
-      "displayName": "Wheat Minion I",
-      "rarity": "RARE",
-      "lore": ["RARE"],
-      "wikiLinks": []
-    },
-    {
-      "id": "MELON_GENERATOR_1",
-      "displayName": "Melon Minion I",
-      "rarity": "RARE",
-      "lore": ["RARE"],
-      "wikiLinks": []
-    },
-    {
-      "id": "PUMPKIN_GENERATOR_1",
-      "displayName": "Pumpkin Minion I",
-      "rarity": "RARE",
-      "lore": ["RARE"],
-      "wikiLinks": []
-    },
-    {
-      "id": "CARROT_GENERATOR_1",
-      "displayName": "Carrot Minion I",
-      "rarity": "RARE",
-      "lore": ["RARE"],
-      "wikiLinks": []
-    },
-    {
-      "id": "POTATO_GENERATOR_1",
-      "displayName": "Potato Minion I",
-      "rarity": "RARE",
-      "lore": ["RARE"],
-      "wikiLinks": []
-    },
-    {
-      "id": "CACTUS_GENERATOR_1",
-      "displayName": "Cactus Minion I",
-      "rarity": "RARE",
-      "lore": ["RARE"],
-      "wikiLinks": []
-    },
-    {
-      "id": "COCOA_GENERATOR_1",
-      "displayName": "Cocoa Minion I",
-      "rarity": "RARE",
-      "lore": ["RARE"],
-      "wikiLinks": []
-    },
-    {
-      "id": "SUGAR_CANE_GENERATOR_1",
-      "displayName": "Sugar Cane Minion I",
-      "rarity": "RARE",
-      "lore": ["RARE"],
-      "wikiLinks": []
-    },
-    {
-      "id": "MUSHROOM_GENERATOR_1",
-      "displayName": "Mushroom Minion I",
-      "rarity": "RARE",
-      "lore": ["RARE"],
-      "wikiLinks": []
-    },
-    {
-      "id": "OAK_GENERATOR_1",
-      "displayName": "Oak Minion I",
-      "rarity": "RARE",
-      "lore": ["RARE"],
-      "wikiLinks": []
-    },
-    {
-      "id": "BIRCH_GENERATOR_1",
-      "displayName": "Birch Minion I",
-      "rarity": "RARE",
-      "lore": ["RARE"],
-      "wikiLinks": []
-    },
-    {
-      "id": "JUNGLE_GENERATOR_1",
-      "displayName": "Jungle Minion I",
-      "rarity": "RARE",
-      "lore": ["RARE"],
-      "wikiLinks": []
-    },
-    {
-      "id": "PAPER",
-      "displayName": "Paper",
-      "lore": ["Original paper fixture"],
-      "rarity": "COMMON",
-      "wikiLinks": []
-    },
+    { "id": "FRACTURED_MONTEZUMA_SOUL;2", "lines": ["RARE"], "wikiLinks": [] },
+    { "id": "FRACTURED_MONTEZUMA_SOUL;3", "lines": ["EPIC"], "wikiLinks": [] },
+    { "id": "ANTLERS_RUNE;1", "lines": ["COMMON"], "wikiLinks": [] },
+    { "id": "ANTLERS_RUNE;2", "lines": ["UNCOMMON"], "wikiLinks": [] },
+    { "id": "ACACIA_GENERATOR_1", "lines": ["RARE"], "wikiLinks": [] },
+    { "id": "ACACIA_GENERATOR_2", "lines": ["RARE"], "wikiLinks": [] },
+    { "id": "ACACIA_GENERATOR_3", "lines": ["RARE"], "wikiLinks": [] },
+    { "id": "ACACIA_GENERATOR_5", "lines": ["RARE"], "wikiLinks": [] },
+    { "id": "COBBLESTONE_GENERATOR_1", "lines": ["RARE"], "wikiLinks": [] },
+    { "id": "OBSIDIAN_GENERATOR_1", "lines": ["RARE"], "wikiLinks": [] },
+    { "id": "GLOWSTONE_GENERATOR_1", "lines": ["RARE"], "wikiLinks": [] },
+    { "id": "GRAVEL_GENERATOR_1", "lines": ["RARE"], "wikiLinks": [] },
+    { "id": "SAND_GENERATOR_1", "lines": ["RARE"], "wikiLinks": [] },
+    { "id": "CLAY_GENERATOR_1", "lines": ["RARE"], "wikiLinks": [] },
+    { "id": "ICE_GENERATOR_1", "lines": ["RARE"], "wikiLinks": [] },
+    { "id": "SNOW_GENERATOR_1", "lines": ["RARE"], "wikiLinks": [] },
+    { "id": "COAL_GENERATOR_1", "lines": ["RARE"], "wikiLinks": [] },
+    { "id": "IRON_GENERATOR_1", "lines": ["RARE"], "wikiLinks": [] },
+    { "id": "GOLD_GENERATOR_1", "lines": ["RARE"], "wikiLinks": [] },
+    { "id": "LAPIS_GENERATOR_1", "lines": ["RARE"], "wikiLinks": [] },
+    { "id": "REDSTONE_GENERATOR_1", "lines": ["RARE"], "wikiLinks": [] },
+    { "id": "QUARTZ_GENERATOR_1", "lines": ["RARE"], "wikiLinks": [] },
+    { "id": "WHEAT_GENERATOR_1", "lines": ["RARE"], "wikiLinks": [] },
+    { "id": "MELON_GENERATOR_1", "lines": ["RARE"], "wikiLinks": [] },
+    { "id": "PUMPKIN_GENERATOR_1", "lines": ["RARE"], "wikiLinks": [] },
+    { "id": "CARROT_GENERATOR_1", "lines": ["RARE"], "wikiLinks": [] },
+    { "id": "POTATO_GENERATOR_1", "lines": ["RARE"], "wikiLinks": [] },
+    { "id": "CACTUS_GENERATOR_1", "lines": ["RARE"], "wikiLinks": [] },
+    { "id": "COCOA_GENERATOR_1", "lines": ["RARE"], "wikiLinks": [] },
+    { "id": "SUGAR_CANE_GENERATOR_1", "lines": ["RARE"], "wikiLinks": [] },
+    { "id": "MUSHROOM_GENERATOR_1", "lines": ["RARE"], "wikiLinks": [] },
+    { "id": "OAK_GENERATOR_1", "lines": ["RARE"], "wikiLinks": [] },
+    { "id": "BIRCH_GENERATOR_1", "lines": ["RARE"], "wikiLinks": [] },
+    { "id": "JUNGLE_GENERATOR_1", "lines": ["RARE"], "wikiLinks": [] },
+    { "id": "PAPER", "lines": ["Original paper fixture"], "wikiLinks": [] },
     {
       "id": "ARMADILLO;2",
-      "displayName": "Armadillo",
-      "rarity": "RARE",
-      "lore": [
+      "lines": [
         "Mining Mount",
         "",
         "Defense: +{DEFENSE}",
@@ -433,13 +124,11 @@
         "RARE"
       ],
       "wikiLinks": ["https://hypixelskyblock.minecraft.wiki/w/Armadillo_Pet"],
-      "petType": "ARMADILLO"
+      "pet": true
     },
     {
       "id": "REAPER_SWORD",
-      "displayName": "Reaper Falchion",
-      "rarity": "EPIC",
-      "lore": [
+      "lines": [
         "Damage: +120",
         "Strength: +100",
         "Intelligence: +200",
@@ -458,9 +147,7 @@
     },
     {
       "id": "TITANIUM_DRILL_1",
-      "displayName": "Titanium Drill DR-X355",
-      "rarity": "EPIC",
-      "lore": [
+      "lines": [
         "Breaking Power 7",
         "",
         "Damage: +75",
@@ -492,17 +179,15 @@
     },
     {
       "id": "ASPECT_OF_THE_END",
-      "displayName": "Aspect of the End",
-      "rarity": "RARE",
-      "lore": [
+      "lines": [
         "Damage: +100",
         "Strength: +100",
-        "Gemstones: [\ue003]",
+        "Gemstones: []",
         "",
         "Ability: Instant Transmission  RIGHT CLICK",
         "Teleport 8 blocks ahead of you and",
-        "gain +50 \ue022 Speed for 3 seconds.",
-        "Mana Cost: 50\ue003",
+        "gain +50  Speed for 3 seconds.",
+        "Mana Cost: 50",
         "",
         "This item can be reforged!",
         "RARE SWORD"
@@ -511,9 +196,7 @@
     },
     {
       "id": "HOLY_ICE",
-      "displayName": "Holy Ice",
-      "rarity": "RARE",
-      "lore": [
+      "lines": [
         "Ability: Splash Yo Face  RIGHT CLICK",
         "For the next 1.5s, reduce ❤ damage taken by",
         "80%.",
@@ -526,16 +209,14 @@
     },
     {
       "id": "AXE_OF_THE_SHREDDED",
-      "displayName": "Halberd of the Shredded",
-      "rarity": "LEGENDARY",
-      "lore": [
+      "lines": [
         "Damage: +140",
         "Strength: +115",
-        "Gemstones: [\ue00d] [⚔]",
+        "Gemstones: [] [⚔]",
         "",
         "Heal 25❤ per hit.",
-        "Deal +250% damage to \ue084 Undead mobs.",
-        "Gain +45☯ Combat Wisdom against \ue084",
+        "Deal +250% damage to  Undead mobs.",
+        "Gain +45☯ Combat Wisdom against ",
         "Undead mobs.",
         "",
         "Ability: Throw  RIGHT CLICK",
@@ -544,7 +225,7 @@
         "damage. Consecutive throws cost 2x",
         "more mana and deal 2x more damage",
         "than the previous. (max 16x)",
-        "Mana Cost: 20\ue003",
+        "Mana Cost: 20",
         "",
         "This item can be reforged!",
         "☠ Requires Zombie Slayer 8.",
@@ -554,22 +235,20 @@
     },
     {
       "id": "ABYSSAL_BOOTS",
-      "displayName": "Abyssal Boots",
-      "rarity": "LEGENDARY",
-      "lore": [
+      "lines": [
         "Health: +120",
         "Defense: +110",
         "Sea Creature Chance: +2%",
         "Respiration: +5",
         "Pressure Resistance: +20",
-        "Gemstones: [\ue00c] [\ue054]",
+        "Gemstones: [] []",
         "",
         "Full Set Bonus: One with the Fish (0/4)",
         "Grants the ability to breathe",
         "permanently while underwater.",
         "",
         "Tiered Bonus: Deep Sea Diver (0/4)",
-        "Grants +0\ue025 Treasure Chance while",
+        "Grants +0 Treasure Chance while",
         "underwater.",
         "",
         "This item can be reforged!",
@@ -580,9 +259,7 @@
     },
     {
       "id": "SHADY_RING",
-      "displayName": "Shady Ring",
-      "rarity": "UNCOMMON",
-      "lore": [
+      "lines": [
         "Accessory Power: +5",
         "",
         "Get 1% off on most shops.",
@@ -595,9 +272,7 @@
     },
     {
       "id": "LIFE_STEAL;3",
-      "displayName": "Enchanted Book",
-      "rarity": "COMMON",
-      "lore": [
+      "lines": [
         "Combinable in Anvil",
         "",
         "Life Steal III",
@@ -625,9 +300,7 @@
     },
     {
       "id": "REVENANT_CATALYST",
-      "displayName": "Revenant Catalyst",
-      "rarity": "EPIC",
-      "lore": [
+      "lines": [
         "Drops rarely from Revenant Horror",
         "when you are at least Zombie Slayer",
         "LVL 6.",
@@ -642,9 +315,7 @@
     },
     {
       "id": "BLOOMING_THORNS",
-      "displayName": "Blooming Thorns",
-      "rarity": "EPIC",
-      "lore": [
+      "lines": [
         "Reforge Stone",
         "Combinable in Anvil",
         "",
@@ -668,16 +339,12 @@
     },
     {
       "id": "ENCHANTED_DIAMOND",
-      "displayName": "Enchanted Diamond",
-      "rarity": "UNCOMMON",
-      "lore": ["Collection Item", "", "UNCOMMON ORE"],
+      "lines": ["Collection Item", "", "UNCOMMON ORE"],
       "wikiLinks": ["https://hypixelskyblock.minecraft.wiki/w/Enchanted_Diamond"]
     },
     {
       "id": "FERMENTO_ARTIFACT",
-      "displayName": "Fermento Artifact",
-      "rarity": "RARE",
-      "lore": [
+      "lines": [
         "Wheat Fortune: +30",
         "Carrot Fortune: +30",
         "Potato Fortune: +30",
@@ -695,65 +362,16 @@
       ],
       "wikiLinks": ["https://hypixelskyblock.minecraft.wiki/w/Fermento_Artifact"]
     },
-    {
-      "id": "TIGER;0",
-      "displayName": "Tiger",
-      "rarity": "COMMON",
-      "lore": ["COMMON"],
-      "wikiLinks": [],
-      "petType": "TIGER"
-    },
-    {
-      "id": "TIGER;1",
-      "displayName": "Tiger",
-      "rarity": "UNCOMMON",
-      "lore": ["UNCOMMON"],
-      "wikiLinks": [],
-      "petType": "TIGER"
-    },
-    {
-      "id": "TIGER;2",
-      "displayName": "Tiger",
-      "rarity": "RARE",
-      "lore": ["RARE"],
-      "wikiLinks": [],
-      "petType": "TIGER"
-    },
-    {
-      "id": "TIGER;3",
-      "displayName": "Tiger",
-      "rarity": "EPIC",
-      "lore": ["EPIC"],
-      "wikiLinks": [],
-      "petType": "TIGER"
-    },
-    {
-      "id": "TIGER;4",
-      "displayName": "Tiger",
-      "rarity": "LEGENDARY",
-      "lore": ["LEGENDARY"],
-      "wikiLinks": [],
-      "petType": "TIGER"
-    },
-    {
-      "id": "RAW_CHICKEN",
-      "displayName": "Raw Chicken",
-      "rarity": "COMMON",
-      "lore": ["COMMON"],
-      "wikiLinks": []
-    },
-    {
-      "id": "ENCHANTED_RAW_CHICKEN",
-      "displayName": "Enchanted Raw Chicken",
-      "rarity": "UNCOMMON",
-      "lore": ["UNCOMMON"],
-      "wikiLinks": []
-    },
+    { "id": "TIGER;0", "lines": ["COMMON"], "wikiLinks": [], "pet": true },
+    { "id": "TIGER;1", "lines": ["UNCOMMON"], "wikiLinks": [], "pet": true },
+    { "id": "TIGER;2", "lines": ["RARE"], "wikiLinks": [], "pet": true },
+    { "id": "TIGER;3", "lines": ["EPIC"], "wikiLinks": [], "pet": true },
+    { "id": "TIGER;4", "lines": ["LEGENDARY"], "wikiLinks": [], "pet": true },
+    { "id": "RAW_CHICKEN", "lines": ["COMMON"], "wikiLinks": [] },
+    { "id": "ENCHANTED_RAW_CHICKEN", "lines": ["UNCOMMON"], "wikiLinks": [] },
     {
       "id": "ATTRIBUTE_SHARD_NATURE_ELEMENTAL;1",
-      "displayName": "Grove Shard",
-      "rarity": "COMMON",
-      "lore": [
+      "lines": [
         "Nature Elemental I",
         "Grants +2  Health.",
         "",
@@ -769,9 +387,7 @@
     },
     {
       "id": "ATTRIBUTE_SHARD_FORTUNATE_FARMER;1",
-      "displayName": "Fly Shard",
-      "rarity": "COMMON",
-      "lore": [
+      "lines": [
         "Fortunate Farmer I",
         "Grants +2.5  Farming Fortune.",
         "",
@@ -787,9 +403,7 @@
     },
     {
       "id": "ATTRIBUTE_SHARD_INFILTRATION;1",
-      "displayName": "Earthworm Shard",
-      "rarity": "UNCOMMON",
-      "lore": [
+      "lines": [
         "Infiltration I",
         "Grants +3  Farming Fortune if",
         "your Garden Plot currently has a ",
@@ -808,9 +422,7 @@
     },
     {
       "id": "ATTRIBUTE_SHARD_FIESTA_FORTUNE;1",
-      "displayName": "Packrat Shard",
-      "rarity": "UNCOMMON",
-      "lore": [
+      "lines": [
         "Fiesta Fortune I",
         "Grants +5  Gemstone Fortune while",
         "Mayor Cole's Mining Fiesta perk is",
@@ -829,9 +441,7 @@
     },
     {
       "id": "ATTRIBUTE_SHARD_SPRAYONATOR_SERENDIPITY;1",
-      "displayName": "Rat Shard",
-      "rarity": "UNCOMMON",
-      "lore": [
+      "lines": [
         "Sprayonator Serendipity I",
         "Grants a +1% chance for  Pests to",
         "drop an extra Sprayonator Material.",
@@ -849,9 +459,7 @@
     },
     {
       "id": "ATTRIBUTE_SHARD_SPIDER_ESSENCE;1",
-      "displayName": "Arachne Shard",
-      "rarity": "RARE",
-      "lore": [
+      "lines": [
         "Essence of Arthropods I",
         "Gain +1% more Spider Essence.",
         "",
@@ -868,9 +476,7 @@
     },
     {
       "id": "ATTRIBUTE_SHARD_UNDEAD_ESSENCE;1",
-      "displayName": "Revenant Shard",
-      "rarity": "RARE",
-      "lore": [
+      "lines": [
         "Essence of Unliving I",
         "Gain +1% more Undead Essence.",
         "",
@@ -887,9 +493,7 @@
     },
     {
       "id": "ATTRIBUTE_SHARD_CATACOMBS_CAP;1",
-      "displayName": "Folf Shard",
-      "rarity": "RARE",
-      "lore": [
+      "lines": [
         "Catacombs Cap I",
         "Increases your  Speed Cap by +5",
         "while in The Catacombs.",
@@ -907,9 +511,7 @@
     },
     {
       "id": "ATTRIBUTE_SHARD_DEADEYE;1",
-      "displayName": "Skeletor Shard",
-      "rarity": "RARE",
-      "lore": [
+      "lines": [
         "Deadeye I",
         "Increases damage from ranged",
         "weapons by +2.5%.",
@@ -926,9 +528,7 @@
     },
     {
       "id": "ATTRIBUTE_SHARD_REPTILOID;1",
-      "displayName": "Chameleon Shard",
-      "rarity": "LEGENDARY",
-      "lore": [
+      "lines": [
         "Reptiloid I",
         "Fusing a Chameleon with a Shard",
         "grants the next 3 Shards from that",
@@ -943,9 +543,7 @@
     },
     {
       "id": "ASHWREATH",
-      "displayName": "Ashwreath",
-      "rarity": "COMMON",
-      "lore": [
+      "lines": [
         "It rises from ashen ground, gray",
         "and whispering.",
         "",
@@ -958,9 +556,7 @@
     },
     {
       "id": "WITHERBLOOM",
-      "displayName": "Witherbloom",
-      "rarity": "COMMON",
-      "lore": [
+      "lines": [
         "A plant that only thrives in the",
         "presence of decay, its petals",
         "growing strong where life once was.",
@@ -975,9 +571,7 @@
     },
     {
       "id": "CINDERSHADE",
-      "displayName": "Cindershade",
-      "rarity": "UNCOMMON",
-      "lore": [
+      "lines": [
         "A hazy flower that glows like dying",
         "embers, stuck somewhere between",
         "fire and life.",
@@ -991,9 +585,7 @@
     },
     {
       "id": "LONELILY",
-      "displayName": "Lonelily",
-      "rarity": "COMMON",
-      "lore": [
+      "lines": [
         "A delicate flower that only blooms",
         "when left alone, thriving in the",
         "stillness of its own space.",
@@ -1007,9 +599,7 @@
     },
     {
       "id": "DUSTGRAIN",
-      "displayName": "Dustgrain",
-      "rarity": "COMMON",
-      "lore": [
+      "lines": [
         "Fragile and dry, it crumbles with the",
         "slightest touch.",
         "",
@@ -1022,9 +612,7 @@
     },
     {
       "id": "SHADEVINE",
-      "displayName": "Shadevine",
-      "rarity": "COMMON",
-      "lore": [
+      "lines": [
         "Tough and tangled, it grows where",
         "few others can.",
         "",
@@ -1037,9 +625,7 @@
     },
     {
       "id": "DUSKBLOOM",
-      "displayName": "Duskbloom",
-      "rarity": "UNCOMMON",
-      "lore": [
+      "lines": [
         "It turns to neither day nor night,",
         "lost somewhere in between.",
         "",
@@ -1052,9 +638,7 @@
     },
     {
       "id": "NOCTILUME",
-      "displayName": "Noctilume",
-      "rarity": "RARE",
-      "lore": [
+      "lines": [
         "A delicate flower that needs just",
         "the right balance of day and night,",
         "changing colors to show when it's",
@@ -1067,72 +651,32 @@
       ],
       "wikiLinks": []
     },
-    {
-      "id": "NETHER_STALK",
-      "displayName": "Nether Wart",
-      "rarity": "COMMON",
-      "lore": ["Brewing Ingredient", "Collection Item", "", "COMMON"],
-      "wikiLinks": []
-    },
+    { "id": "NETHER_STALK", "lines": ["Brewing Ingredient", "Collection Item", "", "COMMON"], "wikiLinks": [] },
     {
       "id": "DEAD_PLANT",
-      "displayName": "Dead Plant",
-      "rarity": "UNCOMMON",
-      "lore": ["Once full of life, now a reminder of", "your terrible gardening skills.", "", "UNCOMMON"],
+      "lines": ["Once full of life, now a reminder of", "your terrible gardening skills.", "", "UNCOMMON"],
       "wikiLinks": []
     },
-    {
-      "id": "WHEAT",
-      "displayName": "Wheat",
-      "rarity": "COMMON",
-      "lore": ["Collection Item", "", "COMMON"],
-      "wikiLinks": []
-    },
-    {
-      "id": "CACTUS",
-      "displayName": "Cactus",
-      "rarity": "COMMON",
-      "lore": ["Brewing Ingredient", "Collection Item", "", "COMMON"],
-      "wikiLinks": []
-    },
-    {
-      "id": "SUGAR_CANE",
-      "displayName": "Sugar Cane",
-      "rarity": "COMMON",
-      "lore": ["Collection Item", "", "COMMON"],
-      "wikiLinks": []
-    },
-    {
-      "id": "MOONFLOWER",
-      "displayName": "Moonflower",
-      "rarity": "COMMON",
-      "lore": ["Collection Item", "", "COMMON"],
-      "wikiLinks": []
-    },
-    {
-      "id": "DOUBLE_PLANT",
-      "displayName": "Sunflower",
-      "rarity": "COMMON",
-      "lore": ["Collection Item", "", "COMMON"],
-      "wikiLinks": []
-    }
+    { "id": "WHEAT", "lines": ["Collection Item", "", "COMMON"], "wikiLinks": [] },
+    { "id": "CACTUS", "lines": ["Brewing Ingredient", "Collection Item", "", "COMMON"], "wikiLinks": [] },
+    { "id": "SUGAR_CANE", "lines": ["Collection Item", "", "COMMON"], "wikiLinks": [] },
+    { "id": "MOONFLOWER", "lines": ["Collection Item", "", "COMMON"], "wikiLinks": [] },
+    { "id": "DOUBLE_PLANT", "lines": ["Collection Item", "", "COMMON"], "wikiLinks": [] }
   ],
-  "collections": [{ "item": "RAW_CHICKEN", "skill": "FARMING" }],
-  "minedBlocks": [],
   "stats": {
     "Accessory Power": { "colour": "6" },
-    "Attack Speed": { "glyph": "\ue001", "colour": "e" },
+    "Attack Speed": { "glyph": "", "colour": "e" },
     "Breaking Power": {},
-    "Damage": { "glyph": "\ue050", "colour": "c" },
-    "Defense": { "glyph": "\ue008", "colour": "a" },
-    "Health": { "glyph": "\ue010", "colour": "c" },
-    "Intelligence": { "glyph": "\ue003", "colour": "b" },
-    "Magic Find": { "glyph": "\ue01a", "colour": "b" },
-    "Mining Fortune": { "glyph": "\ue053", "colour": "6" },
-    "Mining Speed": { "glyph": "\ue015", "colour": "6" },
-    "Pressure Resistance": { "glyph": "\ue01b", "colour": "9" },
-    "Respiration": { "glyph": "\ue01d", "colour": "3" },
-    "Sea Creature Chance": { "glyph": "\ue021", "colour": "3" },
-    "Strength": { "glyph": "\ue00d", "colour": "c" }
+    "Damage": { "glyph": "", "colour": "c" },
+    "Defense": { "glyph": "", "colour": "a" },
+    "Health": { "glyph": "", "colour": "c" },
+    "Intelligence": { "glyph": "", "colour": "b" },
+    "Magic Find": { "glyph": "", "colour": "b" },
+    "Mining Fortune": { "glyph": "", "colour": "6" },
+    "Mining Speed": { "glyph": "", "colour": "6" },
+    "Pressure Resistance": { "glyph": "", "colour": "9" },
+    "Respiration": { "glyph": "", "colour": "3" },
+    "Sea Creature Chance": { "glyph": "", "colour": "3" },
+    "Strength": { "glyph": "", "colour": "c" }
   }
 }

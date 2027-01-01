@@ -4,7 +4,17 @@ import type { SlayerRecord } from '@r0cksolid/emerald-core/levels'
 import type { MobVariantRecord } from '@r0cksolid/emerald-core/mobs'
 import type { KatRecipe, PetRecord } from '@r0cksolid/emerald-core/pets'
 import type { ShardRecord } from '@r0cksolid/emerald-core/shards'
-import { checkGreenhouse, checkLevels, checkMobs, checkPets, checkShards, checkStatGlyphs } from './check-data.ts'
+import type { ItemRecord } from '@r0cksolid/emerald-core/items'
+import {
+  checkGreenhouse,
+  checkItems,
+  checkLevels,
+  checkLore,
+  checkMobs,
+  checkPets,
+  checkShards,
+  checkStatGlyphs,
+} from './check-data.ts'
 
 describe('checkStatGlyphs', () => {
   it.each([
@@ -12,6 +22,47 @@ describe('checkStatGlyphs', () => {
     ['a font symbol', { Health: { glyph: '❤', colour: 'c' } }, /Health.*U\+2764/],
   ] as const)('rejects %s the glyph table lacks', (_, stats, error) => {
     expect(() => checkStatGlyphs(stats, { '☯': 'a'.repeat(64) })).toThrow(error)
+  })
+})
+
+describe('checkItems', () => {
+  const book = (order: number, category: ItemRecord['category'] = 'enchantedBook'): ItemRecord => ({
+    id: `SMITE;${order}`,
+    displayName: 'Enchanted Book',
+    rarity: 'COMMON',
+    category,
+    family: { kind: 'book', key: 'book:SMITE', base: 'Smite', order },
+  })
+
+  it('rejects two items with one id, and two collections of one item', () => {
+    expect(() => checkItems({ items: [book(1), book(1)], collections: [] })).toThrow(
+      'The item SMITE;1 has more than one record.',
+    )
+    const wheat = { item: 'WHEAT', skill: 'FARMING' } as const
+    expect(() => checkItems({ items: [], collections: [wheat, wheat] })).toThrow(
+      'The collection WHEAT has more than one record.',
+    )
+  })
+
+  it('rejects a family whose members fall in different categories', () => {
+    expect(() => checkItems({ items: [book(1), book(2)], collections: [] })).not.toThrow()
+    expect(() => checkItems({ items: [book(1), book(2, 'pet')], collections: [] })).toThrow(
+      'Family book:SMITE mixes the enchantedBook and pet categories',
+    )
+  })
+
+  it('rejects lore that is missing, out of order, or of no item', () => {
+    const check =
+      (...orders: Array<number>) =>
+      () =>
+        checkLore(
+          { lore: orders.map((order) => ({ id: book(order).id, lines: [], wikiLinks: [] })) },
+          { items: [book(1), book(2)] },
+        )
+    expect(check(1, 2)).not.toThrow()
+    expect(check(1)).toThrow('from SMITE;2 on')
+    expect(check(2, 1)).toThrow('from SMITE;1 on')
+    expect(check(1, 2, 3)).toThrow('from SMITE;3 on')
   })
 })
 
@@ -135,13 +186,7 @@ describe('checkPets', () => {
     lore: ['Farming Pet'],
   })
   const pets = [pet(0), pet(1)]
-  const items = pets.map(({ id, lore }) => ({
-    id,
-    displayName: 'Bee',
-    rarity: 'COMMON' as const,
-    lore: [...lore],
-    wikiLinks: [],
-  }))
+  const lore = pets.map((each) => ({ id: each.id, lines: each.lore, wikiLinks: [] }))
   const upgrade = (ordinal: number): KatRecipe => ({
     kind: 'kat',
     id: `BEE;1:kat:${ordinal}`,
@@ -154,11 +199,11 @@ describe('checkPets', () => {
   const upgrades = [upgrade(0)]
 
   it("takes pets with their items' lore, and one upgrade to a pet", () => {
-    expect(() => checkPets({ pets, upgrades }, items)).not.toThrow()
+    expect(() => checkPets({ pets, upgrades }, { lore })).not.toThrow()
   })
 
   it('rejects two pets with one id', () => {
-    expect(() => checkPets({ pets: [...pets, pet(1)], upgrades }, items)).toThrow(
+    expect(() => checkPets({ pets: [...pets, pet(1)], upgrades }, { lore })).toThrow(
       'The pet BEE;1 has more than one record.',
     )
   })
@@ -167,23 +212,23 @@ describe('checkPets', () => {
     const honey = { kind: 'item', id: 'HONEY', count: 8 } as const
     const own = { kind: 'item', id: 'BEE;1', count: 1 } as const
     const message = "The Kat upgrade to BEE;1 doesn't cost exactly one other pet."
-    expect(() => checkPets({ pets, upgrades: [{ ...upgrade(0), costs: [honey, own] }] }, items)).toThrow(message)
+    expect(() => checkPets({ pets, upgrades: [{ ...upgrade(0), costs: [honey, own] }] }, { lore })).toThrow(message)
     const twice = [...upgrade(0).costs, { kind: 'item', id: 'BEE;0', count: 1 } as const]
-    expect(() => checkPets({ pets, upgrades: [{ ...upgrade(0), costs: twice }] }, items)).toThrow(message)
+    expect(() => checkPets({ pets, upgrades: [{ ...upgrade(0), costs: twice }] }, { lore })).toThrow(message)
   })
 
   it("rejects a pet with other lore than its item's, or without an item", () => {
     const reworded = { ...pet(1), lore: ['Mining Pet'] }
-    expect(() => checkPets({ pets: [pet(0), reworded], upgrades }, items)).toThrow(
+    expect(() => checkPets({ pets: [pet(0), reworded], upgrades }, { lore })).toThrow(
       'The pet BEE;1 has other lore than its item.',
     )
-    expect(() => checkPets({ pets, upgrades }, items.slice(0, 1))).toThrow(
+    expect(() => checkPets({ pets, upgrades }, { lore: lore.slice(0, 1) })).toThrow(
       'The pet BEE;1 has other lore than its item.',
     )
   })
 
   it('rejects two Kat upgrades to one pet', () => {
-    expect(() => checkPets({ pets, upgrades: [...upgrades, upgrade(1)] }, items)).toThrow(
+    expect(() => checkPets({ pets, upgrades: [...upgrades, upgrade(1)] }, { lore })).toThrow(
       'The Kat upgrade to BEE;1 has more than one record.',
     )
   })

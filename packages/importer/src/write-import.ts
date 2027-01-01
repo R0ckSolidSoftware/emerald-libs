@@ -26,7 +26,7 @@ export function checkImportRecords({
   checkData(data)
   const manifest = validateManifest(
     iconManifest,
-    data.snapshot.items.map(({ id }) => id),
+    data.items.items.map(({ id }) => id),
   )
   checkDisplayIcons(data.icons, manifest)
   checkManifestPins(manifest, data.meta)

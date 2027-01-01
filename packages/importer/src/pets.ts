@@ -1,6 +1,7 @@
 import { z } from 'zod'
-import { RARITIES, familyTags } from '@r0cksolid/emerald-core'
-import type { Item } from '@r0cksolid/emerald-core'
+import { RARITIES } from '@r0cksolid/emerald-core'
+import { familyTags } from './family.ts'
+import type { SourceItem } from './items.ts'
 import type { PetLevels, PetRecord } from '@r0cksolid/emerald-core/pets'
 import { readJson } from './checked.ts'
 
@@ -68,7 +69,7 @@ const LEVELLING_CURVE = /^(\d+):(\d+):1$/
  * @param item - The item; its display name and lore are its text.
  * @returns Each placeholder's name without braces, once, in the order the text first uses it.
  */
-function placeholdersOf(item: Pick<Item, 'displayName' | 'lore'>): Array<string> {
+function placeholdersOf(item: Pick<SourceItem, 'displayName' | 'lore'>): Array<string> {
   const names = [item.displayName, ...item.lore].flatMap((text) =>
     [...text.matchAll(PLACEHOLDER)].flatMap(([, name]) =>
       name === undefined || name === LEVEL_PLACEHOLDER ? [] : [name],
@@ -129,7 +130,7 @@ function rangeOf(entry: Entry, label: string): Pick<PetLevels, 'min' | 'max'> {
  * naming the pet and rarity when a petnums entry is used by no item or has a curve it cannot read.
  */
 function petLevelsOf(
-  items: ReadonlyArray<Pick<Item, 'id' | 'displayName' | 'lore' | 'petType'>>,
+  items: ReadonlyArray<Pick<SourceItem, 'id' | 'displayName' | 'lore' | 'petType'>>,
   petnums: PetNums,
 ): Map<string, PetLevels> {
   const levels = new Map<string, PetLevels>()
@@ -183,7 +184,7 @@ function petLevelsOf(
  * @returns One record per pet, in the items' order.
  * @throws Error as {@link petLevelsOf} does.
  */
-export function petRecordsOf(items: ReadonlyArray<Item>, petnums: PetNums): Array<PetRecord> {
+export function petRecordsOf(items: ReadonlyArray<SourceItem>, petnums: PetNums): Array<PetRecord> {
   const levels = petLevelsOf(items, petnums)
   const families = familyTags(items)
   return items.flatMap(({ id, petType, lore }) => {

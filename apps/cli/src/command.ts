@@ -4,7 +4,8 @@
 import { parseArgs } from 'node:util'
 import type { ParseArgsOptionDescriptor } from 'node:util'
 import { LEVEL_STYLES, isLevelStyle } from '@r0cksolid/emerald-core'
-import type { CatalogOptions, ItemCatalog, RelatedItem } from '@r0cksolid/emerald-core'
+import type { CatalogOptions, ItemCatalog } from '@r0cksolid/emerald-core'
+import type { RelatedItem } from '@r0cksolid/emerald-core/items'
 import { resolveItem } from './resolve-item.ts'
 import { readSettings } from './settings.ts'
 
@@ -145,7 +146,7 @@ type Context<Read> = {
 }
 
 /** Loads the catalog a command answers from, with its levels written in one style. */
-export type LoadCatalog = (options: Pick<CatalogOptions, 'levels'>) => Promise<ItemCatalog>
+export type LoadCatalog = (options: Pick<CatalogOptions, 'levels'>) => ItemCatalog
 
 /** A subcommand, as `run.ts` runs it. */
 export type Command = {
@@ -264,7 +265,7 @@ export function defineCommand<const Options extends Record<string, OptionSpec>, 
       // Passing --levels skips the file, so a script that pins its style can't be stopped
       // by a bad one.
       const levels = shared.levels ?? (await readSettings()).levels
-      const catalog = await load({ levels })
+      const catalog = load({ levels })
       await spec.run({
         values: read,
         argument,

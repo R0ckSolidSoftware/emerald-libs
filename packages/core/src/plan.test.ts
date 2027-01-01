@@ -1,8 +1,9 @@
 import { describe, expect, expectTypeOf, it } from 'vitest'
-import { testCatalog, testItem } from '../testing/catalog.ts'
+import { testBook, testCatalog, testItem } from '../testing/catalog.ts'
 import { SHARDS } from '../testing/shards.ts'
 import type { DropSource } from './mobs/schema.ts'
-import type { Item, ItemRecipe } from './model.ts'
+import type { ItemRecipe } from './item-recipes-schema.ts'
+import type { Collection } from './items/schema.ts'
 import type { CraftCost, CraftRecipe, ForgeRecipe, TradeCost, TradeRecipe } from './recipes/schema.ts'
 import type { NpcRecipe } from './npcs/schema.ts'
 import { CRAFT_SLOTS } from './shared/recipe.ts'
@@ -11,7 +12,6 @@ import { itemPlan, priceFor } from './plan.ts'
 import { PlanStepSchema } from './plan-schema.ts'
 import type { ItemPlan, PlanStep } from './plan-schema.ts'
 import type { ShardRecipe, ShardRecord } from './shards/schema.ts'
-import type { Snapshot } from './snapshot.ts'
 import { itemWays } from './ways.ts'
 import { StepWaySchema } from './ways-schema.ts'
 import type { StepWay } from './ways-schema.ts'
@@ -65,17 +65,14 @@ const trade = (output: string, costs: Array<TradeCost>, ordinal = 0): TradeRecip
 })
 
 /** A levelled book whose lore lists one source, such as ` - Bazaar (I)`. */
-const listedBook = (id: string, line: string): Item => ({
-  ...testItem(id, 'Enchanted Book'),
-  lore: ['Combinable in Anvil', '', 'Test Book I', '', 'Sources:', line],
-})
+const listedBook = (id: string, line: string) => testBook(id, 'Test Book', 'RARE', ['', 'Sources:', line])
 
 /**
  * A catalog holding an item for every id the recipes name, and the given records. The
  * listed currencies carry NEU's currency lore line.
  */
 const catalogOf = (
-  records: { recipes?: ReadonlyArray<ItemRecipe>; collections?: Snapshot['collections'] },
+  records: { recipes?: ReadonlyArray<ItemRecipe>; collections?: ReadonlyArray<Collection> },
   currencies: ReadonlyArray<string> = [],
 ) => {
   const ids = new Set(

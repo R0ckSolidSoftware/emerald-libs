@@ -1,5 +1,6 @@
 // What each kind of page holds, read from the catalog. Pure data: the view lays it out.
-import { givesItem, huntsOfDrop, itemUses, itemWays, mobTypeLine } from '@r0cksolid/emerald-core'
+import { givesItem, huntsOfDrop, itemUses, itemWays } from '@r0cksolid/emerald-core'
+import { mobTypeLine } from '@r0cksolid/emerald-core/items'
 import type { DeepReadonly, Hunt, ItemCatalog, ItemRecipe, Way } from '@r0cksolid/emerald-core'
 import type { GreenhouseLayout } from '@r0cksolid/emerald-core/greenhouse'
 import { sortDrops } from '@r0cksolid/emerald-core/mobs'
@@ -111,7 +112,7 @@ function variantLabels(mobs: DeepReadonly<CoreMob>['variants']) {
  * dropped outright, such as by a slayer boss, stays a drop.
  */
 export function mobOf(catalog: ItemCatalog, id: string): Mob {
-  const lore = catalog.item(id)?.lore ?? []
+  const lore = catalog.lore.linesOf(id)
   const variants = catalog.mobs.get(id)?.variants ?? []
   const labels = variantLabels(variants)
   return {
@@ -158,7 +159,8 @@ export function npcOf(catalog: ItemCatalog, id: string): Npc {
   return {
     id,
     place: npc?.place,
-    about: (catalog.item(id)?.lore ?? [])
+    about: catalog.lore
+      .linesOf(id)
       .map((line) => line.trim())
       .filter(Boolean)
       .join(' '),
@@ -198,7 +200,7 @@ export type Destination = Page['kind'] | 'quest'
  * Greenhouse mutation's way is its layout, so it is never a no-way item.
  */
 export function destinationOf(catalog: ItemCatalog, id: string): Destination {
-  const category = catalog.summaryOf(id)?.category
+  const category = catalog.items.get(id)?.category
   if (category === 'mob' || category === 'npc') {
     return category
   }

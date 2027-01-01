@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { testCatalog, testItem as item } from '../testing/catalog.ts'
-import type { ItemCatalog } from './catalog.ts'
-import { RARITIES } from './shared/rarities.ts'
-import type { Item } from './model.ts'
+import { testBook, testCatalog, testItem as item, testMinion, testPet } from '../../testing/catalog.ts'
+import type { ItemCatalog } from '../catalog.ts'
+import { RARITIES } from '../shared/rarities.ts'
+import type { Rarity } from '../shared/rarities.ts'
 import type { SearchFilter } from './search.ts'
 
 /**
@@ -10,7 +10,7 @@ import type { SearchFilter } from './search.ts'
  * family's member ids with the target marked `*`.
  */
 const shape = (catalog: ItemCatalog, query: string, limit = 10, offset = 0, filter?: SearchFilter) => {
-  const { rows, nextOffset } = catalog.search(query, limit, offset, filter)
+  const { rows, nextOffset } = catalog.items.search(query, limit, offset, filter)
   return {
     rows: rows.map((row) =>
       row.kind === 'item' ? row.item.id : row.members.map(({ id }) => (id === row.target ? `*${id}` : id)),
@@ -181,7 +181,10 @@ describe('search ranking', () => {
 
   it('puts an unstarred item before its starred version', () => {
     expect(
-      ids('terminator', [item('STARRED_TERMINATOR', '\uE068 Terminator'), item('TERMINATOR', 'Terminator')]),
+      ids('terminator', [
+        { ...item('STARRED_TERMINATOR', '\uE068 Terminator'), shownName: 'Terminator' },
+        item('TERMINATOR', 'Terminator'),
+      ]),
     ).toEqual(['TERMINATOR', 'STARRED_TERMINATOR'])
   })
 
@@ -202,23 +205,13 @@ describe('search ranking', () => {
 })
 
 describe('search rows', () => {
-  const bee = (tier: number, rarity: Item['rarity']): Item => ({
-    ...item(`BEE;${tier}`, 'Bee', rarity),
-    petType: 'BEE',
-  })
+  const bee = (tier: number, rarity: Rarity) => testPet(`BEE;${tier}`, 'Bee', rarity)
   // Holds b, e and e in order: a match of scattered letters, which must never be
   // targeted and shows only when nothing matches "bee" as written.
-  const whale = (tier: number, rarity: Item['rarity']): Item => ({
-    ...item(`BLUE_WHALE;${tier}`, 'Blue Whale', rarity),
-    petType: 'BLUE_WHALE',
-  })
+  const whale = (tier: number, rarity: Rarity) => testPet(`BLUE_WHALE;${tier}`, 'Blue Whale', rarity)
   // Tier III alone is Epic, so a rarity filter can drop a variant word's target.
-  const minion = (tier: 1 | 2 | 3 | 12): Item =>
-    item(
-      `MITHRIL_GENERATOR_${tier}`,
-      `Mithril Minion ${{ 1: 'I', 2: 'II', 3: 'III', 12: 'XII' }[tier]}`,
-      tier === 3 ? 'EPIC' : 'RARE',
-    )
+  const minion = (tier: number) =>
+    testMinion(`MITHRIL_GENERATOR_${tier}`, 'Mithril Minion', tier === 3 ? 'EPIC' : 'RARE')
   const catalog = testCatalog({
     items: [
       item('BEEHIVE', 'Beehive'),
@@ -250,7 +243,7 @@ describe('search rows', () => {
   })
 
   it('gives each member its summary and family tag', () => {
-    const [row] = catalog.search('bee', 10, 0).rows
+    const [row] = catalog.items.search('bee', 10, 0).rows
 
     expect(row?.kind === 'family' && row.members[2]).toEqual({
       id: 'BEE;4',
@@ -261,18 +254,12 @@ describe('search rows', () => {
     })
   })
 
-  it('names enchanted books from their lore, groups them by enchantment, and targets a level', () => {
-    const book = (id: string, line: string, rarity: Item['rarity'] = 'COMMON'): Item => ({
-      ...item(id, 'Enchanted Book', rarity),
-      lore: ['Combinable in Anvil', '', line, 'What the enchantment does.'],
-    })
+  it('shows enchanted books by their own names, groups them by enchantment, and targets a level', () => {
     const books = testCatalog({
       items: [
-        ...['I', 'II', 'III', 'IV', 'V'].map((level, index) =>
-          book(`AIMING;${index + 1}`, `Dragon Tracer ${level}`, index < 3 ? 'COMMON' : 'EPIC'),
-        ),
-        book('TELEKINESIS;1', 'Telekinesis I'),
-        book('ULTIMATE_CHIMERA;1', 'Chimera I'),
+        ...[1, 2, 3, 4, 5].map((level) => testBook(`AIMING;${level}`, 'Dragon Tracer', level < 4 ? 'COMMON' : 'EPIC')),
+        testBook('TELEKINESIS;1', 'Telekinesis', 'COMMON'),
+        { ...testBook('ULTIMATE_CHIMERA;1', 'Chimera', 'COMMON'), badge: 'ultimate' },
       ],
     })
     const shapeOf = (query: string) => shape(books, query).rows
@@ -286,7 +273,7 @@ describe('search rows', () => {
     expect(shapeOf('dragon tracer v')[0]).toEqual([...aiming.slice(0, 4), '*AIMING;5'])
     // A level written as a number names it too.
     expect(shapeOf('dragon tracer 4')[0]).toEqual([...aiming.slice(0, 3), '*AIMING;4', 'AIMING;5'])
-    expect(books.search('telekinesis', 10, 0).rows).toEqual([
+    expect(books.items.search('telekinesis', 10, 0).rows).toEqual([
       {
         kind: 'item',
         item: {
@@ -297,8 +284,8 @@ describe('search rows', () => {
         },
       },
     ])
-    // An ultimate enchantment is marked, which its id says and its name may not.
-    expect(books.search('chimera', 10, 0).rows).toEqual([
+    // An ultimate enchantment is marked.
+    expect(books.items.search('chimera', 10, 0).rows).toEqual([
       {
         kind: 'item',
         item: {
@@ -313,31 +300,38 @@ describe('search rows', () => {
   })
 
   it('finds a book by its level as a number, though its name shows a numeral', () => {
-    const book = (id: string, line: string) => ({
-      ...item(id, 'Enchanted Book'),
-      lore: ['Combinable in Anvil', '', line],
-    })
-    const scuba = testCatalog({
-      items: [book('SCUBA;1', 'Scuba I'), book('SCUBA;2', 'Scuba 2')],
-    })
-    expect(scuba.search('scuba 2', 10, 0).rows).toMatchObject([{ kind: 'family', target: 'SCUBA;2' }])
+    const scuba = testCatalog({ items: [testBook('SCUBA;1', 'Scuba'), testBook('SCUBA;2', 'Scuba')] })
+    expect(scuba.items.search('scuba 2', 10, 0).rows).toMatchObject([{ kind: 'family', target: 'SCUBA;2' }])
   })
 
   it('matches a name by what is shown, without its game glyph', () => {
     const gems = testCatalog({
-      items: [item('FINE_AMBER_GEM', ' Fine Amber Gemstone')],
+      items: [{ ...item('FINE_AMBER_GEM', '\uE068 Fine Amber Gemstone'), shownName: 'Fine Amber Gemstone' }],
     })
-    const [row] = gems.search('fine amber', 10, 0).rows
+    const [row] = gems.items.search('fine amber', 10, 0).rows
     expect(row).toMatchObject({
       item: { id: 'FINE_AMBER_GEM', displayName: 'Fine Amber Gemstone' },
     })
   })
 
-  it('shows NPCs without the suffix their category states, matches it, and flags mayors', () => {
+  it('matches an NPC by its category or badge, which its shown name leaves out', () => {
     const people = testCatalog({
-      items: [item('AATROX_MAYOR_MONSTER', 'Aatrox (Mayor)'), item('BARTHOLOMEW_NPC', 'Beekeeper Bartholomew (NPC)')],
+      items: [
+        {
+          ...item('AATROX_MAYOR_MONSTER', 'Aatrox (Mayor)'),
+          shownName: 'Aatrox',
+          category: 'npc',
+          badge: 'mayor',
+        },
+        {
+          ...item('BARTHOLOMEW_NPC', 'Beekeeper Bartholomew (NPC)'),
+          shownName: 'Beekeeper Bartholomew',
+          category: 'npc',
+        },
+      ],
     })
-    const summaries = (query: string) => people.search(query, 10, 0).rows.map((row) => row.kind === 'item' && row.item)
+    const summaries = (query: string) =>
+      people.items.search(query, 10, 0).rows.map((row) => row.kind === 'item' && row.item)
 
     expect(summaries('mayor')).toEqual([
       {
@@ -433,15 +427,15 @@ describe('search rows', () => {
     expect(shape(catalog, 'mithril-3')).toEqual(shape(catalog, 'mithril 3'))
     // "dragon;4" is no variant word, so only the id names the member.
     const dragons = testCatalog({
-      items: (['EPIC', 'LEGENDARY'] as const).map((rarity, offset) => ({
-        ...item(`GOLDEN_DRAGON;${offset + 3}`, 'Golden Dragon', rarity),
-        petType: 'GOLDEN_DRAGON',
-      })),
+      items: [
+        testPet('GOLDEN_DRAGON;3', 'Golden Dragon', 'EPIC'),
+        testPet('GOLDEN_DRAGON;4', 'Golden Dragon', 'LEGENDARY'),
+      ],
     })
     expect(shape(dragons, 'golden_dragon;4').rows).toEqual([['GOLDEN_DRAGON;3', '*GOLDEN_DRAGON;4']])
     // "leg" and "ii" are two variant words, so they name nothing and only the name does.
     const legDay = testCatalog({
-      items: [1, 2].map((tier) => item(`LEG_DAY_GENERATOR_${tier}`, `Leg-Day Minion ${'I'.repeat(tier)}`)),
+      items: [1, 2].map((tier) => testMinion(`LEG_DAY_GENERATOR_${tier}`, 'Leg-Day Minion')),
     })
     expect(shape(legDay, 'leg day minion ii').rows).toEqual([['LEG_DAY_GENERATOR_1', '*LEG_DAY_GENERATOR_2']])
   })
@@ -520,20 +514,6 @@ describe('search rows', () => {
   it('targets a member named by id only when it is kept, else matches as usual', () => {
     expect(shape(catalog, 'bee;4', 10, 0, { rarities: ['RARE', 'LEGENDARY'] }).rows[0]).toEqual(['BEE;2', '*BEE;4'])
     expect(shape(catalog, 'bee;4', 10, 0, { rarities: ['COMMON', 'RARE'] }).rows[0]).toEqual(['BEE;0', 'BEE;2'])
-  })
-
-  it('refuses a family whose members fall in different categories', () => {
-    // A category filter keeps whole families, so a mixed one would leak members.
-    const book = (id: string, extra: Partial<Item>): Item => ({
-      ...item(id, 'Enchanted Book', 'COMMON'),
-      lore: ['Combinable in Anvil', '', 'Smite I'],
-      ...extra,
-    })
-    expect(() =>
-      testCatalog({
-        items: [book('SMITE;1', {}), book('SMITE;2', { petType: 'SMITE' })],
-      }),
-    ).toThrow('Family book:SMITE mixes')
   })
 
   it('treats a negative limit as none and a negative offset as zero', () => {

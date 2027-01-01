@@ -2,7 +2,7 @@
 // ingredients by level, and a page of its own the Awkward Potion most of them start from.
 import { z } from 'zod'
 import { completenessOf, toRoman } from '@r0cksolid/emerald-core'
-import type { Item } from '@r0cksolid/emerald-core'
+import type { SourceItem } from './items.ts'
 import type { BrewRecipe } from '@r0cksolid/emerald-core/recipes'
 import { checked } from './checked.ts'
 import { readLuaTable } from './lua.ts'
@@ -115,7 +115,7 @@ function brewOf(name: string, ingredients: NonNullable<Potion['ingredients']>, l
 }
 
 /** The id of the one item among those a name fits, or throws naming it. */
-function onlyItem(name: string, among: ReadonlyArray<Item>): string {
+function onlyItem(name: string, among: ReadonlyArray<SourceItem>): string {
   const [item, ...others] = among
   if (!item || others.length > 0) {
     throw new Error(`The wiki's brewing names ${name}, which ${among.length} items are.`)
@@ -151,7 +151,7 @@ function awkwardBrewOf(text: string): Omit<Brew, 'baseLevel'> {
  * item, or a plain base NEU has no item for.
  */
 export async function readBrewing(
-  items: ReadonlyArray<Item>,
+  items: ReadonlyArray<SourceItem>,
   wiki: WikiReader,
 ): Promise<Array<Omit<BrewRecipe, 'id'>>> {
   const [module, awkwardPage] = await wiki([[POTIONS_MODULE], [AWKWARD_POTION]])

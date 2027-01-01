@@ -1,17 +1,18 @@
 # @r0cksolid/emerald-core
 
-A library of Hypixel SkyBlock items, with a snapshot of the game's data built in. It answers how to get an item, what making it takes, what drops it, and what an item's lore says, from synchronous lookups over a catalog loaded once.
+A library of Hypixel SkyBlock items, with a snapshot of the game's data built in. It answers how to get an item, what making it takes, what drops it, and what an item's lore says, from synchronous lookups over a catalog that reads only the data a question needs.
 
 ## What it answers
 
-- **Lookups.** An `ItemCatalog` holds every item record and collection item in the snapshot, and the groups of lookups below. `item`, `summaryOf`, `collectionOf` and `minedBlocksOf` look them up by id, and `sharesName` says whether another item has an item's shown name. An unknown id answers `undefined`, an empty list or `false`. The catalog also carries the snapshot's provenance as `meta`, the level style of its names as `levelStyle()`, and each stat's glyph and colour as `stats`. The items' icons are in a package of their own, [`@r0cksolid/emerald-icons`](https://github.com/R0ckSolidSoftware/emerald-libs/blob/dev/packages/icons/README.md).
-- **Search.** `catalog.search(query, limit, offset, filter?)` ranks items by name or id, tolerates typos, and groups pets, minions and enchanted books into one row per family. A variant word picks a member: `leg bee` targets the Legendary Bee.
+- **Lookups.** An `ItemCatalog` has a group of lookups for each kind of record, described below, and the provenance of the data as `meta`. An unknown id answers `undefined`, an empty list or `false`.
+- **Items.** `catalog.items.get(id)` answers an item's shown name, rarity, category and family, `all()` every item's, `collectionOf(id)` the collection that counts it, and `minedBlocksFor(id)` the blocks that drop it. `sharesName(id)` says whether another item has the same shown name, and `levelStyle()` how the names write a level. The items' icons are in a package of their own, [`@r0cksolid/emerald-icons`](https://github.com/R0ckSolidSoftware/emerald-libs/blob/dev/packages/icons/README.md).
+- **Search.** `catalog.items.search(query, limit, offset, filter?)` ranks items by name or id, tolerates typos, and groups pets, minions and enchanted books into one row per family. A variant word picks a member: `leg bee` targets the Legendary Bee.
 - **Ways to get an item.** `itemWays(catalog, id)` sorts every way to get an item into Obtain (activities, buying, opening containers) and Make (crafting, forging, Kat, shard fusion, the Enchantment Table, the Anvil, brewing), tagged with upgrades and the events or mayor perks that gate them. It answers one list in taxonomy order, each way naming its own place. A book's Enchantment Table row is the one that doesn't give the item, since the Table only enchants gear; `givesItem(way)` tells it apart.
 - **Recipes.** `catalog.recipes.recipesFor(id)` lists the crafting, Forge, Anvil and brewing recipes and the trades that make an item, `catalog.recipes.recipesUsing(id)` those that use one, and `all()` every one. `itemUses(catalog, id)` lists everything that takes an item: those recipes, Kat's upgrades and the NPCs' offers.
 - **Plans.** `itemPlan(catalog, id, count)` expands an item into the steps that make it, inputs first, the materials those steps stop at, and the total coins, currencies and station time. A collected material an NPC sells, one with a collection or a Gathering way, carries a `purchase`, and `priceFor(purchase, count)` prices another count at the same offer.
 - **The Greenhouse.** `catalog.greenhouse.layoutFor(id)` answers how to spawn a Greenhouse mutation: the plants to place around it on the 10x10 grid, each with its surface, or the special rule of a mutation that doesn't spawn from neighbours. `all()` lists every mutation's record, `get(id)` looks one up, and `siteOf(plant)` gives the size and surface of any plant a mutation needs, Fire included. The Greenhouse also works [without a catalog](#use-the-greenhouse-alone).
 - **Slayer goals.** `catalog.levels.slayerGoal(slayer, { xp, level })` answers how many bosses of each tier take a slayer from some XP to a level, such as Zombie Slayer 7, and what starting them costs, and `slayerLevel(record, xp)` the level some XP reaches. `catalog.levels.slayers()` lists each slayer's record, with its levels and tiers, for a client to draw its controls.
-- **Item details.** `itemDetails` reads lore into a type, stats, tags, and blocks of abilities, stat lists and text.
+- **Lore.** `catalog.lore.linesOf(id)` answers an item's lore as the game writes it, `wikiLinksOf(id)` its wiki pages, and `detailsOf(id)` the lore read into a type, stats, tags, and blocks of abilities, stat lists and text. `itemDetails(catalog, id)` adds a pet's values to those details. `statStyles()` gives each stat's glyph and colour.
 - **Catacombs and class levels.** `catalog.levels.catacombs()` is the Catacombs level curve. On it, `xpForLevel(curve, level)` answers the total XP to reach a level, which the five dungeon classes level on too, and `levelForXp(curve, xp)` the level a total XP reaches and the progress into the next. `catalog.levels.catacombsGoal({ xp, level })` answers what some XP still needs for a level, the next one by default, shaped as a slayer goal is. `catalog.levels.floorXp()` lists the XP a run of a Catacombs floor gives before bonuses, for the floors the wiki states it for.
 - **Reward chests.** `catalog.loot.chests()` lists the Catacombs' and Kuudra's reward chests, `catalog.loot.contentsOf(chest)` what one can hold, with the odds and what opening it costs, and `catalog.loot.lootFor(id)` the rows that give an item, which `sortChestLoot` orders best first.
 - **Attribute shards.** `catalog.shards.fuse(aId, bId)` answers what the Fusion Machine offers for two shards, `catalog.shards.fusionsFor(id)` every pair that gives a shard, and `catalog.shards.originsOf(id)` one pair for each shard it can come from. `all()` lists every shard's record, and `get(id)` looks one up.
@@ -35,8 +36,9 @@ In a browser, a Content-Security-Policy without `unsafe-eval` reports one violat
 The package is ESM only and ships type declarations. Its entries:
 
 - `@r0cksolid/emerald-core`, the main entry: the catalog, every query, and the schemas and types that no other entry has. It imports nothing from Node, so it runs in any JavaScript runtime.
-- `@r0cksolid/emerald-core/loader`: `loadItemCatalog`, which reads a snapshot from disk, and `committedDataDirectory`, which finds the snapshot this package ships. It needs Node.
-- `@r0cksolid/emerald-core/greenhouse`: the Greenhouse's lookups, schemas and types. Like the main entry, it imports nothing from Node.
+- `@r0cksolid/emerald-core/loader`: `loadItemCatalog`, which opens the data this package ships. It needs Node.
+- `@r0cksolid/emerald-core/items`: the lookups, schemas and types of the items, their search and their lore, with `loreDetails` and `familyVariants`. Like the main entry, it imports nothing from Node.
+- `@r0cksolid/emerald-core/greenhouse`: the Greenhouse's lookups, schemas and types. It imports nothing from Node either.
 - `@r0cksolid/emerald-core/levels`: the lookups, schemas and types of the slayers, the Catacombs levels and skill XP, with `xpForLevel`, `levelForXp` and `slayerLevel`. It imports nothing from Node either.
 - `@r0cksolid/emerald-core/loot`: the lookups, schemas and types of the reward chests, with `sortChestLoot`. It imports nothing from Node either.
 - `@r0cksolid/emerald-core/shards`: the lookups, schemas and types of the attribute shards and their fusions. It imports nothing from Node either.
@@ -44,19 +46,19 @@ The package is ESM only and ships type declarations. Its entries:
 - `@r0cksolid/emerald-core/pets`: the lookups, schemas and types of the pets and their Kat upgrades, with `petValueAt`. It imports nothing from Node either.
 - `@r0cksolid/emerald-core/recipes`: the lookups, schemas and types of the recipes other than Kat's upgrades and the NPCs' offers. It imports nothing from Node either.
 - `@r0cksolid/emerald-core/mobs`: the lookups, schemas and types of the mobs and their drops, with `sortDropSources`, `sortDrops`, `dropOddsKind` and `mobId`. It imports nothing from Node either.
-- `@r0cksolid/emerald-core/data/greenhouse.json`, `@r0cksolid/emerald-core/data/levels.json`, `@r0cksolid/emerald-core/data/loot.json`, `@r0cksolid/emerald-core/data/shards.json`, `@r0cksolid/emerald-core/data/npcs.json`, `@r0cksolid/emerald-core/data/pets.json`, `@r0cksolid/emerald-core/data/recipes.json` and `@r0cksolid/emerald-core/data/mobs.json`: those modules' records, typed as `GreenhouseData`, `LevelsData`, `LootData`, `ShardsData`, `NpcsData`, `PetsData`, `RecipesData` and `MobsData`.
+- `@r0cksolid/emerald-core/data/<name>.json`: the records of each of those modules, typed as its `…Data` type, such as `ItemsData` for `items.json` and `GreenhouseData` for `greenhouse.json`. The `/items` entry has two files, `items.json` and `lore.json`, which is `LoreData`; each other entry has the one with its name.
 
 ## Load the snapshot
 
-The package ships its snapshot in `data/`: `snapshot.json`, `greenhouse.json`, `levels.json`, `loot.json`, `shards.json`, `npcs.json`, `pets.json`, `recipes.json` and `mobs.json` hold the records, and `snapshot.meta.json` records where they came from and when.
+The package ships its snapshot in `data/`: the records of each entry above, and `meta.json`, which records where they came from and when.
 
 ```js
 import { itemPlan, itemWays } from '@r0cksolid/emerald-core'
-import { committedDataDirectory, loadItemCatalog } from '@r0cksolid/emerald-core/loader'
+import { loadItemCatalog } from '@r0cksolid/emerald-core/loader'
 
-const catalog = await loadItemCatalog(committedDataDirectory())
+const catalog = loadItemCatalog()
 
-const { rows } = catalog.search('refined diamond', 5, 0)
+const { rows } = catalog.items.search('refined diamond', 5, 0)
 // rows[0].item: { id: 'REFINED_DIAMOND', displayName: 'Refined Diamond', rarity: 'EPIC', … }
 
 for (const way of itemWays(catalog, 'REFINED_DIAMOND')) console.log(way.branch, way.method) // make forging
@@ -69,17 +71,17 @@ console.log(plan.materials.map((material) => `${material.count} × ${material.it
 console.log(plan.totals) // { coins: 0, currencies: [], durationSeconds: 57600 }
 ```
 
-`loadItemCatalog(directory, options?)` checks `snapshot.json`, `greenhouse.json`, `levels.json`, `loot.json`, `shards.json`, `npcs.json`, `pets.json`, `recipes.json`, `mobs.json` and `snapshot.meta.json` against their schemas, unless they are the shipped ones, which were checked when the package was built. It fails, naming the file, when one is missing, cannot be parsed, or has another schema version. The options' `levels` writes the levels of runes, enchanted books and minions as `roman`, the default, or `number`.
+`loadItemCatalog(options?)` reads nothing itself. Each file is read when you first use its group of lookups, so a search never reads the lore. That first use throws the file system's error when the file can't be read, and an error naming the file when it isn't the one this version ships. The options' `levels` writes the levels of runes, enchanted books and minions as `roman`, the default, or `number`.
 
-Load the catalog once and keep it: it indexes the records once, some of them on first use, and its answers never change afterwards. A newer snapshot means a new catalog.
+Load the catalog once and keep it: it indexes records once, on first use, and its answers never change afterwards. Newer data means a new catalog.
 
-Outside Node, read the ten files yourself and pass their contents to `createItemCatalog({ snapshot, meta, greenhouse, levels, loot, shards, npcs, pets, recipes, mobs }, options?)` from the main entry. It trusts its input, so check records that aren't the shipped ones first, and pass on what `SnapshotSchema`, `MetaSchema`, `GreenhouseDataSchema`, from the `/greenhouse` entry, `LevelsDataSchema`, from `/levels`, `LootDataSchema`, from `/loot`, `ShardsDataSchema`, from `/shards`, `NpcsDataSchema`, from `/npcs`, `PetsDataSchema`, from `/pets`, `RecipesDataSchema`, from `/recipes`, and `MobsDataSchema`, from `/mobs`, return from `parse`. The doc comments of `createGreenhouse`, `createLevels`, `createShards`, `createNpcs`, `createPets` and `createMobs` list what else their records must keep.
+Outside Node, or with records of your own, call `createItemCatalog({ meta, items, lore, greenhouse, levels, loot, shards, npcs, pets, recipes, mobs }, options?)` from the main entry with the contents of the files of those names. Each property is read once, when its lookups are first used, so a getter can parse its file then. `createItemCatalog` trusts its input, so check records that aren't the shipped ones first, and pass on what `MetaSchema` and each entry's `…DataSchema`, such as `ItemsDataSchema`, return from `parse`. The doc comment of each entry's `create` function, such as `createItems`, says what else its records must keep.
 
 Recipes carry a `completeness`, and a plan expands only complete ones. `itemPlan`, `slayerGoal` and `catacombsGoal` throw on input they can't answer; their doc comments list when.
 
 ## Use the Greenhouse alone
 
-`createGreenhouse` needs only the Greenhouse's records, so a page that shows mutations doesn't have to load the whole snapshot:
+`createGreenhouse` needs only the Greenhouse's records, so a page that shows mutations doesn't have to load the whole catalog:
 
 ```js
 import { createGreenhouse } from '@r0cksolid/emerald-core/greenhouse'
@@ -97,7 +99,7 @@ Node 26 or later (`"engines": { "node": ">=26" }`).
 
 ## Data sources and credits
 
-The snapshot is derived from these sources. `snapshot.meta.json` pins each one: the commits of NEU, SkyShards and SkyShards-Greenhouse, the revision of each wiki page, and the version, URL or time read and the SHA-1 of the others. `data/` keeps the notice of every source of its records that has one beside the snapshot. The resource pack, Minecraft and Unifont, which the meta also pins, supply the pictures of [`@r0cksolid/emerald-icons`](https://github.com/R0ckSolidSoftware/emerald-libs/blob/dev/packages/icons/README.md#data-sources-and-credits), which carries their notices.
+The snapshot is derived from these sources. `meta.json` pins each one: the commits of NEU, SkyShards and SkyShards-Greenhouse, the revision of each wiki page, and the version, URL or time read and the SHA-1 of the others. `data/` keeps the notice of every source of its records that has one beside the snapshot. The resource pack, Minecraft and Unifont, which the meta also pins, supply the pictures of [`@r0cksolid/emerald-icons`](https://github.com/R0ckSolidSoftware/emerald-libs/blob/dev/packages/icons/README.md#data-sources-and-credits), which carries their notices.
 
 - **NotEnoughUpdates-REPO (NEU)**, MIT licence, copyright Moulberry; notice in `data/LICENSE`. NEU gives the item records, their names and lore, recipes, NPC offers and trades, mob drops, and pets' values at each level.
 - **SkyShards**, MIT licence, copyright Campion; notice in `data/LICENSE.skyshards`. SkyShards gives the attribute shards' fusion facts and their Attribute Menu text.

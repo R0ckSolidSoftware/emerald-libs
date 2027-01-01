@@ -15,8 +15,9 @@
   },
   "files": [
     "dist",
-    "data/snapshot.json",
-    "data/snapshot.meta.json",
+    "data/meta.json",
+    "data/items.json",
+    "data/lore.json",
     "data/greenhouse.json",
     "data/levels.json",
     "data/loot.json",
@@ -31,6 +32,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./loader": "./src/loader.ts",
+    "./items": "./src/items/index.ts",
     "./greenhouse": "./src/greenhouse/index.ts",
     "./levels": "./src/levels/index.ts",
     "./loot": "./src/loot/index.ts",
@@ -39,6 +41,14 @@
     "./pets": "./src/pets/index.ts",
     "./recipes": "./src/recipes/index.ts",
     "./mobs": "./src/mobs/index.ts",
+    "./data/items.json": {
+      "types": "./data-types/items.d.ts",
+      "default": "./data/items.json"
+    },
+    "./data/lore.json": {
+      "types": "./data-types/lore.d.ts",
+      "default": "./data/lore.json"
+    },
     "./data/greenhouse.json": {
       "types": "./data-types/greenhouse.d.ts",
       "default": "./data/greenhouse.json"
@@ -84,6 +94,10 @@
         "types": "./dist/loader.d.mts",
         "default": "./dist/loader.mjs"
       },
+      "./items": {
+        "types": "./dist/items.d.mts",
+        "default": "./dist/items.mjs"
+      },
       "./greenhouse": {
         "types": "./dist/greenhouse.d.mts",
         "default": "./dist/greenhouse.mjs"
@@ -115,6 +129,14 @@
       "./mobs": {
         "types": "./dist/mobs.d.mts",
         "default": "./dist/mobs.mjs"
+      },
+      "./data/items.json": {
+        "types": "./data-types/items.d.ts",
+        "default": "./data/items.json"
+      },
+      "./data/lore.json": {
+        "types": "./data-types/lore.d.ts",
+        "default": "./data/lore.json"
       },
       "./data/greenhouse.json": {
         "types": "./data-types/greenhouse.d.ts",

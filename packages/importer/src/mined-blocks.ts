@@ -3,8 +3,9 @@
 import { readdir } from 'node:fs/promises'
 import { join, sep } from 'node:path'
 import { z } from 'zod'
-import { MinedBlockSchema } from '@r0cksolid/emerald-core'
-import type { CoverageEntry, MinedBlock } from '@r0cksolid/emerald-core'
+import type { CoverageEntry } from '@r0cksolid/emerald-core'
+import { MinedBlockSchema } from '@r0cksolid/emerald-core/items'
+import type { MinedBlock } from '@r0cksolid/emerald-core/items'
 import { readJson } from './checked.ts'
 import { stripDecoration } from './formatting.ts'
 

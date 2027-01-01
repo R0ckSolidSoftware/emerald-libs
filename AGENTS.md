@@ -6,13 +6,13 @@
 
 ## Repo map
 
-| Package             | Published                          | Owns                                                                                                       | Start at                                               |
-| ------------------- | ---------------------------------- | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
-| `packages/core`     | Yes, as `@r0cksolid/emerald-core`  | The model's schemas, the snapshot format, `ItemCatalog` and its queries, the committed snapshot in `data/` | `src/index.ts`, `createItemCatalog`, `loadItemCatalog` |
-| `apps/cli`          | Yes, as `@r0cksolid/emerald-cli`   | The `emerald` command and its interactive mode                                                             | `COMMANDS`, then `reduce` for the interactive mode     |
-| `packages/icons`    | Yes, as `@r0cksolid/emerald-icons` | The items' icons and the game font's glyphs, matched to the core's items by id                             | `src/index.ts`, `createIcons`, `loadIcons`             |
-| `packages/importer` | No                                 | `pnpm items:import`, the only writer of `packages/core/data/` and `packages/icons/data/`                   | `DATA_SOURCES`, `importDirectory`, `writeImport`       |
-| `packages/textures` | No                                 | `pnpm textures`, which draws the item icons and glyphs as PNGs                                             | `runAssets`, `buildIcons`                              |
+| Package             | Published                          | Owns                                                                                                          | Start at                                               |
+| ------------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| `packages/core`     | Yes, as `@r0cksolid/emerald-core`  | The model's schemas, the data files' format, `ItemCatalog` and its queries, the committed snapshot in `data/` | `src/index.ts`, `createItemCatalog`, `loadItemCatalog` |
+| `apps/cli`          | Yes, as `@r0cksolid/emerald-cli`   | The `emerald` command and its interactive mode                                                                | `COMMANDS`, then `reduce` for the interactive mode     |
+| `packages/icons`    | Yes, as `@r0cksolid/emerald-icons` | The items' icons and the game font's glyphs, matched to the core's items by id                                | `src/index.ts`, `createIcons`, `loadIcons`             |
+| `packages/importer` | No                                 | `pnpm items:import`, the only writer of `packages/core/data/` and `packages/icons/data/`                      | `DATA_SOURCES`, `importDirectory`, `writeImport`       |
+| `packages/textures` | No                                 | `pnpm textures`, which draws the item icons and glyphs as PNGs                                                | `runAssets`, `buildIcons`                              |
 
 The main entries of the core and the icons import nothing from Node; file access lives in their `./loader` entries. The icons depend on the core, never the other way round. Apps under `apps/` consume both through their public entries only. [Architecture](docs/ARCHITECTURE.md#workspace-boundaries) owns these boundaries and how they are enforced.
 
@@ -34,4 +34,4 @@ Docs, by question:
 
 - Give each fact one owner, and link to that owner from every other place instead of restating it. When behaviour changes, edit the owner.
 - Let code own what it can state itself: tables, lists, names, numeric limits and output. Keep a function's contract, meaning its ordered rules and its error modes, in its doc comment. Use docs to explain the model, the contract between packages, and why.
-- For a number derived from the snapshot, point to `snapshot.meta.json` when the meta records it. Otherwise state the revision of each source it was counted from, as the meta records it, or leave the number out.
+- For a number derived from the snapshot, point to `packages/core/data/meta.json` when the meta records it. Otherwise state the revision of each source it was counted from, as the meta records it, or leave the number out.

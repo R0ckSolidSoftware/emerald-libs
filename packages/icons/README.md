@@ -24,15 +24,15 @@ The two are released together, and this package depends on the core at exactly i
 ## Load the icons
 
 ```js
-import { committedDataDirectory, loadItemCatalog } from '@r0cksolid/emerald-core/loader'
+import { loadItemCatalog } from '@r0cksolid/emerald-core/loader'
 import { generatedIconPath } from '@r0cksolid/emerald-icons'
 import { loadIcons } from '@r0cksolid/emerald-icons/loader'
 
-const catalog = await loadItemCatalog(committedDataDirectory())
+const catalog = loadItemCatalog()
 // `null`: load without the generated images, which this package does not include.
 const icons = await loadIcons(null)
 
-for (const { item } of catalog.search('refined diamond', 5, 0).rows) {
+for (const { item } of catalog.items.search('refined diamond', 5, 0).rows) {
   const icon = icons.iconOf(item.id)
   if (icon?.kind === 'generated') console.log(item.displayName, generatedIconPath(icon, 32))
 }
@@ -42,7 +42,7 @@ With a directory of generated images instead of `null`, every picture the icons 
 
 ## Data sources and credits
 
-`data/` keeps the original notice of every source of the icons. `snapshot.meta.json` in `@r0cksolid/emerald-core` pins the exact version of each.
+`data/` keeps the original notice of every source of the icons. `data/meta.json` in `@r0cksolid/emerald-core` pins the exact version of each.
 
 - **NotEnoughUpdates-REPO (NEU)**, MIT licence, copyright Moulberry; notice in `data/LICENSE`. Its item files say what each item looks like, and name the skins of player heads.
 - **Hypixel's SkyBlock resource pack**, under its own licence; notice in `data/LICENSE.hypixel`. Item icons and the pack's stat, skill and mob symbols are drawn from it. The package holds only hashes that name the generated images, and the private-use code points of the pack's symbols.

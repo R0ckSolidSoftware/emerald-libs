@@ -1,22 +1,8 @@
+// Where the data files came from, as `meta.json` holds it.
 import { z } from 'zod'
-import { CollectionSchema } from './collections.ts'
 import { RECIPE_KINDS } from './item-recipes.ts'
-import { MinedBlockSchema } from './mined-blocks.ts'
-import { ItemSchema } from './model.ts'
 import { ImmutableArray } from './shared/schema.ts'
 import { SCHEMA_VERSION } from './shared/schema-version.ts'
-import { StatTableSchema } from './stats.ts'
-
-export const SnapshotSchema = z.strictObject({
-  schemaVersion: z.literal(SCHEMA_VERSION),
-  items: ImmutableArray(ItemSchema),
-  /** One record per collection item, by skill in `SKILLS` order, then by item id. */
-  collections: ImmutableArray(CollectionSchema),
-  /** One record per NEU mining block file, by the file's path. */
-  minedBlocks: ImmutableArray(MinedBlockSchema),
-  stats: StatTableSchema,
-})
-export type Snapshot = z.infer<typeof SnapshotSchema>
 
 /**
  * One thing the importer left out, so nothing is dropped silently.
@@ -63,7 +49,7 @@ export const HypixelReleaseSchema = z.strictObject({
 })
 export type HypixelRelease = z.infer<typeof HypixelReleaseSchema>
 
-/** Provenance written next to the snapshot by the same import run. */
+/** What `meta.json` holds: what the import run that wrote the data files read and left out. */
 export const MetaSchema = z.strictObject({
   schemaVersion: z.literal(SCHEMA_VERSION),
   neuRevision: z.string().min(1),

@@ -1,11 +1,10 @@
-import { fileURLToPath } from 'node:url'
-import { loadItemCatalog } from '@r0cksolid/emerald-core/loader'
+import { createItemCatalog } from '@r0cksolid/emerald-core'
 import { describe, expect, it } from 'vitest'
+import { fixtureData } from './data.test-helper.ts'
 import { catalogOfCrafts } from './fixture.test-helper.ts'
 import { questOf, remaining } from './quest.ts'
 
-const fixture = fileURLToPath(new URL('../../../../packages/core/testing/snapshot/', import.meta.url))
-const catalog = await loadItemCatalog(fixture)
+const catalog = createItemCatalog(fixtureData())
 
 describe('questOf', () => {
   it("lists the plan's materials, then its steps, inputs first, each with what takes it", () => {

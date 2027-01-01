@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { isPrivateUse } from '@r0cksolid/emerald-core'
+import { isPrivateUse } from '@r0cksolid/emerald-core/items'
 import { DIGITS } from '@r0cksolid/emerald-icons'
 import { fits } from '../checked.ts'
 import { at } from '../json.ts'

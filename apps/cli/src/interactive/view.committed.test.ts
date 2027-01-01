@@ -1,8 +1,8 @@
 import { createItemCatalog, itemPlan } from '@r0cksolid/emerald-core'
-import { committedDataDirectory, loadItemCatalog } from '@r0cksolid/emerald-core/loader'
+import { loadItemCatalog } from '@r0cksolid/emerald-core/loader'
 import { expect, it } from 'vitest'
 import { needsOf } from '../format-plan.ts'
-import { readData } from './data.test-helper.ts'
+import { committedData } from './data.test-helper.ts'
 import { pageOf, rowItems, sectionsOf } from './pages.ts'
 import { plain } from './paint.test-helper.ts'
 import { waysOf } from './fixture.test-helper.ts'
@@ -10,8 +10,8 @@ import { initialState, reduce } from './state.ts'
 import type { Action, State } from './state.ts'
 import { drawFrame, MIN_SIZE } from './view.ts'
 
-const catalog = await loadItemCatalog(committedDataDirectory())
-const data = await readData(committedDataDirectory())
+const catalog = loadItemCatalog()
+const data = committedData()
 
 /** Plays actions from the start state on the committed catalog. */
 const started = (actions: Array<Action>) =>
@@ -19,7 +19,7 @@ const started = (actions: Array<Action>) =>
 
 /** Searches for an item by its name, opens it, and draws its page at 80×18. */
 function pageAt80x18(id: string): ReadonlyArray<string> {
-  const name = catalog.item(id)?.displayName ?? id
+  const name = catalog.items.get(id)?.displayName ?? id
   const page = started([{ type: 'type', text: name.toLowerCase() }, { type: 'open' }])
   const lines = drawFrame(catalog, page, { width: 80, height: 18 }, plain).lines
   // The id on the title line shows the search opened this item's own page.
@@ -101,9 +101,9 @@ it("prints an item page's id once, whether or not the item shares its name", () 
     drawFrame(catalog, started([{ type: 'type', text: id }, { type: 'open' }]), { width: 80, height: 18 }, plain)
       .lines[2] ?? ''
   // Another item is named Enchanted Clock, so the title itself holds the id.
-  expect(catalog.sharesName('ENCHANTED_CLOCK')).toBe(true)
+  expect(catalog.items.sharesName('ENCHANTED_CLOCK')).toBe(true)
   expect(title('ENCHANTED_CLOCK').split('ENCHANTED_CLOCK')).toHaveLength(2)
-  expect(catalog.sharesName('AGATHA_COUPON')).toBe(false)
+  expect(catalog.items.sharesName('AGATHA_COUPON')).toBe(false)
   expect(title('AGATHA_COUPON').split('AGATHA_COUPON')).toHaveLength(2)
 })
 
@@ -164,7 +164,7 @@ it("draws every committed mutation's whole layout or rule and its selected row, 
 
 // Elizabeth sells the Lighter Blue™ Abicase for Bits alone.
 it("names a step's currency on its strip, and words the currency as one in its ways", () => {
-  const name = catalog.item('ABICASE_BLUE_AQUA')?.displayName ?? ''
+  const name = catalog.items.get('ABICASE_BLUE_AQUA')?.displayName ?? ''
   // Jumping to the quest's own step, its last row, clears the flash that names the quest.
   const opened: Array<Action> = [
     { type: 'type', text: name.toLowerCase() },

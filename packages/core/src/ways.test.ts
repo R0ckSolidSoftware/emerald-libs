@@ -1,13 +1,15 @@
 import { z } from 'zod'
 import { describe, expect, expectTypeOf, it } from 'vitest'
-import { testCatalog, testItem } from '../testing/catalog.ts'
+import { testBook, testCatalog, testItem, testMinion, testPet } from '../testing/catalog.ts'
+import type { TestItem } from '../testing/catalog.ts'
 import { SHARDS } from '../testing/shards.ts'
 import type { ItemCatalog } from './catalog.ts'
 import type { DeepReadonly } from './shared/deep-readonly.ts'
 import type { ChestLoot } from './loot/schema.ts'
-import type { Collection, Skill } from './collections.ts'
+import type { MobType, Skill } from './items/constants.ts'
+import type { Collection } from './items/schema.ts'
 import type { DropSource } from './mobs/schema.ts'
-import type { Item, ItemRecipe } from './model.ts'
+import type { ItemRecipe } from './item-recipes-schema.ts'
 import type { CraftRecipe, ForgeRecipe, TradeRecipe } from './recipes/schema.ts'
 import type { NpcRecipe } from './npcs/schema.ts'
 import { givesItem, itemWays, LISTED_METHODS } from './ways.ts'
@@ -214,8 +216,10 @@ describe('itemWays on drop sources', () => {
     mobRequirements: [],
     ...overrides,
   })
-  const mob = (id: string, lore: ReadonlyArray<string> = ['A mob.'], displayName = id) => ({
-    ...testItem(id, displayName),
+  const mob = (id: string, mobKind?: 'Miniboss' | 'Monster', lore: ReadonlyArray<string> = ['A mob.']): TestItem => ({
+    ...testItem(id, id),
+    category: 'mob',
+    ...(mobKind && { mobKind }),
     lore,
   })
   const placesOf = (catalog: ItemCatalog) => {
@@ -230,11 +234,11 @@ describe('itemWays on drop sources', () => {
     const catalog = testCatalog({
       items: [
         mob('ZOMBIE'),
-        mob('REVENANT_SYCOPHANT_MINIBOSS', [quest], 'Revenant Sycophant (Miniboss)'),
+        mob('REVENANT_SYCOPHANT_MINIBOSS', 'Miniboss', [quest]),
         // A Quest line marks a slayer miniboss only on a Miniboss, and a Miniboss
         // needs the Quest line.
-        mob('QUEST_ZOMBIE', [quest], 'Quest Zombie (Monster)'),
-        mob('ASHFANG_MINIBOSS', ['A mob.'], 'Ashfang (Miniboss)'),
+        mob('QUEST_ZOMBIE', 'Monster', [quest]),
+        mob('ASHFANG_MINIBOSS', 'Miniboss'),
       ],
       dropSources: [
         dropOf('GREEN_GIFT'),
@@ -357,10 +361,7 @@ describe('itemWays on drop sources', () => {
 })
 
 describe('itemWays on hunting', () => {
-  const shard = {
-    ...testItem(id, 'Skeletor Shard'),
-    lore: ['RARE COMBAT SHARD (ID R30)'],
-  }
+  const shard: TestItem = { ...testItem(id, 'Skeletor Shard'), category: 'shard' }
 
   it("makes a shard's tables naming hunting methods its Hunting ways, then the menu lines and other notes none states", () => {
     const catalog = testCatalog({
@@ -551,21 +552,15 @@ describe('itemWays on upgrades', () => {
       slot: (['A1', 'A2', 'A3'] as const)[index] ?? 'B1',
     })),
   })
-  const book = (id: string, line: string) => ({
-    ...testItem(id, 'Enchanted Book', 'COMMON'),
-    lore: ['Combinable in Anvil', '', line],
-  })
   const catalog = testCatalog({
     items: [
-      testItem('ACACIA_GENERATOR_1', 'Acacia Minion I'),
-      testItem('ACACIA_GENERATOR_2', 'Acacia Minion II'),
-      testItem('ACACIA_GENERATOR_3', 'Acacia Minion III'),
-      book('AIMING;1', 'Dragon Tracer I'),
-      book('AIMING;2', 'Dragon Tracer II'),
-      ...(['COMMON', 'UNCOMMON'] as const).map((rarity, tier) => ({
-        ...testItem(`BEE;${tier}`, 'Bee', rarity),
-        petType: 'BEE',
-      })),
+      testMinion('ACACIA_GENERATOR_1', 'Acacia Minion'),
+      testMinion('ACACIA_GENERATOR_2', 'Acacia Minion'),
+      testMinion('ACACIA_GENERATOR_3', 'Acacia Minion'),
+      testBook('AIMING;1', 'Dragon Tracer'),
+      testBook('AIMING;2', 'Dragon Tracer'),
+      testPet('BEE;0', 'Bee', 'COMMON'),
+      testPet('BEE;1', 'Bee', 'UNCOMMON'),
     ],
     recipes: [
       craft('ACACIA_GENERATOR_2', 'ACACIA_GENERATOR_1', 'ACACIA_LOG'),
@@ -684,18 +679,16 @@ describe('itemWays on events and mayor perks', () => {
   })
 
   it("tags a drop by its mob's Mythological type", () => {
-    const tags = (typeLine: string) =>
+    const tags = (...mobTypes: Array<MobType>) =>
       tagsOf(
         testCatalog({
-          items: [{ ...testItem('MOB', 'Mob (Event Monster)'), lore: [typeLine] }],
+          items: [{ ...testItem('MOB', 'Mob'), category: 'mob', mobTypes }],
           dropSources: [drop([])],
         }),
         'LOOT',
       )
-    expect(tags('Mob Types: \u{E07E} Mythological, \u{E07B} Humanoid')).toEqual([
-      [{ kind: 'mayorPerk', perk: 'Mythological Ritual' }],
-    ])
-    expect(tags('Mob Type: \u{E07B} Humanoid')).toEqual([[]])
+    expect(tags('Mythological', 'Humanoid')).toEqual([[{ kind: 'mayorPerk', perk: 'Mythological Ritual' }]])
+    expect(tags('Humanoid')).toEqual([[]])
   })
 
   it("tags an NPC offer by its seller's shop, or by the offer itself", () => {
@@ -717,23 +710,9 @@ describe('itemWays on events and mayor perks', () => {
 
 describe('itemWays on listed sources', () => {
   /** A levelled book whose lore holds the given source block. */
-  const book = (id: string, ...block: ReadonlyArray<string>): Item => ({
-    ...testItem(id, 'Enchanted Book'),
-    lore: [
-      'Combinable in Anvil',
-      '',
-      'Test Book I',
-      'Does a thing.',
-      '',
-      ...block,
-      '',
-      'Applied To:',
-      ' - Sword',
-      '',
-      'COMMON',
-    ],
-  })
-  const listedOf = (item: Item, records: Parameters<typeof testCatalog>[0] = {}) =>
+  const book = (id: string, ...block: ReadonlyArray<string>) =>
+    testBook(id, 'Test Book', 'COMMON', ['Does a thing.', '', ...block, '', 'Applied To:', ' - Sword', '', 'COMMON'])
+  const listedOf = (item: TestItem, records: Parameters<typeof testCatalog>[0] = {}) =>
     itemWays(testCatalog({ ...records, items: [item, ...(records.items ?? [])] }), item.id).filter(
       (way) => way.evidence === 'listed',
     )
@@ -833,7 +812,7 @@ describe('itemWays on listed sources', () => {
   })
 
   it('drops a line repeating a structured drop, offer or craft, keeping the rest', () => {
-    const names = (item: Item, records: Parameters<typeof testCatalog>[0]) =>
+    const names = (item: TestItem, records: Parameters<typeof testCatalog>[0]) =>
       listedOf(item, records).map((way) => way.record.name)
     const id = 'TEST;1'
     const blockOf = (...lines: ReadonlyArray<string>) => book(id, 'Sources:', ...lines)

@@ -1,27 +1,22 @@
 import { describe, expect, it } from 'vitest'
-import { testCatalog, testItem } from '../testing/catalog.ts'
-import { familyTags, familyVariants } from './family.ts'
-import type { DropSource } from './mobs/schema.ts'
-import type { Item } from './model.ts'
-import type { LevelStyle } from './shared/level-style.ts'
+import { testBook, testCatalog, testItem, testMinion } from '../../testing/catalog.ts'
+import type { DropSource } from '../mobs/schema.ts'
+import type { LevelStyle } from '../shared/level-style.ts'
+import { familyVariants } from './family.ts'
 
 describe('a catalog level style', () => {
-  const NUMERALS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII']
-  const book = (id: string, line: string): Item => ({
-    ...testItem(id, 'Enchanted Book'),
-    lore: ['Combinable in Anvil', '', line],
-  })
-  const minion = (tier: number, numeral: string) => testItem(`ACACIA_GENERATOR_${tier}`, `Acacia Minion ${numeral}`)
+  const LEVELS = [1, 2, 3, 4, 5, 6, 7]
+  const minion = (tier: number) => testMinion(`ACACIA_GENERATOR_${tier}`, 'Acacia Minion')
   const items = [
-    ...NUMERALS.map((numeral, index) => book(`SMITE;${index + 1}`, `Smite ${numeral}`)),
-    book('SILK_TOUCH;1', 'Silk Touch I'),
-    minion(1, 'I'),
-    minion(2, 'II'),
-    minion(12, 'XII'),
+    ...LEVELS.map((level) => testBook(`SMITE;${level}`, 'Smite')),
+    testBook('SILK_TOUCH;1', 'Silk Touch'),
+    minion(1),
+    minion(2),
+    minion(12),
     testItem('ANTLERS_RUNE;3', '◆ Antlers Rune III'),
     testItem('POTION_ABSORPTION;6', 'Absorption VI Potion'),
     testItem('CACTUS_KNIFE_2', 'Cactus Knife Mk. II'),
-    testItem('INFERNO_DEMONLORD_4_BOSS', 'Inferno Demonlord IV (Boss)'),
+    testItem('INFERNO_DEMONLORD_4_BOSS', 'Inferno Demonlord IV'),
   ]
   const drop: DropSource = {
     item: 'ACACIA_GENERATOR_1',
@@ -38,22 +33,17 @@ describe('a catalog level style', () => {
     mobRequirements: [],
   }
   const catalogIn = (levels?: LevelStyle) => testCatalog({ items, dropSources: [drop] }, { levels })
-  const shownName = (levels: LevelStyle | undefined, id: string) => catalogIn(levels).summaryOf(id)?.displayName
+  const shownName = (levels: LevelStyle | undefined, id: string) => catalogIn(levels).items.get(id)?.displayName
 
-  it('writes the levels of runes, books and minions in digits, and keeps the records', () => {
+  it('writes the levels of runes, books and minions in digits, and keeps the lore', () => {
     const catalog = catalogIn('number')
 
-    expect(catalog.summaryOf('SMITE;7')?.displayName).toBe('Smite 7')
-    expect(catalog.summaryOf('ACACIA_GENERATOR_12')?.displayName).toBe('Acacia Minion 12')
-    expect(catalog.summaryOf('ANTLERS_RUNE;3')?.displayName).toBe('◆ Antlers Rune 3')
-    const tags = familyTags(items)
-    const smite = NUMERALS.flatMap((_, index) => {
-      const tag = tags.get(`SMITE;${index + 1}`)
-      return tag ? [tag] : []
-    })
-    expect(familyVariants(smite, catalog.levelStyle())).toBe('1 – 7')
-    expect(catalog.item('ACACIA_GENERATOR_12')?.displayName).toBe('Acacia Minion XII')
-    expect(catalog.item('SMITE;7')?.lore).toContain('Smite VII')
+    expect(catalog.items.get('SMITE;7')?.displayName).toBe('Smite 7')
+    expect(catalog.items.get('ACACIA_GENERATOR_12')?.displayName).toBe('Acacia Minion 12')
+    expect(catalog.items.get('ANTLERS_RUNE;3')?.displayName).toBe('◆ Antlers Rune 3')
+    const smite = LEVELS.flatMap((level) => catalog.items.get(`SMITE;${level}`)?.family ?? [])
+    expect(familyVariants(smite, catalog.items.levelStyle())).toBe('1 – 7')
+    expect(catalog.lore.linesOf('SMITE;7')).toContain('Smite VII')
   })
 
   it.each([
@@ -70,7 +60,7 @@ describe('a catalog level style', () => {
   })
 
   it("keeps the game's numerals by default", () => {
-    expect(catalogIn().levelStyle()).toBe('roman')
+    expect(catalogIn().items.levelStyle()).toBe('roman')
     expect(shownName(undefined, 'SMITE;7')).toBe('Smite VII')
     expect(shownName(undefined, 'ACACIA_GENERATOR_12')).toBe('Acacia Minion XII')
     expect(shownName(undefined, 'ANTLERS_RUNE;3')).toBe('◆ Antlers Rune III')
@@ -78,7 +68,7 @@ describe('a catalog level style', () => {
 
   it.each<LevelStyle>(['roman', 'number'])('finds either spelling in the %s style', (levels) => {
     const catalog = catalogIn(levels)
-    const firstRow = (query: string) => catalog.search(query, 5, 0).rows[0]
+    const firstRow = (query: string) => catalog.items.search(query, 5, 0).rows[0]
     const targetOf = (query: string) => {
       const row = firstRow(query)
       return row?.kind === 'family' ? row.target : undefined

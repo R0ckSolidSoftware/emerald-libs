@@ -17,7 +17,7 @@ import type { Way } from './ways-schema.ts'
  * exchanges between Anita's medals out of every plan.
  */
 export const isCurrency = (catalog: ItemCatalog, id: string): boolean =>
-  catalog.item(id)?.lore.includes('Used for NEU NPC-Shops') ?? false
+  catalog.lore.linesOf(id).includes('Used for NEU NPC-Shops')
 
 /**
  * A way with one list of costs: a Make station's recipe, or an NPC offer or trade. A
@@ -213,7 +213,7 @@ function stepRuns(catalog: ItemCatalog, choice: Exclude<Choice, { kind: 'materia
  * listed source, such as a book's Fishing line, is a chance catch, so it doesn't count.
  */
 const isCollected = (catalog: ItemCatalog, item: string) =>
-  catalog.collectionOf(item) !== undefined || isGathered(catalog, item)
+  catalog.items.collectionOf(item) !== undefined || isGathered(catalog, item)
 
 /**
  * What buying a count of a collected material instead would take: the complete,
@@ -409,7 +409,7 @@ function memoWays(catalog: ItemCatalog): WaysOf {
  * safe-integer range, or for a material's purchase that costs too many coins to hold.
  */
 export function itemPlan(catalog: ItemCatalog, id: string, count = 1): ItemPlan {
-  if (catalog.item(id) === undefined) {
+  if (catalog.items.get(id) === undefined) {
     throw new Error(`No item has the id ${id}.`)
   }
   checkCount(count)

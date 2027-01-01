@@ -1,6 +1,6 @@
 // The pages of slayers, Catacombs and the dungeon classes, over the committed snapshot, whose
 // levels and bosses the fixture lacks.
-import { committedDataDirectory, loadItemCatalog } from '@r0cksolid/emerald-core/loader'
+import { loadItemCatalog } from '@r0cksolid/emerald-core/loader'
 import { expect, it } from 'vitest'
 import { MAX_XP } from './levels.ts'
 import { plain } from './paint.test-helper.ts'
@@ -9,7 +9,7 @@ import type { Action, State } from './state.ts'
 import type { Paint } from './theme.ts'
 import { drawFrame, MIN_SIZE } from './view.ts'
 
-const catalog = await loadItemCatalog(committedDataDirectory())
+const catalog = loadItemCatalog()
 
 const after = (actions: Array<Action>, from: State = initialState(catalog)) =>
   actions.reduce<State>((state, action) => reduce(catalog, state, action), from)
@@ -32,7 +32,7 @@ const lines = (state: State) =>
 /** The palette's rows for a query, and the core's search rows for it. */
 const palette = (query: string) => ({
   rows: after([type(query)]).palette?.entries.map(entryId) ?? [],
-  found: catalog
+  found: catalog.items
     .search(query, 40, 0)
     .rows.map((row) => (row.kind === 'item' ? row.item.id : (row.target ?? row.members[0]?.id ?? ''))),
 })

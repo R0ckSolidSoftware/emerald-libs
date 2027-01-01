@@ -44,7 +44,7 @@ export type OfficialPins = {
  * Reads every input the committed meta records, so a change to the importer can be re-run
  * against the same inputs and reviewed as a data diff.
  *
- * @param meta - The committed `snapshot.meta.json`, parsed.
+ * @param meta - The committed `meta.json`, parsed.
  * @returns The recorded Minecraft release, Hypixel pack, Unifont, collections resource,
  * items resource, wiki pages and wiki tables, its skipped entries, and the revision of
  * each checkout source.
@@ -59,7 +59,7 @@ export function recordedPins(meta: unknown): OfficialPins & {
   revisions: Readonly<Record<CheckoutSourceId, string>>
 } {
   if (!fits(RecordedSchema, meta)) {
-    throw new Error('The committed snapshot.meta.json records no usable pins.')
+    throw new Error('The committed meta.json records no usable pins.')
   }
   return {
     release: meta.minecraft,

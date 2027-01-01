@@ -25,8 +25,9 @@ export const ICONS_FILE = 'icons.json'
 
 /** The core's data file that holds each property of the catalog's data. */
 export const DATA_FILES = {
-  snapshot: 'snapshot.json',
-  meta: 'snapshot.meta.json',
+  meta: 'meta.json',
+  items: 'items.json',
+  lore: 'lore.json',
   greenhouse: 'greenhouse.json',
   levels: 'levels.json',
   loot: 'loot.json',
@@ -61,7 +62,8 @@ const linedText = (content: object) =>
  * @returns Each file's content by its name.
  */
 export const dataTexts = (data: CatalogData): Record<(typeof DATA_FILES)[keyof CatalogData], string> => ({
-  [DATA_FILES.snapshot]: linedText(data.snapshot),
+  [DATA_FILES.items]: linedText(data.items),
+  [DATA_FILES.lore]: linedText(data.lore),
   [DATA_FILES.greenhouse]: linedText(data.greenhouse),
   [DATA_FILES.levels]: linedText(data.levels),
   [DATA_FILES.loot]: linedText(data.loot),

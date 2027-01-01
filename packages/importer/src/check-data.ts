@@ -1,6 +1,7 @@
 import { isDeepStrictEqual } from 'node:util'
-import { MetaSchema, SnapshotSchema, createItemCatalog, loreDetails } from '@r0cksolid/emerald-core'
-import type { Snapshot } from '@r0cksolid/emerald-core'
+import { MetaSchema } from '@r0cksolid/emerald-core'
+import { ItemsDataSchema, LoreDataSchema, loreDetails } from '@r0cksolid/emerald-core/items'
+import type { ItemsData, LoreData } from '@r0cksolid/emerald-core/items'
 import { GreenhouseDataSchema } from '@r0cksolid/emerald-core/greenhouse'
 import type { GreenhouseData, Plant } from '@r0cksolid/emerald-core/greenhouse'
 import { LevelsDataSchema } from '@r0cksolid/emerald-core/levels'
@@ -26,8 +27,8 @@ import { LEADING_SYMBOL } from './stat-table.ts'
 /**
  * Checks the data files' content against their schemas and against each other. The core
  * trusts its records, so this is what an import must pass before it writes them, and what
- * the committed files must still pass. In order: each file's schema; the rules
- * {@link createItemCatalog} enforces, such as one record per item; the stat table's glyphs and
+ * the committed files must still pass. In order: each file's schema; the items'
+ * rules, as {@link checkItems} checks them; that the lore is the items'; the stat table's glyphs and
  * names, as {@link checkStatGlyphs} and {@link checkStatNames} check them; the Greenhouse's
  * rules, as {@link checkGreenhouse} checks them; the levels' rules, as {@link checkLevels} checks
  * them; the shards' rules, as {@link checkShards} checks them; the NPCs' rule, as
@@ -36,12 +37,12 @@ import { LEADING_SYMBOL } from './stat-table.ts'
  *
  * @param data - Each file's content, whose types are only claims until this has passed.
  * @throws Error naming the first check that fails; a misfit of a schema names the file's
- * records and the first thing that does not fit, and a catalog rule fails with the
- * catalog's own message.
+ * records and the first thing that does not fit.
  */
 export function checkData(data: ImportData): void {
-  checked(SnapshotSchema, data.snapshot, 'Snapshot')
   checked(MetaSchema, data.meta, 'Meta')
+  checked(ItemsDataSchema, data.items, 'Items data')
+  checked(LoreDataSchema, data.lore, 'Lore data')
   checked(GreenhouseDataSchema, data.greenhouse, 'Greenhouse data')
   checked(LevelsDataSchema, data.levels, 'Levels data')
   checked(LootDataSchema, data.loot, 'Loot data')
@@ -51,14 +52,15 @@ export function checkData(data: ImportData): void {
   checked(RecipesDataSchema, data.recipes, 'Recipes data')
   checked(MobsDataSchema, data.mobs, 'Mobs data')
   checked(IconsDataSchema, data.icons, 'Icons data')
-  createItemCatalog(data)
-  checkStatGlyphs(data.snapshot.stats, data.icons.glyphs)
-  checkStatNames(data.snapshot)
+  checkItems(data.items)
+  checkLore(data.lore, data.items)
+  checkStatGlyphs(data.lore.stats, data.icons.glyphs)
+  checkStatNames(data.lore)
   checkGreenhouse(data.greenhouse)
   checkLevels(data.levels)
   checkShards(data.shards)
   checkNpcs(data.npcs)
-  checkPets(data.pets, data.snapshot.items)
+  checkPets(data.pets, data.lore)
   checkMobs(data.mobs)
   const [recorded, counted] = [data.meta.counts, dataCounts(data)].map(canonicalJson)
   if (recorded !== counted) {
@@ -72,7 +74,7 @@ export function checkData(data: ImportData): void {
  * @throws Error naming the first stat whose glyph the glyph table lacks, and the glyph's code
  * point.
  */
-export function checkStatGlyphs(stats: Snapshot['stats'], glyphs: GlyphTable): void {
+export function checkStatGlyphs(stats: LoreData['stats'], glyphs: GlyphTable): void {
   for (const [name, { glyph }] of Object.entries(stats)) {
     if (glyph !== undefined && !Object.hasOwn(glyphs, glyph)) {
       throw new Error(`The stat ${name} has glyph ${codePointLabel(glyph)}, which the glyph table lacks.`)
@@ -88,14 +90,14 @@ export function checkStatGlyphs(stats: Snapshot['stats'], glyphs: GlyphTable): v
  *
  * @throws Error naming the first key or label that breaks either rule.
  */
-function checkStatNames({ items, stats }: Snapshot): void {
+function checkStatNames({ lore, stats }: LoreData): void {
   const symbolled = Object.keys(stats).find((name) => LEADING_SYMBOL.test(name))
   if (symbolled !== undefined) {
     throw new Error(`The stat ${symbolled} keeps its lore symbol in its name.`)
   }
-  const missing = items
-    .flatMap((item) => {
-      const details = loreDetails(item, stats)
+  const missing = lore
+    .flatMap((record) => {
+      const details = loreDetails(record, stats)
       return [...details.stats, ...details.blocks.flatMap((block) => (block.kind === 'stats' ? block.stats : []))]
     })
     .find(({ label }) => !Object.hasOwn(stats, label))
@@ -112,6 +114,49 @@ function checkUnique(kind: string, ids: ReadonlyArray<string>): void {
       throw new Error(`The ${kind} ${id} has more than one record.`)
     }
     seen.add(id)
+  }
+}
+
+/**
+ * Checks that no two items share an id, that no two collections count one item, and that the
+ * members of a family share their category, since a search's category filter keeps or drops a
+ * family whole.
+ *
+ * @throws Error naming the first item, or the family and the two categories, that breaks a rule.
+ */
+export function checkItems({ items, collections }: Pick<ItemsData, 'items' | 'collections'>): void {
+  checkUnique(
+    'item',
+    items.map(({ id }) => id),
+  )
+  checkUnique(
+    'collection',
+    collections.map(({ item }) => item),
+  )
+  const categories = new Map<string, string>()
+  for (const { family, category } of items) {
+    if (!family) {
+      continue
+    }
+    const shared = categories.get(family.key) ?? category
+    if (shared !== category) {
+      throw new Error(
+        `Family ${family.key} mixes the ${shared} and ${category} categories, so a category filter would split it.`,
+      )
+    }
+    categories.set(family.key, category)
+  }
+}
+
+/**
+ * Checks that the lore has one record per item, in the items' order.
+ *
+ * @throws Error naming the first item whose lore is missing or elsewhere, or the first lore of no item.
+ */
+export function checkLore({ lore }: Pick<LoreData, 'lore'>, { items }: Pick<ItemsData, 'items'>): void {
+  const misplaced = [...items, ...lore.slice(items.length)].find((_, index) => lore[index]?.id !== items[index]?.id)
+  if (misplaced) {
+    throw new Error(`The lore does not have one record per item, in the items' order, from ${misplaced.id} on.`)
   }
 }
 
@@ -234,13 +279,16 @@ export function checkNpcs({ places }: Pick<NpcsData, 'places'>): void {
  *
  * @throws Error naming the first pet that breaks a rule.
  */
-export function checkPets({ pets, upgrades }: Pick<PetsData, 'pets' | 'upgrades'>, items: Snapshot['items']): void {
+export function checkPets(
+  { pets, upgrades }: Pick<PetsData, 'pets' | 'upgrades'>,
+  { lore }: Pick<LoreData, 'lore'>,
+): void {
   checkUnique(
     'pet',
     pets.map(({ id }) => id),
   )
-  const loreOf = new Map(items.map(({ id, lore }) => [id, lore]))
-  const reworded = pets.find(({ id, lore }) => !isDeepStrictEqual(lore, loreOf.get(id)))
+  const loreOf = new Map(lore.map(({ id, lines }) => [id, lines]))
+  const reworded = pets.find((pet) => !isDeepStrictEqual(pet.lore, loreOf.get(pet.id)))
   if (reworded) {
     throw new Error(`The pet ${reworded.id} has other lore than its item.`)
   }

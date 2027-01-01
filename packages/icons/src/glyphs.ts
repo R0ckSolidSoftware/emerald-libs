@@ -1,5 +1,5 @@
-import { packStatSymbols } from '@r0cksolid/emerald-core'
-import type { DeepReadonly, ItemDetails, StatColour, StatLook, StatTable } from '@r0cksolid/emerald-core'
+import { packStatSymbols } from '@r0cksolid/emerald-core/items'
+import type { DeepReadonly, LoreDetails, StatColour, StatLook, StatTable } from '@r0cksolid/emerald-core/items'
 import type { Glyph, ItemGlyphs } from './schema.ts'
 
 /** The text an item's page shows, whose glyphs it draws. */
@@ -34,7 +34,7 @@ export type GlyphSource = {
  */
 export function itemGlyphs(
   item: ItemText,
-  details: Pick<ItemDetails, 'stats'>,
+  details: Pick<LoreDetails, 'stats'>,
   { glyphs, stats }: GlyphSource,
 ): ItemGlyphs {
   const used = new Set([

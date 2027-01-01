@@ -34,7 +34,7 @@ function whoIs(catalog: ItemCatalog, name: string, among: Among): Target | undef
   }
   // The search reads names that differ only in case alike, so no cut-off is sure to keep
   // every exact match.
-  const [only, ...others] = catalog
+  const [only, ...others] = catalog.items
     .search(name, Infinity, 0, { categories: among })
     .rows.flatMap((row) => (row.kind === 'item' && row.item.displayName === name ? [row.item.id] : []))
   if (only !== undefined) {
@@ -53,7 +53,7 @@ function whoIs(catalog: ItemCatalog, name: string, among: Among): Target | undef
  * drop table that is an item with no way, such as Lapis Corpse.
  */
 function leads(catalog: ItemCatalog, { id, table }: Target): boolean {
-  if (catalog.summaryOf(id) === undefined) {
+  if (catalog.items.get(id) === undefined) {
     return false
   }
   switch (destinationOf(catalog, id)) {

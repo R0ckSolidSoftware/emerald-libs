@@ -12,11 +12,11 @@ pnpm items:import --recorded
 pnpm items:import <repository>
 ```
 
-The first clones each checkout source at its latest revision and resolves the official inputs again. `--recorded` re-imports from the revisions, pins and wiki pages' revisions the committed `snapshot.meta.json` records, so an importer change can be reviewed as a data diff. A repository argument, such as a local NEU checkout, replaces the NEU repository in either mode. [Refreshing the snapshot](../../docs/ITEMS.md#refreshing-the-snapshot) describes both modes, what a refresh rejects, how to review one, and the GitHub workflow that runs it.
+The first clones each checkout source at its latest revision and resolves the official inputs again. `--recorded` re-imports from the revisions, pins and wiki pages' revisions the committed `meta.json` records, so an importer change can be reviewed as a data diff. A repository argument, such as a local NEU checkout, replaces the NEU repository in either mode. [Refreshing the snapshot](../../docs/ITEMS.md#refreshing-the-snapshot) describes both modes, what a refresh rejects, how to review one, and the GitHub workflow that runs it.
 
 ## Output
 
-The importer writes `snapshot.json`, `greenhouse.json`, `levels.json`, `loot.json`, `shards.json`, `npcs.json`, `pets.json`, `recipes.json`, `mobs.json` and `snapshot.meta.json` into `packages/core/data/`, and `icons.json` and `icon-manifest.json` into `packages/icons/data/`. Each source's `LICENSE*` notice goes beside the data of every package that `DATA_SOURCES` names for it. The importer is the only code that writes to these directories. Git tracks them, so `git restore packages/core/data packages/icons/data` undoes a bad refresh. A killed run can leave a `.items-import-*` staging directory in either one; Git ignores it, and it is safe to delete.
+The importer writes the [data files](../../docs/ITEMS.md) into `packages/core/data/`, and `icons.json` and `icon-manifest.json` into `packages/icons/data/`. Each source's `LICENSE*` notice goes beside the data of every package that `DATA_SOURCES` names for it. The importer is the only code that writes to these directories. Git tracks them, so `git restore packages/core/data packages/icons/data` undoes a bad refresh. A killed run can leave a `.items-import-*` staging directory in either one; Git ignores it, and it is safe to delete.
 
 ## Where to start
 

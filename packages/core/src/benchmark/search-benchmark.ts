@@ -2,14 +2,11 @@ import { execFileSync } from 'node:child_process'
 import { readFile, writeFile } from 'node:fs/promises'
 import { cpus, platform, release, totalmem } from 'node:os'
 import { performance } from 'node:perf_hooks'
-import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 import { z } from 'zod'
-import type { SearchRow } from '../search-schema.ts'
+import type { SearchRow } from '../items/schema.ts'
 import { loadItemCatalog } from '../loader.ts'
 import { percentile } from './percentile.ts'
-
-const dataDirectory = fileURLToPath(new URL('../../data/', import.meta.url))
 
 /** Results per page, matching the web app's search page. */
 const PAGE_SIZE = 25
@@ -158,12 +155,13 @@ async function main(): Promise<void> {
 
   const beforeLoad = settledMemory(gc)
   const loadStart = performance.now()
-  const data = await loadItemCatalog(dataDirectory)
+  const data = loadItemCatalog()
+  data.items.search('diamond', PAGE_SIZE, 0)
   const loadMs = performance.now() - loadStart
   const afterLoad = settledMemory(gc)
 
   const measured = WORKLOAD.map(({ label, query, offset, empty }) => {
-    const run = () => data.search(query, PAGE_SIZE, offset)
+    const run = () => data.items.search(query, PAGE_SIZE, offset)
     Array.from({ length: WARMUPS }, run)
     const samples = Array.from({ length: SAMPLES }, () => {
       const start = performance.now()
@@ -209,8 +207,9 @@ async function main(): Promise<void> {
       samples: SAMPLES,
       percentiles: 'nearest rank, no interpolation',
       ranking:
-        'Elapsed time of one synchronous, in-process ItemCatalog.search call per sample, measured with performance.now(), so it is ranking CPU plus any preemption. No HTTP, validation, module lock, or browser debounce.',
-      startup: 'One loadItemCatalog call in this process: file reads, JSON parse, and indexing.',
+        'Elapsed time of one synchronous, in-process Items.search call per sample, measured with performance.now(), so it is ranking CPU plus any preemption. No HTTP, validation, module lock, or browser debounce.',
+      startup:
+        'One loadItemCatalog call and the first search in this process: file read, schema check, JSON parse, and indexing.',
       memory: 'process.memoryUsage() after a forced garbage collection, before and after loading.',
     },
     startup: { loadMs: ms(loadMs) },
@@ -229,7 +228,7 @@ async function main(): Promise<void> {
   )
   console.log(environment.machine)
   console.log(
-    `Startup: snapshot loaded in ${report.startup.loadMs} ms; heap ${beforeLoad.heapUsedMiB} → ${afterLoad.heapUsedMiB} MiB, RSS ${beforeLoad.rssMiB} → ${afterLoad.rssMiB} MiB`,
+    `Startup: first search answered in ${report.startup.loadMs} ms; heap ${beforeLoad.heapUsedMiB} → ${afterLoad.heapUsedMiB} MiB, RSS ${beforeLoad.rssMiB} → ${afterLoad.rssMiB} MiB`,
   )
   console.log(`Ranking CPU, ${WARMUPS} warmups and ${SAMPLES} samples per case (nearest-rank percentiles):`)
   console.table(

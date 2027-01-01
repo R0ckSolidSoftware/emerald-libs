@@ -1,27 +1,33 @@
-// The fixture snapshot, extended in memory with a mob that has variants and a shard to hunt,
+// The fixture data, extended in memory with a mob that has variants and a shard to hunt,
 // a slayer boss's lore, a mob whose lore names its one type, and an NPC's own item, which
 // the fixture lacks.
-import { fileURLToPath } from 'node:url'
 import { CRAFT_SLOTS, createItemCatalog } from '@r0cksolid/emerald-core'
-import type { Item, ItemCatalog, LevelStyle } from '@r0cksolid/emerald-core'
+import type { CatalogData, ItemCatalog, LevelStyle } from '@r0cksolid/emerald-core'
+import type { ItemRecord } from '@r0cksolid/emerald-core/items'
 import type { MobVariantRecord, StoredDropSource } from '@r0cksolid/emerald-core/mobs'
-import { readData } from './data.test-helper.ts'
+import { fixtureData } from './data.test-helper.ts'
 import type { Row } from './quest.ts'
 import { initialState, reduce } from './state.ts'
 import type { Action, State } from './state.ts'
 
-const data = await readData(fileURLToPath(new URL('../../../../packages/core/testing/snapshot/', import.meta.url)))
-const { snapshot, recipes, mobs } = data
+const data = fixtureData()
+const { recipes, mobs } = data
 
 /** A shard of the fixture's, which Zealot's hunts catch. */
 export const SHARD = 'ATTRIBUTE_SHARD_FORTUNATE_FARMER;1'
 
-const item = (id: string, displayName: string, lore: Array<string>): Item => ({
-  id,
-  displayName,
-  rarity: 'UNKNOWN',
-  wikiLinks: [],
-  lore,
+type AddedItem = Omit<ItemRecord, 'rarity'> & { readonly lore: ReadonlyArray<string> }
+
+/** The fixture's items and their lore, with some added. */
+const withItems = (added: ReadonlyArray<AddedItem>): Pick<CatalogData, 'items' | 'lore'> => ({
+  items: {
+    ...data.items,
+    items: [...data.items.items, ...added.map(({ lore: _, ...record }) => ({ ...record, rarity: 'UNKNOWN' as const }))],
+  },
+  lore: {
+    ...data.lore,
+    lore: [...data.lore.lore, ...added.map(({ id, lore }) => ({ id, lines: lore, wikiLinks: [] }))],
+  },
 })
 
 const zealot = (table: number, displayName: string): MobVariantRecord => ({
@@ -43,14 +49,11 @@ const drop = (table: number, dropped: string, percent: number, notes: Array<stri
 
 /** The fixture's records, plus a complete craft of each key from one each of its ids. Ids the fixture lacks get a stub item. */
 export const catalogOfCrafts = (crafts: ReadonlyMap<string, ReadonlyArray<string>>) => {
-  const known = new Set(snapshot.items.map(({ id }) => id))
+  const known = new Set(data.items.items.map(({ id }) => id))
   const ids = new Set([...crafts.keys(), ...[...crafts.values()].flat()].filter((id) => !known.has(id)))
   return createItemCatalog({
     ...data,
-    snapshot: {
-      ...snapshot,
-      items: [...snapshot.items, ...[...ids].map((id) => item(id, id, []))],
-    },
+    ...withItems([...ids].map((id) => ({ id, displayName: id, category: 'item', lore: [] }))),
     recipes: {
       ...recipes,
       recipes: [
@@ -79,26 +82,34 @@ export const catalogIn = (levels?: LevelStyle) =>
   createItemCatalog(
     {
       ...data,
-      snapshot: {
-        ...snapshot,
-        items: [
-          ...snapshot.items,
-          item('ZEALOT_MONSTER', 'Zealot (Monster)', [
-            'Found exclusively in the Dragon’s Nest.',
-            'Mob Types: Ender',
-            'MONSTER',
-          ]),
-          // As the snapshot holds it, with the type's glyph.
-          item('ZOMBIE_MONSTER', 'Zombie (Monster)', [
-            'Mob Type: \uE084 Undead',
-            '',
-            'Brains.',
-            '',
-            'Found on Private Islands.',
-          ]),
-          item('MINE_MERCHANT_NPC', 'Mine Merchant (NPC)', ['Sells gems.']),
-        ],
-      },
+      ...withItems([
+        {
+          id: 'ZEALOT_MONSTER',
+          displayName: 'Zealot (Monster)',
+          shownName: 'Zealot',
+          category: 'mob',
+          mobKind: 'Monster',
+          mobTypes: ['Ender'],
+          lore: ['Found exclusively in the Dragon’s Nest.', 'Mob Types: Ender', 'MONSTER'],
+        },
+        {
+          id: 'ZOMBIE_MONSTER',
+          displayName: 'Zombie (Monster)',
+          shownName: 'Zombie',
+          category: 'mob',
+          mobKind: 'Monster',
+          mobTypes: ['Undead'],
+          // The game draws a glyph before the type.
+          lore: ['Mob Type: \uE084 Undead', '', 'Brains.', '', 'Found on Private Islands.'],
+        },
+        {
+          id: 'MINE_MERCHANT_NPC',
+          displayName: 'Mine Merchant (NPC)',
+          shownName: 'Mine Merchant',
+          category: 'npc',
+          lore: ['Sells gems.'],
+        },
+      ]),
       mobs: {
         ...mobs,
         variants: [...mobs.variants, zealot(0, 'Zealot'), zealot(1, 'Zealot (Special)')],

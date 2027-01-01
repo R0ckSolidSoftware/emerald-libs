@@ -1,13 +1,11 @@
-import { isStarred, numberedName, summarize } from './category.ts'
-import type { ItemCategory } from './category.ts'
-import { familyTags, parseVariantWord } from './family.ts'
+import { styledName } from '../shared/level-style.ts'
+import type { LevelStyle } from '../shared/level-style.ts'
+import type { Rarity } from '../shared/rarities.ts'
+import type { FamilyTag } from '../shared/schema.ts'
+import type { ItemCategory } from './constants.ts'
+import { parseVariantWord } from './family.ts'
 import type { VariantWord } from './family.ts'
-import type { LevelStyle } from './shared/level-style.ts'
-import type { Item } from './model.ts'
-import type { Rarity } from './shared/rarities.ts'
-import type { SearchPage, SearchRow } from './search-schema.ts'
-import type { FamilyTag } from './shared/schema.ts'
-import type { ItemSummary } from './summary.ts'
+import type { ItemRecord, ItemSummary, SearchPage, SearchRow } from './schema.ts'
 
 /**
  * What a search keeps, before ranking and paging. Each list keeps an item matching any
@@ -49,48 +47,34 @@ function normalise(text: string): string {
 /** The words of a normalised text, which single spaces separate. */
 const wordsOf = (value: string) => (value === '' ? [] : value.split(' '))
 
-/**
- * What search and summaries derive from one item's name, id and lore: its summary, whose
- * name is in the game's spelling.
- */
-export type SearchRecord = ItemSummary & {
-  /** The source display name, when the summary shows another. */
-  readonly sourceName?: string
-  /** The shown name with its level in digits, when that differs. */
-  readonly numberedName?: string
-  readonly family?: FamilyTag
-}
+/** A rune's id, which ends in its level, such as `ANTLERS_RUNE;3`. */
+const RUNE_ID = /_RUNE;[0-9]+$/
 
 /**
- * Derives every item's search record, in the items' order. This reads every item's lore,
- * so the package build does it once for the snapshot it ships.
+ * The name a summary shows, in a level style. Only a rune's, an enchanted book's and a minion's
+ * level has one; every other name keeps the game's spelling.
  */
-export function searchRecords(items: ReadonlyArray<Item>): Array<SearchRecord> {
-  const families = familyTags(items)
-  return items.map((item) => {
-    const summary = summarize(item)
-    const { displayName } = summary
-    const numbered = numberedName(summary)
-    const family = families.get(item.id)
-    return {
-      ...summary,
-      ...(item.displayName !== displayName && { sourceName: item.displayName }),
-      ...(numbered !== displayName && { numberedName: numbered }),
-      ...(family && { family }),
-    }
-  })
-}
+export const shownNameOf = (
+  { id, displayName, shownName = displayName, category }: ItemRecord,
+  levels: LevelStyle,
+): string =>
+  levels === 'number' && (category === 'enchantedBook' || category === 'minion' || RUNE_ID.test(id))
+    ? styledName(shownName, levels)
+    : shownName
 
-/** The name a summary shows, in a level style. */
-export const shownName = ({ displayName, numberedName }: SearchRecord, levels: LevelStyle) =>
-  levels === 'number' ? (numberedName ?? displayName) : displayName
+/**
+ * Whether an id is a starred item's, such as `STARRED_TERMINATOR`. It is made from the
+ * unstarred item, `TERMINATOR`, and shows the same name, so a plain name means the
+ * unstarred one: search ranks it first, and a lookup by name should pick it.
+ */
+export const isStarred = (id: string) => id.startsWith('STARRED_')
 
 /** An item's summary, without its family. */
-export function summaryOf(record: SearchRecord, levels: LevelStyle): ItemSummary {
+export function summaryOf(record: ItemRecord, levels: LevelStyle): ItemSummary {
   const { id, rarity, category, badge, mobKind, mobTypes } = record
   return {
     id,
-    displayName: shownName(record, levels),
+    displayName: shownNameOf(record, levels),
     rarity,
     category,
     ...(badge && { badge }),
@@ -99,16 +83,16 @@ export function summaryOf(record: SearchRecord, levels: LevelStyle): ItemSummary
   }
 }
 
-/** An item's search record, with its names and id normalised for matching. */
+/** An item's record, with its names and id normalised for matching. */
 type Searchable = {
-  readonly record: SearchRecord
-  /** The source display name. */
+  readonly record: ItemRecord
+  /** The name as the game writes it. */
   readonly name: string
   /**
-   * The summary's display names in both level styles that differ from the source one: a
+   * The shown names in both level styles that differ from the game's name: a
    * book's lore name, or an NPC or mob name without its suffix, whose exact match then
-   * outranks a prefix match on the source name. Both styles are kept whatever the catalog's
-   * style, since a source name holds at most the game's spelling (a book's holds neither),
+   * outranks a prefix match on the game's name. Both styles are kept whatever the catalog's
+   * style, since a game name holds at most the game's spelling (a book's holds neither),
    * and a variant word finds only a family member, and a lone "I" is never one.
    */
   readonly shown: ReadonlyArray<string>
@@ -116,16 +100,14 @@ type Searchable = {
 }
 
 /** Normalises a record's names and id for matching. */
-function searchable(record: SearchRecord): Searchable {
-  const { id, displayName, sourceName, numberedName } = record
-  const shown = sourceName === undefined ? [] : [normalise(displayName)]
-  if (numberedName !== undefined && numberedName !== sourceName) {
-    shown.push(normalise(numberedName))
-  }
+function searchable(record: ItemRecord): Searchable {
+  const { id, displayName } = record
+  const shown = new Set([shownNameOf(record, 'roman'), shownNameOf(record, 'number')])
+  shown.delete(displayName)
   return {
     record,
-    name: normalise(sourceName ?? displayName),
-    shown,
+    name: normalise(displayName),
+    shown: [...shown].map(normalise),
     id: normalise(id),
   }
 }
@@ -402,8 +384,8 @@ type Ranked = { entry: Searchable; score: number }
  * Scores and orders items against a query by display name and id.
  *
  * @remarks
- * The strongest of the source display name, shown display name (see `summarize`) and id
- * matches counts. An id match ranks just below the same match on a display name, never
+ * The strongest of the matches on the game's name, a shown name and the id
+ * counts. An id match ranks just below the same match on a display name, never
  * below a weaker kind of match. Equal scores order by shown display name, then an
  * unstarred item before its starred version, see {@link isStarred}, then id, under a
  * pinned locale so the order does not depend on the host.
@@ -416,7 +398,7 @@ type Ranked = { entry: Searchable; score: number }
  * pass entries already filtered, so a filter that leaves no literal match still gets the
  * fuzzy ones.
  *
- * @param entries - The prepared items to scan; every one is scored on each call.
+ * @param entries - The items to scan; every one is scored on each call.
  * @param query - What the user typed; see {@link normalise}.
  * @param levels - The level style of the shown names equal scores order by.
  * @returns Every match with its score, best first. A query of nothing but
@@ -440,7 +422,7 @@ function rankMatches(entries: ReadonlyArray<Searchable>, query: string, levels: 
   return (written.length > 0 ? written : scored(fuzzyMatch)).sort(
     (a, b) =>
       b.score - a.score ||
-      shownName(a.entry.record, levels).localeCompare(shownName(b.entry.record, levels), 'en') ||
+      shownNameOf(a.entry.record, levels).localeCompare(shownNameOf(b.entry.record, levels), 'en') ||
       Number(isStarred(a.entry.record.id)) - Number(isStarred(b.entry.record.id)) ||
       a.entry.record.id.localeCompare(b.entry.record.id, 'en'),
   )
@@ -449,12 +431,9 @@ function rankMatches(entries: ReadonlyArray<Searchable>, query: string, levels: 
 /** A family member and its tag. */
 type Member = { entry: Searchable; family: FamilyTag }
 
-/** The snapshot as search reads it, built once per catalog. */
+/** The items as search reads them, built once per catalog. */
 export type SearchIndex = {
-  /**
-   * Every item, prepared for matching. It lives and dies with the index, so a new
-   * snapshot never matches against an old one's names.
-   */
+  /** Every item, its names and id normalised for matching. */
   readonly entries: ReadonlyArray<Searchable>
   /** Each family's members with their tags, in variant order, by family key. */
   readonly members: ReadonlyMap<string, ReadonlyArray<Member>>
@@ -467,37 +446,27 @@ export type SearchIndex = {
 }
 
 /**
- * Indexes search records for {@link searchPage}: normalises their names and lists each
- * family's members.
+ * Indexes the items for {@link searchPage}: normalises their names and lists each family's
+ * members.
  *
- * @remarks
- * A category filter keeps or drops a family whole, so every member of a family must
- * share its category; a family that mixes them is refused.
- *
- * @param records - Every item's record; see {@link searchRecords}.
+ * @param records - Every item's record. A category filter keeps or drops a family whole, so
+ * every member of a family must share its category, as the importer checks.
  * @param levels - How the rows' names write a level. The other level style's names are matched as
  * well, so both spellings stay searchable in either style where the game writes the
  * level in Roman numerals; a name it writes with digits keeps them in both.
  * @returns The index, which holds the records themselves, not copies.
- * @throws Error naming the family when its members fall in different categories.
  */
-export function searchIndex(records: ReadonlyArray<SearchRecord>, levels: LevelStyle): SearchIndex {
+export function searchIndex(records: ReadonlyArray<ItemRecord>, levels: LevelStyle): SearchIndex {
   const entries = records.map(searchable)
   const members = new Map<string, Array<Member>>()
   const kindMembers = new Map<FamilyTag['kind'], Array<Searchable>>()
   let maxTier = 0
   for (const entry of entries) {
-    const { family, category } = entry.record
+    const { family } = entry.record
     if (!family) {
       continue
     }
     const list = members.get(family.key) ?? []
-    const familyCategory = list[0]?.entry.record.category
-    if (familyCategory && familyCategory !== category) {
-      throw new Error(
-        `Family ${family.key} mixes the ${familyCategory} and ${category} categories, so a category filter would split it.`,
-      )
-    }
     list.push({ entry, family })
     members.set(family.key, list)
     const ofKind = kindMembers.get(family.kind) ?? []

@@ -1,19 +1,21 @@
 import { z } from 'zod'
-import { CRAFT_SLOTS, MOB_KINDS, RARITIES, completenessOf, itemCategory, mobTypeLine } from '@r0cksolid/emerald-core'
+import { CRAFT_SLOTS, RARITIES, completenessOf } from '@r0cksolid/emerald-core'
 import type {
   Completeness,
   Cost,
   CoverageEntry,
   CraftSlot,
-  Item,
   ItemRecipe,
   Rarity,
   RecipeIssue,
 } from '@r0cksolid/emerald-core'
+import { MOB_KINDS, mobTypeLine } from '@r0cksolid/emerald-core/items'
 import { mobId } from '@r0cksolid/emerald-core/mobs'
 import type { MobVariantRecord, StoredDropSource } from '@r0cksolid/emerald-core/mobs'
 import type { NpcRecord } from '@r0cksolid/emerald-core/npcs'
 import type { CraftCost, TradeCost } from '@r0cksolid/emerald-core/recipes'
+import { itemCategory } from './category.ts'
+import type { SourceItem } from './items.ts'
 import { isJsonObject } from './json.ts'
 import type { Json } from './json.ts'
 import { stripDecoration, rarityName, stripColors } from './formatting.ts'
@@ -249,7 +251,7 @@ export type UnnamedPlace = Omit<NpcRecord, 'island'>
 
 /** What one NEU item file contributes to the snapshot. */
 export type ParsedFile = {
-  item: Item
+  item: SourceItem
   /** In source order. */
   recipes: Array<UnnumberedRecipe>
   /** One per drops entry, in source order, its island not yet named. */
@@ -877,7 +879,7 @@ function parseDrops(
  * @returns The NPC's island, with its coordinates when the file gives all three, or
  * `undefined` when the item is no NPC or the file gives no island.
  */
-function npcOf(file: NeuItemFile, item: Item): UnnamedPlace | undefined {
+function npcOf(file: NeuItemFile, item: SourceItem): UnnamedPlace | undefined {
   const { island: islandId, x, y, z } = file
   if (islandId === undefined || itemCategory(item) !== 'npc') {
     return undefined
@@ -979,7 +981,7 @@ export function parseFile(json: NeuItemFile): ParsedFile {
   const hasPetName = PET_LEVEL_PREFIX.test(plainName)
   const pet = hasPetName ? petInfoOf(String(json.nbttag ?? '')) : undefined
   const loreRarity = deriveRarity(lore, rawName)
-  const item: Item = {
+  const item: SourceItem = {
     id: json.internalname,
     displayName: plainName.replace(PET_LEVEL_PREFIX, ''),
     // Some pets' lore names no rarity; their NBT still does.

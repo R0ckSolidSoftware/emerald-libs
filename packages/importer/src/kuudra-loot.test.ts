@@ -1,8 +1,8 @@
 import { expect, it } from 'vitest'
-import type { Item } from '@r0cksolid/emerald-core'
+import type { SourceItem } from './items.ts'
 import { readKuudraLoot } from './kuudra-loot.ts'
 
-const item = (id: string, displayName: string, lore: Array<string> = []): Item => ({
+const item = (id: string, displayName: string, lore: Array<string> = []): SourceItem => ({
   id,
   displayName,
   rarity: 'COMMON',

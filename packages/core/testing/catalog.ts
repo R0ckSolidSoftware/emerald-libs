@@ -1,16 +1,15 @@
 import { readFileSync } from 'node:fs'
-import { MetaSchema, SCHEMA_VERSION, createItemCatalog, familyTags } from '../src/index.ts'
-import type { CatalogData, CatalogOptions, Item, ItemCatalog, ItemRecipe, Meta, Snapshot } from '../src/index.ts'
+import { MetaSchema, SCHEMA_VERSION, createItemCatalog, toRoman } from '../src/index.ts'
+import type { CatalogData, CatalogOptions, ItemCatalog, ItemRecipe, Meta } from '../src/index.ts'
+import type { FamilyTag, ItemRecord, LoreRecord, Rarity } from '../src/items/index.ts'
 import type { DropSource, MobsData, MobVariantRecord, StoredDropSource } from '../src/mobs/index.ts'
 
 /**
- * Provenance for catalogs built in tests: the snapshot fixture's meta, so a schema change
- * edits that one file. It is checked strictly, as the loader checks a meta, so a stale
- * fixture fails rather than being converted. Nothing checks it against the records a test
- * names.
+ * Provenance for catalogs built in tests: the fixture's meta, so a schema change edits that one
+ * file. Nothing checks it against the records a test names.
  */
 function readFixtureMeta(): Meta {
-  const meta: unknown = JSON.parse(readFileSync(new URL('snapshot/snapshot.meta.json', import.meta.url), 'utf8'))
+  const meta: unknown = JSON.parse(readFileSync(new URL('snapshot/meta.json', import.meta.url), 'utf8'))
   return MetaSchema.parse(meta)
 }
 const FIXTURE_META = readFixtureMeta()
@@ -37,15 +36,18 @@ function storedDrops(dropSources: ReadonlyArray<DropSource>): Pick<MobsData, 'va
   return { variants: [...variants.values()], drops }
 }
 
+/** An item as a test names it: its record in `items.json`, with what `lore.json` says of it. */
+export type TestItem = ItemRecord & Partial<Pick<LoreRecord, 'wikiLinks'>> & { readonly lore?: LoreRecord['lines'] }
+
 /**
  * Builds a catalog in memory from the records a test names; every other list is empty.
  * Drop sources and recipes are named as the catalog answers them, and stored as the data
- * files hold them: an NPC's offer, one of the recipes, as a record of `npcs.json`, and a Kat
- * upgrade as one of `pets.json`, which also holds each item with a `petType`
- * unless the test gives its own pets.
+ * files hold them: an item's lore as a record of `lore.json`, an NPC's offer, one of the
+ * recipes, as one of `npcs.json`, and a Kat upgrade as one of `pets.json`, which also holds
+ * each item of category `pet` unless the test gives its own pets.
  *
- * @param records - The snapshot records to index, and the records of `levels.json`,
- * `loot.json` and `shards.json` under `levels`, `loot` and `shards`.
+ * @param records - The records to index. Those of `levels.json`, `loot.json` and `shards.json`
+ * are under `levels`, `loot` and `shards`.
  * @param options - What to build the catalog with, as `createItemCatalog` takes it.
  */
 export function testCatalog(
@@ -57,9 +59,13 @@ export function testCatalog(
     pets,
     recipes = [],
     shards = [],
-    ...records
+    stats = {},
+    collections = [],
+    minedBlocks = [],
   }: Partial<
-    Omit<Snapshot, 'schemaVersion'> & {
+    Pick<CatalogData['items'], 'collections' | 'minedBlocks'> & {
+      items: ReadonlyArray<TestItem>
+      stats: CatalogData['lore']['stats']
       dropSources: ReadonlyArray<DropSource>
       recipes: ReadonlyArray<ItemRecipe>
       levels: Partial<CatalogData['levels']>
@@ -70,19 +76,25 @@ export function testCatalog(
   > = {},
   options?: CatalogOptions,
 ): ItemCatalog {
-  const families = familyTags(items)
-  const snapshot: Snapshot = {
-    schemaVersion: SCHEMA_VERSION,
-    items,
-    collections: [],
-    minedBlocks: [],
-    stats: {},
-    ...records,
-  }
   return createItemCatalog(
     {
-      snapshot,
       meta: FIXTURE_META,
+      items: {
+        schemaVersion: SCHEMA_VERSION,
+        items: items.map(({ lore: _lore, wikiLinks: _wikiLinks, ...record }) => record),
+        collections,
+        minedBlocks,
+      },
+      lore: {
+        schemaVersion: SCHEMA_VERSION,
+        lore: items.map(({ id, category, lore = [], wikiLinks = [] }) => ({
+          id,
+          lines: lore,
+          wikiLinks,
+          ...(category === 'pet' && { pet: true }),
+        })),
+        stats,
+      },
       greenhouse: { schemaVersion: SCHEMA_VERSION, mutations: [], plants: [] },
       levels: {
         schemaVersion: SCHEMA_VERSION,
@@ -103,10 +115,9 @@ export function testCatalog(
         schemaVersion: SCHEMA_VERSION,
         pets:
           pets ??
-          items.flatMap(({ id, petType, lore }) => {
-            const family = families.get(id)
-            return petType === undefined ? [] : [{ id, ...(family && { family }), lore }]
-          }),
+          items.flatMap(({ id, category, family, lore = [] }) =>
+            category === 'pet' ? [{ id, ...(family && { family }), lore }] : [],
+          ),
         upgrades: recipes.filter((recipe) => recipe.kind === 'kat'),
       },
       recipes: {
@@ -119,11 +130,46 @@ export function testCatalog(
   )
 }
 
-/** An item with one line of lore, and no wiki links. */
-export const testItem = (id: string, displayName: string, rarity: Item['rarity'] = 'RARE'): Item => ({
+/** An ordinary item, in no family and without lore. */
+export const testItem = (id: string, displayName: string, rarity: Rarity = 'RARE'): TestItem => ({
   id,
   displayName,
   rarity,
-  lore: ['A line of lore.'],
-  wikiLinks: [],
+  category: 'item',
 })
+
+/** The tag of a family member whose id is the family's, a separator, then the member's order. */
+function familyOf(kind: FamilyTag['kind'], id: string, base: string): FamilyTag {
+  const [, family, order] = /^(.+?)(?:;|_GENERATOR_)([0-9]+)$/.exec(id) ?? []
+  return { kind, key: `${kind}:${family}`, base, order: Number(order) }
+}
+
+/** A pet, such as `testPet('BEE;4', 'Bee', 'LEGENDARY')`. */
+export const testPet = (id: string, name: string, rarity?: Rarity): TestItem => ({
+  ...testItem(id, name, rarity),
+  category: 'pet',
+  family: familyOf('pet', id, name),
+})
+
+/** A minion, such as `testMinion('ACACIA_GENERATOR_2', 'Acacia Minion')`, named with its tier. */
+export function testMinion(id: string, base: string, rarity?: Rarity): TestItem {
+  const family = familyOf('minion', id, base)
+  return { ...testItem(id, `${base} ${toRoman(family.order)}`, rarity), category: 'minion', family }
+}
+
+/**
+ * An enchanted book, such as `testBook('SMITE;7', 'Smite')`, its name with its level in its lore.
+ *
+ * @param effect - The lore after the name.
+ */
+export function testBook(id: string, base: string, rarity?: Rarity, effect: ReadonlyArray<string> = []): TestItem {
+  const family = familyOf('book', id, base)
+  const shownName = `${base} ${toRoman(family.order)}`
+  return {
+    ...testItem(id, 'Enchanted Book', rarity),
+    shownName,
+    category: 'enchantedBook',
+    family,
+    lore: ['Combinable in Anvil', '', shownName, ...effect],
+  }
+}

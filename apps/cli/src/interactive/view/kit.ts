@@ -1,7 +1,8 @@
 // What every surface of the view draws with: line helpers, item names (the shared namer's)
 // and way tags, bound to a catalog and a Paint.
 import { priceFor } from '@r0cksolid/emerald-core'
-import type { ItemCatalog, ItemCategory, ListedWay, Way } from '@r0cksolid/emerald-core'
+import type { ItemCatalog, ListedWay, Way } from '@r0cksolid/emerald-core'
+import type { ItemCategory } from '@r0cksolid/emerald-core/items'
 import { durationText, number, waySource } from '../../format-ways.ts'
 import { namerOf } from '../../namer.ts'
 import type { Name } from '../../namer.ts'
@@ -207,7 +208,7 @@ export function kitOf(catalog: ItemCatalog, paint: Paint, warning?: string) {
 
   /** What an item is, for a palette row: `item`, `mob`, `mob · sea creature`, `NPC` … */
   function kindOf(id: string): string {
-    const summary = catalog.summaryOf(id)
+    const summary = catalog.items.get(id)
     if (!summary) {
       return 'item'
     }

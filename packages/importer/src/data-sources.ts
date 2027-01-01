@@ -213,7 +213,7 @@ const holdsEach = <Key extends CheckoutKey, Value>(
  *
  * @param keys - What to name each source's properties by, in the order they are added. The
  * meta is written in insertion order, so `['revision', 'commitDate']` keeps each source's
- * revision beside its commit date in `snapshot.meta.json`; two separate calls would reorder
+ * revision beside its commit date in `meta.json`; two separate calls would reorder
  * the committed file.
  * @param value - The value of one source's property for one key.
  * @returns The properties of every checkout source, in registry order.

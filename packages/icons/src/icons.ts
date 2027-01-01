@@ -1,4 +1,4 @@
-import type { DeepReadonly, ItemDetails, StatTable } from '@r0cksolid/emerald-core'
+import type { DeepReadonly, LoreDetails, StatTable } from '@r0cksolid/emerald-core/items'
 import { codePointLabel } from './characters.ts'
 import { itemGlyphs } from './glyphs.ts'
 import type { ItemText } from './glyphs.ts'
@@ -34,7 +34,7 @@ export type Icons = {
    */
   readonly itemGlyphs: (
     item: ItemText,
-    details: Pick<ItemDetails, 'stats'>,
+    details: Pick<LoreDetails, 'stats'>,
     stats: DeepReadonly<StatTable>,
   ) => ItemGlyphs
 }

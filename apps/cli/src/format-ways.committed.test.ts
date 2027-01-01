@@ -1,14 +1,11 @@
-import { readFile } from 'node:fs/promises'
-import { join } from 'node:path'
 import { itemWays } from '@r0cksolid/emerald-core'
-import type { Snapshot, Way } from '@r0cksolid/emerald-core'
-import { committedDataDirectory, loadItemCatalog } from '@r0cksolid/emerald-core/loader'
+import type { Way } from '@r0cksolid/emerald-core'
+import { loadItemCatalog } from '@r0cksolid/emerald-core/loader'
 import { expect, it } from 'vitest'
 import { formatWays, NO_WAY, waySections } from './format-ways.ts'
 import { namerOf } from './namer.ts'
 
-const catalog = await loadItemCatalog(committedDataDirectory())
-const { items }: Snapshot = JSON.parse(await readFile(join(committedDataDirectory(), 'snapshot.json'), 'utf8'))
+const catalog = loadItemCatalog()
 const shards = catalog.shards.all()
 const plain = (text: string) => text
 
@@ -18,7 +15,7 @@ const mobOf = (way: Way) => (way.evidence === 'drop' || way.evidence === 'hunt' 
 it("gives each way's line the things it names, in order, a mob with its drop table", () => {
   const evidence = new Set<string>()
   const wrong: Array<string> = []
-  for (const { id } of items) {
+  for (const { id } of catalog.items.all()) {
     for (const way of itemWays(catalog, id)) {
       // Names an item or seller as its id in guillemets, so a line shows which it names.
       const sections = waySections(

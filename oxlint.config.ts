@@ -11,7 +11,7 @@ const fileAccess = { regex: '(^|/)(loader|images)([.]ts)?$' }
 const otherModules = { group: ['../**', '!../shared/**'] }
 
 /**
- * Cloudflare's preset, whose rules all apply as published. Only the five kinds of exception
+ * Cloudflare's preset, whose rules all apply as published. Only the four kinds of exception
  * below differ from it, and an `oxlint-disable` comment would be another.
  */
 export default defineConfig({
@@ -119,15 +119,6 @@ export default defineConfig({
       // A test's helpers sit beside the cases that use them.
       files: ['**/*.test.ts', '**/*.test-helper.ts'],
       rules: { 'unicorn/consistent-function-scoping': 'off' },
-    },
-
-    // 5. Records whose bytes the build already checked.
-    {
-      // The loader opens a prepared snapshot only when its bytes match the build's hash, so
-      // the records parsed from them have the types the build checked. Checking them again
-      // would load Zod and nearly double the time a command takes.
-      files: ['packages/core/src/prepared.ts'],
-      rules: { 'typescript/no-unsafe-type-assertion': 'off' },
     },
   ],
 })

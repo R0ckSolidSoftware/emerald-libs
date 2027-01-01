@@ -2,7 +2,8 @@
 // store what their mob templates say in two tables, and this joins those to NEU's variants.
 import { z } from 'zod'
 import { fromRoman } from '@r0cksolid/emerald-core'
-import type { CoverageEntry, Item, Meta } from '@r0cksolid/emerald-core'
+import type { CoverageEntry, Meta } from '@r0cksolid/emerald-core'
+import type { SourceItem } from './items.ts'
 import type { MobHealth, MobVariantRecord } from '@r0cksolid/emerald-core/mobs'
 import { checked } from './checked.ts'
 import { fetchBytes } from './minecraft/download.ts'
@@ -322,7 +323,7 @@ const labelOf = (name: string, level: number | undefined) =>
 export function readMobHealth(
   tables: MobTables,
   variants: ReadonlyArray<MobVariantRecord>,
-  items: ReadonlyArray<Pick<Item, 'id' | 'wikiLinks'>>,
+  items: ReadonlyArray<Pick<SourceItem, 'id' | 'wikiLinks'>>,
 ): {
   health: ReadonlyMap<string, ReadonlyArray<MobHealth>>
   skipped: Array<CoverageEntry>
@@ -399,7 +400,7 @@ export type MobHealthSource =
 export function mobHealthOf(
   source: MobHealthSource,
   variants: ReadonlyArray<MobVariantRecord>,
-  items: ReadonlyArray<Pick<Item, 'id' | 'wikiLinks'>>,
+  items: ReadonlyArray<Pick<SourceItem, 'id' | 'wikiLinks'>>,
 ): {
   pin: Meta['wiki']['mobs']
   variants: Array<MobVariantRecord>

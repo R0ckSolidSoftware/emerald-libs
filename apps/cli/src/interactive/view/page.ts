@@ -193,7 +193,7 @@ export function pageView(kit: Kit) {
       case 'mob': {
         const { mob } = screen
         const variant = mob.variants[screen.variant]
-        const summary = catalog.summaryOf(mob.id)
+        const summary = catalog.items.get(mob.id)
         // Absent when the lore does not say, and empty when the game says it has none.
         const types = summary?.mobTypes
         const level = variant?.level === undefined ? '' : `Lv ${variant.level}`

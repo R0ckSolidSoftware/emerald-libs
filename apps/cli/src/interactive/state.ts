@@ -1,7 +1,8 @@
 // The interactive mode's pure reducer: all of its behaviour, over the catalog and with no
 // terminal. The adapter draws a State and turns keys into Actions; nothing here draws or reads
 // keys, so the behaviour is tested directly and survives a change of terminal library.
-import type { ItemCatalog, SearchRow } from '@r0cksolid/emerald-core'
+import type { ItemCatalog } from '@r0cksolid/emerald-core'
+import type { SearchRow } from '@r0cksolid/emerald-core/items'
 import type { Target } from '../format-ways.ts'
 import { destinationOf, pageOf, rowItems, sectionsOf } from './pages.ts'
 import type { Destination, Page } from './pages.ts'
@@ -304,7 +305,7 @@ const levelEntry = (page: LevelPage): Entry => ({ kind: 'levels', page })
 
 function paletteFor(catalog: ItemCatalog, state: State, text: string): Palette {
   const { query, count } = parseQuery(text)
-  const search = (words: string, limit: number) => catalog.search(words, limit, 0).rows.map(toEntry)
+  const search = (words: string, limit: number) => catalog.items.search(words, limit, 0).rows.map(toEntry)
   if (query.trim()) {
     const rows = search(query, SEARCH_ROWS)
     // A count is of something to make, which a level page is not.
@@ -324,7 +325,7 @@ function paletteFor(catalog: ItemCatalog, state: State, text: string): Palette {
   // whose item another snapshot gives a page is listed as that page: once, whatever its counts.
   const before = listed(
     state.opened
-      .filter(({ id }) => catalog.summaryOf(id))
+      .filter(({ id }) => catalog.items.get(id))
       .map((each) => (destinationOf(catalog, each.id) === 'quest' ? each : { ...NO_PROGRESS, id: each.id, count: 1 }))
       .filter((each, _, all) => findOpened(all, each.id, each.count) === each),
   )

@@ -1,21 +1,20 @@
 import { spawnSync } from 'node:child_process'
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { format } from 'node:util'
-import { itemPlan, itemWays } from '@r0cksolid/emerald-core'
-import type { ItemPlan } from '@r0cksolid/emerald-core'
-import { loadItemCatalog } from '@r0cksolid/emerald-core/loader'
-import type { NpcsData } from '@r0cksolid/emerald-core/npcs'
+import { createItemCatalog, itemPlan, itemWays } from '@r0cksolid/emerald-core'
+import type { CatalogData, ItemPlan } from '@r0cksolid/emerald-core'
 import { afterAll, describe, expect, it, vi } from 'vitest'
 import manifest from '../package.json' with { type: 'json' }
 import type { LoadCatalog } from './command.ts'
 import { fusionOptionLines } from './format-ways.ts'
+import { fixtureData } from './interactive/data.test-helper.ts'
 import { run as runEmerald } from './run.ts'
 
 const main = fileURLToPath(new URL('./main.ts', import.meta.url))
-const fixture = fileURLToPath(new URL('../../../packages/core/testing/snapshot/', import.meta.url))
+const fixture = fixtureData()
 
 // Settings live in a directory of the suite's own, never the machine's.
 const temporary = mkdtempSync(join(tmpdir(), 'emerald-cli-'))
@@ -53,9 +52,15 @@ async function emeraldIn(settings: string, args: ReadonlyArray<string>, load?: L
 /** Runs `emerald` in-process with the suite's empty settings. */
 const emerald = (...args: Array<string>) => emeraldIn(unused, args)
 
-/** Like {@link emerald}, answering from the data in `directory`. */
-const emeraldOn = (directory: string, ...args: Array<string>) =>
-  emeraldIn(unused, args, (options) => loadItemCatalog(directory, options))
+/** Like {@link emerald}, answering from other data than the shipped. */
+const emeraldOn = (data: CatalogData, ...args: Array<string>) =>
+  emeraldIn(unused, args, (options) => createItemCatalog(data, options))
+
+/** Like {@link emerald}, where loading the data fails. */
+const emeraldWithoutData = (...args: Array<string>) =>
+  emeraldIn(unused, args, () => {
+    throw new Error('The data file items.json is missing.')
+  })
 
 /**
  * Runs the real `emerald` command as a process, as a user would, with the suite's empty
@@ -71,7 +76,7 @@ const spawned = (args: ReadonlyArray<string>, extra: NodeJS.ProcessEnv = {}) => 
 
 describe('emerald ways', () => {
   it('prints the query answer exactly with --json', async () => {
-    const catalog = await loadItemCatalog(fixture)
+    const catalog = createItemCatalog(fixture)
     const run = await emeraldOn(fixture, 'ways', '--json', 'REFINED_DIAMOND')
 
     expect(run.status).toBe(0)
@@ -106,18 +111,17 @@ describe('emerald ways', () => {
   })
 
   it('prints an incomplete offer without a known cost as incomplete, not free', async () => {
-    const directory = join(temporary, 'costless')
-    cpSync(fixture, directory, { recursive: true })
-    const path = join(directory, 'npcs.json')
-    const npcs: NpcsData = JSON.parse(readFileSync(path, 'utf8'))
-    const offers = npcs.offers.map((offer) =>
+    const offers = fixture.npcs.offers.map((offer) =>
       offer.id === 'DIAMONITE:npc:0'
-        ? { ...offer, costs: [], completeness: { ...offer.completeness, issues: [{ kind: 'missing-cost' }] } }
+        ? {
+            ...offer,
+            costs: [],
+            completeness: { status: 'incomplete' as const, issues: [{ kind: 'missing-cost' as const }] },
+          }
         : offer,
     )
-    writeFileSync(path, JSON.stringify({ ...npcs, offers }))
 
-    const run = await emeraldOn(directory, 'ways', 'DIAMONITE')
+    const run = await emeraldOn({ ...fixture, npcs: { ...fixture.npcs, offers } }, 'ways', 'DIAMONITE')
     expect(run.stdout).toMatch(/^ {2}Mine Merchant[^:]*: incomplete$/m)
   })
 
@@ -232,11 +236,9 @@ describe('emerald ways', () => {
   })
 
   it('reports a snapshot it cannot load in one line, without a stack trace', async () => {
-    const run = await emeraldOn(`${fixture}missing`, 'ways', 'TIGER;4')
+    const run = await emeraldWithoutData('ways', 'TIGER;4')
 
-    expect(run.status).toBe(1)
-    expect(run.stderr).toMatch(/^emerald ways: .*missing/)
-    expect(run.stderr).not.toContain('    at ')
+    expect(run).toMatchObject({ status: 1, stderr: 'emerald ways: The data file items.json is missing.\n' })
   })
 })
 
@@ -326,7 +328,7 @@ describe('naming an item', () => {
 
 describe('emerald plan', () => {
   it('prints the plan query answer exactly with --json', async () => {
-    const catalog = await loadItemCatalog(fixture)
+    const catalog = createItemCatalog(fixture)
     const run = await emeraldOn(fixture, 'plan', '--json', 'TIGER;4')
 
     expect(run.status).toBe(0)
@@ -342,7 +344,7 @@ describe('emerald plan', () => {
       { item: 'REFINED_DIAMOND', count: 3 },
     ])
 
-    const zero = await emeraldOn(`${fixture}missing`, 'plan', '--count', '0', 'REFINED_DIAMOND')
+    const zero = await emeraldWithoutData('plan', '--count', '0', 'REFINED_DIAMOND')
     expect(zero.status).toBe(2)
     expect(zero.stderr).toMatch(/^emerald plan: --count/)
   })
@@ -396,7 +398,7 @@ describe('emerald plan', () => {
   })
 
   it('rejects a forge flag without --slots before loading the snapshot', async () => {
-    const run = await emeraldOn(`${fixture}missing`, 'plan', 'DIAMONITE', '--cole')
+    const run = await emeraldWithoutData('plan', 'DIAMONITE', '--cole')
 
     expect(run.status).toBe(2)
     expect(run.stderr.split('\n')[0]).toBe('emerald plan: --cole needs --slots.')
@@ -476,7 +478,7 @@ describe('emerald plan', () => {
 
 describe('emerald greenhouse', () => {
   it('prints the layout query answer exactly with --json', async () => {
-    const catalog = await loadItemCatalog(fixture)
+    const catalog = createItemCatalog(fixture)
     const run = await emeraldOn(fixture, 'greenhouse', '--json', 'CINDERSHADE')
 
     expect(run.status).toBe(0)
@@ -538,7 +540,7 @@ describe('emerald greenhouse', () => {
 
 describe('emerald slayer', () => {
   it("prints the slayer goal query's answer exactly with --json, to the level after the XP's by default", async () => {
-    const catalog = await loadItemCatalog(fixture)
+    const catalog = createItemCatalog(fixture)
     const run = await emeraldOn(fixture, 'slayer', '--json', 'zombie', '--xp', '12000')
 
     expect(run.status).toBe(0)
@@ -667,7 +669,7 @@ describe('emerald xp', () => {
   })
 
   it('names a curve it has no data for as a usage error, before loading', async () => {
-    const run = await emeraldOn(`${fixture}missing`, 'xp', 'farming')
+    const run = await emeraldWithoutData('xp', 'farming')
 
     expect(run.status).toBe(2)
     expect(run.stderr).toMatch(/^emerald xp: .*catacombs/)
@@ -762,14 +764,14 @@ describe('emerald', () => {
 
 describe('emerald search', () => {
   it('prints the search page exactly with --json', async () => {
-    const catalog = await loadItemCatalog(fixture)
+    const catalog = createItemCatalog(fixture)
     const run = await emeraldOn(fixture, 'search', '--json', 'diamond')
 
     expect(run.status).toBe(0)
-    expect(JSON.parse(run.stdout)).toEqual(catalog.search('diamond', 25, 0))
+    expect(JSON.parse(run.stdout)).toEqual(catalog.items.search('diamond', 25, 0))
     expect(
       JSON.parse((await emeraldOn(fixture, 'search', '--json', '--limit', '1', '--offset', '1', 'diamond')).stdout),
-    ).toEqual(catalog.search('diamond', 1, 1))
+    ).toEqual(catalog.items.search('diamond', 1, 1))
   })
 
   it("prints a family row's members, each by an id emerald ways takes", async () => {
@@ -807,7 +809,7 @@ describe('emerald search', () => {
   it('rejects a bad --limit before loading anything', async () => {
     // Too many digits to hold exactly is as bad as no digits.
     for (const limit of ['abc', '9'.repeat(20)]) {
-      const run = await emeraldOn(`${fixture}missing`, 'search', '--limit', limit, 'tiger')
+      const run = await emeraldWithoutData('search', '--limit', limit, 'tiger')
 
       expect(run.status).toBe(2)
       expect(run.stderr).toMatch(

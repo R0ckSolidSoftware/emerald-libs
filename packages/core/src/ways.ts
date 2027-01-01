@@ -9,20 +9,21 @@ import type { ChestLoot } from './loot/schema.ts'
 import type { SkillAction } from './levels/schema.ts'
 import { sortDropSources } from './mobs/drops.ts'
 import { dropGatesOf, huntGatesOf, listedGatesOf, mergeGates, offerGatesOf } from './gates.ts'
-import type { EventTag } from './gates.ts'
-import { bookName, earlierTierInputOf } from './family.ts'
+import type { EventTag } from './gates-schema.ts'
+import { bookName } from './book-name.ts'
 import type { FusionPair } from './shards/fusion.ts'
 import { HUNT_LINE_SOURCES, huntOf, huntsOfDrop } from './hunting.ts'
-import type { ChestPlace, Hunt } from './hunting.ts'
+import type { ChestPlace } from './hunting.ts'
 import { safariOf } from './safari.ts'
-import { itemRecipes } from './item-recipes.ts'
+import { earlierTierInputOf, itemRecipes } from './item-recipes.ts'
 import type { DropSource } from './mobs/schema.ts'
-import type { ItemRecipe } from './model.ts'
+import type { ItemRecipe } from './item-recipes-schema.ts'
 import type { AnvilRecipe } from './recipes/schema.ts'
 import type { ShardRecord } from './shards/schema.ts'
 import { sourceLinesOf, SOURCE_PLACES } from './sources.ts'
 import type {
   BlockBreak,
+  Hunt,
   MakeTag,
   ObtainTag,
   ShardInput,
@@ -207,7 +208,7 @@ type RecipeWay = WayOf<'recipe'>
  * compile here until it has a place.
  */
 function recipeWay(catalog: ItemCatalog, recipe: DeepReadonly<ItemRecipe>): RecipeWay {
-  const upgrade: Array<UpgradeTag> = earlierTierInputOf(recipe, (id) => catalog.summaryOf(id)?.family)
+  const upgrade: Array<UpgradeTag> = earlierTierInputOf(recipe, (id) => catalog.items.get(id)?.family)
     ? [{ kind: 'upgrade' }]
     : []
   switch (recipe.kind) {
@@ -286,14 +287,14 @@ export const isChestDrop = ({ notes }: Pick<DeepReadonly<DropSource>, 'notes'>):
  */
 function dropWay(catalog: ItemCatalog, source: DeepReadonly<DropSource>): DropWay {
   const { mob, mobRequirements } = source
-  const summary = catalog.summaryOf(mob.itemId)
+  const summary = catalog.items.get(mob.itemId)
   const tags = dropGatesOf(source, summary?.mobTypes)
   if (isChestDrop(source) || mob.islandId === 'dungeon') {
     return obtain('activities', 'dungeons', 'drop', source, tags)
   }
   if (
     SLAYER_BOSS.test(mob.itemId) ||
-    (summary?.mobKind === 'Miniboss' && catalog.item(mob.itemId)?.lore.some((line) => line.includes('Quest')))
+    (summary?.mobKind === 'Miniboss' && catalog.lore.linesOf(mob.itemId).some((line) => line.includes('Quest')))
   ) {
     return obtain('activities', 'slayers', 'drop', source, tags)
   }
@@ -356,7 +357,7 @@ function huntingWays(
         .map((hunt) => ({
           hunt,
           mob: source.mob,
-          tags: dropGatesOf(source, catalog.summaryOf(source.mob.itemId)?.mobTypes),
+          tags: dropGatesOf(source, catalog.items.get(source.mob.itemId)?.mobTypes),
         })),
     ),
     ({ hunt, mob }) => [JSON.stringify([hunt, mob.itemId])],
@@ -439,14 +440,14 @@ function listedWay(method: ListedMethod, name: string, tags: ReadonlyArray<Obtai
  * Any other item has none.
  */
 function listedWays(catalog: ItemCatalog, id: string): ReadonlyArray<ListedWay> {
-  const item = catalog.item(id)
-  const book = item && bookName(item)
+  const lore = catalog.lore.linesOf(id)
+  const book = bookName(id, lore)
   if (!book) {
     return []
   }
   const crafted = catalog.recipes.recipesFor(id).some((recipe) => recipe.kind === 'craft')
   const looted = new Set<ListedMethod>(catalog.loot.lootFor(id).map((row) => chestWay(row).method))
-  return sourceLinesOf(item.lore).flatMap(({ name, from, to }) => {
+  return sourceLinesOf(lore).flatMap(({ name, from, to }) => {
     const place = SOURCE_PLACES.get(name)
     if (place?.kind !== 'way' || book.order < from || book.order > to) {
       return []
@@ -455,7 +456,7 @@ function listedWays(catalog: ItemCatalog, id: string): ReadonlyArray<ListedWay> 
     if (hasWayFrom(catalog, id, ids) || (method === 'crafting' && crafted) || looted.has(method)) {
       return []
     }
-    const gates = listedGatesOf(place, (named) => catalog.summaryOf(named)?.mobTypes)
+    const gates = listedGatesOf(place, (named) => catalog.items.get(named)?.mobTypes)
     return [listedWay(method, name, gates)]
   })
 }
@@ -463,7 +464,7 @@ function listedWays(catalog: ItemCatalog, id: string): ReadonlyArray<ListedWay> 
 /** Every method, in taxonomy order: Obtain's by group, then Make's stations. */
 const TAXONOMY_ORDER: ReadonlyArray<Way['method']> = [...Object.values(OBTAIN_GROUPS).flat(), ...MAKE_STATIONS]
 
-/** The lore line, as the snapshot stores it, that marks an item some collection counts. */
+/** The lore line, as the game writes it, that marks an item some collection counts. */
 const COLLECTION_ITEM_LINE = 'Collection Item'
 
 const isBlockBreak = (action: DeepReadonly<SkillAction>): action is DeepReadonly<BlockBreak> =>
@@ -475,18 +476,18 @@ const isBlockBreak = (action: DeepReadonly<SkillAction>): action is DeepReadonly
  * is a collection item, each block-breaking skill action it earns XP for.
  */
 function gatheringWays(catalog: ItemCatalog, id: string): Array<Way> {
-  const collection = catalog.collectionOf(id)
+  const collection = catalog.items.collectionOf(id)
   if (collection !== undefined) {
     if (collection.skill === 'COMBAT') {
       return []
     }
     return [obtain('activities', 'gathering', 'collection', collection)]
   }
-  const blocks = catalog.minedBlocksOf(id)
+  const blocks = catalog.items.minedBlocksFor(id)
   if (blocks.length > 0) {
     return blocks.map((block) => obtain('activities', 'gathering', 'block', block))
   }
-  if (!catalog.item(id)?.lore.includes(COLLECTION_ITEM_LINE)) {
+  if (!catalog.lore.linesOf(id).includes(COLLECTION_ITEM_LINE)) {
     return []
   }
   return catalog.levels

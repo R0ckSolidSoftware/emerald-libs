@@ -1,9 +1,6 @@
 // How long a plan's forge steps take for a player's Forge: its slots and time reductions.
 // The plan itself models no setup, so this sits beside it and does no I/O.
-import { z } from 'zod'
-import type { DeepReadonly } from './shared/deep-readonly.ts'
-import { IdSchema, ImmutableArray } from './shared/schema.ts'
-import type { ItemPlan } from './plan-schema.ts'
+import type { ForgeStepTime, ForgeTime, ItemPlan } from './plan-schema.ts'
 
 /**
  * The Forge's slot range: 2 slots at Heart of the Mountain tier 2, one more per tier up to
@@ -23,21 +20,6 @@ export type ForgeSetup = {
   readonly quickForge: number
   readonly cole: boolean
 }
-
-/** One forge step's time: the rounds its runs take across the slots, and their seconds. */
-export const ForgeStepTimeSchema = z.strictObject({
-  item: IdSchema,
-  rounds: z.int().min(1),
-  seconds: z.int().min(0),
-})
-export type ForgeStepTime = DeepReadonly<z.infer<typeof ForgeStepTimeSchema>>
-
-/** A plan's forge time: each forge step's, in plan order, and their sum in `seconds`. */
-export const ForgeTimeSchema = z.strictObject({
-  seconds: z.int().min(0),
-  steps: ImmutableArray(ForgeStepTimeSchema),
-})
-export type ForgeTime = DeepReadonly<z.infer<typeof ForgeTimeSchema>>
 
 /** Throws a RangeError unless `value` is a whole number within `range`. */
 function checkWithin(value: number, { min, max }: { readonly min: number; readonly max: number }, what: string): void {

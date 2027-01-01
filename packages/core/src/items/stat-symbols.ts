@@ -1,4 +1,4 @@
-import type { StatTable } from './stats.ts'
+import type { StatTable } from './schema.ts'
 
 /**
  * Rewrites each old stat symbol in lore with the pack glyph of the stat it marks, so

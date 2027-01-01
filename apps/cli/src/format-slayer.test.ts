@@ -1,8 +1,8 @@
-import { committedDataDirectory, loadItemCatalog } from '@r0cksolid/emerald-core/loader'
+import { loadItemCatalog } from '@r0cksolid/emerald-core/loader'
 import { describe, expect, it } from 'vitest'
 import { formatSlayer } from './format-slayer.ts'
 
-const catalog = await loadItemCatalog(committedDataDirectory())
+const catalog = loadItemCatalog()
 const vampire = catalog.levels.slayers().find(({ id }) => id === 'vampire')
 if (!vampire) {
   throw new Error('The committed snapshot has no vampire slayer.')

@@ -1,4 +1,5 @@
-import { SCHEMA_VERSION, StatColourSchema } from '@r0cksolid/emerald-core'
+import { SCHEMA_VERSION } from '@r0cksolid/emerald-core'
+import { StatColourSchema } from '@r0cksolid/emerald-core/items'
 import { z } from 'zod'
 import { DIGITS } from './characters.ts'
 

@@ -1,12 +1,10 @@
 // The schemas of the ways to get an item, apart from the query that answers them, so a bundle
 // that only runs the query leaves them out.
 import { z } from 'zod'
-import { CollectionSchema } from './collections.ts'
-import { EventTagSchema } from './gates.ts'
-import { HuntSchema } from './hunting.ts'
+import { EventTagSchema } from './gates-schema.ts'
+import { CollectionSchema, MinedBlockSchema } from './items/schema.ts'
 import { SkillActionSchema } from './levels/schema.ts'
 import { DungeonChestLootSchema, KuudraChestLootSchema } from './loot/schema.ts'
-import { MinedBlockSchema } from './mined-blocks.ts'
 import { DropSourceSchema } from './mobs/schema.ts'
 import { NpcRecipeSchema } from './npcs/schema.ts'
 import { KatRecipeSchema } from './pets/schema.ts'
@@ -17,16 +15,14 @@ import {
   ForgeRecipeSchema,
   TradeRecipeSchema,
 } from './recipes/schema.ts'
-import { SafariSchema } from './safari.ts'
 import type { DeepReadonly } from './shared/deep-readonly.ts'
 import { IdSchema, ImmutableArray } from './shared/schema.ts'
-import { ListedSourceSchema } from './sources.ts'
 import { LISTED_METHODS } from './ways.ts'
 import type { MakeStation, MethodOf, ObtainGroup } from './ways.ts'
 
 /**
  * A recipe's tag when it takes an earlier tier of its output, such as a lower pet rarity,
- * minion tier or book level (see `earlierTierInputOf` in `family.ts`). A Make way and an NPC offer
+ * minion tier or book level (see `earlierTierInputOf` in `item-recipes.ts`). A Make way and an NPC offer
  * or trade can both carry it.
  */
 const UpgradeTagSchema = z.strictObject({ kind: z.literal('upgrade') })
@@ -39,6 +35,58 @@ export type MakeTag = z.infer<typeof MakeTagSchema>
 /** The facts an Obtain way can carry: its gates (see {@link EventTagSchema}) and `upgrade`. */
 export const ObtainTagSchema = z.discriminatedUnion('kind', [EventTagSchema, UpgradeTagSchema])
 export type ObtainTag = z.infer<typeof ObtainTagSchema>
+
+/**
+ * One way to hunt a shard. A line in none of the set wordings is `other`, kept as written,
+ * since the menu also names shops and bosses in free prose.
+ */
+export const HuntSchema = z.discriminatedUnion('kind', [
+  // "Catch with Lasso.", "Catch with a Fishing Net."
+  z.strictObject({ kind: z.literal('catch'), tool: z.string() }),
+  // "Place Hunting Traps in Galatea. (On Land)."
+  z.strictObject({
+    kind: z.literal('trap'),
+    place: z.string(),
+    condition: z.string().exactOptional(),
+  }),
+  // "Charm Howling Spirit or Pack Spirit.", or in NEU's older wording "Kill Bal while
+  // using Salts.": Salts only raise Charm Chance, so both name the one method.
+  z.strictObject({ kind: z.literal('charm'), mobs: z.string() }),
+  z.strictObject({ kind: z.literal('other'), text: z.string() }),
+])
+export type Hunt = z.infer<typeof HuntSchema>
+
+/** One way to get a shard in the Critter Safari, and the biome it happens in. */
+export const SafariSchema = z.discriminatedUnion('kind', [
+  // "Catch a Flitter with a Critter Capsule in the Cavern Biome of the Critter Safari."
+  z.strictObject({
+    kind: z.literal('capsule'),
+    critter: z.string(),
+    biome: z.string(),
+  }),
+  // "Play Hide and Seek with Hideyho in the Haunted Biome of the Critter Safari."
+  z.strictObject({
+    kind: z.literal('hideAndSeek'),
+    critter: z.string(),
+    biome: z.string(),
+  }),
+  // "Floor Drop in the Forest Biome of the Critter Safari."
+  z.strictObject({ kind: z.literal('floorDrop'), biome: z.string() }),
+  // "Critter Safari.", which names neither critter nor biome.
+  z.strictObject({ kind: z.literal('unstated') }),
+])
+export type Safari = z.infer<typeof SafariSchema>
+
+/**
+ * A way a book's lore or a shard's hunting line names and nothing else states: the
+ * source's name, such as `Miria's Shop (Level 3+)` as the lore writes it, or `Kuudra`. It
+ * has no odds, costs or inputs, because the text gives none.
+ */
+export const ListedSourceSchema = z.strictObject({
+  kind: z.literal('listed'),
+  name: z.string().min(1),
+})
+export type ListedSource = z.infer<typeof ListedSourceSchema>
 
 /** What a way's record is (see {@link WaySchema}). */
 export type WayEvidence =

@@ -1,10 +1,9 @@
 // NEU's slayer constants are hand-maintained, so a refresh that changes what a goal takes,
 // or drops the Mote item the Rift's costs name, fails here for a person to check.
-import { fileURLToPath } from 'node:url'
 import { expect, it } from 'vitest'
 import { loadItemCatalog } from '../loader.ts'
 
-const catalog = await loadItemCatalog(fileURLToPath(new URL('../../data/', import.meta.url)))
+const catalog = loadItemCatalog()
 const { slayers, slayerGoal } = catalog.levels
 
 it('takes 200 Tier 4 Revenant Horrors and 10,000,000 coins to reach Zombie Slayer 7', () => {
@@ -47,5 +46,5 @@ it('takes 16 Tier 5 Riftstalker Bloodfiends, at 150 XP and 10,000 Motes each, to
 it("names an item for every slayer's cost", () => {
   const ids = slayers().flatMap(({ tiers }) => tiers.flatMap(({ cost }) => (cost.kind === 'item' ? [cost.id] : [])))
   expect(ids).toContain('SKYBLOCK_MOTE')
-  expect(ids.filter((id) => !catalog.item(id))).toEqual([])
+  expect(ids.filter((id) => !catalog.items.get(id))).toEqual([])
 })

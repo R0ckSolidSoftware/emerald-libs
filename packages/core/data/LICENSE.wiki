@@ -19,7 +19,7 @@ The parts are:
   the wiki stores what each mob's page says.
 
 They were changed: the pages' text was read into records and joined to item ids.
-snapshot.meta.json records the revision of each page under "wiki", and
+meta.json records the revision of each page under "wiki", and
 https://hypixelskyblock.minecraft.wiki/w/Special:PermanentLink/<revision> shows
 that revision and, in its history, its authors. For the tables it records the wiki's
 newest revision when they were read; the history of a mob's page names its authors.

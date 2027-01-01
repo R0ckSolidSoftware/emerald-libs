@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { testCatalog, testItem } from '../testing/catalog.ts'
+import { testCatalog, testItem, testPet } from '../testing/catalog.ts'
 import type { DropSource } from './mobs/schema.ts'
-import type { ItemRecipe } from './model.ts'
+import type { ItemRecipe } from './item-recipes-schema.ts'
 
 describe('createItemCatalog', () => {
   it('answers lookups over records held in memory', () => {
@@ -40,55 +40,39 @@ describe('createItemCatalog', () => {
       items: [
         testItem('DIAMOND', 'Diamond'),
         testItem('DIAMOND_BLOCK', 'Block of Diamond'),
-        ...[0, 2].map((tier) => ({
-          ...testItem(`BEE;${tier}`, 'Bee', tier ? 'RARE' : 'COMMON'),
-          petType: 'BEE',
-        })),
+        testPet('BEE;0', 'Bee', 'COMMON'),
+        testPet('BEE;2', 'Bee'),
       ],
       recipes: [craft, offer],
       dropSources: [drop],
       collections: [{ item: 'DIAMOND', skill: 'MINING' }],
     })
 
-    expect(catalog.item('DIAMOND')).toMatchObject({ displayName: 'Diamond' })
     expect(catalog.recipes.recipesFor('DIAMOND_BLOCK')).toEqual([craft])
     expect(catalog.npcs.get('MINE_MERCHANT_NPC')?.offers).toEqual([offer])
-    expect(catalog.collectionOf('DIAMOND')).toEqual({
+    expect(catalog.items.collectionOf('DIAMOND')).toEqual({
       item: 'DIAMOND',
       skill: 'MINING',
     })
     expect(catalog.mobs.dropSourcesFor('DIAMOND')).toEqual([drop])
-    expect(catalog.summaryOf('BEE;2')).toMatchObject({
+    expect(catalog.items.get('BEE;2')).toMatchObject({
       category: 'pet',
       family: { key: 'pet:BEE', order: 2 },
     })
     // A summary has no lore, and no family when the item is in none.
-    expect(catalog.summaryOf('DIAMOND')).toStrictEqual({
+    expect(catalog.items.get('DIAMOND')).toStrictEqual({
       id: 'DIAMOND',
       displayName: 'Diamond',
       rarity: 'RARE',
       category: 'item',
     })
-    expect(catalog.search('diamond', 5, 0).rows).toHaveLength(2)
+    expect(catalog.items.search('diamond', 5, 0).rows).toHaveLength(2)
   })
 
   it('answers unknown ids without throwing', () => {
-    const catalog = testCatalog({
-      items: [testItem('DIAMOND', 'Diamond')],
-    })
-    expect(catalog.item('MISSING')).toBeUndefined()
-  })
-
-  it('rejects two records with one id rather than keeping the last', () => {
-    expect(() =>
-      testCatalog({
-        items: [testItem('DIAMOND', 'Diamond'), testItem('DIAMOND', 'Gem')],
-      }),
-    ).toThrow('The item DIAMOND has more than one record.')
-  })
-
-  it('answers no summary for a missing id', () => {
     const catalog = testCatalog({ items: [testItem('DIAMOND', 'Diamond')] })
-    expect(catalog.summaryOf('MISSING')).toBeUndefined()
+    expect(catalog.items.get('MISSING')).toBeUndefined()
+    expect(catalog.lore.linesOf('MISSING')).toEqual([])
+    expect(catalog.lore.detailsOf('MISSING')).toBeUndefined()
   })
 })

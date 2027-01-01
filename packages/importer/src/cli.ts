@@ -8,7 +8,7 @@ import { downloadJar, resolveRelease } from './minecraft/jar.ts'
 import { resourceArchive } from './minecraft/resources.ts'
 import { acquireHypixel, minecraftLicense, resolveHypixelRelease, unifontLicense } from './minecraft/sources.ts'
 import { downloadUnifont, readUnifont, resolveUnifont } from './minecraft/unifont.ts'
-import { SnapshotSchema } from '@r0cksolid/emerald-core'
+import { ItemsDataSchema } from '@r0cksolid/emerald-core/items'
 import { LevelsDataSchema } from '@r0cksolid/emerald-core/levels'
 import { MobsDataSchema } from '@r0cksolid/emerald-core/mobs'
 import { fits } from './checked.ts'
@@ -42,7 +42,7 @@ const MINECRAFT_VERSION = '26.3'
 const HYPIXEL_PACK_FORMAT = 97
 
 // The records of the sources that serve only their current version, in the committed data files.
-const CommittedSnapshotSchema = SnapshotSchema.pick({ collections: true }).strip()
+const CommittedItemsSchema = ItemsDataSchema.pick({ collections: true }).strip()
 const CommittedLevelsSchema = LevelsDataSchema.pick({ skillActions: true }).strip()
 const CommittedMobsSchema = MobsDataSchema.pick({ variants: true }).strip()
 
@@ -65,21 +65,17 @@ async function currentOnlySources(
       mobHealth: { kind: 'served', tables: await fetchMobTables() },
     }
   }
-  const snapshot: unknown = JSON.parse(await readFile(join(dataDirectory, DATA_FILES.snapshot), 'utf8'))
+  const items: unknown = JSON.parse(await readFile(join(dataDirectory, DATA_FILES.items), 'utf8'))
   const levels: unknown = JSON.parse(await readFile(join(dataDirectory, DATA_FILES.levels), 'utf8'))
   const mobs: unknown = JSON.parse(await readFile(join(dataDirectory, DATA_FILES.mobs), 'utf8'))
-  if (
-    !fits(CommittedSnapshotSchema, snapshot) ||
-    !fits(CommittedLevelsSchema, levels) ||
-    !fits(CommittedMobsSchema, mobs)
-  ) {
+  if (!fits(CommittedItemsSchema, items) || !fits(CommittedLevelsSchema, levels) || !fits(CommittedMobsSchema, mobs)) {
     throw new Error('The committed data files hold no usable collection, skill action and mob variant records.')
   }
   return {
     collections: {
       kind: 'recorded',
       pin: recorded.collections,
-      collections: snapshot.collections,
+      collections: items.collections,
     },
     skillActions: {
       kind: 'recorded',
@@ -204,7 +200,7 @@ async function run(neuRepository: string | undefined, recorded: boolean): Promis
   }
   try {
     const recordedInputs = recorded
-      ? recordedPins(JSON.parse(await readFile(join(dataDirectory, 'snapshot.meta.json'), 'utf8')))
+      ? recordedPins(JSON.parse(await readFile(join(dataDirectory, DATA_FILES.meta), 'utf8')))
       : undefined
     const { release, hypixel: pin, unifont: unifontPin } = recordedInputs ?? (await latestPins())
 
@@ -290,7 +286,7 @@ async function run(neuRepository: string | undefined, recorded: boolean): Promis
     console.log(
       `Icons from Minecraft ${release.version}: ${(((generated + head) / meta.counts.items) * 100).toFixed(1)}% pictured, ${none} show the rarity glyph.`,
     )
-    console.log(`${meta.skipped.length} skipped entries are listed in snapshot.meta.json.`)
+    console.log(`${meta.skipped.length} skipped entries are listed in ${DATA_FILES.meta}.`)
     // Warnings quote NEU text, so control characters are replaced before they reach
     // the terminal.
     for (const { file, reason } of result.warnings) {

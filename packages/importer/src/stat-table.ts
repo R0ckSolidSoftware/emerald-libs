@@ -1,8 +1,11 @@
-import { STAT_COLOURS, isPrivateUse, loreDetails } from '@r0cksolid/emerald-core'
-import type { CoverageEntry, Item, StatColour, StatLook, StatTable } from '@r0cksolid/emerald-core'
+import type { CoverageEntry } from '@r0cksolid/emerald-core'
+import { STAT_COLOURS, isPrivateUse, loreDetails } from '@r0cksolid/emerald-core/items'
+import type { StatColour, StatLook, StatTable } from '@r0cksolid/emerald-core/items'
 import { codePointLabel } from '@r0cksolid/emerald-icons'
 import type { GlyphTable } from '@r0cksolid/emerald-icons'
 import { stripDecoration } from './formatting.ts'
+import { loreRecordOf } from './items.ts'
+import type { SourceItem } from './items.ts'
 
 /**
  * The fortune families: each crop, tree, metal or block whose "<member> Fortune" stat
@@ -42,7 +45,7 @@ export type StatSource = {
   /** The file, as `meta.skipped` names it. */
   file: string
   /** The parsed item, whose stripped lore and pet type decide its stats. */
-  item: Pick<Item, 'lore' | 'petType'>
+  item: SourceItem
   /** The item's lore as NEU stores it, with its formatting codes. */
   rawLore: ReadonlyArray<string>
 }
@@ -77,7 +80,7 @@ export type StatTableResult = {
  * gets no glyph, so a new crop or metal shows up on the next import.
  *
  * A stat's raw line is found again by its plain text, which relies on three invariants:
- * - `Item.lore` is {@link stripDecoration} of the raw lines, so a raw line, stripped and
+ * - `SourceItem.lore` is {@link stripDecoration} of the raw lines, so a raw line, stripped and
  *   trimmed, is the line {@link loreDetails} read;
  * - `<label>: <value>` rebuilds that line, so a stat read another way, such as
  *   `Breaking Power 7`, finds no line and takes no colour from it;
@@ -149,7 +152,7 @@ function statLines(sources: ReadonlyArray<StatSource>): {
   const firstFile = new Map<string, string>()
   const colourLines = new Map<string, Array<ColourLine>>()
   for (const { file, item, rawLore } of sources) {
-    for (const { label, value } of loreDetails(item, {}).stats) {
+    for (const { label, value } of loreDetails(loreRecordOf(item), {}).stats) {
       const name = label.replace(LEADING_SYMBOL, '')
       if (!firstFile.has(name)) {
         firstFile.set(name, file)

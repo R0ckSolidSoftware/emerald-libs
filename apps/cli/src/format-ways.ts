@@ -1,18 +1,10 @@
 import { givesItem, toRoman } from '@r0cksolid/emerald-core'
+import type { Skill } from '@r0cksolid/emerald-core/items'
 import type { XpSkill } from '@r0cksolid/emerald-core/levels'
 import { dropOddsKind } from '@r0cksolid/emerald-core/mobs'
 import type { DropSource } from '@r0cksolid/emerald-core/mobs'
 import type { ShardRecipe } from '@r0cksolid/emerald-core/shards'
-import type {
-  FusionOption,
-  Hunt,
-  ItemRecipe,
-  ObtainGroup,
-  Safari,
-  ShardPair,
-  Skill,
-  Way,
-} from '@r0cksolid/emerald-core'
+import type { FusionOption, Hunt, ItemRecipe, ObtainGroup, Safari, ShardPair, Way } from '@r0cksolid/emerald-core'
 import { placed, textNamer } from './namer.ts'
 import type { Name, NameLookups, Namer } from './namer.ts'
 import { style } from './style.ts'

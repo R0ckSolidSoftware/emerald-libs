@@ -2,21 +2,17 @@
 // real data, asserting only the property that matters for each item, so a snapshot
 // refresh fails here only when the rule misjudges it. When one fails, find out whether
 // the data changed or the rule is wrong before changing the assertion.
-import { readFile } from 'node:fs/promises'
-import { fileURLToPath } from 'node:url'
 import { z } from 'zod'
 import { describe, expect, it } from 'vitest'
 import { loadItemCatalog } from './loader.ts'
 import { isCurrency, itemPlan, rulesPayFor } from './plan.ts'
 import { ItemPlanSchema } from './plan-schema.ts'
-import type { Snapshot } from './snapshot.ts'
 import { itemWays } from './ways.ts'
 import { WaySchema } from './ways-schema.ts'
 import type { Way } from './ways-schema.ts'
 
-const committed = fileURLToPath(new URL('../data/', import.meta.url))
-const catalog = await loadItemCatalog(committed)
-const { items }: Pick<Snapshot, 'items'> = JSON.parse(await readFile(`${committed}snapshot.json`, 'utf8'))
+const catalog = loadItemCatalog()
+const items = catalog.items.all()
 
 const plan = (id: string, count = 1) => itemPlan(catalog, id, count)
 const stepOf = (id: string, count = 1) => plan(id, count).steps.find((step) => step.item === id)

@@ -1,7 +1,8 @@
 // An item's recipes, Kat upgrades and NPC offers in one list, whichever module holds them.
 import type { ItemCatalog } from './catalog.ts'
-import type { ItemRecipe } from './model.ts'
+import type { ItemRecipe } from './item-recipes-schema.ts'
 import type { DeepReadonly } from './shared/deep-readonly.ts'
+import type { Cost, FamilyTag } from './shared/schema.ts'
 
 export type RecipeKind = ItemRecipe['kind']
 /** Every recipe kind, in the order pages group them. The meta counts are keyed by it. */
@@ -44,4 +45,29 @@ export function itemUses(catalog: ItemCatalog, id: string): DeepReadonly<Array<I
     return uses.toSpliced(next === -1 ? uses.length : next, 0, upgrade)
   }, catalog.recipes.recipesUsing(id))
   return [...merged, ...catalog.npcs.offersUsing(id)]
+}
+
+/**
+ * Finds the earlier tier a recipe upgrades: an item cost in the output's family at a
+ * lower order, such as a lower pet rarity, minion tier or book level.
+ *
+ * @param recipe - A recipe's output and costs.
+ * @param familyOf - Looks up an item's family, from its summary.
+ * @returns The id of the first such item cost, or none when the output belongs to no
+ * family or no cost is an earlier tier of it.
+ */
+export function earlierTierInputOf(
+  recipe: { output: string; costs: ReadonlyArray<Cost> },
+  familyOf: (id: string) => FamilyTag | undefined,
+): string | undefined {
+  const family = familyOf(recipe.output)
+  if (family === undefined) {
+    return undefined
+  }
+  return recipe.costs
+    .flatMap((cost) => (cost.kind === 'item' ? [cost.id] : []))
+    .find((id) => {
+      const tag = familyOf(id)
+      return tag?.key === family.key && tag.order < family.order
+    })
 }
