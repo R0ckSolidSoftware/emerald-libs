@@ -27,6 +27,9 @@ const BitmapProviderSchema = z.object({
 })
 type BitmapProvider = z.infer<typeof BitmapProviderSchema>
 
+/** The font's provider list; providers other than bitmaps are read past. */
+const FontSchema = z.object({ providers: z.array(z.unknown()) })
+
 /** Where one character sits on its font sheet, in cells. */
 export type GlyphCell = {
   /** The sheet's texture, such as `hypixel_skyblock:gui/stats`. */
@@ -79,8 +82,9 @@ function isGameSymbol(char: string): boolean {
  * @throws Error when the font is missing or malformed, or has a malformed bitmap provider.
  */
 function bitmapProviders(resources: Resources, font: string): Array<BitmapProvider> {
-  const providers = at(resources.json('font', font), 'providers')
-  if (!Array.isArray(providers)) {
+  const value = resources.json('font', font)
+  const providers = at(value, 'providers')
+  if (!fits(FontSchema, value) || !Array.isArray(providers)) {
     throw new Error(`The resources have no readable font ${font}.`)
   }
   return providers.flatMap((provider, index) => {

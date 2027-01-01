@@ -140,7 +140,12 @@ function legacyIdOf({ itemid, damage = 0 }: IconFields): string | undefined {
   if (legacy === undefined || legacy === '' || legacy.includes(':')) {
     return undefined
   }
-  const variant = BY_DAMAGE.get(legacy)?.find((_, index) => String(index) === String(damage))
+  const variants = BY_DAMAGE.get(legacy)
+  const variant = variants?.find((_, index) => String(index) === String(damage))
+  // A damage such as `length` names a property of the list that is no item.
+  if (variants && variant === undefined && String(damage) in variants) {
+    return undefined
+  }
   return variant ?? RENAMED.get(legacy) ?? legacy
 }
 

@@ -35,8 +35,11 @@ import { stripDecoration, rarityName, stripColors } from './formatting.ts'
 /** Text that an empty value of any type stands in for, as in an empty crafting slot. */
 const TextOrEmptySchema = z.union([z.string(), z.literal([0, false])]).nullish()
 
-/** Ingredient texts, which {@link parseCosts} checks once the recipe is known to be kept. */
+/** Ingredient texts, which {@link parseCosts} checks one at a time. */
 const CostsSchema = z.array(z.unknown()).nullish()
+
+/** What {@link parseCounted} splits into an id and a count. */
+const CountedSchema = z.union([z.string(), z.array(z.unknown())])
 
 const CraftRecipeSchema = z.object({
   A1: TextOrEmptySchema,
@@ -63,39 +66,41 @@ const ForgeRecipeSchema = z.object({
 })
 type NeuForgeRecipe = z.infer<typeof ForgeRecipeSchema>
 
+// A recipe without a usable output is left out on its own, so what else it holds must not
+// refuse the file. The three kinds that can lack one have an entry schema, which reads only
+// the output, and a schema of the other fields, for a recipe that is kept.
+
+const KatEntrySchema = z.looseObject({ type: z.literal('katgrade'), output: TextOrEmptySchema })
+type NeuKatEntry = z.infer<typeof KatEntrySchema>
+
 const KatRecipeSchema = z.object({
-  type: z.literal('katgrade'),
-  /** The pet one tier below `output`. */
+  /** The pet one tier below the output. */
   input: TextOrEmptySchema,
-  output: TextOrEmptySchema,
   items: CostsSchema,
   /** Anything but an amount is an issue of the recipe, which {@link parseKat} records. */
   coins: z.unknown().exactOptional(),
   /** Seconds. */
   time: z.number().nullish(),
 })
-type NeuKatRecipe = z.infer<typeof KatRecipeSchema>
+
+const TradeEntrySchema = z.looseObject({ type: z.literal('trade'), result: CountedSchema.nullish() })
+type NeuTradeEntry = z.infer<typeof TradeEntrySchema>
 
 const TradeRecipeSchema = z.object({
-  type: z.literal('trade'),
   cost: TextOrEmptySchema,
   /** With `max`, the quantity range of the cost item; `cost` then carries no count. */
   min: z.unknown().exactOptional(),
   max: z.unknown().exactOptional(),
-  result: z.string().nullish(),
 })
-type NeuTradeRecipe = z.infer<typeof TradeRecipeSchema>
 
 /** Listed in the seller's file, not the sold item's. */
-const NpcRecipeSchema = z.object({
-  type: z.literal('npc_shop'),
-  cost: CostsSchema,
-  result: z.string().nullish(),
-})
-type NeuNpcRecipe = z.infer<typeof NpcRecipeSchema>
+const NpcEntrySchema = z.looseObject({ type: z.literal('npc_shop'), result: CountedSchema.nullish() })
+type NeuNpcEntry = z.infer<typeof NpcEntrySchema>
+
+const NpcRecipeSchema = z.object({ cost: CostsSchema })
 
 /** `ID:COUNT` or a bare `ID`. A drop without one is reported, so the rest is read after it. */
-const DropIdSchema = z.looseObject({ id: z.string() })
+const DropIdSchema = z.looseObject({ id: CountedSchema })
 
 const DropSchema = z.object({
   /** `2.5%`, `5% per Hit`, or a count range such as `x2-4`. */
@@ -132,9 +137,9 @@ const RecipeEntrySchema = z.discriminatedUnion('type', [
   DropsRecipeSchema,
   z.object({ type: z.literal('crafting'), ...CraftRecipeSchema.shape }),
   ForgeRecipeSchema,
-  KatRecipeSchema,
-  TradeRecipeSchema,
-  NpcRecipeSchema,
+  KatEntrySchema,
+  TradeEntrySchema,
+  NpcEntrySchema,
 ])
 type NeuRecipe = z.infer<typeof RecipeEntrySchema>
 
@@ -365,14 +370,15 @@ function deriveRarity(lore: ReadonlyArray<string>, displayName: string): Rarity 
  * Splits `ID:COUNT`, or a bare `ID` meaning one, on the last colon only, so ids such as
  * `LOG-1` and `SHEEP;1` pass through whole.
  *
- * @param value - The NEU text.
+ * @param value - The NEU text. A list in its place is split the same way, at its last `:`.
  * @returns The id and a positive whole count, or `undefined` when either is missing.
+ * @throws Error when a list gives a usable count, since its id is then no text.
  */
-function parseCounted(value: string): { id: string; count: number } | undefined {
+function parseCounted(value: z.infer<typeof CountedSchema>): { id: string; count: number } | undefined {
   const separator = value.lastIndexOf(':')
   const id = separator === -1 ? value : value.slice(0, separator)
   const count = separator === -1 ? 1 : Number(value.slice(separator + 1))
-  return id !== '' && Number.isInteger(count) && count > 0 ? { id, count } : undefined
+  return id !== '' && Number.isInteger(count) && count > 0 ? { id: textOf('item id', id), count } : undefined
 }
 
 /**
@@ -488,16 +494,18 @@ function parseForge(recipe: NeuForgeRecipe, file: NeuItemFile, report: Report): 
 /**
  * Parses one Kat upgrade. The previous pet tier, when given, is its first cost.
  *
- * @param recipe - The NEU Kat entry.
+ * @param entry - The NEU Kat entry.
  * @param report - Receives the entry when it names no output pet, and each unusable cost.
  * @returns The Kat recipe, incomplete without its input pet or with a cost that cannot
  * be represented, or `undefined` after reporting.
  */
-function parseKat(recipe: NeuKatRecipe, report: Report): UnnumberedRecipe | undefined {
-  if (!recipe.output) {
+function parseKat(entry: NeuKatEntry, report: Report): UnnumberedRecipe | undefined {
+  const { output } = entry
+  if (!output) {
     report('recipe', 'Kat upgrade is missing its output pet.')
     return undefined
   }
+  const recipe = read(KatRecipeSchema, entry)
   const issues = collectIssues(report)
   if (!recipe.input) {
     issues.missing()
@@ -511,7 +519,7 @@ function parseKat(recipe: NeuKatRecipe, report: Report): UnnumberedRecipe | unde
   }
   return {
     kind: 'kat',
-    output: recipe.output,
+    output,
     outputCount: 1,
     durationSeconds: recipe.time ?? 0,
     completeness: issues.completeness(),
@@ -526,18 +534,19 @@ function parseKat(recipe: NeuKatRecipe, report: Report): UnnumberedRecipe | unde
 /**
  * Parses one trade. `min` and `max` are the quantity range of the cost item.
  *
- * @param recipe - The NEU trade entry.
+ * @param entry - The NEU trade entry.
  * @param report - Receives the entry when its result cannot be represented, and its cost
  * when that cannot be.
  * @returns The trade recipe, incomplete without a usable cost, or `undefined` after
  * reporting.
  */
-function parseTrade(recipe: NeuTradeRecipe, report: Report): UnnumberedRecipe | undefined {
-  const result = parseCounted(recipe.result ?? '')
+function parseTrade(entry: NeuTradeEntry, report: Report): UnnumberedRecipe | undefined {
+  const result = parseCounted(entry.result ?? '')
   if (!result) {
-    report('recipe', `Trade result is not an item: ${String(recipe.result)}`)
+    report('recipe', `Trade result is not an item: ${String(entry.result)}`)
     return undefined
   }
+  const recipe = read(TradeRecipeSchema, entry)
   const issues = collectIssues(report)
   if (!recipe.cost) {
     issues.missing()
@@ -560,24 +569,25 @@ function parseTrade(recipe: NeuTradeRecipe, report: Report): UnnumberedRecipe | 
 /**
  * Parses one NPC shop offer from its seller's file.
  *
- * @param recipe - The NEU shop entry.
+ * @param entry - The NEU shop entry.
  * @param file - The seller's file.
  * @param report - Receives the offer when its result cannot be represented, and each
  * cost that cannot be.
  * @returns The offer, incomplete when it lists no cost or one that cannot be
  * represented, or `undefined` after reporting.
  */
-function parseNpcOffer(recipe: NeuNpcRecipe, file: NeuItemFile, report: Report): UnnumberedRecipe | undefined {
-  const result = parseCounted(recipe.result ?? '')
+function parseNpcOffer(entry: NeuNpcEntry, file: NeuItemFile, report: Report): UnnumberedRecipe | undefined {
+  const result = parseCounted(entry.result ?? '')
   if (!result) {
-    report('offer', `Offer result is not an item: ${String(recipe.result)}`)
+    report('offer', `Offer result is not an item: ${String(entry.result)}`)
     return undefined
   }
+  const { cost } = read(NpcRecipeSchema, entry)
   const issues = collectIssues(report)
-  if (!recipe.cost?.length) {
+  if (!cost?.length) {
     issues.missing()
   }
-  const costs = parseCosts(recipe.cost ?? [], issues)
+  const costs = parseCosts(cost ?? [], issues)
   return {
     kind: 'npc',
     output: result.id,
@@ -819,7 +829,7 @@ function parseDrops(
     .flatMap((drop): Array<StoredDropSource> => {
       const counted = parseCounted(drop.id)
       if (!counted) {
-        report('drop', `Drop is not an item id with a positive whole count: ${drop.id}`)
+        report('drop', `Drop is not an item id with a positive whole count: ${String(drop.id)}`)
         return []
       }
       const { chance, extra } = read(DropSchema, drop)
@@ -834,7 +844,9 @@ function parseDrops(
         !fromNote &&
         (countNote.counts.minCount !== counted.count || countNote.counts.maxCount !== counted.count)
       ) {
-        warn(`Drop count note ${countNote.note.trim()} disagrees with the id's count, which is kept: ${drop.id}`)
+        warn(
+          `Drop count note ${countNote.note.trim()} disagrees with the id's count, which is kept: ${String(drop.id)}`,
+        )
       }
       return [
         {
@@ -908,7 +920,9 @@ function petInfoOf(nbttag: string): { type: string; tier?: Rarity } | undefined 
  * @param json - The content of the file, from {@link itemFileOf}.
  * @param icon - How the item is pictured, which depends on the Minecraft jar as well.
  * @returns The item the file describes, the recipes it lists, and what was left out.
- * @throws Error when a recipe of a type the importer reads has another shape.
+ * @throws Error when an entry of `recipes` is `null`, or when a field that the item, a kept
+ * recipe, a kept drop or the NPC takes its value from has a shape that can't give it. So a
+ * file that {@link itemFileOf} accepts can still be refused here.
  */
 export function parseFile(json: NeuItemFile, icon: Icon): ParsedFile {
   const rawName = json.displayname ?? json.internalname

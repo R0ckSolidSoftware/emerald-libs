@@ -2124,6 +2124,28 @@ describe('importDirectory', () => {
       expect(meta.skipped).toContainEqual({ kind: 'file', file: 'items/ODD.json', reason })
     })
 
+    it.each([
+      ['Kat upgrade', 'recipe', { type: 'katgrade', items: 'X' }, 'Kat upgrade is missing its output pet.'],
+      ['trade', 'recipe', { type: 'trade', result: 'A:0', cost: 2 }, 'Trade result is not an item: A:0'],
+      ['offer', 'offer', { type: 'npc_shop', cost: 'X' }, 'Offer result is not an item: undefined'],
+      ['listed result', 'offer', { type: 'npc_shop', result: ['x', ':', 0] }, 'Offer result is not an item: x,:,0'],
+      [
+        'drop',
+        'drop',
+        { type: 'drops', drops: [{ id: [':'], chance: 5 }] },
+        'Drop is not an item id with a positive whole count: :',
+      ],
+    ])('leaves out a %s without a usable item, whatever else it holds', async (_, kind, recipe, reason) => {
+      const diamond: object = JSON.parse(await readFile(join(fixture, 'items', 'DIAMOND.json'), 'utf8'))
+      const plain = await importWith({})
+
+      const { snapshot, meta } = await importWith({ 'DIAMOND.json': JSON.stringify({ ...diamond, recipes: [recipe] }) })
+
+      expect(snapshot.items).toEqual(plain.snapshot.items)
+      expect(snapshot.recipes).toEqual(plain.snapshot.recipes)
+      expect(meta.skipped).toContainEqual({ kind, file: 'items/DIAMOND.json', reason })
+    })
+
     it('keeps an item that others need when a field it has no use for is odd', async () => {
       const diamond: object = JSON.parse(await readFile(join(fixture, 'items', 'DIAMOND.json'), 'utf8'))
       // A text damage value, an island of an item that is no NPC, and a key no reader knows.
