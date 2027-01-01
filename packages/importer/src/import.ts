@@ -132,7 +132,7 @@ const compareText = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0)
  * @param recipes - The recipes in the order that decides their ordinals.
  * @returns The same recipes with ids, in the same order.
  */
-function numberRecipes(recipes: readonly UnnumberedRecipe[]): Recipe[] {
+function numberRecipes(recipes: ReadonlyArray<UnnumberedRecipe>): Array<Recipe> {
   const next = new Map<string, number>()
   return recipes.map((recipe) => {
     const prefix = `${recipe.output}:${recipe.kind}`
@@ -155,7 +155,7 @@ function numberRecipes(recipes: readonly UnnumberedRecipe[]): Recipe[] {
  * @returns The recipe, with an `unknown-item` issue per such cost.
  */
 function withUnknownItems(recipe: UnnumberedRecipe, hasItemFile: (id: string) => boolean): UnnumberedRecipe {
-  const unknown = recipe.costs.flatMap((cost): RecipeIssue[] =>
+  const unknown = recipe.costs.flatMap((cost): Array<RecipeIssue> =>
     cost.kind === 'item' && !hasItemFile(cost.id)
       ? [
           {
@@ -183,7 +183,7 @@ function withUnknownItems(recipe: UnnumberedRecipe, hasItemFile: (id: string) =>
  * Parsing gives equal counts one form and every record one key order, so equal recipes have
  * equal JSON.
  */
-function withoutRepeats(recipes: readonly UnnumberedRecipe[]): UnnumberedRecipe[] {
+function withoutRepeats(recipes: ReadonlyArray<UnnumberedRecipe>): Array<UnnumberedRecipe> {
   const byText = new Map(recipes.map((recipe) => [JSON.stringify(recipe), recipe]))
   return [...byText.values()]
 }
@@ -214,7 +214,7 @@ function findMisfit(parsed: ParsedFile): string | undefined {
 }
 
 /** Records as JSON, one per line, separated by commas. */
-const recordLines = (records: readonly unknown[]) => records.map((record) => JSON.stringify(record)).join(',\n')
+const recordLines = (records: ReadonlyArray<unknown>) => records.map((record) => JSON.stringify(record)).join(',\n')
 
 /**
  * Writes a snapshot with one record per line, so a data refresh is a reviewable diff
@@ -319,7 +319,7 @@ function describeSnapshot(
   snapshot: Snapshot,
   sources: ImportSources,
   importedAt: string,
-  skipped: readonly CoverageEntry[],
+  skipped: ReadonlyArray<CoverageEntry>,
   resourcePins: Pick<Meta, 'collections' | 'itemsResource' | 'wiki'>,
 ): Meta {
   return {
@@ -371,7 +371,7 @@ const REMOVED_CRAFTS: ReadonlyMap<string, Readonly<Record<string, number>>> = ne
  * @throws Error when a listed item no longer has exactly the listed craft, so that an entry
  * hides only the recipe it was written for. An item the checkout lacks has none to hide.
  */
-function removedCraftsOf(parsed: readonly (ParsedFile & { file: string })[]): ReadonlyMap<UnnumberedRecipe, string> {
+function removedCraftsOf(parsed: ReadonlyArray<ParsedFile & { file: string }>): ReadonlyMap<UnnumberedRecipe, string> {
   return new Map(
     [...REMOVED_CRAFTS].flatMap(([output, takes]) => {
       if (!parsed.some(({ item }) => item.id === output)) {
@@ -411,7 +411,7 @@ type FileResult = { file: string } & (
   | {
       parsed: ParsedFile
       resolution: IconResolution
-      rawLore: readonly string[]
+      rawLore: ReadonlyArray<string>
     }
   | { failure: string }
 )
@@ -464,7 +464,7 @@ export type ImportResult = {
   /** Build-only recipes used to produce the finished display PNGs. */
   iconManifest: IconManifest
   /** Printed for the operator, not written. */
-  warnings: ImportWarning[]
+  warnings: Array<ImportWarning>
 }
 
 /** A source fact that disagrees where the import kept the record, and its file. */
@@ -503,7 +503,7 @@ export type ImportWarning = { file: string; reason: string }
  */
 export async function importDirectory(sources: ImportSources, importedAt: string): Promise<ImportResult> {
   const { neu, skyshards, 'skyshards-greenhouse': greenhouse, minecraft, collections, skillActions } = sources
-  const wikiPages: WikiPage[] = []
+  const wikiPages: Array<WikiPage> = []
   const wiki: WikiReader = async (requests) => {
     const pages = await sources.wiki(requests)
     wikiPages.push(...pages)
@@ -513,7 +513,7 @@ export async function importDirectory(sources: ImportSources, importedAt: string
   const names = (await readdir(itemsDirectory)).filter((name) => name.endsWith('.json')).sort()
   // One at a time, which keeps a checkout of thousands of files within the open-file
   // limit without a pool; the clone takes longer than these reads.
-  const read: FileResult[] = []
+  const read: Array<FileResult> = []
   for (const name of names) {
     read.push(await importFile(itemsDirectory, name, minecraft))
   }
@@ -697,7 +697,7 @@ export async function importDirectory(sources: ImportSources, importedAt: string
     stats,
   }
 
-  const skipped: CoverageEntry[] = [
+  const skipped: Array<CoverageEntry> = [
     ...failed.map(({ file, failure }) => ({
       kind: 'file' as const,
       file,

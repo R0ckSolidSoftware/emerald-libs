@@ -115,7 +115,7 @@ function lastLoreLine({ lore }: Item): string {
  * such as `(Phase 1)`, and none when it reads `None!`; or `undefined` when the line is not
  * a type line.
  */
-export function mobTypeLine(line: string): string[] | undefined {
+export function mobTypeLine(line: string): Array<string> | undefined {
   const [, text] = MOB_TYPE_LINE.exec(line) ?? []
   if (text === undefined) {
     return undefined
@@ -137,7 +137,7 @@ export function mobTypeLine(line: string): string[] | undefined {
  *   such as one per boss phase, give the union of their types, each once where it is first
  *   named.
  */
-function mobTypesOf(lore: readonly string[]): MobType[] | undefined {
+function mobTypesOf(lore: ReadonlyArray<string>): Array<MobType> | undefined {
   const lines = lore.map(mobTypeLine).filter((names) => names !== undefined)
   if (lines.length === 0) {
     return undefined
@@ -155,10 +155,10 @@ function mobTypesOf(lore: readonly string[]): MobType[] | undefined {
  * display name, never a shown one. NPCs and mobs are told by their name's suffix because
  * their ids are inconsistent (`_SC`, `_MAYOR_MONSTER`), while every one carries it.
  */
-const CATEGORY_RULES: readonly {
+const CATEGORY_RULES: ReadonlyArray<{
   readonly category: ItemCategory
   readonly matches: (item: Item) => boolean
-}[] = [
+}> = [
   { category: 'pet', matches: (item) => item.petType !== undefined },
   // The same evidence minion families use: id and name agree on the tier.
   { category: 'minion', matches: (item) => tagOf(item)?.kind === 'minion' },

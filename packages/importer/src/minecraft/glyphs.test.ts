@@ -11,7 +11,7 @@ import { resourceArchive } from './resources.ts'
  * @param digits - The digits Minecraft's `ascii` sheet draws; all ten by default.
  * @returns The resources.
  */
-function resourcesWith(providers: unknown[], digits = '0123456789') {
+function resourcesWith(providers: Array<unknown>, digits = '0123456789') {
   return resourceArchive([
     syntheticArchive({
       'assets/minecraft/font/default.json': JSON.stringify({ providers }),

@@ -40,7 +40,7 @@ type DataSource = {
   /** The line above its notice in the asset `index.txt`. */
   readonly heading: string
   /** Its credit lines in the asset `index.txt`, from the manifest's recorded pins. */
-  readonly credits: (manifest: IconManifest) => readonly string[]
+  readonly credits: (manifest: IconManifest) => ReadonlyArray<string>
   /**
    * How the asset export checks the committed notice: `archive` requires it to equal the
    * notice in the acquired archive, `present` only that it is not blank.
@@ -141,7 +141,7 @@ export const DATA_SOURCES = [
     // Written by the importer (`WIKI_NOTICE` in `wiki.ts`), since the wiki serves none.
     check: 'present',
   },
-] as const satisfies readonly DataSource[]
+] as const satisfies ReadonlyArray<DataSource>
 
 /** One entry of {@link DATA_SOURCES}. */
 type Entry = (typeof DATA_SOURCES)[number]
@@ -200,7 +200,7 @@ export type ByCheckout<Key extends CheckoutKey, Value> = {
  * @returns The properties of every checkout source, in registry order.
  */
 export function byCheckout<Key extends CheckoutKey, Value>(
-  keys: readonly Key[],
+  keys: ReadonlyArray<Key>,
   value: (source: CheckoutEntry, key: Key) => Value,
 ): ByCheckout<Key, Value> {
   // Object.fromEntries types its keys only as strings. Each source names its own property

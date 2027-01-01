@@ -3,7 +3,7 @@ import type { Item } from '@r0cksolid/emerald-core'
 import { readAnvil } from './anvil.ts'
 
 /** The books of an enchantment at levels I to `levels`, with one line of sources. */
-const books = (enchantment: string, levels: number, source: string): Item[] =>
+const books = (enchantment: string, levels: number, source: string): Array<Item> =>
   Array.from({ length: levels }, (_, index) => ({
     id: `${enchantment};${index + 1}`,
     displayName: 'Enchanted Book',
@@ -14,7 +14,7 @@ const books = (enchantment: string, levels: number, source: string): Item[] =>
   }))
 
 /** Reads the books against a wiki whose every page has this text after its infobox. */
-const read = (items: readonly Item[], text: string) =>
+const read = (items: ReadonlyArray<Item>, text: string) =>
   readAnvil(items, async (requests) =>
     requests.map(([title = '']) => ({
       title,

@@ -3,7 +3,7 @@ import { collectionsOf, readCollections } from './collections.ts'
 import { sha1Of } from './minecraft/download.ts'
 
 /** A collections resource body, as Hypixel serves it, listing each skill's item ids. */
-const body = (collections: Record<string, readonly string[]>, version = '0.27.2.17') =>
+const body = (collections: Record<string, ReadonlyArray<string>>, version = '0.27.2.17') =>
   new TextEncoder().encode(
     JSON.stringify({
       success: true,

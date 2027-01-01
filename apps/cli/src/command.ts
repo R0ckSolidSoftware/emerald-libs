@@ -11,14 +11,17 @@ import { resolveItem } from './resolve-item.ts'
 import { readSettings } from './settings.ts'
 
 /** The exit codes every command uses, as `--help` lists them. */
-export const EXIT_CODES: readonly string[] = [
+export const EXIT_CODES: ReadonlyArray<string> = [
   '0  success',
   "1  the request can't be answered, such as an unknown item or an unreadable snapshot",
   '2  a usage error',
 ]
 
 /** A help text's examples, under their heading, one command line each. */
-export const examplesHelp = (examples: readonly string[]) => ['Examples:', ...examples.map((example) => `  ${example}`)]
+export const examplesHelp = (examples: ReadonlyArray<string>) => [
+  'Examples:',
+  ...examples.map((example) => `  ${example}`),
+]
 
 /**
  * A command's option: its `parseArgs` config, how `--help` describes it, and for a single
@@ -139,12 +142,12 @@ export type Command = {
    * Whole command lines that run as written, its own `--help` printing them all and
    * `emerald --help` the first. One that takes an item names it by name.
    */
-  readonly examples: readonly [string, ...string[]]
+  readonly examples: readonly [string, ...Array<string>]
   /**
    * Answers the request, or throws: a {@link UsageError} exits 2, and anything else,
    * such as an unknown item or an unreadable snapshot, exits 1.
    */
-  readonly run: (args: readonly string[]) => Promise<void>
+  readonly run: (args: ReadonlyArray<string>) => Promise<void>
 }
 
 /**

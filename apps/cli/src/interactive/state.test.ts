@@ -7,7 +7,7 @@ import type { Action, PageSizes, State } from './state.ts'
 import { drawFrame } from './view.ts'
 
 /** The state after a run of actions from `from`, by default the start. */
-const after = (actions: Action[], from: State = initialState(catalog)) =>
+const after = (actions: Array<Action>, from: State = initialState(catalog)) =>
   actions.reduce<State>((state, action) => reduce(catalog, state, action), from)
 const type = (text: string): Action => ({ type: 'type', text })
 const open: Action = { type: 'open' }
@@ -273,7 +273,7 @@ describe("a row's number field", () => {
   })
 
   it('puts a quest in progress, which starting over clears', () => {
-    const others = Array.from({ length: 12 }, (_, index): Action[] => [
+    const others = Array.from({ length: 12 }, (_, index): Array<Action> => [
       { type: 'search' },
       type(`refined diamond x${index + 2}`),
       open,
@@ -520,7 +520,7 @@ describe('pages', () => {
     const size = { width: 80, height: 16 }
     const line = (state: State) => drawFrame(catalog, state, size, plain).selectedLine ?? -1
     // Each action, then the frame it draws reported back, as the adapter runs them.
-    const drawn = (actions: Action[], from = initialState(catalog)) =>
+    const drawn = (actions: Array<Action>, from = initialState(catalog)) =>
       actions.reduce((state, action) => {
         const next = reduce(catalog, state, action)
         const frame = drawFrame(catalog, next, size, plain)

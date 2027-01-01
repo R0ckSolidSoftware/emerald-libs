@@ -6,7 +6,7 @@ import { petInputOf } from './family.ts'
 import { IdSchema, ImmutableArray, KatRecipeSchema, NpcRecipeSchema } from './model.ts'
 import type { ForgeRecipe, KatRecipe, NpcRecipe, Recipe } from './model.ts'
 
-type Recipes = readonly DeepReadonly<Recipe>[]
+type Recipes = ReadonlyArray<DeepReadonly<Recipe>>
 
 /**
  * Finds the forge recipes of a forge's item inputs, one level deep, so a page can plan a
@@ -17,7 +17,7 @@ type Recipes = readonly DeepReadonly<Recipe>[]
  * @returns Every forge recipe of an item cost of those forges, each input once, in the
  * order the inputs first appear.
  */
-export function forgedInputsOf(catalog: ItemCatalog, recipes: Recipes): DeepReadonly<ForgeRecipe>[] {
+export function forgedInputsOf(catalog: ItemCatalog, recipes: Recipes): Array<DeepReadonly<ForgeRecipe>> {
   const inputs = new Set(
     recipes.flatMap((recipe) =>
       recipe.kind === 'forge' ? recipe.costs.flatMap((cost) => (cost.kind === 'item' ? [cost.id] : [])) : [],

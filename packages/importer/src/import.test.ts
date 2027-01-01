@@ -405,11 +405,11 @@ describe('importDirectory', () => {
     const directory = await mkdtemp(join(tmpdir(), 'emerald-import-gate-'))
     const result = await importWith({})
     const { snapshot, meta } = result
-    const faults: {
+    const faults: Array<{
       snapshot?: Snapshot
       meta?: Meta
       error: string | RegExp
-    }[] = [
+    }> = [
       {
         snapshot: {
           ...snapshot,
@@ -1253,7 +1253,7 @@ describe('importDirectory', () => {
   })
 
   it("names the Griffin rarity a Mythological mob's tier prefix stands for", async () => {
-    const mob = (internalname: string, names: string[]) => ({
+    const mob = (internalname: string, names: Array<string>) => ({
       [`${internalname}.json`]: JSON.stringify({
         internalname,
         lore: ['§7Mob Types: §2 Mythological§7, §e Humanoid'],
@@ -1745,7 +1745,7 @@ describe('importDirectory', () => {
      * @param lore - The raw lore lines, with formatting codes.
      * @returns The file, by name, for {@link importWith}.
      */
-    const itemFile = (id: string, lore: string[]) => ({
+    const itemFile = (id: string, lore: Array<string>) => ({
       [`${id}.json`]: JSON.stringify({ internalname: id, lore }),
     })
 
@@ -1985,7 +1985,7 @@ describe('importDirectory', () => {
       )
     })
 
-    const book = (id: string, lore: string[]) => ({
+    const book = (id: string, lore: Array<string>) => ({
       [`${id}.json`]: JSON.stringify({
         internalname: id,
         displayname: '§aEnchanted Book',
@@ -2031,7 +2031,7 @@ describe('importDirectory', () => {
       await expect(importWith(book('SMITE;4000', layout))).rejects.toThrow('Enchanted book SMITE;4000')
     })
 
-    const withSources = (...lines: string[]) => [...layout, '', '§7Sources:', ...lines]
+    const withSources = (...lines: Array<string>) => [...layout, '', '§7Sources:', ...lines]
 
     it('imports a levelled book whose source lines all have a place', async () => {
       await expect(importWith(book('SMITE;1', withSources('§7 - Catacombs (I)')))).resolves.toBeDefined()
@@ -2099,7 +2099,7 @@ describe('importDirectory', () => {
     })
 
     it('rejects the import when a pet placeholder has no value in petnums, naming the pet', async () => {
-      const armadillo: { lore: string[] } = JSON.parse(
+      const armadillo: { lore: Array<string> } = JSON.parse(
         await readFile(join(fixture, 'items', 'ARMADILLO;2.json'), 'utf8'),
       )
       // petnums gives the Rare Armadillo a Defense, but no Speed.

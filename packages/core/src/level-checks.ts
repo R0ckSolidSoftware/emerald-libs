@@ -6,7 +6,7 @@ import type { SlayerRecord } from './slayer.ts'
  * Whether level totals rise from at least 1, as a curve's and a slayer's must for their
  * queries to read them.
  */
-const levelsRise = (levels: readonly number[]): boolean =>
+const levelsRise = (levels: ReadonlyArray<number>): boolean =>
   levels.length > 0 && levels.every((total, index) => total > (levels[index - 1] ?? 0))
 
 /**
@@ -38,7 +38,7 @@ export function checkLevelCurve(name: string, { levels }: LevelCurve): void {
  * @param records - The snapshot's slayer records.
  * @throws Error naming the first slayer that breaks a rule, and its totals or tiers.
  */
-export function checkSlayers(records: readonly DeepReadonly<SlayerRecord>[]): void {
+export function checkSlayers(records: ReadonlyArray<DeepReadonly<SlayerRecord>>): void {
   for (const { id, levels, tiers } of records) {
     if (!levelsRise(levels)) {
       throw new Error(`The ${id} slayer's level totals must rise from at least 1, not: ${levels.join(', ')}.`)

@@ -33,11 +33,11 @@ export const windowTop = (scroll: number, at: number, view: number, length: numb
  * kept whole, pushing the foot down for the frame to count as dropped. A region nests: a
  * body can be split again with its own head and foot.
  */
-export function region(rows: number, head: readonly string[], foot: readonly string[]) {
+export function region(rows: number, head: ReadonlyArray<string>, foot: ReadonlyArray<string>) {
   const bodyRows = Math.max(0, rows - head.length - foot.length)
   return {
     bodyRows,
-    join: (body: readonly string[]): string[] => [
+    join: (body: ReadonlyArray<string>): Array<string> => [
       ...head,
       ...body,
       ...Array.from({ length: bodyRows - body.length }, () => ''),
@@ -168,7 +168,7 @@ export function kitOf(catalog: ItemCatalog, paint: Paint, warning?: string) {
 
   /** A hint line: key caps and what they do, as many as fit. */
   function hints(
-    pairs: readonly (readonly [string, string])[],
+    pairs: ReadonlyArray<readonly [string, string]>,
     width: number,
     under: Surface = colours.canvas,
   ): string {
@@ -183,11 +183,11 @@ export function kitOf(catalog: ItemCatalog, paint: Paint, warning?: string) {
    * length, so box lines past its last are dropped, and `dropped` counts them.
    */
   function over(
-    base: readonly string[],
-    box: readonly string[],
+    base: ReadonlyArray<string>,
+    box: ReadonlyArray<string>,
     top: number,
     width: number,
-  ): { lines: string[]; dropped: number } {
+  ): { lines: Array<string>; dropped: number } {
     const boxWidth = Math.max(0, ...box.map((line) => paint.width(line)))
     const column = Math.max(0, Math.floor((width - boxWidth) / 2))
     const lines = base.map((line, index) => {

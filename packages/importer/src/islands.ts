@@ -28,7 +28,7 @@ export const readIslands = async (directory: string): Promise<Snapshot['islands'
  * @param ids - The island ids one file's records name; `undefined` for a record with none.
  * @returns One warning per unnamed id, in the order given.
  */
-export const unnamedIslands = (islands: Snapshot['islands'], ids: readonly (string | undefined)[]): string[] =>
+export const unnamedIslands = (islands: Snapshot['islands'], ids: ReadonlyArray<string | undefined>): Array<string> =>
   ids.flatMap((id) =>
     id === undefined || Object.hasOwn(islands, id)
       ? []

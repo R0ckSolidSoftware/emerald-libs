@@ -112,17 +112,19 @@ export const LISTED_METHODS = {
   make: ['crafting', 'enchantmentTable'],
 } as const satisfies {
   readonly obtain: {
-    readonly [Group in ObtainGroup]?: readonly MethodOf<Group>[]
+    readonly [Group in ObtainGroup]?: ReadonlyArray<MethodOf<Group>>
   }
-  readonly make: readonly MakeStation[]
+  readonly make: ReadonlyArray<MakeStation>
 }
 type ListedGroup = keyof typeof LISTED_METHODS.obtain
 /** The methods a listed source can land under. */
 export type ListedMethod = (typeof LISTED_METHODS.obtain)[ListedGroup][number] | (typeof LISTED_METHODS.make)[number]
 
 /** Whether a listed method is one of `methods`, such as one Obtain group's. */
-const isListedIn = <Method extends ListedMethod>(methods: readonly Method[], method: ListedMethod): method is Method =>
-  (methods as readonly ListedMethod[]).includes(method)
+const isListedIn = <Method extends ListedMethod>(
+  methods: ReadonlyArray<Method>,
+  method: ListedMethod,
+): method is Method => (methods as ReadonlyArray<ListedMethod>).includes(method)
 
 /**
  * Whether each station is plannable: the same inputs always give the same output, on
@@ -225,7 +227,7 @@ const obtainWay = <
 ) => obtainArm(group, z.literal(method), evidence, record)
 
 /** A listed source under Obtain, its method any of the group's `methods`. */
-const listedArm = <Group extends ObtainGroup, Methods extends readonly MethodOf<Group>[]>(
+const listedArm = <Group extends ObtainGroup, Methods extends ReadonlyArray<MethodOf<Group>>>(
   group: Group,
   methods: Methods,
 ) => obtainArm(group, z.enum(methods), 'listed', ListedSourceSchema)
@@ -394,14 +396,14 @@ const obtain = <Group extends ObtainGroup, Method extends MethodOf<Group>, Kind 
   method: Method,
   evidence: Kind,
   record: Data,
-  tags: readonly ObtainTag[] = [],
+  tags: ReadonlyArray<ObtainTag> = [],
 ) => ({ branch: 'obtain' as const, group, method, evidence, record, tags })
 
 const make = <Station extends MakeStation, Kind extends WayEvidence, Data>(
   method: Station,
   evidence: Kind,
   record: Data,
-  tags: readonly MakeTag[] = [],
+  tags: ReadonlyArray<MakeTag> = [],
 ) => ({
   branch: 'make' as const,
   method,
@@ -419,7 +421,7 @@ type RecipeWay = WayOf<'recipe'>
  * compile here until it has a place.
  */
 function recipeWay(catalog: ItemCatalog, recipe: DeepReadonly<Recipe>): RecipeWay {
-  const upgrade: UpgradeTag[] = earlierTierInputOf(recipe, (id) => catalog.summaryOf(id)?.family)
+  const upgrade: Array<UpgradeTag> = earlierTierInputOf(recipe, (id) => catalog.summaryOf(id)?.family)
     ? [{ kind: 'upgrade' }]
     : []
   switch (recipe.kind) {
@@ -525,7 +527,7 @@ function dropWay(catalog: ItemCatalog, source: DeepReadonly<DropSource>): DropWa
  * Whether an item has a drop from, or an NPC offer by, one of `ids`: a way that already
  * states a source naming them.
  */
-const hasWayFrom = (catalog: ItemCatalog, id: string, ids: readonly string[]): boolean =>
+const hasWayFrom = (catalog: ItemCatalog, id: string, ids: ReadonlyArray<string>): boolean =>
   catalog.dropSourcesFor(id).some(({ mob }) => ids.includes(mob.itemId)) ||
   catalog.recipesFor(id).some((recipe) => recipe.kind === 'npc' && ids.includes(recipe.seller.id))
 
@@ -555,12 +557,12 @@ const isInChestOf = (catalog: ItemCatalog, id: string, place: ChestPlace): boole
 function huntingWays(
   catalog: ItemCatalog,
   id: string,
-  hunted: readonly {
+  hunted: ReadonlyArray<{
     readonly source: DeepReadonly<DropSource>
-    readonly hunts: readonly Hunt[]
-  }[],
-  lines: readonly string[],
-): (WayOf<'hunt'> | ListedWay)[] {
+    readonly hunts: ReadonlyArray<Hunt>
+  }>,
+  lines: ReadonlyArray<string>,
+): Array<WayOf<'hunt'> | ListedWay> {
   const mobTwins = groupBy(
     hunted.flatMap(({ source, hunts }) =>
       hunts
@@ -601,7 +603,7 @@ function huntingWays(
     ...fromMobs,
     ...[...otherTwins]
       .filter(([key]) => !stated.has(key))
-      .flatMap(([, twins]): (WayOf<'hunt'> | ListedWay)[] => {
+      .flatMap(([, twins]): Array<WayOf<'hunt'> | ListedWay> => {
         const [{ hunt }] = twins
         const tags = mergeGates(...twins.map((twin) => twin.tags))
         const asWritten = obtain('activities', 'hunting', 'hunt', { hunt }, tags)
@@ -628,7 +630,7 @@ function huntingWays(
  * a new group fails to compile here until it has a branch. Only an Obtain way can be
  * gated, so a Make way takes no tags.
  */
-function listedWay(method: ListedMethod, name: string, tags: readonly ObtainTag[]): ListedWay {
+function listedWay(method: ListedMethod, name: string, tags: ReadonlyArray<ObtainTag>): ListedWay {
   const record = { kind: 'listed', name } as const
   if (isListedIn(LISTED_METHODS.obtain.activities, method)) {
     return obtain('activities', method, 'listed', record, tags)
@@ -650,7 +652,7 @@ function listedWay(method: ListedMethod, name: string, tags: readonly ObtainTag[
  *
  * Any other item has none.
  */
-function listedWays(catalog: ItemCatalog, id: string): readonly ListedWay[] {
+function listedWays(catalog: ItemCatalog, id: string): ReadonlyArray<ListedWay> {
   const item = catalog.item(id)
   const book = item && bookName(item)
   if (!book) {
@@ -673,7 +675,7 @@ function listedWays(catalog: ItemCatalog, id: string): readonly ListedWay[] {
 }
 
 /** Every method, in taxonomy order: Obtain's by group, then Make's stations. */
-const TAXONOMY_ORDER: readonly Way['method'][] = [...Object.values(OBTAIN_GROUPS).flat(), ...MAKE_STATIONS]
+const TAXONOMY_ORDER: ReadonlyArray<Way['method']> = [...Object.values(OBTAIN_GROUPS).flat(), ...MAKE_STATIONS]
 
 /** The lore line, as the snapshot stores it, that marks an item some collection counts. */
 const COLLECTION_ITEM_LINE = 'Collection Item'
@@ -686,7 +688,7 @@ const isBlockBreak = (action: DeepReadonly<SkillAction>): action is DeepReadonly
  * is Combat's; else each mined block that drops it; else, for an item whose lore says it
  * is a collection item, each block-breaking skill action it earns XP for.
  */
-function gatheringWays(catalog: ItemCatalog, id: string): Way[] {
+function gatheringWays(catalog: ItemCatalog, id: string): Array<Way> {
   const collection = catalog.collectionOf(id)
   if (collection !== undefined) {
     if (collection.skill === 'COMBAT') {
@@ -752,7 +754,7 @@ export const isGathered = (catalog: ItemCatalog, id: string): boolean => gatheri
  * an empty list, as an item without ways does, so a caller tells the two apart by looking
  * the item up.
  */
-export function itemWays(catalog: ItemCatalog, id: string): readonly Way[] {
+export function itemWays(catalog: ItemCatalog, id: string): ReadonlyArray<Way> {
   const origins = catalog.shardOf(id)
   const fuses =
     origins !== undefined &&
@@ -771,7 +773,7 @@ export function itemWays(catalog: ItemCatalog, id: string): readonly Way[] {
   const dropNotes = new Set(drops.flatMap(({ source }) => source.notes))
 
   // The sort is stable, so the ways of one method keep the order they are listed in here.
-  const ways: readonly Way[] = [
+  const ways: ReadonlyArray<Way> = [
     ...chests,
     ...drops.map(({ source }) => dropWay(catalog, source)),
     ...gatheringWays(catalog, id),

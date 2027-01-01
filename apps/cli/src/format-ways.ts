@@ -98,14 +98,14 @@ export type Target = { readonly id: string; readonly table?: string }
 /** A line of way text, and what it names, in the order it names it. */
 export type Line = {
   readonly text: string
-  readonly targets: readonly Target[]
+  readonly targets: ReadonlyArray<Target>
 }
 
 /** A line that names nothing with a screen of its own. */
 const plainLine = (text: string): Line => ({ text, targets: [] })
 
 /** Who a name in prose can be: a source can be a seller too, but only mobs are hunted. */
-export type Among = readonly ('mob' | 'npc')[]
+export type Among = ReadonlyArray<'mob' | 'npc'>
 
 /**
  * What finds the things a line names in prose alone, such as the seller `Rusty`, whose way
@@ -248,7 +248,10 @@ function safariParts(safari: Safari): { method: string; note: string } {
 }
 
 /** A recipe's notes for after its costs: what it makes beyond one, and what it needs. */
-function recipeNotes(recipe: Pick<Recipe, 'outputCount' | 'unlockText' | 'completeness'>, styles: WayStyles): string[] {
+function recipeNotes(
+  recipe: Pick<Recipe, 'outputCount' | 'unlockText' | 'completeness'>,
+  styles: WayStyles,
+): Array<string> {
   return [
     ...(recipe.outputCount > 1 ? [`makes ${recipe.outputCount}`] : []),
     ...(recipe.unlockText ? [recipe.unlockText] : []),
@@ -271,7 +274,7 @@ const pairLine = (kind: string, [origin, partner]: ShardPair, name: Name): Line 
 })
 
 /** The shards a menu line of this Special recipe names, in the line's order. */
-function shardsIn(line: string, recipe: ShardRecipe | undefined, { nameOf }: WayNamer): readonly Target[] {
+function shardsIn(line: string, recipe: ShardRecipe | undefined, { nameOf }: WayNamer): ReadonlyArray<Target> {
   const named = (recipe?.inputs ?? [])
     .flatMap(({ tokens }) => tokens)
     .flatMap((token) =>
@@ -295,7 +298,7 @@ function shardsIn(line: string, recipe: ShardRecipe | undefined, { nameOf }: Way
 }
 
 /** Who a phrase names, one or a list, such as `Chillblade and Chillshot` or `A, B, or C`. */
-const whoIn = (phrase: string, among: Among, lookups: ProseLookups | undefined): readonly Target[] =>
+const whoIn = (phrase: string, among: Among, lookups: ProseLookups | undefined): ReadonlyArray<Target> =>
   phrase.split(/,? (?:and|or) |, /).flatMap((name) => lookups?.whoIs(name, among) ?? [])
 
 type ChestWay = Extract<Way, { evidence: 'chest' }>
@@ -317,8 +320,8 @@ function chestPlace(row: ChestWay['record']): string {
  * 0.6494% (6,000,000 coins)`. A chest that holds the item several ways lists them, as in
  * `Bedrock 100% ×100 / about 2.1`. The line leads to the key a Kuudra chest takes.
  */
-function chestLine(place: string, rows: readonly ChestWay['record'][], styles: WayStyles, name: Name): Line {
-  const chests: { chest: string; about: string; odds: string[] }[] = []
+function chestLine(place: string, rows: ReadonlyArray<ChestWay['record']>, styles: WayStyles, name: Name): Line {
+  const chests: Array<{ chest: string; about: string; odds: Array<string> }> = []
   const targets = new Map<string, Target>()
   for (const row of rows) {
     const { chest, minCount, maxCount, percent, costs, note } = row
@@ -350,7 +353,7 @@ function wayLines(
   styles: WayStyles,
   names: WayNamer,
   lookups: ProseLookups | undefined,
-): readonly Line[] {
+): ReadonlyArray<Line> {
   const name = names.named
   switch (way.evidence) {
     case 'listed':
@@ -489,7 +492,7 @@ export function waySource(way: Way, name: Name): string {
  * A material's first way to obtain it, else its first way to make it. `itemWays` answers
  * in taxonomy order, Obtain before Make, so this is its first way.
  */
-export const firstWay = (ways: readonly Way[]) => ways.find((way) => way.branch !== 'make') ?? ways[0]
+export const firstWay = (ways: ReadonlyArray<Way>) => ways.find((way) => way.branch !== 'make') ?? ways[0]
 
 /** The name a listed source goes by; a way with other evidence has none. */
 function listedNameOf(way: Way): string | null {
@@ -546,12 +549,12 @@ const unstyled: WayStyles = { dim: (text) => text, tag: (text) => text }
  * @param lookups - What finds the things a line names in prose alone.
  */
 export function waySections(
-  ways: readonly Way[],
+  ways: ReadonlyArray<Way>,
   styles: WayStyles,
   names: WayNamer,
   lookups?: ProseLookups,
-): readonly { readonly heading: string; readonly lines: readonly Line[] }[] {
-  const sections: { heading: string; lines: Line[] }[] = []
+): ReadonlyArray<{ readonly heading: string; readonly lines: ReadonlyArray<Line> }> {
+  const sections: Array<{ heading: string; lines: Array<Line> }> = []
   const ids: WayNamer = { ...names, named: (id) => id }
   // What a way reads as, whoever styles it: its lines without styles, items named by id.
   const textOf = (way: Exclude<Way, ChestWay>) =>
@@ -600,7 +603,7 @@ const oneDecimal = (value: number) => value.toLocaleString('en', { maximumFracti
  * then guaranteed, such as `5 × Fly Shard + 5 × Earthworm Shard → 2 · each costs 5
  * guaranteed shards`. The planned option ends `· planned`.
  */
-export function fusionOptionLines(options: readonly FusionOption[], name: Name): Line[] {
+export function fusionOptionLines(options: ReadonlyArray<FusionOption>, name: Name): Array<Line> {
   return options.map(({ inputs, outputCount, cost, planned }) => {
     const pair = inputs.map(({ id, amount }) => slot(amount, id, name)).join(' + ')
     const costs = [
@@ -629,7 +632,7 @@ export const NO_WAY = 'No known way to get it.'
  * @param ways - Its ways, as the ways query answers them.
  * @param catalog - Where names come from, and where an NPC offer's seller is.
  */
-export function formatWays(id: string, ways: readonly Way[], catalog: NameLookups): string {
+export function formatWays(id: string, ways: ReadonlyArray<Way>, catalog: NameLookups): string {
   const namer = textNamer(catalog)
   const sections = waySections(ways, style, namer)
   return [

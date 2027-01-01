@@ -18,7 +18,7 @@ export const COLLECTION_AGGREGATES: ReadonlySet<string> = new Set(['GEMSTONE_COL
 /** The resource's body, as bytes, so its SHA-1 is of the body as served. */
 export const fetchCollections = (read: FetchBytes = fetchBytes) => read(COLLECTIONS_API)
 
-const isSkill = (key: string): key is Skill => (SKILLS as readonly string[]).includes(key)
+const isSkill = (key: string): key is Skill => (SKILLS as ReadonlyArray<string>).includes(key)
 
 /** The object of an object-valued field, or `undefined`. */
 const objectAt = (value: unknown, key: string) => {
@@ -55,8 +55,8 @@ export function readCollections(
   hasItemFile: (id: string) => boolean,
 ): {
   pin: Meta['collections']
-  collections: Collection[]
-  skipped: CoverageEntry[]
+  collections: Array<Collection>
+  skipped: Array<CoverageEntry>
 } {
   let resource: unknown
   try {
@@ -83,8 +83,8 @@ export function readCollections(
     )
   }
 
-  const collections: Collection[] = []
-  const skipped: CoverageEntry[] = []
+  const collections: Array<Collection> = []
+  const skipped: Array<CoverageEntry> = []
   for (const { key, items } of sections) {
     if (!isSkill(key)) {
       throw new Error(`Hypixel's collections name the skill ${key}, which the model does not know.`)
@@ -116,7 +116,7 @@ export type CollectionsSource =
   | {
       readonly kind: 'recorded'
       readonly pin: Meta['collections']
-      readonly collections: readonly Collection[]
+      readonly collections: ReadonlyArray<Collection>
     }
 
 /**

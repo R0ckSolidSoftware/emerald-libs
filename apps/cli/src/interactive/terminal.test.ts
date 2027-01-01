@@ -46,7 +46,7 @@ function fakeTerminal(rows = 20) {
   const settle = () => new Promise((resolve) => setTimeout(resolve, 20))
   return {
     terminal,
-    press: async (...keys: string[]) => {
+    press: async (...keys: Array<string>) => {
       for (const key of keys) {
         press(key)
       }

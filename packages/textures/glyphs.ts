@@ -66,9 +66,9 @@ const MAX_SCALE = 8
  * recorded grid of whole cells, or its cells do not scale to whole pixels or scale by more
  * than {@link MAX_SCALE}.
  */
-export async function writeGlyphs(manifest: IconManifest, resources: Resources, out: string): Promise<string[]> {
+export async function writeGlyphs(manifest: IconManifest, resources: Resources, out: string): Promise<Array<string>> {
   await mkdir(out, { recursive: true })
-  const files: string[] = []
+  const files: Array<string> = []
   for (const glyph of [...manifest.glyphs, ...manifest.digits]) {
     const file = generatedGlyphFile(glyph.id)
     await writeFile(join(out, file), encodePng(drawGlyph(glyph, resources)))

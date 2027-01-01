@@ -164,7 +164,7 @@ export function tint(image: DecodedImage, color: string): DecodedImage {
  *
  * @throws Error when there are no layers.
  */
-export function composite(layers: readonly DecodedImage[]): DecodedImage {
+export function composite(layers: ReadonlyArray<DecodedImage>): DecodedImage {
   const [first] = layers
   if (!first) {
     throw new Error('Missing image layers.')

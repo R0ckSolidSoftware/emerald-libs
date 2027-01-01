@@ -6,8 +6,8 @@ import { wikiReader } from './wiki.ts'
 type Held = { title: string; revision: number; text: string | undefined }
 
 /** A fake wiki of these pages, which answers as the real one does and notes each request. */
-function fakeWiki(pages: readonly Held[], redirects: Readonly<Record<string, string>> = {}) {
-  const requests: URLSearchParams[] = []
+function fakeWiki(pages: ReadonlyArray<Held>, redirects: Readonly<Record<string, string>> = {}) {
+  const requests: Array<URLSearchParams> = []
   const read: FetchJson = async (url) => {
     const { searchParams } = new URL(url)
     requests.push(searchParams)

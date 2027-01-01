@@ -124,7 +124,7 @@ export function itemGlyphs(
  * @returns The colour every stat that names the glyph with a colour gives, or `undefined`
  * when they disagree or there are none.
  */
-function glyphColour(char: string, looks: readonly StatLook[]): StatColour | undefined {
+function glyphColour(char: string, looks: ReadonlyArray<StatLook>): StatColour | undefined {
   const [colour, ...others] = new Set(
     looks.flatMap(({ glyph, colour }) => (glyph === char && colour !== undefined ? [colour] : [])),
   )

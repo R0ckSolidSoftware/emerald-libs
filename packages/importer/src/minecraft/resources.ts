@@ -37,9 +37,9 @@ function resourcePath(kind: string, id: string, extension: string): string {
  * Builds a namespaced reader over the jar followed by higher-priority packs.
  * Files stay in memory; no archive entry is extracted onto the filesystem.
  */
-export function resourceArchive(archives: readonly Uint8Array[]): Resources {
+export function resourceArchive(archives: ReadonlyArray<Uint8Array>): Resources {
   const files = new Map<string, Uint8Array>()
-  const atlases = new Map<string, Uint8Array[]>()
+  const atlases = new Map<string, Array<Uint8Array>>()
   for (const archive of archives) {
     let size = 0
     const names = new Set<string>()
@@ -97,7 +97,7 @@ export function resourceArchive(archives: readonly Uint8Array[]): Resources {
       if (!parsed.has(path)) {
         const bytes = files.get(path)
         if (kind === 'atlases' && bytes !== undefined) {
-          const sources: unknown[] = (atlases.get(path) ?? []).flatMap((entry) => {
+          const sources: Array<unknown> = (atlases.get(path) ?? []).flatMap((entry) => {
             const value: unknown = JSON.parse(decoder.decode(entry))
             if (typeof value !== 'object' || value === null || !('sources' in value) || !Array.isArray(value.sources)) {
               throw new Error(`Malformed atlas ${id}.`)

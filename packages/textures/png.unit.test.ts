@@ -24,17 +24,17 @@ function ihdr(width: number, height: number, depth: number, colorType: number, i
 }
 
 /** Compresses filtered rows, each led by its filter byte, into data for `IDAT` chunks. */
-function deflateRows(rows: number[][]): Buffer {
+function deflateRows(rows: Array<Array<number>>): Buffer {
   return deflateSync(Buffer.from(rows.flat()))
 }
 
 /** A whole PNG file: the signature, the given chunks, then `IEND`. */
-function png(...chunks: Buffer[]): Uint8Array {
+function png(...chunks: Array<Buffer>): Uint8Array {
   return Buffer.concat([Buffer.from(SIGNATURE), ...chunks, chunk('IEND')])
 }
 
 /** Expands grey samples to opaque RGBA. */
-function grey(...samples: number[]): Uint8Array {
+function grey(...samples: Array<number>): Uint8Array {
   return new Uint8Array(samples.flatMap((v) => [v, v, v, 255]))
 }
 
@@ -252,7 +252,7 @@ test('encodes an image that decodes to the same pixels, with the same bytes ever
 
 test('encodes RGBA8 with valid CRCs and zlib data', () => {
   const bytes = Buffer.from(encodePng(image))
-  const chunks: { type: string; data: Buffer }[] = []
+  const chunks: Array<{ type: string; data: Buffer }> = []
   for (let at = SIGNATURE.length; at < bytes.length;) {
     const length = bytes.readUInt32BE(at)
     const type = bytes.toString('latin1', at + 4, at + 8)

@@ -56,7 +56,7 @@ export type StatTable = z.infer<typeof StatTableSchema>
  * @param table - The stat table; `{}` changes nothing.
  * @returns The lines with each such symbol replaced, one line for each line given.
  */
-export function packStatSymbols(lore: readonly string[], table: Readonly<StatTable>): string[] {
+export function packStatSymbols(lore: ReadonlyArray<string>, table: Readonly<StatTable>): Array<string> {
   const glyphByName = new Map(
     Object.entries(table).flatMap(([name, { glyph }]) =>
       glyph !== undefined && isPrivateUse(glyph) ? [[name, glyph]] : [],

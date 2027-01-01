@@ -99,7 +99,7 @@ export function forgeReduction({ quickForge, cole }: Pick<ForgeSetup, 'quickForg
 export function forgeTime(plan: ItemPlan, setup: ForgeSetup): ForgeTime {
   checkWithin(setup.slots, FORGE_SLOTS, 'The slot count')
   const kept = 100 - forgeReduction(setup)
-  const steps = plan.steps.flatMap(({ item, way, runs }): ForgeStepTime[] => {
+  const steps = plan.steps.flatMap(({ item, way, runs }): Array<ForgeStepTime> => {
     if (way.method !== 'forging') {
       return []
     }

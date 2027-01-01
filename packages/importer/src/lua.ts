@@ -20,8 +20,8 @@ type Token = {
 }
 
 /** Splits a module into its tokens, the last of kind `end`. */
-function tokensOf(module: string): readonly Token[] {
-  const tokens: Token[] = []
+function tokensOf(module: string): ReadonlyArray<Token> {
+  const tokens: Array<Token> = []
   const blank = new RegExp(BLANK)
   const token = new RegExp(TOKEN)
   while (tokens.at(-1)?.kind !== 'end') {

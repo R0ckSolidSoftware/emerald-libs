@@ -35,7 +35,7 @@ export type Paint = {
   /** Cuts text to at most `width` columns, ending a cut one with `…`. */
   readonly truncate: (text: string, width: number) => string
   /** Wraps text to lines of at most `width` columns, keeping styles across breaks. */
-  readonly wrap: (text: string, width: number) => readonly string[]
+  readonly wrap: (text: string, width: number) => ReadonlyArray<string>
   /** Draws `top`, `topWidth` columns wide, over `base` from column `column`. */
   readonly overlay: (base: string, top: string, column: number, topWidth: number, width: number) => string
 }
@@ -98,7 +98,7 @@ const RARITY: Readonly<Record<Rarity, Colour>> = {
  * The colours that tell a Greenhouse layout's plant kinds apart, by the kind's place in
  * its legend. Letters carry the meaning; colour only helps the eye, so they may repeat.
  */
-const PLANT_KINDS: readonly Colour[] = [game.green, game.aqua, game.gold, game.lightPurple, game.blue, game.red]
+const PLANT_KINDS: ReadonlyArray<Colour> = [game.green, game.aqua, game.gold, game.lightPurple, game.blue, game.red]
 
 /** Text styles by meaning, drawn with a Paint. */
 export function themed(paint: Paint) {

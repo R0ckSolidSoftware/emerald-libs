@@ -13,7 +13,7 @@ const { snapshot, meta } = checkRecords(JSON.parse(data.toString()), JSON.parse(
 createItemCatalog(snapshot, meta)
 
 /** Where each line of a list starts, then where the last ends. */
-function linesOf(name: 'items' | 'recipes'): number[] {
+function linesOf(name: 'items' | 'recipes'): Array<number> {
   const lines = [data.indexOf('\n', data.indexOf(`\n"${name}":`) + 1) + 1]
   for (const _record of snapshot[name]) {
     lines.push(data.indexOf('\n', lines.at(-1)) + 1)

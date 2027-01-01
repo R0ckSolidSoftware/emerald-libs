@@ -11,7 +11,7 @@ import { drawFrame, MIN_SIZE } from './view.ts'
 
 const catalog = await loadItemCatalog(committedDataDirectory(), null)
 
-const after = (actions: Action[], from: State = initialState(catalog)) =>
+const after = (actions: Array<Action>, from: State = initialState(catalog)) =>
   actions.reduce<State>((state, action) => reduce(catalog, state, action), from)
 const type = (text: string): Action => ({ type: 'type', text })
 const open: Action = { type: 'open' }
@@ -21,7 +21,7 @@ const left: Action = { type: 'side', by: -1 }
 const move = (by: number): Action => ({ type: 'move', by })
 const last: Action = { type: 'jump', to: 'last' }
 
-const page = (query: string, ...actions: Action[]) => after([type(query), open, ...actions])
+const page = (query: string, ...actions: Array<Action>) => after([type(query), open, ...actions])
 const drawn = (state: State, size = { width: 80, height: 25 }) => drawFrame(catalog, state, size, plain)
 /** The lines of a state's frame that hold text, without the spaces after it. */
 const lines = (state: State) =>
@@ -269,7 +269,7 @@ it('cuts no number in the smallest window, typed or saved', () => {
   /** The Catacombs page with this goal and XP a run typed for Floor I, from no XP. */
   const floorI = (goal: string, typed: string) => page('catacombs', move(1), type(goal), open, move(1), type(typed))
   /** What the selected row shows whole, and the page. */
-  const pages: readonly (readonly [string, State])[] = [
+  const pages: ReadonlyArray<readonly [string, State]> = [
     ['XP into it  ✎ 10,000,000', intoLevel('10000000')],
     ['✎ 1,000,000,000,000.123456', page('catacombs', type(longest))],
     ['✎ 9,007,199,254,740,991.123456', page('mage', move(-1), type('9007199254740991.123456'))],

@@ -10,9 +10,9 @@ const LEVELING = 'constants/leveling.json'
 
 /** The fields of the leveling file these tests break. */
 type Leveling = {
-  slayer_xp: { spider: number[]; zombie: number[]; [slayer: string]: number[] }
+  slayer_xp: { spider: Array<number>; zombie: Array<number>; [slayer: string]: Array<number> }
   slayer_to_highest_tier: Record<string, number>
-  slayer_boss_xp_type: Record<string, number[]>
+  slayer_boss_xp_type: Record<string, Array<number>>
 }
 
 /**

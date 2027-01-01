@@ -136,9 +136,9 @@ export function itemDetails(
   table: Readonly<StatTable>,
 ): ItemDetails {
   const { type, lore } = splitRarityLine(packStatSymbols(item.lore, table))
-  const stats: Stat[] = []
-  const tags: DetailTag[] = []
-  const blocks: DetailBlock[] = []
+  const stats: Array<Stat> = []
+  const tags: Array<DetailTag> = []
+  const blocks: Array<DetailBlock> = []
   let opening = true
   for (const [index, paragraph] of paragraphs(lore).entries()) {
     // A pet's lore opens with its kind, such as "Mining Mount", ahead of its stats.
@@ -153,7 +153,7 @@ export function itemDetails(
       tags.push(list)
       continue
     }
-    const rest: string[] = []
+    const rest: Array<string> = []
     for (const unit of tagUnits(lines)) {
       const tag = tagOf(unit)
       if (tag) {
@@ -206,9 +206,9 @@ const RARITY_LINE =
  * @returns The type in title case, empty when there is no such line or it names only
  * the rarity, and the lore without that line.
  */
-function splitRarityLine(lore: readonly string[]): {
+function splitRarityLine(lore: ReadonlyArray<string>): {
   type: string
-  lore: readonly string[]
+  lore: ReadonlyArray<string>
 } {
   const last = lore.findLastIndex((line) => line.trim() !== '')
   const match = RARITY_LINE.exec(lore[last]?.trim() ?? '')
@@ -305,7 +305,7 @@ const AFTER_EXCLAMATION = /(?<=!) +/
  * @param lines - The paragraph's lines, trimmed.
  * @returns `true` when every sentence of the paragraph is one of {@link CONTROL_HINTS}.
  */
-function isControlHint(lines: readonly string[]): boolean {
+function isControlHint(lines: ReadonlyArray<string>): boolean {
   return lines
     .join(' ')
     .split(AFTER_EXCLAMATION)
@@ -319,7 +319,7 @@ function isControlHint(lines: readonly string[]): boolean {
  * @returns The tag, or `undefined` when the first line is not a list heading, the list is
  * empty, or any other line does not start with "- ", so a mixed paragraph stays text.
  */
-function listTagOf(lines: readonly string[]): DetailTag | undefined {
+function listTagOf(lines: ReadonlyArray<string>): DetailTag | undefined {
   const [heading = '', ...entries] = lines
   if (entries.length === 0 || !entries.every((entry) => entry.startsWith('- '))) {
     return undefined
@@ -346,8 +346,8 @@ function listTagOf(lines: readonly string[]): DetailTag | undefined {
  * A requirement line followed by no line that ends a sentence stands alone, as a rune's
  * `Requires level 0` above its `Helmet` line does.
  */
-function tagUnits(lines: readonly string[]): string[] {
-  const units: string[] = []
+function tagUnits(lines: ReadonlyArray<string>): Array<string> {
+  const units: Array<string> = []
   let at = 0
   while (at < lines.length) {
     const line = lines[at] ?? ''
@@ -402,14 +402,14 @@ const COST_LINE = /^(Mana Cost|Cooldown|Soulflow Cost|Health Cost|Vitality Cost|
  * @returns The ability, or `undefined` when the paragraph does not open with a heading.
  * Its effect is the lines after the heading that are not cost lines.
  */
-function abilityOf(lines: readonly string[]): DetailBlock | undefined {
+function abilityOf(lines: ReadonlyArray<string>): DetailBlock | undefined {
   const [, heading, written] = ABILITY_HEADING.exec(lines[0] ?? '') ?? []
   if (heading === undefined || written === undefined) {
     return undefined
   }
   const withoutCounter = written.replace(PIECE_COUNTER, '').trimEnd()
-  const costs: { label: string; value: string }[] = []
-  const effect: string[] = []
+  const costs: Array<{ label: string; value: string }> = []
+  const effect: Array<string> = []
   for (const line of lines.slice(1)) {
     const [, label, value] = COST_LINE.exec(line) ?? []
     if (label !== undefined && value !== undefined) {
@@ -547,10 +547,10 @@ function listedStatOf(line: string, table: Readonly<StatTable>): Stat | undefine
  * @param table - The stat table, which names the stats a run can hold.
  * @returns The blocks, in lore order, holding every line once.
  */
-function textBlocks(lines: readonly string[], table: Readonly<StatTable>): DetailBlock[] {
-  const blocks: DetailBlock[] = []
-  let text: string[] = []
-  let run: Stat[] = []
+function textBlocks(lines: ReadonlyArray<string>, table: Readonly<StatTable>): Array<DetailBlock> {
+  const blocks: Array<DetailBlock> = []
+  let text: Array<string> = []
+  let run: Array<Stat> = []
   for (const line of lines) {
     const stat = listedStatOf(line, table)
     if (stat) {
@@ -591,7 +591,7 @@ const MID_SENTENCE_BREAK = /(?<![.!?])\n(?!- )|(?<![.!?:]|^- .*)\n(?=- )/gm
  * @param lines - The paragraph's lines, trimmed; a line may hold `\n` breaks of its own.
  * @returns The text, such as `Heal 10❤ per hit.\nDeal +200% damage to ☠ Undead mobs.`
  */
-function joinLines(lines: readonly string[]): string {
+function joinLines(lines: ReadonlyArray<string>): string {
   return lines.join('\n').replaceAll(MID_SENTENCE_BREAK, ' ')
 }
 
@@ -601,8 +601,8 @@ function joinLines(lines: readonly string[]): string {
  * @param lore - The lore lines.
  * @returns Each paragraph's lines, trimmed, without empty paragraphs.
  */
-function paragraphs(lore: readonly string[]): string[][] {
-  const found: string[][] = [[]]
+function paragraphs(lore: ReadonlyArray<string>): Array<Array<string>> {
+  const found: Array<Array<string>> = [[]]
   for (const line of lore.map((line) => line.trim())) {
     if (line === '') {
       found.push([])

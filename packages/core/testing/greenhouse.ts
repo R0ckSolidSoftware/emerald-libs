@@ -93,7 +93,7 @@ export const PLANTS = [
   { plant: { kind: 'item', id: 'SUGAR_CANE' }, size: 1, surface: 'sand' },
   { plant: { kind: 'item', id: 'MOONFLOWER' }, size: 1, surface: 'farmland' },
   { plant: { kind: 'item', id: 'DOUBLE_PLANT' }, size: 1, surface: 'farmland' },
-] as const satisfies readonly PlantRecord[]
+] as const satisfies ReadonlyArray<PlantRecord>
 
 type Layout = Extract<GreenhouseLayout, { kind: 'layout' }>
 
@@ -126,7 +126,7 @@ export function ringCounts({ target, plants }: Layout): Map<string, number> {
  * What is wrong with where a layout's plants stand: every footprint off the 10x10 grid,
  * and every slot two footprints share, the target's included. Empty for a sound layout.
  */
-export function footprintProblems({ target, plants }: Layout): string[] {
+export function footprintProblems({ target, plants }: Layout): Array<string> {
   const taken = new Set<string>()
   return [target, ...plants].flatMap((footprint, index) => {
     const name = index === 0 ? 'the target' : `plant ${index}`

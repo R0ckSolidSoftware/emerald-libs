@@ -82,7 +82,7 @@ const FACES: Record<Direction, { normal: Vec3; corners: [Vec3, Vec3, Vec3] }> = 
 // `net/minecraft/client/gui/render/GuiItemAtlas.class` uses ITEMS_3D for side-lit models, and its
 // pose's y flip cancels the scaling's. So each light is Ry(1.0821041)·Rx(3.2375858)·
 // Ry(-0.3926991)·Rx(2.3561945)·D, evaluated in doubles from those float angles.
-const LIGHTS: readonly Vec3[] = [
+const LIGHTS: ReadonlyArray<Vec3> = [
   [-0.9334392930011186, 0.2626947022997319, -0.2443001835145166],
   [-0.1035713798329711, 0.9766068375811747, 0.18844642227750308],
 ]
@@ -335,7 +335,7 @@ function quads(
   tints: GeometryRecipe['tints'],
   textures: ReadonlyMap<string, Frames>,
   size: number,
-): Quad[] {
+): Array<Quad> {
   const { turn, origin, stretch } = elementRotation(element)
   // FaceBakery.rotateVertexBy, then ItemTransform.apply: translate, rotate and scale about the
   // block's centre.
@@ -349,7 +349,7 @@ function quads(
     const [x, y, z] = plus(apply(display.rotation, times(minus(placed, [8, 8, 8]), display.scale)), display.translation)
     return [((x + 8) / 16) * size, ((8 - y) / 16) * size, z]
   }
-  return DIRECTIONS.flatMap((direction): Quad[] => {
+  return DIRECTIONS.flatMap((direction): Array<Quad> => {
     const face = element.faces[direction]
     if (!face) {
       return []
@@ -370,7 +370,7 @@ function quads(
     const [u1, v1, u2, v2] = uv
     // Rotation turns the texture clockwise, so each face corner takes the UV corner
     // `rotation / 90` places before its own, counting clockwise from top-left.
-    const clockwise: [number, number][] = [
+    const clockwise: Array<[number, number]> = [
       [u1, v1],
       [u2, v1],
       [u2, v2],

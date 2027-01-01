@@ -5,7 +5,7 @@ import type { Item } from './model.ts'
 const item = (
   id: string,
   displayName: string,
-  lore: readonly string[] = ['A line of lore.', '', 'RARE'],
+  lore: ReadonlyArray<string> = ['A line of lore.', '', 'RARE'],
   petType?: string,
 ): Item => ({
   id,
@@ -96,7 +96,7 @@ it("shows a name without its game glyph and keeps the item's own name", () => {
 
 describe("a mob's types", () => {
   // NEU draws a glyph before each type, as the snapshot keeps it.
-  const typesOf = (...lore: string[]) => summarize(item('MOB', 'Mob (Monster)', lore)).mobTypes
+  const typesOf = (...lore: Array<string>) => summarize(item('MOB', 'Mob (Monster)', lore)).mobTypes
 
   it.each(['Mob Type', 'Mob Types', 'Mob type', 'Mob types'])('reads them from a %s line', (label) => {
     expect(typesOf(`${label}: \u{E07E} Mythological, \u{E07B} Humanoid`)).toEqual(['Mythological', 'Humanoid'])

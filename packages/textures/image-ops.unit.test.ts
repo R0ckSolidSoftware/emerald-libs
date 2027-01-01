@@ -3,7 +3,7 @@ import { composite, crop, animationFrames, pad, resize, tint, trimToInk } from '
 import type { DecodedImage } from './png.ts'
 
 /** Builds an image from rows of RGBA pixels. */
-function image(rows: (readonly number[])[][]): DecodedImage {
+function image(rows: Array<Array<ReadonlyArray<number>>>): DecodedImage {
   return {
     width: rows[0]?.length ?? 0,
     height: rows.length,
@@ -61,7 +61,7 @@ test('animation frames start with the declared first frame, then each other list
   const strip = image([0, 1, 2, 3, 4, 5].map(row))
   const frame = (index: number) => image([2 * index, 2 * index + 1].map(row))
   /** The frames on `strip`, with each one's left and top. */
-  const frames = (drawn: number, offsets: number[]) => ({
+  const frames = (drawn: number, offsets: Array<number>) => ({
     drawn: frame(drawn),
     sheet: strip,
     offsets: new Uint32Array(offsets),

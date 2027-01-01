@@ -11,7 +11,7 @@ const catalog = await loadItemCatalog(fixture, null)
 describe('forgedInputsOf', () => {
   // The fixture has no forge with a forged input, so Diamonite's forge is given one: three
   // Refined Diamond, which has a forge recipe as well as a craft.
-  const forge = (id: string, inputs: readonly string[]): ForgeRecipe => ({
+  const forge = (id: string, inputs: ReadonlyArray<string>): ForgeRecipe => ({
     kind: 'forge',
     id,
     output: 'DIAMONITE',

@@ -67,7 +67,7 @@ function keyAction(data: string): Action {
     const text = [...data.slice(PASTE_START.length).replace(PASTE_END, '')].filter(isPrintable).join('')
     return text ? { type: 'type', text } : { type: 'unbound' }
   }
-  const keys: readonly (readonly [KeyId, Action])[] = [
+  const keys: ReadonlyArray<readonly [KeyId, Action]> = [
     [Key.ctrl('c'), { type: 'quit' }],
     [Key.ctrl('k'), { type: 'search' }],
     [Key.escape, { type: 'back' }],

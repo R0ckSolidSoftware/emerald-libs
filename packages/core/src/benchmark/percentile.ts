@@ -8,7 +8,7 @@
  * @throws Error when there are no samples.
  * @throws RangeError when `p` is outside (0, 100].
  */
-export function percentile(samples: readonly number[], p: number): number {
+export function percentile(samples: ReadonlyArray<number>, p: number): number {
   if (samples.length === 0) {
     throw new Error('No samples to take a percentile of.')
   }

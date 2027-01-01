@@ -37,7 +37,7 @@ const COLORS = [
  * A map, because the key is text from a NEU file. Only the families NEU's items use are
  * listed; they come from the pre-1.13 data values, with the names 1.14 gave the dyes.
  */
-const BY_DAMAGE = new Map<string, readonly string[]>([
+const BY_DAMAGE = new Map<string, ReadonlyArray<string>>([
   [
     'dye',
     [

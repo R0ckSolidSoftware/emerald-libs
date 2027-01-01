@@ -82,7 +82,7 @@ const SHARD_TOKEN = / Shard$/
  * @param values - The values that must be unique.
  * @param describe - Says what a repeated value is, for the error.
  */
-function requireUnique(values: readonly string[], describe: (value: string) => string) {
+function requireUnique(values: ReadonlyArray<string>, describe: (value: string) => string) {
   const seen = new Set<string>()
   for (const value of values) {
     if (seen.has(value)) {
@@ -96,7 +96,7 @@ function requireUnique(values: readonly string[], describe: (value: string) => s
  * A menu line as plain text: obfuscated segments dropped, control characters removed as
  * they are from NEU's text, and the leading "- " stripped.
  */
-const plainLine = (segments: readonly { t: string; obfuscated?: boolean }[]) =>
+const plainLine = (segments: ReadonlyArray<{ t: string; obfuscated?: boolean }>) =>
   stripColors(
     segments
       .filter(({ obfuscated }) => !obfuscated)
@@ -134,7 +134,7 @@ export async function readShards(
   skyshardsDirectory: string,
   neuDirectory: string,
   itemIds: ReadonlySet<string>,
-): Promise<ShardRecord[]> {
+): Promise<Array<ShardRecord>> {
   const desc = await readJson(skyshardsDirectory, DESC_FILE, DescSchema)
   const properties = await readJson(skyshardsDirectory, PROPERTIES_FILE, PropertiesSchema)
   const data = await readJson(skyshardsDirectory, DATA_FILE, DataSchema)

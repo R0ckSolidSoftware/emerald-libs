@@ -27,7 +27,7 @@ import { waysView } from './view/ways.ts'
  * selected row, such as the splash or a palette with no result.
  */
 export type Frame = Viewed & {
-  readonly lines: readonly string[]
+  readonly lines: ReadonlyArray<string>
   readonly dropped: number
   readonly selectedLine: number | undefined
 }

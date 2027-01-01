@@ -97,7 +97,7 @@ async function currentOnlySources(
  * @returns Standard output without the trailing newline. Progress goes to the terminal.
  * @throws Error with a message fit for the operator when git is missing or fails.
  */
-function git(args: readonly string[]): string {
+function git(args: ReadonlyArray<string>): string {
   try {
     // Files are checked out with the line endings they were committed with, whatever the
     // operator's git config says, so copied notices match upstream byte for byte.
@@ -188,7 +188,7 @@ const headOf = (clone: string) => ({
  * @param recorded - Whether to reuse every input the committed meta records.
  */
 async function run(neuRepository: string | undefined, recorded: boolean): Promise<void> {
-  const clones: string[] = []
+  const clones: Array<string> = []
   // Registered before cloning, so a failed clone's directory is removed too.
   const temporary = async (prefix: string) => {
     const directory = await mkdtemp(join(tmpdir(), prefix))
@@ -202,11 +202,11 @@ async function run(neuRepository: string | undefined, recorded: boolean): Promis
     const { release, hypixel: pin, unifont: unifontPin } = recordedInputs ?? (await latestPins())
 
     const cloneStarted = performance.now()
-    const checkouts: {
+    const checkouts: Array<{
       source: CheckoutEntry
       head: Checkout
       notice: Uint8Array
-    }[] = []
+    }> = []
     for (const source of CHECKOUT_SOURCES) {
       const directory = await temporary(`emerald-${source.id}-`)
       checkout(

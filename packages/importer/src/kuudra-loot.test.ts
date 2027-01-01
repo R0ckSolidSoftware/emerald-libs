@@ -2,7 +2,7 @@ import { expect, it } from 'vitest'
 import type { Item } from '@r0cksolid/emerald-core'
 import { readKuudraLoot } from './kuudra-loot.ts'
 
-const item = (id: string, displayName: string, lore: string[] = []): Item => ({
+const item = (id: string, displayName: string, lore: Array<string> = []): Item => ({
   id,
   displayName,
   rarity: 'COMMON',
@@ -33,7 +33,7 @@ const read = (tier: string, text: string) =>
     },
   ])
 
-const paid = (...rows: readonly string[]) =>
+const paid = (...rows: ReadonlyArray<string>) =>
   [
     '{| class="wikitable"',
     '|+ Paid Chest (Slot 1 and 2)',

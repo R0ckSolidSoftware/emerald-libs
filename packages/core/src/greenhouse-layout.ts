@@ -72,7 +72,7 @@ const cornerOf = (slot: Slot): Corner => ({
 const range = (from: number, to: number) => Array.from({ length: to - from }, (_, index) => from + index)
 
 /** The slots a footprint covers. */
-const slotsOf = ({ x, z, size }: Square): Slot[] =>
+const slotsOf = ({ x, z, size }: Square): Array<Slot> =>
   range(z, z + size).flatMap((row) => range(x, x + size).map((column) => slotAt({ x: column, z: row })))
 
 const onGrid = (at: number) => at >= 0 && at < GRID
@@ -82,7 +82,7 @@ const onGrid = (at: number) => at >= 0 && at < GRID
  * row order. A requirement counts the slots of its plant inside the target's ring, so a
  * large neighbour counts once per slot inside it.
  */
-export function ringSlots({ x, z, size }: Square): Slot[] {
+export function ringSlots({ x, z, size }: Square): Array<Slot> {
   const inside = (column: number, row: number) => column >= x && column < x + size && row >= z && row < z + size
   return range(z - 1, z + size + 1).flatMap((row) =>
     range(x - 1, x + size + 1).flatMap((column) =>
@@ -143,7 +143,7 @@ const placedAt = ({ plant, size, surface, mutation }: Need, { x, z }: Corner): P
   mutation,
 })
 
-const total = (needs: readonly Need[]) => needs.reduce((sum, { count }) => sum + count, 0)
+const total = (needs: ReadonlyArray<Need>) => needs.reduce((sum, { count }) => sum + count, 0)
 
 /** Every corner where a plant of this size reaches the ring, the farthest-reaching first. */
 function cornersReaching(size: Footprint['size'], ring: ReadonlySet<Slot>) {
@@ -167,7 +167,7 @@ function cornersReaching(size: Footprint['size'], ring: ReadonlySet<Slot>) {
  *
  * @returns The placed plants, or `undefined` when no arrangement fits the grid.
  */
-function arrange(target: Square, needs: readonly Need[]): PlacedPlant[] | undefined {
+function arrange(target: Square, needs: ReadonlyArray<Need>): Array<PlacedPlant> | undefined {
   const ring = ringSlots(target)
   const inRing = new Set(ring)
   const small = needs.filter(({ size }) => size === 1)
@@ -182,8 +182,8 @@ function arrange(target: Square, needs: readonly Need[]): PlacedPlant[] | undefi
     owed: number,
     from: number,
     taken: ReadonlySet<Slot>,
-    placed: readonly PlacedPlant[],
-  ): PlacedPlant[] | undefined => {
+    placed: ReadonlyArray<PlacedPlant>,
+  ): Array<PlacedPlant> | undefined => {
     const free = ring.filter((slot) => !taken.has(slot))
     const current = large[index]
     if (!current) {

@@ -56,7 +56,7 @@ export function parseJson(bytes: Uint8Array): unknown {
  * @param keys - The property names, outermost first.
  * @returns The value, or `undefined` when any step is not an object.
  */
-export function at(value: unknown, ...keys: string[]): unknown {
+export function at(value: unknown, ...keys: Array<string>): unknown {
   return keys.reduce<unknown>(
     (current, key) =>
       typeof current === 'object' && current !== null

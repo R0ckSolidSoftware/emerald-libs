@@ -30,8 +30,8 @@ async function readWith(
   rewrite: (data: {
     crops: Record<string, unknown>
     mutations: Record<string, unknown> & {
-      witherbloom: { requirements: unknown[] }
-      lonelily: { special: string; requirements: unknown[] }
+      witherbloom: { requirements: Array<unknown> }
+      lonelily: { special: string; requirements: Array<unknown> }
     }
   }) => void,
   lore = LORE,

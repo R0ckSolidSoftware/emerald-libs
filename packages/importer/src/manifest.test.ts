@@ -269,7 +269,7 @@ it("refuses a renderer whose model sizes are not core's MODEL_SIZES", () => {
 })
 
 describe('glyphs', () => {
-  const glyphs: FontGlyph[] = [
+  const glyphs: Array<FontGlyph> = [
     {
       source: 'pack',
       char: '',

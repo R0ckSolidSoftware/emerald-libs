@@ -24,7 +24,7 @@ afterAll(() => rmSync(temporary, { recursive: true, force: true }))
  * a process per case costs about half a second, so only the cases about the process itself,
  * such as colour on a real stream, use {@link spawned}.
  */
-async function emeraldIn(settings: string, args: readonly string[]) {
+async function emeraldIn(settings: string, args: ReadonlyArray<string>) {
   vi.stubEnv('XDG_CONFIG_HOME', settings)
   // The colour switches come from each test, never from the machine running the suite.
   vi.stubEnv('FORCE_COLOR', undefined)
@@ -47,13 +47,13 @@ async function emeraldIn(settings: string, args: readonly string[]) {
 }
 
 /** Runs `emerald` in-process with the suite's empty settings. */
-const emerald = (...args: string[]) => emeraldIn(unused, args)
+const emerald = (...args: Array<string>) => emeraldIn(unused, args)
 
 /**
  * Runs the real `emerald` command as a process, as a user would, with the suite's empty
  * settings and no colour switches but those in `extra`.
  */
-const spawned = (args: readonly string[], extra: NodeJS.ProcessEnv = {}) => {
+const spawned = (args: ReadonlyArray<string>, extra: NodeJS.ProcessEnv = {}) => {
   const { FORCE_COLOR: _force, NO_COLOR: _none, ...machine } = process.env
   return spawnSync(process.execPath, [main, ...args], {
     encoding: 'utf8',
@@ -374,7 +374,7 @@ describe('emerald plan', () => {
   })
 
   it('adds the forge time after the station time with --slots, only for a plan that forges', async () => {
-    const summary = async (...args: string[]) =>
+    const summary = async (...args: Array<string>) =>
       (await emerald('plan', '--snapshot', fixture, ...args)).stdout.split('\n')[1]
 
     expect(await summary('DIAMONITE', '--slots', '7', '--quick-forge', '20', '--cole')).toBe(
@@ -385,7 +385,7 @@ describe('emerald plan', () => {
   })
 
   it('rejects the forge flags without --slots, out of range, or with --json', async () => {
-    const usage = async (...args: string[]) => {
+    const usage = async (...args: Array<string>) => {
       const run = await emerald('plan', '--snapshot', fixture, 'DIAMONITE', ...args)
       expect(run.status).toBe(2)
       return run.stderr.split('\n')[0]
@@ -725,7 +725,7 @@ describe('emerald', () => {
 
   it('runs every example its help prints, each exiting 0', async () => {
     // One at a time, as each run captures the console.
-    const helps: string[] = []
+    const helps: Array<string> = []
     for (const command of [[], ...COMMAND_NAMES.map((name) => [name])]) {
       helps.push((await emerald(...command, '--help')).stdout)
     }
@@ -837,7 +837,7 @@ describe('emerald search', () => {
 
 describe('level style', () => {
   const config = join(temporary, 'config')
-  const inConfig = (...args: string[]) => emeraldIn(config, args)
+  const inConfig = (...args: Array<string>) => emeraldIn(config, args)
   const title = (run: { stdout: string }) => run.stdout.split('\n')[0]
   const ways = ['ways', '--snapshot', fixture, 'LIFE_STEAL;3']
 
@@ -889,7 +889,7 @@ describe('level style', () => {
     const path = join(corrupt, 'emerald', 'settings.json')
     mkdirSync(join(corrupt, 'emerald'), { recursive: true })
     writeFileSync(path, '{ not json')
-    const run = (...args: string[]) => emeraldIn(corrupt, args)
+    const run = (...args: Array<string>) => emeraldIn(corrupt, args)
 
     const failed = await run(...ways)
     expect(failed.status).toBe(1)

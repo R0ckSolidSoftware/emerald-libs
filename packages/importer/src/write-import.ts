@@ -74,7 +74,7 @@ const noticeText = (notice: string | Uint8Array) =>
   typeof notice === 'string' ? notice : new TextDecoder('utf-8', { fatal: true }).decode(notice)
 
 /** An array as canonical JSON, one entry per line. */
-const arrayText = (entries: unknown[]) => '[\n' + entries.map((entry) => canonicalJson(entry)).join(',\n') + '\n]'
+const arrayText = (entries: Array<unknown>) => '[\n' + entries.map((entry) => canonicalJson(entry)).join(',\n') + '\n]'
 
 /**
  * Validates and stages the import before changing published files. The manifest is
@@ -106,7 +106,7 @@ export async function writeImport(directory: string, result: ImportResult, notic
       )
       .join(',\n') +
     '\n}\n'
-  const files: readonly (readonly [string, string | Uint8Array])[] = [
+  const files: ReadonlyArray<readonly [string, string | Uint8Array]> = [
     ['snapshot.json', result.snapshotJson],
     ['snapshot.meta.json', result.metaJson],
     ...noticeFiles,

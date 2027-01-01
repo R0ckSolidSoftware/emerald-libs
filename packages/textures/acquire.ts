@@ -71,7 +71,7 @@ async function download(url: string, request: ArchiveRequest, policy: DownloadPo
         void reader.cancel().catch(() => undefined)
       }
       controller.signal.addEventListener('abort', cancel, { once: true })
-      const chunks: Uint8Array[] = []
+      const chunks: Array<Uint8Array> = []
       let count = 0
       try {
         while (true) {

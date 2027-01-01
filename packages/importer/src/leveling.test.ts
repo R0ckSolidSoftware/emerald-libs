@@ -10,7 +10,7 @@ import { readCatacombs } from './leveling.ts'
  * @param steps - The XP each Catacombs level takes, from level 1.
  * @param cap - The level the curve is capped at.
  */
-async function readWith(steps: readonly number[], cap: number) {
+async function readWith(steps: ReadonlyArray<number>, cap: number) {
   const directory = await mkdtemp(join(tmpdir(), 'emerald-leveling-'))
   try {
     await mkdir(join(directory, 'constants'))

@@ -98,5 +98,5 @@ const yieldOf = ({ percent, minCount, maxCount }: DeepReadonly<ChestLoot>) =>
  * coins, then by floor, the normal mode before Master Mode, or by Kuudra's tier, then by
  * chest.
  */
-export const sortChestLoot = (rows: readonly DeepReadonly<ChestLoot>[]): readonly DeepReadonly<ChestLoot>[] =>
+export const sortChestLoot = (rows: ReadonlyArray<DeepReadonly<ChestLoot>>): ReadonlyArray<DeepReadonly<ChestLoot>> =>
   rows.toSorted((a, b) => yieldOf(b) - yieldOf(a) || coinsOf(a) - coinsOf(b) || chestOrder(a) - chestOrder(b))

@@ -42,7 +42,7 @@ type ItemEntry =
   | { readonly kind: 'item'; readonly id: string; readonly recent?: number }
   | {
       readonly kind: 'family'
-      readonly members: readonly Member[]
+      readonly members: ReadonlyArray<Member>
       readonly selected: number
     }
 
@@ -52,7 +52,7 @@ export type Entry = ItemEntry | { readonly kind: 'levels'; readonly page: LevelP
 /** The palette: what was typed, its rows and the selected one. */
 export type Palette = {
   readonly text: string
-  readonly entries: readonly Entry[]
+  readonly entries: ReadonlyArray<Entry>
   readonly selected: number
 }
 
@@ -177,7 +177,7 @@ export type State = Saved & {
    * The screens Esc goes back to, latest last, each with its cursor, scroll and ways overlay
    * as they were left. A quest's progress is not among them, so every copy of one shows the same.
    */
-  readonly history: readonly Screen[]
+  readonly history: ReadonlyArray<Screen>
   readonly palette?: Palette | undefined
   readonly flash?: Flash | undefined
   /**
@@ -403,7 +403,7 @@ export function planned({ rows }: Quest, { done, counts }: Progress): Progress {
 }
 
 /** The count an item opens at when none is asked for: its latest quest in progress's, else one. */
-const resumedCount = (catalog: ItemCatalog, opened: readonly Opened[], id: string) =>
+const resumedCount = (catalog: ItemCatalog, opened: ReadonlyArray<Opened>, id: string) =>
   opened.find(
     (each) =>
       each.id === id &&
@@ -421,7 +421,7 @@ const resumedCount = (catalog: ItemCatalog, opened: readonly Opened[], id: strin
  */
 export function entryChoice(
   catalog: ItemCatalog,
-  opened: readonly Opened[],
+  opened: ReadonlyArray<Opened>,
   palette: Palette,
   entry: ItemEntry,
 ): Opened & { readonly destination: Destination } {
@@ -722,7 +722,7 @@ function reduceScreen(catalog: ItemCatalog, state: State, action: SurfaceAction)
  * @param catalog - The item catalog the screens read.
  * @param opened - What earlier runs opened, latest first.
  */
-export function initialState(catalog: ItemCatalog, opened: readonly Opened[] = []): State {
+export function initialState(catalog: ItemCatalog, opened: ReadonlyArray<Opened> = []): State {
   const state: State = {
     screen: { kind: 'home' },
     history: [],
@@ -883,7 +883,7 @@ function viewed(before: State, frame: Viewed): State {
  * Reduces typed keys one at a time, until a key opens the palette, which takes the rest
  * as one action. A loop, not recursion, so a long paste cannot run out of stack.
  */
-function typeKeys(catalog: ItemCatalog, state: State, keys: readonly string[]): State {
+function typeKeys(catalog: ItemCatalog, state: State, keys: ReadonlyArray<string>): State {
   let current = state
   for (const [index, key] of keys.entries()) {
     if (current.palette) {

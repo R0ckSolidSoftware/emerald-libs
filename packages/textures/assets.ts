@@ -109,7 +109,11 @@ export async function atomicFile(root: string, name: string, bytes: Uint8Array |
 }
 
 /** Fully decodes finished PNGs; metadata and file existence alone do not qualify a cache hit. */
-export async function checkOutputs(manifest: IconManifest, entry: RecipeEntry, root: string): Promise<CheckedOutput[]> {
+export async function checkOutputs(
+  manifest: IconManifest,
+  entry: RecipeEntry,
+  root: string,
+): Promise<Array<CheckedOutput>> {
   const outputs = []
   for (const plan of planOutputs(entry, manifest.renderer)) {
     const bytes = await regularBytes(root, plan.file, 64 * 1024 * 1024)
@@ -143,7 +147,7 @@ export async function cachedOutputs(
   entry: RecipeEntry,
   cache: string,
   staging: string,
-): Promise<CheckedOutput[] | undefined> {
+): Promise<Array<CheckedOutput> | undefined> {
   const directory = await managedPath(cache, entry.id)
   const info = await lstat(directory).catch((error) => {
     if (absent(error)) {
@@ -161,7 +165,7 @@ export async function cachedOutputs(
   if (!descriptor) {
     return undefined
   }
-  let outputs: CheckedOutput[]
+  let outputs: Array<CheckedOutput>
   try {
     outputs = await checkOutputs(manifest, entry, directory)
     const recorded: unknown = JSON.parse(descriptor.toString('utf8'))
@@ -186,7 +190,7 @@ export async function cachedOutputs(
 /** Saves checked outputs before its descriptor; a partial cache never qualifies as complete. */
 export async function saveOutputs(
   entry: RecipeEntry,
-  outputs: CheckedOutput[],
+  outputs: Array<CheckedOutput>,
   cache: string,
   staging: string,
 ): Promise<void> {
@@ -205,7 +209,7 @@ export async function saveOutputs(
 export async function publishSet(
   root: string,
   manifest: IconManifest,
-  fill: (staging: string) => Promise<CheckedOutput[]>,
+  fill: (staging: string) => Promise<Array<CheckedOutput>>,
 ) {
   const directoryRoot = await managedRoot(root)
   const generation = randomUUID()
@@ -219,7 +223,7 @@ export async function publishSet(
     if (canonicalJson((await readdir(staging)).sort()) !== canonicalJson(expected)) {
       throw new Error('Incomplete or unexpected generated set.')
     }
-    const checked: CheckedOutput[] = []
+    const checked: Array<CheckedOutput> = []
     for (const entry of manifest.recipes) {
       checked.push(...(await checkOutputs(manifest, entry, staging)))
     }

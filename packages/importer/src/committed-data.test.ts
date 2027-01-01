@@ -35,7 +35,7 @@ it("names one tier of as many mobs per Griffin rarity as the Griffin's lore coun
     }
   }
   // The count's line, where the game draws a glyph before Mythological.
-  const counted = (lore: readonly string[]) => {
+  const counted = (lore: ReadonlyArray<string>) => {
     const count = Number(lore.map((line) => /^(\d+) types of .*Mythological mobs can$/.exec(line)).find(Boolean)?.[1])
     return { tiers: count, mobs: count }
   }
@@ -90,7 +90,7 @@ const MASTER_MODE = / \(Master Mode\)$/
  * adding one, check it in the game or on the community wiki: a name NEU gets wrong belongs
  * in `MOB_NAME_CORRECTIONS` in `neu.ts` instead.
  */
-const KNOWN_NAMES: Readonly<Record<string, readonly string[]>> = {
+const KNOWN_NAMES: Readonly<Record<string, ReadonlyArray<string>>> = {
   BAYOU_SLUDGE_SC: ['Bayou Sludgling'],
   BUNBUN_CREATURE: ['BunBun'],
   ENDERMAN_PRIVATE_ISLAND_MONSTER: ['Enderman'],
@@ -159,8 +159,8 @@ it('lists every enchantment whose wiki page states no Anvil cap', async () => {
 it('lists every mob variant and wiki page whose health joins nothing', async () => {
   const { skipped } = (await readData('snapshot.meta.json')) as Meta
   const entries = skipped.filter(({ kind }) => kind === 'mobHealth')
-  const variants: Record<string, string[]> = {}
-  const pages: string[] = []
+  const variants: Record<string, Array<string>> = {}
+  const pages: Array<string> = []
   for (const { file, reason } of entries) {
     const [, name, problem] = /^No health for (.*?): (.*)\.$/.exec(reason) ?? []
     if (name && problem) {

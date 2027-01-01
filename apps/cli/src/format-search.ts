@@ -13,7 +13,7 @@ import * as style from './style.ts'
  * @param page - A page the core's search answered.
  */
 export function formatSearch({ rows, nextOffset }: SearchPage): string {
-  const lines = rows.flatMap((row): string[] => {
+  const lines = rows.flatMap((row): Array<string> => {
     if (row.kind === 'item') {
       const { id, displayName, category } = row.item
       const kind = category === 'item' ? '' : `  ${style.dim(category)}`

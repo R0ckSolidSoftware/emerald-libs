@@ -36,8 +36,10 @@ const MiscSchema = z.object({ slayer_cost: PositiveIntegersSchema })
  * community wiki's Spider Slayer page (https://hypixelskyblock.minecraft.wiki/w/Spider_Slayer)
  * gives 10 and 25.
  */
-const LEVEL_CORRECTIONS: ReadonlyMap<Slayer, { readonly wrong: readonly number[]; readonly right: readonly number[] }> =
-  new Map([['spider', { wrong: [5, 15], right: [10, 25] }]])
+const LEVEL_CORRECTIONS: ReadonlyMap<
+  Slayer,
+  { readonly wrong: ReadonlyArray<number>; readonly right: ReadonlyArray<number> }
+> = new Map([['spider', { wrong: [5, 15], right: [10, 25] }]])
 
 const coins = (amount: number): Cost => ({ kind: 'coins', amount })
 const motes = (count: number): Cost => ({
@@ -56,7 +58,7 @@ const motes = (count: number): Cost => ({
  *   Motes, as the wiki's Riftstalker Bloodfiend page
  *   (https://hypixelskyblock.minecraft.wiki/w/Riftstalker_Bloodfiend) gives them.
  */
-const OWN_COSTS: Partial<Record<Slayer, readonly Cost[]>> = {
+const OWN_COSTS: Partial<Record<Slayer, ReadonlyArray<Cost>>> = {
   blaze: [10_000, 25_000, 60_000, 150_000].map(coins),
   vampire: [2000, 4000, 5000, 7000, 10_000].map(motes),
 }
@@ -77,7 +79,7 @@ function highestBossFileTier(name: string, itemIds: ReadonlySet<string>): number
   return Math.max(0, ...tiers)
 }
 
-const isSlayer = (key: string): key is Slayer => (SLAYERS as readonly string[]).includes(key)
+const isSlayer = (key: string): key is Slayer => (SLAYERS as ReadonlyArray<string>).includes(key)
 
 /**
  * Reads every slayer's record from NEU's constants.
@@ -99,7 +101,7 @@ const isSlayer = (key: string): key is Slayer => (SLAYERS as readonly string[]).
  * lacks one it does, when a slayer has no boss name or two, or when its boss XP or cost
  * list is shorter than its highest tier.
  */
-export async function readSlayers(directory: string, itemIds: ReadonlySet<string>): Promise<SlayerRecord[]> {
+export async function readSlayers(directory: string, itemIds: ReadonlySet<string>): Promise<Array<SlayerRecord>> {
   const leveling = await readJson(directory, LEVELING_FILE, LevelingSchema)
   const { slayer_cost: coinCosts } = await readJson(directory, MISC_FILE, MiscSchema)
   const unknown = [

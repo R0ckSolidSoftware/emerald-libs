@@ -48,12 +48,12 @@ function formatList(entries: Entries): string {
 }
 
 /** The files in both `recorded` and `actual` whose size or pixels differ. */
-function changedFiles(recorded: Entries, actual: Entries): string[] {
+function changedFiles(recorded: Entries, actual: Entries): Array<string> {
   return [...recorded].filter(([file, entry]) => actual.has(file) && actual.get(file) !== entry).map(([file]) => file)
 }
 
 /** The files in `entries` that `other` lacks. */
-function onlyIn(entries: Entries, other: Entries): string[] {
+function onlyIn(entries: Entries, other: Entries): Array<string> {
   return [...entries.keys()].filter((file) => !other.has(file))
 }
 

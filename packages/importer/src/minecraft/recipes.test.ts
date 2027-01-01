@@ -4,7 +4,7 @@ import { resourceArchive } from './resources.ts'
 import { resolveDefinition } from './recipes.ts'
 
 /** Original model data and placeholder texture bytes, with no upstream artwork. */
-function fixture(json: Record<string, unknown>, textures: string[] = []) {
+function fixture(json: Record<string, unknown>, textures: Array<string> = []) {
   return resourceArchive([
     zipSync({
       'assets/minecraft/atlases/items.json': strToU8(

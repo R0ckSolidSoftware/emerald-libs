@@ -80,7 +80,7 @@ function capOf({ title, text }: WikiPage, enchantment: string): Range | undefine
 }
 
 /** The highest level the Enchantment Table gives, by the books' lore. */
-const tableMaxOf = (books: readonly Book[]) =>
+const tableMaxOf = (books: ReadonlyArray<Book>) =>
   Math.max(
     0,
     ...books
@@ -89,7 +89,7 @@ const tableMaxOf = (books: readonly Book[]) =>
   )
 
 /** The levels that combine: the page's own, and the table's where the page says nothing. */
-function rangesOf(cap: Range | undefined, tableMax: number): readonly Range[] {
+function rangesOf(cap: Range | undefined, tableMax: number): ReadonlyArray<Range> {
   const table = { from: 1, to: tableMax }
   if (!cap) {
     return [table]
@@ -98,8 +98,8 @@ function rangesOf(cap: Range | undefined, tableMax: number): readonly Range[] {
 }
 
 /** The levelled books by enchantment, for each enchantment with several, in id order. */
-function bookFamilies(items: readonly Item[]): readonly (readonly [string, readonly Book[]])[] {
-  const books = items.flatMap((item): Book[] => {
+function bookFamilies(items: ReadonlyArray<Item>): ReadonlyArray<readonly [string, ReadonlyArray<Book>]> {
+  const books = items.flatMap((item): Array<Book> => {
     const name = bookName(item)
     return name ? [{ ...name, id: item.id, lore: item.lore }] : []
   })
@@ -133,11 +133,11 @@ function bookFamilies(items: readonly Item[]): readonly (readonly [string, reado
  * enchantment the Enchantment Table doesn't give.
  */
 export async function readAnvil(
-  items: readonly Item[],
+  items: ReadonlyArray<Item>,
   wiki: WikiReader,
 ): Promise<{
-  recipes: Omit<AnvilRecipe, 'id'>[]
-  skipped: CoverageEntry[]
+  recipes: Array<Omit<AnvilRecipe, 'id'>>
+  skipped: Array<CoverageEntry>
 }> {
   const families = bookFamilies(items)
   const pages = await wiki(

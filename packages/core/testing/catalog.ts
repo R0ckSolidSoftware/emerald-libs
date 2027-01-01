@@ -51,7 +51,7 @@ const DIGIT_TABLE: DigitTable = {
  * @throws Error when a mob gives an island name without its id, which would store no
  * island, or when two drop sources give one mob id different variants.
  */
-function storedDrops(drops: readonly DropSource[]): Pick<Snapshot, 'mobVariants' | 'dropSources'> {
+function storedDrops(drops: ReadonlyArray<DropSource>): Pick<Snapshot, 'mobVariants' | 'dropSources'> {
   const variants = new Map<string, MobVariant>()
   const rows = drops.map(({ item, mob: { island, ...mob }, mobRequirements, ...details }): StoredDropSource => {
     if (island !== undefined && mob.islandId === undefined) {
@@ -83,7 +83,7 @@ export function testCatalog(
     ...records
   }: Partial<
     Omit<Snapshot, 'schemaVersion' | 'mobVariants' | 'dropSources'> & {
-      dropSources: readonly DropSource[]
+      dropSources: ReadonlyArray<DropSource>
     }
   > = {},
   options?: CatalogOptions,

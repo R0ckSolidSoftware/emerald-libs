@@ -33,7 +33,7 @@ type NeuCraftRecipe = Partial<Record<(typeof CRAFT_SLOTS)[number], string>> & {
 
 type NeuForgeRecipe = {
   type: 'forge'
-  inputs?: string[]
+  inputs?: Array<string>
   count?: number
   overrideOutputId?: string
   /** Seconds. */
@@ -45,7 +45,7 @@ type NeuKatRecipe = {
   /** The pet one tier below `output`. */
   input?: string
   output?: string
-  items?: string[]
+  items?: Array<string>
   coins?: number
   /** Seconds. */
   time?: number
@@ -63,7 +63,7 @@ type NeuTradeRecipe = {
 /** Listed in the seller's file, not the sold item's. */
 type NeuNpcRecipe = {
   type: 'npc_shop'
-  cost?: string[]
+  cost?: Array<string>
   result?: string
 }
 
@@ -72,9 +72,9 @@ type NeuDrop = {
   id: string
   /** `2.5%`, `5% per Hit`, or a count range such as `x2-4`. */
   chance?: string
-  extra?: string[]
+  extra?: Array<string>
   /** Drops that can take this drop's place, each with its own chance. */
-  alternatives?: NeuDrop[]
+  alternatives?: Array<NeuDrop>
 }
 
 /** One mob, or one tier of a mob whose file lists several. */
@@ -88,8 +88,8 @@ type NeuDropsRecipe = {
    */
   panorama?: string
   /** Requirements of the mob itself, applying to all of its drops. */
-  extra?: string[]
-  drops?: NeuDrop[]
+  extra?: Array<string>
+  drops?: Array<NeuDrop>
 }
 
 type NeuRecipe =
@@ -118,13 +118,13 @@ export type NeuItemFile = {
   damage?: number
   /** The item's NBT in Minecraft's stringified form. */
   nbttag?: string
-  lore?: string[]
-  info?: string[]
+  lore?: Array<string>
+  info?: Array<string>
   /** Unlock requirement of the item, applying to every recipe in the file. */
   crafttext?: string
   /** The legacy place for a single crafting recipe. */
   recipe?: NeuCraftRecipe
-  recipes?: NeuRecipe[]
+  recipes?: Array<NeuRecipe>
   /** The island an NPC stands on, by id. A few mob files give one too. */
   island?: string
   /** Where on the island an NPC stands. */
@@ -145,16 +145,16 @@ export type Skip = Omit<CoverageEntry, 'file'>
 export type ParsedFile = {
   item: Item
   /** In source order. */
-  recipes: UnnumberedRecipe[]
+  recipes: Array<UnnumberedRecipe>
   /** One per drops entry, in source order. */
-  mobVariants: MobVariant[]
+  mobVariants: Array<MobVariant>
   /** In source order. */
-  dropSources: StoredDropSource[]
+  dropSources: Array<StoredDropSource>
   /** Where the file's NPC stands, when the file is an NPC's and NEU gives its island. */
   npc?: NpcRecord
-  skipped: Skip[]
+  skipped: Array<Skip>
   /** Source facts that disagree, where the file is kept as it is; for the operator. */
-  warnings: string[]
+  warnings: Array<string>
 }
 
 /** Records something the parsers left out. */
@@ -187,7 +187,7 @@ type Issues = {
  * @returns An empty collector.
  */
 function collectIssues(report: Report): Issues {
-  const issues: RecipeIssue[] = []
+  const issues: Array<RecipeIssue> = []
   return {
     invalid: (text, reason, slot) => {
       report('ingredient', reason)
@@ -246,7 +246,7 @@ const COLOR_TO_RARITY = new Map<string, Rarity>([
  * @returns The rarity named by the line's keyword, else by its colour, else by the
  * display name's leading colour, else `UNKNOWN`.
  */
-function deriveRarity(lore: readonly string[], displayName: string): Rarity {
+function deriveRarity(lore: ReadonlyArray<string>, displayName: string): Rarity {
   const lastLine = lore.findLast((line) => line.trim().length > 0) ?? ''
   const words = stripDecoration(lastLine).trim().split(/\s+/)
   // Lore names a rarity as the model does, except for the space in VERY SPECIAL.
@@ -316,7 +316,7 @@ function parseCost(value: string, issues: Issues, slot?: CraftSlot): Cost | unde
  * @param issues - Receives each one that cannot be represented.
  * @returns The costs in source order.
  */
-function parseCosts(values: readonly string[], issues: Issues): Cost[] {
+function parseCosts(values: ReadonlyArray<string>, issues: Issues): Array<Cost> {
   return values
     .flatMap((value) => parseCost(value, issues) ?? [])
     .filter((cost) => cost.kind === 'item' || cost.amount > 0)
@@ -350,7 +350,7 @@ function parseItemCost(value: string, issues: Issues, slot?: CraftSlot) {
  */
 function parseCraft(recipe: NeuCraftRecipe, file: NeuItemFile, report: Report): UnnumberedRecipe {
   const issues = collectIssues(report)
-  const costs = CRAFT_SLOTS.flatMap((slot): CraftCost[] => {
+  const costs = CRAFT_SLOTS.flatMap((slot): Array<CraftCost> => {
     const value = recipe[slot]
     const cost = value ? parseItemCost(value, issues, slot) : undefined
     return cost ? [{ ...cost, slot }] : []
@@ -553,11 +553,11 @@ function parseCountNote(note: string): Pick<StoredDropSource, 'minCount' | 'maxC
  * @returns The note as written, its counts, and the other notes, or `undefined` when
  * no note is a count.
  */
-function takeCountNote(notes: readonly string[]):
+function takeCountNote(notes: ReadonlyArray<string>):
   | {
       note: string
       counts: Pick<StoredDropSource, 'minCount' | 'maxCount'>
-      rest: string[]
+      rest: Array<string>
     }
   | undefined {
   for (const [index, note] of notes.entries()) {
@@ -581,11 +581,11 @@ const LIST_DASH = /^\s*-\s*/
  *
  * @param notes - The drop's notes without formatting codes.
  */
-function joinedNotes(notes: readonly string[]): readonly string[] {
+function joinedNotes(notes: ReadonlyArray<string>): ReadonlyArray<string> {
   if (!notes.some((note) => LIST_DASH.test(note))) {
     return notes
   }
-  return notes.reduce<string[]>((entries, line) => {
+  return notes.reduce<Array<string>>((entries, line) => {
     const last = entries.at(-1)
     const text = line.replace(LIST_DASH, '').trim()
     if (last === undefined || LIST_DASH.test(line)) {
@@ -607,7 +607,7 @@ const GRIFFIN_PREFIXES = [
   ['Venerable', 'EPIC'],
   ['Exalted', 'LEGENDARY'],
   ['Empyrean', 'MYTHIC'],
-] as const satisfies readonly (readonly [string, Rarity])[]
+] as const satisfies ReadonlyArray<readonly [string, Rarity]>
 
 /**
  * The Mythological mobs whose one tier has no prefix, yet only a Mythic Griffin digs up.
@@ -698,7 +698,7 @@ function parseDrops(
   file: NeuItemFile,
   report: Report,
   warn: Warn,
-): { variant: MobVariant; drops: StoredDropSource[] } {
+): { variant: MobVariant; drops: Array<StoredDropSource> } {
   const sourceName = stripDecoration(recipe.name ?? file.displayname ?? file.internalname)
     .trim()
     .replace(KIND_SUFFIX, '')
@@ -715,7 +715,7 @@ function parseDrops(
 
   const drops = (recipe.drops ?? [])
     .flatMap((drop) => [drop, ...(drop.alternatives ?? [])])
-    .flatMap((drop): StoredDropSource[] => {
+    .flatMap((drop): Array<StoredDropSource> => {
       const counted = parseCounted(drop.id)
       if (!counted) {
         report('drop', `Drop is not an item id with a positive whole count: ${drop.id}`)
@@ -815,9 +815,9 @@ export function parseFile(json: NeuItemFile, icon: Icon): ParsedFile {
   }
   const rawName = json.displayname ?? json.internalname
   const lore = json.lore ?? []
-  const skipped: Skip[] = []
+  const skipped: Array<Skip> = []
   const report: Report = (kind, reason) => skipped.push({ kind, reason })
-  const warnings: string[] = []
+  const warnings: Array<string> = []
   const warn: Warn = (warning) => warnings.push(warning)
 
   const parseRecipe = (recipe: NeuRecipe): UnnumberedRecipe | undefined => {

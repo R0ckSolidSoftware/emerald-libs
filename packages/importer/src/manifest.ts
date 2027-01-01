@@ -387,7 +387,7 @@ function checkResource(id: string): void {
 }
 
 /** Rejects malformed build manifests before publication. */
-export function validateManifest(value: unknown, expectedItems?: readonly string[]): IconManifest {
+export function validateManifest(value: unknown, expectedItems?: ReadonlyArray<string>): IconManifest {
   if (!fits(ManifestSchema, value)) {
     throw new Error('Invalid icon manifest.')
   }
@@ -458,7 +458,7 @@ export function validateManifest(value: unknown, expectedItems?: readonly string
   if (used.size !== recipes.size) {
     throw new Error('Unreferenced manifest recipe.')
   }
-  const checkGlyphs = (glyphs: readonly Glyph[], isChar: (char: string) => boolean) => {
+  const checkGlyphs = (glyphs: ReadonlyArray<Glyph>, isChar: (char: string) => boolean) => {
     const chars = new Set<string>()
     for (const glyph of glyphs) {
       const { char, id } = glyph
@@ -500,9 +500,9 @@ export type ManifestOptions = {
   /** The renderer that draws generated icons; {@link RENDERER} by default. */
   readonly renderer?: Renderer
   /** The game font's glyphs, in provider order; the generator draws one PNG each. */
-  readonly glyphs?: readonly FontGlyph[]
+  readonly glyphs?: ReadonlyArray<FontGlyph>
   /** The game font's digits, apart from `glyphs`; the generator draws one PNG each too. */
-  readonly digits?: readonly FontGlyph[]
+  readonly digits?: ReadonlyArray<FontGlyph>
 }
 
 /**
@@ -516,7 +516,7 @@ export type ManifestOptions = {
  * @returns The validated manifest.
  */
 export function createManifest(
-  itemIds: readonly string[],
+  itemIds: ReadonlyArray<string>,
   resolutions: ReadonlyMap<string, IconResolution>,
   sources: IconSources,
   unifont: UnifontRelease,

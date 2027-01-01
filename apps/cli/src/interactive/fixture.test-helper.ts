@@ -25,7 +25,7 @@ const meta: Meta = await read('snapshot.meta.json')
 /** A shard of the fixture's, which Zealot's hunts catch. */
 export const SHARD = 'ATTRIBUTE_SHARD_FORTUNATE_FARMER;1'
 
-const item = (id: string, displayName: string, lore: string[]): Item => ({
+const item = (id: string, displayName: string, lore: Array<string>): Item => ({
   id,
   displayName,
   rarity: 'UNKNOWN',
@@ -42,7 +42,7 @@ const zealot = (table: number, displayName: string): MobVariant => ({
   requirements: ['Requirements:', ' - Combat Level 12'],
 })
 
-const drop = (table: number, dropped: string, percent: number, notes: string[] = []): StoredDropSource => ({
+const drop = (table: number, dropped: string, percent: number, notes: Array<string> = []): StoredDropSource => ({
   item: dropped,
   mob: `ZEALOT_MONSTER__${table}`,
   minCount: 1,
@@ -52,7 +52,7 @@ const drop = (table: number, dropped: string, percent: number, notes: string[] =
 })
 
 /** The fixture's records, plus a complete craft of each key from one each of its ids. Ids the fixture lacks get a stub item. */
-export const catalogOfCrafts = (crafts: ReadonlyMap<string, readonly string[]>) => {
+export const catalogOfCrafts = (crafts: ReadonlyMap<string, ReadonlyArray<string>>) => {
   const known = new Set(snapshot.items.map(({ id }) => id))
   const ids = new Set([...crafts.keys(), ...[...crafts.values()].flat()].filter((id) => !known.has(id)))
   return createItemCatalog(
@@ -136,7 +136,7 @@ export const catalog = catalogIn()
  * @throws When the search opens no quest, or no row matches.
  */
 export function waysOf(catalog: ItemCatalog, query: string, is: (row: Row) => boolean): State {
-  const play = (from: State, actions: Action[]) =>
+  const play = (from: State, actions: Array<Action>) =>
     actions.reduce((state, action) => reduce(catalog, state, action), from)
   const quest = play(initialState(catalog), [{ type: 'type', text: query }, { type: 'open' }])
   if (quest.screen.kind !== 'quest') {

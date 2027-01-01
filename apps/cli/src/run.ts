@@ -45,7 +45,7 @@ const usage = [
  *
  * @returns The exit code: 0 success, 1 an unanswerable request, 2 a usage error.
  */
-export async function run(argv: readonly string[]): Promise<number> {
+export async function run(argv: ReadonlyArray<string>): Promise<number> {
   const [name, ...args] = argv
   const command = name === undefined ? undefined : COMMANDS.get(name)
   if (name === undefined && process.stdin.isTTY && process.stdout.isTTY) {

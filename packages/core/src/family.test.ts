@@ -23,7 +23,7 @@ const book = (id: string, line: string): FamilyEvidence => ({
 })
 
 /** The family key of each tagged id, for compact assertions. */
-const keys = (items: readonly FamilyEvidence[]) =>
+const keys = (items: ReadonlyArray<FamilyEvidence>) =>
   Object.fromEntries([...familyTags(items)].map(([id, tag]) => [id, tag.key]))
 
 describe('familyTags', () => {
@@ -165,7 +165,7 @@ describe('familyVariants', () => {
       plain(`ACACIA_GENERATOR_${tier}`, `Acacia Minion ${['I', 'II', 'III', 'IV', 'V'][tier - 1]}`),
     ),
   ])
-  const tagsOf = (...ids: string[]) =>
+  const tagsOf = (...ids: Array<string>) =>
     ids.map((id) => {
       const tag = tags.get(id)
       if (!tag) {
@@ -261,7 +261,7 @@ describe('earlierTierInputOf', () => {
     pet('BEE;1', 'Bee', 'UNCOMMON'),
   ])
   const familyOf = (id: string) => tags.get(id)
-  const recipe = (output: string, ...inputs: string[]) => ({
+  const recipe = (output: string, ...inputs: Array<string>) => ({
     output,
     costs: inputs.map((id) => ({ kind: 'item' as const, id, count: 1 })),
   })

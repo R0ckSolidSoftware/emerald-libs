@@ -79,7 +79,7 @@ export type RecipeTexture = {
 export type SpriteRecipe = {
   kind: 'sprite'
   model: string
-  layers: (RecipeTexture & { tint?: LayerTint })[]
+  layers: Array<RecipeTexture & { tint?: LayerTint }>
 }
 /**
  * Actual cuboids and their resolved face textures under the model's GUI pose, always lit
@@ -88,19 +88,21 @@ export type SpriteRecipe = {
 export type GeometryRecipe = {
   kind: 'model'
   model: string
-  elements: (Omit<z.infer<typeof ElementSchema>, 'faces'> & {
-    faces: Partial<
-      Record<
-        z.infer<typeof DirectionSchema>,
-        z.infer<typeof FaceSchema> & {
-          atlas: string
-          forceTranslucent?: boolean
-        }
+  elements: Array<
+    Omit<z.infer<typeof ElementSchema>, 'faces'> & {
+      faces: Partial<
+        Record<
+          z.infer<typeof DirectionSchema>,
+          z.infer<typeof FaceSchema> & {
+            atlas: string
+            forceTranslucent?: boolean
+          }
+        >
       >
-    >
-  })[]
+    }
+  >
   gui: GuiTransform
-  tints: LayerTint[]
+  tints: Array<LayerTint>
 }
 type ModelRecipe = SpriteRecipe | GeometryRecipe
 /**
@@ -108,7 +110,7 @@ type ModelRecipe = SpriteRecipe | GeometryRecipe
  * are all sprites, drawn at their native size, or all models, rendered at each model size.
  */
 export type RenderingRecipe = {
-  parts: SpriteRecipe[] | GeometryRecipe[]
+  parts: Array<SpriteRecipe> | Array<GeometryRecipe>
   frame: 0
   glint: false
 }
@@ -226,8 +228,8 @@ function textureIn(
 }
 
 /** Reads child-to-parent data until an ordinary root or the generated sprite builtin. */
-function modelChain(id: string, resources: Resources): { chain: Model[]; generated: boolean } {
-  const chain: Model[] = []
+function modelChain(id: string, resources: Resources): { chain: Array<Model>; generated: boolean } {
+  const chain: Array<Model> = []
   const seen = new Set<string>()
   let name = resourceId(id)
   while (name !== 'minecraft:builtin/generated') {
@@ -254,7 +256,7 @@ function modelChain(id: string, resources: Resources): { chain: Model[]; generat
  * @throws Error for a part the renderer can't draw, such as a posed sprite or a front-lit
  * model, so the item falls back as for any unsupported model.
  */
-function modelRecipe(id: string, tints: LayerTint[], resources: Resources): ModelRecipe {
+function modelRecipe(id: string, tints: Array<LayerTint>, resources: Resources): ModelRecipe {
   const { chain, generated } = modelChain(id, resources)
   const textures: NonNullable<Model['textures']> = Object.fromEntries(
     chain.toReversed().flatMap((model) => Object.entries(model.textures ?? {})),
@@ -336,7 +338,7 @@ function modelRecipe(id: string, tints: LayerTint[], resources: Resources): Mode
 export function resolveDefinition(id: string, resources: Resources): RenderingRecipe {
   const definition = resources.json('items', id)
   let nodes = 0
-  const walk = (node: unknown, depth = 0): ModelRecipe[] => {
+  const walk = (node: unknown, depth = 0): Array<ModelRecipe> => {
     if (++nodes > MAX_CATALOGUE_NODES || depth > MAX_REFERENCE_DEPTH) {
       throw new Error(`Excessive catalogue definition ${id}.`)
     }

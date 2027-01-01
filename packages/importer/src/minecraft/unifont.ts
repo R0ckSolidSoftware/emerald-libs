@@ -124,7 +124,7 @@ export function readUnifont(zip: Uint8Array): UnifontBitmaps {
       decoder
         .decode(bytes)
         .split('\n')
-        .flatMap((raw, index): [number, string][] => {
+        .flatMap((raw, index): Array<[number, string]> => {
           const line = raw.trim().toUpperCase()
           if (!line) {
             return []
