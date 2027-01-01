@@ -6,27 +6,11 @@ import { KatRecipeSchema } from './pets/schema.ts'
 import { RecipeSchema } from './recipes/schema.ts'
 import { IdSchema, ImmutableArray, RaritySchema } from './shared/schema.ts'
 
-/** Finished local PNG, fixed-host remote head, or an explicit rarity glyph. */
-export const IconSchema = z.discriminatedUnion('kind', [
-  z.strictObject({
-    kind: z.literal('generated'),
-    assetId: z.string().regex(/^[0-9a-f]{64}$/),
-    variant: z.enum(['native', 'sized']),
-  }),
-  z.strictObject({
-    kind: z.literal('head'),
-    skin: z.string().regex(/^[0-9a-f]{1,64}$/),
-  }),
-  z.strictObject({ kind: z.literal('none') }),
-])
-export type Icon = z.infer<typeof IconSchema>
-
 /** Display name and lore are stored as plain text without formatting codes. */
 export const ItemSchema = z.strictObject({
   id: IdSchema,
   displayName: z.string(),
   rarity: RaritySchema,
-  icon: IconSchema,
   lore: ImmutableArray(z.string()),
   /** Web addresses only, because a browser shows them as links. */
   wikiLinks: ImmutableArray(z.string().regex(/^https?:\/\//)),

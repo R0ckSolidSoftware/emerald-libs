@@ -1,5 +1,7 @@
-import { STAT_COLOURS, codePointLabel, isPrivateUse, loreDetails } from '@r0cksolid/emerald-core'
-import type { CoverageEntry, GlyphTable, Item, StatColour, StatLook, StatTable } from '@r0cksolid/emerald-core'
+import { STAT_COLOURS, isPrivateUse, loreDetails } from '@r0cksolid/emerald-core'
+import type { CoverageEntry, Item, StatColour, StatLook, StatTable } from '@r0cksolid/emerald-core'
+import { codePointLabel } from '@r0cksolid/emerald-icons'
+import type { GlyphTable } from '@r0cksolid/emerald-icons'
 import { stripDecoration } from './formatting.ts'
 
 /**
@@ -85,7 +87,7 @@ export type StatTableResult = {
  * A line that is not found counts for no colour, silently.
  *
  * @param sources - Every imported item file, in file order.
- * @param glyphs - The snapshot's glyph table; a character outside it is no glyph.
+ * @param glyphs - The icons' glyph table; a character outside it is no glyph.
  * @returns The table, keyed in UTF-16 code unit order with each look's keys in the order
  * glyph, colour, so the same input gives the same text; and the coverage entries, stat by
  * stat in that order, each stat's glyph entry before its colour entries.
@@ -171,7 +173,7 @@ function statLines(sources: ReadonlyArray<StatSource>): {
  * @param name - The stat.
  * @param preceding - The characters that precede each stat name; see
  * {@link precedingSymbols}.
- * @param glyphs - The snapshot's glyph table.
+ * @param glyphs - The icons' glyph table.
  * @param file - The file the stat is first read from, which a coverage entry names.
  * @returns The glyph, if any; and one entry when the stat is a fortune with no pack glyph
  * of its own and no listed family.

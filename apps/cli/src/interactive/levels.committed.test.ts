@@ -9,7 +9,7 @@ import type { Action, State } from './state.ts'
 import type { Paint } from './theme.ts'
 import { drawFrame, MIN_SIZE } from './view.ts'
 
-const catalog = await loadItemCatalog(committedDataDirectory(), null)
+const catalog = await loadItemCatalog(committedDataDirectory())
 
 const after = (actions: Array<Action>, from: State = initialState(catalog)) =>
   actions.reduce<State>((state, action) => reduce(catalog, state, action), from)

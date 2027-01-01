@@ -5,7 +5,6 @@ import type {
   Cost,
   CoverageEntry,
   CraftSlot,
-  Icon,
   Item,
   ItemRecipe,
   Rarity,
@@ -925,13 +924,12 @@ function petInfoOf(nbttag: string): { type: string; tier?: Rarity } | undefined 
  * Parses one NEU item file.
  *
  * @param json - The content of the file, from {@link itemFileOf}.
- * @param icon - How the item is pictured, which depends on the Minecraft jar as well.
  * @returns The item the file describes, the recipes it lists, and what was left out.
  * @throws Error when an entry of `recipes` is `null`, or when a field that the item, a kept
  * recipe, a mob variant, a kept drop or the NPC takes its value from has a shape that can't
  * give it. So a file that {@link itemFileOf} accepts can still be refused here.
  */
-export function parseFile(json: NeuItemFile, icon: Icon): ParsedFile {
+export function parseFile(json: NeuItemFile): ParsedFile {
   const rawName = json.displayname ?? json.internalname
   const lore = json.lore ?? []
   const skipped: Array<Skip> = []
@@ -998,7 +996,6 @@ export function parseFile(json: NeuItemFile, icon: Icon): ParsedFile {
       }
       return []
     }),
-    icon,
     ...(pet && { petType: pet.type }),
   }
   const npc = npcOf(json, item)

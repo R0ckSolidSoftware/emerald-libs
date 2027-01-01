@@ -1,6 +1,6 @@
 import { isDeepStrictEqual } from 'node:util'
 import { MetaSchema, SnapshotSchema, createItemCatalog, loreDetails } from '@r0cksolid/emerald-core'
-import type { CatalogData, Snapshot } from '@r0cksolid/emerald-core'
+import type { Snapshot } from '@r0cksolid/emerald-core'
 import { GreenhouseDataSchema } from '@r0cksolid/emerald-core/greenhouse'
 import type { GreenhouseData, Plant } from '@r0cksolid/emerald-core/greenhouse'
 import { LevelsDataSchema } from '@r0cksolid/emerald-core/levels'
@@ -15,7 +15,10 @@ import type { PetsData } from '@r0cksolid/emerald-core/pets'
 import { RecipesDataSchema } from '@r0cksolid/emerald-core/recipes'
 import { ShardsDataSchema } from '@r0cksolid/emerald-core/shards'
 import type { ShardsData } from '@r0cksolid/emerald-core/shards'
+import { IconsDataSchema, codePointLabel } from '@r0cksolid/emerald-icons'
+import type { GlyphTable } from '@r0cksolid/emerald-icons'
 import { checked } from './checked.ts'
+import type { ImportData } from './data-files.ts'
 import { dataCounts } from './import.ts'
 import { canonicalJson } from './manifest.ts'
 import { LEADING_SYMBOL } from './stat-table.ts'
@@ -24,20 +27,19 @@ import { LEADING_SYMBOL } from './stat-table.ts'
  * Checks the data files' content against their schemas and against each other. The core
  * trusts its records, so this is what an import must pass before it writes them, and what
  * the committed files must still pass. In order: each file's schema; the rules
- * {@link createItemCatalog} enforces without glyph sizes, such as every stat glyph being in
- * the glyph table; the stat table's names, as {@link checkStatNames} checks them; the
- * Greenhouse's rules, as {@link checkGreenhouse} checks them; the levels' rules, as
- * {@link checkLevels} checks them; the shards' rules, as {@link checkShards} checks them; the
- * NPCs' rule, as {@link checkNpcs} checks it; the pets' rules, as {@link checkPets} checks them;
- * the mobs' rules, as {@link checkMobs} checks them; then the meta's counts against
- * {@link dataCounts}.
+ * {@link createItemCatalog} enforces, such as one record per item; the stat table's glyphs and
+ * names, as {@link checkStatGlyphs} and {@link checkStatNames} check them; the Greenhouse's
+ * rules, as {@link checkGreenhouse} checks them; the levels' rules, as {@link checkLevels} checks
+ * them; the shards' rules, as {@link checkShards} checks them; the NPCs' rule, as
+ * {@link checkNpcs} checks it; the pets' rules, as {@link checkPets} checks them; the mobs'
+ * rules, as {@link checkMobs} checks them; then the meta's counts against {@link dataCounts}.
  *
  * @param data - Each file's content, whose types are only claims until this has passed.
  * @throws Error naming the first check that fails; a misfit of a schema names the file's
  * records and the first thing that does not fit, and a catalog rule fails with the
  * catalog's own message.
  */
-export function checkData(data: CatalogData): void {
+export function checkData(data: ImportData): void {
   checked(SnapshotSchema, data.snapshot, 'Snapshot')
   checked(MetaSchema, data.meta, 'Meta')
   checked(GreenhouseDataSchema, data.greenhouse, 'Greenhouse data')
@@ -48,7 +50,9 @@ export function checkData(data: CatalogData): void {
   checked(PetsDataSchema, data.pets, 'Pets data')
   checked(RecipesDataSchema, data.recipes, 'Recipes data')
   checked(MobsDataSchema, data.mobs, 'Mobs data')
+  checked(IconsDataSchema, data.icons, 'Icons data')
   createItemCatalog(data)
+  checkStatGlyphs(data.snapshot.stats, data.icons.glyphs)
   checkStatNames(data.snapshot)
   checkGreenhouse(data.greenhouse)
   checkLevels(data.levels)
@@ -59,6 +63,20 @@ export function checkData(data: CatalogData): void {
   const [recorded, counted] = [data.meta.counts, dataCounts(data)].map(canonicalJson)
   if (recorded !== counted) {
     throw new Error(`The meta's counts ${recorded} disagree with the records' ${counted}.`)
+  }
+}
+
+/**
+ * Checks that every stat glyph is in the glyph table, so a page can draw it as the game does.
+ *
+ * @throws Error naming the first stat whose glyph the glyph table lacks, and the glyph's code
+ * point.
+ */
+export function checkStatGlyphs(stats: Snapshot['stats'], glyphs: GlyphTable): void {
+  for (const [name, { glyph }] of Object.entries(stats)) {
+    if (glyph !== undefined && !Object.hasOwn(glyphs, glyph)) {
+      throw new Error(`The stat ${name} has glyph ${codePointLabel(glyph)}, which the glyph table lacks.`)
+    }
   }
 }
 

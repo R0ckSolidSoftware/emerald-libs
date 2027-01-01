@@ -20,7 +20,6 @@ const item = (id: string, displayName: string, lore: Array<string>): Item => ({
   id,
   displayName,
   rarity: 'UNKNOWN',
-  icon: { kind: 'none' },
   wikiLinks: [],
   lore,
 })

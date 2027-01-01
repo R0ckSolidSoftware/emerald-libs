@@ -4,6 +4,9 @@ import { defineConfig } from 'oxlint'
 /** An app uses the core through its public entries; a path into `packages/` would bypass them. */
 const packagePaths = { regex: '(^|/)packages/' }
 
+/** The files of a package that read from disk. */
+const fileAccess = { regex: '(^|/)(loader|images)([.]ts)?$' }
+
 /** What a module of the core may not reach: anything above its directory except `shared/`. */
 const otherModules = { group: ['../**', '!../shared/**'] }
 
@@ -30,12 +33,34 @@ export default defineConfig({
     {
       // Browsers and other non-Node callers import the main entry and everything it
       // reaches; file access lives in the loader, which would carry Node imports in with it.
-      files: ['packages/core/src/**/*.ts'],
-      // Node-only: the loader itself, the benchmark, and tests.
-      excludeFiles: ['packages/core/src/loader.ts', 'packages/core/src/benchmark/**', 'packages/core/src/**/*.test.ts'],
+      files: ['packages/core/src/**/*.ts', 'packages/icons/src/**/*.ts'],
+      // Node-only: the loaders themselves, the benchmark, and tests.
+      excludeFiles: [
+        'packages/core/src/loader.ts',
+        'packages/icons/src/loader.ts',
+        'packages/icons/src/images.ts',
+        'packages/core/src/benchmark/**',
+        'packages/{core,icons}/src/**/*.test.ts',
+      ],
       rules: {
         'import/no-nodejs-modules': 'error',
-        'no-restricted-imports': ['error', { patterns: [{ regex: '(^|/)loader([.]ts)?$' }] }],
+        'no-restricted-imports': ['error', { patterns: [fileAccess] }],
+      },
+    },
+    {
+      // The icons package's lookups take only types from its schemas, as the core's modules do.
+      files: ['packages/icons/src/*.ts'],
+      excludeFiles: [
+        'packages/icons/src/index.ts',
+        'packages/icons/src/loader.ts',
+        'packages/icons/src/images.ts',
+        'packages/icons/src/*.test.ts',
+      ],
+      rules: {
+        'no-restricted-imports': [
+          'error',
+          { patterns: [{ regex: '/schema[.]ts$', allowTypeImports: true }, fileAccess] },
+        ],
       },
     },
     {

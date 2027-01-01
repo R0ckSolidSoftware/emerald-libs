@@ -1,6 +1,6 @@
 # Publish check
 
-Work deferred until a release of `@r0cksolid/emerald-core` and `@r0cksolid/emerald-cli`. Settle each item before the next release, and add to the list whenever something is deferred until a release. A settled item leaves the list, and any reasoning worth keeping moves to the docs or an ADR.
+Work deferred until a release of `@r0cksolid/emerald-core`, `@r0cksolid/emerald-icons` and `@r0cksolid/emerald-cli`. Settle each item before the next release, and add to the list whenever something is deferred until a release. A settled item leaves the list, and any reasoning worth keeping moves to the docs or an ADR.
 
 ## Releases
 
@@ -26,6 +26,13 @@ Work deferred until a release of `@r0cksolid/emerald-core` and `@r0cksolid/emera
   - Write `forgedInputsOf` yourself where you use it: the forge recipes among `catalog.recipes.recipesFor(id)` of each item a forge recipe costs.
   - Read `mutations` and `plants` from `greenhouse.json`, `slayers`, `catacombs`, `floorXp` and `skillActions` from `levels.json`, `chestLoot` as `rows` from `loot.json`, `shards` from `shards.json`, `npcs` as `places` and the recipes of kind `npc` as `offers` from `npcs.json`, the recipes of kind `kat` as `upgrades` from `pets.json`, every other recipe as `recipes` from `recipes.json`, and `mobVariants` as `variants` and `dropSources` as `drops` from `mobs.json`, instead of `snapshot.json`, and pass `createItemCatalog` one object, `{ snapshot, meta, greenhouse, levels, loot, shards, npcs, pets, recipes, mobs }`, before its options. The `islands` of `snapshot.json` are gone, since each record names its island. The data format is version 20.
   - Check records of your own before building a catalog from them: `createItemCatalog` no longer refuses a Greenhouse mutation that shares its id, or requires a plant that has no record or that it already requires, nor slayers, level totals or floor XP that break a rule the doc comment of `createLevels` lists, nor two places of one NPC, two records of one pet, two Kat upgrades to one pet, two mob variants with one id, or a drop naming a variant that has no record.
+- [ ] Say in the same release that the items' icons and the game font's glyphs are in a package of their own, `@r0cksolid/emerald-icons`, which breaks every consumer that draws them, and that the rows of `emerald search --json` no longer have an `icon`. Name what a consumer changes:
+  - Install `@r0cksolid/emerald-icons` at the core's version, and import `generatedIconPath`, `generatedIconFile`, `generatedGlyphFile`, `MODEL_SIZES`, `DIGITS`, `codePointLabel` and the icon, glyph and digit schemas and types from it.
+  - Load the icons with `loadIcons(imageDirectory)` from `@r0cksolid/emerald-icons/loader`. `loadItemCatalog` no longer takes the image directory, or `null`, as its second argument, and `createItemCatalog` no longer takes `glyphSizes`.
+  - Read the `icon` of an item or a summary as `icons.iconOf(id)`, `catalog.glyphs` as `icons.glyphs()` and `catalog.digits` as `icons.digits()`. Call `itemGlyphs(item, details, catalog)` -> `icons.itemGlyphs(item, details, catalog.stats)`.
+  - Read each item's `icon`, and the `glyphs` and `digits` tables, from `icons.json` instead of `snapshot.json`.
+  - Check records of your own: `createItemCatalog` no longer refuses a stat glyph that the glyph table lacks.
+- [ ] Publish the first version of `@r0cksolid/emerald-icons` by hand and set up its trusted publisher, as [First release and trusted publishing](../docs/DEVELOPMENT.md#first-release-and-trusted-publishing) describes, before pushing the release's tag.
 - [ ] Say in the same release that `emerald` no longer takes `--snapshot`: every command answers from the data it ships with. A program with data of its own passes it to `createItemCatalog`.
 - [ ] Remove the directory `loadItemCatalog` takes before the release, so that it only loads the shipped data.
 - [ ] Say in the same release that a strict Content-Security-Policy reports one violation when the core is imported, and link to the core's README for how to avoid it.

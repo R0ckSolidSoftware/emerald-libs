@@ -1,13 +1,7 @@
 // The public API: re-exports only, listing every public name by module. A module's other
 // exports are internal to the package: helpers that exist only for sibling modules stay
 // off this list.
-export {
-  createItemCatalog,
-  type CatalogData,
-  type CatalogOptions,
-  type GlyphSize,
-  type ItemCatalog,
-} from './catalog.ts'
+export { createItemCatalog, type CatalogData, type CatalogOptions, type ItemCatalog } from './catalog.ts'
 // `summarize` stays internal: a catalog's summaries carry the category. `itemCategory` is for
 // code with no catalog, such as the importer.
 export {
@@ -21,7 +15,6 @@ export {
   type MobKind,
   type MobType,
 } from './category.ts'
-export { DIGITS, codePointLabel } from './characters.ts'
 export { CollectionSchema, SKILLS, type Collection, type Skill } from './collections.ts'
 export {
   DetailBlockSchema,
@@ -64,30 +57,7 @@ export {
 } from './forge-time.ts'
 // `ShardCostSchema` and shard routing stay internal: a cost is read from a plan's options.
 export { FusionOptionSchema, type FusionOption } from './plan-schema.ts'
-export {
-  DigitGlyphsSchema,
-  DigitTableSchema,
-  GlyphSchema,
-  GlyphTableSchema,
-  ItemGlyphSchema,
-  ItemGlyphsSchema,
-  itemGlyphs,
-  type DigitGlyphs,
-  type DigitTable,
-  type Glyph,
-  type GlyphTable,
-  type ItemGlyphs,
-} from './glyphs.ts'
 export { HuntSchema, huntsOfDrop, type Hunt } from './hunting.ts'
-export {
-  GENERATED_ICON_PATH_PREFIX,
-  generatedGlyphFile,
-  generatedIconFile,
-  generatedIconPath,
-  isGeneratedIconFile,
-  MODEL_SIZES,
-  type ModelSize,
-} from './icon-path.ts'
 // `itemRecipes` stays internal: `itemWays` answers what makes an item.
 export { RECIPE_KINDS, itemUses, type RecipeKind } from './item-recipes.ts'
 // `styledName` stays internal: a catalog's answers already carry styled names.
@@ -101,7 +71,7 @@ export {
   type LevelStyle,
 } from './shared/level-style.ts'
 export { MinedBlockSchema, type MinedBlock } from './mined-blocks.ts'
-export { IconSchema, ItemRecipeSchema, ItemSchema, type Icon, type Item, type ItemRecipe } from './model.ts'
+export { ItemRecipeSchema, ItemSchema, type Item, type ItemRecipe } from './model.ts'
 export {
   ItemPlanSchema,
   PlanMaterialSchema,
@@ -135,12 +105,12 @@ export {
   type ListedSource,
   type SourceLine,
 } from './sources.ts'
+export { isPrivateUse, packStatSymbols } from './stat-symbols.ts'
 export {
   STAT_COLOURS,
   StatColourSchema,
   StatLookSchema,
   StatTableSchema,
-  isPrivateUse,
   type StatColour,
   type StatLook,
   type StatTable,

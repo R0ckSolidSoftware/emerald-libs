@@ -6,7 +6,7 @@ import { strToU8, zipSync } from 'fflate'
 import { describe, expect, it } from 'vitest'
 import { SnapshotSchema, fromRoman } from '@r0cksolid/emerald-core'
 import { KUUDRA_TIERS } from '@r0cksolid/emerald-core/loot'
-import type { CatalogData } from '@r0cksolid/emerald-core'
+import { IconsDataSchema } from '@r0cksolid/emerald-icons'
 import { importDirectory } from './import.ts'
 import type { ImportSources, MinecraftSource } from './import.ts'
 import { isJsonObject, parseJsonText } from './json.ts'
@@ -16,7 +16,8 @@ import type { PetNums } from './pets.ts'
 import { resourceArchive } from './minecraft/resources.ts'
 import { readUnifont } from './minecraft/unifont.ts'
 import { DATA_SOURCES } from './data-sources.ts'
-import { DATA_FILES, dataTexts } from './data-files.ts'
+import { DATA_FILES, ICONS_FILE, dataTexts, iconsText } from './data-files.ts'
+import type { ImportData } from './data-files.ts'
 import { writeImport } from './write-import.ts'
 import { acquireHypixel } from './minecraft/sources.ts'
 import { sha1Of } from './minecraft/download.ts'
@@ -337,6 +338,27 @@ const notices = {
   wiki: 'Synthetic wiki notice.',
 }
 
+/** Creates a directory for each package's data under a temporary one, every file in them an earlier import's. */
+async function earlierImport(temporary: string) {
+  const directories = { core: join(temporary, 'core'), icons: join(temporary, 'icons') }
+  const files = [
+    ...Object.values(DATA_FILES).map((name) => join(directories.core, name)),
+    join(directories.icons, ICONS_FILE),
+    join(directories.icons, 'icon-manifest.json'),
+  ]
+  await mkdir(directories.core)
+  await mkdir(directories.icons)
+  for (const file of files) {
+    await writeFile(file, 'old generation')
+  }
+  const expectUnchanged = async () => {
+    for (const file of files) {
+      expect(await readFile(file, 'utf8')).toBe('old generation')
+    }
+  }
+  return { directories, expectUnchanged }
+}
+
 describe('importDirectory', () => {
   it('publishes a validated manifest last and preserves prior outputs when validation or source acquisition fails', async () => {
     const directory = await mkdtemp(join(tmpdir(), 'emerald-manifest-publication-'))
@@ -344,10 +366,7 @@ describe('importDirectory', () => {
     const iconManifest = imported.iconManifest
     const result = imported
     try {
-      const files = [...Object.values(DATA_FILES), 'icon-manifest.json']
-      for (const file of files) {
-        await writeFile(join(directory, file), 'old generation')
-      }
+      const { directories, expectUnchanged } = await earlierImport(directory)
       const invalid = [
         { ...iconManifest, items: [] },
         {
@@ -357,12 +376,10 @@ describe('importDirectory', () => {
         { ...iconManifest, coverage: { ...iconManifest.coverage, none: 999 } },
       ]
       for (const manifest of invalid) {
-        await expect(writeImport(directory, { ...result, iconManifest: manifest }, notices)).rejects.toThrow(
+        await expect(writeImport(directories, { ...result, iconManifest: manifest }, notices)).rejects.toThrow(
           /manifest|mapping/,
         )
-        for (const file of files) {
-          expect(await readFile(join(directory, file), 'utf8')).toBe('old generation')
-        }
+        await expectUnchanged()
       }
       await expect(
         acquireHypixel(
@@ -373,7 +390,7 @@ describe('importDirectory', () => {
           join(directory, 'source-cache'),
         ),
       ).rejects.toThrow(/Temporary source outage/)
-      expect(await readFile(join(directory, 'icon-manifest.json'), 'utf8')).toBe('old generation')
+      await expectUnchanged()
       for (const icon of [
         {
           kind: 'generated' as const,
@@ -386,36 +403,48 @@ describe('importDirectory', () => {
           variant: 'sized' as const,
         },
       ]) {
-        const firstGenerated = result.snapshot.items.find((item) => item.icon.kind === 'generated')
-        const snapshot = {
-          ...result.snapshot,
-          items: result.snapshot.items.map((item) => (item.id === firstGenerated?.id ? { ...item, icon } : item)),
-        }
-        await expect(writeImport(directory, { ...result, snapshot }, notices)).rejects.toThrow(/mapping disagree/)
-        expect(await readFile(join(directory, 'snapshot.json'), 'utf8')).toBe('old generation')
+        const [firstGenerated = ''] =
+          Object.entries(result.icons.icons).find(([, { kind }]) => kind === 'generated') ?? []
+        const icons = { ...result.icons, icons: { ...result.icons.icons, [firstGenerated]: icon } }
+        await expect(writeImport(directories, { ...result, icons }, notices)).rejects.toThrow(/mapping disagree/)
+        await expectUnchanged()
       }
       // A manifest pinning another NEU revision than the meta is caught before anything
       // is written; the texture export relies on this check and no longer repeats it.
       const meta = { ...result.meta, neuRevision: 'c'.repeat(40) }
-      await expect(writeImport(directory, { ...result, meta }, notices)).rejects.toThrow(/pin different sources/)
-      expect(await readFile(join(directory, 'snapshot.json'), 'utf8')).toBe('old generation')
+      await expect(writeImport(directories, { ...result, meta }, notices)).rejects.toThrow(/pin different sources/)
+      await expectUnchanged()
       // A blank SkyShards notice is caught before anything is written.
       await expect(
-        writeImport(directory, result, {
+        writeImport(directories, result, {
           ...notices,
           skyshards: Buffer.from('  '),
         }),
       ).rejects.toThrow('Missing SkyShards notice.')
-      expect(await readFile(join(directory, 'snapshot.json'), 'utf8')).toBe('old generation')
-      await writeImport(directory, result, notices)
-      expect(JSON.parse(await readFile(join(directory, 'icon-manifest.json'), 'utf8'))).toEqual(iconManifest)
+      await expectUnchanged()
+      await writeImport(directories, result, notices)
+      expect(JSON.parse(await readFile(join(directories.icons, 'icon-manifest.json'), 'utf8'))).toEqual(iconManifest)
+      expect(await readFile(join(directories.icons, ICONS_FILE), 'utf8')).toBe(iconsText(result.icons))
       for (const [file, text] of Object.entries(dataTexts(result))) {
-        expect(await readFile(join(directory, file), 'utf8')).toBe(text)
+        expect(await readFile(join(directories.core, file), 'utf8')).toBe(text)
       }
-      for (const { id, noticeFile } of DATA_SOURCES) {
-        expect(await readFile(join(directory, noticeFile))).toEqual(Buffer.from(notices[id]))
+      for (const { id, noticeFile, packages } of DATA_SOURCES) {
+        for (const to of packages) {
+          expect(await readFile(join(directories[to], noticeFile))).toEqual(Buffer.from(notices[id]))
+        }
       }
-      expect((await readdir(directory)).filter((name) => name.startsWith('.items-import-'))).toEqual([])
+      // Each package holds its own sources' notices alone, and nothing staged stays behind.
+      expect((await readdir(directories.icons)).sort()).toEqual([
+        'LICENSE',
+        'LICENSE.hypixel',
+        'LICENSE.minecraft',
+        'LICENSE.unifont',
+        'icon-manifest.json',
+        'icons.json',
+      ])
+      expect(
+        (await readdir(directories.core)).filter((name) => name.startsWith('.') || name.startsWith('LICENSE')),
+      ).toEqual(['LICENSE', 'LICENSE.skyshards', 'LICENSE.skyshards-greenhouse', 'LICENSE.wiki'])
     } finally {
       await rm(directory, { recursive: true, force: true })
     }
@@ -425,7 +454,7 @@ describe('importDirectory', () => {
     const directory = await mkdtemp(join(tmpdir(), 'emerald-import-gate-'))
     const result = await importWith({})
     const { snapshot, meta, greenhouse, levels, npcs, pets } = result
-    const faults: Array<Partial<CatalogData> & { error: string | RegExp }> = [
+    const faults: Array<Partial<ImportData> & { error: string | RegExp }> = [
       {
         snapshot: {
           ...snapshot,
@@ -498,14 +527,12 @@ describe('importDirectory', () => {
       },
     ]
     try {
-      for (const file of Object.values(DATA_FILES)) {
-        await writeFile(join(directory, file), 'old generation')
-      }
+      const { directories, expectUnchanged } = await earlierImport(directory)
       for (const { error, ...records } of faults) {
         const faulty = { snapshot, meta, ...records }
         await expect(
           writeImport(
-            directory,
+            directories,
             {
               ...result,
               ...faulty,
@@ -513,9 +540,7 @@ describe('importDirectory', () => {
             notices,
           ),
         ).rejects.toThrow(error)
-        for (const file of Object.values(DATA_FILES)) {
-          expect(await readFile(join(directory, file), 'utf8')).toBe('old generation')
-        }
+        await expectUnchanged()
       }
     } finally {
       await rm(directory, { recursive: true, force: true })
@@ -608,14 +633,14 @@ describe('importDirectory', () => {
           },
         },
       })
-      expect(result.snapshot.items[0]?.icon).toEqual({
+      expect(result.icons.icons['PHONE']).toEqual({
         kind: 'generated',
         assetId: result.iconManifest?.recipes[0]?.id,
         variant: 'native',
       })
       expect(SnapshotSchema.safeParse(result.snapshot).success).toBe(true)
       const ordinary = await importDirectory(shardless, importedAt)
-      expect(result.snapshot).not.toEqual(ordinary.snapshot)
+      expect(result.icons).not.toEqual(ordinary.icons)
     } finally {
       await rm(directory, { recursive: true, force: true })
     }
@@ -639,7 +664,7 @@ describe('importDirectory', () => {
     )
   })
   it('stores each item file as an item with plain text and a lore-derived rarity, and the NEU revision in the meta', async () => {
-    const { snapshot, meta } = await importDirectory(sources, importedAt)
+    const { snapshot, meta, icons } = await importDirectory(sources, importedAt)
     const item = (id: string) => snapshot.items.find((entry) => entry.id === id)
 
     expect(item('ENCHANTED_DIAMOND')).toEqual({
@@ -650,11 +675,11 @@ describe('importDirectory', () => {
       // The file also lists an empty link, one that is not a web address,
       // and one that starts like a web address but does not parse.
       wikiLinks: ['https://wiki.hypixel.net/Enchanted_Diamond'],
-      icon: {
-        kind: 'generated',
-        assetId: expect.stringMatching(/^[0-9a-f]{64}$/),
-        variant: 'native',
-      },
+    })
+    expect(icons.icons['ENCHANTED_DIAMOND']).toEqual({
+      kind: 'generated',
+      assetId: expect.stringMatching(/^[0-9a-f]{64}$/),
+      variant: 'native',
     })
     // A link ends up in a browser, so only web addresses are kept.
     expect(meta.skipped).toContainEqual({
@@ -679,7 +704,7 @@ describe('importDirectory', () => {
     expect(item('DIAMOND')).not.toHaveProperty('petType')
     expect(item('LOG-1')).toMatchObject({ displayName: 'Spruce Wood' })
     // The jar pictures diamonds only, so a 1.8 log has no picture.
-    expect(item('LOG-1')).toMatchObject({ icon: { kind: 'none' } })
+    expect(icons.icons['LOG-1']).toEqual({ kind: 'none' })
     expect(meta.minecraft).toEqual(minecraft.release)
     expect(meta).toMatchObject({
       neuRevision: sources.neu.revision,
@@ -1679,10 +1704,13 @@ describe('importDirectory', () => {
     expect(JSON.parse(texts[DATA_FILES.pets])).toEqual(first.pets)
     expect(JSON.parse(texts[DATA_FILES.recipes])).toEqual(first.recipes)
     expect(JSON.parse(texts[DATA_FILES.mobs])).toEqual(first.mobs)
+    expect(iconsText(second.icons)).toBe(iconsText(first.icons))
+    expect(JSON.parse(iconsText(first.icons))).toEqual(first.icons)
     expect(SnapshotSchema.safeParse(first.snapshot).error?.issues).toBeUndefined()
     // File-name order decides item order, whatever order the file system lists them in.
     const ids = first.snapshot.items.map((item) => item.id)
     expect(ids).toEqual([...ids].sort())
+    expect(Object.keys(first.icons.icons)).toEqual(ids)
     // One record per line keeps a data refresh reviewable as a diff.
     expect(texts[DATA_FILES.snapshot].split('\n')).toContain(`${JSON.stringify(first.snapshot.items[0])},`)
     expect(first.meta).toMatchObject({
@@ -1696,7 +1724,7 @@ describe('importDirectory', () => {
   })
 
   it('takes each glyph from the first font provider that draws it, and only the symbols items use', async () => {
-    const { iconManifest, snapshot, meta } = await importWith({
+    const { iconManifest, icons, meta } = await importWith({
       'CHARM.json': JSON.stringify({
         internalname: 'CHARM',
         displayname: '\u00A7aLucky \u2618 Charm',
@@ -1750,15 +1778,15 @@ describe('importDirectory', () => {
       '\u2618',
       '\uD83E\uDDB4',
     ])
-    expect(snapshot.glyphs).toEqual(Object.fromEntries(iconManifest.glyphs.map(({ char, id }) => [char, id])))
+    expect(icons.glyphs).toEqual(Object.fromEntries(iconManifest.glyphs.map(({ char, id }) => [char, id])))
     // A character beyond the Basic Multilingual Plane is one key of the table.
-    expect(SnapshotSchema.safeParse(snapshot).success).toBe(true)
+    expect(IconsDataSchema.safeParse(icons).success).toBe(true)
     expect(meta.unifont).toEqual(minecraft.unifont.pin)
     expect(iconManifest.unifont).toEqual(minecraft.unifont.pin)
   })
 
   it('reads the digits from the ascii sheet into a table of their own, leaving digits in item text as text', async () => {
-    const { iconManifest, snapshot } = await importWith({
+    const { iconManifest, icons } = await importWith({
       'STACK.json': JSON.stringify({
         internalname: 'STACK',
         displayname: 'Stack of 64',
@@ -1781,9 +1809,9 @@ describe('importDirectory', () => {
         },
       ]),
     )
-    expect(snapshot.digits).toEqual(Object.fromEntries(iconManifest.digits.map(({ char, id }) => [char, id])))
-    expect(Object.keys(snapshot.glyphs).filter((char) => /\d/.test(char))).toEqual([])
-    expect(snapshot.glyphs).toHaveProperty('\u2764')
+    expect(icons.digits).toEqual(Object.fromEntries(iconManifest.digits.map(({ char, id }) => [char, id])))
+    expect(Object.keys(icons.glyphs).filter((char) => /\d/.test(char))).toEqual([])
+    expect(icons.glyphs).toHaveProperty('\u2764')
   })
 
   describe('stat table', () => {

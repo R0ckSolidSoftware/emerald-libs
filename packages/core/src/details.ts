@@ -4,7 +4,8 @@ import { mobTypeLine } from './category.ts'
 import type { Item } from './model.ts'
 import { PetLevelsSchema } from './pets/schema.ts'
 import type { DeepReadonly } from './shared/deep-readonly.ts'
-import { StatLookSchema, packStatSymbols } from './stats.ts'
+import { packStatSymbols } from './stat-symbols.ts'
+import { StatLookSchema } from './stats.ts'
 import type { StatLook, StatTable } from './stats.ts'
 
 /** Plain text that keeps the game's private-use characters, so a page can draw them as glyphs. */

@@ -15,7 +15,7 @@ import { fits } from './checked.ts'
 import { fetchCollections } from './collections.ts'
 import { fetchMobTables } from './mob-health.ts'
 import { fetchItemsResource } from './skill-actions.ts'
-import { DATA_FILES } from './data-files.ts'
+import { DATA_FILES, dataDirectoriesIn } from './data-files.ts'
 import { byCheckout, CHECKOUT_SOURCES } from './data-sources.ts'
 import type { CheckoutEntry } from './data-sources.ts'
 import { isMissing } from './errors.ts'
@@ -26,7 +26,8 @@ import { WIKI_NOTICE, wikiReader } from './wiki.ts'
 import type { OfficialPins } from './recorded-pins.ts'
 import { writeImport } from './write-import.ts'
 
-const dataDirectory = fileURLToPath(new URL('../../core/data/', import.meta.url))
+const dataDirectories = dataDirectoriesIn(fileURLToPath(new URL('../../../', import.meta.url)))
+const dataDirectory = dataDirectories.core
 
 /**
  * The Minecraft release whose client jar pictures the items. When changing it, qualify
@@ -179,8 +180,8 @@ const headOf = (clone: string) => ({
  *
  * @remarks
  * The clones are always fresh, shallow and removed afterwards. Nothing in the data
- * directory is touched until the import has been validated and the licences read, so a
- * failed clone or a rejected import leaves the old snapshot.
+ * directories is touched until the import has been validated and the licences read, so a
+ * failed clone or a rejected import leaves the old data.
  *
  * By default this is a deliberate refresh: each checkout source at its default branch's
  * HEAD, with the {@link latestPins}. With `recorded`, every input is the one the committed
@@ -258,7 +259,7 @@ async function run(neuRepository: string | undefined, recorded: boolean): Promis
       new Date().toISOString(),
     )
     // Publication validates every record and notice before staging any output.
-    await writeImport(dataDirectory, result, {
+    await writeImport(dataDirectories, result, {
       ...byCheckoutId(({ notice }) => notice),
       minecraft: jarLicense,
       hypixel: pack.license,

@@ -1,6 +1,5 @@
 import { z } from 'zod'
 import { CollectionSchema } from './collections.ts'
-import { DigitTableSchema, GlyphTableSchema } from './glyphs.ts'
 import { RECIPE_KINDS } from './item-recipes.ts'
 import { MinedBlockSchema } from './mined-blocks.ts'
 import { ItemSchema } from './model.ts'
@@ -15,9 +14,6 @@ export const SnapshotSchema = z.strictObject({
   collections: ImmutableArray(CollectionSchema),
   /** One record per NEU mining block file, by the file's path. */
   minedBlocks: ImmutableArray(MinedBlockSchema),
-  glyphs: GlyphTableSchema,
-  /** The digits a stack count is drawn with, apart from the glyphs of item text. */
-  digits: DigitTableSchema,
   stats: StatTableSchema,
 })
 export type Snapshot = z.infer<typeof SnapshotSchema>

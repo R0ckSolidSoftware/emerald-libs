@@ -63,12 +63,12 @@ test('a manifest for another renderer revision is refused before any file is wri
 test('a notice that differs from its archive, or is blank, fails the export before any notice is written', async () => {
   const root = await mkdtemp(join(tmpdir(), 'emerald-export-notices-'))
   try {
-    for (const [file, text, expected] of [
-      ['LICENSE.minecraft', 'Edited notice', /Minecraft notice differs/],
-      ['LICENSE.skyshards', '  ', /Missing SkyShards notice/],
+    for (const [to, file, text, expected] of [
+      ['icons', 'LICENSE.minecraft', 'Edited notice', /Minecraft notice differs/],
+      ['core', 'LICENSE.skyshards', '  ', /Missing SkyShards notice/],
     ] as const) {
       const fixture = await exportFixture(join(root, file))
-      await writeFile(join(fixture.locations.dataDirectory, file), text)
+      await writeFile(join(fixture.locations.dataDirectories[to], file), text)
       await expect(exportAssets(fixture.locations, { request: fixture.request })).rejects.toThrow(expected)
       await expect(readFile(join(fixture.locations.outputRoot, 'asset-notices/index.txt'))).rejects.toThrow()
     }

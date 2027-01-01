@@ -3,28 +3,31 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { expect, it } from 'vitest'
 import { createItemCatalog } from '@r0cksolid/emerald-core'
-import type { CatalogData } from '@r0cksolid/emerald-core'
 import { rarityName } from './formatting.ts'
-import { DATA_FILES } from './data-files.ts'
+import { DATA_FILES, ICONS_FILE, dataDirectoriesIn } from './data-files.ts'
+import type { ImportData } from './data-files.ts'
 import { ICON_MANIFEST_FILE } from './manifest.ts'
 import { checkImportRecords } from './write-import.ts'
 
-const dataDirectory = fileURLToPath(new URL('../../core/data/', import.meta.url))
+const directories = dataDirectoriesIn(fileURLToPath(new URL('../../../', import.meta.url)))
 
-const read = (file: string) => readFile(join(dataDirectory, file), 'utf8')
+const read = async (directory: string, file: string) => {
+  const content: unknown = JSON.parse(await readFile(join(directory, file), 'utf8'))
+  return content
+}
 
 // The first test checks each file against its schema.
-const data: CatalogData = Object.fromEntries(
-  await Promise.all(
-    Object.entries(DATA_FILES).map(async ([name, file]) => {
-      const content: unknown = JSON.parse(await read(file))
-      return [name, content]
-    }),
+const data: ImportData = {
+  ...Object.fromEntries(
+    await Promise.all(
+      Object.entries(DATA_FILES).map(async ([name, file]) => [name, await read(directories.core, file)]),
+    ),
   ),
-)
+  icons: await read(directories.icons, ICONS_FILE),
+}
 
 it('keeps the committed data files and icon manifest in agreement', async () => {
-  const iconManifest: unknown = JSON.parse(await read(ICON_MANIFEST_FILE))
+  const iconManifest = await read(directories.icons, ICON_MANIFEST_FILE)
   expect(() => checkImportRecords({ ...data, iconManifest })).not.toThrow()
 })
 

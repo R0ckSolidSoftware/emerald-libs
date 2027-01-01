@@ -211,7 +211,7 @@ export function itemCategory(item: Item): ItemCategory {
  * @returns A new summary.
  */
 export function summarize(item: Item): ItemSummary {
-  const { id, rarity, icon } = item
+  const { id, rarity } = item
   const displayName = item.displayName.replaceAll(GAME_GLYPHS, ' ').trim()
   const category = itemCategory(item)
   const [, unsuffixed = displayName, suffix = ''] = SUFFIXED_NAMES[category]?.exec(displayName) ?? []
@@ -223,7 +223,6 @@ export function summarize(item: Item): ItemSummary {
     id,
     displayName: book?.line ?? unsuffixed,
     rarity,
-    icon,
     category,
     ...(badge && { badge }),
     ...(mobKind && { mobKind }),

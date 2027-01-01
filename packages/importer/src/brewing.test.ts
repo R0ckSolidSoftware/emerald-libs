@@ -8,7 +8,6 @@ const item = (id: string, displayName: string, lore: Array<string> = []): Item =
   rarity: 'COMMON',
   lore,
   wikiLinks: [],
-  icon: { kind: 'none' },
 })
 
 const potions = (effect: string, id: string, levels: ReadonlyArray<string>) =>

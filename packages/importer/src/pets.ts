@@ -183,7 +183,7 @@ function petLevelsOf(
  * @returns One record per pet, in the items' order.
  * @throws Error as {@link petLevelsOf} does.
  */
-export function petRecordsOf(items: ReadonlyArray<Omit<Item, 'icon'>>, petnums: PetNums): Array<PetRecord> {
+export function petRecordsOf(items: ReadonlyArray<Item>, petnums: PetNums): Array<PetRecord> {
   const levels = petLevelsOf(items, petnums)
   const families = familyTags(items)
   return items.flatMap(({ id, petType, lore }) => {

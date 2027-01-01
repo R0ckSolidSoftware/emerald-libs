@@ -14,7 +14,6 @@ const itemSummaryProperties = {
   id: ItemSchema.shape.id,
   displayName: ItemSchema.shape.displayName,
   rarity: ItemSchema.shape.rarity,
-  icon: ItemSchema.shape.icon,
   category: ItemCategorySchema,
   /** What marks the item out among its category: a mayor among NPCs, an ultimate enchantment among books. */
   badge: z.enum(['mayor', 'ultimate']).exactOptional(),
@@ -41,21 +40,11 @@ export type ItemSummary = z.infer<typeof ItemSummarySchema>
  * @param summary - A summary, or anything else carrying its fields.
  * @returns A new summary holding those fields and nothing else.
  */
-export function toSummary({
-  id,
-  displayName,
-  rarity,
-  icon,
-  category,
-  badge,
-  mobKind,
-  mobTypes,
-}: ItemSummary): ItemSummary {
+export function toSummary({ id, displayName, rarity, category, badge, mobKind, mobTypes }: ItemSummary): ItemSummary {
   return {
     id,
     displayName,
     rarity,
-    icon,
     category,
     ...(badge && { badge }),
     ...(mobKind && { mobKind }),

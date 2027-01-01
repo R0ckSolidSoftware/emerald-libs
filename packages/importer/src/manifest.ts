@@ -1,7 +1,8 @@
 import { createHash } from 'node:crypto'
 import { z } from 'zod'
-import { DIGITS, HypixelReleaseSchema, MetaSchema, MODEL_SIZES } from '@r0cksolid/emerald-core'
+import { HypixelReleaseSchema, MetaSchema } from '@r0cksolid/emerald-core'
 import type { Meta } from '@r0cksolid/emerald-core'
+import { DIGITS, MODEL_SIZES } from '@r0cksolid/emerald-icons'
 import { DirectionSchema, ElementSchema, FaceSchema, RotationSchema, VectorSchema } from './minecraft/recipes.ts'
 import type { RenderingRecipe } from './minecraft/recipes.ts'
 import { fits } from './checked.ts'
@@ -68,7 +69,7 @@ const SourcesSchema = z.strictObject({
 })
 /**
  * Which revision of the icon renderer draws generated icons, and at which model sizes: exactly
- * core's {@link MODEL_SIZES}, in order.
+ * the icons package's {@link MODEL_SIZES}, in order.
  */
 const RendererSchema = z.strictObject({
   revision: z.int().min(1),
@@ -203,7 +204,7 @@ export type IconManifest = z.infer<typeof ManifestSchema>
 export type IconSources = z.infer<typeof SourcesSchema>
 export type Renderer = z.infer<typeof RendererSchema>
 
-/** The manifest's file in the data directory, written by the import beside the snapshot. */
+/** The manifest's file in the icons package's data directory, which the package doesn't ship. */
 export const ICON_MANIFEST_FILE = 'icon-manifest.json'
 
 /**

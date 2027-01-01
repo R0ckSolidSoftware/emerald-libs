@@ -1,12 +1,13 @@
 name: Release
 
-# Releases @r0cksolid/emerald-core and @r0cksolid/emerald-cli when a version tag, such as
-# v0.1.0, is pushed on a commit of dev. Both packages share the tag's version, because the CLI
-# depends on the core at exactly its own version. This is the only workflow a tag starts: the
-# tag job checks the tag once, and nothing is published unless it passes.
+# Releases @r0cksolid/emerald-core, @r0cksolid/emerald-icons and @r0cksolid/emerald-cli when a
+# version tag, such as v0.1.0, is pushed on a commit of dev. The packages share the tag's
+# version, because the other two depend on the core at exactly their own version. This is the
+# only workflow a tag starts: the tag job checks the tag once, and nothing is published unless
+# it passes.
 #
-# pnpm packs each package, which swaps in `publishConfig.exports` and rewrites the CLI's
-# `workspace:*` dependency to the version; npm then publishes the packed tarballs unchanged.
+# pnpm packs each package, which swaps in `publishConfig.exports` and rewrites the
+# `workspace:*` dependencies to the version; npm then publishes the packed tarballs unchanged.
 # npm authenticates through trusted publishing (OIDC), so no npm token is stored, and only the
 # publish job, which runs nothing but npm, can mint one. A package's
 # first version is published by hand, because a trusted publisher can only be configured for
@@ -40,9 +41,9 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      # A plain version tag, on dev, naming both packages' version. Anything else, such as
+      # A plain version tag, on dev, naming every package's version. Anything else, such as
       # `vdev` or a tag on another branch, stops the release here.
-      - name: Check that the tag is a version on dev that both packages carry
+      - name: Check that the tag is a version on dev that every package carries
         id: check
         run: |
           [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] ||
@@ -52,7 +53,7 @@ jobs:
           node -e '
             const { readFileSync } = require("node:fs");
             const tag = process.argv[1];
-            for (const path of ["packages/core/package.json", "apps/cli/package.json"]) {
+            for (const path of ["packages/core/package.json", "packages/icons/package.json", "apps/cli/package.json"]) {
               const { name, version } = JSON.parse(readFileSync(path, "utf8"));
               if (`v${version}` !== tag) {
                 console.log(`::error::${name} is ${version}, but the tag is ${tag}.`);
@@ -91,6 +92,7 @@ jobs:
       - name: Pack the packages
         run: |
           pnpm --filter @r0cksolid/emerald-core pack --pack-destination "$RUNNER_TEMP/packages/core"
+          pnpm --filter @r0cksolid/emerald-icons pack --pack-destination "$RUNNER_TEMP/packages/icons"
           pnpm --filter @r0cksolid/emerald-cli pack --pack-destination "$RUNNER_TEMP/packages/cli"
       - name: Keep the tarballs for publishing
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -131,14 +133,14 @@ jobs:
         with:
           name: packages
           path: ${{ runner.temp }}/packages
-      # The core goes first, because the CLI depends on it. A version already on npm is
+      # The core goes first, because the others depend on it. A version already on npm is
       # skipped, so a rerun after a partial failure finishes the release, and a version
       # published by hand passes. Trusted publishing needs npm 11.5.1 or later; the pinned Node
       # ships a newer one.
       - name: Publish to npm
         run: |
           npm --version
-          for package in core cli; do
+          for package in core icons cli; do
             name="@r0cksolid/emerald-$package"
             if npm view "$name@$VERSION" version > /dev/null 2>&1; then
               echo "$name@$VERSION is already on npm." | tee -a "$GITHUB_STEP_SUMMARY"

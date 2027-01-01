@@ -4,7 +4,16 @@ import type { SlayerRecord } from '@r0cksolid/emerald-core/levels'
 import type { MobVariantRecord } from '@r0cksolid/emerald-core/mobs'
 import type { KatRecipe, PetRecord } from '@r0cksolid/emerald-core/pets'
 import type { ShardRecord } from '@r0cksolid/emerald-core/shards'
-import { checkGreenhouse, checkLevels, checkMobs, checkPets, checkShards } from './check-data.ts'
+import { checkGreenhouse, checkLevels, checkMobs, checkPets, checkShards, checkStatGlyphs } from './check-data.ts'
+
+describe('checkStatGlyphs', () => {
+  it.each([
+    ['a pack glyph', { Strength: { glyph: '\uE0FF' } }, /Strength.*U\+E0FF/],
+    ['a font symbol', { Health: { glyph: '❤', colour: 'c' } }, /Health.*U\+2764/],
+  ] as const)('rejects %s the glyph table lacks', (_, stats, error) => {
+    expect(() => checkStatGlyphs(stats, { '☯': 'a'.repeat(64) })).toThrow(error)
+  })
+})
 
 describe('checkGreenhouse', () => {
   const wart = { kind: 'item', id: 'NETHER_STALK' } as const
@@ -130,7 +139,6 @@ describe('checkPets', () => {
     id,
     displayName: 'Bee',
     rarity: 'COMMON' as const,
-    icon: { kind: 'none' as const },
     lore: [...lore],
     wikiLinks: [],
   }))

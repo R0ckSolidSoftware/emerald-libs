@@ -4,6 +4,7 @@
   "type": "module",
   "dependencies": {
     "@r0cksolid/emerald-core": "workspace:*",
+    "@r0cksolid/emerald-icons": "workspace:*",
     "fflate": "0.8.4",
     "zod": "4.6.7"
   }

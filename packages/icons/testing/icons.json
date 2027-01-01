@@ -1,0 +1,383 @@
+{
+  "schemaVersion": 20,
+  "icons": {
+    "TIMBER_CRATE": {
+      "kind": "none"
+    },
+    "TIMBERMAN_NPC": {
+      "kind": "none"
+    },
+    "TIMBER_SKIN": {
+      "kind": "none"
+    },
+    "REFINED_DIAMOND": {
+      "kind": "generated",
+      "assetId": "1111111111111111111111111111111111111111111111111111111111111111",
+      "variant": "native"
+    },
+    "ENCHANTED_DIAMOND_BLOCK": {
+      "kind": "generated",
+      "assetId": "2222222222222222222222222222222222222222222222222222222222222222",
+      "variant": "sized"
+    },
+    "DIAMONITE": {
+      "kind": "none"
+    },
+    "SHEEP;0": {
+      "kind": "head",
+      "skin": "8d1e3f7a2c5b9e0d4f6a1b3c5d7e9f0a2b4c6d8e0f1a3b5c7d9e1f3a5b7c9d1e"
+    },
+    "SHEEP;1": {
+      "kind": "head",
+      "skin": "1f3a5b7c9d1e8d1e3f7a2c5b9e0d4f6a1b3c5d7e9f0a2b4c6d8e0f1a3b5c7d9e"
+    },
+    "EMERALD": {
+      "kind": "generated",
+      "assetId": "3333333333333333333333333333333333333333333333333333333333333333",
+      "variant": "native"
+    },
+    "LOG-1": {
+      "kind": "generated",
+      "assetId": "4444444444444444444444444444444444444444444444444444444444444444",
+      "variant": "native"
+    },
+    "MUMMY_CANDLE": {
+      "kind": "none"
+    },
+    "TRAINING_DUMMY": {
+      "kind": "none"
+    },
+    "GARLIC_FLAVORED_GUMMY_BEAR": {
+      "kind": "none"
+    },
+    "EERIE;0": {
+      "kind": "generated",
+      "assetId": "5555555555555555555555555555555555555555555555555555555555555555",
+      "variant": "native"
+    },
+    "EERIE;2": {
+      "kind": "generated",
+      "assetId": "6666666666666666666666666666666666666666666666666666666666666666",
+      "variant": "native"
+    },
+    "EERIE;4": {
+      "kind": "generated",
+      "assetId": "7777777777777777777777777777777777777777777777777777777777777777",
+      "variant": "native"
+    },
+    "GOLDEN_DRAGON;4": {
+      "kind": "generated",
+      "assetId": "3333333333333333333333333333333333333333333333333333333333333333",
+      "variant": "native"
+    },
+    "FRACTURED_MONTEZUMA_SOUL;2": {
+      "kind": "none"
+    },
+    "FRACTURED_MONTEZUMA_SOUL;3": {
+      "kind": "none"
+    },
+    "ANTLERS_RUNE;1": {
+      "kind": "none"
+    },
+    "ANTLERS_RUNE;2": {
+      "kind": "none"
+    },
+    "ACACIA_GENERATOR_1": {
+      "kind": "none"
+    },
+    "ACACIA_GENERATOR_2": {
+      "kind": "none"
+    },
+    "ACACIA_GENERATOR_3": {
+      "kind": "none"
+    },
+    "ACACIA_GENERATOR_5": {
+      "kind": "none"
+    },
+    "COBBLESTONE_GENERATOR_1": {
+      "kind": "none"
+    },
+    "OBSIDIAN_GENERATOR_1": {
+      "kind": "none"
+    },
+    "GLOWSTONE_GENERATOR_1": {
+      "kind": "none"
+    },
+    "GRAVEL_GENERATOR_1": {
+      "kind": "none"
+    },
+    "SAND_GENERATOR_1": {
+      "kind": "none"
+    },
+    "CLAY_GENERATOR_1": {
+      "kind": "none"
+    },
+    "ICE_GENERATOR_1": {
+      "kind": "none"
+    },
+    "SNOW_GENERATOR_1": {
+      "kind": "none"
+    },
+    "COAL_GENERATOR_1": {
+      "kind": "none"
+    },
+    "IRON_GENERATOR_1": {
+      "kind": "none"
+    },
+    "GOLD_GENERATOR_1": {
+      "kind": "none"
+    },
+    "LAPIS_GENERATOR_1": {
+      "kind": "none"
+    },
+    "REDSTONE_GENERATOR_1": {
+      "kind": "none"
+    },
+    "QUARTZ_GENERATOR_1": {
+      "kind": "none"
+    },
+    "WHEAT_GENERATOR_1": {
+      "kind": "none"
+    },
+    "MELON_GENERATOR_1": {
+      "kind": "none"
+    },
+    "PUMPKIN_GENERATOR_1": {
+      "kind": "none"
+    },
+    "CARROT_GENERATOR_1": {
+      "kind": "none"
+    },
+    "POTATO_GENERATOR_1": {
+      "kind": "none"
+    },
+    "CACTUS_GENERATOR_1": {
+      "kind": "none"
+    },
+    "COCOA_GENERATOR_1": {
+      "kind": "none"
+    },
+    "SUGAR_CANE_GENERATOR_1": {
+      "kind": "none"
+    },
+    "MUSHROOM_GENERATOR_1": {
+      "kind": "none"
+    },
+    "OAK_GENERATOR_1": {
+      "kind": "none"
+    },
+    "BIRCH_GENERATOR_1": {
+      "kind": "none"
+    },
+    "JUNGLE_GENERATOR_1": {
+      "kind": "none"
+    },
+    "PAPER": {
+      "kind": "generated",
+      "assetId": "8888888888888888888888888888888888888888888888888888888888888888",
+      "variant": "native"
+    },
+    "ARMADILLO;2": {
+      "kind": "generated",
+      "assetId": "3333333333333333333333333333333333333333333333333333333333333333",
+      "variant": "native"
+    },
+    "REAPER_SWORD": {
+      "kind": "generated",
+      "assetId": "3333333333333333333333333333333333333333333333333333333333333333",
+      "variant": "native"
+    },
+    "TITANIUM_DRILL_1": {
+      "kind": "generated",
+      "assetId": "1111111111111111111111111111111111111111111111111111111111111111",
+      "variant": "native"
+    },
+    "ASPECT_OF_THE_END": {
+      "kind": "generated",
+      "assetId": "4444444444444444444444444444444444444444444444444444444444444444",
+      "variant": "native"
+    },
+    "HOLY_ICE": {
+      "kind": "generated",
+      "assetId": "4444444444444444444444444444444444444444444444444444444444444444",
+      "variant": "native"
+    },
+    "AXE_OF_THE_SHREDDED": {
+      "kind": "generated",
+      "assetId": "5555555555555555555555555555555555555555555555555555555555555555",
+      "variant": "native"
+    },
+    "ABYSSAL_BOOTS": {
+      "kind": "generated",
+      "assetId": "6666666666666666666666666666666666666666666666666666666666666666",
+      "variant": "native"
+    },
+    "SHADY_RING": {
+      "kind": "head",
+      "skin": "da8524274a65d8a80a0f44e103e2021e27c8916e965aa11f665ac0c49be40ec6"
+    },
+    "LIFE_STEAL;3": {
+      "kind": "generated",
+      "assetId": "4444444444444444444444444444444444444444444444444444444444444444",
+      "variant": "native"
+    },
+    "REVENANT_CATALYST": {
+      "kind": "generated",
+      "assetId": "4444444444444444444444444444444444444444444444444444444444444444",
+      "variant": "native"
+    },
+    "BLOOMING_THORNS": {
+      "kind": "generated",
+      "assetId": "4444444444444444444444444444444444444444444444444444444444444444",
+      "variant": "native"
+    },
+    "ENCHANTED_DIAMOND": {
+      "kind": "generated",
+      "assetId": "4444444444444444444444444444444444444444444444444444444444444444",
+      "variant": "native"
+    },
+    "FERMENTO_ARTIFACT": {
+      "kind": "none"
+    },
+    "TIGER;0": {
+      "kind": "none"
+    },
+    "TIGER;1": {
+      "kind": "none"
+    },
+    "TIGER;2": {
+      "kind": "none"
+    },
+    "TIGER;3": {
+      "kind": "none"
+    },
+    "TIGER;4": {
+      "kind": "none"
+    },
+    "RAW_CHICKEN": {
+      "kind": "none"
+    },
+    "ENCHANTED_RAW_CHICKEN": {
+      "kind": "none"
+    },
+    "ATTRIBUTE_SHARD_NATURE_ELEMENTAL;1": {
+      "kind": "head",
+      "skin": "341c0c31b162efd64f687fbbf5378f6283866eee81affa3d0ba3fefcd0cf1b07"
+    },
+    "ATTRIBUTE_SHARD_FORTUNATE_FARMER;1": {
+      "kind": "head",
+      "skin": "9d90e777826a52461368e26d1b2e19bfa1ba582d602483e545f4124d0f731842"
+    },
+    "ATTRIBUTE_SHARD_INFILTRATION;1": {
+      "kind": "head",
+      "skin": "6403ba4027a333d8d2fd32ab59d1cfdbaa7d908d80d2381db2a69cbe65450ad8"
+    },
+    "ATTRIBUTE_SHARD_FIESTA_FORTUNE;1": {
+      "kind": "head",
+      "skin": "2ad542423695be31ef8aa1659b64097c3da10efc2fc50bc2bc9f1a5e4bc11c8"
+    },
+    "ATTRIBUTE_SHARD_SPRAYONATOR_SERENDIPITY;1": {
+      "kind": "head",
+      "skin": "a8abb471db0ab78703011979dc8b40798a941f3a4dec3ec61cbeec2af8cffe8"
+    },
+    "ATTRIBUTE_SHARD_SPIDER_ESSENCE;1": {
+      "kind": "head",
+      "skin": "10505f1e9765e47e7fb9208e2ad8f171668decf39465ec40d3a589f8cbeb9722"
+    },
+    "ATTRIBUTE_SHARD_UNDEAD_ESSENCE;1": {
+      "kind": "head",
+      "skin": "1fc0184473fe882d2895ce7cbc8197bd40ff70bf10d3745de97b6c2a9c5fc78f"
+    },
+    "ATTRIBUTE_SHARD_CATACOMBS_CAP;1": {
+      "kind": "head",
+      "skin": "9f4297e76fe24f9d9012e41eb70c9e0e026985780376adabf561a4b2f7745e08"
+    },
+    "ATTRIBUTE_SHARD_DEADEYE;1": {
+      "kind": "head",
+      "skin": "89d074ad9b9971879eb325bddff3675f7224856bd6d569fc8d483c133d73005d"
+    },
+    "ATTRIBUTE_SHARD_REPTILOID;1": {
+      "kind": "head",
+      "skin": "2dff94d27d328afc2d9ddbde7d1f160977028350b4c2bdd935e52188357c429d"
+    },
+    "ASHWREATH": {
+      "kind": "none"
+    },
+    "WITHERBLOOM": {
+      "kind": "none"
+    },
+    "CINDERSHADE": {
+      "kind": "none"
+    },
+    "LONELILY": {
+      "kind": "none"
+    },
+    "DUSTGRAIN": {
+      "kind": "none"
+    },
+    "SHADEVINE": {
+      "kind": "none"
+    },
+    "DUSKBLOOM": {
+      "kind": "none"
+    },
+    "NOCTILUME": {
+      "kind": "none"
+    },
+    "NETHER_STALK": {
+      "kind": "none"
+    },
+    "DEAD_PLANT": {
+      "kind": "none"
+    },
+    "WHEAT": {
+      "kind": "none"
+    },
+    "CACTUS": {
+      "kind": "none"
+    },
+    "SUGAR_CANE": {
+      "kind": "none"
+    },
+    "MOONFLOWER": {
+      "kind": "none"
+    },
+    "DOUBLE_PLANT": {
+      "kind": "none"
+    }
+  },
+  "glyphs": {
+    "\u262f": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "\ue001": "9999999999999999999999999999999999999999999999999999999999999999",
+    "\ue003": "9999999999999999999999999999999999999999999999999999999999999999",
+    "\ue008": "9999999999999999999999999999999999999999999999999999999999999999",
+    "\ue00c": "9999999999999999999999999999999999999999999999999999999999999999",
+    "\ue00d": "9999999999999999999999999999999999999999999999999999999999999999",
+    "\ue010": "9999999999999999999999999999999999999999999999999999999999999999",
+    "\ue015": "9999999999999999999999999999999999999999999999999999999999999999",
+    "\ue018": "9999999999999999999999999999999999999999999999999999999999999999",
+    "\ue01a": "9999999999999999999999999999999999999999999999999999999999999999",
+    "\ue01b": "9999999999999999999999999999999999999999999999999999999999999999",
+    "\ue01d": "9999999999999999999999999999999999999999999999999999999999999999",
+    "\ue021": "9999999999999999999999999999999999999999999999999999999999999999",
+    "\ue022": "9999999999999999999999999999999999999999999999999999999999999999",
+    "\ue025": "9999999999999999999999999999999999999999999999999999999999999999",
+    "\ue050": "9999999999999999999999999999999999999999999999999999999999999999",
+    "\ue051": "9999999999999999999999999999999999999999999999999999999999999999",
+    "\ue053": "9999999999999999999999999999999999999999999999999999999999999999",
+    "\ue054": "9999999999999999999999999999999999999999999999999999999999999999",
+    "\ue084": "9999999999999999999999999999999999999999999999999999999999999999"
+  },
+  "digits": {
+    "0": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "1": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "2": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "3": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "4": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "5": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "6": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "7": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "8": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "9": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  }
+}

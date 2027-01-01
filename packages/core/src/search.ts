@@ -51,9 +51,9 @@ const wordsOf = (value: string) => (value === '' ? [] : value.split(' '))
 
 /**
  * What search and summaries derive from one item's name, id and lore: its summary, whose
- * name is in the game's spelling, without the icon that only a shown summary needs.
+ * name is in the game's spelling.
  */
-export type SearchRecord = Omit<ItemSummary, 'icon'> & {
+export type SearchRecord = ItemSummary & {
   /** The source display name, when the summary shows another. */
   readonly sourceName?: string
   /** The shown name with its level in digits, when that differs. */
@@ -68,7 +68,7 @@ export type SearchRecord = Omit<ItemSummary, 'icon'> & {
 export function searchRecords(items: ReadonlyArray<Item>): Array<SearchRecord> {
   const families = familyTags(items)
   return items.map((item) => {
-    const { icon: _icon, ...summary } = summarize(item)
+    const summary = summarize(item)
     const { displayName } = summary
     const numbered = numberedName(summary)
     const family = families.get(item.id)
@@ -81,25 +81,17 @@ export function searchRecords(items: ReadonlyArray<Item>): Array<SearchRecord> {
   })
 }
 
-/** What a summary shows beyond an item's record: how it writes levels, and its icon. */
-export type SummaryStyle = {
-  readonly levels: LevelStyle
-  /** Gives the icon of an item that has a record. */
-  readonly iconOf: (id: string) => Item['icon']
-}
-
 /** The name a summary shows, in a level style. */
 export const shownName = ({ displayName, numberedName }: SearchRecord, levels: LevelStyle) =>
   levels === 'number' ? (numberedName ?? displayName) : displayName
 
 /** An item's summary, without its family. */
-export function summaryOf(record: SearchRecord, { levels, iconOf }: SummaryStyle): ItemSummary {
+export function summaryOf(record: SearchRecord, levels: LevelStyle): ItemSummary {
   const { id, rarity, category, badge, mobKind, mobTypes } = record
   return {
     id,
     displayName: shownName(record, levels),
     rarity,
-    icon: iconOf(id),
     category,
     ...(badge && { badge }),
     ...(mobKind && { mobKind }),
@@ -470,8 +462,8 @@ export type SearchIndex = {
   readonly kindMembers: ReadonlyMap<FamilyTag['kind'], ReadonlyArray<Searchable>>
   /** The highest minion tier or book level present, so a larger number reads as a word. */
   readonly maxTier: number
-  /** How its rows show an item. */
-  readonly style: SummaryStyle
+  /** How its rows' names write a level. */
+  readonly levels: LevelStyle
 }
 
 /**
@@ -483,13 +475,13 @@ export type SearchIndex = {
  * share its category; a family that mixes them is refused.
  *
  * @param records - Every item's record; see {@link searchRecords}.
- * @param style - How rows show an item. The other level style's names are matched as
+ * @param levels - How the rows' names write a level. The other level style's names are matched as
  * well, so both spellings stay searchable in either style where the game writes the
  * level in Roman numerals; a name it writes with digits keeps them in both.
  * @returns The index, which holds the records themselves, not copies.
  * @throws Error naming the family when its members fall in different categories.
  */
-export function searchIndex(records: ReadonlyArray<SearchRecord>, style: SummaryStyle): SearchIndex {
+export function searchIndex(records: ReadonlyArray<SearchRecord>, levels: LevelStyle): SearchIndex {
   const entries = records.map(searchable)
   const members = new Map<string, Array<Member>>()
   const kindMembers = new Map<FamilyTag['kind'], Array<Searchable>>()
@@ -523,7 +515,7 @@ export function searchIndex(records: ReadonlyArray<SearchRecord>, style: Summary
     members,
     kindMembers,
     maxTier,
-    style,
+    levels,
   }
 }
 
@@ -590,11 +582,11 @@ function namedMember(members: ReadonlyArray<Member>, needle: string): string | u
  */
 function toRow(index: SearchIndex, group: Group): SearchRow {
   if (group.kind === 'item') {
-    return { kind: 'item', item: summaryOf(group.entry.record, index.style) }
+    return { kind: 'item', item: summaryOf(group.entry.record, index.levels) }
   }
   const [only, ...rest] = group.members
   if (only && rest.length === 0) {
-    return { kind: 'item', item: summaryOf(only.entry.record, index.style) }
+    return { kind: 'item', item: summaryOf(only.entry.record, index.levels) }
   }
   return {
     kind: 'family',
@@ -602,7 +594,7 @@ function toRow(index: SearchIndex, group: Group): SearchRow {
     members: group.members
       .toSorted((a, b) => a.family.order - b.family.order)
       .map(({ entry, family }) => ({
-        ...summaryOf(entry.record, index.style),
+        ...summaryOf(entry.record, index.levels),
         family,
       })),
     ...(group.target && { target: group.target }),
@@ -641,7 +633,7 @@ function targetedGroups(index: SearchIndex, variant: VariantWord, kept: Keeps): 
   const groups = new Map<string, FamilyGroup>()
   const kinds: ReadonlyArray<FamilyTag['kind']> = variant.kind === 'pet' ? ['pet'] : ['minion', 'book']
   const candidates = kinds.flatMap((kind) => index.kindMembers.get(kind) ?? []).filter(kept)
-  for (const { entry, score } of rankMatches(candidates, variant.base, index.style.levels)) {
+  for (const { entry, score } of rankMatches(candidates, variant.base, index.levels)) {
     // A base nothing holds as written ranks only misspellings and scattered letters,
     // which a variant word never targets.
     if (score < LITERAL_FLOOR) {
@@ -698,7 +690,7 @@ export function searchPage(
   // A map keeps its keys in first-seen order, which is each group's best rank. Family
   // keys hold a colon (`pet:BEE`), so the `item:` prefix keeps the two apart.
   const groups = new Map<string, Group>(leading.map((group) => [group.key, group]))
-  for (const { entry } of rankMatches(index.entries.filter(kept), needle, index.style.levels)) {
+  for (const { entry } of rankMatches(index.entries.filter(kept), needle, index.levels)) {
     const { id, family } = entry.record
     if (!family) {
       groups.set(`item:${id}`, { kind: 'item', entry })

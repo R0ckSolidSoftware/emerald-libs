@@ -55,7 +55,7 @@ const emerald = (...args: Array<string>) => emeraldIn(unused, args)
 
 /** Like {@link emerald}, answering from the data in `directory`. */
 const emeraldOn = (directory: string, ...args: Array<string>) =>
-  emeraldIn(unused, args, (options) => loadItemCatalog(directory, null, options))
+  emeraldIn(unused, args, (options) => loadItemCatalog(directory, options))
 
 /**
  * Runs the real `emerald` command as a process, as a user would, with the suite's empty
@@ -71,7 +71,7 @@ const spawned = (args: ReadonlyArray<string>, extra: NodeJS.ProcessEnv = {}) => 
 
 describe('emerald ways', () => {
   it('prints the query answer exactly with --json', async () => {
-    const catalog = await loadItemCatalog(fixture, null)
+    const catalog = await loadItemCatalog(fixture)
     const run = await emeraldOn(fixture, 'ways', '--json', 'REFINED_DIAMOND')
 
     expect(run.status).toBe(0)
@@ -326,7 +326,7 @@ describe('naming an item', () => {
 
 describe('emerald plan', () => {
   it('prints the plan query answer exactly with --json', async () => {
-    const catalog = await loadItemCatalog(fixture, null)
+    const catalog = await loadItemCatalog(fixture)
     const run = await emeraldOn(fixture, 'plan', '--json', 'TIGER;4')
 
     expect(run.status).toBe(0)
@@ -476,7 +476,7 @@ describe('emerald plan', () => {
 
 describe('emerald greenhouse', () => {
   it('prints the layout query answer exactly with --json', async () => {
-    const catalog = await loadItemCatalog(fixture, null)
+    const catalog = await loadItemCatalog(fixture)
     const run = await emeraldOn(fixture, 'greenhouse', '--json', 'CINDERSHADE')
 
     expect(run.status).toBe(0)
@@ -538,7 +538,7 @@ describe('emerald greenhouse', () => {
 
 describe('emerald slayer', () => {
   it("prints the slayer goal query's answer exactly with --json, to the level after the XP's by default", async () => {
-    const catalog = await loadItemCatalog(fixture, null)
+    const catalog = await loadItemCatalog(fixture)
     const run = await emeraldOn(fixture, 'slayer', '--json', 'zombie', '--xp', '12000')
 
     expect(run.status).toBe(0)
@@ -762,7 +762,7 @@ describe('emerald', () => {
 
 describe('emerald search', () => {
   it('prints the search page exactly with --json', async () => {
-    const catalog = await loadItemCatalog(fixture, null)
+    const catalog = await loadItemCatalog(fixture)
     const run = await emeraldOn(fixture, 'search', '--json', 'diamond')
 
     expect(run.status).toBe(0)

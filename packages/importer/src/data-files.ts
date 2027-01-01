@@ -1,6 +1,29 @@
+import { join } from 'node:path'
 import type { CatalogData } from '@r0cksolid/emerald-core'
+import type { IconsData } from '@r0cksolid/emerald-icons'
 
-/** The file in `packages/core/data/` that holds each property of the catalog's data. */
+/** The published packages that hold data, by where the importer writes it, from the repository root. */
+const DATA_DIRECTORIES = { core: 'packages/core/data', icons: 'packages/icons/data' } as const
+
+/** A published package that holds data the importer writes. */
+export type DataPackage = keyof typeof DATA_DIRECTORIES
+
+/** Each data package's directory. */
+export type DataDirectories = Readonly<Record<DataPackage, string>>
+
+/** The directories the importer writes in a checkout. */
+export const dataDirectoriesIn = (repository: string): DataDirectories => ({
+  core: join(repository, DATA_DIRECTORIES.core),
+  icons: join(repository, DATA_DIRECTORIES.icons),
+})
+
+/** Every record an import writes: the core's data, and the icons package's under `icons`. */
+export type ImportData = CatalogData & { readonly icons: IconsData }
+
+/** The icons package's data file. */
+export const ICONS_FILE = 'icons.json'
+
+/** The core's data file that holds each property of the catalog's data. */
 export const DATA_FILES = {
   snapshot: 'snapshot.json',
   meta: 'snapshot.meta.json',
@@ -14,6 +37,12 @@ export const DATA_FILES = {
   mobs: 'mobs.json',
 } as const satisfies Record<keyof CatalogData, string>
 
+/** An object's JSON with one property per line. */
+const linedObject = (content: object) =>
+  `{\n${Object.entries(content)
+    .map(([name, value]) => `${JSON.stringify(name)}:${JSON.stringify(value)}`)
+    .join(',\n')}}`
+
 /** A file's content with one record per line, so a data refresh is a reviewable diff at close to minified size. */
 const linedText = (content: object) =>
   `{${Object.entries(content)
@@ -26,7 +55,7 @@ const linedText = (content: object) =>
     .join(',\n')}}\n`
 
 /**
- * Writes the data files' text. The importer builds every record with a fixed key order, so
+ * Writes the core's data files' text. The importer builds every record with a fixed key order, so
  * importing the same input gives the same text.
  *
  * @returns Each file's content by its name.
@@ -43,3 +72,7 @@ export const dataTexts = (data: CatalogData): Record<(typeof DATA_FILES)[keyof C
   [DATA_FILES.mobs]: linedText(data.mobs),
   [DATA_FILES.meta]: `${JSON.stringify(data.meta, null, 2)}\n`,
 })
+
+/** Writes the text of {@link ICONS_FILE}, with one icon per line, as {@link dataTexts} writes the core's files. */
+export const iconsText = ({ schemaVersion, icons, glyphs, digits }: IconsData): string =>
+  `{"schemaVersion":${schemaVersion},\n"icons":${linedObject(icons)},\n"glyphs":${JSON.stringify(glyphs)},\n"digits":${JSON.stringify(digits)}}\n`

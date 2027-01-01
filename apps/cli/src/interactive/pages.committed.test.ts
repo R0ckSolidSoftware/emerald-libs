@@ -4,7 +4,7 @@ import { expect, it } from 'vitest'
 import { destinationOf, mobOf, noWayOf, pageOf } from './pages.ts'
 import { rowTargets } from './ways.ts'
 
-const catalog = await loadItemCatalog(committedDataDirectory(), null)
+const catalog = await loadItemCatalog(committedDataDirectory())
 
 // NEU's hunting notes are prose its editors write by hand, and wrap over lines, so a
 // refresh can bring a wording or a wrap the reader splits wrongly.

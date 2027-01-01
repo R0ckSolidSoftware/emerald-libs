@@ -1,15 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { MetaSchema, SCHEMA_VERSION, createItemCatalog, familyTags } from '../src/index.ts'
-import type {
-  CatalogData,
-  CatalogOptions,
-  DigitTable,
-  Item,
-  ItemCatalog,
-  ItemRecipe,
-  Meta,
-  Snapshot,
-} from '../src/index.ts'
+import type { CatalogData, CatalogOptions, Item, ItemCatalog, ItemRecipe, Meta, Snapshot } from '../src/index.ts'
 import type { DropSource, MobsData, MobVariantRecord, StoredDropSource } from '../src/mobs/index.ts'
 
 /**
@@ -23,23 +14,6 @@ function readFixtureMeta(): Meta {
   return MetaSchema.parse(meta)
 }
 const FIXTURE_META = readFixtureMeta()
-
-/** The made-up asset every digit of a test catalog names. */
-export const TEST_DIGIT_ASSET = 'b'.repeat(64)
-
-/** The digit table of catalogs built in tests. */
-const DIGIT_TABLE: DigitTable = {
-  '0': TEST_DIGIT_ASSET,
-  '1': TEST_DIGIT_ASSET,
-  '2': TEST_DIGIT_ASSET,
-  '3': TEST_DIGIT_ASSET,
-  '4': TEST_DIGIT_ASSET,
-  '5': TEST_DIGIT_ASSET,
-  '6': TEST_DIGIT_ASSET,
-  '7': TEST_DIGIT_ASSET,
-  '8': TEST_DIGIT_ASSET,
-  '9': TEST_DIGIT_ASSET,
-}
 
 /**
  * Splits drop sources as the catalog answers them into the mob variants and drops that
@@ -102,8 +76,6 @@ export function testCatalog(
     items,
     collections: [],
     minedBlocks: [],
-    glyphs: {},
-    digits: DIGIT_TABLE,
     stats: {},
     ...records,
   }
@@ -147,12 +119,11 @@ export function testCatalog(
   )
 }
 
-/** An item with one line of lore, no wiki links and no icon. */
+/** An item with one line of lore, and no wiki links. */
 export const testItem = (id: string, displayName: string, rarity: Item['rarity'] = 'RARE'): Item => ({
   id,
   displayName,
   rarity,
   lore: ['A line of lore.'],
   wikiLinks: [],
-  icon: { kind: 'none' },
 })

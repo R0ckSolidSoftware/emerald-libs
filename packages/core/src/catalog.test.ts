@@ -1,11 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { TEST_DIGIT_ASSET, testCatalog, testItem } from '../testing/catalog.ts'
+import { testCatalog, testItem } from '../testing/catalog.ts'
 import type { DropSource } from './mobs/schema.ts'
 import type { ItemRecipe } from './model.ts'
 
 describe('createItemCatalog', () => {
-  const heart = 'a'.repeat(64)
-
   it('answers lookups over records held in memory', () => {
     const craft: ItemRecipe = {
       kind: 'craft',
@@ -38,28 +36,19 @@ describe('createItemCatalog', () => {
       mobRequirements: [],
     }
 
-    const catalog = testCatalog(
-      {
-        items: [
-          testItem('DIAMOND', 'Diamond'),
-          testItem('DIAMOND_BLOCK', 'Block of Diamond'),
-          ...[0, 2].map((tier) => ({
-            ...testItem(`BEE;${tier}`, 'Bee', tier ? 'RARE' : 'COMMON'),
-            petType: 'BEE',
-          })),
-        ],
-        recipes: [craft, offer],
-        dropSources: [drop],
-        collections: [{ item: 'DIAMOND', skill: 'MINING' }],
-        glyphs: { '❤': heart },
-      },
-      {
-        glyphSizes: new Map([
-          [heart, { width: 16, height: 18 }],
-          [TEST_DIGIT_ASSET, { width: 12, height: 16 }],
-        ]),
-      },
-    )
+    const catalog = testCatalog({
+      items: [
+        testItem('DIAMOND', 'Diamond'),
+        testItem('DIAMOND_BLOCK', 'Block of Diamond'),
+        ...[0, 2].map((tier) => ({
+          ...testItem(`BEE;${tier}`, 'Bee', tier ? 'RARE' : 'COMMON'),
+          petType: 'BEE',
+        })),
+      ],
+      recipes: [craft, offer],
+      dropSources: [drop],
+      collections: [{ item: 'DIAMOND', skill: 'MINING' }],
+    })
 
     expect(catalog.item('DIAMOND')).toMatchObject({ displayName: 'Diamond' })
     expect(catalog.recipes.recipesFor('DIAMOND_BLOCK')).toEqual([craft])
@@ -78,42 +67,9 @@ describe('createItemCatalog', () => {
       id: 'DIAMOND',
       displayName: 'Diamond',
       rarity: 'RARE',
-      icon: { kind: 'none' },
       category: 'item',
     })
-    expect(catalog.glyphs).toEqual({
-      '❤': { assetId: heart, width: 16, height: 18 },
-    })
-    expect(catalog.digits?.['7']).toEqual({
-      assetId: TEST_DIGIT_ASSET,
-      width: 12,
-      height: 16,
-    })
     expect(catalog.search('diamond', 5, 0).rows).toHaveLength(2)
-  })
-
-  it('gives each digit its own glyph', () => {
-    const digits = {
-      '0': '0'.repeat(64),
-      '1': '1'.repeat(64),
-      '2': '2'.repeat(64),
-      '3': '3'.repeat(64),
-      '4': '4'.repeat(64),
-      '5': '5'.repeat(64),
-      '6': '6'.repeat(64),
-      '7': '7'.repeat(64),
-      '8': '8'.repeat(64),
-      '9': '9'.repeat(64),
-    }
-    const size = { width: 12, height: 16 }
-    const catalog = testCatalog(
-      { items: [], digits },
-      { glyphSizes: new Map(Object.values(digits).map((assetId) => [assetId, size])) },
-    )
-
-    expect(catalog.digits).toEqual(
-      Object.fromEntries(Object.entries(digits).map(([digit, assetId]) => [digit, { assetId, ...size }])),
-    )
   })
 
   it('answers unknown ids without throwing', () => {
@@ -134,16 +90,5 @@ describe('createItemCatalog', () => {
   it('answers no summary for a missing id', () => {
     const catalog = testCatalog({ items: [testItem('DIAMOND', 'Diamond')] })
     expect(catalog.summaryOf('MISSING')).toBeUndefined()
-  })
-
-  it('leaves the glyph table empty and the digits out without sizes', () => {
-    const catalog = testCatalog({ glyphs: { '❤': heart } })
-    expect(catalog.glyphs).toEqual({})
-    expect(catalog.digits).toBeUndefined()
-  })
-
-  it('rejects a stat glyph the glyph table lacks, and a glyph without a size', () => {
-    expect(() => testCatalog({ stats: { Health: { glyph: '❤', colour: 'c' } } })).toThrow(/Health.*U\+2764/)
-    expect(() => testCatalog({ glyphs: { '❤': heart } }, { glyphSizes: new Map() })).toThrow(/U\+2764/)
   })
 })

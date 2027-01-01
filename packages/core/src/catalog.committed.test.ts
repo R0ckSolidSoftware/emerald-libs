@@ -8,7 +8,7 @@ const committed = fileURLToPath(new URL('../data/', import.meta.url))
 // checked against the committed snapshot. When a refresh fails here, find out whether the
 // data renamed one of these items before changing the assertion.
 it('says whether another item shares an item’s shown name', async () => {
-  const catalog = await loadItemCatalog(committed, null)
+  const catalog = await loadItemCatalog(committed)
 
   // The Starred Adaptive Belt and the other Bat pets and the Bat mob share these names.
   expect(catalog.sharesName('ADAPTIVE_BELT')).toBe(true)

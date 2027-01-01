@@ -6,7 +6,7 @@
 
 Sprites keep their native dimensions. Each layer is its texture's first animation frame; a fixed tint multiplies RGB while preserving alpha, and the layers compose in order with source-over. Models are drawn by `rasterise` in `raster.ts` at each of the renderer's model sizes. Multiple recipe parts compose in their recorded order. Each image stays decoded until it is encoded, once, as its file. [Rendering](../../docs/ICONS.md#rendering) describes what the rasteriser draws and why its pixels are the same on every platform.
 
-Outputs are named by the filename contract in `packages/core/src/icon-path.ts`, which a snapshot's display icons also follow ([Display contract](../../docs/ICONS.md#display-contract)). Only recipes referenced by the manifest can produce an output. Source models, face UVs, GUI transforms, tints and declared atlas membership come from the manifest; the generator does not select catalogue branches or add entity rendering.
+Outputs are named by the filename contract in `packages/icons/src/icon-path.ts`, which the icons package's display icons also follow ([Display contract](../../docs/ICONS.md#display-contract)). Only recipes referenced by the manifest can produce an output. Source models, face UVs, GUI transforms, tints and declared atlas membership come from the manifest; the generator does not select catalogue branches or add entity rendering.
 
 ## Pixel code
 
@@ -36,4 +36,4 @@ Managed roots and descendants must be regular directories and files without syml
 
 ## Export
 
-`exportAssets(locations, dependencies)`, which `runAssets` calls, writes a complete export into an empty `outputRoot`. It reads `icon-manifest.json` and the notice files from `dataDirectory`, checks an optional `jarSeed` and copies it into `cacheRoot/sources` as the pinned client jar, and calls `buildIcons`. It copies the built set into `generated-icons/` and decodes the copies, draws the glyphs beside them, and writes `asset-notices/index.txt`. Archives, output descriptors, the cache and publication history stay out of the output. [Asset generation](../../docs/ICONS.md#asset-generation) says which notices it checks and how `pnpm textures` installs the output.
+`exportAssets(locations, dependencies)`, which `runAssets` calls, writes a complete export into an empty `outputRoot`. It reads `icon-manifest.json` and the notice files from the packages' `dataDirectories`, checks an optional `jarSeed` and copies it into `cacheRoot/sources` as the pinned client jar, and calls `buildIcons`. It copies the built set into `generated-icons/` and decodes the copies, draws the glyphs beside them, and writes `asset-notices/index.txt`. Archives, output descriptors, the cache and publication history stay out of the output. [Asset generation](../../docs/ICONS.md#asset-generation) says which notices it checks and how `pnpm textures` installs the output.

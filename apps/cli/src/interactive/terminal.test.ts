@@ -9,7 +9,7 @@ import type { QuestStore } from './quest-file.ts'
 import { runInteractive } from './terminal.ts'
 
 const fixture = fileURLToPath(new URL('../../../../packages/core/testing/snapshot/', import.meta.url))
-const catalog = await loadItemCatalog(fixture, null)
+const catalog = await loadItemCatalog(fixture)
 
 /** A terminal of `rows` lines that records what is drawn and lets the test press keys. */
 function fakeTerminal(rows = 20) {

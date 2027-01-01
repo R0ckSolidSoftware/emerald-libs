@@ -45,7 +45,10 @@ test('the asset command reads the committed data and replaces only owned public 
       return exporter(locations)
     })
     expect(calls.length).toBe(1)
-    expect(calls[0]?.dataDirectory).toBe(join(root, 'packages/core/data'))
+    expect(calls[0]?.dataDirectories).toStrictEqual({
+      core: join(root, 'packages/core/data'),
+      icons: join(root, 'packages/icons/data'),
+    })
     expect(await readFile(join(publicRoot, 'favicon.svg'), 'utf8')).toBe('original')
     expect(await readFile(join(publicRoot, 'textures/keep.png'), 'utf8')).toBe('theirs')
     expect(await readdir(join(publicRoot, 'generated-icons'))).toStrictEqual(['current.png'])

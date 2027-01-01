@@ -1,4 +1,4 @@
-import type { Icon } from './model.ts'
+import type { Icon } from './schema.ts'
 
 export const GENERATED_ICON_PATH_PREFIX = '/generated-icons/'
 
@@ -23,7 +23,7 @@ export function generatedIconPath(icon: Extract<Icon, { kind: 'generated' }>, si
 /**
  * Names the finished PNG of one game-font glyph.
  *
- * @param assetId - The glyph's asset id, from the snapshot's glyph table.
+ * @param assetId - The glyph's asset id, from the glyph or digit table.
  * @returns Its filename under `generated-icons/`.
  */
 export function generatedGlyphFile(assetId: string): string {

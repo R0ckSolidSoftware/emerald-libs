@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { packStatSymbols } from './stats.ts'
+import { packStatSymbols } from './stat-symbols.ts'
 
 /** The stat table entries these tests use, as the snapshot holds them. */
 const TABLE = {

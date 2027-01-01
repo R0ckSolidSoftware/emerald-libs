@@ -5,7 +5,7 @@ import { catalogOfCrafts } from './fixture.test-helper.ts'
 import { questOf, remaining } from './quest.ts'
 
 const fixture = fileURLToPath(new URL('../../../../packages/core/testing/snapshot/', import.meta.url))
-const catalog = await loadItemCatalog(fixture, null)
+const catalog = await loadItemCatalog(fixture)
 
 describe('questOf', () => {
   it("lists the plan's materials, then its steps, inputs first, each with what takes it", () => {

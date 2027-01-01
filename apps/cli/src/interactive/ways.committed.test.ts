@@ -8,7 +8,7 @@ import { reduce, waysOn } from './state.ts'
 import type { Action, State } from './state.ts'
 import { waysSectionsOf } from './ways.ts'
 
-const catalog = await loadItemCatalog(committedDataDirectory(), null)
+const catalog = await loadItemCatalog(committedDataDirectory())
 const plain = (text: string) => text
 
 /** The overlay's rows for an item, each with the ids it leads to. */

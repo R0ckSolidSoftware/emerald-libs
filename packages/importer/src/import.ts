@@ -11,18 +11,10 @@ import {
   SCHEMA_VERSION,
   unplacedSourceLines,
 } from '@r0cksolid/emerald-core'
-import type {
-  CatalogData,
-  CoverageEntry,
-  Item,
-  Meta,
-  RecipeIssue,
-  RecipeKind,
-  Snapshot,
-  HypixelRelease,
-} from '@r0cksolid/emerald-core'
+import type { CoverageEntry, Meta, RecipeIssue, RecipeKind, Snapshot, HypixelRelease } from '@r0cksolid/emerald-core'
 import { MobVariantRecordSchema, StoredDropSourceSchema } from '@r0cksolid/emerald-core/mobs'
 import { NpcRecordSchema } from '@r0cksolid/emerald-core/npcs'
+import type { Icon, IconsData } from '@r0cksolid/emerald-icons'
 import type { MinecraftRelease } from './minecraft/jar.ts'
 import type { Resources } from './minecraft/resources.ts'
 import type { UnifontBitmaps, UnifontRelease } from './minecraft/unifont.ts'
@@ -53,6 +45,7 @@ import { readShards } from './shards.ts'
 import { readSlayers } from './slayers.ts'
 import { skillActionsOf } from './skill-actions.ts'
 import type { SkillActionsSource } from './skill-actions.ts'
+import type { ImportData } from './data-files.ts'
 import { byCheckout } from './data-sources.ts'
 import type { CheckoutSourceId } from './data-sources.ts'
 import { statTable } from './stat-table.ts'
@@ -236,10 +229,12 @@ export function dataCounts({
   pets,
   recipes,
   mobs,
-}: Omit<CatalogData, 'meta'>): Meta['counts'] {
+  icons,
+}: Omit<ImportData, 'meta'>): Meta['counts'] {
   const all = [...recipes.recipes, ...pets.upgrades, ...npcs.offers]
   const countOf = (kind: RecipeKind) => all.filter((recipe) => recipe.kind === kind).length
-  const iconsOf = (kind: Item['icon']['kind']) => snapshot.items.filter((item) => item.icon.kind === kind).length
+  const pictures = Object.values(icons.icons)
+  const iconsOf = (kind: Icon['kind']) => pictures.filter((icon) => icon.kind === kind).length
   return {
     items: snapshot.items.length,
     dropSources: mobs.drops.length,
@@ -282,7 +277,7 @@ export function dataCounts({
  * @returns The meta, with its counts from {@link dataCounts}.
  */
 function describeData(
-  data: Omit<CatalogData, 'meta'>,
+  data: Omit<ImportData, 'meta'>,
   sources: ImportSources,
   importedAt: string,
   skipped: ReadonlyArray<CoverageEntry>,
@@ -403,7 +398,7 @@ async function importFile(itemsDirectory: string, name: string, source: Minecraf
   }
   try {
     const json = itemFileOf(content)
-    const parsed = parseFile(json, { kind: 'none' })
+    const parsed = parseFile(json)
     const failure = findMisfit(parsed)
     return failure === undefined
       ? {
@@ -419,8 +414,8 @@ async function importFile(itemsDirectory: string, name: string, source: Minecraf
 }
 
 /** A finished import: the data files' records, and what the build needs beside them. */
-export type ImportResult = CatalogData & {
-  /** Validated build-only resolutions; not serialized into the display snapshot. */
+export type ImportResult = ImportData & {
+  /** Validated build-only resolutions; not serialized into the icons' data. */
   resolvedIcons: Map<string, IconResolution>
   /** Build-only recipes used to produce the finished display PNGs. */
   iconManifest: IconManifest
@@ -432,7 +427,7 @@ export type ImportResult = CatalogData & {
 export type ImportWarning = { file: string; reason: string }
 
 /**
- * Imports a NEU repository checkout into a snapshot and its meta.
+ * Imports a NEU repository checkout into the records of each data file, and their meta.
  *
  * @remarks
  * It records facts and selects nothing: every recipe and offer is kept, once if NEU
@@ -638,22 +633,27 @@ export async function importDirectory(sources: ImportSources, importedAt: string
       digits: fontDigits(minecraft.official.resources, minecraft.unifont.bitmaps),
     },
   )
-  const icons = displayIcons(iconManifest)
-  const glyphs = glyphTable(iconManifest)
-  const { stats, skipped: statCoverage } = statTable(parsed, glyphs)
+  const mapped = displayIcons(iconManifest)
+  const icons: IconsData = {
+    schemaVersion: SCHEMA_VERSION,
+    icons: Object.fromEntries(
+      items.map(({ id }) => {
+        const icon = mapped.get(id)
+        if (!icon) {
+          throw new Error(`Missing display mapping for ${id}.`)
+        }
+        return [id, icon]
+      }),
+    ),
+    glyphs: glyphTable(iconManifest),
+    digits: digitTable(iconManifest),
+  }
+  const { stats, skipped: statCoverage } = statTable(parsed, icons.glyphs)
   const snapshot: Snapshot = {
     schemaVersion: SCHEMA_VERSION,
-    items: parsed.map(({ item }) => {
-      const icon = icons.get(item.id)
-      if (!icon) {
-        throw new Error(`Missing display mapping for ${item.id}.`)
-      }
-      return { ...item, icon }
-    }),
+    items,
     collections: gathered.collections,
     minedBlocks: mined.minedBlocks,
-    glyphs,
-    digits: digitTable(iconManifest),
     stats,
   }
 
@@ -677,7 +677,7 @@ export async function importDirectory(sources: ImportSources, importedAt: string
     ...anvil.skipped,
     ...mobHealth.skipped,
   ]
-  const data: Omit<CatalogData, 'meta'> = {
+  const data: Omit<ImportData, 'meta'> = {
     snapshot,
     greenhouse: { schemaVersion: SCHEMA_VERSION, ...greenhouseRecords },
     levels: {
@@ -704,6 +704,7 @@ export async function importDirectory(sources: ImportSources, importedAt: string
       variants: mobHealth.variants,
       drops: parsed.flatMap((file) => file.dropSources).filter((source) => hasItemFile(source.item)),
     },
+    icons,
   }
   const meta = describeData(data, sources, importedAt, skipped, {
     collections: gathered.pin,

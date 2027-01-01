@@ -12,7 +12,7 @@ const noctilume = (x: number, z: number): PlacedPlant => ({
   mutation: true,
 })
 
-const catalog = await loadItemCatalog(committedDataDirectory(), null)
+const catalog = await loadItemCatalog(committedDataDirectory())
 
 describe('formatGreenhouse', () => {
   it('gives each large plant its own letter, so neighbours of one kind stay apart', () => {

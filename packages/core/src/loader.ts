@@ -1,11 +1,9 @@
 import { hash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
-import { lstat, readdir, readFile, realpath } from 'node:fs/promises'
-import { join, resolve } from 'node:path'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { checkStatGlyphs, createItemCatalog, indexCatalog, recordsOf } from './catalog.ts'
-import type { CatalogData, CatalogOptions, CatalogRecords, GlyphSize, ItemCatalog } from './catalog.ts'
-import { generatedGlyphFile, generatedIconFile, MODEL_SIZES } from './icon-path.ts'
+import { createItemCatalog, indexCatalog, recordsOf } from './catalog.ts'
+import type { CatalogData, CatalogOptions, CatalogRecords, ItemCatalog } from './catalog.ts'
 import { once } from './shared/once.ts'
 import { openPrepared } from './prepared.ts'
 import type { PreparedSnapshot } from './prepared.ts'
@@ -156,120 +154,22 @@ async function readData(directory: string): Promise<{ data: CatalogData; records
   }
 }
 
-/** The eight bytes every PNG starts with. */
-const PNG_SIGNATURE = Buffer.from('89504e470d0a1a0a', 'hex')
-
-/**
- * Reads a glyph PNG's size from its header: the width and height of its `IHDR` chunk,
- * which every PNG holds first, at bytes 16 to 23.
- *
- * @param directory - The trusted directory holding the PNG, already checked.
- * @param file - The PNG's file name.
- * @returns Its width and height in pixels.
- * @throws Error naming the file when it is not a PNG.
- */
-async function glyphSize(directory: string, file: string): Promise<GlyphSize> {
-  const bytes = await readFile(join(directory, file))
-  const width = bytes.length >= 24 ? bytes.readUInt32BE(16) : 0
-  const height = bytes.length >= 24 ? bytes.readUInt32BE(20) : 0
-  if (
-    !bytes.subarray(0, 8).equals(PNG_SIGNATURE) ||
-    bytes.toString('latin1', 12, 16) !== 'IHDR' ||
-    width === 0 ||
-    height === 0
-  ) {
-    throw new Error(`Generated glyph ${file} is not a PNG.`)
-  }
-  return { width, height }
-}
-
 /**
  * Reads a directory's data files, `snapshot.json`, `snapshot.meta.json` and each module's,
  * such as `greenhouse.json`, and indexes them once.
  *
  * @remarks
  * The package build validates every file. A change to any of them runs the same schema checks
- * here, as does loading from the sources. Stat glyphs are checked against the glyph table
- * before any image is read and before indexing. With a generated-image directory, every
- * unique generated PNG reference, icons, glyphs and digits alike, is checked too, and each
- * glyph's and digit's size is read from its PNG's header, so a page can lay it out before
- * the image loads. Without one, no image is read, the catalog's glyph table is empty and
- * it has no digits, so item answers carry no glyphs; generated icon references are
- * returned unchecked.
+ * here, as does loading from the sources.
  *
  * @param directory - The directory holding the data files.
- * @param generatedDirectory - The trusted directory containing their finished PNGs, or
- * `null` to load without images. It is never optional, so a missing setting cannot skip
- * the image checks unnoticed.
- * @param options - How to write levels; see `CatalogOptions`. Glyph sizes come from the
- * generated images.
+ * @param options - How to write levels; see `CatalogOptions`.
  * @returns Lookups that build the search index on first use for prevalidated data.
  * @throws The file system's error when a file cannot be read. Error naming the
  * file when it cannot be parsed, its `schemaVersion` is not `SCHEMA_VERSION`, or its
- * records are malformed. Any error `createItemCatalog` throws. With a generated-image
- * directory, also Error when the directory or a PNG the snapshot names is missing, not a
- * directory or regular file, or reached through a symlink or junction, with the reason
- * as its cause, and Error naming a glyph file that is not a PNG.
+ * records are malformed. Any error `createItemCatalog` throws.
  */
-export async function loadItemCatalog(
-  directory: string,
-  generatedDirectory: string | null,
-  options: Pick<CatalogOptions, 'levels'> = {},
-): Promise<ItemCatalog> {
+export async function loadItemCatalog(directory: string, options: CatalogOptions = {}): Promise<ItemCatalog> {
   const { data, records } = await readData(directory)
-  const { snapshot } = data
-  const index = (all: CatalogOptions) =>
-    records ? indexCatalog(records, data, all, once) : createItemCatalog(data, all)
-  checkStatGlyphs(snapshot)
-  if (generatedDirectory === null) {
-    return index(options)
-  }
-
-  // Digits are glyphs too, in a table of their own.
-  const glyphIds = new Set([...Object.values(snapshot.glyphs), ...Object.values(snapshot.digits)])
-  const files = new Set([
-    ...snapshot.items.flatMap(({ icon }) =>
-      icon.kind === 'generated' ? MODEL_SIZES.map((size) => generatedIconFile(icon, size)) : [],
-    ),
-    ...[...glyphIds].map(generatedGlyphFile),
-  ])
-  try {
-    const root = await lstat(generatedDirectory)
-    if (!root.isDirectory() || root.isSymbolicLink()) {
-      throw new Error('Generated image directory is redirected or not a directory.')
-    }
-    const physicalRoot = await realpath(generatedDirectory)
-    if (physicalRoot !== resolve(generatedDirectory)) {
-      throw new Error('Generated image directory has a redirected ancestor.')
-    }
-    // Every validated name is a direct child of this physical directory. Directory
-    // entries distinguish regular files from links without following them. Fall
-    // back to individual path checks for an unreadable listing or an absent
-    // exact name, preserving filesystem errors and their order.
-    const entries = await readdir(physicalRoot, { withFileTypes: true }).catch(() => [])
-    const regular = new Set(entries.filter((entry) => entry.isFile()).map((entry) => entry.name))
-    for (const file of files) {
-      if (regular.has(file)) {
-        continue
-      }
-      const path = join(generatedDirectory, file)
-      const stat = await lstat(path)
-      if (!stat.isFile() || stat.isSymbolicLink() || (await realpath(path)) !== join(physicalRoot, file)) {
-        throw new Error(`Invalid generated image ${file}.`)
-      }
-    }
-  } catch (error) {
-    throw new Error('A required generated image is missing or redirected.', { cause: error })
-  }
-
-  const glyphSizes = new Map(
-    await Promise.all(
-      [...glyphIds].map(async (assetId): Promise<[string, GlyphSize]> => [
-        assetId,
-        await glyphSize(generatedDirectory, generatedGlyphFile(assetId)),
-      ]),
-    ),
-  )
-
-  return index({ ...options, glyphSizes })
+  return records ? indexCatalog(records, data, options, once) : createItemCatalog(data, options)
 }

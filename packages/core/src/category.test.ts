@@ -13,7 +13,6 @@ const item = (
   rarity: 'RARE',
   lore,
   wikiLinks: [],
-  icon: { kind: 'none' },
   ...(petType && { petType }),
 })
 

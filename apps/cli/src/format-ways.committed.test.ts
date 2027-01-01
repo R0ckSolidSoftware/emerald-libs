@@ -7,7 +7,7 @@ import { expect, it } from 'vitest'
 import { formatWays, NO_WAY, waySections } from './format-ways.ts'
 import { namerOf } from './namer.ts'
 
-const catalog = await loadItemCatalog(committedDataDirectory(), null)
+const catalog = await loadItemCatalog(committedDataDirectory())
 const { items }: Snapshot = JSON.parse(await readFile(join(committedDataDirectory(), 'snapshot.json'), 'utf8'))
 const shards = catalog.shards.all()
 const plain = (text: string) => text

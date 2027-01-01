@@ -15,9 +15,10 @@ on:
     branches: [main, dev]
     # The export's inputs.
     paths: &inputs
-      - packages/core/data/icon-manifest.json
-      - packages/core/data/LICENSE*
+      - packages/icons/data/icon-manifest.json
+      - packages/*/data/LICENSE*
       - packages/core/src/**
+      - packages/icons/src/**
       - packages/importer/src/**
       - packages/textures/**
       - scripts/install-pnpm.mjs

@@ -15,7 +15,7 @@ import { WaySchema } from './ways-schema.ts'
 import type { Way } from './ways-schema.ts'
 
 const committed = fileURLToPath(new URL('../data/', import.meta.url))
-const catalog = await loadItemCatalog(committed, null)
+const catalog = await loadItemCatalog(committed)
 const { items }: Pick<Snapshot, 'items'> = JSON.parse(await readFile(`${committed}snapshot.json`, 'utf8'))
 
 const plan = (id: string, count = 1) => itemPlan(catalog, id, count)

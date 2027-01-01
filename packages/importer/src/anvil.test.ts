@@ -10,7 +10,6 @@ const books = (enchantment: string, levels: number, source: string): Array<Item>
     rarity: 'COMMON',
     lore: ['Combinable in Anvil', '', `Growth ${index + 1}`, '', 'Sources:', ` - ${source}`],
     wikiLinks: [],
-    icon: { kind: 'none' },
   }))
 
 /** Reads the books against a wiki whose every page has this text after its infobox. */

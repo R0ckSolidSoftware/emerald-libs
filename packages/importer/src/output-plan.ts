@@ -1,5 +1,5 @@
-import { generatedIconFile, MODEL_SIZES } from '@r0cksolid/emerald-core'
-import type { ModelSize } from '@r0cksolid/emerald-core'
+import { generatedIconFile, MODEL_SIZES } from '@r0cksolid/emerald-icons'
+import type { ModelSize } from '@r0cksolid/emerald-icons'
 import type { IconManifest, Renderer } from './manifest.ts'
 
 export type RecipeEntry = IconManifest['recipes'][number]
@@ -19,8 +19,8 @@ export type OutputPlan =
     }
 
 /**
- * Plans a recipe's output files, named as core names them, for generation, cache validation
- * and completeness checks.
+ * Plans a recipe's output files, named as the icons package names them, for generation, cache
+ * validation and completeness checks.
  */
 export function planOutputs(entry: RecipeEntry, renderer: Renderer): Array<OutputPlan> {
   const { parts } = entry.recipe

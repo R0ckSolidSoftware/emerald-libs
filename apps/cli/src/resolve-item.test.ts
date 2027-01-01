@@ -3,7 +3,7 @@ import { expect, it } from 'vitest'
 import { resolveItem } from './resolve-item.ts'
 
 it('fails on a name several items have, though the search targets one of them', async () => {
-  const catalog = await loadItemCatalog(committedDataDirectory(), null)
+  const catalog = await loadItemCatalog(committedDataDirectory())
   const hyperion = catalog.summaryOf('HYPERION')
   if (!hyperion) {
     throw new Error('the committed catalog lacks HYPERION')

@@ -8,7 +8,6 @@ const item = (id: string, displayName: string, fields: Partial<Item> = {}): Item
   rarity: 'COMMON',
   lore: [],
   wikiLinks: [],
-  icon: { kind: 'none' },
   ...fields,
 })
 

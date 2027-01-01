@@ -4,7 +4,7 @@ import { expect, it } from 'vitest'
 import { number } from '../format-ways.ts'
 import { questOf, remaining } from './quest.ts'
 
-const catalog = await loadItemCatalog(committedDataDirectory(), null)
+const catalog = await loadItemCatalog(committedDataDirectory())
 
 /**
  * The output of every committed recipe, Kat upgrade and NPC offer, and every shard, each once. Recipes

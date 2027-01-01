@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { expect, it } from 'vitest'
 import { loadItemCatalog } from '../loader.ts'
 
-const catalog = await loadItemCatalog(fileURLToPath(new URL('../../data/', import.meta.url)), null)
+const catalog = await loadItemCatalog(fileURLToPath(new URL('../../data/', import.meta.url)))
 const { slayers, slayerGoal } = catalog.levels
 
 it('takes 200 Tier 4 Revenant Horrors and 10,000,000 coins to reach Zombie Slayer 7', () => {

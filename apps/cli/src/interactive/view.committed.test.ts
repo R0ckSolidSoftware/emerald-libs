@@ -10,7 +10,7 @@ import { initialState, reduce } from './state.ts'
 import type { Action, State } from './state.ts'
 import { drawFrame, MIN_SIZE } from './view.ts'
 
-const catalog = await loadItemCatalog(committedDataDirectory(), null)
+const catalog = await loadItemCatalog(committedDataDirectory())
 const data = await readData(committedDataDirectory())
 
 /** Plays actions from the start state on the committed catalog. */

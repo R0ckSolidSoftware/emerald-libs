@@ -39,8 +39,8 @@ const usage = [
   ...EXIT_CODES.map((line) => `  ${line}`),
 ].join('\n')
 
-/** Loads the data that ships with the core, without generated images. */
-const loadShipped: LoadCatalog = (options) => loadItemCatalog(committedDataDirectory(), null, options)
+/** Loads the data that ships with the core. */
+const loadShipped: LoadCatalog = (options) => loadItemCatalog(committedDataDirectory(), options)
 
 /**
  * Runs `emerald` with the arguments after the program name, printing to the console.

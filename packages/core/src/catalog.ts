@@ -1,6 +1,4 @@
 import type { Collection } from './collections.ts'
-import { codePointLabel } from './characters.ts'
-import type { DigitGlyphs, Glyph } from './glyphs.ts'
 import { createGreenhouse } from './greenhouse/greenhouse.ts'
 import type { Greenhouse } from './greenhouse/greenhouse.ts'
 import type { GreenhouseData } from './greenhouse/schema.ts'
@@ -33,14 +31,11 @@ import { groupBy } from './shared/group-by.ts'
 import { once, onceEach } from './shared/once.ts'
 import type { Item } from './model.ts'
 import { searchIndex, searchPage, searchRecords, shownName, summaryOf } from './search.ts'
-import type { SearchFilter, SearchRecord, SummaryStyle } from './search.ts'
+import type { SearchFilter, SearchRecord } from './search.ts'
 import type { SearchPage } from './search-schema.ts'
 import type { Meta, Snapshot } from './snapshot.ts'
 import type { StatTable } from './stats.ts'
 import type { RelatedItem } from './summary.ts'
-
-/** A glyph PNG's width and height in pixels, as read from its header. */
-export type GlyphSize = Pick<Glyph, 'width' | 'height'>
 
 /**
  * Synchronous lookups over one loaded snapshot.
@@ -54,17 +49,6 @@ export type ItemCatalog = {
   readonly meta: DeepReadonly<Meta>
   /** How this catalog's shown names write a level; pass it to `familyVariants`. */
   readonly levelStyle: () => LevelStyle
-  /**
-   * The game font's glyphs, by character, each with its PNG's size; see {@link Glyph}
-   * and `GlyphTableSchema`. Empty when the catalog was built without generated images.
-   */
-  readonly glyphs: DeepReadonly<Record<string, Glyph>>
-  /**
-   * The game font's digits, each with its PNG's size, for drawing a stack count as the game
-   * does; see {@link DigitGlyphs}. All ten, or `undefined` when the catalog was built
-   * without generated images.
-   */
-  readonly digits: DeepReadonly<DigitGlyphs> | undefined
   /** Each stat's glyph and colour, by name; see `StatTableSchema`. */
   readonly stats: DeepReadonly<StatTable>
   /** The item with this id. */
@@ -125,11 +109,6 @@ export type ItemCatalog = {
 /** The choices a catalog is built with. */
 export type CatalogOptions = {
   /**
-   * Each glyph PNG's size, by asset id, digits included. Without it, as when there are no
-   * generated images, the catalog's glyph table is empty and it has no digits.
-   */
-  readonly glyphSizes?: ReadonlyMap<string, GlyphSize>
-  /**
    * How the shown names of runes, enchanted books and minions write a level. Defaults to
    * `roman`, the game's own. Every other name, item records and lore keep the game's text
    * in either style.
@@ -162,76 +141,6 @@ function indexUnique<Source, Value>(
     index.set(key, value)
   })
   return index
-}
-
-/**
- * Checks that every stat glyph has an entry in the snapshot's glyph table, so a page can
- * draw it as the game does. {@link createItemCatalog} runs it; the loader also runs it
- * before reading any image, so bad records fail before file access.
- *
- * @param snapshot - A snapshot that has passed its schema check.
- * @throws Error naming the first stat whose glyph the glyph table lacks, and the glyph's
- * code point.
- */
-export function checkStatGlyphs({ stats, glyphs }: Pick<Snapshot, 'stats' | 'glyphs'>): void {
-  for (const [name, { glyph }] of Object.entries(stats)) {
-    if (glyph !== undefined && !Object.hasOwn(glyphs, glyph)) {
-      throw new Error(`The stat ${name} has glyph ${codePointLabel(glyph)}, which the glyph table lacks.`)
-    }
-  }
-}
-
-/**
- * Gives one glyph its PNG's size.
- *
- * @param char - The glyph's character.
- * @param assetId - Its asset id.
- * @param sizes - Each glyph PNG's size, by asset id.
- * @returns The glyph, with its size.
- * @throws Error naming the glyph's code point and asset when the asset has no size.
- */
-function sizedGlyph(char: string, assetId: string, sizes: ReadonlyMap<string, GlyphSize>): Glyph {
-  const size = sizes.get(assetId)
-  if (!size) {
-    throw new Error(`The glyph ${codePointLabel(char)} has asset ${assetId}, which has no size.`)
-  }
-  return { assetId, ...size }
-}
-
-/**
- * Gives each glyph of the snapshot's table its PNG's size.
- *
- * @param table - The snapshot's glyph table: each character's asset id.
- * @param sizes - Each glyph PNG's size, by asset id.
- * @returns The glyphs by character, with their sizes.
- * @throws Error naming the first glyph whose asset has no size, and its code point.
- */
-function sizedGlyphs(table: Snapshot['glyphs'], sizes: ReadonlyMap<string, GlyphSize>): Record<string, Glyph> {
-  return Object.fromEntries(Object.entries(table).map(([char, assetId]) => [char, sizedGlyph(char, assetId, sizes)]))
-}
-
-/**
- * Gives each digit of the snapshot's digit table its PNG's size.
- *
- * @param table - The snapshot's digit table: each digit's asset id.
- * @param sizes - Each glyph PNG's size, by asset id.
- * @returns Every digit, with its size.
- * @throws Error naming the first digit whose asset has no size, and its code point.
- */
-function sizedDigits(table: Snapshot['digits'], sizes: ReadonlyMap<string, GlyphSize>): DigitGlyphs {
-  const sized = (digit: keyof DigitGlyphs) => sizedGlyph(digit, table[digit], sizes)
-  return {
-    0: sized('0'),
-    1: sized('1'),
-    2: sized('2'),
-    3: sized('3'),
-    4: sized('4'),
-    5: sized('5'),
-    6: sized('6'),
-    7: sized('7'),
-    8: sized('8'),
-    9: sized('9'),
-  }
 }
 
 /** Builds a value at once, so records that break a rule fail the load. */
@@ -285,13 +194,11 @@ export type CatalogData = {
  * trusted as they are; only the rules below are checked.
  * @param options - What to build it with; see {@link CatalogOptions}.
  * @returns Lookups backed by maps shared across queries.
- * @throws Error naming the first stat whose glyph the glyph table lacks, a glyph whose
- * asset has no size in `glyphSizes`, an item or collection with more than one record, or a
- * family whose members fall in different categories.
+ * @throws Error naming the first item or collection with more than one record, or a family
+ * whose members fall in different categories.
  */
 export function createItemCatalog(data: CatalogData, options: CatalogOptions = {}): ItemCatalog {
   const { snapshot } = data
-  checkStatGlyphs(snapshot)
   return indexCatalog(recordsOf(snapshot), data, options, now)
 }
 
@@ -308,11 +215,9 @@ export function createItemCatalog(data: CatalogData, options: CatalogOptions = {
 export function indexCatalog(
   { snapshot, itemAt, searchRecords }: CatalogRecords,
   data: Omit<CatalogData, 'snapshot'>,
-  { glyphSizes, levels = DEFAULT_LEVEL_STYLE }: CatalogOptions,
+  { levels = DEFAULT_LEVEL_STYLE }: CatalogOptions,
   checked: <Value>(build: () => Value) => () => Value,
 ): ItemCatalog {
-  const glyphs = glyphSizes ? sizedGlyphs(snapshot.glyphs, glyphSizes) : {}
-  const digits = glyphSizes ? sizedDigits(snapshot.digits, glyphSizes) : undefined
   const records = once(searchRecords)
   const positions = checked(() => indexUnique('item', records(), ({ id }, position) => [id, position]))
   /** Looks an item up by id in a list in the snapshot's order. */
@@ -322,12 +227,7 @@ export function indexCatalog(
   }
   const item: ItemCatalog['item'] = (id) => byId(id, itemAt)
   const recordOf = (id: string) => byId(id, (position) => records()[position])
-  const style: SummaryStyle = {
-    levels,
-    // Every record has its item, so the fallback only satisfies the type.
-    iconOf: (id) => byId(id, itemAt)?.icon ?? { kind: 'none' },
-  }
-  const search = checked(() => searchIndex(records(), style))
+  const search = checked(() => searchIndex(records(), levels))
   const nameCounts = once(() => {
     const counts = new Map<string, number>()
     for (const record of records()) {
@@ -352,8 +252,6 @@ export function indexCatalog(
   return {
     meta: data.meta,
     levelStyle: () => levels,
-    glyphs,
-    digits,
     get stats() {
       return snapshot.stats
     },
@@ -362,7 +260,7 @@ export function indexCatalog(
       const record = recordOf(id)
       return (
         record && {
-          ...summaryOf(record, style),
+          ...summaryOf(record, levels),
           ...(record.family && { family: record.family }),
         }
       )

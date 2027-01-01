@@ -6,126 +6,91 @@
       "displayName": "Timber Crate",
       "rarity": "COMMON",
       "lore": ["Holds a stack of logs.", "COMMON"],
-      "wikiLinks": [],
-      "icon": { "kind": "none" }
+      "wikiLinks": []
     },
     {
       "id": "TIMBERMAN_NPC",
       "displayName": "Timberman (NPC)",
       "rarity": "UNCOMMON",
       "lore": ["Sells axes.", "UNCOMMON"],
-      "wikiLinks": [],
-      "icon": { "kind": "none" }
+      "wikiLinks": []
     },
     {
       "id": "TIMBER_SKIN",
       "displayName": "Timber Skin",
       "rarity": "EPIC",
       "lore": ["Changes how your axe looks.", "", "EPIC COSMETIC"],
-      "wikiLinks": [],
-      "icon": { "kind": "none" }
+      "wikiLinks": []
     },
     {
       "id": "REFINED_DIAMOND",
       "displayName": "Refined Diamond",
       "rarity": "EPIC",
       "lore": ["A diamond of exceptional purity.", "EPIC"],
-      "wikiLinks": ["https://wiki.hypixel.net/Refined_Diamond"],
-      "icon": {
-        "kind": "generated",
-        "assetId": "1111111111111111111111111111111111111111111111111111111111111111",
-        "variant": "native"
-      }
+      "wikiLinks": ["https://wiki.hypixel.net/Refined_Diamond"]
     },
     {
       "id": "ENCHANTED_DIAMOND_BLOCK",
       "displayName": "Enchanted Diamond Block",
       "rarity": "RARE",
       "lore": ["RARE"],
-      "wikiLinks": [],
-      "icon": {
-        "kind": "generated",
-        "assetId": "2222222222222222222222222222222222222222222222222222222222222222",
-        "variant": "sized"
-      }
+      "wikiLinks": []
     },
     {
       "id": "DIAMONITE",
       "displayName": "Diamonite",
       "rarity": "LEGENDARY",
       "lore": ["LEGENDARY"],
-      "wikiLinks": [],
-      "icon": { "kind": "none" }
+      "wikiLinks": []
     },
     {
       "id": "SHEEP;0",
       "displayName": "Sheep",
       "rarity": "COMMON",
       "lore": ["COMMON"],
-      "wikiLinks": [],
-      "icon": {
-        "kind": "head",
-        "skin": "8d1e3f7a2c5b9e0d4f6a1b3c5d7e9f0a2b4c6d8e0f1a3b5c7d9e1f3a5b7c9d1e"
-      }
+      "wikiLinks": []
     },
     {
       "id": "SHEEP;1",
       "displayName": "Sheep",
       "rarity": "UNCOMMON",
       "lore": ["UNCOMMON"],
-      "wikiLinks": [],
-      "icon": {
-        "kind": "head",
-        "skin": "1f3a5b7c9d1e8d1e3f7a2c5b9e0d4f6a1b3c5d7e9f0a2b4c6d8e0f1a3b5c7d9e"
-      }
+      "wikiLinks": []
     },
     {
       "id": "EMERALD",
       "displayName": "Emerald",
       "rarity": "COMMON",
       "lore": ["COMMON"],
-      "wikiLinks": [],
-      "icon": {
-        "kind": "generated",
-        "assetId": "3333333333333333333333333333333333333333333333333333333333333333",
-        "variant": "native"
-      }
+      "wikiLinks": []
     },
     {
       "id": "LOG-1",
       "displayName": "Spruce Wood",
       "rarity": "COMMON",
       "lore": ["COMMON"],
-      "wikiLinks": [],
-      "icon": {
-        "kind": "generated",
-        "assetId": "4444444444444444444444444444444444444444444444444444444444444444",
-        "variant": "native"
-      }
+      "wikiLinks": []
     },
     {
       "id": "MUMMY_CANDLE",
       "displayName": "Mummy Candle",
       "rarity": "RARE",
       "lore": ["RARE"],
-      "wikiLinks": [],
-      "icon": { "kind": "none" }
+      "wikiLinks": []
     },
     {
       "id": "TRAINING_DUMMY",
       "displayName": "Training Dummy",
       "rarity": "UNCOMMON",
       "lore": ["UNCOMMON"],
-      "wikiLinks": [],
-      "icon": { "kind": "none" }
+      "wikiLinks": []
     },
     {
       "id": "GARLIC_FLAVORED_GUMMY_BEAR",
       "displayName": "Perma-Jelled Garlic-Flavored Re-Heated Gummy Polar Bear",
       "rarity": "EPIC",
       "lore": ["EPIC"],
-      "wikiLinks": [],
-      "icon": { "kind": "none" }
+      "wikiLinks": []
     },
     {
       "id": "EERIE;0",
@@ -133,11 +98,6 @@
       "rarity": "COMMON",
       "lore": ["COMMON"],
       "wikiLinks": [],
-      "icon": {
-        "kind": "generated",
-        "assetId": "5555555555555555555555555555555555555555555555555555555555555555",
-        "variant": "native"
-      },
       "petType": "EERIE"
     },
     {
@@ -146,11 +106,6 @@
       "rarity": "RARE",
       "lore": ["RARE"],
       "wikiLinks": [],
-      "icon": {
-        "kind": "generated",
-        "assetId": "6666666666666666666666666666666666666666666666666666666666666666",
-        "variant": "native"
-      },
       "petType": "EERIE"
     },
     {
@@ -159,11 +114,6 @@
       "rarity": "LEGENDARY",
       "lore": ["LEGENDARY"],
       "wikiLinks": [],
-      "icon": {
-        "kind": "generated",
-        "assetId": "7777777777777777777777777777777777777777777777777777777777777777",
-        "variant": "native"
-      },
       "petType": "EERIE"
     },
     {
@@ -207,11 +157,6 @@
         "LEGENDARY"
       ],
       "wikiLinks": ["https://hypixelskyblock.minecraft.wiki/w/Golden_Dragon_Pet"],
-      "icon": {
-        "kind": "generated",
-        "assetId": "3333333333333333333333333333333333333333333333333333333333333333",
-        "variant": "native"
-      },
       "petType": "GOLDEN_DRAGON"
     },
     {
@@ -219,282 +164,243 @@
       "displayName": "[Lvl 100] Montezuma",
       "rarity": "RARE",
       "lore": ["RARE"],
-      "wikiLinks": [],
-      "icon": { "kind": "none" }
+      "wikiLinks": []
     },
     {
       "id": "FRACTURED_MONTEZUMA_SOUL;3",
       "displayName": "[Lvl 100] Montezuma",
       "rarity": "EPIC",
       "lore": ["EPIC"],
-      "wikiLinks": [],
-      "icon": { "kind": "none" }
+      "wikiLinks": []
     },
     {
       "id": "ANTLERS_RUNE;1",
       "displayName": "◆ Antlers Rune I",
       "rarity": "COMMON",
       "lore": ["COMMON"],
-      "wikiLinks": [],
-      "icon": { "kind": "none" }
+      "wikiLinks": []
     },
     {
       "id": "ANTLERS_RUNE;2",
       "displayName": "◆ Antlers Rune II",
       "rarity": "UNCOMMON",
       "lore": ["UNCOMMON"],
-      "wikiLinks": [],
-      "icon": { "kind": "none" }
+      "wikiLinks": []
     },
     {
       "id": "ACACIA_GENERATOR_1",
       "displayName": "Acacia Minion I",
       "rarity": "RARE",
       "lore": ["RARE"],
-      "wikiLinks": [],
-      "icon": { "kind": "none" }
+      "wikiLinks": []
     },
     {
       "id": "ACACIA_GENERATOR_2",
       "displayName": "Acacia Minion II",
       "rarity": "RARE",
       "lore": ["RARE"],
-      "wikiLinks": [],
-      "icon": { "kind": "none" }
+      "wikiLinks": []
     },
     {
       "id": "ACACIA_GENERATOR_3",
       "displayName": "Acacia Minion III",
       "rarity": "RARE",
       "lore": ["RARE"],
-      "wikiLinks": [],
-      "icon": { "kind": "none" }
+      "wikiLinks": []
     },
     {
       "id": "ACACIA_GENERATOR_5",
       "displayName": "Acacia Minion V",
       "rarity": "RARE",
       "lore": ["RARE"],
-      "wikiLinks": [],
-      "icon": { "kind": "none" }
+      "wikiLinks": []
     },
     {
       "id": "COBBLESTONE_GENERATOR_1",
       "displayName": "Cobblestone Minion I",
       "rarity": "RARE",
       "lore": ["RARE"],
-      "wikiLinks": [],
-      "icon": { "kind": "none" }
+      "wikiLinks": []
     },
     {
       "id": "OBSIDIAN_GENERATOR_1",
       "displayName": "Obsidian Minion I",
       "rarity": "RARE",
       "lore": ["RARE"],
-      "wikiLinks": [],
-      "icon": { "kind": "none" }
+      "wikiLinks": []
     },
     {
       "id": "GLOWSTONE_GENERATOR_1",
       "displayName": "Glowstone Minion I",
       "rarity": "RARE",
       "lore": ["RARE"],
-      "wikiLinks": [],
-      "icon": { "kind": "none" }
+      "wikiLinks": []
     },
     {
       "id": "GRAVEL_GENERATOR_1",
       "displayName": "Gravel Minion I",
       "rarity": "RARE",
       "lore": ["RARE"],
-      "wikiLinks": [],
-      "icon": { "kind": "none" }
+      "wikiLinks": []
     },
     {
       "id": "SAND_GENERATOR_1",
       "displayName": "Sand Minion I",
       "rarity": "RARE",
       "lore": ["RARE"],
-      "wikiLinks": [],
-      "icon": { "kind": "none" }
+      "wikiLinks": []
     },
     {
       "id": "CLAY_GENERATOR_1",
       "displayName": "Clay Minion I",
       "rarity": "RARE",
       "lore": ["RARE"],
-      "wikiLinks": [],
-      "icon": { "kind": "none" }
+      "wikiLinks": []
     },
     {
       "id": "ICE_GENERATOR_1",
       "displayName": "Ice Minion I",
       "rarity": "RARE",
       "lore": ["RARE"],
-      "wikiLinks": [],
-      "icon": { "kind": "none" }
+      "wikiLinks": []
     },
     {
       "id": "SNOW_GENERATOR_1",
       "displayName": "Snow Minion I",
       "rarity": "RARE",
       "lore": ["RARE"],
-      "wikiLinks": [],
-      "icon": { "kind": "none" }
+      "wikiLinks": []
     },
     {
       "id": "COAL_GENERATOR_1",
       "displayName": "Coal Minion I",
       "rarity": "RARE",
       "lore": ["RARE"],
-      "wikiLinks": [],
-      "icon": { "kind": "none" }
+      "wikiLinks": []
     },
     {
       "id": "IRON_GENERATOR_1",
       "displayName": "Iron Minion I",
       "rarity": "RARE",
       "lore": ["RARE"],
-      "wikiLinks": [],
-      "icon": { "kind": "none" }
+      "wikiLinks": []
     },
     {
       "id": "GOLD_GENERATOR_1",
       "displayName": "Gold Minion I",
       "rarity": "RARE",
       "lore": ["RARE"],
-      "wikiLinks": [],
-      "icon": { "kind": "none" }
+      "wikiLinks": []
     },
     {
       "id": "LAPIS_GENERATOR_1",
       "displayName": "Lapis Minion I",
       "rarity": "RARE",
       "lore": ["RARE"],
-      "wikiLinks": [],
-      "icon": { "kind": "none" }
+      "wikiLinks": []
     },
     {
       "id": "REDSTONE_GENERATOR_1",
       "displayName": "Redstone Minion I",
       "rarity": "RARE",
       "lore": ["RARE"],
-      "wikiLinks": [],
-      "icon": { "kind": "none" }
+      "wikiLinks": []
     },
     {
       "id": "QUARTZ_GENERATOR_1",
       "displayName": "Quartz Minion I",
       "rarity": "RARE",
       "lore": ["RARE"],
-      "wikiLinks": [],
-      "icon": { "kind": "none" }
+      "wikiLinks": []
     },
     {
       "id": "WHEAT_GENERATOR_1",
       "displayName": "Wheat Minion I",
       "rarity": "RARE",
       "lore": ["RARE"],
-      "wikiLinks": [],
-      "icon": { "kind": "none" }
+      "wikiLinks": []
     },
     {
       "id": "MELON_GENERATOR_1",
       "displayName": "Melon Minion I",
       "rarity": "RARE",
       "lore": ["RARE"],
-      "wikiLinks": [],
-      "icon": { "kind": "none" }
+      "wikiLinks": []
     },
     {
       "id": "PUMPKIN_GENERATOR_1",
       "displayName": "Pumpkin Minion I",
       "rarity": "RARE",
       "lore": ["RARE"],
-      "wikiLinks": [],
-      "icon": { "kind": "none" }
+      "wikiLinks": []
     },
     {
       "id": "CARROT_GENERATOR_1",
       "displayName": "Carrot Minion I",
       "rarity": "RARE",
       "lore": ["RARE"],
-      "wikiLinks": [],
-      "icon": { "kind": "none" }
+      "wikiLinks": []
     },
     {
       "id": "POTATO_GENERATOR_1",
       "displayName": "Potato Minion I",
       "rarity": "RARE",
       "lore": ["RARE"],
-      "wikiLinks": [],
-      "icon": { "kind": "none" }
+      "wikiLinks": []
     },
     {
       "id": "CACTUS_GENERATOR_1",
       "displayName": "Cactus Minion I",
       "rarity": "RARE",
       "lore": ["RARE"],
-      "wikiLinks": [],
-      "icon": { "kind": "none" }
+      "wikiLinks": []
     },
     {
       "id": "COCOA_GENERATOR_1",
       "displayName": "Cocoa Minion I",
       "rarity": "RARE",
       "lore": ["RARE"],
-      "wikiLinks": [],
-      "icon": { "kind": "none" }
+      "wikiLinks": []
     },
     {
       "id": "SUGAR_CANE_GENERATOR_1",
       "displayName": "Sugar Cane Minion I",
       "rarity": "RARE",
       "lore": ["RARE"],
-      "wikiLinks": [],
-      "icon": { "kind": "none" }
+      "wikiLinks": []
     },
     {
       "id": "MUSHROOM_GENERATOR_1",
       "displayName": "Mushroom Minion I",
       "rarity": "RARE",
       "lore": ["RARE"],
-      "wikiLinks": [],
-      "icon": { "kind": "none" }
+      "wikiLinks": []
     },
     {
       "id": "OAK_GENERATOR_1",
       "displayName": "Oak Minion I",
       "rarity": "RARE",
       "lore": ["RARE"],
-      "wikiLinks": [],
-      "icon": { "kind": "none" }
+      "wikiLinks": []
     },
     {
       "id": "BIRCH_GENERATOR_1",
       "displayName": "Birch Minion I",
       "rarity": "RARE",
       "lore": ["RARE"],
-      "wikiLinks": [],
-      "icon": { "kind": "none" }
+      "wikiLinks": []
     },
     {
       "id": "JUNGLE_GENERATOR_1",
       "displayName": "Jungle Minion I",
       "rarity": "RARE",
       "lore": ["RARE"],
-      "wikiLinks": [],
-      "icon": { "kind": "none" }
+      "wikiLinks": []
     },
     {
       "id": "PAPER",
       "displayName": "Paper",
       "lore": ["Original paper fixture"],
-      "icon": {
-        "kind": "generated",
-        "assetId": "8888888888888888888888888888888888888888888888888888888888888888",
-        "variant": "native"
-      },
       "rarity": "COMMON",
       "wikiLinks": []
     },
@@ -527,11 +433,6 @@
         "RARE"
       ],
       "wikiLinks": ["https://hypixelskyblock.minecraft.wiki/w/Armadillo_Pet"],
-      "icon": {
-        "kind": "generated",
-        "assetId": "3333333333333333333333333333333333333333333333333333333333333333",
-        "variant": "native"
-      },
       "petType": "ARMADILLO"
     },
     {
@@ -553,12 +454,7 @@
         "☠ Requires Zombie Slayer 6.",
         "EPIC SWORD"
       ],
-      "wikiLinks": ["https://hypixelskyblock.minecraft.wiki/w/Reaper_Falchion"],
-      "icon": {
-        "kind": "generated",
-        "assetId": "3333333333333333333333333333333333333333333333333333333333333333",
-        "variant": "native"
-      }
+      "wikiLinks": ["https://hypixelskyblock.minecraft.wiki/w/Reaper_Falchion"]
     },
     {
       "id": "TITANIUM_DRILL_1",
@@ -592,12 +488,7 @@
         "❣ Requires Heart of the Mountain Tier 5.",
         "EPIC DRILL"
       ],
-      "wikiLinks": ["https://hypixelskyblock.minecraft.wiki/w/Titanium_Drill_DR-X355"],
-      "icon": {
-        "kind": "generated",
-        "assetId": "1111111111111111111111111111111111111111111111111111111111111111",
-        "variant": "native"
-      }
+      "wikiLinks": ["https://hypixelskyblock.minecraft.wiki/w/Titanium_Drill_DR-X355"]
     },
     {
       "id": "ASPECT_OF_THE_END",
@@ -616,12 +507,7 @@
         "This item can be reforged!",
         "RARE SWORD"
       ],
-      "wikiLinks": ["https://hypixelskyblock.minecraft.wiki/w/Aspect_of_the_End"],
-      "icon": {
-        "kind": "generated",
-        "assetId": "4444444444444444444444444444444444444444444444444444444444444444",
-        "variant": "native"
-      }
+      "wikiLinks": ["https://hypixelskyblock.minecraft.wiki/w/Aspect_of_the_End"]
     },
     {
       "id": "HOLY_ICE",
@@ -636,12 +522,7 @@
         "",
         "RARE"
       ],
-      "wikiLinks": ["https://hypixelskyblock.minecraft.wiki/w/Holy_Ice"],
-      "icon": {
-        "kind": "generated",
-        "assetId": "4444444444444444444444444444444444444444444444444444444444444444",
-        "variant": "native"
-      }
+      "wikiLinks": ["https://hypixelskyblock.minecraft.wiki/w/Holy_Ice"]
     },
     {
       "id": "AXE_OF_THE_SHREDDED",
@@ -669,12 +550,7 @@
         "☠ Requires Zombie Slayer 8.",
         "LEGENDARY SWORD"
       ],
-      "wikiLinks": ["https://hypixelskyblock.minecraft.wiki/w/Halberd_of_the_Shredded"],
-      "icon": {
-        "kind": "generated",
-        "assetId": "5555555555555555555555555555555555555555555555555555555555555555",
-        "variant": "native"
-      }
+      "wikiLinks": ["https://hypixelskyblock.minecraft.wiki/w/Halberd_of_the_Shredded"]
     },
     {
       "id": "ABYSSAL_BOOTS",
@@ -700,12 +576,7 @@
         "❣ Requires Fishing Skill 22.",
         "LEGENDARY BOOTS"
       ],
-      "wikiLinks": ["https://hypixelskyblock.minecraft.wiki/w/Abyssal_Boots"],
-      "icon": {
-        "kind": "generated",
-        "assetId": "6666666666666666666666666666666666666666666666666666666666666666",
-        "variant": "native"
-      }
+      "wikiLinks": ["https://hypixelskyblock.minecraft.wiki/w/Abyssal_Boots"]
     },
     {
       "id": "SHADY_RING",
@@ -720,11 +591,7 @@
         "Works while in Accessory Bag!",
         "UNCOMMON ACCESSORY"
       ],
-      "wikiLinks": ["https://hypixelskyblock.minecraft.wiki/w/Shady_Ring"],
-      "icon": {
-        "kind": "head",
-        "skin": "da8524274a65d8a80a0f44e103e2021e27c8916e965aa11f665ac0c49be40ec6"
-      }
+      "wikiLinks": ["https://hypixelskyblock.minecraft.wiki/w/Shady_Ring"]
     },
     {
       "id": "LIFE_STEAL;3",
@@ -754,12 +621,7 @@
         "",
         "COMMON"
       ],
-      "wikiLinks": ["https://hypixelskyblock.minecraft.wiki/w/Life_Steal"],
-      "icon": {
-        "kind": "generated",
-        "assetId": "4444444444444444444444444444444444444444444444444444444444444444",
-        "variant": "native"
-      }
+      "wikiLinks": ["https://hypixelskyblock.minecraft.wiki/w/Life_Steal"]
     },
     {
       "id": "REVENANT_CATALYST",
@@ -776,12 +638,7 @@
         "",
         "EPIC"
       ],
-      "wikiLinks": ["https://hypixelskyblock.minecraft.wiki/w/Revenant_Catalyst"],
-      "icon": {
-        "kind": "generated",
-        "assetId": "4444444444444444444444444444444444444444444444444444444444444444",
-        "variant": "native"
-      }
+      "wikiLinks": ["https://hypixelskyblock.minecraft.wiki/w/Revenant_Catalyst"]
     },
     {
       "id": "BLOOMING_THORNS",
@@ -807,24 +664,14 @@
         "",
         "EPIC REFORGE STONE"
       ],
-      "wikiLinks": ["https://hypixelskyblock.minecraft.wiki/w/Blooming_Thorns"],
-      "icon": {
-        "kind": "generated",
-        "assetId": "4444444444444444444444444444444444444444444444444444444444444444",
-        "variant": "native"
-      }
+      "wikiLinks": ["https://hypixelskyblock.minecraft.wiki/w/Blooming_Thorns"]
     },
     {
       "id": "ENCHANTED_DIAMOND",
       "displayName": "Enchanted Diamond",
       "rarity": "UNCOMMON",
       "lore": ["Collection Item", "", "UNCOMMON ORE"],
-      "wikiLinks": ["https://hypixelskyblock.minecraft.wiki/w/Enchanted_Diamond"],
-      "icon": {
-        "kind": "generated",
-        "assetId": "4444444444444444444444444444444444444444444444444444444444444444",
-        "variant": "native"
-      }
+      "wikiLinks": ["https://hypixelskyblock.minecraft.wiki/w/Enchanted_Diamond"]
     },
     {
       "id": "FERMENTO_ARTIFACT",
@@ -846,8 +693,7 @@
         "Works while in Accessory Bag!",
         "RARE ACCESSORY"
       ],
-      "wikiLinks": ["https://hypixelskyblock.minecraft.wiki/w/Fermento_Artifact"],
-      "icon": { "kind": "none" }
+      "wikiLinks": ["https://hypixelskyblock.minecraft.wiki/w/Fermento_Artifact"]
     },
     {
       "id": "TIGER;0",
@@ -855,7 +701,6 @@
       "rarity": "COMMON",
       "lore": ["COMMON"],
       "wikiLinks": [],
-      "icon": { "kind": "none" },
       "petType": "TIGER"
     },
     {
@@ -864,7 +709,6 @@
       "rarity": "UNCOMMON",
       "lore": ["UNCOMMON"],
       "wikiLinks": [],
-      "icon": { "kind": "none" },
       "petType": "TIGER"
     },
     {
@@ -873,7 +717,6 @@
       "rarity": "RARE",
       "lore": ["RARE"],
       "wikiLinks": [],
-      "icon": { "kind": "none" },
       "petType": "TIGER"
     },
     {
@@ -882,7 +725,6 @@
       "rarity": "EPIC",
       "lore": ["EPIC"],
       "wikiLinks": [],
-      "icon": { "kind": "none" },
       "petType": "TIGER"
     },
     {
@@ -891,7 +733,6 @@
       "rarity": "LEGENDARY",
       "lore": ["LEGENDARY"],
       "wikiLinks": [],
-      "icon": { "kind": "none" },
       "petType": "TIGER"
     },
     {
@@ -899,16 +740,14 @@
       "displayName": "Raw Chicken",
       "rarity": "COMMON",
       "lore": ["COMMON"],
-      "wikiLinks": [],
-      "icon": { "kind": "none" }
+      "wikiLinks": []
     },
     {
       "id": "ENCHANTED_RAW_CHICKEN",
       "displayName": "Enchanted Raw Chicken",
       "rarity": "UNCOMMON",
       "lore": ["UNCOMMON"],
-      "wikiLinks": [],
-      "icon": { "kind": "none" }
+      "wikiLinks": []
     },
     {
       "id": "ATTRIBUTE_SHARD_NATURE_ELEMENTAL;1",
@@ -926,11 +765,7 @@
         "",
         "COMMON FOREST SHARD (ID C1)"
       ],
-      "wikiLinks": ["https://hypixelskyblock.minecraft.wiki/w/Grove_Shard"],
-      "icon": {
-        "kind": "head",
-        "skin": "341c0c31b162efd64f687fbbf5378f6283866eee81affa3d0ba3fefcd0cf1b07"
-      }
+      "wikiLinks": ["https://hypixelskyblock.minecraft.wiki/w/Grove_Shard"]
     },
     {
       "id": "ATTRIBUTE_SHARD_FORTUNATE_FARMER;1",
@@ -948,11 +783,7 @@
         "",
         "COMMON FOREST SHARD (ID C13)"
       ],
-      "wikiLinks": ["https://hypixelskyblock.minecraft.wiki/w/Fly_Shard"],
-      "icon": {
-        "kind": "head",
-        "skin": "9d90e777826a52461368e26d1b2e19bfa1ba582d602483e545f4124d0f731842"
-      }
+      "wikiLinks": ["https://hypixelskyblock.minecraft.wiki/w/Fly_Shard"]
     },
     {
       "id": "ATTRIBUTE_SHARD_INFILTRATION;1",
@@ -973,11 +804,7 @@
         "❣ Requires Hunting Skill 5.",
         "UNCOMMON FOREST SHARD (ID U40)"
       ],
-      "wikiLinks": ["https://hypixelskyblock.minecraft.wiki/w/Earthworm_Shard"],
-      "icon": {
-        "kind": "head",
-        "skin": "6403ba4027a333d8d2fd32ab59d1cfdbaa7d908d80d2381db2a69cbe65450ad8"
-      }
+      "wikiLinks": ["https://hypixelskyblock.minecraft.wiki/w/Earthworm_Shard"]
     },
     {
       "id": "ATTRIBUTE_SHARD_FIESTA_FORTUNE;1",
@@ -998,11 +825,7 @@
         "❣ Requires Hunting Skill 5.",
         "UNCOMMON FOREST SHARD (ID U73)"
       ],
-      "wikiLinks": ["https://hypixelskyblock.minecraft.wiki/w/Packrat_Shard"],
-      "icon": {
-        "kind": "head",
-        "skin": "2ad542423695be31ef8aa1659b64097c3da10efc2fc50bc2bc9f1a5e4bc11c8"
-      }
+      "wikiLinks": ["https://hypixelskyblock.minecraft.wiki/w/Packrat_Shard"]
     },
     {
       "id": "ATTRIBUTE_SHARD_SPRAYONATOR_SERENDIPITY;1",
@@ -1022,11 +845,7 @@
         "❣ Requires Hunting Skill 5.",
         "UNCOMMON FOREST SHARD (ID U91)"
       ],
-      "wikiLinks": ["https://hypixelskyblock.minecraft.wiki/w/Rat_Shard"],
-      "icon": {
-        "kind": "head",
-        "skin": "a8abb471db0ab78703011979dc8b40798a941f3a4dec3ec61cbeec2af8cffe8"
-      }
+      "wikiLinks": ["https://hypixelskyblock.minecraft.wiki/w/Rat_Shard"]
     },
     {
       "id": "ATTRIBUTE_SHARD_SPIDER_ESSENCE;1",
@@ -1045,11 +864,7 @@
         "❣ Requires Hunting Skill 10.",
         "RARE COMBAT SHARD (ID R24)"
       ],
-      "wikiLinks": ["https://hypixelskyblock.minecraft.wiki/w/Arachne_Shard"],
-      "icon": {
-        "kind": "head",
-        "skin": "10505f1e9765e47e7fb9208e2ad8f171668decf39465ec40d3a589f8cbeb9722"
-      }
+      "wikiLinks": ["https://hypixelskyblock.minecraft.wiki/w/Arachne_Shard"]
     },
     {
       "id": "ATTRIBUTE_SHARD_UNDEAD_ESSENCE;1",
@@ -1068,11 +883,7 @@
         "❣ Requires Hunting Skill 10.",
         "RARE COMBAT SHARD (ID R27)"
       ],
-      "wikiLinks": ["https://hypixelskyblock.minecraft.wiki/w/Revenant_Shard"],
-      "icon": {
-        "kind": "head",
-        "skin": "1fc0184473fe882d2895ce7cbc8197bd40ff70bf10d3745de97b6c2a9c5fc78f"
-      }
+      "wikiLinks": ["https://hypixelskyblock.minecraft.wiki/w/Revenant_Shard"]
     },
     {
       "id": "ATTRIBUTE_SHARD_CATACOMBS_CAP;1",
@@ -1092,11 +903,7 @@
         "❣ Requires Hunting Skill 10.",
         "RARE COMBAT SHARD (ID R28)"
       ],
-      "wikiLinks": ["https://hypixelskyblock.minecraft.wiki/w/Folf_Shard"],
-      "icon": {
-        "kind": "head",
-        "skin": "9f4297e76fe24f9d9012e41eb70c9e0e026985780376adabf561a4b2f7745e08"
-      }
+      "wikiLinks": ["https://hypixelskyblock.minecraft.wiki/w/Folf_Shard"]
     },
     {
       "id": "ATTRIBUTE_SHARD_DEADEYE;1",
@@ -1115,11 +922,7 @@
         "",
         "RARE COMBAT SHARD (ID R30)"
       ],
-      "wikiLinks": ["https://hypixelskyblock.minecraft.wiki/w/Skeletor_Shard"],
-      "icon": {
-        "kind": "head",
-        "skin": "89d074ad9b9971879eb325bddff3675f7224856bd6d569fc8d483c133d73005d"
-      }
+      "wikiLinks": ["https://hypixelskyblock.minecraft.wiki/w/Skeletor_Shard"]
     },
     {
       "id": "ATTRIBUTE_SHARD_REPTILOID;1",
@@ -1136,11 +939,7 @@
         "",
         "LEGENDARY FOREST SHARD (ID L4)"
       ],
-      "wikiLinks": ["https://hypixelskyblock.minecraft.wiki/w/Chameleon_Shard"],
-      "icon": {
-        "kind": "head",
-        "skin": "2dff94d27d328afc2d9ddbde7d1f160977028350b4c2bdd935e52188357c429d"
-      }
+      "wikiLinks": ["https://hypixelskyblock.minecraft.wiki/w/Chameleon_Shard"]
     },
     {
       "id": "ASHWREATH",
@@ -1155,10 +954,7 @@
         "",
         "COMMON MUTATION"
       ],
-      "wikiLinks": [],
-      "icon": {
-        "kind": "none"
-      }
+      "wikiLinks": []
     },
     {
       "id": "WITHERBLOOM",
@@ -1175,10 +971,7 @@
         "",
         "COMMON MUTATION"
       ],
-      "wikiLinks": [],
-      "icon": {
-        "kind": "none"
-      }
+      "wikiLinks": []
     },
     {
       "id": "CINDERSHADE",
@@ -1194,10 +987,7 @@
         "",
         "UNCOMMON MUTATION"
       ],
-      "wikiLinks": [],
-      "icon": {
-        "kind": "none"
-      }
+      "wikiLinks": []
     },
     {
       "id": "LONELILY",
@@ -1213,10 +1003,7 @@
         "",
         "COMMON MUTATION"
       ],
-      "wikiLinks": [],
-      "icon": {
-        "kind": "none"
-      }
+      "wikiLinks": []
     },
     {
       "id": "DUSTGRAIN",
@@ -1231,10 +1018,7 @@
         "",
         "COMMON MUTATION"
       ],
-      "wikiLinks": [],
-      "icon": {
-        "kind": "none"
-      }
+      "wikiLinks": []
     },
     {
       "id": "SHADEVINE",
@@ -1249,10 +1033,7 @@
         "",
         "COMMON MUTATION"
       ],
-      "wikiLinks": [],
-      "icon": {
-        "kind": "none"
-      }
+      "wikiLinks": []
     },
     {
       "id": "DUSKBLOOM",
@@ -1267,10 +1048,7 @@
         "",
         "UNCOMMON MUTATION"
       ],
-      "wikiLinks": [],
-      "icon": {
-        "kind": "none"
-      }
+      "wikiLinks": []
     },
     {
       "id": "NOCTILUME",
@@ -1287,118 +1065,60 @@
         "",
         "RARE MUTATION"
       ],
-      "wikiLinks": [],
-      "icon": {
-        "kind": "none"
-      }
+      "wikiLinks": []
     },
     {
       "id": "NETHER_STALK",
       "displayName": "Nether Wart",
       "rarity": "COMMON",
       "lore": ["Brewing Ingredient", "Collection Item", "", "COMMON"],
-      "wikiLinks": [],
-      "icon": {
-        "kind": "none"
-      }
+      "wikiLinks": []
     },
     {
       "id": "DEAD_PLANT",
       "displayName": "Dead Plant",
       "rarity": "UNCOMMON",
       "lore": ["Once full of life, now a reminder of", "your terrible gardening skills.", "", "UNCOMMON"],
-      "wikiLinks": [],
-      "icon": {
-        "kind": "none"
-      }
+      "wikiLinks": []
     },
     {
       "id": "WHEAT",
       "displayName": "Wheat",
       "rarity": "COMMON",
       "lore": ["Collection Item", "", "COMMON"],
-      "wikiLinks": [],
-      "icon": {
-        "kind": "none"
-      }
+      "wikiLinks": []
     },
     {
       "id": "CACTUS",
       "displayName": "Cactus",
       "rarity": "COMMON",
       "lore": ["Brewing Ingredient", "Collection Item", "", "COMMON"],
-      "wikiLinks": [],
-      "icon": {
-        "kind": "none"
-      }
+      "wikiLinks": []
     },
     {
       "id": "SUGAR_CANE",
       "displayName": "Sugar Cane",
       "rarity": "COMMON",
       "lore": ["Collection Item", "", "COMMON"],
-      "wikiLinks": [],
-      "icon": {
-        "kind": "none"
-      }
+      "wikiLinks": []
     },
     {
       "id": "MOONFLOWER",
       "displayName": "Moonflower",
       "rarity": "COMMON",
       "lore": ["Collection Item", "", "COMMON"],
-      "wikiLinks": [],
-      "icon": {
-        "kind": "none"
-      }
+      "wikiLinks": []
     },
     {
       "id": "DOUBLE_PLANT",
       "displayName": "Sunflower",
       "rarity": "COMMON",
       "lore": ["Collection Item", "", "COMMON"],
-      "wikiLinks": [],
-      "icon": {
-        "kind": "none"
-      }
+      "wikiLinks": []
     }
   ],
   "collections": [{ "item": "RAW_CHICKEN", "skill": "FARMING" }],
   "minedBlocks": [],
-  "glyphs": {
-    "\u262f": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-    "\ue001": "9999999999999999999999999999999999999999999999999999999999999999",
-    "\ue003": "9999999999999999999999999999999999999999999999999999999999999999",
-    "\ue008": "9999999999999999999999999999999999999999999999999999999999999999",
-    "\ue00c": "9999999999999999999999999999999999999999999999999999999999999999",
-    "\ue00d": "9999999999999999999999999999999999999999999999999999999999999999",
-    "\ue010": "9999999999999999999999999999999999999999999999999999999999999999",
-    "\ue015": "9999999999999999999999999999999999999999999999999999999999999999",
-    "\ue018": "9999999999999999999999999999999999999999999999999999999999999999",
-    "\ue01a": "9999999999999999999999999999999999999999999999999999999999999999",
-    "\ue01b": "9999999999999999999999999999999999999999999999999999999999999999",
-    "\ue01d": "9999999999999999999999999999999999999999999999999999999999999999",
-    "\ue021": "9999999999999999999999999999999999999999999999999999999999999999",
-    "\ue022": "9999999999999999999999999999999999999999999999999999999999999999",
-    "\ue025": "9999999999999999999999999999999999999999999999999999999999999999",
-    "\ue050": "9999999999999999999999999999999999999999999999999999999999999999",
-    "\ue051": "9999999999999999999999999999999999999999999999999999999999999999",
-    "\ue053": "9999999999999999999999999999999999999999999999999999999999999999",
-    "\ue054": "9999999999999999999999999999999999999999999999999999999999999999",
-    "\ue084": "9999999999999999999999999999999999999999999999999999999999999999"
-  },
-  "digits": {
-    "0": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-    "1": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-    "2": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-    "3": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-    "4": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-    "5": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-    "6": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-    "7": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-    "8": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-    "9": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
-  },
   "stats": {
     "Accessory Power": { "colour": "6" },
     "Attack Speed": { "glyph": "\ue001", "colour": "e" },

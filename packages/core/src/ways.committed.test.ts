@@ -14,7 +14,7 @@ import { SOURCE_PLACES, sourceLinesOf, unplacedSourceLines } from './sources.ts'
 import { isChestDrop, itemWays } from './ways.ts'
 
 const committed = fileURLToPath(new URL('../data/', import.meta.url))
-const catalog = await loadItemCatalog(committed, null)
+const catalog = await loadItemCatalog(committed)
 const { items }: Pick<Snapshot, 'items'> = JSON.parse(await readFile(`${committed}snapshot.json`, 'utf8'))
 const shards = catalog.shards.all()
 const mobs = catalog.mobs.all()
