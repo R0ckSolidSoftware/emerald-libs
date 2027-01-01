@@ -1,5 +1,6 @@
 import { dropOddsKind, givesItem, toRoman } from '@r0cksolid/emerald-core'
 import type { XpSkill } from '@r0cksolid/emerald-core/levels'
+import type { ShardRecipe } from '@r0cksolid/emerald-core/shards'
 import type {
   DropSource,
   FusionOption,
@@ -8,7 +9,6 @@ import type {
   Recipe,
   Safari,
   ShardPair,
-  ShardRecipe,
   Skill,
   Way,
 } from '@r0cksolid/emerald-core'

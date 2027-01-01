@@ -1,15 +1,12 @@
 // The Attribute Menu's hunting lines are prose, so the reader is checked against the
 // committed snapshot: a refresh that brings a new tool or rewords a method fails here,
 // as does a reworded Critter Safari line.
-import { readFile } from 'node:fs/promises'
-import { fileURLToPath } from 'node:url'
+import data from '@r0cksolid/emerald-core/data/shards.json' with { type: 'json' }
 import { expect, it } from 'vitest'
 import { huntOf } from './hunting.ts'
 import { safariOf } from './safari.ts'
-import type { Snapshot } from './snapshot.ts'
 
-const committed = fileURLToPath(new URL('../data/', import.meta.url))
-const { shards }: Pick<Snapshot, 'shards'> = JSON.parse(await readFile(`${committed}snapshot.json`, 'utf8'))
+const { shards } = data
 const hunts = shards.flatMap((shard) => shard.huntingLines.map(huntOf))
 
 it('reads every committed hunting line with a set wording as its method', () => {

@@ -678,19 +678,9 @@ describe('importDirectory', () => {
   })
 
   it('stores a shard record per shard, and the SkyShards revision in the meta', async () => {
-    const { snapshot, meta } = await importDirectory(sources, importedAt)
+    const { shards, meta } = await importDirectory(sources, importedAt)
 
-    expect(snapshot.shards.map(({ code }) => code)).toEqual([
-      'C1',
-      'C4',
-      'C7',
-      'C13',
-      'U40',
-      'R49',
-      'L30',
-      'L33',
-      'L49',
-    ])
+    expect(shards.shards.map(({ code }) => code)).toEqual(['C1', 'C4', 'C7', 'C13', 'U40', 'R49', 'L30', 'L33', 'L49'])
     expect(meta).toMatchObject({
       skyshardsRevision: sources.skyshards.revision,
       skyshardsCommitDate: sources.skyshards.commitDate,
@@ -1673,6 +1663,7 @@ describe('importDirectory', () => {
     expect(JSON.parse(texts[DATA_FILES.greenhouse])).toEqual(first.greenhouse)
     expect(JSON.parse(texts[DATA_FILES.levels])).toEqual(first.levels)
     expect(JSON.parse(texts[DATA_FILES.loot])).toEqual(first.loot)
+    expect(JSON.parse(texts[DATA_FILES.shards])).toEqual(first.shards)
     expect(SnapshotSchema.safeParse(first.snapshot).error?.issues).toBeUndefined()
     // File-name order decides item order, whatever order the file system lists them in.
     const ids = first.snapshot.items.map((item) => item.id)

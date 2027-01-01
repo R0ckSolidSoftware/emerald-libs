@@ -1,6 +1,6 @@
 # Attribute shards
 
-Attribute shards, the Fusion Machine rules the core applies to them, and the shard records in the snapshot. The rest of the snapshot and its refresh are in [Item catalog](ITEMS.md).
+Attribute shards, the Fusion Machine rules the core applies to them, and the shard records in `shards.json`. The rest of the snapshot and its refresh are in [Item catalog](ITEMS.md).
 
 Attribute shards are items whose main ways in, hunting and the Fusion Machine, are not in NEU's item files. Their facts come from [SkyShards](https://github.com/Campionnn/SkyShards), which `pnpm items:import` reads the way it reads NEU: a fresh shallow clone of the default branch's HEAD in the same run, with the revision and commit date recorded in the meta and its MIT licence kept as `LICENSE.skyshards`. `--recorded` fetches the recorded revision instead, as it does for NEU. The importer reads three files, and only these fields:
 
@@ -26,7 +26,7 @@ SkyShards is an app's data files, not a published dataset, so the import is reje
 
 ## The shard record
 
-`snapshot.shards` holds one record per shard, lowest rarity first, then lower number. A record holds:
+`shards.json` holds one record per shard, lowest rarity first, then lower number, in the shape of `ShardRecordSchema` in [`packages/core/src/shards/schema.ts`](../packages/core/src/shards/schema.ts). A record holds:
 
 - the item id and the menu code, such as `R27`, and the rarity and number the code spells;
 - the category, families and tab;
@@ -41,7 +41,7 @@ A Special recipe is imported structured, from `input1` and `input2`, not parsed 
 
 ## Fusion rules
 
-`createFusion` in `packages/core/src/fusion.ts` computes what the Fusion Machine offers for a pair of shards, and the catalog builds it when a shard is first asked about. Every rule below was confirmed in the Fusion Machine on 2026-10-18, and outputs are listed in the machine's order. A pair is offered at most three shards, never an input or a repeat.
+`catalog.shards.fuse(aId, bId)` answers what the Fusion Machine offers for a pair of shards. The fusion engine behind it, `createFusion` in `packages/core/src/shards/fusion.ts`, is built when a shard is first asked about. Every rule below was confirmed in the Fusion Machine on 2026-10-18, and outputs are listed in the machine's order. A pair is offered at most three shards, never an input or a repeat.
 
 - **Chameleon.** When either input is Chameleon, the machine offers the other input's next three numbers and nothing else. The j-th number missing from that rarity takes number j of the next rarity. A slot is skipped when its shard is not Chameleon-able or is an input, and a pair with nothing left is refused.
   - Chocobun `C48` with Chameleon gives Foxtrot `C49`, then Bramble `U1` and Tide `U2` for the missing `C50` and `C51`.
@@ -62,9 +62,9 @@ A Special recipe is imported structured, from `input1` and `input2`, not parsed 
 
 A Chameleon output gives 1, a Special 2 and an ID result 1. Pure Reptile's chance to double an output is not modelled.
 
-The engine also answers the reverse question for one shard, which the catalog's `shardOf` returns: its record, its ID origins and its Chameleon origins, each origin as a pair of the origin and its partner. An ID origin is listed with one pair the engine confirms offers the shard as its ID result: the origin with itself, or else its first partner by priority. An origin no pair confirms is left out, because no pair in the machine shows it. A Chameleon origin is paired with Chameleon. The engine confirms the ID origins of only the shard it is asked for, and indexes every shard's Chameleon origins from the pairs with Chameleon, so neither needs a table of every pair.
+The reverse question for one shard is `catalog.shards.originsOf(id)`: its ID origins and its Chameleon origins, each origin as a pair of the origin and its partner. An ID origin is listed with one pair the engine confirms offers the shard as its ID result: the origin with itself, or else its first partner by priority. An origin no pair confirms is left out, because no pair in the machine shows it. A Chameleon origin is paired with Chameleon. The engine confirms the ID origins of only the shard it is asked for, and indexes every shard's Chameleon origins from the pairs with Chameleon, so neither needs a table of every pair.
 
-The catalog's `shards` lists every shard record in record order. Its `fusionsInto` answers the complete reverse question: every pair the machine offers a shard for, with the output's kind and count, each pair once. It lists what `shardOf` leaves out: every partner of an ID origin, and every pair the machine offers a Special for. It is empty for a shard nothing fuses into and for any other item. Its answer comes from a table of every unordered pair, self-pairs included, which is enough because a pair gives the same outputs in either order. Each pair's inputs, and the pairs themselves, are in record order: lowest rarity first, then lower number. The engine sorts the records itself, so the order doesn't depend on how the snapshot lists them. At SkyShards `de569c9` the table holds about 132,000 outputs and takes a few tens of milliseconds to build, so the catalog builds it on the first call, not when it loads, and keeps it.
+`catalog.shards.all()` lists every shard record in record order, and `catalog.shards.get(id)` answers one. `catalog.shards.fusionsFor(id)` answers the complete reverse question: every pair the machine offers a shard for, with the output's kind and count, each pair once. It lists what `originsOf` leaves out: every partner of an ID origin, and every pair the machine offers a Special for. It is empty for a shard nothing fuses into and for any other item. Its answer comes from a table of every unordered pair, self-pairs included, which is enough because a pair gives the same outputs in either order. Each pair's inputs, and the pairs themselves, are in record order: lowest rarity first, then lower number. The engine sorts the records itself, so the order doesn't depend on how `shards.json` lists them. At SkyShards `de569c9` the table holds about 132,000 outputs and takes a few tens of milliseconds to build, so it is built on the first call for a shard, not when the catalog loads, and kept.
 
 ## Choosing a fusion
 

@@ -48,7 +48,6 @@ describe('checkDisplayIcons', () => {
       dropSources: [],
       islands: {},
       npcs: [],
-      shards: [],
       collections: [],
       minedBlocks: [],
       glyphs: {},

@@ -223,13 +223,13 @@ function findMisfit(parsed: ParsedFile): string | undefined {
  * @param data - The records to count.
  * @returns The meta's `counts`.
  */
-export function dataCounts({ snapshot, greenhouse, levels, loot }: Omit<CatalogData, 'meta'>): Meta['counts'] {
+export function dataCounts({ snapshot, greenhouse, levels, loot, shards }: Omit<CatalogData, 'meta'>): Meta['counts'] {
   const countOf = (kind: RecipeKind) => snapshot.recipes.filter((recipe) => recipe.kind === kind).length
   const iconsOf = (kind: Item['icon']['kind']) => snapshot.items.filter((item) => item.icon.kind === kind).length
   return {
     items: snapshot.items.length,
     dropSources: snapshot.dropSources.length,
-    shards: snapshot.shards.length,
+    shards: shards.shards.length,
     collections: snapshot.collections.length,
     minedBlocks: snapshot.minedBlocks.length,
     skillActions: levels.skillActions.length,
@@ -630,7 +630,6 @@ export async function importDirectory(sources: ImportSources, importedAt: string
     dropSources: parsed.flatMap((file) => file.dropSources).filter((source) => hasItemFile(source.item)),
     islands,
     npcs: parsed.flatMap(({ npc }) => npc ?? []),
-    shards,
     collections: gathered.collections,
     minedBlocks: mined.minedBlocks,
     glyphs,
@@ -669,6 +668,7 @@ export async function importDirectory(sources: ImportSources, importedAt: string
       skillActions: experience.skillActions,
     },
     loot: { schemaVersion: SCHEMA_VERSION, rows: lootRows },
+    shards: { schemaVersion: SCHEMA_VERSION, shards },
   }
   const meta = describeData(data, sources, importedAt, skipped, {
     collections: gathered.pin,

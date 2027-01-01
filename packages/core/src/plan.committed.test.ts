@@ -143,16 +143,16 @@ describe('plans on the committed snapshot', () => {
     // Judged apart from the planner's own isOpen, so a gate it misreads as open fails here:
     // only an upgrade tag leaves a way open.
     const open = (way: Way) => way.branch === 'obtain' && way.tags.every((tag) => tag.kind === 'upgrade')
-    const stranded = catalog.shards.flatMap((shard) =>
+    const stranded = catalog.shards.all().flatMap((shard) =>
       plan(shard.id)
-        .materials.filter(({ item, ways }) => catalog.shardOf(item) !== undefined && !ways.some(open))
+        .materials.filter(({ item, ways }) => catalog.shards.get(item) !== undefined && !ways.some(open))
         .map(({ item }) => `${shard.id} needs ${item}`),
     )
     expect(stranded).toEqual([])
   })
 
   it('plans one fusion option on each Shard fusion step, and none elsewhere', () => {
-    const wrong = catalog.shards.flatMap((shard) => {
+    const wrong = catalog.shards.all().flatMap((shard) => {
       const { steps, materials } = plan(shard.id)
       return [...steps, ...materials].flatMap((entry) => {
         const fuses = 'way' in entry && entry.way.method === 'shardFusion'
@@ -166,9 +166,9 @@ describe('plans on the committed snapshot', () => {
   // Route costs rise along every fusion only while each input's amount is at least the
   // output's count; with 1 per slot and 2 out, a route could make a shard from itself.
   it('takes at least as many of each fusion input as the fusion gives', () => {
-    const cheap = catalog.shards.flatMap((shard) =>
-      catalog
-        .fusionsInto(shard.id)
+    const cheap = catalog.shards.all().flatMap((shard) =>
+      catalog.shards
+        .fusionsFor(shard.id)
         .filter(({ inputs, count }) => inputs.some(({ inputAmount }) => inputAmount < count))
         .map(({ inputs }) => `${inputs.map(({ id }) => id).join(' + ')} → ${shard.id}`),
     )

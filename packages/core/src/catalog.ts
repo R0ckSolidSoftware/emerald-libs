@@ -1,6 +1,4 @@
 import type { Collection } from './collections.ts'
-import { createFusion } from './fusion.ts'
-import type { Fusion, ShardOrigins } from './fusion.ts'
 import { codePointLabel } from './characters.ts'
 import type { DigitGlyphs, Glyph } from './glyphs.ts'
 import { createGreenhouse } from './greenhouse/greenhouse.ts'
@@ -12,6 +10,9 @@ import type { LevelsData } from './levels/schema.ts'
 import { createLoot } from './loot/loot.ts'
 import type { Loot } from './loot/loot.ts'
 import type { LootData } from './loot/schema.ts'
+import { createShards } from './shards/shards.ts'
+import type { Shards } from './shards/shards.ts'
+import type { ShardsData } from './shards/schema.ts'
 import { DEFAULT_LEVEL_STYLE } from './shared/level-style.ts'
 import type { LevelStyle } from './shared/level-style.ts'
 import type { MinedBlock } from './mined-blocks.ts'
@@ -24,7 +25,6 @@ import { searchIndex, searchPage, searchRecords, shownName, summaryOf } from './
 import type { SearchFilter, SearchRecord, SummaryStyle } from './search.ts'
 import type { SearchPage } from './search-schema.ts'
 import type { Meta, Snapshot } from './snapshot.ts'
-import type { ShardRecord } from './shard.ts'
 import type { StatTable } from './stats.ts'
 import type { RelatedItem } from './summary.ts'
 
@@ -85,20 +85,6 @@ export type ItemCatalog = {
    * more for these, such as the id. An unknown id answers false.
    */
   readonly sharesName: (id: string) => boolean
-  /** Every shard record, lowest rarity first, then lower number. */
-  readonly shards: DeepReadonly<Array<ShardRecord>>
-  /**
-   * The shard record of a shard item and the pairs that fuse into it, from the fusion
-   * engine's index, built once on first use; `undefined` for any other item.
-   */
-  readonly shardOf: (id: string) => DeepReadonly<ShardOrigins> | undefined
-  /**
-   * Every pair the Fusion Machine offers a shard for, with the output's kind and count;
-   * empty for a shard nothing fuses into and for any other item. Unlike `shardOf`, it
-   * lists every pair, Specials included. The first call builds the table by fusing every
-   * pair of shards and keeps it; docs/SHARDS.md says what that costs.
-   */
-  readonly fusionsInto: (id: string) => DeepReadonly<Array<Fusion>>
   /** An item's collection, naming its skill; `undefined` for an item no collection counts. */
   readonly collectionOf: (id: string) => DeepReadonly<Collection> | undefined
   /** Every mined block that drops the item, in snapshot order. */
@@ -114,6 +100,8 @@ export type ItemCatalog = {
   readonly levels: Levels
   /** The Catacombs' and Kuudra's reward chests, and what they hold. */
   readonly loot: Loot
+  /** The attribute shards, and what the Fusion Machine makes of them. */
+  readonly shards: Shards
   /**
    * One page of rows for the items whose display name or id best matches the query:
    * at most `limit` rows, best first, after skipping the best `offset` rows. Matching
@@ -339,6 +327,7 @@ export type CatalogData = {
   readonly greenhouse: GreenhouseData
   readonly levels: LevelsData
   readonly loot: LootData
+  readonly shards: ShardsData
 }
 
 /**
@@ -427,9 +416,6 @@ export function indexCatalog(
     }
     return counts
   })
-  // Ways and plans ask about every item. Only a shard needs the fusion engine.
-  const shardIds = once(() => new Set(snapshot.shards.map(({ id }) => id)))
-  const fusion = once(() => createFusion(snapshot.shards))
   const collections = checked(() =>
     indexUnique('collection', snapshot.collections, (collection) => [collection.item, collection]),
   )
@@ -437,6 +423,7 @@ export function indexCatalog(
   const greenhouse = once(() => createGreenhouse(data.greenhouse))
   const levelsGroup = once(() => createLevels(data.levels))
   const loot = once(() => createLoot(data.loot))
+  const shards = once(() => createShards(data.shards))
   const npcs = checked(() =>
     indexUnique('NPC', snapshot.npcs, ({ id, islandId, coordinates }): [string, NpcPlace] => [
       id,
@@ -474,11 +461,6 @@ export function indexCatalog(
       const record = recordOf(id)
       return record !== undefined && (nameCounts().get(shownName(record, levels)) ?? 0) > 1
     },
-    get shards() {
-      return fusion().shards
-    },
-    shardOf: (id) => (shardIds().has(id) ? fusion().originsOf(id) : undefined),
-    fusionsInto: (id) => (shardIds().has(id) ? fusion().fusionsInto(id) : []),
     collectionOf: (id) => collections().get(id),
     minedBlocksOf: (id) => minedBlocks().get(id) ?? [],
     npcOf: (id) => npcs().get(id),
@@ -490,6 +472,9 @@ export function indexCatalog(
     },
     get loot() {
       return loot()
+    },
+    get shards() {
+      return shards()
     },
     search: (query, limit, offset, filter) => searchPage(search(), query, limit, offset, filter),
   }

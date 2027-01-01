@@ -1,27 +1,14 @@
 import { z } from 'zod'
-import { SHARD_RARITIES } from './fusion.ts'
-import { IdSchema } from './shared/schema.ts'
+import { SCHEMA_VERSION } from '../shared/schema-version.ts'
+import { IdSchema, ImmutableArray } from '../shared/schema.ts'
+import { SHARD_CATEGORIES, SHARD_RARITIES, SKILL_TABS } from './attribute-menu.ts'
 
 export const ShardRaritySchema = z.enum(SHARD_RARITIES)
 export type ShardRarity = z.infer<typeof ShardRaritySchema>
 
-export const SHARD_CATEGORIES = ['Forest', 'Water', 'Combat'] as const
 export const ShardCategorySchema = z.enum(SHARD_CATEGORIES)
 export type ShardCategory = z.infer<typeof ShardCategorySchema>
 
-/** The Attribute Menu's tabs. A shard sits in exactly one. */
-export const SKILL_TABS = [
-  'Global',
-  'Combat',
-  'Hunting',
-  'Fishing',
-  'Foraging',
-  'Farming',
-  'Mining',
-  'Taming',
-  'Enchanting',
-  'Alchemy',
-] as const
 export const SkillTabSchema = z.enum(SKILL_TABS)
 export type SkillTab = z.infer<typeof SkillTabSchema>
 
@@ -67,7 +54,7 @@ export type ShardRecipe = z.infer<typeof ShardRecipeSchema>
  * An attribute shard's fusion facts and Attribute Menu text.
  *
  * @remarks
- * Only data is held, never fusion results: `createFusion` computes those. Rarity and
+ * Only data is held, never fusion results: `createShards` computes those. Rarity and
  * number repeat what the code says. The menu lines are plain text in game order, without
  * the leading "- "; lines starting "Fusing" describe the Special recipe, and every other
  * line is a way to hunt the shard.
@@ -95,3 +82,11 @@ export const ShardRecordSchema = z.strictObject({
   fusingLines: z.array(z.string()).readonly(),
 })
 export type ShardRecord = z.infer<typeof ShardRecordSchema>
+
+/** What `shards.json` holds. */
+export const ShardsDataSchema = z.strictObject({
+  schemaVersion: z.literal(SCHEMA_VERSION),
+  /** One record per attribute shard, lowest rarity first, then lower number. */
+  shards: ImmutableArray(ShardRecordSchema),
+})
+export type ShardsData = z.infer<typeof ShardsDataSchema>

@@ -20,10 +20,10 @@ const {
   dropSources,
   items,
   recipes,
-  shards,
-}: Pick<Snapshot, 'mobVariants' | 'dropSources' | 'items' | 'recipes' | 'shards'> = JSON.parse(
+}: Pick<Snapshot, 'mobVariants' | 'dropSources' | 'items' | 'recipes'> = JSON.parse(
   await readFile(`${committed}snapshot.json`, 'utf8'),
 )
+const shards = catalog.shards.all()
 const droppedItems = new Set(dropSources.map((source) => source.item))
 
 /** The methods each drop table's drops were placed under, by table id. */

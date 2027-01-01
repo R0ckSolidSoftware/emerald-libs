@@ -1,6 +1,6 @@
 import { z } from 'zod'
-import { SHARD_CATEGORIES, SHARD_RARITIES, SKILL_TABS, ShardRecordSchema } from '@r0cksolid/emerald-core'
-import type { ShardRecord, ShardRequirement, ShardToken } from '@r0cksolid/emerald-core'
+import { SHARD_CATEGORIES, SHARD_RARITIES, SKILL_TABS, ShardRecordSchema } from '@r0cksolid/emerald-core/shards'
+import type { ShardRecord, ShardRequirement, ShardToken } from '@r0cksolid/emerald-core/shards'
 import { checked, readJson } from './checked.ts'
 import { rarityName, stripColors } from './formatting.ts'
 

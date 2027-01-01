@@ -20,6 +20,7 @@
     "data/greenhouse.json",
     "data/levels.json",
     "data/loot.json",
+    "data/shards.json",
     "data/LICENSE*",
     "data-types"
   ],
@@ -29,6 +30,7 @@
     "./greenhouse": "./src/greenhouse/index.ts",
     "./levels": "./src/levels/index.ts",
     "./loot": "./src/loot/index.ts",
+    "./shards": "./src/shards/index.ts",
     "./data/greenhouse.json": {
       "types": "./data-types/greenhouse.d.ts",
       "default": "./data/greenhouse.json"
@@ -40,6 +42,10 @@
     "./data/loot.json": {
       "types": "./data-types/loot.d.ts",
       "default": "./data/loot.json"
+    },
+    "./data/shards.json": {
+      "types": "./data-types/shards.d.ts",
+      "default": "./data/shards.json"
     },
     "./package.json": "./package.json"
   },
@@ -66,6 +72,10 @@
         "types": "./dist/loot.d.mts",
         "default": "./dist/loot.mjs"
       },
+      "./shards": {
+        "types": "./dist/shards.d.mts",
+        "default": "./dist/shards.mjs"
+      },
       "./data/greenhouse.json": {
         "types": "./data-types/greenhouse.d.ts",
         "default": "./data/greenhouse.json"
@@ -77,6 +87,10 @@
       "./data/loot.json": {
         "types": "./data-types/loot.d.ts",
         "default": "./data/loot.json"
+      },
+      "./data/shards.json": {
+        "types": "./data-types/shards.d.ts",
+        "default": "./data/shards.json"
       },
       "./package.json": "./package.json"
     }

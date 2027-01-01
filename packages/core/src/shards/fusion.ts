@@ -1,8 +1,6 @@
-import { onceEach } from './shared/once.ts'
-import type { ShardRarity, ShardRecord, ShardRequirement, ShardToken } from './shard.ts'
-
-/** Shard rarities, lowest first. A shard's code starts with the rarity's letter: `C` to `L`. */
-export const SHARD_RARITIES = ['COMMON', 'UNCOMMON', 'RARE', 'EPIC', 'LEGENDARY'] as const
+import { onceEach } from '../shared/once.ts'
+import { SHARD_RARITIES } from './attribute-menu.ts'
+import type { ShardRarity, ShardRecord, ShardRequirement, ShardToken } from './schema.ts'
 
 /** How a fusion output was reached, which also fixes its count. */
 export type FusionKind = 'chameleon' | 'special' | 'id'
@@ -21,7 +19,7 @@ export type FusionPair = {
 }
 
 /**
- * One fusion that makes a shard, as `fusionsInto` answers it: the two inputs, in record
+ * One fusion that makes a shard, as `fusionsFor` answers it: the two inputs, in record
  * order, and what the shard comes out as.
  */
 export type Fusion = {
@@ -31,12 +29,10 @@ export type Fusion = {
 }
 
 /**
- * One shard and every way into it, as `originsOf` answers it. Both lists put the
+ * The shards that fuse into one shard, as `originsOf` answers it. Both lists put the
  * highest-rarity origin first, then the lower number.
  */
 export type ShardOrigins = {
-  /** The shard's record, which holds its Special recipe when it has one. */
-  readonly shard: ShardRecord
   /** Shards whose ID result it is, each with one pair that offers it as its ID output. */
   readonly idOrigins: ReadonlyArray<FusionPair>
   /** Shards that offer it fused with Chameleon, the partner. */
@@ -112,7 +108,7 @@ function offer(
  *
  * @remarks
  * Call it once per record set; `fuse` then answers each pair without scanning every pair,
- * and `originsOf` confirms only the pairs of the shard it is asked for. `fusionsInto`
+ * and `originsOf` confirms only the pairs of the shard it is asked for. `fusionsFor`
  * builds its table of every pair on its first call. `shards` holds the records in record
  * order. The records must be the whole set, because ID and Chameleon results depend on
  * which numbers exist.
@@ -227,7 +223,7 @@ export function createFusion(shards: ReadonlyArray<ShardRecord>) {
    * A Chameleon input offers only Chameleon results. Otherwise the Specials the pair
    * satisfies come first, then the ID results. An input or a repeat is never offered, and
    * only the first three survive. The outputs never depend on which slot holds which
-   * input; `fusionsInto` relies on that to fuse each unordered pair once.
+   * input; `fusionsFor` relies on that to fuse each unordered pair once.
    *
    * @param a - One of the engine's own records: they are compared by identity.
    * @param b - Another, or the same one.
@@ -293,20 +289,19 @@ export function createFusion(shards: ReadonlyArray<ShardRecord>) {
   const chameleonOrigins = indexChameleonOrigins()
 
   /**
-   * Answers one shard's record and what fuses into it.
+   * Answers what fuses into one shard.
    *
    * @remarks
    * An origin is listed only with a pair that `fuse` confirms offers the shard; the
    * machine's three-output cap can hide other pairs. Each answer is kept.
    *
    * @param id - The shard's item id.
-   * @returns Its record and origins, or `undefined` when the id is no shard.
+   * @returns Its origins, or `undefined` when the id is no shard.
    */
   const originsOf = onceEach((id: string): ShardOrigins | undefined => {
     const shard = byId.get(id)
     return (
       shard && {
-        shard,
         idOrigins: idOriginsOf(shard),
         chameleonOrigins: chameleonOrigins.get(id) ?? [],
       }
@@ -351,10 +346,10 @@ export function createFusion(shards: ReadonlyArray<ShardRecord>) {
    * @returns Each pair once, in record order of its first input, then its second;
    * empty when nothing fuses into the shard or the id is no shard.
    */
-  function fusionsInto(id: string): ReadonlyArray<Fusion> {
+  function fusionsFor(id: string): ReadonlyArray<Fusion> {
     fusions ??= indexFusions()
     return fusions.get(id) ?? []
   }
 
-  return { shards: inRecordOrder, fuse, originsOf, fusionsInto }
+  return { shards: inRecordOrder, fuse, originsOf, fusionsFor }
 }

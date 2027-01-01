@@ -81,7 +81,7 @@ export function waysSectionsOf(
 ): ReadonlyArray<WaysSection> {
   const ways = itemWays(catalog, row.item)
   const listed = waySections(ways, styles, names, {
-    special: catalog.shardOf(row.item)?.shard.recipe,
+    special: catalog.shards.get(row.item)?.recipe,
     whoIs: (name, among) => whoIs(catalog, name, among),
   })
   const options = row.kind === 'material' ? row.fusionOptions : row.kind === 'step' ? row.step.fusionOptions : undefined

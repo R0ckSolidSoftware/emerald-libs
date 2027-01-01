@@ -3,6 +3,7 @@ import type { CatalogData } from './catalog.ts'
 import { GreenhouseDataSchema } from './greenhouse/schema.ts'
 import { LevelsDataSchema } from './levels/schema.ts'
 import { LootDataSchema } from './loot/schema.ts'
+import { ShardsDataSchema } from './shards/schema.ts'
 import { MetaSchema, SnapshotSchema } from './snapshot.ts'
 
 /**
@@ -46,17 +47,20 @@ export function checkRecords({
   greenhouse,
   levels,
   loot,
+  shards,
 }: {
   snapshot: unknown
   meta: unknown
   greenhouse: unknown
   levels: unknown
   loot: unknown
+  shards: unknown
 }): CatalogData {
   check(SnapshotSchema, snapshot, 'snapshot.json')
   check(MetaSchema, meta, 'snapshot.meta.json')
   check(GreenhouseDataSchema, greenhouse, 'greenhouse.json')
   check(LevelsDataSchema, levels, 'levels.json')
   check(LootDataSchema, loot, 'loot.json')
-  return { snapshot, meta, greenhouse, levels, loot }
+  check(ShardsDataSchema, shards, 'shards.json')
+  return { snapshot, meta, greenhouse, levels, loot, shards }
 }

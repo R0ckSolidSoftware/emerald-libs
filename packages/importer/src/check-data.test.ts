@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { MutationRecord, PlantRecord } from '@r0cksolid/emerald-core/greenhouse'
 import type { SlayerRecord } from '@r0cksolid/emerald-core/levels'
-import { checkGreenhouse, checkLevels } from './check-data.ts'
+import type { ShardRecord } from '@r0cksolid/emerald-core/shards'
+import { checkGreenhouse, checkLevels, checkShards } from './check-data.ts'
 
 describe('checkGreenhouse', () => {
   const wart = { kind: 'item', id: 'NETHER_STALK' } as const
@@ -89,5 +90,29 @@ describe('checkLevels', () => {
     expect(() => checkLevels({ ...sound, floorXp: [run(true, 80), run(true, 100)] })).toThrow(
       'The Catacombs floor M1 has more than one record.',
     )
+  })
+})
+
+describe('checkShards', () => {
+  const grove: ShardRecord = {
+    id: 'ATTRIBUTE_SHARD_NATURE_ELEMENTAL;1',
+    code: 'C1',
+    rarity: 'COMMON',
+    number: 1,
+    category: 'Forest',
+    families: ['Elemental'],
+    skillTab: 'Global',
+    inputAmount: 2,
+    synthesizable: true,
+    chameleonable: true,
+    huntingLines: [],
+    fusingLines: [],
+  }
+
+  it.each([
+    [{ ...grove, number: 2 }, 'The shard ATTRIBUTE_SHARD_NATURE_ELEMENTAL;1 has more than one record.'],
+    [{ ...grove, id: 'ATTRIBUTE_SHARD_FOG_ELEMENTAL;1' }, 'The shard COMMON 1 has more than one record.'],
+  ])('rejects two shards with one id, or with one rarity and number: %#', (second, message) => {
+    expect(() => checkShards({ shards: [grove, second] })).toThrow(message)
   })
 })

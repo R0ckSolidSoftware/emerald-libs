@@ -69,8 +69,6 @@ export {
   type ForgeStepTime,
   type ForgeTime,
 } from './forge-time.ts'
-export { SHARD_RARITIES } from './fusion.ts'
-export type { Fusion, FusionKind, FusionPair, ShardOrigins } from './fusion.ts'
 // `ShardCostSchema` and shard routing stay internal: a cost is read from a plan's options.
 export { FusionOptionSchema, type FusionOption } from './plan-schema.ts'
 export {
@@ -169,24 +167,6 @@ export { itemPlan, priceFor } from './plan.ts'
 export { SafariSchema, type Safari } from './safari.ts'
 export { SearchPageSchema, SearchRowSchema, type SearchPage, type SearchRow } from './search-schema.ts'
 export type { SearchFilter } from './search.ts'
-export {
-  SHARD_CATEGORIES,
-  SKILL_TABS,
-  ShardCategorySchema,
-  ShardRaritySchema,
-  ShardRecipeSchema,
-  ShardRecordSchema,
-  ShardRequirementSchema,
-  ShardTokenSchema,
-  SkillTabSchema,
-  type ShardCategory,
-  type ShardRarity,
-  type ShardRecipe,
-  type ShardRecord,
-  type ShardRequirement,
-  type ShardToken,
-  type SkillTab,
-} from './shard.ts'
 export {
   CoverageEntrySchema,
   HypixelReleaseSchema,

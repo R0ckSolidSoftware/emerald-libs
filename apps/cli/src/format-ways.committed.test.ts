@@ -8,7 +8,8 @@ import { formatWays, NO_WAY, waySections } from './format-ways.ts'
 import { namerOf } from './namer.ts'
 
 const catalog = await loadItemCatalog(committedDataDirectory(), null)
-const { items, shards }: Snapshot = JSON.parse(await readFile(join(committedDataDirectory(), 'snapshot.json'), 'utf8'))
+const { items }: Snapshot = JSON.parse(await readFile(join(committedDataDirectory(), 'snapshot.json'), 'utf8'))
+const shards = catalog.shards.all()
 const plain = (text: string) => text
 
 /** The mob a way's line leads with, if it does. */
@@ -49,12 +50,11 @@ it("gives each way's line the things it names, in order, a mob with its drop tab
 it('gives the menu lines of a Special recipe every shard they name, in order', () => {
   const names = namerOf(catalog, { name: plain, aside: plain })
   const linesOf = (id: string) => {
-    const shard = catalog.shardOf(id)?.shard
     return waySections(
       itemWays(catalog, id).filter(({ evidence }) => evidence === 'fusion'),
       { dim: plain, tag: () => '' },
       names,
-      { special: shard?.recipe, whoIs: () => undefined },
+      { special: catalog.shards.get(id)?.recipe, whoIs: () => undefined },
     )
       .flatMap(({ lines }) => lines)
       .filter(({ text }) => text.startsWith('Fusing '))

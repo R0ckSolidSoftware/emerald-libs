@@ -8,6 +8,7 @@ import { GreenhouseDataSchema } from './greenhouse/schema.ts'
 import { generatedGlyphFile } from './icon-path.ts'
 import { LevelsDataSchema } from './levels/schema.ts'
 import { LootDataSchema } from './loot/schema.ts'
+import { ShardsDataSchema } from './shards/schema.ts'
 import { committedDataDirectory, loadItemCatalog } from './loader.ts'
 import type { Item } from './model.ts'
 import { MetaSchema, SnapshotSchema } from './snapshot.ts'
@@ -236,7 +237,7 @@ describe('loadItemCatalog', () => {
     })
   })
 
-  it.each(['snapshot.json', 'snapshot.meta.json', 'greenhouse.json', 'levels.json', 'loot.json'])(
+  it.each(['snapshot.json', 'snapshot.meta.json', 'greenhouse.json', 'levels.json', 'loot.json', 'shards.json'])(
     'rejects %s written in an unsupported schema version',
     async (name) => {
       const directory = await mkdtemp(join(tmpdir(), 'emerald-items-'))
@@ -258,7 +259,7 @@ describe('loadItemCatalog', () => {
     },
   )
 
-  it.each(['snapshot.json', 'snapshot.meta.json', 'greenhouse.json', 'levels.json', 'loot.json'])(
+  it.each(['snapshot.json', 'snapshot.meta.json', 'greenhouse.json', 'levels.json', 'loot.json', 'shards.json'])(
     'names %s when it cannot be parsed',
     async (name) => {
       const directory = await mkdtemp(join(tmpdir(), 'emerald-items-'))
@@ -347,6 +348,7 @@ describe('fixture snapshot', () => {
     ['greenhouse.json', GreenhouseDataSchema],
     ['levels.json', LevelsDataSchema],
     ['loot.json', LootDataSchema],
+    ['shards.json', ShardsDataSchema],
   ])('%s validates against its schema', async (name, schema) => {
     const content: unknown = JSON.parse(await readFile(join(fixture, name), 'utf8'))
 

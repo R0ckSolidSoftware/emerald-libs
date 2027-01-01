@@ -11,12 +11,12 @@ import { sortDropSources } from './drops.ts'
 import { dropGatesOf, huntGatesOf, listedGatesOf, mergeGates, offerGatesOf } from './gates.ts'
 import type { EventTag } from './gates.ts'
 import { bookName, earlierTierInputOf } from './family.ts'
-import type { FusionPair } from './fusion.ts'
+import type { FusionPair } from './shards/fusion.ts'
 import { HUNT_LINE_SOURCES, huntOf, huntsOfDrop } from './hunting.ts'
 import type { ChestPlace, Hunt } from './hunting.ts'
 import { safariOf } from './safari.ts'
 import type { AnvilRecipe, DropSource, Recipe } from './model.ts'
-import type { ShardRecord } from './shard.ts'
+import type { ShardRecord } from './shards/schema.ts'
 import { sourceLinesOf, SOURCE_PLACES } from './sources.ts'
 import type {
   BlockBreak,
@@ -538,15 +538,17 @@ export const isGathered = (catalog: ItemCatalog, id: string): boolean => gatheri
  * the item up.
  */
 export function itemWays(catalog: ItemCatalog, id: string): ReadonlyArray<Way> {
-  const origins = catalog.shardOf(id)
+  const shard = catalog.shards.get(id)
+  const origins = catalog.shards.originsOf(id)
   const fuses =
+    shard !== undefined &&
     origins !== undefined &&
-    (origins.shard.fusingLines.length > 0 || origins.idOrigins.length > 0 || origins.chameleonOrigins.length > 0)
+    (shard.fusingLines.length > 0 || origins.idOrigins.length > 0 || origins.chameleonOrigins.length > 0)
   const sources = sortDropSources(catalog.dropSourcesFor(id)).map((source) => ({
     source,
     hunts: huntsOfDrop(catalog, source),
   }))
-  const menu = (origins?.shard.huntingLines ?? []).map((line) => ({
+  const menu = (shard?.huntingLines ?? []).map((line) => ({
     line,
     safari: safariOf(line),
   }))
@@ -575,7 +577,7 @@ export function itemWays(catalog: ItemCatalog, id: string): ReadonlyArray<Way> {
     ...(fuses
       ? [
           make('shardFusion', 'fusion', {
-            fusingLines: origins.shard.fusingLines,
+            fusingLines: shard.fusingLines,
             idOrigins: origins.idOrigins.map(shardPair),
             chameleonOrigins: origins.chameleonOrigins.map(shardPair),
           }),

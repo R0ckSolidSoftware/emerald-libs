@@ -3,8 +3,8 @@
 // caller.
 import type { ItemCatalog } from './catalog.ts'
 import type { DeepReadonly } from './shared/deep-readonly.ts'
-import type { Fusion } from './fusion.ts'
-import type { ShardRecord } from './shard.ts'
+import type { Fusion } from './shards/fusion.ts'
+import type { ShardRecord } from './shards/schema.ts'
 import type { FusionOption, ShardCost } from './plan-schema.ts'
 import { isOpen } from './ways.ts'
 import type { Way } from './ways-schema.ts'
@@ -72,7 +72,7 @@ const fusionCost = ({ inputs: [x, y], count }: DeepReadonly<Fusion>, a: ShardCos
  * 2. Then fewer paid shards wins, so a fusion of shards hunted every time beats buying,
  *    whatever it costs in coins, while buying beats Charm.
  * 3. Then fewer shards in all wins.
- * 4. Then the earlier fusion in `fusionsInto`'s order, which is record order, wins.
+ * 4. Then the earlier fusion in `fusionsFor`'s order, which is record order, wins.
  *
  * A shard takes a fusion only when it costs less than its own way, so a shard hunted
  * every time is never fused: every fusion costs at least two shards per output.
@@ -85,14 +85,14 @@ const fusionCost = ({ inputs: [x, y], count }: DeepReadonly<Fusion>, a: ShardCos
  * settles one more level of every tree, so the passes end.
  *
  * @param shards - Every shard record.
- * @param fusionsInto - Every fusion that makes a shard, by its id.
+ * @param fusionsFor - Every fusion that makes a shard, by its id.
  * @param ownWay - A shard's best way without fusing, or `undefined` when it can only be
  * fused.
  * @returns Each shard's route by id; a shard with no route is absent.
  */
 function shardRoutes(
   shards: DeepReadonly<Array<ShardRecord>>,
-  fusionsInto: (id: string) => DeepReadonly<Array<Fusion>>,
+  fusionsFor: (id: string) => DeepReadonly<Array<Fusion>>,
   ownWay: (shard: DeepReadonly<ShardRecord>) => OwnWay | undefined,
 ): ReadonlyMap<string, ShardRoute> {
   const ownWays = shards.map(ownWay)
@@ -103,7 +103,7 @@ function shardRoutes(
   const chosen: Array<DeepReadonly<Fusion> | undefined> = shards.map(() => undefined)
   const indexOf = new Map(shards.map(({ id }, index) => [id, index]))
   const options = shards.map(({ id }) =>
-    fusionsInto(id).map((fusion) => ({
+    fusionsFor(id).map((fusion) => ({
       fusion,
       first: indexOf.get(fusion.inputs[0].id) ?? -1,
       second: indexOf.get(fusion.inputs[1].id) ?? -1,
@@ -159,7 +159,7 @@ type PricedFusion = {
  * Prices fusions by their inputs' routes and keeps the cheapest, by the order
  * {@link shardRoutes} chooses by, so a fused shard's route's fusion is always kept.
  *
- * @param fusions - The fusions into one shard, in `fusionsInto`'s order.
+ * @param fusions - The fusions into one shard, in `fusionsFor`'s order.
  * @param routes - Every shard's route, from {@link shardRoutes}.
  * @param limit - How many to keep.
  * @returns At most `limit` fusions, cheapest first; one taking a shard with no route is
@@ -298,14 +298,16 @@ export function shardRouting(catalog: ItemCatalog, waysOf: WaysOf, rulesPay: (id
     if (known) {
       return known
     }
-    const solved = shardRoutes(catalog.shards, catalog.fusionsInto, (shard) => ownWayOf(waysOf, rulesPay, shard.id))
+    const solved = shardRoutes(catalog.shards.all(), catalog.shards.fusionsFor, (shard) =>
+      ownWayOf(waysOf, rulesPay, shard.id),
+    )
     routesByCatalog.set(catalog, solved)
     return solved
   }
   return {
     choice: (item, path) => {
       // Only a shard asks for routes, so a plan without one never solves them.
-      if (catalog.shardOf(item) === undefined) {
+      if (catalog.shards.get(item) === undefined) {
         return { kind: 'rules' }
       }
       const route = routes().get(item)
@@ -319,10 +321,10 @@ export function shardRouting(catalog: ItemCatalog, waysOf: WaysOf, rulesPay: (id
       return route?.own === 'guaranteed' ? { kind: 'material' } : { kind: 'rules' }
     },
     options: (item, taken) => {
-      if (catalog.shardOf(item) === undefined) {
+      if (catalog.shards.get(item) === undefined) {
         return undefined
       }
-      const options = cheapestFusions(catalog.fusionsInto(item), routes(), FUSION_OPTIONS).map((priced) =>
+      const options = cheapestFusions(catalog.shards.fusionsFor(item), routes(), FUSION_OPTIONS).map((priced) =>
         optionOf(priced, taken),
       )
       return options.length > 0 ? options : undefined

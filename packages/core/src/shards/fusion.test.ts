@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { SHARDS } from '../testing/shards.ts'
+import { SHARDS } from '../../testing/shards.ts'
 import { createFusion } from './fusion.ts'
 import type { FusionOutput } from './fusion.ts'
-import type { ShardRarity, ShardRecipe, ShardRecord, ShardRequirement } from './shard.ts'
+import type { ShardRarity, ShardRecipe, ShardRecord, ShardRequirement } from './schema.ts'
 
-const { fuse, originsOf, fusionsInto } = createFusion(Object.values(SHARDS))
+const { fuse, originsOf, fusionsFor } = createFusion(Object.values(SHARDS))
 const special = (shard: ShardRecord): FusionOutput => ({
   shard,
   kind: 'special',
@@ -79,9 +79,8 @@ describe('originsOf', () => {
     })
   })
 
-  it('gives a shard only its record when nothing fuses into it', () => {
+  it('gives a shard no origins when nothing fuses into it', () => {
     expect(originsOf(s.grove.id)).toEqual({
-      shard: s.grove,
       idOrigins: [],
       chameleonOrigins: [],
     })
@@ -138,9 +137,9 @@ describe('originsOf', () => {
   })
 })
 
-describe('fusionsInto', () => {
+describe('fusionsFor', () => {
   it('lists a Special pair with its count of 2', () => {
-    expect(fusionsInto(s.harpy.id)).toContainEqual({
+    expect(fusionsFor(s.harpy.id)).toContainEqual({
       inputs: [s.flash, s.crow],
       kind: 'special',
       count: 2,
@@ -148,7 +147,7 @@ describe('fusionsInto', () => {
   })
 
   it('lists a Chameleon pair with its count of 1', () => {
-    expect(fusionsInto(s.foxtrot.id)).toContainEqual({
+    expect(fusionsFor(s.foxtrot.id)).toContainEqual({
       inputs: [s.chocobun, s.chameleon],
       kind: 'chameleon',
       count: 1,
@@ -156,7 +155,7 @@ describe('fusionsInto', () => {
   })
 
   it('lists an ID self-pair with its count of 1', () => {
-    expect(fusionsInto(s.folf.id)).toContainEqual({
+    expect(fusionsFor(s.folf.id)).toContainEqual({
       inputs: [s.revenant, s.revenant],
       kind: 'id',
       count: 1,
@@ -165,7 +164,7 @@ describe('fusionsInto', () => {
 
   it('lists each pair once, and only pairs the machine offers the shard for', () => {
     for (const target of Object.values(SHARDS)) {
-      const fusions = fusionsInto(target.id)
+      const fusions = fusionsFor(target.id)
       // Sorted, so a pair listed in both orders counts as a repeat.
       const pairs = fusions.map(({ inputs }) =>
         inputs
@@ -180,7 +179,7 @@ describe('fusionsInto', () => {
     }
   })
 
-  // `fusionsInto` fuses each unordered pair once, which is complete only while this holds.
+  // `fusionsFor` fuses each unordered pair once, which is complete only while this holds.
   it('offers a pair the same outputs whichever slot holds which input', () => {
     const shards = Object.values(SHARDS)
     for (const a of shards) {
@@ -191,7 +190,7 @@ describe('fusionsInto', () => {
   })
 
   it('answers no pairs for a shard nothing fuses into, or an id that is no shard', () => {
-    expect(fusionsInto(s.revenant.id)).toEqual([])
-    expect(fusionsInto('DIAMOND')).toEqual([])
+    expect(fusionsFor(s.revenant.id)).toEqual([])
+    expect(fusionsFor('DIAMOND')).toEqual([])
   })
 })

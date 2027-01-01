@@ -5,7 +5,6 @@ import { MinedBlockSchema } from './mined-blocks.ts'
 import { ItemSchema, MobVariantSchema, RECIPE_KINDS, RecipeSchema, StoredDropSourceSchema } from './model.ts'
 import { ImmutableArray } from './shared/schema.ts'
 import { IslandTableSchema, NpcRecordSchema } from './places.ts'
-import { ShardRecordSchema } from './shard.ts'
 import { SCHEMA_VERSION } from './shared/schema-version.ts'
 import { StatTableSchema } from './stats.ts'
 
@@ -22,7 +21,6 @@ export const SnapshotSchema = z.strictObject({
   /** One record per NPC NEU places on an island, by the name of its file. */
   npcs: ImmutableArray(NpcRecordSchema),
   /** One record per attribute shard, lowest rarity first, then lower number. */
-  shards: ImmutableArray(ShardRecordSchema),
   /** One record per collection item, by skill in `SKILLS` order, then by item id. */
   collections: ImmutableArray(CollectionSchema),
   /** One record per NEU mining block file, by the file's path. */

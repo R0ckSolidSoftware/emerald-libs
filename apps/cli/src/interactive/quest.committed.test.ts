@@ -14,7 +14,9 @@ const { recipes }: Snapshot = JSON.parse(await readFile(join(committedDataDirect
  * Every committed recipe's output and every shard, each once. Recipes make few shards,
  * since no recipe records a fusion, so the shards bring the fusion steps.
  */
-const targets = [...new Set([...recipes.map((recipe) => recipe.output), ...catalog.shards.map((shard) => shard.id)])]
+const targets = [
+  ...new Set([...recipes.map((recipe) => recipe.output), ...catalog.shards.all().map((shard) => shard.id)]),
+]
 
 // Re-deriving every row from the steps' runs must land on the plan's own counts, which
 // covers recipes that make more than one a run and fusions that make two.
