@@ -4,7 +4,7 @@ import { z } from 'zod'
 import type { ItemCatalog } from './catalog.ts'
 import type { DeepReadonly } from './shared/deep-readonly.ts'
 import type { DungeonChestLoot, KuudraChestLoot } from './loot/schema.ts'
-import type { DropSource } from './model.ts'
+import type { StoredDropSource } from './mobs/schema.ts'
 import type { ListedMethod } from './ways.ts'
 
 /**
@@ -160,14 +160,18 @@ export const HUNT_LINE_SOURCES: ReadonlyMap<string, HuntLineSources> = new Map([
  * Zealot's `Catch with Pocket Black Hole`. A shard dropped outright, such as by a slayer
  * boss or from a Tree Gift, has notes naming none, and stays a drop.
  *
+ * @param drop - The drop, as a mob's variant or an item's drop sources give it.
  * @returns The methods its notes name, then any other note as `other`, which tells how
  * else to get the shard rather than how to hunt this mob. A fusion note is left out, as
  * the shard's fusing lines state it. Empty for a drop.
  */
-export function huntsOfDrop(catalog: ItemCatalog, source: DeepReadonly<DropSource>): ReadonlyArray<Hunt> {
-  if (catalog.summaryOf(source.item)?.category !== 'shard') {
+export function huntsOfDrop(
+  catalog: ItemCatalog,
+  drop: DeepReadonly<Pick<StoredDropSource, 'item' | 'notes'>>,
+): ReadonlyArray<Hunt> {
+  if (catalog.summaryOf(drop.item)?.category !== 'shard') {
     return []
   }
-  const hunts = source.notes.map(huntOf).filter((hunt) => !(hunt.kind === 'other' && hunt.text.startsWith('Fusing')))
+  const hunts = drop.notes.map(huntOf).filter((hunt) => !(hunt.kind === 'other' && hunt.text.startsWith('Fusing')))
   return hunts.some((hunt) => hunt.kind !== 'other') ? hunts : []
 }

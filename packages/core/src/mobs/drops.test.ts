@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 import { dropOddsKind, mobId, sortDropSources } from './drops.ts'
-import { StoredDropSourceSchema } from './model.ts'
-import type { DropSource } from './model.ts'
+import { StoredDropSourceSchema } from './schema.ts'
+import type { DropSource } from './schema.ts'
 
 it("names a mob's drop table by its item and tier", () => {
   expect(mobId('MAGE_OUTLAW_MINIBOSS', 12)).toBe('MAGE_OUTLAW_MINIBOSS__12')

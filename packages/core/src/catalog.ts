@@ -22,13 +22,16 @@ import type { PetsData } from './pets/schema.ts'
 import { createRecipes } from './recipes/recipes.ts'
 import type { Recipes } from './recipes/recipes.ts'
 import type { RecipesData } from './recipes/schema.ts'
+import { createMobs } from './mobs/mobs.ts'
+import type { Mobs } from './mobs/mobs.ts'
+import type { MobsData } from './mobs/schema.ts'
 import { DEFAULT_LEVEL_STYLE } from './shared/level-style.ts'
 import type { LevelStyle } from './shared/level-style.ts'
 import type { MinedBlock } from './mined-blocks.ts'
 import type { DeepReadonly } from './shared/deep-readonly.ts'
 import { groupBy } from './shared/group-by.ts'
 import { once, onceEach } from './shared/once.ts'
-import type { DropSource, Item, MobVariant, StoredDropSource } from './model.ts'
+import type { Item } from './model.ts'
 import { searchIndex, searchPage, searchRecords, shownName, summaryOf } from './search.ts'
 import type { SearchFilter, SearchRecord, SummaryStyle } from './search.ts'
 import type { SearchPage } from './search-schema.ts'
@@ -66,18 +69,6 @@ export type ItemCatalog = {
   readonly stats: DeepReadonly<StatTable>
   /** The item with this id. */
   readonly item: (id: string) => DeepReadonly<Item> | undefined
-  /** Every mob drop of the item, in snapshot order: the mobs that drop it. */
-  readonly dropSourcesFor: (id: string) => DeepReadonly<Array<DropSource>>
-  /**
-   * Every drop of the mob the item is, in snapshot order: what it drops, the other
-   * direction from `dropSourcesFor`, by each drop source's `mob.itemId`.
-   */
-  readonly dropsOf: (id: string) => DeepReadonly<Array<DropSource>>
-  /**
-   * Every mob variant's record, in snapshot order: its name, such as `Exalted Sphinx`, can
-   * differ from the name of the item its mob is.
-   */
-  readonly mobVariants: DeepReadonly<Array<MobVariant>>
   /** The item's summary, with its family when it has one. */
   readonly summaryOf: (id: string) => RelatedItem | undefined
   /**
@@ -105,6 +96,8 @@ export type ItemCatalog = {
   readonly pets: Pets
   /** The crafting, Forge, Anvil and brewing recipes, and the trades. */
   readonly recipes: Recipes
+  /** The mobs: their variants, and what each drops. */
+  readonly mobs: Mobs
   /**
    * One page of rows for the items whose display name or id best matches the query:
    * at most `limit` rows, best first, after skipping the best `offset` rows. Matching
@@ -241,54 +234,6 @@ function sizedDigits(table: Snapshot['digits'], sizes: ReadonlyMap<string, Glyph
   }
 }
 
-/** An island's shown name, or its id when the snapshot's `islands` has no name for it. */
-type IslandName = (id: string) => string
-
-/**
- * Indexes the mob variants, so the catalog can join a stored drop row with its variant's
- * record and answer a whole drop source, with the variant's island by id and by name.
- *
- * @param snapshot - A snapshot that has passed its schema check.
- * @param islandName - Names the variant's island.
- * @returns Joins one of the snapshot's drop rows.
- * @throws Error naming the first drop row whose mob variant has no record, or the first
- * mob variant with more than one record.
- */
-function dropSourceJoin(
-  { mobVariants, dropSources }: Pick<Snapshot, 'mobVariants' | 'dropSources'>,
-  islandName: IslandName,
-): (row: StoredDropSource) => DropSource {
-  const variants = indexUnique('mob variant', mobVariants, (variant) => [variant.id, variant])
-  const variantOf = ({ item, mob: id }: StoredDropSource) => {
-    const variant = variants.get(id)
-    if (!variant) {
-      throw new Error(`A drop of ${item} names the mob variant ${id}, which has no record.`)
-    }
-    return variant
-  }
-  dropSources.forEach(variantOf)
-  return (row) => {
-    const { item, mob: id, ...details } = row
-    // The variant's health stays on its own record rather than repeating on every drop.
-    const { itemId, displayName, level, islandId, requirements } = variantOf(row)
-    return {
-      item,
-      mob: {
-        id,
-        itemId,
-        displayName,
-        ...(level !== undefined && { level }),
-        ...(islandId !== undefined && {
-          island: islandName(islandId),
-          islandId,
-        }),
-      },
-      ...details,
-      mobRequirements: requirements,
-    }
-  }
-}
-
 /** Builds a value at once, so records that break a rule fail the load. */
 function now<Value>(build: () => Value): () => Value {
   const value = build()
@@ -328,6 +273,7 @@ export type CatalogData = {
   readonly npcs: NpcsData
   readonly pets: PetsData
   readonly recipes: RecipesData
+  readonly mobs: MobsData
 }
 
 /**
@@ -340,9 +286,8 @@ export type CatalogData = {
  * @param options - What to build it with; see {@link CatalogOptions}.
  * @returns Lookups backed by maps shared across queries.
  * @throws Error naming the first stat whose glyph the glyph table lacks, a glyph whose
- * asset has no size in `glyphSizes`, an item, mob variant or collection with more than one
- * record, a family whose members fall in different categories, or a drop row whose mob
- * variant has no record.
+ * asset has no size in `glyphSizes`, an item or collection with more than one record, or a
+ * family whose members fall in different categories.
  */
 export function createItemCatalog(data: CatalogData, options: CatalogOptions = {}): ItemCatalog {
   const { snapshot } = data
@@ -377,12 +322,6 @@ export function indexCatalog(
   }
   const item: ItemCatalog['item'] = (id) => byId(id, itemAt)
   const recordOf = (id: string) => byId(id, (position) => records()[position])
-  const islands = once(() => new Map(Object.entries(snapshot.islands)))
-  const islandName: IslandName = (id) => islands().get(id) ?? id
-  const joinDrop = checked(() => dropSourceJoin(snapshot, islandName))
-  const dropSources = once(() => groupBy(snapshot.dropSources, (row) => [row.item]))
-  const dropSourcesOf = onceEach((id: string) => dropSources().get(id)?.map(joinDrop()))
-  const dropsByMob = once(() => groupBy(snapshot.dropSources.map(joinDrop()), (source) => [source.mob.itemId]))
   const style: SummaryStyle = {
     levels,
     // Every record has its item, so the fallback only satisfies the type.
@@ -408,6 +347,7 @@ export function indexCatalog(
   const npcs = once(() => createNpcs(data.npcs))
   const pets = once(() => createPets(data.pets))
   const recipes = once(() => createRecipes(data.recipes))
+  const mobs = once(() => createMobs(data.mobs))
 
   return {
     meta: data.meta,
@@ -418,11 +358,6 @@ export function indexCatalog(
       return snapshot.stats
     },
     item,
-    dropSourcesFor: (id) => dropSourcesOf(id) ?? [],
-    dropsOf: (id) => dropsByMob().get(id) ?? [],
-    get mobVariants() {
-      return snapshot.mobVariants
-    },
     summaryOf: onceEach((id) => {
       const record = recordOf(id)
       return (
@@ -458,6 +393,9 @@ export function indexCatalog(
     },
     get recipes() {
       return recipes()
+    },
+    get mobs() {
+      return mobs()
     },
     search: (query, limit, offset, filter) => searchPage(search(), query, limit, offset, filter),
   }

@@ -465,6 +465,10 @@ describe('importDirectory', () => {
         error: 'The pet ARMADILLO;2 has more than one record.',
       },
       {
+        mobs: { ...result.mobs, variants: [] },
+        error: /^A drop of \S+ names the mob variant \S+, which has no record\.$/,
+      },
+      {
         meta: {
           ...meta,
           counts: { ...meta.counts, items: meta.counts.items + 1 },
@@ -922,22 +926,23 @@ describe('importDirectory', () => {
   })
 
   it('stores each mob variant once with its requirements, and each of its drops with its count range and chance', async () => {
-    const { snapshot, meta } = await importDirectory(sources, importedAt)
+    const { mobs, meta } = await importDirectory(sources, importedAt)
     const mob = 'DIAMOND_GOBLIN_MONSTER__0'
     const certain = { kind: 'parsed', percent: 100 }
 
-    expect(snapshot.mobVariants.filter((variant) => variant.id === mob)).toEqual([
+    expect(mobs.variants.filter((variant) => variant.id === mob)).toEqual([
       {
         id: mob,
         itemId: 'DIAMOND_GOBLIN_MONSTER',
         displayName: 'Diamond Goblin',
         level: 50,
-        // The drops entry's `panorama`.
+        // The drops entry's `panorama`, and its name.
+        island: 'Dwarven Mines',
         islandId: 'mining_3',
         requirements: ['Requirements:', '- Spawns in the Dwarven Mines'],
       },
     ])
-    expect(snapshot.dropSources.filter((source) => source.mob === mob)).toEqual([
+    expect(mobs.drops.filter((source) => source.mob === mob)).toEqual([
       {
         item: 'DIAMOND',
         mob,
@@ -1015,10 +1020,9 @@ describe('importDirectory', () => {
     })
   })
 
-  it("stores each NPC's island by id and name, its coordinates when NEU gives all three, and every island's name", async () => {
-    const { snapshot, npcs } = await importDirectory(sources, importedAt)
+  it("stores each NPC's island by id and name, and its coordinates when NEU gives all three", async () => {
+    const { npcs } = await importDirectory(sources, importedAt)
 
-    expect(snapshot.islands).toEqual({ hub: 'Hub', mining_3: 'Dwarven Mines' })
     expect(npcs.places).toEqual([
       // The file gives `x` alone.
       { id: 'ADVENTURER_NPC', island: 'Hub', islandId: 'hub' },
@@ -1065,26 +1069,20 @@ describe('importDirectory', () => {
           island: 'nowhere',
         }),
       }),
-    ).rejects.toThrow('The NPC LOST_NPC stands on island nowhere, which has no name in constants/islands.json.')
+    ).rejects.toThrow('The NPC LOST_NPC is on island nowhere, which has no name in constants/islands.json.')
   })
 
-  it("keeps a mob's island id islands.json does not name, and warns", async () => {
-    const { snapshot, warnings } = await importWith({
-      'LOST_MONSTER.json': JSON.stringify({
-        internalname: 'LOST_MONSTER',
-        recipes: [{ type: 'drops', panorama: 'nowhere', drops: [] }],
+  it("rejects the import when islands.json does not name a mob's island, naming both", async () => {
+    await expect(
+      importWith({
+        'LOST_MONSTER.json': JSON.stringify({
+          internalname: 'LOST_MONSTER',
+          recipes: [{ type: 'drops', panorama: 'nowhere', drops: [] }],
+        }),
       }),
-    })
-
-    expect(snapshot.mobVariants.find((variant) => variant.id === 'LOST_MONSTER__0')).toMatchObject({
-      islandId: 'nowhere',
-    })
-    expect(warnings).toEqual([
-      {
-        file: 'items/LOST_MONSTER.json',
-        reason: 'Island nowhere has no name in constants/islands.json, so it is shown as its id.',
-      },
-    ])
+    ).rejects.toThrow(
+      'The mob variant LOST_MONSTER__0 is on island nowhere, which has no name in constants/islands.json.',
+    )
   })
 
   it('takes the counts of a drop of one from its count note, and removes the note', async () => {
@@ -1095,7 +1093,7 @@ describe('importDirectory', () => {
       // A kill can drop none, so the lowest count is zero.
       { id: 'DIAMOND_BLOCK', chance: '100%', extra: ['§eDrop Count: §7x0-2'] },
     ]
-    const { snapshot } = await importWith({
+    const { mobs } = await importWith({
       'REVENANT_MONSTER.json': JSON.stringify({
         internalname: 'REVENANT_MONSTER',
         recipes: [{ type: 'drops', name: 'Revenant', drops }],
@@ -1103,7 +1101,7 @@ describe('importDirectory', () => {
     })
 
     expect(
-      snapshot.dropSources
+      mobs.drops
         .filter((source) => source.mob === 'REVENANT_MONSTER__0')
         .map(({ item, minCount, maxCount, notes }) => ({
           item,
@@ -1125,14 +1123,14 @@ describe('importDirectory', () => {
       // A note that agrees is no conflict.
       { id: 'EMERALD:3', chance: '100%', extra: ['x3'] },
     ]
-    const { snapshot, warnings } = await importWith({
+    const { mobs, warnings } = await importWith({
       'CAPTAIN_SC.json': JSON.stringify({
         internalname: 'CAPTAIN_SC',
         recipes: [{ type: 'drops', name: 'Captain', drops }],
       }),
     })
 
-    expect(snapshot.dropSources.find((source) => source.mob === 'CAPTAIN_SC__0')).toMatchObject({
+    expect(mobs.drops.find((source) => source.mob === 'CAPTAIN_SC__0')).toMatchObject({
       minCount: 32,
       maxCount: 32,
       notes: ['x2-4'],
@@ -1146,7 +1144,7 @@ describe('importDirectory', () => {
   })
 
   it("joins a drop's dashed notes where NEU wraps them, and leaves other notes as they are", async () => {
-    const { snapshot } = await importWith({
+    const { mobs } = await importWith({
       'ZOMBIE_MONSTER.json': JSON.stringify({
         internalname: 'ZOMBIE_MONSTER',
         recipes: [
@@ -1174,7 +1172,7 @@ describe('importDirectory', () => {
       }),
     })
 
-    expect(snapshot.dropSources.filter(({ mob }) => mob === 'ZOMBIE_MONSTER__0').map(({ notes }) => notes)).toEqual([
+    expect(mobs.drops.filter(({ mob }) => mob === 'ZOMBIE_MONSTER__0').map(({ notes }) => notes)).toEqual([
       [
         'Charm Zombie Soldier, Zombie Commander, or Zombie Lord.',
         'Place Traps in Murkwater Depths. (Underwater).',
@@ -1216,7 +1214,7 @@ describe('importDirectory', () => {
 
   it('removes obfuscated decoration around item, mob and seller names, and keeps obfuscated text anywhere else', async () => {
     const outlaw = '§5§k§lM§5§lMage Outlaw§k§lM'
-    const { snapshot, npcs } = await importWith({
+    const { snapshot, mobs, npcs } = await importWith({
       'OUTLAW_MINIBOSS.json': JSON.stringify({
         internalname: 'OUTLAW_MINIBOSS',
         displayname: outlaw,
@@ -1237,14 +1235,14 @@ describe('importDirectory', () => {
     const nameOf = (id: string) => snapshot.items.find((item) => item.id === id)?.displayName
 
     expect(nameOf('OUTLAW_MINIBOSS')).toBe('Mage Outlaw')
-    expect(snapshot.mobVariants.find((variant) => variant.id === 'OUTLAW_MINIBOSS__0')?.displayName).toBe('Mage Outlaw')
+    expect(mobs.variants.find((variant) => variant.id === 'OUTLAW_MINIBOSS__0')?.displayName).toBe('Mage Outlaw')
     expect(npcs.offers.find(({ seller }) => seller.id === 'OUTLAW_MINIBOSS')?.seller.displayName).toBe('Mage Outlaw')
     expect(nameOf('PIE')).toBe('Spooky Pie (Year 69)')
     expect(nameOf('FISH')).toBe('Obfuscated-1 BRONZE')
   })
 
   it('keeps each requirement line as plain text', async () => {
-    const { snapshot } = await importWith({
+    const { mobs } = await importWith({
       'MINOS_MONSTER.json': JSON.stringify({
         internalname: 'MINOS_MONSTER',
         recipes: [
@@ -1257,7 +1255,7 @@ describe('importDirectory', () => {
       }),
     })
 
-    expect(snapshot.mobVariants.find((variant) => variant.id === 'MINOS_MONSTER__0')?.requirements).toEqual([
+    expect(mobs.variants.find((variant) => variant.id === 'MINOS_MONSTER__0')?.requirements).toEqual([
       'Requirements:',
       '- Griffin',
       'Chance: 57.14%',
@@ -1303,14 +1301,14 @@ describe('importDirectory', () => {
         recipes: names.map((name) => ({ type: 'drops', name, drops: [] })),
       }),
     })
-    const { snapshot } = await importWith({
+    const { mobs } = await importWith({
       ...mob('MINOS_HUNTER_MONSTER', ['§2Minos Hunter', '§2Exalted Minos Hunter']),
       ...mob('KING_MINOS_MONSTER', ['§2Empyrean King Minos']),
       ...mob('MANTICORE_MONSTER', ['§2Manticore']),
     })
 
     expect(
-      snapshot.mobVariants
+      mobs.variants
         .filter((variant) => /MINOS|MANTICORE/.test(variant.id))
         .map(({ id, requirements }) => [id, requirements]),
     ).toEqual([
@@ -1346,7 +1344,7 @@ describe('importDirectory', () => {
   })
 
   it("corrects the Crypt Lurker's table NEU names after the Crypt Dreadlord, and only that one", async () => {
-    const { snapshot } = await importWith({
+    const { mobs } = await importWith({
       'CRYPT_LURKER_MONSTER.json': JSON.stringify({
         internalname: 'CRYPT_LURKER_MONSTER',
         recipes: ['§cCrypt Dreadlord', '§cElder Crypt Lurker'].map((name) => ({
@@ -1358,14 +1356,14 @@ describe('importDirectory', () => {
     })
 
     expect(
-      snapshot.mobVariants
+      mobs.variants
         .filter((variant) => variant.itemId === 'CRYPT_LURKER_MONSTER')
         .map((variant) => variant.displayName),
     ).toEqual(['Crypt Lurker', 'Elder Crypt Lurker'])
   })
 
   it("trims a mob variant's name and drops the mob kind that ends it, but no other suffix", async () => {
-    const { snapshot } = await importWith({
+    const { mobs } = await importWith({
       'SURFER_SC.json': JSON.stringify({
         internalname: 'SURFER_SC',
         recipes: ['§4§lSurfer ', '§cSurfer §7(§3Sea Creature§7)', '§cSurfer (Master Mode)'].map((name) => ({
@@ -1377,7 +1375,7 @@ describe('importDirectory', () => {
     })
 
     expect(
-      snapshot.mobVariants.filter((variant) => variant.itemId === 'SURFER_SC').map((variant) => variant.displayName),
+      mobs.variants.filter((variant) => variant.itemId === 'SURFER_SC').map((variant) => variant.displayName),
     ).toEqual(['Surfer', 'Surfer', 'Surfer (Master Mode)'])
   })
 
@@ -1398,10 +1396,10 @@ describe('importDirectory', () => {
   })
 
   it('makes each tier of a multi-tier mob its own variant', async () => {
-    const { snapshot } = await importDirectory(sources, importedAt)
+    const { mobs } = await importDirectory(sources, importedAt)
 
     expect(
-      snapshot.mobVariants
+      mobs.variants
         .filter((variant) => variant.itemId === 'CRYSTAL_SENTRY_MONSTER')
         .map(({ id, level }) => ({ id, level })),
     ).toEqual([
@@ -1409,7 +1407,7 @@ describe('importDirectory', () => {
       { id: 'CRYSTAL_SENTRY_MONSTER__1', level: 25 },
     ])
     expect(
-      snapshot.dropSources
+      mobs.drops
         .filter((source) => source.mob.startsWith('CRYSTAL_SENTRY_MONSTER__'))
         .map(({ mob, chance }) => ({ mob, chance })),
     ).toEqual([
@@ -1680,6 +1678,7 @@ describe('importDirectory', () => {
     expect(JSON.parse(texts[DATA_FILES.npcs])).toEqual(first.npcs)
     expect(JSON.parse(texts[DATA_FILES.pets])).toEqual(first.pets)
     expect(JSON.parse(texts[DATA_FILES.recipes])).toEqual(first.recipes)
+    expect(JSON.parse(texts[DATA_FILES.mobs])).toEqual(first.mobs)
     expect(SnapshotSchema.safeParse(first.snapshot).error?.issues).toBeUndefined()
     // File-name order decides item order, whatever order the file system lists them in.
     const ids = first.snapshot.items.map((item) => item.id)
@@ -1872,7 +1871,7 @@ describe('importDirectory', () => {
 
   it('reports a recipe or drop whose item has no item file', async () => {
     const trade = { type: 'trade', cost: 'DIAMOND:1', result: 'NO_SUCH_ITEM' }
-    const { snapshot, recipes, meta } = await importWith({
+    const { mobs, recipes, meta } = await importWith({
       'TRADER.json': JSON.stringify({
         internalname: 'TRADER',
         recipes: [trade],
@@ -1886,7 +1885,7 @@ describe('importDirectory', () => {
       reason: 'Recipe is for an item that has no item file: NO_SUCH_ITEM',
     })
     // Coins are not an item, so a mob's coin drop has nothing to be a source of.
-    expect(snapshot.dropSources.map((source) => source.item)).not.toContain('SKYBLOCK_COIN')
+    expect(mobs.drops.map((source) => source.item)).not.toContain('SKYBLOCK_COIN')
     expect(meta.skipped).toContainEqual({
       kind: 'drop',
       file: 'items/DIAMOND_GOBLIN_MONSTER.json',

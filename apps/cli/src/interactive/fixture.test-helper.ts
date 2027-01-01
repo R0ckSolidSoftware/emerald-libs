@@ -3,14 +3,15 @@
 // the fixture lacks.
 import { fileURLToPath } from 'node:url'
 import { CRAFT_SLOTS, createItemCatalog } from '@r0cksolid/emerald-core'
-import type { Item, ItemCatalog, LevelStyle, MobVariant, StoredDropSource } from '@r0cksolid/emerald-core'
+import type { Item, ItemCatalog, LevelStyle } from '@r0cksolid/emerald-core'
+import type { MobVariantRecord, StoredDropSource } from '@r0cksolid/emerald-core/mobs'
 import { readData } from './data.test-helper.ts'
 import type { Row } from './quest.ts'
 import { initialState, reduce } from './state.ts'
 import type { Action, State } from './state.ts'
 
 const data = await readData(fileURLToPath(new URL('../../../../packages/core/testing/snapshot/', import.meta.url)))
-const { snapshot, recipes } = data
+const { snapshot, recipes, mobs } = data
 
 /** A shard of the fixture's, which Zealot's hunts catch. */
 export const SHARD = 'ATTRIBUTE_SHARD_FORTUNATE_FARMER;1'
@@ -24,7 +25,7 @@ const item = (id: string, displayName: string, lore: Array<string>): Item => ({
   lore,
 })
 
-const zealot = (table: number, displayName: string): MobVariant => ({
+const zealot = (table: number, displayName: string): MobVariantRecord => ({
   id: `ZEALOT_MONSTER__${table}`,
   itemId: 'ZEALOT_MONSTER',
   displayName,
@@ -98,9 +99,12 @@ export const catalogIn = (levels?: LevelStyle) =>
           ]),
           item('MINE_MERCHANT_NPC', 'Mine Merchant (NPC)', ['Sells gems.']),
         ],
-        mobVariants: [...snapshot.mobVariants, zealot(0, 'Zealot'), zealot(1, 'Zealot (Special)')],
-        dropSources: [
-          ...snapshot.dropSources,
+      },
+      mobs: {
+        ...mobs,
+        variants: [...mobs.variants, zealot(0, 'Zealot'), zealot(1, 'Zealot (Special)')],
+        drops: [
+          ...mobs.drops,
           drop(0, 'REFINED_DIAMOND', 2),
           drop(0, 'EMERALD', 100),
           // NEU lists one drop twice.

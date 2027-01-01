@@ -1,7 +1,9 @@
 // What each kind of page holds, read from the catalog. Pure data: the view lays it out.
-import { givesItem, huntsOfDrop, itemUses, itemWays, mobTypeLine, sortDropSources } from '@r0cksolid/emerald-core'
-import type { DeepReadonly, DropSource, Hunt, ItemCatalog, ItemRecipe, MobHealth, Way } from '@r0cksolid/emerald-core'
+import { givesItem, huntsOfDrop, itemUses, itemWays, mobTypeLine } from '@r0cksolid/emerald-core'
+import type { DeepReadonly, Hunt, ItemCatalog, ItemRecipe, Way } from '@r0cksolid/emerald-core'
 import type { GreenhouseLayout } from '@r0cksolid/emerald-core/greenhouse'
+import { sortDrops } from '@r0cksolid/emerald-core/mobs'
+import type { Mob as CoreMob, MobHealth, StoredDropSource } from '@r0cksolid/emerald-core/mobs'
 import type { NpcPlace, NpcRecipe } from '@r0cksolid/emerald-core/npcs'
 import { greenhouseKey, layoutFor } from '../format-greenhouse.ts'
 import type { PlantKind } from '../format-greenhouse.ts'
@@ -21,8 +23,8 @@ export type MobVariant = {
   readonly health: DeepReadonly<Array<MobHealth>>
   /** Its requirement lines, such as a skill level, without the heading. */
   readonly needs: ReadonlyArray<string>
-  /** What it drops, best odds first as `sortDropSources` orders them, each identical drop once. */
-  readonly drops: ReadonlyArray<DeepReadonly<DropSource>>
+  /** What it drops, best odds first as `sortDrops` orders them, each identical drop once. */
+  readonly drops: ReadonlyArray<DeepReadonly<StoredDropSource>>
   /** The shards hunted from it, one row per method. */
   readonly hunts: ReadonlyArray<MobHunt>
 }
@@ -92,7 +94,7 @@ const unique = <Row>(rows: ReadonlyArray<Row>, key: (row: Row) => string): Array
  * Each variant's tab label: its name when the variants' names differ, and its level when
  * another variant shares that name (`Zealot (Special)`, `Blaze`, `Lv 25`).
  */
-function variantLabels(mobs: ItemCatalog['mobVariants']) {
+function variantLabels(mobs: DeepReadonly<CoreMob>['variants']) {
   const named = new Set(mobs.map((mob) => mob.displayName)).size > 1
   return mobs.map((mob) => {
     const shared = mobs.some((other) => other !== mob && other.displayName === mob.displayName)
@@ -100,16 +102,6 @@ function variantLabels(mobs: ItemCatalog['mobVariants']) {
     return [named ? mob.displayName : '', level].filter(Boolean).join(' ') || mob.id
   })
 }
-
-/**
- * An island's name, for a variant without drops: the catalog names a mob's island only on its
- * drops, so this is any other mob's there.
- */
-const islandNamed = (catalog: ItemCatalog, islandId: string | undefined) =>
-  catalog.mobVariants
-    .filter((variant) => variant.islandId === islandId)
-    .flatMap(({ itemId }) => catalog.dropsOf(itemId))
-    .find(({ mob }) => mob.islandId === islandId)?.mob.island
 
 /**
  * A mob's page, read from its lore and its variants, in the catalog's order. Each has a drop
@@ -120,9 +112,8 @@ const islandNamed = (catalog: ItemCatalog, islandId: string | undefined) =>
  */
 export function mobOf(catalog: ItemCatalog, id: string): Mob {
   const lore = catalog.item(id)?.lore ?? []
-  const tables = catalog.dropsOf(id)
-  const mobs = catalog.mobVariants.filter(({ itemId }) => itemId === id)
-  const labels = variantLabels(mobs)
+  const variants = catalog.mobs.get(id)?.variants ?? []
+  const labels = variantLabels(variants)
   return {
     id,
     about: lore
@@ -135,33 +126,29 @@ export function mobOf(catalog: ItemCatalog, id: string): Mob {
           !/^[A-Z_ ]+$/.test(line),
       )
       .join(' '),
-    variants: mobs.map((mob, index) => {
-      const drops = tables.filter((drop) => drop.mob.id === mob.id)
-      return {
-        table: mob.id,
-        label: labels[index] ?? mob.id,
-        level: mob.level,
-        island: drops[0]?.mob.island ?? islandNamed(catalog, mob.islandId),
-        health: mob.health ?? [],
-        needs: mob.requirements.filter((line) => !/^Requirements:?$/.test(line.trim())).map(noteText),
-        drops: sortDropSources(
-          unique(
-            drops.filter((drop) => huntsOfDrop(catalog, drop).length === 0),
-            (drop) =>
-              JSON.stringify([drop.item, drop.chance, drop.minCount, drop.maxCount, drop.qualifier, drop.notes]),
-          ),
+    variants: variants.map((variant, index) => ({
+      table: variant.id,
+      label: labels[index] ?? variant.id,
+      level: variant.level,
+      island: variant.island,
+      health: variant.health ?? [],
+      needs: variant.requirements.filter((line) => !/^Requirements:?$/.test(line.trim())).map(noteText),
+      drops: sortDrops(
+        unique(
+          variant.drops.filter((drop) => huntsOfDrop(catalog, drop).length === 0),
+          (drop) => JSON.stringify([drop.item, drop.chance, drop.minCount, drop.maxCount, drop.qualifier, drop.notes]),
         ),
-        hunts: unique(
-          drops.flatMap((drop) =>
-            huntsOfDrop(catalog, drop)
-              // Any other note tells how else to get the shard, not how to hunt this mob.
-              .filter((hunt) => hunt.kind !== 'other')
-              .map((hunt) => ({ item: drop.item, hunt })),
-          ),
-          (row) => JSON.stringify(row),
+      ),
+      hunts: unique(
+        variant.drops.flatMap((drop) =>
+          huntsOfDrop(catalog, drop)
+            // Any other note tells how else to get the shard, not how to hunt this mob.
+            .filter((hunt) => hunt.kind !== 'other')
+            .map((hunt) => ({ item: drop.item, hunt })),
         ),
-      }
-    }),
+        (row) => JSON.stringify(row),
+      ),
+    })),
   }
 }
 
@@ -232,9 +219,9 @@ export function pageOf(catalog: ItemCatalog, kind: Page['kind'], id: string, tab
   switch (kind) {
     case 'mob': {
       const mob = mobOf(catalog, id)
-      const indexOf = (wanted: string | undefined) => mob.variants.findIndex((each) => each.table === wanted)
-      const asked = indexOf(table)
-      const dropping = indexOf(catalog.dropsOf(id)[0]?.mob.id)
+      const asked = mob.variants.findIndex((each) => each.table === table)
+      // Hunts count too, which the page's own drops leave out.
+      const dropping = catalog.mobs.get(id)?.variants.findIndex(({ drops }) => drops.length > 0) ?? -1
       return { kind, mob, variant: Math.max(0, asked < 0 ? dropping : asked) }
     }
     case 'npc':
@@ -262,7 +249,7 @@ export type UseRow = {
 export type Section =
   | {
       readonly kind: 'drops'
-      readonly rows: ReadonlyArray<DeepReadonly<DropSource>>
+      readonly rows: ReadonlyArray<DeepReadonly<StoredDropSource>>
     }
   | { readonly kind: 'hunts'; readonly rows: ReadonlyArray<MobHunt> }
   | { readonly kind: 'plants'; readonly rows: ReadonlyArray<PlantRow> }

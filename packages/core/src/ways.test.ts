@@ -6,7 +6,8 @@ import type { ItemCatalog } from './catalog.ts'
 import type { DeepReadonly } from './shared/deep-readonly.ts'
 import type { ChestLoot } from './loot/schema.ts'
 import type { Collection, Skill } from './collections.ts'
-import type { DropSource, Item, ItemRecipe } from './model.ts'
+import type { DropSource } from './mobs/schema.ts'
+import type { Item, ItemRecipe } from './model.ts'
 import type { CraftRecipe, ForgeRecipe, TradeRecipe } from './recipes/schema.ts'
 import type { NpcRecipe } from './npcs/schema.ts'
 import { givesItem, itemWays, LISTED_METHODS } from './ways.ts'
@@ -235,8 +236,6 @@ describe('itemWays on drop sources', () => {
         mob('QUEST_ZOMBIE', [quest], 'Quest Zombie (Monster)'),
         mob('ASHFANG_MINIBOSS', ['A mob.'], 'Ashfang (Miniboss)'),
       ],
-      // The island is matched by its id, whatever the table names it.
-      islands: { dungeon: 'The Catacombs' },
       dropSources: [
         dropOf('GREEN_GIFT'),
         dropOf('SKYBLOCK_FIG_TREE_GIFTS', {
@@ -254,6 +253,7 @@ describe('itemWays on drop sources', () => {
             id: 'WITHERMANCER_MONSTER__0',
             itemId: 'WITHERMANCER_MONSTER',
             displayName: 'Withermancer',
+            // The island is matched by its id, whatever its name.
             island: 'The Catacombs',
             islandId: 'dungeon',
           },

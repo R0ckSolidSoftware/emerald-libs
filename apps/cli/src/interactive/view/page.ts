@@ -1,7 +1,8 @@
 // A page: its title, facts and the tables of its sections, which scroll as one list under one
 // cursor.
-import { dropOddsKind } from '@r0cksolid/emerald-core'
-import type { DeepReadonly, DropSource, ItemRecipe, MobHealth } from '@r0cksolid/emerald-core'
+import type { DeepReadonly, ItemRecipe } from '@r0cksolid/emerald-core'
+import { dropOddsKind } from '@r0cksolid/emerald-core/mobs'
+import type { MobHealth, StoredDropSource } from '@r0cksolid/emerald-core/mobs'
 import type { NpcRecipe } from '@r0cksolid/emerald-core/npcs'
 import { greenhouseKey, ruleSentence, surfaceText } from '../../format-greenhouse.ts'
 import { huntParts, nounFor, number, waySections } from '../../format-ways.ts'
@@ -73,7 +74,7 @@ export function pageView(kit: Kit) {
    * `?` when the source gives none, or `odds unknown` when {@link dropOddsKind} says the
    * percentage isn't the odds.
    */
-  function odds(drop: DeepReadonly<DropSource>): string {
+  function odds(drop: DeepReadonly<StoredDropSource>): string {
     const { chance } = drop
     if (chance.kind === 'raw') {
       return t.subtle(chance.text)

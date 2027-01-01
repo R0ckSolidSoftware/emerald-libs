@@ -10,6 +10,7 @@ import { acquireHypixel, minecraftLicense, resolveHypixelRelease, unifontLicense
 import { downloadUnifont, readUnifont, resolveUnifont } from './minecraft/unifont.ts'
 import { SnapshotSchema } from '@r0cksolid/emerald-core'
 import { LevelsDataSchema } from '@r0cksolid/emerald-core/levels'
+import { MobsDataSchema } from '@r0cksolid/emerald-core/mobs'
 import { fits } from './checked.ts'
 import { fetchCollections } from './collections.ts'
 import { fetchMobTables } from './mob-health.ts'
@@ -40,8 +41,9 @@ const MINECRAFT_VERSION = '26.3'
 const HYPIXEL_PACK_FORMAT = 97
 
 // The records of the sources that serve only their current version, in the committed data files.
-const CommittedSnapshotSchema = SnapshotSchema.pick({ collections: true, mobVariants: true }).strip()
+const CommittedSnapshotSchema = SnapshotSchema.pick({ collections: true }).strip()
 const CommittedLevelsSchema = LevelsDataSchema.pick({ skillActions: true }).strip()
+const CommittedMobsSchema = MobsDataSchema.pick({ variants: true }).strip()
 
 /**
  * Where the records of the sources that serve only their current version come from,
@@ -64,7 +66,12 @@ async function currentOnlySources(
   }
   const snapshot: unknown = JSON.parse(await readFile(join(dataDirectory, DATA_FILES.snapshot), 'utf8'))
   const levels: unknown = JSON.parse(await readFile(join(dataDirectory, DATA_FILES.levels), 'utf8'))
-  if (!fits(CommittedSnapshotSchema, snapshot) || !fits(CommittedLevelsSchema, levels)) {
+  const mobs: unknown = JSON.parse(await readFile(join(dataDirectory, DATA_FILES.mobs), 'utf8'))
+  if (
+    !fits(CommittedSnapshotSchema, snapshot) ||
+    !fits(CommittedLevelsSchema, levels) ||
+    !fits(CommittedMobsSchema, mobs)
+  ) {
     throw new Error('The committed data files hold no usable collection, skill action and mob variant records.')
   }
   return {
@@ -82,7 +89,7 @@ async function currentOnlySources(
       ? {
           kind: 'recorded',
           pin: recorded.wiki.mobs,
-          mobVariants: snapshot.mobVariants,
+          variants: mobs.variants,
           skipped: recorded.skipped,
         }
       : { kind: 'served', tables: await fetchMobTables() },

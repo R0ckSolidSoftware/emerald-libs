@@ -4,15 +4,13 @@ import type {
   CatalogData,
   CatalogOptions,
   DigitTable,
-  DropSource,
   Item,
   ItemCatalog,
   ItemRecipe,
   Meta,
-  MobVariant,
   Snapshot,
-  StoredDropSource,
 } from '../src/index.ts'
+import type { DropSource, MobsData, MobVariantRecord, StoredDropSource } from '../src/mobs/index.ts'
 
 /**
  * Provenance for catalogs built in tests: the snapshot fixture's meta, so a schema change
@@ -44,21 +42,16 @@ const DIGIT_TABLE: DigitTable = {
 }
 
 /**
- * Splits drop sources as the catalog answers them into the snapshot's mob variants and
- * stored drop rows.
+ * Splits drop sources as the catalog answers them into the mob variants and drops that
+ * `mobs.json` stores.
  *
- * @param drops - The drop sources, any number of them per mob variant. A mob's island is
- * stored by its id; its name is the island table's to give.
- * @returns One variant per mob id, and a row per drop source.
- * @throws Error when a mob gives an island name without its id, which would store no
- * island, or when two drop sources give one mob id different variants.
+ * @param dropSources - The drop sources, any number of them per mob variant.
+ * @returns One variant per mob id, and a drop per drop source.
+ * @throws Error when two drop sources give one mob id different variants.
  */
-function storedDrops(drops: ReadonlyArray<DropSource>): Pick<Snapshot, 'mobVariants' | 'dropSources'> {
-  const variants = new Map<string, MobVariant>()
-  const rows = drops.map(({ item, mob: { island, ...mob }, mobRequirements, ...details }): StoredDropSource => {
-    if (island !== undefined && mob.islandId === undefined) {
-      throw new Error(`The test gives mob ${mob.id} the island ${island} but no islandId, so it would get no island.`)
-    }
+function storedDrops(dropSources: ReadonlyArray<DropSource>): Pick<MobsData, 'variants' | 'drops'> {
+  const variants = new Map<string, MobVariantRecord>()
+  const drops = dropSources.map(({ item, mob, mobRequirements, ...details }): StoredDropSource => {
     const variant = { ...mob, requirements: mobRequirements }
     const known = variants.get(mob.id)
     if (known && JSON.stringify(known) !== JSON.stringify(variant)) {
@@ -67,7 +60,7 @@ function storedDrops(drops: ReadonlyArray<DropSource>): Pick<Snapshot, 'mobVaria
     variants.set(mob.id, variant)
     return { item, mob: mob.id, ...details }
   })
-  return { mobVariants: [...variants.values()], dropSources: rows }
+  return { variants: [...variants.values()], drops }
 }
 
 /**
@@ -84,7 +77,6 @@ function storedDrops(drops: ReadonlyArray<DropSource>): Pick<Snapshot, 'mobVaria
 export function testCatalog(
   {
     dropSources = [],
-    islands = {},
     items = [],
     levels,
     loot,
@@ -93,7 +85,7 @@ export function testCatalog(
     shards = [],
     ...records
   }: Partial<
-    Omit<Snapshot, 'schemaVersion' | 'mobVariants' | 'dropSources'> & {
+    Omit<Snapshot, 'schemaVersion'> & {
       dropSources: ReadonlyArray<DropSource>
       recipes: ReadonlyArray<ItemRecipe>
       levels: Partial<CatalogData['levels']>
@@ -108,8 +100,6 @@ export function testCatalog(
   const snapshot: Snapshot = {
     schemaVersion: SCHEMA_VERSION,
     items,
-    ...storedDrops(dropSources),
-    islands,
     collections: [],
     minedBlocks: [],
     glyphs: {},
@@ -151,6 +141,7 @@ export function testCatalog(
         schemaVersion: SCHEMA_VERSION,
         recipes: recipes.filter((recipe) => recipe.kind !== 'kat' && recipe.kind !== 'npc'),
       },
+      mobs: { schemaVersion: SCHEMA_VERSION, ...storedDrops(dropSources) },
     },
     options,
   )

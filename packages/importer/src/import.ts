@@ -8,9 +8,7 @@ import {
   ItemRecipeSchema,
   ItemSchema,
   MetaSchema,
-  MobVariantSchema,
   SCHEMA_VERSION,
-  StoredDropSourceSchema,
   unplacedSourceLines,
 } from '@r0cksolid/emerald-core'
 import type {
@@ -23,6 +21,7 @@ import type {
   Snapshot,
   HypixelRelease,
 } from '@r0cksolid/emerald-core'
+import { MobVariantRecordSchema, StoredDropSourceSchema } from '@r0cksolid/emerald-core/mobs'
 import { NpcRecordSchema } from '@r0cksolid/emerald-core/npcs'
 import type { MinecraftRelease } from './minecraft/jar.ts'
 import type { Resources } from './minecraft/resources.ts'
@@ -47,7 +46,7 @@ import { mobHealthOf } from './mob-health.ts'
 import type { MobHealthSource } from './mob-health.ts'
 import { petRecordsOf, readPetNums } from './pets.ts'
 import { readGreenhouse } from './greenhouse.ts'
-import { npcIslandName, readIslands, unnamedIslands } from './islands.ts'
+import { islandName, readIslands } from './islands.ts'
 import { readCatacombs } from './leveling.ts'
 import { readMinedBlocks } from './mined-blocks.ts'
 import { readShards } from './shards.ts'
@@ -212,7 +211,7 @@ function findMisfit(parsed: ParsedFile): string | undefined {
     ...parsed.recipes.map((recipe) =>
       misfit(ItemRecipeSchema, { ...recipe, id: 'unnumbered' }, `A ${recipe.kind} recipe for ${recipe.output}`),
     ),
-    ...parsed.mobVariants.map((variant) => misfit(MobVariantSchema, variant, `The mob variant ${variant.id}`)),
+    ...parsed.mobVariants.map((variant) => misfit(MobVariantRecordSchema, variant, `The mob variant ${variant.id}`)),
     ...parsed.dropSources.map((source) =>
       misfit(StoredDropSourceSchema, source, `The drop of ${source.item} by ${source.mob}`),
     ),
@@ -236,13 +235,14 @@ export function dataCounts({
   npcs,
   pets,
   recipes,
+  mobs,
 }: Omit<CatalogData, 'meta'>): Meta['counts'] {
   const all = [...recipes.recipes, ...pets.upgrades, ...npcs.offers]
   const countOf = (kind: RecipeKind) => all.filter((recipe) => recipe.kind === kind).length
   const iconsOf = (kind: Item['icon']['kind']) => snapshot.items.filter((item) => item.icon.kind === kind).length
   return {
     items: snapshot.items.length,
-    dropSources: snapshot.dropSources.length,
+    dropSources: mobs.drops.length,
     shards: shards.shards.length,
     collections: snapshot.collections.length,
     minedBlocks: snapshot.minedBlocks.length,
@@ -453,8 +453,8 @@ export type ImportWarning = { file: string; reason: string }
  * {@link MAX_FAILED_FILE_RATIO} of them fail, when two files name the same item, when a
  * levelled book's lore breaks the layout its name is read from or holds a source line with
  * no place, when a pet's placeholder has no value in petnums or a petnums entry is used by
- * no pet, when NEU does not name an NPC's island, when NEU has changed or dropped a craft of
- * {@link REMOVED_CRAFTS}, when NEU's slayer constants break a rule {@link readSlayers}
+ * no pet, when NEU does not name an NPC's or a mob's island, when NEU has changed or dropped
+ * a craft of {@link REMOVED_CRAFTS}, when NEU's slayer constants break a rule {@link readSlayers}
  * names, when the SkyShards or SkyShards-Greenhouse data does not match NEU, when the
  * collections or items resource or the wiki's tables of mobs are unusable, when a wiki page
  * it needs is missing or unreadable, as {@link readAnvil} says of an enchantment's,
@@ -536,7 +536,7 @@ export async function importDirectory(sources: ImportSources, importedAt: string
   )
   const islands = await readIslands(neu.directory)
   const places = parsed.flatMap(({ npc }) =>
-    npc ? [{ ...npc, island: npcIslandName(islands, npc.id, npc.islandId) }] : [],
+    npc ? [{ ...npc, island: islandName(islands, npc.islandId, `NPC ${npc.id}`) }] : [],
   )
   const slayers = await readSlayers(neu.directory, itemIds)
   const catacombs = await readCatacombs(neu.directory)
@@ -544,9 +544,18 @@ export async function importDirectory(sources: ImportSources, importedAt: string
   const brews = await readBrewing(items, wiki)
   const lootRows = [...(await readDungeonLoot(items, wiki)), ...(await readKuudraLoot(items, wiki))]
   const floorXp = await readFloorXp(wiki)
-  const mobs = mobHealthOf(
+  const mobHealth = mobHealthOf(
     sources.mobHealth,
-    parsed.flatMap((file) => file.mobVariants),
+    parsed
+      .flatMap((file) => file.mobVariants)
+      .map(({ islandId, requirements, ...variant }) => ({
+        ...variant,
+        ...(islandId !== undefined && {
+          island: islandName(islands, islandId, `mob variant ${variant.id}`),
+          islandId,
+        }),
+        requirements,
+      })),
     items,
   )
   const pets = petRecordsOf(items, await readPetNums(neu.directory))
@@ -641,9 +650,6 @@ export async function importDirectory(sources: ImportSources, importedAt: string
       }
       return { ...item, icon }
     }),
-    mobVariants: mobs.mobVariants,
-    dropSources: parsed.flatMap((file) => file.dropSources).filter((source) => hasItemFile(source.item)),
-    islands,
     collections: gathered.collections,
     minedBlocks: mined.minedBlocks,
     glyphs,
@@ -669,7 +675,7 @@ export async function importDirectory(sources: ImportSources, importedAt: string
     ...mined.skipped,
     ...experience.skipped,
     ...anvil.skipped,
-    ...mobs.skipped,
+    ...mobHealth.skipped,
   ]
   const data: Omit<CatalogData, 'meta'> = {
     snapshot,
@@ -693,6 +699,11 @@ export async function importDirectory(sources: ImportSources, importedAt: string
       schemaVersion: SCHEMA_VERSION,
       recipes: numberRecipes(unnumbered.filter((recipe) => recipe.kind !== 'kat' && recipe.kind !== 'npc')),
     },
+    mobs: {
+      schemaVersion: SCHEMA_VERSION,
+      variants: mobHealth.variants,
+      drops: parsed.flatMap((file) => file.dropSources).filter((source) => hasItemFile(source.item)),
+    },
   }
   const meta = describeData(data, sources, importedAt, skipped, {
     collections: gathered.pin,
@@ -701,7 +712,7 @@ export async function importDirectory(sources: ImportSources, importedAt: string
       pages: Object.fromEntries(
         wikiPages.map(({ title, revision }) => [title, revision] as const).sort(([a], [b]) => compareText(a, b)),
       ),
-      mobs: mobs.pin,
+      mobs: mobHealth.pin,
     },
   })
   const metaProblem = misfit(MetaSchema, meta, 'Meta')
@@ -714,14 +725,6 @@ export async function importDirectory(sources: ImportSources, importedAt: string
     meta,
     resolvedIcons,
     iconManifest,
-    warnings: parsed.flatMap(({ file, warnings, mobVariants }) =>
-      [
-        ...warnings,
-        ...unnamedIslands(
-          islands,
-          mobVariants.map(({ islandId }) => islandId),
-        ),
-      ].map((reason) => ({ file, reason })),
-    ),
+    warnings: parsed.flatMap(({ file, warnings }) => warnings.map((reason) => ({ file, reason }))),
   }
 }

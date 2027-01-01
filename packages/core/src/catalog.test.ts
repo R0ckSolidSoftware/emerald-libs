@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { TEST_DIGIT_ASSET, testCatalog, testItem } from '../testing/catalog.ts'
-import type { DropSource, ItemRecipe } from './model.ts'
+import type { DropSource } from './mobs/schema.ts'
+import type { ItemRecipe } from './model.ts'
 
 describe('createItemCatalog', () => {
   const heart = 'a'.repeat(64)
@@ -67,8 +68,7 @@ describe('createItemCatalog', () => {
       item: 'DIAMOND',
       skill: 'MINING',
     })
-    expect(catalog.dropSourcesFor('DIAMOND')).toEqual([drop])
-    expect(catalog.dropsOf('GOBLIN_MONSTER')).toEqual([drop])
+    expect(catalog.mobs.dropSourcesFor('DIAMOND')).toEqual([drop])
     expect(catalog.summaryOf('BEE;2')).toMatchObject({
       category: 'pet',
       family: { key: 'pet:BEE', order: 2 },
@@ -116,55 +116,11 @@ describe('createItemCatalog', () => {
     )
   })
 
-  /** A drop of `item` from the first drop table of the mob item `mob`. */
-  const dropFrom = (mob: string, displayName: string, item: string): DropSource => ({
-    item,
-    mob: { id: `${mob}__0`, itemId: mob, displayName },
-    minCount: 1,
-    maxCount: 1,
-    chance: { kind: 'parsed', percent: 5 },
-    notes: [],
-    mobRequirements: [],
-  })
-
-  it('lists the drop sources of an item in snapshot order', () => {
-    // Zealot before Goblin, so sorting by name or id would reorder them.
-    const zealot = dropFrom('ZEALOT_MONSTER', 'Zealot', 'DIAMOND')
-    const goblin = dropFrom('GOBLIN_MONSTER', 'Goblin', 'DIAMOND')
-    const catalog = testCatalog({ dropSources: [zealot, goblin] })
-    expect(catalog.dropSourcesFor('DIAMOND')).toEqual([zealot, goblin])
-  })
-
-  it("answers no drops for a drop table's id or for an item that is not a mob", () => {
-    const catalog = testCatalog({
-      dropSources: [dropFrom('GOBLIN_MONSTER', 'Goblin', 'DIAMOND')],
-    })
-    expect(catalog.dropsOf('GOBLIN_MONSTER__0')).toEqual([])
-    expect(catalog.dropsOf('DIAMOND')).toEqual([])
-  })
-
-  it("answers a mob's island by the island's name, or by its id when the table has none", () => {
-    const drop = dropFrom('GOBLIN_MONSTER', 'Goblin', 'DIAMOND')
-    const goblin = {
-      ...drop,
-      mob: { ...drop.mob, island: 'Dwarven Mines', islandId: 'mining_3' },
-    }
-    const lost = { ...drop, mob: { ...drop.mob, id: 'LOST_MONSTER__0', island: 'nowhere', islandId: 'nowhere' } }
-    const catalog = testCatalog({
-      islands: { mining_3: 'Dwarven Mines' },
-      dropSources: [goblin, lost],
-    })
-
-    expect(catalog.dropSourcesFor('DIAMOND')).toEqual([goblin, lost])
-  })
-
   it('answers unknown ids without throwing', () => {
     const catalog = testCatalog({
       items: [testItem('DIAMOND', 'Diamond')],
-      dropSources: [dropFrom('GOBLIN_MONSTER', 'Goblin', 'DIAMOND')],
     })
     expect(catalog.item('MISSING')).toBeUndefined()
-    expect(catalog.dropSourcesFor('MISSING')).toEqual([])
   })
 
   it('rejects two records with one id rather than keeping the last', () => {

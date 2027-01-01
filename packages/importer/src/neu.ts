@@ -1,13 +1,5 @@
 import { z } from 'zod'
-import {
-  CRAFT_SLOTS,
-  MOB_KINDS,
-  RARITIES,
-  completenessOf,
-  itemCategory,
-  mobId,
-  mobTypeLine,
-} from '@r0cksolid/emerald-core'
+import { CRAFT_SLOTS, MOB_KINDS, RARITIES, completenessOf, itemCategory, mobTypeLine } from '@r0cksolid/emerald-core'
 import type {
   Completeness,
   Cost,
@@ -16,11 +8,11 @@ import type {
   Icon,
   Item,
   ItemRecipe,
-  MobVariant,
   Rarity,
   RecipeIssue,
-  StoredDropSource,
 } from '@r0cksolid/emerald-core'
+import { mobId } from '@r0cksolid/emerald-core/mobs'
+import type { MobVariantRecord, StoredDropSource } from '@r0cksolid/emerald-core/mobs'
 import type { NpcRecord } from '@r0cksolid/emerald-core/npcs'
 import type { CraftCost, TradeCost } from '@r0cksolid/emerald-core/recipes'
 import { isJsonObject } from './json.ts'
@@ -261,8 +253,8 @@ export type ParsedFile = {
   item: Item
   /** In source order. */
   recipes: Array<UnnumberedRecipe>
-  /** One per drops entry, in source order. */
-  mobVariants: Array<MobVariant>
+  /** One per drops entry, in source order, its island not yet named. */
+  mobVariants: Array<MobVariantRecord>
   /** In source order. */
   dropSources: Array<StoredDropSource>
   /** Where the file's NPC stands, when the file is an NPC's and NEU gives its island. */
@@ -824,7 +816,7 @@ function parseDrops(
   file: NeuItemFile,
   report: Report,
   warn: Warn,
-): { variant: MobVariant; drops: Array<StoredDropSource> } {
+): { variant: MobVariantRecord; drops: Array<StoredDropSource> } {
   const sourceName = stripDecoration(recipe.name ?? file.displayname ?? file.internalname)
     .trim()
     .replace(KIND_SUFFIX, '')

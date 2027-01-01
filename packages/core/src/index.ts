@@ -36,7 +36,6 @@ export {
   type LoreDetails,
   type Marker,
 } from './details.ts'
-export { dropOddsKind, mobId, sortDropSources, type DropOddsKind } from './drops.ts'
 export {
   EVENT_NAMES,
   EVENTS,
@@ -102,22 +101,7 @@ export {
   type LevelStyle,
 } from './shared/level-style.ts'
 export { MinedBlockSchema, type MinedBlock } from './mined-blocks.ts'
-export {
-  DropSourceSchema,
-  IconSchema,
-  ItemRecipeSchema,
-  ItemSchema,
-  MobHealthSchema,
-  MobVariantSchema,
-  StoredDropSourceSchema,
-  type DropSource,
-  type Icon,
-  type Item,
-  type ItemRecipe,
-  type MobHealth,
-  type MobVariant,
-  type StoredDropSource,
-} from './model.ts'
+export { IconSchema, ItemRecipeSchema, ItemSchema, type Icon, type Item, type ItemRecipe } from './model.ts'
 export {
   ItemPlanSchema,
   PlanMaterialSchema,

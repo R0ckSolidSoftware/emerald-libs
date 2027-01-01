@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { testCatalog, testItem } from '../testing/catalog.ts'
 import { familyTags, familyVariants } from './family.ts'
-import type { DropSource, Item } from './model.ts'
+import type { DropSource } from './mobs/schema.ts'
+import type { Item } from './model.ts'
 import type { LevelStyle } from './shared/level-style.ts'
 
 describe('a catalog level style', () => {
@@ -65,7 +66,7 @@ describe('a catalog level style', () => {
   })
 
   it('keeps a mob name in a drop source in the number style', () => {
-    expect(catalogIn('number').dropSourcesFor('ACACIA_GENERATOR_1')[0]).toEqual(drop)
+    expect(catalogIn('number').mobs.dropSourcesFor('ACACIA_GENERATOR_1')[0]).toEqual(drop)
   })
 
   it("keeps the game's numerals by default", () => {

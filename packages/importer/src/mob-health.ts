@@ -2,7 +2,8 @@
 // store what their mob templates say in two tables, and this joins those to NEU's variants.
 import { z } from 'zod'
 import { fromRoman } from '@r0cksolid/emerald-core'
-import type { CoverageEntry, Item, Meta, MobHealth, MobVariant } from '@r0cksolid/emerald-core'
+import type { CoverageEntry, Item, Meta } from '@r0cksolid/emerald-core'
+import type { MobHealth, MobVariantRecord } from '@r0cksolid/emerald-core/mobs'
 import { checked } from './checked.ts'
 import { fetchBytes } from './minecraft/download.ts'
 import type { FetchBytes } from './minecraft/download.ts'
@@ -269,7 +270,7 @@ function byFloor(tiers: ReadonlyArray<Tier>): Join {
  * differs, since a page can be about a stronger mob of the same name. No tier is joined by
  * its order.
  */
-function joinVariant(variant: MobVariant, tiers: ReadonlyArray<Tier>, hasMasterVariant: boolean): Join {
+function joinVariant(variant: MobVariantRecord, tiers: ReadonlyArray<Tier>, hasMasterVariant: boolean): Join {
   const words = wordsOf(variant.displayName)
   const named = tiers.filter(({ name }) => wordsOf(name).join(' ') === words.join(' '))
   const atLevel = (among: ReadonlyArray<Tier>) => among.filter(({ level }) => level === variant.level)
@@ -320,7 +321,7 @@ const labelOf = (name: string, level: number | undefined) =>
  */
 export function readMobHealth(
   tables: MobTables,
-  variants: ReadonlyArray<MobVariant>,
+  variants: ReadonlyArray<MobVariantRecord>,
   items: ReadonlyArray<Pick<Item, 'id' | 'wikiLinks'>>,
 ): {
   health: ReadonlyMap<string, ReadonlyArray<MobHealth>>
@@ -372,7 +373,7 @@ export function readMobHealth(
 
 /**
  * Where an import's mob health comes from: the wiki's tables as served now, or, for a
- * recorded import, the variants the committed snapshot holds, with the pin and the skipped
+ * recorded import, the variants the committed data files hold, with the pin and the skipped
  * entries of its meta. The wiki serves only the tables' current state, so a recorded import
  * reuses the health it joined before rather than fetching what may have changed.
  */
@@ -381,7 +382,7 @@ export type MobHealthSource =
   | {
       readonly kind: 'recorded'
       readonly pin: Meta['wiki']['mobs']
-      readonly mobVariants: ReadonlyArray<MobVariant>
+      readonly variants: ReadonlyArray<MobVariantRecord>
       readonly skipped: ReadonlyArray<CoverageEntry>
     }
 
@@ -397,11 +398,11 @@ export type MobHealthSource =
  */
 export function mobHealthOf(
   source: MobHealthSource,
-  variants: ReadonlyArray<MobVariant>,
+  variants: ReadonlyArray<MobVariantRecord>,
   items: ReadonlyArray<Pick<Item, 'id' | 'wikiLinks'>>,
 ): {
   pin: Meta['wiki']['mobs']
-  mobVariants: Array<MobVariant>
+  variants: Array<MobVariantRecord>
   skipped: ReadonlyArray<CoverageEntry>
 } {
   const { pin, health, skipped } =
@@ -412,12 +413,12 @@ export function mobHealthOf(
         }
       : {
           pin: source.pin,
-          health: new Map(source.mobVariants.map((variant) => [variant.id, variant.health])),
+          health: new Map(source.variants.map((variant) => [variant.id, variant.health])),
           skipped: source.skipped.filter(({ kind }) => kind === 'mobHealth'),
         }
   return {
     pin,
-    mobVariants: variants.map((variant) => {
+    variants: variants.map((variant) => {
       const tiers = health.get(variant.id)
       return { ...variant, ...(tiers && { health: tiers }) }
     }),

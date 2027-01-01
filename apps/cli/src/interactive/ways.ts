@@ -40,10 +40,12 @@ function whoIs(catalog: ItemCatalog, name: string, among: Among): Target | undef
   if (only !== undefined) {
     return others.length === 0 ? { id: only } : undefined
   }
-  const [variant, ...rest] = catalog.mobVariants.filter(({ displayName }) => displayName === name)
-  return variant && rest.every(({ itemId }) => itemId === variant.itemId)
-    ? { id: variant.itemId, table: variant.id }
-    : undefined
+  const [target, ...rest] = catalog.mobs
+    .all()
+    .flatMap(({ id, variants }) =>
+      variants.filter(({ displayName }) => displayName === name).map((variant) => ({ id, table: variant.id })),
+    )
+  return target && rest.every(({ id }) => id === target.id) ? target : undefined
 }
 
 /**
@@ -56,7 +58,7 @@ function leads(catalog: ItemCatalog, { id, table }: Target): boolean {
   }
   switch (destinationOf(catalog, id)) {
     case 'mob':
-      return catalog.dropsOf(id).length > 0
+      return catalog.mobs.get(id)?.variants.some(({ drops }) => drops.length > 0) ?? false
     case 'noWay':
       return table === undefined
     default:

@@ -43,9 +43,6 @@ describe('checkDisplayIcons', () => {
     const snapshot: Snapshot = {
       schemaVersion: SCHEMA_VERSION,
       items: [],
-      mobVariants: [],
-      dropSources: [],
-      islands: {},
       collections: [],
       minedBlocks: [],
       glyphs: {},

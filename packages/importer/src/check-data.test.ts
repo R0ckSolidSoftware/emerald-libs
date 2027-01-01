@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import type { MutationRecord, PlantRecord } from '@r0cksolid/emerald-core/greenhouse'
 import type { SlayerRecord } from '@r0cksolid/emerald-core/levels'
+import type { MobVariantRecord } from '@r0cksolid/emerald-core/mobs'
 import type { KatRecipe, PetRecord } from '@r0cksolid/emerald-core/pets'
 import type { ShardRecord } from '@r0cksolid/emerald-core/shards'
-import { checkGreenhouse, checkLevels, checkPets, checkShards } from './check-data.ts'
+import { checkGreenhouse, checkLevels, checkMobs, checkPets, checkShards } from './check-data.ts'
 
 describe('checkGreenhouse', () => {
   const wart = { kind: 'item', id: 'NETHER_STALK' } as const
@@ -176,6 +177,35 @@ describe('checkPets', () => {
   it('rejects two Kat upgrades to one pet', () => {
     expect(() => checkPets({ pets, upgrades: [...upgrades, upgrade(1)] }, items)).toThrow(
       'The Kat upgrade to BEE;1 has more than one record.',
+    )
+  })
+})
+
+describe('checkMobs', () => {
+  const goblin: MobVariantRecord = {
+    id: 'GOBLIN_MONSTER__0',
+    itemId: 'GOBLIN_MONSTER',
+    displayName: 'Goblin',
+    requirements: [],
+  }
+  const drop = (mob: string) => ({
+    item: 'DIAMOND',
+    mob,
+    minCount: 1,
+    maxCount: 1,
+    chance: { kind: 'unknown' as const },
+    notes: [],
+  })
+
+  it('rejects two variants with one id', () => {
+    expect(() => checkMobs({ variants: [goblin, goblin], drops: [] })).toThrow(
+      'The mob variant GOBLIN_MONSTER__0 has more than one record.',
+    )
+  })
+
+  it('rejects a drop naming a variant without a record', () => {
+    expect(() => checkMobs({ variants: [goblin], drops: [drop(goblin.id), drop('GOBLIN_MONSTER__1')] })).toThrow(
+      'A drop of DIAMOND names the mob variant GOBLIN_MONSTER__1, which has no record.',
     )
   })
 })

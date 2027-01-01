@@ -12,6 +12,7 @@ import { ShardsDataSchema } from './shards/schema.ts'
 import { NpcsDataSchema } from './npcs/schema.ts'
 import { PetsDataSchema } from './pets/schema.ts'
 import { RecipesDataSchema } from './recipes/schema.ts'
+import { MobsDataSchema } from './mobs/schema.ts'
 import { committedDataDirectory, loadItemCatalog } from './loader.ts'
 import type { Item } from './model.ts'
 import { MetaSchema, SnapshotSchema } from './snapshot.ts'
@@ -67,26 +68,10 @@ describe('loadItemCatalog', () => {
       const path = join(directory, 'snapshot.json')
       const snapshot = JSON.parse(await readFile(path, 'utf8'))
       // Parsed, because an object literal would set the prototype instead.
-      snapshot.islands = JSON.parse('{ "__proto__": 42 }')
+      snapshot.stats = JSON.parse('{ "__proto__": 42 }')
       await writeFile(path, JSON.stringify(snapshot))
       await expect(loadItemCatalog(directory, null)).rejects.toThrow(
         'Invalid item-catalog records in snapshot.json.\n✖ It holds a `__proto__` key',
-      )
-    } finally {
-      await rm(directory, { recursive: true, force: true })
-    }
-  })
-
-  it('rejects a drop naming a mob variant that has no record', async () => {
-    const directory = await mkdtemp(join(tmpdir(), 'emerald-missing-variant-'))
-    try {
-      await cp(fixture, directory, { recursive: true })
-      const path = join(directory, 'snapshot.json')
-      const snapshot: Snapshot = JSON.parse(await readFile(path, 'utf8'))
-      const mobVariants = snapshot.mobVariants.filter(({ id }) => id !== 'DIAMOND_GOBLIN_MONSTER__0')
-      await writeFile(path, JSON.stringify({ ...snapshot, mobVariants }))
-      await expect(loadItemCatalog(directory, null)).rejects.toThrow(
-        'A drop of REFINED_DIAMOND names the mob variant DIAMOND_GOBLIN_MONSTER__0, which has no record.',
       )
     } finally {
       await rm(directory, { recursive: true, force: true })
@@ -250,6 +235,7 @@ describe('loadItemCatalog', () => {
     'npcs.json',
     'pets.json',
     'recipes.json',
+    'mobs.json',
   ])('rejects %s written in an unsupported schema version', async (name) => {
     const directory = await mkdtemp(join(tmpdir(), 'emerald-items-'))
     try {
@@ -279,6 +265,7 @@ describe('loadItemCatalog', () => {
     'npcs.json',
     'pets.json',
     'recipes.json',
+    'mobs.json',
   ])('names %s when it cannot be parsed', async (name) => {
     const directory = await mkdtemp(join(tmpdir(), 'emerald-items-'))
     try {
@@ -371,6 +358,7 @@ describe('fixture snapshot', () => {
     ['npcs.json', NpcsDataSchema],
     ['pets.json', PetsDataSchema],
     ['recipes.json', RecipesDataSchema],
+    ['mobs.json', MobsDataSchema],
   ])('%s validates against its schema', async (name, schema) => {
     const content: unknown = JSON.parse(await readFile(join(fixture, name), 'utf8'))
 

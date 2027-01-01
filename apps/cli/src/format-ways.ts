@@ -1,8 +1,9 @@
-import { dropOddsKind, givesItem, toRoman } from '@r0cksolid/emerald-core'
+import { givesItem, toRoman } from '@r0cksolid/emerald-core'
 import type { XpSkill } from '@r0cksolid/emerald-core/levels'
+import { dropOddsKind } from '@r0cksolid/emerald-core/mobs'
+import type { DropSource } from '@r0cksolid/emerald-core/mobs'
 import type { ShardRecipe } from '@r0cksolid/emerald-core/shards'
 import type {
-  DropSource,
   FusionOption,
   Hunt,
   ItemRecipe,

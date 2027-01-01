@@ -7,7 +7,7 @@ import type { DeepReadonly } from './shared/deep-readonly.ts'
 import { sortChestLoot } from './loot/loot.ts'
 import type { ChestLoot } from './loot/schema.ts'
 import type { SkillAction } from './levels/schema.ts'
-import { sortDropSources } from './drops.ts'
+import { sortDropSources } from './mobs/drops.ts'
 import { dropGatesOf, huntGatesOf, listedGatesOf, mergeGates, offerGatesOf } from './gates.ts'
 import type { EventTag } from './gates.ts'
 import { bookName, earlierTierInputOf } from './family.ts'
@@ -16,7 +16,8 @@ import { HUNT_LINE_SOURCES, huntOf, huntsOfDrop } from './hunting.ts'
 import type { ChestPlace, Hunt } from './hunting.ts'
 import { safariOf } from './safari.ts'
 import { itemRecipes } from './item-recipes.ts'
-import type { DropSource, ItemRecipe } from './model.ts'
+import type { DropSource } from './mobs/schema.ts'
+import type { ItemRecipe } from './model.ts'
 import type { AnvilRecipe } from './recipes/schema.ts'
 import type { ShardRecord } from './shards/schema.ts'
 import { sourceLinesOf, SOURCE_PLACES } from './sources.ts'
@@ -257,7 +258,7 @@ const SLAYER_BOSS = /_\d_BOSS$/
 type DropWay = WayOf<'drop'>
 
 /** Whether NEU's drop is loot of a floor boss's chest, which its `Chest Price:` note says. */
-export const isChestDrop = ({ notes }: DeepReadonly<DropSource>): boolean =>
+export const isChestDrop = ({ notes }: Pick<DeepReadonly<DropSource>, 'notes'>): boolean =>
   notes.some((note) => note.startsWith('Chest Price:'))
 
 /**
@@ -313,7 +314,7 @@ function dropWay(catalog: ItemCatalog, source: DeepReadonly<DropSource>): DropWa
  * states a source naming them.
  */
 const hasWayFrom = (catalog: ItemCatalog, id: string, ids: ReadonlyArray<string>): boolean =>
-  catalog.dropSourcesFor(id).some(({ mob }) => ids.includes(mob.itemId)) ||
+  catalog.mobs.dropSourcesFor(id).some(({ mob }) => ids.includes(mob.itemId)) ||
   catalog.npcs.offersFor(id).some(({ seller }) => ids.includes(seller.id))
 
 /** Whether a reward chest of a place holds an item. */
@@ -546,7 +547,7 @@ export function itemWays(catalog: ItemCatalog, id: string): ReadonlyArray<Way> {
     shard !== undefined &&
     origins !== undefined &&
     (shard.fusingLines.length > 0 || origins.idOrigins.length > 0 || origins.chameleonOrigins.length > 0)
-  const sources = sortDropSources(catalog.dropSourcesFor(id)).map((source) => ({
+  const sources = sortDropSources(catalog.mobs.dropSourcesFor(id)).map((source) => ({
     source,
     hunts: huntsOfDrop(catalog, source),
   }))

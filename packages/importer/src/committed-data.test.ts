@@ -33,9 +33,9 @@ it('keeps the committed data files and icon manifest in agreement', async () => 
 // count is both its number of mobs and its number of tiers. A game change to the tier
 // names then fails here instead of mislabelling mobs.
 it("names one tier of as many mobs per Griffin rarity as the Griffin's lore counts", async () => {
-  const { items, mobVariants } = data.snapshot
+  const { items } = data.snapshot
   const named = (rarity: string) => {
-    const tiers = mobVariants.filter((variant) => variant.requirements.includes(`${rarityName(rarity)} Griffin`))
+    const tiers = data.mobs.variants.filter((variant) => variant.requirements.includes(`${rarityName(rarity)} Griffin`))
     return {
       tiers: tiers.length,
       mobs: new Set(tiers.map((tier) => tier.itemId)).size,
@@ -116,9 +116,8 @@ const KNOWN_NAMES: Readonly<Record<string, ReadonlyArray<string>>> = {
 // NEU writes a drop table's name by hand, apart from its mob's item, so a new typo there
 // fails here instead of shipping.
 it("names every mob variant as its mob's item does, or as a name known to be right", async () => {
-  const { snapshot } = data
   const catalog = createItemCatalog(data)
-  const unknown = snapshot.mobVariants.filter(({ itemId, displayName }) => {
+  const unknown = data.mobs.variants.filter(({ itemId, displayName }) => {
     const name = displayName.replace(TIER_PREFIX, '').replace(MASTER_MODE, '')
     return name !== catalog.summaryOf(itemId)?.displayName && !KNOWN_NAMES[itemId]?.includes(name)
   })

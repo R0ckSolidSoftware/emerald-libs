@@ -17,6 +17,7 @@ const shards = read('shards.json')
 const npcs = read('npcs.json')
 const pets = read('pets.json')
 const recipes = read('recipes.json')
+const mobs = read('mobs.json')
 const records = checkRecords({
   snapshot: JSON.parse(data.toString()),
   meta: JSON.parse(metadata.toString()),
@@ -27,6 +28,7 @@ const records = checkRecords({
   npcs: JSON.parse(npcs.toString()),
   pets: JSON.parse(pets.toString()),
   recipes: JSON.parse(recipes.toString()),
+  mobs: JSON.parse(mobs.toString()),
 })
 createItemCatalog(records)
 const { snapshot } = records
@@ -90,6 +92,7 @@ export const snapshotDefines = {
     npcs: hash('sha256', npcs),
     pets: hash('sha256', pets),
     recipes: hash('sha256', recipes),
+    mobs: hash('sha256', mobs),
     prepared: hash('sha256', prepared),
   }),
 }

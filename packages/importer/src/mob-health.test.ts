@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { MobVariant } from '@r0cksolid/emerald-core'
+import type { MobVariantRecord } from '@r0cksolid/emerald-core/mobs'
 import { fetchMobTables, mobHealthOf, readMobHealth } from './mob-health.ts'
 import type { MobTables } from './mob-health.ts'
 
@@ -32,7 +32,7 @@ const statsRow = (mob: string, levels: string, health: string) => ({
 })
 
 /** A mob variant, whose id is its item's and its level. */
-const variant = (itemId: string, displayName: string, level?: number, islandId?: string): MobVariant => ({
+const variant = (itemId: string, displayName: string, level?: number, islandId?: string): MobVariantRecord => ({
   id: `${itemId}:${displayName}:${level}`,
   itemId,
   displayName,
@@ -45,7 +45,7 @@ const variant = (itemId: string, displayName: string, level?: number, islandId?:
 function joined(
   page: string,
   tables: Partial<Pick<MobTables, 'variants' | 'stats'>>,
-  ...variants: ReadonlyArray<MobVariant>
+  ...variants: ReadonlyArray<MobVariantRecord>
 ) {
   const { health, skipped } = readMobHealth(
     { pin, variants: [], stats: [], ...tables },
@@ -210,13 +210,13 @@ it('reuses the health and skipped entries a recorded import is given', () => {
       {
         kind: 'recorded',
         pin,
-        mobVariants: [{ ...zealot, health }],
+        variants: [{ ...zealot, health }],
         skipped: [{ ...entry, kind: 'drop' }, entry],
       },
       [zealot],
       [],
     ),
-  ).toEqual({ pin, mobVariants: [{ ...zealot, health }], skipped: [entry] })
+  ).toEqual({ pin, variants: [{ ...zealot, health }], skipped: [entry] })
 })
 
 it('reads both tables until an empty answer, with what pins them', async () => {

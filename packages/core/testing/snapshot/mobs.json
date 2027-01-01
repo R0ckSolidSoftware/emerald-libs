@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 20,
+  "variants": [
+    {
+      "id": "CRYSTAL_SENTRY_MONSTER__1",
+      "itemId": "CRYSTAL_SENTRY_MONSTER",
+      "displayName": "Crystal Sentry",
+      "requirements": ["Spawns in the Crystal Hollows."]
+    },
+    {
+      "id": "DIAMOND_GOBLIN_MONSTER__0",
+      "itemId": "DIAMOND_GOBLIN_MONSTER",
+      "displayName": "Diamond Goblin",
+      "level": 50,
+      "requirements": []
+    }
+  ],
+  "drops": [
+    {
+      "item": "REFINED_DIAMOND",
+      "mob": "CRYSTAL_SENTRY_MONSTER__1",
+      "minCount": 2,
+      "maxCount": 4,
+      "chance": { "kind": "raw", "text": "x1-2%" },
+      "qualifier": "Requires Mining 30",
+      "notes": ["Only while a Crystal Nucleus run is active."]
+    },
+    {
+      "item": "REFINED_DIAMOND",
+      "mob": "DIAMOND_GOBLIN_MONSTER__0",
+      "minCount": 1,
+      "maxCount": 1,
+      "chance": { "kind": "parsed", "percent": 2.5 },
+      "notes": []
+    }
+  ]
+}

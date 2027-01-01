@@ -20,6 +20,7 @@ export default defineConfig({
     npcs: 'src/npcs/index.ts',
     pets: 'src/pets/index.ts',
     recipes: 'src/recipes/index.ts',
+    mobs: 'src/mobs/index.ts',
   },
   format: 'esm',
   platform: 'node',

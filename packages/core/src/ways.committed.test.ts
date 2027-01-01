@@ -15,11 +15,11 @@ import { isChestDrop, itemWays } from './ways.ts'
 
 const committed = fileURLToPath(new URL('../data/', import.meta.url))
 const catalog = await loadItemCatalog(committed, null)
-const { mobVariants, dropSources, items }: Pick<Snapshot, 'mobVariants' | 'dropSources' | 'items'> = JSON.parse(
-  await readFile(`${committed}snapshot.json`, 'utf8'),
-)
+const { items }: Pick<Snapshot, 'items'> = JSON.parse(await readFile(`${committed}snapshot.json`, 'utf8'))
 const shards = catalog.shards.all()
-const droppedItems = new Set(dropSources.map((source) => source.item))
+const mobs = catalog.mobs.all()
+const stored = mobs.flatMap(({ variants }) => variants.flatMap(({ drops }) => drops))
+const droppedItems = new Set(stored.map((drop) => drop.item))
 
 /** The methods each drop table's drops were placed under, by table id. */
 const methodsByTable = new Map<string, Set<string>>()
@@ -44,7 +44,8 @@ describe('drop attribution on the committed snapshot', () => {
     ['GREEN_GIFT', 'openingContainers'],
     ['ZOMBIE_MONSTER', 'mobDrops'],
   ])('places every drop of %s under %s', (mob, method) => {
-    const tables = [...new Set(catalog.dropsOf(mob).map((source) => source.mob.id))]
+    const variants = catalog.mobs.get(mob)?.variants ?? []
+    const tables = variants.filter(({ drops }) => drops.length > 0).map(({ id }) => id)
     expect(tables).not.toEqual([])
     for (const table of tables) {
       expect([...(methodsByTable.get(table) ?? [])]).toEqual([method])
@@ -55,7 +56,7 @@ describe('drop attribution on the committed snapshot', () => {
     // A shard's table that is a hunt is a Hunting way instead, and a floor boss's chests are
     // the chest loot's ways.
     const drops = [...droppedItems]
-      .flatMap((item) => catalog.dropSourcesFor(item))
+      .flatMap((item) => catalog.mobs.dropSourcesFor(item))
       .filter((source) => huntsOfDrop(catalog, source).length === 0 && !isChestDrop(source))
     expect(methodsByTable.size).toBe(new Set(drops.map((source) => source.mob.id)).size)
     const split = [...methodsByTable].filter(([, methods]) => methods.size > 1)
@@ -70,10 +71,10 @@ describe('drop attribution on the committed snapshot', () => {
       const methods = [...(methodsByTable.get(table) ?? [])]
       return methods.length > 0 && methods.every((method) => notForMobs.has(method))
     }
-    const unmarked = mobVariants
-      .filter(({ itemId }) => catalog.summaryOf(itemId)?.category !== 'mob')
-      .filter(({ id }) => !placedAsNotMob(id))
-      .map(({ itemId }) => itemId)
+    const unmarked = mobs
+      .filter(({ id }) => catalog.summaryOf(id)?.category !== 'mob')
+      .filter(({ variants }) => !variants.every((variant) => placedAsNotMob(variant.id)))
+      .map(({ id }) => id)
     expect(unmarked).toEqual([])
   })
 })
@@ -81,7 +82,7 @@ describe('drop attribution on the committed snapshot', () => {
 describe('event tags on the committed snapshot', () => {
   // A renamed NPC or a reworded line would silently stop tagging, so each key must occur.
   it('finds every requirement line, hunting line, seller and offer the tag map names', () => {
-    const lines = new Set(mobVariants.flatMap((variant) => variant.requirements))
+    const lines = new Set(mobs.flatMap(({ variants }) => variants.flatMap((variant) => variant.requirements)))
     const huntingLines = new Set(shards.flatMap((shard) => shard.huntingLines))
     const npcs = catalog.npcs.all().filter(({ offers }) => offers.length > 0)
     const sellers = new Set(npcs.map(({ id }) => id))
@@ -334,18 +335,15 @@ describe('chest loot on the committed snapshot', () => {
       'NECRON_BOSS',
     ]
     const drops = bosses.flatMap((boss, index) =>
-      catalog
-        .dropsOf(boss)
-        .filter(isChestDrop)
-        .map(({ item, mob }) => ({
+      (catalog.mobs.get(boss)?.variants ?? []).flatMap(({ displayName, drops: dropped }) =>
+        dropped.filter(isChestDrop).map(({ item }) => ({
           item,
           floor: index + 1,
-          masterMode: mob.displayName.endsWith('(Master Mode)'),
+          masterMode: displayName.endsWith('(Master Mode)'),
         })),
+      ),
     )
-    expect(drops).toHaveLength(
-      dropSources.filter(({ notes }) => notes.some((note) => note.startsWith('Chest Price:'))).length,
-    )
+    expect(drops).toHaveLength(stored.filter(isChestDrop).length)
     expect(
       drops.filter(
         ({ item, floor, masterMode }) =>

@@ -6,6 +6,8 @@ import type { GreenhouseData, Plant } from '@r0cksolid/emerald-core/greenhouse'
 import { LevelsDataSchema } from '@r0cksolid/emerald-core/levels'
 import type { LevelsData } from '@r0cksolid/emerald-core/levels'
 import { LootDataSchema } from '@r0cksolid/emerald-core/loot'
+import { MobsDataSchema } from '@r0cksolid/emerald-core/mobs'
+import type { MobsData } from '@r0cksolid/emerald-core/mobs'
 import { NpcsDataSchema } from '@r0cksolid/emerald-core/npcs'
 import type { NpcsData } from '@r0cksolid/emerald-core/npcs'
 import { PetsDataSchema } from '@r0cksolid/emerald-core/pets'
@@ -27,7 +29,8 @@ import { LEADING_SYMBOL } from './stat-table.ts'
  * Greenhouse's rules, as {@link checkGreenhouse} checks them; the levels' rules, as
  * {@link checkLevels} checks them; the shards' rules, as {@link checkShards} checks them; the
  * NPCs' rule, as {@link checkNpcs} checks it; the pets' rules, as {@link checkPets} checks them;
- * then the meta's counts against {@link dataCounts}.
+ * the mobs' rules, as {@link checkMobs} checks them; then the meta's counts against
+ * {@link dataCounts}.
  *
  * @param data - Each file's content, whose types are only claims until this has passed.
  * @throws Error naming the first check that fails; a misfit of a schema names the file's
@@ -44,6 +47,7 @@ export function checkData(data: CatalogData): void {
   checked(NpcsDataSchema, data.npcs, 'NPC data')
   checked(PetsDataSchema, data.pets, 'Pets data')
   checked(RecipesDataSchema, data.recipes, 'Recipes data')
+  checked(MobsDataSchema, data.mobs, 'Mobs data')
   createItemCatalog(data)
   checkStatNames(data.snapshot)
   checkGreenhouse(data.greenhouse)
@@ -51,6 +55,7 @@ export function checkData(data: CatalogData): void {
   checkShards(data.shards)
   checkNpcs(data.npcs)
   checkPets(data.pets, data.snapshot.items)
+  checkMobs(data.mobs)
   const [recorded, counted] = [data.meta.counts, dataCounts(data)].map(canonicalJson)
   if (recorded !== counted) {
     throw new Error(`The meta's counts ${recorded} disagree with the records' ${counted}.`)
@@ -232,5 +237,22 @@ export function checkPets({ pets, upgrades }: Pick<PetsData, 'pets' | 'upgrades'
   )
   if (unclear) {
     throw new Error(`The Kat upgrade to ${unclear.output} doesn't cost exactly one other pet.`)
+  }
+}
+
+/**
+ * Checks that no two mob variants share an id, and that each drop names one that has a record.
+ *
+ * @throws Error naming the first variant that breaks a rule, and the item of its drop.
+ */
+export function checkMobs({ variants, drops }: Pick<MobsData, 'variants' | 'drops'>): void {
+  checkUnique(
+    'mob variant',
+    variants.map(({ id }) => id),
+  )
+  const recorded = new Set(variants.map(({ id }) => id))
+  const lost = drops.find(({ mob }) => !recorded.has(mob))
+  if (lost) {
+    throw new Error(`A drop of ${lost.item} names the mob variant ${lost.mob}, which has no record.`)
   }
 }

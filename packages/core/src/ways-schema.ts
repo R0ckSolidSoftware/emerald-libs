@@ -7,7 +7,7 @@ import { HuntSchema } from './hunting.ts'
 import { SkillActionSchema } from './levels/schema.ts'
 import { DungeonChestLootSchema, KuudraChestLootSchema } from './loot/schema.ts'
 import { MinedBlockSchema } from './mined-blocks.ts'
-import { DropSourceSchema } from './model.ts'
+import { DropSourceSchema } from './mobs/schema.ts'
 import { NpcRecipeSchema } from './npcs/schema.ts'
 import { KatRecipeSchema } from './pets/schema.ts'
 import {

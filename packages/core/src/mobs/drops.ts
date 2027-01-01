@@ -1,4 +1,5 @@
-import type { DropSource } from './model.ts'
+import type { DeepReadonly } from '../shared/deep-readonly.ts'
+import type { DropSource, StoredDropSource } from './schema.ts'
 
 /**
  * Names one of a mob's drop tables, for a drop source's `mob.id`: the mob's item id and the
@@ -24,17 +25,16 @@ export function mobId(itemId: string, tier: number): string {
  */
 export type DropOddsKind = 'plain' | 'qualified' | 'unknown'
 
+/** What of a drop says its odds. */
+export type DropOdds = DeepReadonly<Pick<StoredDropSource, 'chance' | 'qualifier' | 'minCount'>>
+
 /**
  * Tells how a drop's odds can be read.
  *
- * @param source - The drop's chance, qualifier and lowest count.
+ * @param drop - The drop's chance, qualifier and lowest count.
  * @returns Its {@link DropOddsKind}.
  */
-export function dropOddsKind({
-  chance,
-  qualifier,
-  minCount,
-}: Pick<DropSource, 'chance' | 'qualifier' | 'minCount'>): DropOddsKind {
+export function dropOddsKind({ chance, qualifier, minCount }: DropOdds): DropOddsKind {
   if (chance.kind !== 'parsed' || minCount === 0) {
     return 'unknown'
   }
@@ -48,24 +48,35 @@ const ODDS_RANK: Readonly<Record<DropOddsKind, number>> = {
   unknown: 2,
 }
 
+/** Compares two drops by their odds, best first, as {@link sortDrops} orders them. */
+function compareOdds(a: DropOdds, b: DropOdds): number {
+  // A missing or unread chance has no percentage; 0 sorts it after every other drop
+  // with unknown odds.
+  const percent = ({ chance }: DropOdds) => (chance.kind === 'parsed' ? chance.percent : 0)
+  return ODDS_RANK[dropOddsKind(a)] - ODDS_RANK[dropOddsKind(b)] || percent(b) - percent(a)
+}
+
+/**
+ * Orders the drops of one mob variant for display, best odds first.
+ *
+ * @returns A copy ordered by {@link dropOddsKind}, plain odds first, then by percentage,
+ * highest first; ties keep their order.
+ */
+export const sortDrops = <Drop extends DropOdds>(drops: ReadonlyArray<Drop>): Array<Drop> => drops.toSorted(compareOdds)
+
 /**
  * Orders drop sources for display, best odds first.
  *
- * @param sources - The drop sources of one item, or of one mob, in any order.
- * @returns A copy ordered by {@link dropOddsKind}, plain odds first, then by
- * percentage, highest first; ties go by mob level, lowest first with unlevelled mobs
- * last, then mob name, then mob id. The sources keep their type, read-only or not.
+ * @param sources - The drop sources of one item, in any order.
+ * @returns A copy ordered by their odds, as by {@link sortDrops}; ties go by mob level, lowest
+ * first with unlevelled mobs last, then mob name, then mob id. The sources keep their type,
+ * read-only or not.
  */
 export function sortDropSources<Source extends DropSource>(sources: ReadonlyArray<Source>): Array<Source> {
-  // A missing or unread chance has no percentage; 0 sorts it after every other drop
-  // with unknown odds.
-  const percent = ({ chance }: Source) => (chance.kind === 'parsed' ? chance.percent : 0)
-  const rank = (source: Source) => ODDS_RANK[dropOddsKind(source)]
   const level = (source: Source) => source.mob.level ?? Number.MAX_SAFE_INTEGER
   return sources.toSorted(
     (a, b) =>
-      rank(a) - rank(b) ||
-      percent(b) - percent(a) ||
+      compareOdds(a, b) ||
       level(a) - level(b) ||
       a.mob.displayName.localeCompare(b.mob.displayName, 'en') ||
       a.mob.id.localeCompare(b.mob.id, 'en'),
