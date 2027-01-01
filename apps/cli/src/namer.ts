@@ -1,11 +1,12 @@
 // How emerald names items, for the commands' text and the interactive mode alike: by shown
 // name, plus what tells it apart when another item anywhere in the catalog shares that name.
 // Whether a name is shared is a fixed fact of the id, so an item reads the same everywhere.
-import type { ItemCatalog, NpcRecipe, Rarity } from '@r0cksolid/emerald-core'
+import type { ItemCatalog, Rarity } from '@r0cksolid/emerald-core'
+import type { NpcRecipe } from '@r0cksolid/emerald-core/npcs'
 import { style } from './style.ts'
 
 /** What a namer looks up: names, rarities and shared names, and where an NPC stands. */
-export type NameLookups = Pick<ItemCatalog, 'summaryOf' | 'sharesName' | 'npcOf'>
+export type NameLookups = Pick<ItemCatalog, 'summaryOf' | 'sharesName' | 'npcs'>
 
 /** How a line names an item, such as a namer's `named`. */
 export type Name = (id: string) => string
@@ -81,7 +82,7 @@ export function namerOf(catalog: NameLookups, styles: NameStyles) {
     bolded: (id: string) => shown(id, true),
     titled,
     /** An NPC offer's seller, then the island it stands on, such as `Pearl Dealer · Hub`. */
-    seller: ({ id, displayName }: NpcRecipe['seller']) => placed(displayName, catalog.npcOf(id)?.island),
+    seller: ({ id, displayName }: NpcRecipe['seller']) => placed(displayName, catalog.npcs.get(id)?.place?.island),
   }
 }
 

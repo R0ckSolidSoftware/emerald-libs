@@ -5,8 +5,9 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { format } from 'node:util'
 import { itemPlan, itemWays } from '@r0cksolid/emerald-core'
-import type { ItemPlan, Snapshot } from '@r0cksolid/emerald-core'
+import type { ItemPlan } from '@r0cksolid/emerald-core'
 import { loadItemCatalog } from '@r0cksolid/emerald-core/loader'
+import type { NpcsData } from '@r0cksolid/emerald-core/npcs'
 import { afterAll, describe, expect, it, vi } from 'vitest'
 import manifest from '../package.json' with { type: 'json' }
 import type { LoadCatalog } from './command.ts'
@@ -107,14 +108,14 @@ describe('emerald ways', () => {
   it('prints an incomplete offer without a known cost as incomplete, not free', async () => {
     const directory = join(temporary, 'costless')
     cpSync(fixture, directory, { recursive: true })
-    const path = join(directory, 'snapshot.json')
-    const snapshot: Snapshot = JSON.parse(readFileSync(path, 'utf8'))
-    const recipes = snapshot.recipes.map((recipe) =>
-      recipe.id === 'DIAMONITE:npc:0'
-        ? { ...recipe, costs: [], completeness: { ...recipe.completeness, issues: [{ kind: 'missing-cost' }] } }
-        : recipe,
+    const path = join(directory, 'npcs.json')
+    const npcs: NpcsData = JSON.parse(readFileSync(path, 'utf8'))
+    const offers = npcs.offers.map((offer) =>
+      offer.id === 'DIAMONITE:npc:0'
+        ? { ...offer, costs: [], completeness: { ...offer.completeness, issues: [{ kind: 'missing-cost' }] } }
+        : offer,
     )
-    writeFileSync(path, JSON.stringify({ ...snapshot, recipes }))
+    writeFileSync(path, JSON.stringify({ ...npcs, offers }))
 
     const run = await emeraldOn(directory, 'ways', 'DIAMONITE')
     expect(run.stdout).toMatch(/^ {2}Mine Merchant[^:]*: incomplete$/m)

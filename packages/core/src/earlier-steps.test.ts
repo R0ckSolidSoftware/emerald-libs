@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest'
 import { testCatalog, testItem } from '../testing/catalog.ts'
 import { forgedInputsOf, katChainOf } from './earlier-steps.ts'
 import { loadItemCatalog } from './loader.ts'
-import type { CraftRecipe, ForgeRecipe, KatRecipe, NpcRecipe } from './model.ts'
+import type { CraftRecipe, ForgeRecipe, KatRecipe } from './model.ts'
+import type { NpcRecipe } from './npcs/schema.ts'
 
 const fixture = fileURLToPath(new URL('../testing/snapshot/', import.meta.url))
 const catalog = await loadItemCatalog(fixture, null)

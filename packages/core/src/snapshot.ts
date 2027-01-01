@@ -2,25 +2,28 @@ import { z } from 'zod'
 import { CollectionSchema } from './collections.ts'
 import { DigitTableSchema, GlyphTableSchema } from './glyphs.ts'
 import { MinedBlockSchema } from './mined-blocks.ts'
-import { ItemSchema, MobVariantSchema, RECIPE_KINDS, RecipeSchema, StoredDropSourceSchema } from './model.ts'
+import {
+  IslandTableSchema,
+  ItemSchema,
+  MobVariantSchema,
+  RECIPE_KINDS,
+  StoredDropSourceSchema,
+  StoredRecipeSchema,
+} from './model.ts'
 import { ImmutableArray } from './shared/schema.ts'
-import { IslandTableSchema, NpcRecordSchema } from './places.ts'
 import { SCHEMA_VERSION } from './shared/schema-version.ts'
 import { StatTableSchema } from './stats.ts'
 
 export const SnapshotSchema = z.strictObject({
   schemaVersion: z.literal(SCHEMA_VERSION),
   items: ImmutableArray(ItemSchema),
-  recipes: ImmutableArray(RecipeSchema),
+  recipes: ImmutableArray(StoredRecipeSchema),
   /** One record per mob variant, by the name of its mob's file, then by tier. */
   mobVariants: ImmutableArray(MobVariantSchema),
   /** Each names its mob variant by id; the catalog joins the two into a `DropSource`. */
   dropSources: ImmutableArray(StoredDropSourceSchema),
-  /** Every island NEU names, which mob variants and NPCs name by id. */
+  /** Every island NEU names, which mob variants name by id. */
   islands: IslandTableSchema,
-  /** One record per NPC NEU places on an island, by the name of its file. */
-  npcs: ImmutableArray(NpcRecordSchema),
-  /** One record per attribute shard, lowest rarity first, then lower number. */
   /** One record per collection item, by skill in `SKILLS` order, then by item id. */
   collections: ImmutableArray(CollectionSchema),
   /** One record per NEU mining block file, by the file's path. */

@@ -69,12 +69,10 @@ it('writes one of a thing as one, on a quest and on an NPC page', () => {
 it('prints a fractional price whole on a quest and on an NPC page', async () => {
   const priced = createItemCatalog({
     ...data,
-    snapshot: {
-      ...data.snapshot,
-      recipes: data.snapshot.recipes.map((recipe) =>
-        recipe.kind === 'npc' && recipe.output === 'STICK'
-          ? { ...recipe, costs: [{ kind: 'coins', amount: 1.00000000001 }] }
-          : recipe,
+    npcs: {
+      ...data.npcs,
+      offers: data.npcs.offers.map((offer) =>
+        offer.output === 'STICK' ? { ...offer, costs: [{ kind: 'coins', amount: 1.00000000001 }] } : offer,
       ),
     },
   })

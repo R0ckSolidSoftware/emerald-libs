@@ -17,13 +17,13 @@ import type {
   Icon,
   Item,
   MobVariant,
-  NpcRecord,
   Rarity,
   Recipe,
   RecipeIssue,
   StoredDropSource,
   TradeCost,
 } from '@r0cksolid/emerald-core'
+import type { NpcRecord } from '@r0cksolid/emerald-core/npcs'
 import { isJsonObject } from './json.ts'
 import type { Json } from './json.ts'
 import { stripDecoration, rarityName, stripColors } from './formatting.ts'
@@ -254,6 +254,9 @@ export type UnnumberedRecipe = DistributiveOmit<Recipe, 'id'>
 /** A coverage entry before the importer adds the source file. */
 export type Skip = Omit<CoverageEntry, 'file'>
 
+/** Where an NPC stands, before the importer names its island. */
+export type UnnamedPlace = Omit<NpcRecord, 'island'>
+
 /** What one NEU item file contributes to the snapshot. */
 export type ParsedFile = {
   item: Item
@@ -264,7 +267,7 @@ export type ParsedFile = {
   /** In source order. */
   dropSources: Array<StoredDropSource>
   /** Where the file's NPC stands, when the file is an NPC's and NEU gives its island. */
-  npc?: NpcRecord
+  npc?: UnnamedPlace
   skipped: Array<Skip>
   /** Source facts that disagree, where the file is kept as it is; for the operator. */
   warnings: Array<string>
@@ -884,7 +887,7 @@ function parseDrops(
  * @returns The NPC's island, with its coordinates when the file gives all three, or
  * `undefined` when the item is no NPC or the file gives no island.
  */
-function npcOf(file: NeuItemFile, item: Item): NpcRecord | undefined {
+function npcOf(file: NeuItemFile, item: Item): UnnamedPlace | undefined {
   const { island: islandId, x, y, z } = file
   if (islandId === undefined || itemCategory(item) !== 'npc') {
     return undefined

@@ -4,9 +4,11 @@ import { z } from 'zod'
 import type { ItemCatalog } from './catalog.ts'
 import type { DeepReadonly } from './shared/deep-readonly.ts'
 import { petInputOf } from './family.ts'
-import { KatRecipeSchema, NpcRecipeSchema } from './model.ts'
+import { KatRecipeSchema } from './model.ts'
 import { IdSchema, ImmutableArray } from './shared/schema.ts'
-import type { ForgeRecipe, KatRecipe, NpcRecipe, Recipe } from './model.ts'
+import type { ForgeRecipe, KatRecipe, Recipe } from './model.ts'
+import { NpcRecipeSchema } from './npcs/schema.ts'
+import type { NpcRecipe } from './npcs/schema.ts'
 
 type Recipes = ReadonlyArray<DeepReadonly<Recipe>>
 

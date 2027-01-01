@@ -1,18 +1,9 @@
 import { describe, expect, expectTypeOf, it } from 'vitest'
 import { testCatalog, testItem } from '../testing/catalog.ts'
 import { SHARDS } from '../testing/shards.ts'
-import { CRAFT_SLOTS } from './model.ts'
-import type {
-  CraftCost,
-  CraftRecipe,
-  DropSource,
-  ForgeRecipe,
-  Item,
-  NpcRecipe,
-  Recipe,
-  TradeCost,
-  TradeRecipe,
-} from './model.ts'
+import type { CraftCost, CraftRecipe, DropSource, ForgeRecipe, Item, Recipe, TradeCost, TradeRecipe } from './model.ts'
+import type { NpcRecipe } from './npcs/schema.ts'
+import { CRAFT_SLOTS } from './shared/recipe.ts'
 import type { Cost } from './shared/schema.ts'
 import { itemPlan, priceFor } from './plan.ts'
 import { PlanStepSchema } from './plan-schema.ts'
@@ -82,7 +73,7 @@ const listedBook = (id: string, line: string): Item => ({
  * listed currencies carry NEU's currency lore line.
  */
 const catalogOf = (
-  records: Partial<Pick<Snapshot, 'recipes' | 'collections'>>,
+  records: { recipes?: ReadonlyArray<Recipe>; collections?: Snapshot['collections'] },
   currencies: ReadonlyArray<string> = [],
 ) => {
   const ids = new Set(

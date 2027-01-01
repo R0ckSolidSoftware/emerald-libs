@@ -5,6 +5,8 @@ import type { GreenhouseData, Plant } from '@r0cksolid/emerald-core/greenhouse'
 import { LevelsDataSchema } from '@r0cksolid/emerald-core/levels'
 import type { LevelsData } from '@r0cksolid/emerald-core/levels'
 import { LootDataSchema } from '@r0cksolid/emerald-core/loot'
+import { NpcsDataSchema } from '@r0cksolid/emerald-core/npcs'
+import type { NpcsData } from '@r0cksolid/emerald-core/npcs'
 import { ShardsDataSchema } from '@r0cksolid/emerald-core/shards'
 import type { ShardsData } from '@r0cksolid/emerald-core/shards'
 import { checked } from './checked.ts'
@@ -19,8 +21,9 @@ import { LEADING_SYMBOL } from './stat-table.ts'
  * {@link createItemCatalog} enforces without glyph sizes, such as every stat glyph being in
  * the glyph table; the stat table's names, as {@link checkStatNames} checks them; the
  * Greenhouse's rules, as {@link checkGreenhouse} checks them; the levels' rules, as
- * {@link checkLevels} checks them; the shards' rules, as {@link checkShards} checks them; then
- * the meta's counts against {@link dataCounts}.
+ * {@link checkLevels} checks them; the shards' rules, as {@link checkShards} checks them; the
+ * NPCs' rule, as {@link checkNpcs} checks it; then the meta's counts against
+ * {@link dataCounts}.
  *
  * @param data - Each file's content, whose types are only claims until this has passed.
  * @throws Error naming the first check that fails; a misfit of a schema names the file's
@@ -34,11 +37,13 @@ export function checkData(data: CatalogData): void {
   checked(LevelsDataSchema, data.levels, 'Levels data')
   checked(LootDataSchema, data.loot, 'Loot data')
   checked(ShardsDataSchema, data.shards, 'Shards data')
+  checked(NpcsDataSchema, data.npcs, 'NPC data')
   createItemCatalog(data)
   checkStatNames(data.snapshot)
   checkGreenhouse(data.greenhouse)
   checkLevels(data.levels)
   checkShards(data.shards)
+  checkNpcs(data.npcs)
   const [recorded, counted] = [data.meta.counts, dataCounts(data)].map(canonicalJson)
   if (recorded !== counted) {
     throw new Error(`The meta's counts ${recorded} disagree with the records' ${counted}.`)
@@ -177,5 +182,17 @@ export function checkShards({ shards }: Pick<ShardsData, 'shards'>): void {
   checkUnique(
     'shard',
     shards.map(({ rarity, number }) => `${rarity} ${number}`),
+  )
+}
+
+/**
+ * Checks that no NPC has two places.
+ *
+ * @throws Error naming the first NPC that more than one place has.
+ */
+export function checkNpcs({ places }: Pick<NpcsData, 'places'>): void {
+  checkUnique(
+    'NPC',
+    places.map(({ id }) => id),
   )
 }

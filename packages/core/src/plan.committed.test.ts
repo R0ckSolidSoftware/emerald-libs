@@ -205,7 +205,8 @@ describe('plans on the committed snapshot', () => {
   // is complete, has fixed costs and does not make a currency. The planner breaks
   // unpacking pairs and self-loops by rule; any other loop is new and needs a look.
   it('has no loops among expanding recipes but unpacking pairs and self-loops', () => {
-    const expanding = recipes.flatMap((recipe) => {
+    const offers = catalog.npcs.all().flatMap((npc) => npc.offers)
+    const expanding = [...recipes, ...offers].flatMap((recipe) => {
       const fixed = recipe.kind !== 'trade' || recipe.costs.every((cost) => (cost.maxCount ?? cost.count) <= cost.count)
       if (recipe.completeness.status !== 'complete' || !fixed || isCurrency(catalog, recipe.output)) {
         return []

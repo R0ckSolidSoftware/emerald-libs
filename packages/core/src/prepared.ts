@@ -2,7 +2,7 @@
 // `prepared.json` from the exact snapshot bytes it checked, and the loader uses it only
 // for those bytes.
 import type { CatalogRecords } from './catalog.ts'
-import type { Item, Recipe } from './model.ts'
+import type { Item, StoredRecipe } from './model.ts'
 import { once, onceEach } from './shared/once.ts'
 import type { SearchRecord } from './search.ts'
 import { SCHEMA_VERSION } from './shared/schema-version.ts'
@@ -63,7 +63,7 @@ export function openPrepared(
     snapshot: snapshot as Snapshot,
     itemAt: recordsAt<Item>(data, itemLines),
     recipesByOutput: () => {
-      const recipeAt = recordsAt<Recipe>(data, recipeLines)
+      const recipeAt = recordsAt<StoredRecipe>(data, recipeLines)
       const lines = new Map(recipesByOutput)
       return (id) => lines.get(id)?.map(recipeAt)
     },

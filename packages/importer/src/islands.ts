@@ -21,11 +21,28 @@ export const readIslands = async (directory: string): Promise<Snapshot['islands'
   (await readJson(directory, ISLANDS_FILE, IslandsSchema)).area_names
 
 /**
- * Words a warning for each island id the islands file does not name. The record keeps the
- * id, which the catalog then shows as the island's name.
+ * Names an NPC's island.
  *
  * @param islands - The names {@link readIslands} read.
- * @param ids - The island ids one file's records name; `undefined` for a record with none.
+ * @param npcId - The NPC, for the error.
+ * @param islandId - The island it stands on.
+ * @returns The island's shown name.
+ * @throws Error naming the NPC and the island when the islands file does not name it.
+ */
+export function npcIslandName(islands: Snapshot['islands'], npcId: string, islandId: string): string {
+  const name = Object.hasOwn(islands, islandId) ? islands[islandId] : undefined
+  if (name === undefined) {
+    throw new Error(`The NPC ${npcId} stands on island ${islandId}, which has no name in ${ISLANDS_FILE}.`)
+  }
+  return name
+}
+
+/**
+ * Words a warning for each mob's island id the islands file does not name. The mob variant
+ * keeps the id, which the catalog then shows as the island's name.
+ *
+ * @param islands - The names {@link readIslands} read.
+ * @param ids - The island ids one file's mob variants name; `undefined` for a variant with none.
  * @returns One warning per unnamed id, in the order given.
  */
 export const unnamedIslands = (islands: Snapshot['islands'], ids: ReadonlyArray<string | undefined>): Array<string> =>

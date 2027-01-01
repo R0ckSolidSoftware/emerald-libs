@@ -8,7 +8,6 @@ import {
   ItemSchema,
   MetaSchema,
   MobVariantSchema,
-  NpcRecordSchema,
   RecipeSchema,
   SCHEMA_VERSION,
   StoredDropSourceSchema,
@@ -19,12 +18,12 @@ import type {
   CoverageEntry,
   Item,
   Meta,
-  Recipe,
   RecipeIssue,
   RecipeKind,
   Snapshot,
   HypixelRelease,
 } from '@r0cksolid/emerald-core'
+import { NpcRecordSchema } from '@r0cksolid/emerald-core/npcs'
 import type { MinecraftRelease } from './minecraft/jar.ts'
 import type { Resources } from './minecraft/resources.ts'
 import type { UnifontBitmaps, UnifontRelease } from './minecraft/unifont.ts'
@@ -48,7 +47,7 @@ import { mobHealthOf } from './mob-health.ts'
 import type { MobHealthSource } from './mob-health.ts'
 import { petLevelsOf, readPetNums } from './pets.ts'
 import { readGreenhouse } from './greenhouse.ts'
-import { readIslands, unnamedIslands } from './islands.ts'
+import { npcIslandName, readIslands, unnamedIslands } from './islands.ts'
 import { readCatacombs } from './leveling.ts'
 import { readMinedBlocks } from './mined-blocks.ts'
 import { readShards } from './shards.ts'
@@ -135,7 +134,9 @@ const compareText = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0)
  * @param recipes - The recipes in the order that decides their ordinals.
  * @returns The same recipes with ids, in the same order.
  */
-function numberRecipes(recipes: ReadonlyArray<UnnumberedRecipe>): Array<Recipe> {
+function numberRecipes<Unnumbered extends UnnumberedRecipe>(
+  recipes: ReadonlyArray<Unnumbered>,
+): Array<Unnumbered & { id: string }> {
   const next = new Map<string, number>()
   return recipes.map((recipe) => {
     const prefix = `${recipe.output}:${recipe.kind}`
@@ -191,6 +192,9 @@ function withoutRepeats(recipes: ReadonlyArray<UnnumberedRecipe>): Array<Unnumbe
   return [...byText.values()]
 }
 
+/** An NPC's record before its island is named. */
+const UnnamedPlaceSchema = NpcRecordSchema.omit({ island: true })
+
 /**
  * Checks everything one file contributes, so nothing invalid is ever written.
  *
@@ -212,7 +216,7 @@ function findMisfit(parsed: ParsedFile): string | undefined {
     ...parsed.dropSources.map((source) =>
       misfit(StoredDropSourceSchema, source, `The drop of ${source.item} by ${source.mob}`),
     ),
-    parsed.npc && misfit(NpcRecordSchema, parsed.npc, `The place of NPC ${parsed.npc.id}`),
+    parsed.npc && misfit(UnnamedPlaceSchema, parsed.npc, `The place of NPC ${parsed.npc.id}`),
   ].find((problem) => problem !== undefined)
 }
 
@@ -223,8 +227,16 @@ function findMisfit(parsed: ParsedFile): string | undefined {
  * @param data - The records to count.
  * @returns The meta's `counts`.
  */
-export function dataCounts({ snapshot, greenhouse, levels, loot, shards }: Omit<CatalogData, 'meta'>): Meta['counts'] {
-  const countOf = (kind: RecipeKind) => snapshot.recipes.filter((recipe) => recipe.kind === kind).length
+export function dataCounts({
+  snapshot,
+  greenhouse,
+  levels,
+  loot,
+  shards,
+  npcs,
+}: Omit<CatalogData, 'meta'>): Meta['counts'] {
+  const recipes = [...snapshot.recipes, ...npcs.offers]
+  const countOf = (kind: RecipeKind) => recipes.filter((recipe) => recipe.kind === kind).length
   const iconsOf = (kind: Item['icon']['kind']) => snapshot.items.filter((item) => item.icon.kind === kind).length
   return {
     items: snapshot.items.length,
@@ -245,7 +257,7 @@ export function dataCounts({ snapshot, greenhouse, levels, loot, shards }: Omit<
       npc: countOf('npc'),
       trade: countOf('trade'),
     },
-    incompleteRecipes: snapshot.recipes.filter((recipe) => recipe.completeness.status === 'incomplete').length,
+    incompleteRecipes: recipes.filter((recipe) => recipe.completeness.status === 'incomplete').length,
     icons: {
       generated: iconsOf('generated'),
       head: iconsOf('head'),
@@ -439,13 +451,13 @@ export type ImportWarning = { file: string; reason: string }
  * {@link MAX_FAILED_FILE_RATIO} of them fail, when two files name the same item, when a
  * levelled book's lore breaks the layout its name is read from or holds a source line with
  * no place, when a pet's placeholder has no value in petnums or a petnums entry is used by
- * no pet, when NEU has changed or dropped a craft of {@link REMOVED_CRAFTS}, when NEU's
- * slayer constants break a rule {@link readSlayers} names, when the SkyShards or
- * SkyShards-Greenhouse data does not match NEU, when the collections or items resource or
- * the wiki's tables of mobs are unusable, when a wiki page it needs is missing or
- * unreadable, as {@link readAnvil} says of an enchantment's, {@link readBrewing} of the
- * potions', {@link readDungeonLoot} and {@link readKuudraLoot} of the chests' and
- * {@link readFloorXp} of the floors', or when the mining blocks directory is missing or one
+ * no pet, when NEU does not name an NPC's island, when NEU has changed or dropped a craft of
+ * {@link REMOVED_CRAFTS}, when NEU's slayer constants break a rule {@link readSlayers}
+ * names, when the SkyShards or SkyShards-Greenhouse data does not match NEU, when the
+ * collections or items resource or the wiki's tables of mobs are unusable, when a wiki page
+ * it needs is missing or unreadable, as {@link readAnvil} says of an enchantment's,
+ * {@link readBrewing} of the potions', {@link readDungeonLoot} and {@link readKuudraLoot} of
+ * the chests' and {@link readFloorXp} of the floors', or when the mining blocks directory is missing or one
  * of its files is malformed.
  */
 export async function importDirectory(sources: ImportSources, importedAt: string): Promise<ImportResult> {
@@ -521,6 +533,9 @@ export async function importDirectory(sources: ImportSources, importedAt: string
     new Map(parsed.map(({ item }) => [item.id, item.lore])),
   )
   const islands = await readIslands(neu.directory)
+  const places = parsed.flatMap(({ npc }) =>
+    npc ? [{ ...npc, island: npcIslandName(islands, npc.id, npc.islandId) }] : [],
+  )
   const slayers = await readSlayers(neu.directory, itemIds)
   const catacombs = await readCatacombs(neu.directory)
   const anvil = await readAnvil(items, wiki)
@@ -625,11 +640,10 @@ export async function importDirectory(sources: ImportSources, importedAt: string
       const levels = petLevels.get(item.id)
       return { ...item, icon, ...(levels && { petLevels: levels }) }
     }),
-    recipes: numberRecipes([...unnumbered.filter((recipe) => recipe.kind !== 'npc'), ...offers]),
+    recipes: numberRecipes(unnumbered.filter((recipe) => recipe.kind !== 'npc')),
     mobVariants: mobs.mobVariants,
     dropSources: parsed.flatMap((file) => file.dropSources).filter((source) => hasItemFile(source.item)),
     islands,
-    npcs: parsed.flatMap(({ npc }) => npc ?? []),
     collections: gathered.collections,
     minedBlocks: mined.minedBlocks,
     glyphs,
@@ -669,6 +683,7 @@ export async function importDirectory(sources: ImportSources, importedAt: string
     },
     loot: { schemaVersion: SCHEMA_VERSION, rows: lootRows },
     shards: { schemaVersion: SCHEMA_VERSION, shards },
+    npcs: { schemaVersion: SCHEMA_VERSION, places, offers: numberRecipes(offers) },
   }
   const meta = describeData(data, sources, importedAt, skipped, {
     collections: gathered.pin,
@@ -690,10 +705,14 @@ export async function importDirectory(sources: ImportSources, importedAt: string
     meta,
     resolvedIcons,
     iconManifest,
-    warnings: parsed.flatMap(({ file, warnings, npc, mobVariants }) =>
-      [...warnings, ...unnamedIslands(islands, [npc?.islandId, ...mobVariants.map(({ islandId }) => islandId)])].map(
-        (reason) => ({ file, reason }),
-      ),
+    warnings: parsed.flatMap(({ file, warnings, mobVariants }) =>
+      [
+        ...warnings,
+        ...unnamedIslands(
+          islands,
+          mobVariants.map(({ islandId }) => islandId),
+        ),
+      ].map((reason) => ({ file, reason })),
     ),
   }
 }

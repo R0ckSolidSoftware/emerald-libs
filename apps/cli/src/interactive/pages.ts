@@ -1,17 +1,8 @@
 // What each kind of page holds, read from the catalog. Pure data: the view lays it out.
 import { givesItem, huntsOfDrop, itemWays, mobTypeLine, sortDropSources } from '@r0cksolid/emerald-core'
-import type {
-  DeepReadonly,
-  DropSource,
-  Hunt,
-  ItemCatalog,
-  MobHealth,
-  NpcPlace,
-  NpcRecipe,
-  Recipe,
-  Way,
-} from '@r0cksolid/emerald-core'
+import type { DeepReadonly, DropSource, Hunt, ItemCatalog, MobHealth, Recipe, Way } from '@r0cksolid/emerald-core'
 import type { GreenhouseLayout } from '@r0cksolid/emerald-core/greenhouse'
+import type { NpcPlace, NpcRecipe } from '@r0cksolid/emerald-core/npcs'
 import { greenhouseKey, layoutFor } from '../format-greenhouse.ts'
 import type { PlantKind } from '../format-greenhouse.ts'
 
@@ -175,15 +166,18 @@ export function mobOf(catalog: ItemCatalog, id: string): Mob {
 }
 
 /** An NPC's page: where it stands, its lore, and what it sells. */
-export const npcOf = (catalog: ItemCatalog, id: string): Npc => ({
-  id,
-  place: catalog.npcOf(id),
-  about: (catalog.item(id)?.lore ?? [])
-    .map((line) => line.trim())
-    .filter(Boolean)
-    .join(' '),
-  offers: catalog.offersBy(id),
-})
+export function npcOf(catalog: ItemCatalog, id: string): Npc {
+  const npc = catalog.npcs.get(id)
+  return {
+    id,
+    place: npc?.place,
+    about: (catalog.item(id)?.lore ?? [])
+      .map((line) => line.trim())
+      .filter(Boolean)
+      .join(' '),
+    offers: npc?.offers ?? [],
+  }
+}
 
 /** The page of an item with no known way (see {@link NoWay}). */
 export const noWayOf = (catalog: ItemCatalog, id: string): NoWay => ({

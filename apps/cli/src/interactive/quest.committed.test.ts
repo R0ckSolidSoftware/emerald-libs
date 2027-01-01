@@ -11,11 +11,14 @@ const catalog = await loadItemCatalog(committedDataDirectory(), null)
 const { recipes }: Snapshot = JSON.parse(await readFile(join(committedDataDirectory(), 'snapshot.json'), 'utf8'))
 
 /**
- * Every committed recipe's output and every shard, each once. Recipes make few shards,
- * since no recipe records a fusion, so the shards bring the fusion steps.
+ * The output of every committed recipe and NPC offer, and every shard, each once. Recipes
+ * make few shards, since no recipe records a fusion, so the shards bring the fusion steps.
  */
 const targets = [
-  ...new Set([...recipes.map((recipe) => recipe.output), ...catalog.shards.all().map((shard) => shard.id)]),
+  ...new Set([
+    ...[...recipes, ...catalog.npcs.all().flatMap(({ offers }) => offers)].map((recipe) => recipe.output),
+    ...catalog.shards.all().map((shard) => shard.id),
+  ]),
 ]
 
 // Re-deriving every row from the steps' runs must land on the plan's own counts, which

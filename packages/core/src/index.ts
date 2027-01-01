@@ -107,8 +107,6 @@ export {
 } from './shared/level-style.ts'
 export { MinedBlockSchema, type MinedBlock } from './mined-blocks.ts'
 export {
-  CRAFT_SLOTS,
-  CompletenessSchema,
   AnvilRecipeSchema,
   BrewRecipeSchema,
   CraftCostSchema,
@@ -120,20 +118,16 @@ export {
   KatRecipeSchema,
   MobHealthSchema,
   MobVariantSchema,
-  NpcRecipeSchema,
   RECIPE_KINDS,
-  RecipeIssueSchema,
   RecipeSchema,
   StoredDropSourceSchema,
+  StoredRecipeSchema,
   TradeCostSchema,
   TradeRecipeSchema,
-  completenessOf,
   type AnvilRecipe,
   type BrewRecipe,
-  type Completeness,
   type CraftCost,
   type CraftRecipe,
-  type CraftSlot,
   type DropSource,
   type ForgeRecipe,
   type Icon,
@@ -141,16 +135,14 @@ export {
   type KatRecipe,
   type MobHealth,
   type MobVariant,
-  type NpcRecipe,
   type Recipe,
-  type RecipeIssue,
   type RecipeKind,
   type StoredDropSource,
+  type StoredRecipe,
   type TradeCost,
   type TradeRecipe,
 } from './model.ts'
 export { PetLevelsSchema, petValueAt, type PetLevels } from './pet.ts'
-export { NpcRecordSchema, type Coordinates, type NpcPlace, type NpcRecord } from './places.ts'
 export {
   ItemPlanSchema,
   PlanMaterialSchema,
@@ -239,5 +231,16 @@ export {
 } from './ways-schema.ts'
 export type { DeepReadonly } from './shared/deep-readonly.ts'
 export { RARITIES, type Rarity } from './shared/rarities.ts'
-export { CostSchema, IdSchema, ImmutableArray, RaritySchema, type Cost } from './shared/schema.ts'
+export { CRAFT_SLOTS, completenessOf, type CraftSlot } from './shared/recipe.ts'
+export {
+  CompletenessSchema,
+  CostSchema,
+  IdSchema,
+  ImmutableArray,
+  RaritySchema,
+  RecipeIssueSchema,
+  type Completeness,
+  type Cost,
+  type RecipeIssue,
+} from './shared/schema.ts'
 export { SCHEMA_VERSION } from './shared/schema-version.ts'

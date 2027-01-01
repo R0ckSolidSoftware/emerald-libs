@@ -67,14 +67,14 @@ it('holds no GUI button or test entry, and files every mayor under NPCs', async 
     category: 'npc',
     badge: 'mayor',
   })
-  expect(catalog.npcOf('SCORPIUS_SPECIAL_MAYOR_MONSTER')).toEqual({
+  expect(catalog.npcs.get('SCORPIUS_SPECIAL_MAYOR_MONSTER')?.place).toEqual({
     island: 'Hub',
     coordinates: { x: -8, y: 45, z: -115 },
   })
 })
 
 it('holds no two recipes that are equal apart from their id', async () => {
-  const { recipes } = data.snapshot
+  const recipes = [...data.snapshot.recipes, ...data.npcs.offers]
   const seen = new Map<string, string>()
   const repeats = recipes.flatMap(({ id, ...recipe }) => {
     const text = JSON.stringify(recipe)

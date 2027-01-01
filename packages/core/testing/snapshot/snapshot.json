@@ -1449,39 +1449,6 @@
       "durationSeconds": 3600
     },
     {
-      "kind": "npc",
-      "id": "DIAMONITE:npc:0",
-      "output": "DIAMONITE",
-      "outputCount": 1,
-      "completeness": {
-        "status": "incomplete",
-        "issues": [{ "kind": "unknown-item", "id": "LOST_GEM" }]
-      },
-      "costs": [
-        { "kind": "item", "id": "LOST_GEM", "count": 2 },
-        { "kind": "coins", "amount": 1000 }
-      ],
-      "seller": { "id": "MINE_MERCHANT_NPC", "displayName": "Mine Merchant" }
-    },
-    {
-      "kind": "npc",
-      "id": "ENCHANTED_DIAMOND_BLOCK:npc:0",
-      "output": "ENCHANTED_DIAMOND_BLOCK",
-      "outputCount": 1,
-      "completeness": { "status": "complete" },
-      "costs": [{ "kind": "coins", "amount": 204800 }],
-      "seller": { "id": "MINE_MERCHANT_NPC", "displayName": "Mine Merchant" }
-    },
-    {
-      "kind": "npc",
-      "id": "RAW_CHICKEN:npc:0",
-      "output": "RAW_CHICKEN",
-      "outputCount": 1,
-      "completeness": { "status": "complete" },
-      "costs": [{ "kind": "coins", "amount": 5 }],
-      "seller": { "id": "FARM_MERCHANT_NPC", "displayName": "Farm Merchant" }
-    },
-    {
       "kind": "kat",
       "id": "SHEEP;1:kat:0",
       "output": "SHEEP;1",
@@ -1557,30 +1524,6 @@
         { "kind": "coins", "amount": 14000000 }
       ],
       "durationSeconds": 1036800
-    },
-    {
-      "kind": "npc",
-      "id": "TIGER;0:npc:0",
-      "output": "TIGER;0",
-      "outputCount": 1,
-      "completeness": { "status": "complete" },
-      "costs": [
-        { "kind": "item", "id": "RAW_CHICKEN", "count": 128 },
-        { "kind": "coins", "amount": 10000 }
-      ],
-      "seller": { "id": "ORINGO_NPC", "displayName": "Oringo" }
-    },
-    {
-      "kind": "npc",
-      "id": "TIGER;4:npc:0",
-      "output": "TIGER;4",
-      "outputCount": 1,
-      "completeness": { "status": "complete" },
-      "costs": [
-        { "kind": "item", "id": "ENCHANTED_RAW_CHICKEN", "count": 1024 },
-        { "kind": "coins", "amount": 15000000 }
-      ],
-      "seller": { "id": "ORINGO_NPC", "displayName": "Oringo" }
     }
   ],
   "mobVariants": [
@@ -1618,7 +1561,6 @@
     }
   ],
   "islands": {},
-  "npcs": [],
   "collections": [{ "item": "RAW_CHICKEN", "skill": "FARMING" }],
   "minedBlocks": [],
   "glyphs": {

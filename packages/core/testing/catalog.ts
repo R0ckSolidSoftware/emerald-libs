@@ -9,6 +9,7 @@ import type {
   ItemCatalog,
   Meta,
   MobVariant,
+  Recipe,
   Snapshot,
   StoredDropSource,
 } from '../src/index.ts'
@@ -71,8 +72,8 @@ function storedDrops(drops: ReadonlyArray<DropSource>): Pick<Snapshot, 'mobVaria
 
 /**
  * Builds a catalog in memory from the records a test names; every other list is empty.
- * Drop sources are named as the catalog answers them, and stored as the snapshot holds
- * them.
+ * Drop sources and recipes are named as the catalog answers them, and stored as the data
+ * files hold them: an NPC's offer, one of the recipes, as a record of `npcs.json`.
  *
  * @param records - The snapshot records to index, and the records of `levels.json`,
  * `loot.json` and `shards.json` under `levels`, `loot` and `shards`.
@@ -84,11 +85,13 @@ export function testCatalog(
     islands = {},
     levels,
     loot,
+    recipes = [],
     shards = [],
     ...records
   }: Partial<
-    Omit<Snapshot, 'schemaVersion' | 'mobVariants' | 'dropSources'> & {
+    Omit<Snapshot, 'schemaVersion' | 'mobVariants' | 'dropSources' | 'recipes'> & {
       dropSources: ReadonlyArray<DropSource>
+      recipes: ReadonlyArray<Recipe>
       levels: Partial<CatalogData['levels']>
       loot: Pick<CatalogData['loot'], 'rows'>
       shards: CatalogData['shards']['shards']
@@ -99,10 +102,9 @@ export function testCatalog(
   const snapshot: Snapshot = {
     schemaVersion: SCHEMA_VERSION,
     items: [],
-    recipes: [],
+    recipes: recipes.filter((recipe) => recipe.kind !== 'npc'),
     ...storedDrops(dropSources),
     islands,
-    npcs: [],
     collections: [],
     minedBlocks: [],
     glyphs: {},
@@ -125,6 +127,11 @@ export function testCatalog(
       },
       loot: { schemaVersion: SCHEMA_VERSION, rows: [], ...loot },
       shards: { schemaVersion: SCHEMA_VERSION, shards },
+      npcs: {
+        schemaVersion: SCHEMA_VERSION,
+        places: [],
+        offers: recipes.filter((recipe) => recipe.kind === 'npc'),
+      },
     },
     options,
   )

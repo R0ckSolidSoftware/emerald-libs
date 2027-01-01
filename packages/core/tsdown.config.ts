@@ -17,6 +17,7 @@ export default defineConfig({
     levels: 'src/levels/index.ts',
     loot: 'src/loot/index.ts',
     shards: 'src/shards/index.ts',
+    npcs: 'src/npcs/index.ts',
   },
   format: 'esm',
   platform: 'node',

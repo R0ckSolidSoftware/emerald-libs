@@ -15,12 +15,7 @@ import { isChestDrop, itemWays } from './ways.ts'
 
 const committed = fileURLToPath(new URL('../data/', import.meta.url))
 const catalog = await loadItemCatalog(committed, null)
-const {
-  mobVariants,
-  dropSources,
-  items,
-  recipes,
-}: Pick<Snapshot, 'mobVariants' | 'dropSources' | 'items' | 'recipes'> = JSON.parse(
+const { mobVariants, dropSources, items }: Pick<Snapshot, 'mobVariants' | 'dropSources' | 'items'> = JSON.parse(
   await readFile(`${committed}snapshot.json`, 'utf8'),
 )
 const shards = catalog.shards.all()
@@ -88,8 +83,9 @@ describe('event tags on the committed snapshot', () => {
   it('finds every requirement line, hunting line, seller and offer the tag map names', () => {
     const lines = new Set(mobVariants.flatMap((variant) => variant.requirements))
     const huntingLines = new Set(shards.flatMap((shard) => shard.huntingLines))
-    const offers = recipes.flatMap((recipe) => (recipe.kind === 'npc' ? [`${recipe.seller.id} ${recipe.output}`] : []))
-    const sellers = new Set(offers.map((offer) => offer.split(' ')[0]))
+    const npcs = catalog.npcs.all().filter(({ offers }) => offers.length > 0)
+    const sellers = new Set(npcs.map(({ id }) => id))
+    const offers = new Set(npcs.flatMap(({ id, offers }) => offers.map(({ output }) => `${id} ${output}`)))
     expect([...REQUIREMENT_TAGS.keys()].filter((line) => !lines.has(line))).toEqual([])
     expect([...HUNT_LINE_TAGS.keys(), ...HUNT_LINE_SOURCES.keys()].filter((line) => !huntingLines.has(line))).toEqual(
       [],
@@ -98,7 +94,7 @@ describe('event tags on the committed snapshot', () => {
     const named = [...OFFER_TAGS].flatMap(([seller, outputs]) =>
       [...outputs.keys()].map((output) => `${seller} ${output}`),
     )
-    expect(named.filter((offer) => !offers.includes(offer))).toEqual([])
+    expect(named.filter((offer) => !offers.has(offer))).toEqual([])
   })
 
   // The gate keys on the closed type list, so a new type would otherwise go unread.

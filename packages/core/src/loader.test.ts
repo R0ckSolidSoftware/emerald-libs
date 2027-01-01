@@ -9,6 +9,7 @@ import { generatedGlyphFile } from './icon-path.ts'
 import { LevelsDataSchema } from './levels/schema.ts'
 import { LootDataSchema } from './loot/schema.ts'
 import { ShardsDataSchema } from './shards/schema.ts'
+import { NpcsDataSchema } from './npcs/schema.ts'
 import { committedDataDirectory, loadItemCatalog } from './loader.ts'
 import type { Item } from './model.ts'
 import { MetaSchema, SnapshotSchema } from './snapshot.ts'
@@ -237,46 +238,56 @@ describe('loadItemCatalog', () => {
     })
   })
 
-  it.each(['snapshot.json', 'snapshot.meta.json', 'greenhouse.json', 'levels.json', 'loot.json', 'shards.json'])(
-    'rejects %s written in an unsupported schema version',
-    async (name) => {
-      const directory = await mkdtemp(join(tmpdir(), 'emerald-items-'))
-      try {
-        await cp(fixture, directory, { recursive: true })
-        const content: Snapshot | Meta = JSON.parse(await readFile(join(directory, name), 'utf8'))
-        await writeFile(
-          join(directory, name),
-          // The format before this build, such as a snapshot written before a model change.
-          JSON.stringify({ ...content, schemaVersion: SCHEMA_VERSION - 1 }),
-        )
+  it.each([
+    'snapshot.json',
+    'snapshot.meta.json',
+    'greenhouse.json',
+    'levels.json',
+    'loot.json',
+    'shards.json',
+    'npcs.json',
+  ])('rejects %s written in an unsupported schema version', async (name) => {
+    const directory = await mkdtemp(join(tmpdir(), 'emerald-items-'))
+    try {
+      await cp(fixture, directory, { recursive: true })
+      const content: Snapshot | Meta = JSON.parse(await readFile(join(directory, name), 'utf8'))
+      await writeFile(
+        join(directory, name),
+        // The format before this build, such as a snapshot written before a model change.
+        JSON.stringify({ ...content, schemaVersion: SCHEMA_VERSION - 1 }),
+      )
 
-        await expect(loadItemCatalog(directory, join(directory, 'generated-icons'))).rejects.toThrow(
-          `Unsupported item-catalog schema version ${SCHEMA_VERSION - 1} in ${name}; this build reads version ${SCHEMA_VERSION}.`,
-        )
-      } finally {
-        await rm(directory, { recursive: true })
-      }
-    },
-  )
+      await expect(loadItemCatalog(directory, join(directory, 'generated-icons'))).rejects.toThrow(
+        `Unsupported item-catalog schema version ${SCHEMA_VERSION - 1} in ${name}; this build reads version ${SCHEMA_VERSION}.`,
+      )
+    } finally {
+      await rm(directory, { recursive: true })
+    }
+  })
 
-  it.each(['snapshot.json', 'snapshot.meta.json', 'greenhouse.json', 'levels.json', 'loot.json', 'shards.json'])(
-    'names %s when it cannot be parsed',
-    async (name) => {
-      const directory = await mkdtemp(join(tmpdir(), 'emerald-items-'))
-      try {
-        await cp(fixture, directory, { recursive: true })
-        const content = await readFile(join(directory, name), 'utf8')
-        // A file cut short, as an interrupted write or a bad hand edit leaves it.
-        await writeFile(join(directory, name), content.slice(0, 20))
+  it.each([
+    'snapshot.json',
+    'snapshot.meta.json',
+    'greenhouse.json',
+    'levels.json',
+    'loot.json',
+    'shards.json',
+    'npcs.json',
+  ])('names %s when it cannot be parsed', async (name) => {
+    const directory = await mkdtemp(join(tmpdir(), 'emerald-items-'))
+    try {
+      await cp(fixture, directory, { recursive: true })
+      const content = await readFile(join(directory, name), 'utf8')
+      // A file cut short, as an interrupted write or a bad hand edit leaves it.
+      await writeFile(join(directory, name), content.slice(0, 20))
 
-        const failure = loadItemCatalog(directory, join(directory, 'generated-icons'))
-        await expect(failure).rejects.toThrow(`Item-catalog file ${name} could not be parsed`)
-        await expect(failure).rejects.toHaveProperty('cause', expect.any(SyntaxError))
-      } finally {
-        await rm(directory, { recursive: true })
-      }
-    },
-  )
+      const failure = loadItemCatalog(directory, join(directory, 'generated-icons'))
+      await expect(failure).rejects.toThrow(`Item-catalog file ${name} could not be parsed`)
+      await expect(failure).rejects.toHaveProperty('cause', expect.any(SyntaxError))
+    } finally {
+      await rm(directory, { recursive: true })
+    }
+  })
 })
 
 describe('committed snapshot', () => {
@@ -349,6 +360,7 @@ describe('fixture snapshot', () => {
     ['levels.json', LevelsDataSchema],
     ['loot.json', LootDataSchema],
     ['shards.json', ShardsDataSchema],
+    ['npcs.json', NpcsDataSchema],
   ])('%s validates against its schema', async (name, schema) => {
     const content: unknown = JSON.parse(await readFile(join(fixture, name), 'utf8'))
 

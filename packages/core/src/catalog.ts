@@ -13,14 +13,17 @@ import type { LootData } from './loot/schema.ts'
 import { createShards } from './shards/shards.ts'
 import type { Shards } from './shards/shards.ts'
 import type { ShardsData } from './shards/schema.ts'
+import { createNpcs } from './npcs/npcs.ts'
+import type { Npcs } from './npcs/npcs.ts'
+import type { NpcsData } from './npcs/schema.ts'
 import { DEFAULT_LEVEL_STYLE } from './shared/level-style.ts'
 import type { LevelStyle } from './shared/level-style.ts'
 import type { MinedBlock } from './mined-blocks.ts'
 import type { DeepReadonly } from './shared/deep-readonly.ts'
 import { groupBy } from './shared/group-by.ts'
 import { once, onceEach } from './shared/once.ts'
-import type { DropSource, Item, MobVariant, NpcRecipe, Recipe, StoredDropSource } from './model.ts'
-import type { NpcPlace } from './places.ts'
+import { costItems } from './shared/recipe.ts'
+import type { DropSource, Item, MobVariant, Recipe, StoredDropSource, StoredRecipe } from './model.ts'
 import { searchIndex, searchPage, searchRecords, shownName, summaryOf } from './search.ts'
 import type { SearchFilter, SearchRecord, SummaryStyle } from './search.ts'
 import type { SearchPage } from './search-schema.ts'
@@ -58,12 +61,13 @@ export type ItemCatalog = {
   readonly stats: DeepReadonly<StatTable>
   /** The item with this id. */
   readonly item: (id: string) => DeepReadonly<Item> | undefined
-  /** Every recipe that produces the item, in snapshot order. */
+  /** Every recipe that produces the item, in the data's order, NPC offers last. */
   readonly recipesFor: (id: string) => DeepReadonly<Array<Recipe>>
-  /** Every recipe whose costs include the item. Drop sources are not uses. */
+  /**
+   * Every recipe whose costs include the item, in the data's order, NPC offers last. Drop
+   * sources are not uses.
+   */
   readonly usesOf: (id: string) => DeepReadonly<Array<Recipe>>
-  /** Every offer the NPC with this id sells, in snapshot order. */
-  readonly offersBy: (id: string) => DeepReadonly<Array<NpcRecipe>>
   /** Every mob drop of the item, in snapshot order: the mobs that drop it. */
   readonly dropSourcesFor: (id: string) => DeepReadonly<Array<DropSource>>
   /**
@@ -89,11 +93,6 @@ export type ItemCatalog = {
   readonly collectionOf: (id: string) => DeepReadonly<Collection> | undefined
   /** Every mined block that drops the item, in snapshot order. */
   readonly minedBlocksOf: (id: string) => DeepReadonly<Array<MinedBlock>>
-  /**
-   * Where the NPC with this id stands; `undefined` for any other id, or an NPC NEU places on
-   * no island.
-   */
-  readonly npcOf: (id: string) => DeepReadonly<NpcPlace> | undefined
   /** The Greenhouse's mutations and plants. */
   readonly greenhouse: Greenhouse
   /** The slayers, the Catacombs level curve, and what gives XP. */
@@ -102,6 +101,8 @@ export type ItemCatalog = {
   readonly loot: Loot
   /** The attribute shards, and what the Fusion Machine makes of them. */
   readonly shards: Shards
+  /** The NPCs: where they stand, and what they sell. */
+  readonly npcs: Npcs
   /**
    * One page of rows for the items whose display name or id best matches the query:
    * at most `limit` rows, best first, after skipping the best `offset` rows. Matching
@@ -298,7 +299,7 @@ export type CatalogRecords = {
   /** The item at a position in the snapshot's order. */
   readonly itemAt: (position: number) => Item | undefined
   /** Builds the lookup of recipes by output, each list in the snapshot's order. */
-  readonly recipesByOutput: () => (id: string) => ReadonlyArray<Recipe> | undefined
+  readonly recipesByOutput: () => (id: string) => ReadonlyArray<StoredRecipe> | undefined
   /** Every item's search record, in the snapshot's order. */
   readonly searchRecords: () => ReadonlyArray<SearchRecord>
 }
@@ -328,6 +329,7 @@ export type CatalogData = {
   readonly levels: LevelsData
   readonly loot: LootData
   readonly shards: ShardsData
+  readonly npcs: NpcsData
 }
 
 /**
@@ -340,8 +342,8 @@ export type CatalogData = {
  * @param options - What to build it with; see {@link CatalogOptions}.
  * @returns Lookups backed by maps shared across queries.
  * @throws Error naming the first stat whose glyph the glyph table lacks, a glyph whose
- * asset has no size in `glyphSizes`, an item, mob variant, collection or NPC with more than
- * one record, a family whose members fall in different categories, or a drop row whose mob
+ * asset has no size in `glyphSizes`, an item, mob variant or collection with more than one
+ * record, a family whose members fall in different categories, or a drop row whose mob
  * variant has no record.
  */
 export function createItemCatalog(data: CatalogData, options: CatalogOptions = {}): ItemCatalog {
@@ -378,24 +380,7 @@ export function indexCatalog(
   const item: ItemCatalog['item'] = (id) => byId(id, itemAt)
   const recordOf = (id: string) => byId(id, (position) => records()[position])
   const recipes = once(() => onceEach(recipesByOutput()))
-  // A set, so a recipe holding one item in several grid slots is a single use.
-  const uses = once(() =>
-    groupBy(snapshot.recipes, (recipe) => {
-      const ids = new Set<string>()
-      for (const cost of recipe.costs) {
-        if (cost.kind === 'item') {
-          ids.add(cost.id)
-        }
-      }
-      return ids
-    }),
-  )
-  const offers = once(() =>
-    groupBy(
-      snapshot.recipes.filter((recipe) => recipe.kind === 'npc'),
-      (offer) => [offer.seller.id],
-    ),
-  )
+  const uses = once(() => groupBy(snapshot.recipes, costItems))
   const islands = once(() => new Map(Object.entries(snapshot.islands)))
   const islandName: IslandName = (id) => islands().get(id) ?? id
   const joinDrop = checked(() => dropSourceJoin(snapshot, islandName))
@@ -424,12 +409,7 @@ export function indexCatalog(
   const levelsGroup = once(() => createLevels(data.levels))
   const loot = once(() => createLoot(data.loot))
   const shards = once(() => createShards(data.shards))
-  const npcs = checked(() =>
-    indexUnique('NPC', snapshot.npcs, ({ id, islandId, coordinates }): [string, NpcPlace] => [
-      id,
-      { island: islandName(islandId), ...(coordinates && { coordinates }) },
-    ]),
-  )
+  const npcs = once(() => createNpcs(data.npcs))
 
   return {
     meta: data.meta,
@@ -440,9 +420,8 @@ export function indexCatalog(
       return snapshot.stats
     },
     item,
-    recipesFor: (id) => recipes()(id) ?? [],
-    usesOf: (id) => uses().get(id) ?? [],
-    offersBy: (id) => offers().get(id) ?? [],
+    recipesFor: (id) => [...(recipes()(id) ?? []), ...npcs().offersFor(id)],
+    usesOf: (id) => [...(uses().get(id) ?? []), ...npcs().offersUsing(id)],
     dropSourcesFor: (id) => dropSourcesOf(id) ?? [],
     dropsOf: (id) => dropsByMob().get(id) ?? [],
     get mobVariants() {
@@ -463,7 +442,6 @@ export function indexCatalog(
     },
     collectionOf: (id) => collections().get(id),
     minedBlocksOf: (id) => minedBlocks().get(id) ?? [],
-    npcOf: (id) => npcs().get(id),
     get greenhouse() {
       return greenhouse()
     },
@@ -475,6 +453,9 @@ export function indexCatalog(
     },
     get shards() {
       return shards()
+    },
+    get npcs() {
+      return npcs()
     },
     search: (query, limit, offset, filter) => searchPage(search(), query, limit, offset, filter),
   }

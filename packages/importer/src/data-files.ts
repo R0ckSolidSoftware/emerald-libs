@@ -8,6 +8,7 @@ export const DATA_FILES = {
   levels: 'levels.json',
   loot: 'loot.json',
   shards: 'shards.json',
+  npcs: 'npcs.json',
 } as const satisfies Record<keyof CatalogData, string>
 
 /** A file's content with one record per line, so a data refresh is a reviewable diff at close to minified size. */
@@ -33,5 +34,6 @@ export const dataTexts = (data: CatalogData): Record<(typeof DATA_FILES)[keyof C
   [DATA_FILES.levels]: linedText(data.levels),
   [DATA_FILES.loot]: linedText(data.loot),
   [DATA_FILES.shards]: linedText(data.shards),
+  [DATA_FILES.npcs]: linedText(data.npcs),
   [DATA_FILES.meta]: `${JSON.stringify(data.meta, null, 2)}\n`,
 })

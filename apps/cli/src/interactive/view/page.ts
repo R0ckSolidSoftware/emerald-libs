@@ -1,7 +1,8 @@
 // A page: its title, facts and the tables of its sections, which scroll as one list under one
 // cursor.
 import { dropOddsKind } from '@r0cksolid/emerald-core'
-import type { DeepReadonly, DropSource, MobHealth, NpcRecipe, Recipe } from '@r0cksolid/emerald-core'
+import type { DeepReadonly, DropSource, MobHealth, Recipe } from '@r0cksolid/emerald-core'
+import type { NpcRecipe } from '@r0cksolid/emerald-core/npcs'
 import { greenhouseKey, ruleSentence, surfaceText } from '../../format-greenhouse.ts'
 import { huntParts, nounFor, number, waySections } from '../../format-ways.ts'
 import { noteText, rowItems, sectionsOf } from '../pages.ts'

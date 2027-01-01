@@ -2,15 +2,18 @@
 // in `shared/schema-version.ts`.
 import { z } from 'zod'
 import { PetLevelsSchema } from './pet.ts'
-import { CostSchema, CountSchema, IdSchema, ImmutableArray, ItemCostSchema, RaritySchema } from './shared/schema.ts'
-
-/** Crafting grid positions, row letter then column number. */
-export const CRAFT_SLOTS = ['A1', 'A2', 'A3', 'B1', 'B2', 'B3', 'C1', 'C2', 'C3'] as const
-
-export type CraftSlot = (typeof CRAFT_SLOTS)[number]
-
-/** An island as NEU names it, such as `foraging_3`: a key of the snapshot's `islands`. */
-export const IslandIdSchema = z.string().min(1)
+import { NpcRecipeSchema } from './npcs/schema.ts'
+import { CRAFT_SLOTS } from './shared/recipe.ts'
+import {
+  CostSchema,
+  CountSchema,
+  IdSchema,
+  ImmutableArray,
+  IslandIdSchema,
+  ItemCostSchema,
+  RaritySchema,
+  recipeProperties,
+} from './shared/schema.ts'
 
 /** Finished local PNG, fixed-host remote head, or an explicit rarity glyph. */
 export const IconSchema = z.discriminatedUnion('kind', [
@@ -64,77 +67,6 @@ export const TradeCostSchema = z.strictObject({
 })
 export type TradeCost = z.infer<typeof TradeCostSchema>
 
-/**
- * One cost of a recipe that the snapshot does not represent faithfully.
- *
- * @remarks
- * `invalid-cost` is source text that cannot be a cost of its recipe's kind, kept as
- * written; it is not in `costs`. `missing-cost` is a required cost the source does not
- * give. `unknown-item` is an item cost whose id has no item; it stays in `costs`, so its
- * quantity can still be shown. `slot` places an issue in a crafting grid.
- */
-export const RecipeIssueSchema = z.discriminatedUnion('kind', [
-  z.strictObject({
-    kind: z.literal('invalid-cost'),
-    text: z.string(),
-    slot: z.enum(CRAFT_SLOTS).exactOptional(),
-  }),
-  z.strictObject({ kind: z.literal('missing-cost') }),
-  z.strictObject({
-    kind: z.literal('unknown-item'),
-    id: IdSchema,
-    slot: z.enum(CRAFT_SLOTS).exactOptional(),
-  }),
-])
-export type RecipeIssue = z.infer<typeof RecipeIssueSchema>
-
-/**
- * Whether a recipe's supported source fields were all represented.
- *
- * @remarks
- * `complete` says nothing about whether the upstream data matches the game, only that
- * nothing the importer reads was lost or unresolved. An `incomplete` recipe's `costs`
- * are partial, so any sum of them understates the recipe: show them only beside a
- * warning that they are incomplete. Anything that calculates with recipes, such as a
- * cost, a price, or the cheapest choice, must accept only `complete` ones.
- */
-export const CompletenessSchema = z.discriminatedUnion('status', [
-  z.strictObject({ status: z.literal('complete') }),
-  z.strictObject({
-    status: z.literal('incomplete'),
-    issues: z.array(RecipeIssueSchema).min(1).readonly(),
-  }),
-])
-export type Completeness = z.infer<typeof CompletenessSchema>
-
-/**
- * States a recipe's completeness from its issues.
- *
- * @param issues - Everything about the recipe that is not represented faithfully.
- * @returns `complete` when there are none, else `incomplete` with all of them.
- */
-export function completenessOf(issues: ReadonlyArray<RecipeIssue>): Completeness {
-  return issues.length > 0 ? { status: 'incomplete', issues: [...issues] } : { status: 'complete' }
-}
-
-/**
- * Fields every recipe kind shares.
- *
- * @remarks
- * `id` is `<output>:<kind>:<ordinal>`. It is unique and stable within one snapshot only,
- * so it must not be persisted across snapshots. The ordinal counts this output's recipes
- * of this kind in import order: file-name order, then source order within a file, and
- * for NPC offers seller and then cost. `outputCount` is how many of `output` one run of
- * the recipe yields.
- */
-const recipeProperties = {
-  id: IdSchema,
-  output: IdSchema,
-  outputCount: CountSchema,
-  unlockText: z.string().exactOptional(),
-  completeness: CompletenessSchema,
-}
-
 // One schema per recipe kind, so a contract can nest a single kind.
 
 /** A crafting-grid recipe: each cost sits in one slot. */
@@ -164,15 +96,6 @@ export const KatRecipeSchema = z.strictObject({
 })
 export type KatRecipe = z.infer<typeof KatRecipeSchema>
 
-/** An NPC's offer. */
-export const NpcRecipeSchema = z.strictObject({
-  kind: z.literal('npc'),
-  ...recipeProperties,
-  costs: ImmutableArray(CostSchema),
-  seller: z.strictObject({ id: IdSchema, displayName: z.string() }),
-})
-export type NpcRecipe = z.infer<typeof NpcRecipeSchema>
-
 /** A trade, which has no seller. */
 export const TradeRecipeSchema = z.strictObject({
   kind: z.literal('trade'),
@@ -197,16 +120,19 @@ export const BrewRecipeSchema = z.strictObject({
 })
 export type BrewRecipe = z.infer<typeof BrewRecipeSchema>
 
-/** Every kind has `costs`, so callers iterate one field; only the entry shape differs. */
-export const RecipeSchema = z.discriminatedUnion('kind', [
+/** A recipe as `snapshot.json` holds it: every kind but an NPC's offer, which is in `npcs.json`. */
+export const StoredRecipeSchema = z.discriminatedUnion('kind', [
   CraftRecipeSchema,
   ForgeRecipeSchema,
   KatRecipeSchema,
   AnvilRecipeSchema,
   BrewRecipeSchema,
-  NpcRecipeSchema,
   TradeRecipeSchema,
 ])
+export type StoredRecipe = z.infer<typeof StoredRecipeSchema>
+
+/** Every kind has `costs`, so callers iterate one field; only the entry shape differs. */
+export const RecipeSchema = z.discriminatedUnion('kind', [...StoredRecipeSchema.options, NpcRecipeSchema])
 export type Recipe = z.infer<typeof RecipeSchema>
 export type RecipeKind = Recipe['kind']
 /** Every recipe kind, in the order pages group them. The meta counts are keyed by it. */
@@ -321,3 +247,6 @@ export const StoredDropSourceSchema = z.strictObject({
   ...dropProperties,
 })
 export type StoredDropSource = z.infer<typeof StoredDropSourceSchema>
+
+/** Each island's shown name, by its id, as NEU's `constants/islands.json` names it. */
+export const IslandTableSchema = z.record(z.string(), z.string().min(1))

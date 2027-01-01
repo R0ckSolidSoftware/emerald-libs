@@ -424,7 +424,7 @@ describe('importDirectory', () => {
   it('refuses to write records the catalog rejects, wrong counts, or a schema misfit, naming the fault', async () => {
     const directory = await mkdtemp(join(tmpdir(), 'emerald-import-gate-'))
     const result = await importWith({})
-    const { snapshot, meta, greenhouse, levels } = result
+    const { snapshot, meta, greenhouse, levels, npcs } = result
     const faults: Array<Partial<CatalogData> & { error: string | RegExp }> = [
       {
         snapshot: {
@@ -455,6 +455,10 @@ describe('importDirectory', () => {
       {
         levels: { ...levels, catacombs: { ...levels.catacombs, levels: [50, 2 ** 53] } },
         error: /^Levels data does not fit the model:\n✖ .*\n {2}→ at catacombs\.levels\[1\]$/,
+      },
+      {
+        npcs: { ...npcs, places: [...npcs.places, ...npcs.places] },
+        error: 'The NPC ADVENTURER_NPC has more than one record.',
       },
       {
         meta: {
@@ -869,9 +873,9 @@ describe('importDirectory', () => {
   })
 
   it('numbers the NPC offers for one output by seller and then cost', async () => {
-    const { snapshot, meta } = await importDirectory(sources, importedAt)
+    const { npcs, meta } = await importDirectory(sources, importedAt)
 
-    expect(snapshot.recipes.filter((recipe) => recipe.kind === 'npc' && recipe.output === 'DIAMOND_BLOCK')).toEqual([
+    expect(npcs.offers.filter((offer) => offer.output === 'DIAMOND_BLOCK')).toEqual([
       {
         kind: 'npc',
         id: 'DIAMOND_BLOCK:npc:0',
@@ -1006,15 +1010,16 @@ describe('importDirectory', () => {
     })
   })
 
-  it("stores each NPC's island, its coordinates when NEU gives all three, and every island's name", async () => {
-    const { snapshot } = await importDirectory(sources, importedAt)
+  it("stores each NPC's island by id and name, its coordinates when NEU gives all three, and every island's name", async () => {
+    const { snapshot, npcs } = await importDirectory(sources, importedAt)
 
     expect(snapshot.islands).toEqual({ hub: 'Hub', mining_3: 'Dwarven Mines' })
-    expect(snapshot.npcs).toEqual([
+    expect(npcs.places).toEqual([
       // The file gives `x` alone.
-      { id: 'ADVENTURER_NPC', islandId: 'hub' },
+      { id: 'ADVENTURER_NPC', island: 'Hub', islandId: 'hub' },
       {
         id: 'MINE_MERCHANT_NPC',
+        island: 'Dwarven Mines',
         islandId: 'mining_3',
         coordinates: { x: -11, y: 200, z: -20 },
       },
@@ -1023,7 +1028,7 @@ describe('importDirectory', () => {
 
   it("reads a mayor's place, whatever the id, and not a mob's", async () => {
     const place = { island: 'hub', x: -8, y: 45, z: -115 }
-    const { snapshot } = await importWith({
+    const { npcs } = await importWith({
       'SCORPIUS_SPECIAL_MAYOR_MONSTER.json': JSON.stringify({
         internalname: 'SCORPIUS_SPECIAL_MAYOR_MONSTER',
         displayname: '§9Scorpius (Disgraced Special Mayor)',
@@ -1035,42 +1040,46 @@ describe('importDirectory', () => {
         ...place,
       }),
     })
-    const ids = snapshot.npcs.map(({ id }) => id)
+    const ids = npcs.places.map(({ id }) => id)
 
     expect(ids).not.toContain('BLADESOUL_MINIBOSS')
-    expect(snapshot.npcs).toContainEqual({
+    expect(npcs.places).toContainEqual({
       id: 'SCORPIUS_SPECIAL_MAYOR_MONSTER',
+      island: 'Hub',
       islandId: 'hub',
       coordinates: { x: -8, y: 45, z: -115 },
     })
   })
 
-  it('keeps an island id islands.json does not name, and warns', async () => {
-    const { snapshot, warnings } = await importWith({
-      'LOST_NPC.json': JSON.stringify({
-        internalname: 'LOST_NPC',
-        displayname: '§fLost (NPC)',
-        island: 'nowhere',
+  it("rejects the import when islands.json does not name an NPC's island, naming both", async () => {
+    await expect(
+      importWith({
+        'LOST_NPC.json': JSON.stringify({
+          internalname: 'LOST_NPC',
+          displayname: '§fLost (NPC)',
+          island: 'nowhere',
+        }),
       }),
+    ).rejects.toThrow('The NPC LOST_NPC stands on island nowhere, which has no name in constants/islands.json.')
+  })
+
+  it("keeps a mob's island id islands.json does not name, and warns", async () => {
+    const { snapshot, warnings } = await importWith({
       'LOST_MONSTER.json': JSON.stringify({
         internalname: 'LOST_MONSTER',
         recipes: [{ type: 'drops', panorama: 'nowhere', drops: [] }],
       }),
     })
 
-    expect(snapshot.npcs).toContainEqual({
-      id: 'LOST_NPC',
-      islandId: 'nowhere',
-    })
     expect(snapshot.mobVariants.find((variant) => variant.id === 'LOST_MONSTER__0')).toMatchObject({
       islandId: 'nowhere',
     })
-    expect(warnings).toEqual(
-      ['LOST_MONSTER', 'LOST_NPC'].map((name) => ({
-        file: `items/${name}.json`,
+    expect(warnings).toEqual([
+      {
+        file: 'items/LOST_MONSTER.json',
         reason: 'Island nowhere has no name in constants/islands.json, so it is shown as its id.',
-      })),
-    )
+      },
+    ])
   })
 
   it('takes the counts of a drop of one from its count note, and removes the note', async () => {
@@ -1202,7 +1211,7 @@ describe('importDirectory', () => {
 
   it('removes obfuscated decoration around item, mob and seller names, and keeps obfuscated text anywhere else', async () => {
     const outlaw = '§5§k§lM§5§lMage Outlaw§k§lM'
-    const { snapshot } = await importWith({
+    const { snapshot, npcs } = await importWith({
       'OUTLAW_MINIBOSS.json': JSON.stringify({
         internalname: 'OUTLAW_MINIBOSS',
         displayname: outlaw,
@@ -1224,9 +1233,7 @@ describe('importDirectory', () => {
 
     expect(nameOf('OUTLAW_MINIBOSS')).toBe('Mage Outlaw')
     expect(snapshot.mobVariants.find((variant) => variant.id === 'OUTLAW_MINIBOSS__0')?.displayName).toBe('Mage Outlaw')
-    expect(
-      snapshot.recipes.find((recipe) => recipe.kind === 'npc' && recipe.seller.id === 'OUTLAW_MINIBOSS'),
-    ).toMatchObject({ seller: { displayName: 'Mage Outlaw' } })
+    expect(npcs.offers.find(({ seller }) => seller.id === 'OUTLAW_MINIBOSS')?.seller.displayName).toBe('Mage Outlaw')
     expect(nameOf('PIE')).toBe('Spooky Pie (Year 69)')
     expect(nameOf('FISH')).toBe('Obfuscated-1 BRONZE')
   })
@@ -1255,7 +1262,7 @@ describe('importDirectory', () => {
   })
 
   it('keeps a recipe NEU lists twice once, and recipes that differ apart', async () => {
-    const { snapshot } = await importWith({
+    const { snapshot, npcs } = await importWith({
       'BLADE.json': JSON.stringify({
         internalname: 'BLADE',
         recipe: { A1: 'DIAMOND:2' },
@@ -1274,7 +1281,8 @@ describe('importDirectory', () => {
       }),
     })
 
-    expect(snapshot.recipes.filter(({ output }) => output === 'BLADE').map(({ id, costs }) => [id, costs])).toEqual([
+    const recipes = [...snapshot.recipes, ...npcs.offers].filter(({ output }) => output === 'BLADE')
+    expect(recipes.map(({ id, costs }) => [id, costs])).toEqual([
       ['BLADE:craft:0', [{ kind: 'item', id: 'DIAMOND', count: 2, slot: 'A1' }]],
       ['BLADE:craft:1', [{ kind: 'item', id: 'DIAMOND', count: 3, slot: 'A1' }]],
       ['BLADE:npc:0', [{ kind: 'coins', amount: 10_000 }]],
@@ -1310,7 +1318,7 @@ describe('importDirectory', () => {
 
   it('reads an offer for zero coins as free, and an amount that only parses as zero as invalid', async () => {
     const amounts = ['0.0', '0', '', ' ', '-1', '-1e-999', '1e-999']
-    const { snapshot } = await importWith({
+    const { npcs } = await importWith({
       'PAT_NPC.json': JSON.stringify({
         internalname: 'PAT_NPC',
         // A count of its own keeps each offer distinct, and its place in the list known.
@@ -1322,7 +1330,7 @@ describe('importDirectory', () => {
       }),
     })
 
-    const offers = snapshot.recipes.filter((recipe) => recipe.kind === 'npc' && recipe.seller.id === 'PAT_NPC')
+    const offers = npcs.offers.filter(({ seller }) => seller.id === 'PAT_NPC')
     expect(offers.map(({ costs }) => costs)).toEqual(amounts.map(() => []))
     expect(
       offers
@@ -1438,7 +1446,7 @@ describe('importDirectory', () => {
   })
 
   it('keeps a recipe with a cost it cannot represent as incomplete, with its valid costs', async () => {
-    const { snapshot, meta } = await importWith({
+    const { snapshot, npcs, meta } = await importWith({
       'ODDITY.json': JSON.stringify({
         internalname: 'ODDITY',
         recipes: [
@@ -1473,9 +1481,9 @@ describe('importDirectory', () => {
         ],
       }),
     })
-    const recipes = snapshot.recipes
-      .filter((recipe) => recipe.output === 'ODDITY')
-      .map(({ id, costs, completeness }) => ({ id, costs, completeness }))
+    const recipes = [...snapshot.recipes, ...npcs.offers].flatMap(({ id, output, costs, completeness }) =>
+      output === 'ODDITY' ? [{ id, costs, completeness }] : [],
+    )
 
     expect(recipes).toEqual([
       {
@@ -1664,6 +1672,7 @@ describe('importDirectory', () => {
     expect(JSON.parse(texts[DATA_FILES.levels])).toEqual(first.levels)
     expect(JSON.parse(texts[DATA_FILES.loot])).toEqual(first.loot)
     expect(JSON.parse(texts[DATA_FILES.shards])).toEqual(first.shards)
+    expect(JSON.parse(texts[DATA_FILES.npcs])).toEqual(first.npcs)
     expect(SnapshotSchema.safeParse(first.snapshot).error?.issues).toBeUndefined()
     // File-name order decides item order, whatever order the file system lists them in.
     const ids = first.snapshot.items.map((item) => item.id)
@@ -2172,10 +2181,13 @@ describe('importDirectory', () => {
       const diamond = await diamondFile()
       const plain = await importWith({})
 
-      const { snapshot, meta } = await importWith({ 'DIAMOND.json': JSON.stringify({ ...diamond, recipes: [recipe] }) })
+      const { snapshot, npcs, meta } = await importWith({
+        'DIAMOND.json': JSON.stringify({ ...diamond, recipes: [recipe] }),
+      })
 
       expect(snapshot.items).toEqual(plain.snapshot.items)
       expect(snapshot.recipes).toEqual(plain.snapshot.recipes)
+      expect(npcs.offers).toEqual(plain.npcs.offers)
       expect(meta.skipped).toContainEqual({ kind, file: 'items/DIAMOND.json', reason })
     })
 
@@ -2185,9 +2197,10 @@ describe('importDirectory', () => {
       const odd = { ...diamond, damage: '0', island: 42, x: 'far', ['__proto__']: 1 }
       const plain = await importWith({})
 
-      const { snapshot, meta } = await importWith({ 'DIAMOND.json': JSON.stringify(odd) })
+      const { snapshot, npcs, meta } = await importWith({ 'DIAMOND.json': JSON.stringify(odd) })
 
       expect(snapshot).toEqual(plain.snapshot)
+      expect(npcs).toEqual(plain.npcs)
       expect(meta.skipped).toEqual(plain.meta.skipped)
     })
 

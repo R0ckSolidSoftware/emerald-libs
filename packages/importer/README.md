@@ -16,7 +16,7 @@ The first clones each checkout source at its latest revision and resolves the of
 
 ## Output
 
-The importer writes `snapshot.json`, `greenhouse.json`, `levels.json`, `loot.json`, `shards.json`, `snapshot.meta.json`, `icon-manifest.json` and each source's `LICENSE*` notice into `packages/core/data/`, and is the only code that writes there. The directory is tracked by Git, so `git restore packages/core/data` undoes a bad refresh. A killed run can leave a `.items-import-*` staging directory beside the files; Git ignores it, and it is safe to delete.
+The importer writes `snapshot.json`, `greenhouse.json`, `levels.json`, `loot.json`, `shards.json`, `npcs.json`, `snapshot.meta.json`, `icon-manifest.json` and each source's `LICENSE*` notice into `packages/core/data/`, and is the only code that writes there. The directory is tracked by Git, so `git restore packages/core/data` undoes a bad refresh. A killed run can leave a `.items-import-*` staging directory beside the files; Git ignores it, and it is safe to delete.
 
 ## Where to start
 

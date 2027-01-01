@@ -312,7 +312,7 @@ function dropWay(catalog: ItemCatalog, source: DeepReadonly<DropSource>): DropWa
  */
 const hasWayFrom = (catalog: ItemCatalog, id: string, ids: ReadonlyArray<string>): boolean =>
   catalog.dropSourcesFor(id).some(({ mob }) => ids.includes(mob.itemId)) ||
-  catalog.recipesFor(id).some((recipe) => recipe.kind === 'npc' && ids.includes(recipe.seller.id))
+  catalog.npcs.offersFor(id).some(({ seller }) => ids.includes(seller.id))
 
 /** Whether a reward chest of a place holds an item. */
 const isInChestOf = (catalog: ItemCatalog, id: string, place: ChestPlace): boolean =>

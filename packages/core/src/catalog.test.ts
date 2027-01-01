@@ -69,8 +69,7 @@ describe('createItemCatalog', () => {
     expect(catalog.item('DIAMOND')).toMatchObject({ displayName: 'Diamond' })
     expect(catalog.recipesFor('DIAMOND_BLOCK')).toEqual([craft])
     expect(catalog.usesOf('DIAMOND')).toEqual([craft])
-    expect(catalog.offersBy('MINE_MERCHANT_NPC')).toEqual([offer])
-    expect(catalog.offersBy('DIAMOND')).toEqual([])
+    expect(catalog.npcs.get('MINE_MERCHANT_NPC')?.offers).toEqual([offer])
     expect(catalog.collectionOf('DIAMOND')).toEqual({
       item: 'DIAMOND',
       skill: 'MINING',
@@ -144,7 +143,7 @@ describe('createItemCatalog', () => {
     mobRequirements: [],
   })
 
-  it('lists every recipe for an output in snapshot order', () => {
+  it("lists the recipes for an output, and those that use an item, in the data's order with offers last", () => {
     // Forge before craft, so sorting by kind or id would reorder them.
     const craft = craftOf('DIAMOND')
     const forge: Recipe = {
@@ -153,10 +152,20 @@ describe('createItemCatalog', () => {
       id: 'DIAMOND:forge:0',
       durationSeconds: 60,
     }
+    const paid = { costs: [{ kind: 'item', id: 'COAL', count: 1 }] } as const
+    const offer: Recipe = {
+      ...craft,
+      ...paid,
+      kind: 'npc',
+      id: 'DIAMOND:npc:0',
+      seller: { id: 'MINE_MERCHANT_NPC', displayName: 'Mine Merchant' },
+    }
+    const trade: Recipe = { ...craft, ...paid, kind: 'trade', id: 'DIAMOND:trade:0' }
     const catalog = testCatalog({
-      recipes: [forge, craftOf('EMERALD'), craft],
+      recipes: [offer, forge, craftOf('EMERALD'), craft, trade],
     })
-    expect(catalog.recipesFor('DIAMOND')).toEqual([forge, craft])
+    expect(catalog.recipesFor('DIAMOND')).toEqual([forge, craft, trade, offer])
+    expect(catalog.usesOf('COAL')).toEqual([trade, offer])
   })
 
   it('lists the drop sources of an item in snapshot order', () => {
@@ -175,29 +184,19 @@ describe('createItemCatalog', () => {
     expect(catalog.dropsOf('DIAMOND')).toEqual([])
   })
 
-  it("answers an NPC's place and a mob's island by the island's name, or by its id when the table has none", () => {
-    const coordinates = { x: -11, y: 200, z: -20 }
+  it("answers a mob's island by the island's name, or by its id when the table has none", () => {
     const drop = dropFrom('GOBLIN_MONSTER', 'Goblin', 'DIAMOND')
     const goblin = {
       ...drop,
       mob: { ...drop.mob, island: 'Dwarven Mines', islandId: 'mining_3' },
     }
+    const lost = { ...drop, mob: { ...drop.mob, id: 'LOST_MONSTER__0', island: 'nowhere', islandId: 'nowhere' } }
     const catalog = testCatalog({
       islands: { mining_3: 'Dwarven Mines' },
-      npcs: [
-        { id: 'MINE_MERCHANT_NPC', islandId: 'mining_3', coordinates },
-        { id: 'LOST_NPC', islandId: 'nowhere' },
-      ],
-      dropSources: [goblin],
+      dropSources: [goblin, lost],
     })
 
-    expect(catalog.npcOf('MINE_MERCHANT_NPC')).toEqual({
-      island: 'Dwarven Mines',
-      coordinates,
-    })
-    expect(catalog.npcOf('LOST_NPC')).toEqual({ island: 'nowhere' })
-    expect(catalog.npcOf('DIAMOND')).toBeUndefined()
-    expect(catalog.dropSourcesFor('DIAMOND')).toEqual([goblin])
+    expect(catalog.dropSourcesFor('DIAMOND')).toEqual([goblin, lost])
   })
 
   it('answers unknown ids without throwing', () => {
