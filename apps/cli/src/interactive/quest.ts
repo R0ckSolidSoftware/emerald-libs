@@ -1,7 +1,8 @@
 // A quest: an item's plan as a checklist to tick off, one row per item. Pure: the state
 // holds a quest and what the player has of its items, and the view draws them.
-import { itemPlan } from '@r0cksolid/emerald-core'
-import type { FusionOption, ItemCatalog, PlanStep, Purchase, Way } from '@r0cksolid/emerald-core'
+import type { ItemCatalog, Way } from '@r0cksolid/emerald-core'
+import { itemPlan } from '@r0cksolid/emerald-core/plan'
+import type { FusionOption, PlanStep, Purchase } from '@r0cksolid/emerald-core/plan'
 
 /**
  * One row of the checklist: an item the plan gets, how many of it, and the steps that

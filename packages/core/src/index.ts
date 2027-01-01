@@ -14,9 +14,6 @@ export {
   type EventTag,
   type GameEvent,
 } from './gates-schema.ts'
-export { FORGE_SLOTS, QUICK_FORGE_LEVELS, forgeReduction, forgeTime, type ForgeSetup } from './forge-time.ts'
-// `ShardCostSchema` and shard routing stay internal: a cost is read from a plan's options.
-export { FusionOptionSchema, type FusionOption } from './plan-schema.ts'
 export { huntsOfDrop } from './hunting.ts'
 // `itemRecipes` stays internal: `itemWays` answers what makes an item.
 export { RECIPE_KINDS, itemUses, type RecipeKind } from './item-recipes.ts'
@@ -31,23 +28,6 @@ export {
   type LevelStyle,
 } from './shared/level-style.ts'
 export { ItemRecipeSchema, type ItemRecipe } from './item-recipes-schema.ts'
-export {
-  ForgeStepTimeSchema,
-  ForgeTimeSchema,
-  ItemPlanSchema,
-  PlanMaterialSchema,
-  PlanStepSchema,
-  PlanTotalsSchema,
-  PurchaseSchema,
-  type ForgeStepTime,
-  type ForgeTime,
-  type ItemPlan,
-  type PlanMaterial,
-  type PlanStep,
-  type PlanTotals,
-  type Purchase,
-} from './plan-schema.ts'
-export { itemPlan, priceFor } from './plan.ts'
 export {
   CoverageEntrySchema,
   HypixelReleaseSchema,
@@ -78,7 +58,6 @@ export {
   SafariSchema,
   ShardInputSchema,
   ShardPairSchema,
-  StepWaySchema,
   WaySchema,
   type Hunt,
   type ListedSource,
@@ -87,7 +66,6 @@ export {
   type Safari,
   type ShardInput,
   type ShardPair,
-  type StepWay,
   type Way,
   type WayEvidence,
 } from './ways-schema.ts'

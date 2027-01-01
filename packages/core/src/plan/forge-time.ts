@@ -1,6 +1,6 @@
 // How long a plan's forge steps take for a player's Forge: its slots and time reductions.
 // The plan itself models no setup, so this sits beside it and does no I/O.
-import type { ForgeStepTime, ForgeTime, ItemPlan } from './plan-schema.ts'
+import type { ForgeStepTime, ForgeTime, ItemPlan } from './schema.ts'
 
 /**
  * The Forge's slot range: 2 slots at Heart of the Mountain tier 2, one more per tier up to

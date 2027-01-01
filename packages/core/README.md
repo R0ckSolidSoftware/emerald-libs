@@ -9,7 +9,7 @@ A library of Hypixel SkyBlock items, with a snapshot of the game's data built in
 - **Search.** `catalog.items.search(query, limit, offset, filter?)` ranks items by name or id, tolerates typos, and groups pets, minions and enchanted books into one row per family. A variant word picks a member: `leg bee` targets the Legendary Bee.
 - **Ways to get an item.** `itemWays(catalog, id)` sorts every way to get an item into Obtain (activities, buying, opening containers) and Make (crafting, forging, Kat, shard fusion, the Enchantment Table, the Anvil, brewing), tagged with upgrades and the events or mayor perks that gate them. It answers one list in taxonomy order, each way naming its own place. A book's Enchantment Table row is the one that doesn't give the item, since the Table only enchants gear; `givesItem(way)` tells it apart.
 - **Recipes.** `catalog.recipes.recipesFor(id)` lists the crafting, Forge, Anvil and brewing recipes and the trades that make an item, `catalog.recipes.recipesUsing(id)` those that use one, and `all()` every one. `itemUses(catalog, id)` lists everything that takes an item: those recipes, Kat's upgrades and the NPCs' offers.
-- **Plans.** `itemPlan(catalog, id, count)` expands an item into the steps that make it, inputs first, the materials those steps stop at, and the total coins, currencies and station time. A collected material an NPC sells, one with a collection or a Gathering way, carries a `purchase`, and `priceFor(purchase, count)` prices another count at the same offer.
+- **Plans.** `itemPlan(catalog, id, count)`, from the `/plan` entry, expands an item into the steps that make it, inputs first, the materials those steps stop at, and the total coins, currencies and station time. A collected material an NPC sells, one with a collection or a Gathering way, carries a `purchase`, and `priceFor(purchase, count)` prices another count at the same offer.
 - **The Greenhouse.** `catalog.greenhouse.layoutFor(id)` answers how to spawn a Greenhouse mutation: the plants to place around it on the 10x10 grid, each with its surface, or the special rule of a mutation that doesn't spawn from neighbours. `all()` lists every mutation's record, `get(id)` looks one up, and `siteOf(plant)` gives the size and surface of any plant a mutation needs, Fire included. The Greenhouse also works [without a catalog](#use-the-greenhouse-alone).
 - **Slayer goals.** `catalog.levels.slayerGoal(slayer, { xp, level })` answers how many bosses of each tier take a slayer from some XP to a level, such as Zombie Slayer 7, and what starting them costs, and `slayerLevel(record, xp)` the level some XP reaches. `catalog.levels.slayers()` lists each slayer's record, with its levels and tiers, for a client to draw its controls.
 - **Lore.** `catalog.lore.linesOf(id)` answers an item's lore as the game writes it, `wikiLinksOf(id)` its wiki pages, and `detailsOf(id)` the lore read into a type, stats, tags, and blocks of abilities, stat lists and text. `itemDetails(catalog, id)` adds a pet's values to those details. `statStyles()` gives each stat's glyph and colour.
@@ -35,7 +35,7 @@ In a browser, a Content-Security-Policy without `unsafe-eval` reports one violat
 
 The package is ESM only and ships type declarations. Its entries:
 
-- `@r0cksolid/emerald-core`, the main entry: the catalog, every query, and the schemas and types that no other entry has. It imports nothing from Node, so it runs in any JavaScript runtime.
+- `@r0cksolid/emerald-core`, the main entry: the catalog, the queries that combine its groups, and the schemas and types that no other entry has. It imports nothing from Node, so it runs in any JavaScript runtime.
 - `@r0cksolid/emerald-core/loader`: `loadItemCatalog`, which opens the data this package ships. It needs Node.
 - `@r0cksolid/emerald-core/items`: the lookups, schemas and types of the items, their search and their lore, with `loreDetails` and `familyVariants`. Like the main entry, it imports nothing from Node.
 - `@r0cksolid/emerald-core/greenhouse`: the Greenhouse's lookups, schemas and types. It imports nothing from Node either.
@@ -46,15 +46,17 @@ The package is ESM only and ships type declarations. Its entries:
 - `@r0cksolid/emerald-core/pets`: the lookups, schemas and types of the pets and their Kat upgrades, with `petValueAt`. It imports nothing from Node either.
 - `@r0cksolid/emerald-core/recipes`: the lookups, schemas and types of the recipes other than Kat's upgrades and the NPCs' offers. It imports nothing from Node either.
 - `@r0cksolid/emerald-core/mobs`: the lookups, schemas and types of the mobs and their drops, with `sortDropSources`, `sortDrops`, `dropOddsKind` and `mobId`. It imports nothing from Node either.
-- `@r0cksolid/emerald-core/data/<name>.json`: the records of each of those modules, typed as its `…Data` type, such as `ItemsData` for `items.json` and `GreenhouseData` for `greenhouse.json`. The `/items` entry has two files, `items.json` and `lore.json`, which is `LoreData`; each other entry has the one with its name.
+- `@r0cksolid/emerald-core/plan`: `itemPlan`, `priceFor`, and `forgeTime` with `forgeReduction`, which time a plan's Forge steps, and the schemas and types of plans. It imports nothing from Node either.
+- `@r0cksolid/emerald-core/data/<name>.json`: the records of each of those modules but the plan, which has none, typed as its `…Data` type, such as `ItemsData` for `items.json` and `GreenhouseData` for `greenhouse.json`. The `/items` entry has two files, `items.json` and `lore.json`, which is `LoreData`; each other entry has the one with its name.
 
 ## Load the snapshot
 
 The package ships its snapshot in `data/`: the records of each entry above, and `meta.json`, which records where they came from and when.
 
 ```js
-import { itemPlan, itemWays } from '@r0cksolid/emerald-core'
+import { itemWays } from '@r0cksolid/emerald-core'
 import { loadItemCatalog } from '@r0cksolid/emerald-core/loader'
+import { itemPlan } from '@r0cksolid/emerald-core/plan'
 
 const catalog = loadItemCatalog()
 

@@ -1,4 +1,5 @@
-import { createItemCatalog, itemPlan } from '@r0cksolid/emerald-core'
+import { createItemCatalog } from '@r0cksolid/emerald-core'
+import { itemPlan } from '@r0cksolid/emerald-core/plan'
 import { loadItemCatalog } from '@r0cksolid/emerald-core/loader'
 import { expect, it } from 'vitest'
 import { needsOf } from '../format-plan.ts'

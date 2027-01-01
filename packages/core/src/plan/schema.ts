@@ -2,10 +2,20 @@
 // runs the query leaves them out.
 import { z } from 'zod'
 import { FUSION_OPTIONS } from './fusion-routes.ts'
-import { NpcRecipeSchema } from './npcs/schema.ts'
-import type { DeepReadonly } from './shared/deep-readonly.ts'
-import { IdSchema, ImmutableArray } from './shared/schema.ts'
-import { ShardInputSchema, StepWaySchema, WaySchema } from './ways-schema.ts'
+import { NpcRecipeSchema } from '../npcs/schema.ts'
+import type { DeepReadonly } from '../shared/deep-readonly.ts'
+import { IdSchema, ImmutableArray } from '../shared/schema.ts'
+import {
+  AnvilWaySchema,
+  BrewingWaySchema,
+  CraftRecipeWaySchema,
+  ForgingWaySchema,
+  KatWaySchema,
+  OfferWaySchema,
+  ShardFusionWaySchema,
+  ShardInputSchema,
+  WaySchema,
+} from '../ways-schema.ts'
 
 /**
  * The shards one output takes, in three tiers: those hunted by a chance method, those paid
@@ -38,7 +48,23 @@ export type FusionOption = DeepReadonly<z.infer<typeof FusionOptionSchema>>
  * inputs routed. A player who already holds other shards can pick another over the
  * plan's own route.
  */
-export const FusionOptionsSchema = z.array(FusionOptionSchema).min(1).max(FUSION_OPTIONS).readonly().exactOptional()
+const FusionOptionsSchema = z.array(FusionOptionSchema).min(1).max(FUSION_OPTIONS).readonly().exactOptional()
+
+/**
+ * The ways a plan step takes: a recipe way, whose record is a craft, forge, Kat upgrade,
+ * Anvil combination, brew, NPC offer or trade, or a shard's Shard fusion way. The planner builds
+ * no other.
+ */
+export const StepWaySchema = z.discriminatedUnion('method', [
+  OfferWaySchema,
+  CraftRecipeWaySchema,
+  ForgingWaySchema,
+  KatWaySchema,
+  AnvilWaySchema,
+  BrewingWaySchema,
+  ShardFusionWaySchema,
+])
+export type StepWay = DeepReadonly<z.infer<typeof StepWaySchema>>
 
 /** An item and how many of it. */
 const ItemCountSchema = z.strictObject({ id: IdSchema, count: z.int().min(1) })

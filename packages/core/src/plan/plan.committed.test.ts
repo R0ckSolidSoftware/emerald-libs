@@ -4,12 +4,12 @@
 // the data changed or the rule is wrong before changing the assertion.
 import { z } from 'zod'
 import { describe, expect, it } from 'vitest'
-import { loadItemCatalog } from './loader.ts'
+import { loadItemCatalog } from '../loader.ts'
 import { isCurrency, itemPlan, rulesPayFor } from './plan.ts'
-import { ItemPlanSchema } from './plan-schema.ts'
-import { itemWays } from './ways.ts'
-import { WaySchema } from './ways-schema.ts'
-import type { Way } from './ways-schema.ts'
+import { ItemPlanSchema } from './schema.ts'
+import { itemWays } from '../ways.ts'
+import { WaySchema } from '../ways-schema.ts'
+import type { Way } from '../ways-schema.ts'
 
 const catalog = loadItemCatalog()
 const items = catalog.items.all()

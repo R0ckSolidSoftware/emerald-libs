@@ -10,6 +10,9 @@ const fileAccess = { regex: '(^|/)(loader|images)([.]ts)?$' }
 /** What a module of the core may not reach: anything above its directory except `shared/`. */
 const otherModules = { group: ['../**', '!../shared/**'] }
 
+/** The core's plan, which is built on the main entry's files, so none of them may reach it. */
+const plan = { regex: '/plan(/|$)' }
+
 /**
  * Cloudflare's preset, whose rules all apply as published. Only the four kinds of exception
  * below differ from it, and an `oxlint-disable` comment would be another.
@@ -64,12 +67,18 @@ export default defineConfig({
       },
     },
     {
+      files: ['packages/core/src/*.ts'],
+      excludeFiles: ['packages/core/src/*.test.ts'],
+      rules: { 'no-restricted-imports': ['error', { patterns: [fileAccess, plan] }] },
+    },
+    {
       // A module, a directory of its own here, imports only its own files and `shared/`, so
       // its entry never brings in another module's code or data. Its lookup code takes only
       // types from a schema file: Zod builds every schema on import, which no lookup needs.
       files: ['packages/core/src/*/**/*.ts'],
       excludeFiles: [
         'packages/core/src/benchmark/**',
+        'packages/core/src/plan/**',
         'packages/core/src/*/index.ts',
         'packages/core/src/*/schema.ts',
         'packages/core/src/**/*.test.ts',
@@ -90,7 +99,28 @@ export default defineConfig({
     },
     {
       files: ['packages/core/src/*/index.ts', 'packages/core/src/*/schema.ts'],
+      excludeFiles: ['packages/core/src/plan/**'],
       rules: { 'no-restricted-imports': ['error', { patterns: [{ regex: '^@' }, otherModules] }] },
+    },
+    {
+      // The plan reads every module through the catalog and the ways, so it imports what the
+      // main entry's files do. Its lookup code takes only types from a schema file as well.
+      files: ['packages/core/src/plan/*.ts'],
+      excludeFiles: [
+        'packages/core/src/plan/index.ts',
+        'packages/core/src/plan/schema.ts',
+        'packages/core/src/plan/*.test.ts',
+      ],
+      rules: {
+        'no-restricted-imports': [
+          'error',
+          { patterns: [{ regex: '[/-]schemas?[.]ts$', allowTypeImports: true }, { regex: '^[^.]' }, fileAccess] },
+        ],
+      },
+    },
+    {
+      files: ['packages/core/src/plan/index.ts', 'packages/core/src/plan/schema.ts'],
+      rules: { 'no-restricted-imports': ['error', { patterns: [{ regex: '^@' }, fileAccess] }] },
     },
     {
       files: ['apps/**/*.ts'],

@@ -1,13 +1,13 @@
 // The cheapest way to get each shard, its own way or a fusion, by the shards a route
 // consumes, and the step and pairs a plan gives a shard from it. The planner is its only
 // caller.
-import type { ItemCatalog } from './catalog.ts'
-import type { DeepReadonly } from './shared/deep-readonly.ts'
-import type { Fusion } from './shards/fusion.ts'
-import type { ShardRecord } from './shards/schema.ts'
-import type { FusionOption, ShardCost } from './plan-schema.ts'
-import { isOpen } from './ways.ts'
-import type { Way } from './ways-schema.ts'
+import type { ItemCatalog } from '../catalog.ts'
+import type { DeepReadonly } from '../shared/deep-readonly.ts'
+import type { Fusion } from '../shards/fusion.ts'
+import type { ShardRecord } from '../shards/schema.ts'
+import type { FusionOption, ShardCost } from './schema.ts'
+import { isOpen } from '../ways.ts'
+import type { Way } from '../ways-schema.ts'
 
 /**
  * How many of a shard's cheapest pairs a plan lists. Three keeps plans small, since a

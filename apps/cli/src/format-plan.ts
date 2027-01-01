@@ -1,6 +1,7 @@
 import { stripVTControlCharacters } from 'node:util'
-import { forgeReduction, forgeTime } from '@r0cksolid/emerald-core'
-import type { ForgeSetup, ItemPlan, PlanMaterial, PlanStep, StepWay, Way } from '@r0cksolid/emerald-core'
+import type { Way } from '@r0cksolid/emerald-core'
+import { forgeReduction, forgeTime } from '@r0cksolid/emerald-core/plan'
+import type { ForgeSetup, ItemPlan, PlanMaterial, PlanStep, StepWay } from '@r0cksolid/emerald-core/plan'
 import {
   durationText,
   firstWay,

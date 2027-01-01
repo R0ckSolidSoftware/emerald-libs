@@ -1,6 +1,6 @@
 // What every surface of the view draws with: line helpers, item names (the shared namer's)
 // and way tags, bound to a catalog and a Paint.
-import { priceFor } from '@r0cksolid/emerald-core'
+import { priceFor } from '@r0cksolid/emerald-core/plan'
 import type { ItemCatalog, ListedWay, Way } from '@r0cksolid/emerald-core'
 import type { ItemCategory } from '@r0cksolid/emerald-core/items'
 import { durationText, number, waySource } from '../../format-ways.ts'

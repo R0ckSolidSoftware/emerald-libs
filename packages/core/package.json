@@ -41,6 +41,7 @@
     "./pets": "./src/pets/index.ts",
     "./recipes": "./src/recipes/index.ts",
     "./mobs": "./src/mobs/index.ts",
+    "./plan": "./src/plan/index.ts",
     "./data/items.json": {
       "types": "./data-types/items.d.ts",
       "default": "./data/items.json"
@@ -129,6 +130,10 @@
       "./mobs": {
         "types": "./dist/mobs.d.mts",
         "default": "./dist/mobs.mjs"
+      },
+      "./plan": {
+        "types": "./dist/plan.d.mts",
+        "default": "./dist/plan.mjs"
       },
       "./data/items.json": {
         "types": "./data-types/items.d.ts",

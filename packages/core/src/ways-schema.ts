@@ -208,7 +208,7 @@ const ActivityWaySchema = z.union([
   // One way to get a shard in the Critter Safari, read from its Attribute Menu line.
   obtainWay('activities', 'critterSafari', 'safari', SafariSchema),
 ])
-const OfferWaySchema = obtainWay(
+export const OfferWaySchema = obtainWay(
   'buy',
   'npcShopsAndTrades',
   'recipe',
@@ -216,21 +216,21 @@ const OfferWaySchema = obtainWay(
 )
 const BuyWaySchema = z.union([OfferWaySchema, listedArm('buy', LISTED_METHODS.obtain.buy)])
 const OpenWaySchema = obtainWay('openAndBreakDown', 'openingContainers', 'drop', DropSourceSchema)
-const CraftRecipeWaySchema = makeWay('crafting', 'recipe', CraftRecipeSchema)
+export const CraftRecipeWaySchema = makeWay('crafting', 'recipe', CraftRecipeSchema)
 const CraftingWaySchema = z.union([
   CraftRecipeWaySchema,
   // Make's listed sources keep one arm per station, among the station's ways.
   makeWay('crafting', 'listed', ListedSourceSchema),
 ])
-const ForgingWaySchema = makeWay('forging', 'recipe', ForgeRecipeSchema)
-const KatWaySchema = makeWay('kat', 'recipe', KatRecipeSchema)
+export const ForgingWaySchema = makeWay('forging', 'recipe', ForgeRecipeSchema)
+export const KatWaySchema = makeWay('kat', 'recipe', KatRecipeSchema)
 /**
  * A shard's fusion, as one fact about the item: the menu lines wording its Special
  * recipe, and the pairs whose ID fusion or Chameleon fusion makes it, kept apart. Both
  * lists put the highest-rarity origin first; the machine's three-output cap can hide
  * other pairs.
  */
-const ShardFusionWaySchema = makeWay(
+export const ShardFusionWaySchema = makeWay(
   'shardFusion',
   'fusion',
   z.strictObject({
@@ -241,8 +241,8 @@ const ShardFusionWaySchema = makeWay(
 )
 
 const EnchantmentTableWaySchema = makeWay('enchantmentTable', 'listed', ListedSourceSchema)
-const AnvilWaySchema = makeWay('anvil', 'recipe', AnvilRecipeSchema)
-const BrewingWaySchema = makeWay('brewing', 'recipe', BrewRecipeSchema)
+export const AnvilWaySchema = makeWay('anvil', 'recipe', AnvilRecipeSchema)
+export const BrewingWaySchema = makeWay('brewing', 'recipe', BrewRecipeSchema)
 
 /**
  * One way to get an item: its place in the taxonomy, what its record is, the record it
@@ -267,19 +267,3 @@ export const WaySchema = z.union([
   BrewingWaySchema,
 ])
 export type Way = DeepReadonly<z.infer<typeof WaySchema>>
-
-/**
- * The ways a plan step takes: a recipe way, whose record is a craft, forge, Kat upgrade,
- * Anvil combination, brew, NPC offer or trade, or a shard's Shard fusion way. The planner builds
- * no other.
- */
-export const StepWaySchema = z.discriminatedUnion('method', [
-  OfferWaySchema,
-  CraftRecipeWaySchema,
-  ForgingWaySchema,
-  KatWaySchema,
-  AnvilWaySchema,
-  BrewingWaySchema,
-  ShardFusionWaySchema,
-])
-export type StepWay = DeepReadonly<z.infer<typeof StepWaySchema>>

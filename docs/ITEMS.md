@@ -181,7 +181,7 @@ New mechanics are classified by these rules:
 
 ### Plans
 
-`itemPlan(catalog, id, count)` in `packages/core/src/plan.ts` answers the whole of "how do I get this item?": the steps to take, inputs first and the item last, the materials they stop at, and the totals of coins, currencies and station time. `ItemPlanSchema` describes the answer, and `StepWaySchema` the ways a step can take: a recipe or a Shard fusion.
+`itemPlan(catalog, id, count)` in `packages/core/src/plan/plan.ts` answers the whole of "how do I get this item?": the steps to take, inputs first and the item last, the materials they stop at, and the totals of coins, currencies and station time. `ItemPlanSchema` describes the answer, and `StepWaySchema` the ways a step can take: a recipe or a Shard fusion.
 
 A plan expands only a way that turns a fixed list of inputs into its output every time, and the doc comment on `itemPlan` says which ways those are. It stops at materials, the items no step makes, such as collection items and other gathered items, each listed with every way to get it. A currency, an item NEU marks as a shop currency (`isCurrency`), is a cost the plan totals beside coins, never a step.
 
@@ -189,7 +189,7 @@ Each item gets one way, picked by a fixed rule rather than by price: without Baz
 
 The steps are a flat list, each item once, rather than a tree, which would repeat an item every time a branch needs it. A caller that wants a tree draws one from each step's inputs.
 
-The plan models no pet level, forge slots, parallel steps or NPC purchase limits, and its totals are requirements, not a shopping list. A player's Forge is applied afterwards: `forgeTime(plan, setup)` in `packages/core/src/forge-time.ts` answers how long a plan's forge steps take across the player's slots and time reductions, and its doc comment owns the rule.
+The plan models no pet level, forge slots, parallel steps or NPC purchase limits, and its totals are requirements, not a shopping list. A player's Forge is applied afterwards: `forgeTime(plan, setup)` in `packages/core/src/plan/forge-time.ts` answers how long a plan's forge steps take across the player's slots and time reductions, and its doc comment owns the rule.
 
 ### Search
 

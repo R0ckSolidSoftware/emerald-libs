@@ -12,7 +12,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, expect, test } from 'vitest'
 import { fileURLToPath } from 'node:url'
-import { itemPlan, itemWays } from '@r0cksolid/emerald-core'
+import { itemWays } from '@r0cksolid/emerald-core'
+import { itemPlan } from '@r0cksolid/emerald-core/plan'
 import { loadItemCatalog } from '@r0cksolid/emerald-core/loader'
 
 const repository = fileURLToPath(new URL('../../', import.meta.url))
@@ -224,7 +225,8 @@ test("the installed core's JavaScript answers as the sources do", () => {
   writeFileSync(
     join(consumer, 'runtime.mjs'),
     [
-      "import { itemPlan, itemWays } from '@r0cksolid/emerald-core';",
+      "import { itemWays } from '@r0cksolid/emerald-core';",
+      "import { itemPlan } from '@r0cksolid/emerald-core/plan';",
       "import { loadItemCatalog } from '@r0cksolid/emerald-core/loader';",
       'const catalog = loadItemCatalog();',
       "const answers = [itemPlan(catalog, 'REFINED_DIAMOND'), itemWays(catalog, 'PIGGY_BANK')];",
@@ -362,7 +364,8 @@ test("the installed core's and icons' declarations keep their real types", () =>
   writeFileSync(
     join(consumer, 'consumer.mts'),
     [
-      "import { itemPlan, itemWays } from '@r0cksolid/emerald-core';",
+      "import { itemWays } from '@r0cksolid/emerald-core';",
+      "import { itemPlan } from '@r0cksolid/emerald-core/plan';",
       "import { ItemSummarySchema, createItems, createLore } from '@r0cksolid/emerald-core/items';",
       "import itemsData from '@r0cksolid/emerald-core/data/items.json' with { type: 'json' };",
       "import loreData from '@r0cksolid/emerald-core/data/lore.json' with { type: 'json' };",

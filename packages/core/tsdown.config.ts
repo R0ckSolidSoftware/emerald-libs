@@ -21,6 +21,7 @@ export default defineConfig({
     pets: 'src/pets/index.ts',
     recipes: 'src/recipes/index.ts',
     mobs: 'src/mobs/index.ts',
+    plan: 'src/plan/index.ts',
   },
   format: 'esm',
   platform: 'node',
