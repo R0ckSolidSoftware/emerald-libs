@@ -1,13 +1,8 @@
 # @r0cksolid/emerald-icons
 
-The icon of every Hypixel SkyBlock item in [`@r0cksolid/emerald-core`](https://github.com/R0ckSolidSoftware/emerald-libs/blob/dev/packages/core/README.md), and the game font's symbols that item text uses. It names the pictures and doesn't contain them: a program that shows them brings the PNGs, or uses only the player heads, which Minecraft's texture server hosts.
+Says which icon each Hypixel SkyBlock item in [`@r0cksolid/emerald-core`](https://www.npmjs.com/package/@r0cksolid/emerald-core) has, and which pictures the game font's symbols use.
 
-## What it answers
-
-- **Icons.** `iconOf(itemId)` answers an item's icon, or `undefined` for an id that is no item. An icon is a `generated` picture, named by its `assetId`, a player `head`, named by its `skin` on Minecraft's texture server, or `none`. `generatedIconPath(icon, size)` builds a generated picture's URL path, and `generatedIconFile(icon, size)` its file name.
-- **Glyphs.** `glyphs()` answers the picture of each game-font symbol by its character, `digits()` those of the digits, for drawing stack counts, and `itemGlyphs(item, details, stats)` the ones one item's page needs, with their stat colours. `generatedGlyphFile(assetId)` names a glyph's file. Without generated images there are no glyphs and no digits.
-
-The records and answers have [Zod](https://zod.dev) schemas beside their types, such as `IconSchema` and `ItemGlyphsSchema`.
+**It doesn't contain the pictures.** They come from Minecraft and Hypixel's resource pack, which have their own terms. About half the items are player heads: Minecraft's texture server hosts their skins, and your app [draws the head from the skin](https://github.com/R0ckSolidSoftware/emerald-libs/wiki/Icons#draw-a-head) with a few lines of CSS, which needs a network connection. Nearly all the others are images you [generate yourself](https://github.com/R0ckSolidSoftware/emerald-libs/wiki/Icons#generate-the-images), and a few items have no icon at all.
 
 ## Install
 
@@ -15,27 +10,28 @@ The records and answers have [Zod](https://zod.dev) schemas beside their types, 
 npm install @r0cksolid/emerald-core @r0cksolid/emerald-icons
 ```
 
-The two are released together, and this package depends on the core at exactly its own version. Zod 4 is a peer dependency, as it is the core's. The package is ESM only, ships type declarations and needs Node 26 or later (`"engines": { "node": ">=26" }`). Its entries:
+Install both at the same version. The package needs Node 26 or later, is ESM only and includes its types. [Zod](https://zod.dev) 4 is a peer dependency, in version 4.6.7 or later: npm and pnpm install it for you, and with Yarn you add `zod` yourself. A project on an older version, such as Zod 3, has to update it first.
 
-- `@r0cksolid/emerald-icons`, the main entry: `createIcons`, the file names, and the schemas and types. It imports nothing from Node, so it runs in any JavaScript runtime.
-- `@r0cksolid/emerald-icons/loader`: `loadIcons`, which reads the shipped icons from disk. It needs Node.
-- `@r0cksolid/emerald-icons/data/icons.json`: the records, typed as `IconsData`.
-
-## Load the icons
+## Use it
 
 ```js
 import { generatedIconPath } from '@r0cksolid/emerald-icons'
 import { loadIcons } from '@r0cksolid/emerald-icons/loader'
 
-// `null`: load without the generated images, which this package does not include.
+// `null` means you have no generated images. Pass their directory once you do.
 const icons = await loadIcons(null)
 
-// The id is the core's item id.
 const icon = icons.iconOf('REFINED_DIAMOND')
-if (icon?.kind === 'generated') console.log(generatedIconPath(icon, 32)) // /generated-icons/<assetId>-native.png
+if (icon?.kind === 'head') {
+  // The skin to draw the head from.
+  console.log(`https://textures.minecraft.net/texture/${icon.skin}`)
+} else if (icon?.kind === 'generated') {
+  // Where the picture will be, once you have generated the images.
+  console.log(generatedIconPath(icon, 32)) // /generated-icons/fc8bad68…-native.png
+}
 ```
 
-With a directory of generated images instead of `null`, every picture the icons name must be in it. [Item icons and glyphs](https://github.com/R0ckSolidSoftware/emerald-libs/blob/dev/docs/ICONS.md) describes how the images are drawn, which file each icon names and what loading checks. Outside Node, pass the records of `icons.json` to `createIcons(records, sizes?)`.
+The [Icons guide](https://github.com/R0ckSolidSoftware/emerald-libs/wiki/Icons) covers drawing heads, generating the images, glyphs, and use in a browser.
 
 ## Data sources and credits
 

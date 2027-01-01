@@ -1,6 +1,6 @@
 # Item catalog
 
-SkyBlock's items, and the facts about them, are a committed snapshot under `packages/core/data/`. [The core's README](../packages/core/README.md#install) lists the lookups over each file.
+SkyBlock's items, and the facts about them, are a committed snapshot under `packages/core/data/`. [All lookups](wiki/All-Lookups.md) lists the lookups over each file.
 
 | File              | Records                                                                                                                                                |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -113,7 +113,7 @@ Every recipe carries a `completeness`: `{ status: 'complete' }`, or `{ status: '
 
 ## Loading the catalog
 
-[The core's README](../packages/core/README.md#load-the-snapshot) says how to open the snapshot, or to build a catalog from other records, and when each file is read. [Architecture](ARCHITECTURE.md#workspace-boundaries) says how the loader, `packages/core/src/loader.ts`, checks a file. Reading the data needs no git, network or database access.
+[The core's README](../packages/core/README.md#use-it) says how to open the snapshot, and [Browsers and single modules](wiki/Browsers-and-Single-Modules.md#use-the-whole-catalog) how to build a catalog from records you load yourself. [Architecture](ARCHITECTURE.md#workspace-boundaries) says how the loader, `packages/core/src/loader.ts`, checks a file. Reading the data needs no git, network or database access.
 
 The catalog is a group of synchronous lookups per data file, such as `catalog.items` and `catalog.lore`. The types they have, from `ItemCatalog` in `packages/core/src/catalog.ts` down, document each lookup. New data means a new catalog; nothing is reloaded or invalidated in place.
 
