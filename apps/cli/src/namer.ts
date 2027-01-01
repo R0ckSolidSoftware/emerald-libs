@@ -2,7 +2,7 @@
 // name, plus what tells it apart when another item anywhere in the catalog shares that name.
 // Whether a name is shared is a fixed fact of the id, so an item reads the same everywhere.
 import type { ItemCatalog, NpcRecipe, Rarity } from '@r0cksolid/emerald-core'
-import * as style from './style.ts'
+import { style } from './style.ts'
 
 /** What a namer looks up: names, rarities and shared names, and where an NPC stands. */
 export type NameLookups = Pick<ItemCatalog, 'summaryOf' | 'sharesName' | 'npcOf'>

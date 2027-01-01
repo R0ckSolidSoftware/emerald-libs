@@ -14,7 +14,7 @@ import type {
 } from '@r0cksolid/emerald-core'
 import { placed, textNamer } from './namer.ts'
 import type { Name, NameLookups, Namer } from './namer.ts'
-import * as style from './style.ts'
+import { style } from './style.ts'
 
 /** How each place in the taxonomy is named. A new method fails to compile until it has one. */
 export const METHOD_NAMES: Readonly<Record<Way['method'], string>> = {
@@ -426,6 +426,19 @@ function wayLines(
   }
 }
 
+/** What a Critter Safari way names: its critter, its biome, or the Safari when it states neither. */
+function safariSource(record: Safari): string {
+  switch (record.kind) {
+    case 'capsule':
+    case 'hideAndSeek':
+      return record.critter
+    case 'floorDrop':
+      return `${record.biome} Biome`
+    case 'unstated':
+      return 'Critter Safari'
+  }
+}
+
 /**
  * What one way is got from, as a player would go to it: the mob of a drop, the floor or
  * the Kuudra tier of a reward chest, the skill of a
@@ -459,18 +472,8 @@ export function waySource(way: Way, name: Name): string {
       }
       return hunt.kind === 'other' ? hunt.text : huntParts(hunt).method
     }
-    case 'safari': {
-      const { record } = way
-      switch (record.kind) {
-        case 'capsule':
-        case 'hideAndSeek':
-          return record.critter
-        case 'floorDrop':
-          return `${record.biome} Biome`
-        case 'unstated':
-          return 'Critter Safari'
-      }
-    }
+    case 'safari':
+      return safariSource(way.record)
     case 'recipe': {
       const { record } = way
       if (record.kind === 'npc') {
@@ -518,18 +521,17 @@ function listedNameOf(way: Way): string | null {
  */
 export function tagsText(way: Way, styles: WayStyles): string {
   const listedName = listedNameOf(way)
-  return way.tags
-    .map((tag) => {
-      switch (tag.kind) {
-        case 'upgrade':
-          return ` ${styles.tag('[upgrade]')}`
-        case 'when':
-          return tag.event === listedName ? '' : ` ${styles.tag(`[during ${tag.event}]`)}`
-        case 'mayorPerk':
-          return ` ${styles.tag(`[needs ${tag.perk}]`)}`
-      }
-    })
-    .join('')
+  const tagText = (tag: Way['tags'][number]): string => {
+    switch (tag.kind) {
+      case 'upgrade':
+        return ` ${styles.tag('[upgrade]')}`
+      case 'when':
+        return tag.event === listedName ? '' : ` ${styles.tag(`[during ${tag.event}]`)}`
+      case 'mayorPerk':
+        return ` ${styles.tag(`[needs ${tag.perk}]`)}`
+    }
+  }
+  return way.tags.map(tagText).join('')
 }
 
 const unstyled: WayStyles = { dim: (text) => text, tag: (text) => text }

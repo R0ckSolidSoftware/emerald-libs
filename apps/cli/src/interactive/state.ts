@@ -927,12 +927,14 @@ export function reduce(catalog: ItemCatalog, state: State, action: Action): Stat
     }
     case 'unbound':
       return state.flash?.kind === 'startOver' ? { ...state, flash: undefined } : state
+    default: {
+      const next = act(catalog, state, action)
+      if (state.tooSmall) {
+        return next.quit ? { ...state, quit: true } : state
+      }
+      return next.pageSizes ? { ...next, pageSizes: undefined } : next
+    }
   }
-  const next = act(catalog, state, action)
-  if (state.tooSmall) {
-    return next.quit ? { ...state, quit: true } : state
-  }
-  return next.pageSizes ? { ...next, pageSizes: undefined } : next
 }
 
 /** Applies a user's action, as {@link reduce} describes. */

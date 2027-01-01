@@ -585,15 +585,18 @@ function joinedNotes(notes: ReadonlyArray<string>): ReadonlyArray<string> {
   if (!notes.some((note) => LIST_DASH.test(note))) {
     return notes
   }
-  return notes.reduce<Array<string>>((entries, line) => {
-    const last = entries.at(-1)
+  const entries: Array<string> = []
+  for (const line of notes) {
     const text = line.replace(LIST_DASH, '').trim()
-    if (last === undefined || LIST_DASH.test(line)) {
-      return [...entries, text]
+    const last = LIST_DASH.test(line) ? undefined : entries.pop()
+    if (last === undefined) {
+      entries.push(text)
+    } else {
+      const start = text.startsWith('(') ? last : last.replace(/\.$/, '')
+      entries.push(`${start} ${text}`)
     }
-    const start = text.startsWith('(') ? last : last.replace(/\.$/, '')
-    return [...entries.slice(0, -1), `${start} ${text}`]
-  }, [])
+  }
+  return entries
 }
 
 /**

@@ -1,6 +1,6 @@
 import type { SearchPage } from '@r0cksolid/emerald-core'
 import { rarityName } from './namer.ts'
-import * as style from './style.ts'
+import { style } from './style.ts'
 
 /**
  * Prints a search page as text: an item row as its shown name, then its id, dimmed, then

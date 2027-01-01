@@ -3,11 +3,13 @@
 // the terminal has no colour, so piped output and scripts see the words alone.
 import { styleText } from 'node:util'
 
-/** An item's title line. */
-export const title = (text: string) => styleText('bold', text)
-/** A section heading, such as `Make › Kat`. */
-export const heading = (text: string) => styleText(['bold', 'cyan'], text)
-/** A way's tag, such as `[upgrade]`. */
-export const tag = (text: string) => styleText('yellow', text)
-/** Secondary text, such as a drop's notes or a recipe's unlock requirement. */
-export const dim = (text: string) => styleText('dim', text)
+export const style = {
+  /** An item's title line. */
+  title: (text: string) => styleText('bold', text),
+  /** A section heading, such as `Make › Kat`. */
+  heading: (text: string) => styleText(['bold', 'cyan'], text),
+  /** A way's tag, such as `[upgrade]`. */
+  tag: (text: string) => styleText('yellow', text),
+  /** Secondary text, such as a drop's notes or a recipe's unlock requirement. */
+  dim: (text: string) => styleText('dim', text),
+}

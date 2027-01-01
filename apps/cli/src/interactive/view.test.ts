@@ -382,6 +382,7 @@ it("names, on every page row's strip, the item Enter opens from it", () => {
   const itemOf = ({ screen }: State) => {
     switch (screen.kind) {
       case 'home':
+      case 'levels':
         return undefined
       case 'quest':
         return screen.quest.item

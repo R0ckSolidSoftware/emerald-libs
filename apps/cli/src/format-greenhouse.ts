@@ -1,7 +1,7 @@
 import type { Footprint, GreenhouseLayout, PlacedPlant, SpecialRule, Surface } from '@r0cksolid/emerald-core'
 import { textNamer } from './namer.ts'
 import type { NameLookups } from './namer.ts'
-import * as style from './style.ts'
+import { style } from './style.ts'
 
 /** How each special rule brings its mutation about, said after the mutation's name. */
 const RULES: Readonly<Record<SpecialRule, string>> = {

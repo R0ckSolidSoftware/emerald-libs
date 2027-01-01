@@ -537,7 +537,7 @@ export function createManifest(
       id: glyphIdentity(sources, unifont, drawing),
     }
   }
-  const items = [...itemIds].sort().map((id): IconManifest['items'][number] => {
+  const itemOf = (id: string): IconManifest['items'][number] => {
     const result = resolutions.get(id)
     if (!result) {
       throw new Error(`Missing icon resolution for ${id}.`)
@@ -585,7 +585,8 @@ export function createManifest(
           },
         }
     }
-  })
+  }
+  const items = [...itemIds].sort().map(itemOf)
   const manifest = {
     schemaVersion: 1,
     sources,

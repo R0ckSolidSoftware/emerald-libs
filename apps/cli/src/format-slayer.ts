@@ -4,7 +4,7 @@ import { number, plural } from './format-ways.ts'
 import { slayerTitle } from './level-names.ts'
 import { textNamer } from './namer.ts'
 import type { Name } from './namer.ts'
-import * as style from './style.ts'
+import { style } from './style.ts'
 
 /** What a slayer's bosses cost: `5,000 coins`, or `480,000 × Mote` in the Rift. */
 export const costText = (cost: DeepReadonly<Cost>, named: Name) =>

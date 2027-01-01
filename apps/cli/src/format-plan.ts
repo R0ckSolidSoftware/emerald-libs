@@ -13,7 +13,7 @@ import {
 } from './format-ways.ts'
 import { textNamer } from './namer.ts'
 import type { Name, NameLookups } from './namer.ts'
-import * as style from './style.ts'
+import { style } from './style.ts'
 
 /** A count of an item, such as `128 Raw Chicken`. */
 const counted = (count: number, id: string, name: Name) => `${number(count)} ${name(id)}`
