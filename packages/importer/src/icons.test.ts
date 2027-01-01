@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { resolveIcon } from './icons.ts'
+import type { Json } from './json.ts'
 import { resourceArchive } from './minecraft/resources.ts'
 import { zipSync, strToU8 } from 'fflate'
 
 /** Original sprite definitions with leather and potion tint defaults. */
-function read(path: string): unknown {
+function read(path: string): Json | undefined {
   const sprite = /^items\/(diamond|diamond_sword|poppy|lapis_lazuli|oak_boat|enchanted_book)\.json$/.exec(path)
   if (sprite) {
     return { model: { type: 'model', model: `item/${sprite[1]}` } }

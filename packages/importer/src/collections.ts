@@ -2,6 +2,8 @@
 // evidence for each item's Gathering way, except Combat's, whose items come from mobs.
 import { SKILLS } from '@r0cksolid/emerald-core'
 import type { Collection, CoverageEntry, Meta, Skill } from '@r0cksolid/emerald-core'
+import { isJsonObject } from './json.ts'
+import type { Json } from './json.ts'
 import { at, fetchBytes, parseJson, sha1Of } from './minecraft/download.ts'
 import type { FetchBytes } from './minecraft/download.ts'
 
@@ -21,9 +23,9 @@ export const fetchCollections = (read: FetchBytes = fetchBytes) => read(COLLECTI
 const isSkill = (key: string): key is Skill => (SKILLS as ReadonlyArray<string>).includes(key)
 
 /** The object of an object-valued field, or `undefined`. */
-const objectAt = (value: unknown, key: string) => {
+const objectAt = (value: Json | undefined, key: string) => {
   const found = at(value, key)
-  return typeof found === 'object' && found !== null && !Array.isArray(found) ? found : undefined
+  return isJsonObject(found) ? found : undefined
 }
 
 /** The skipped entry for a collection item NEU has no item file for. */
@@ -58,7 +60,7 @@ export function readCollections(
   collections: Array<Collection>
   skipped: Array<CoverageEntry>
 } {
-  let resource: unknown
+  let resource: Json
   try {
     resource = parseJson(body)
   } catch (error) {

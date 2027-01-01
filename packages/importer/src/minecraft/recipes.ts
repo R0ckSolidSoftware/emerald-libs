@@ -1,5 +1,7 @@
 import { z } from 'zod'
 import { fits } from '../checked.ts'
+import { isJsonObject } from '../json.ts'
+import type { Json } from '../json.ts'
 import { tintOf } from './definitions.ts'
 import type { LayerTint } from './definitions.ts'
 import { resourceId } from './resources.ts'
@@ -115,13 +117,8 @@ export type RenderingRecipe = {
   glint: false
 }
 
-/** Narrows source JSON without accepting arrays as objects. */
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
-
 /** Supports literal resource characters and one .* wildcard without executing source regexes. */
-function atlasFilter(pattern: unknown, atlas: string): (value: string) => boolean {
+function atlasFilter(pattern: Json | undefined, atlas: string): (value: string) => boolean {
   if (pattern === undefined) {
     return () => true
   }
@@ -141,13 +138,13 @@ function atlasFilter(pattern: unknown, atlas: string): (value: string) => boolea
 /** Resolves the atlas's supported directory/single mapping to the source PNG. */
 function atlasTexture(sprite: string, atlas: string, resources: Resources): string | undefined {
   const definition = resources.json('atlases', atlas)
-  if (!isRecord(definition) || !Array.isArray(definition.sources)) {
+  if (!isJsonObject(definition) || !Array.isArray(definition.sources)) {
     return undefined
   }
   const [namespace, path] = sprite.split(':')
   let texture: string | undefined
   for (const source of definition.sources) {
-    if (!isRecord(source) || typeof source.type !== 'string') {
+    if (!isJsonObject(source) || typeof source.type !== 'string') {
       throw new Error(`Malformed atlas ${atlas}.`)
     }
     const type = resourceId(source.type)
@@ -171,7 +168,7 @@ function atlasTexture(sprite: string, atlas: string, resources: Resources): stri
         texture = candidate
       }
     } else if (type === 'minecraft:filter') {
-      if (!isRecord(source.pattern)) {
+      if (!isJsonObject(source.pattern)) {
         throw new Error(`Malformed atlas filter in ${atlas}.`)
       }
       const namespaceMatches = atlasFilter(source.pattern.namespace, atlas)
@@ -338,11 +335,11 @@ function modelRecipe(id: string, tints: Array<LayerTint>, resources: Resources):
 export function resolveDefinition(id: string, resources: Resources): RenderingRecipe {
   const definition = resources.json('items', id)
   let nodes = 0
-  const walk = (node: unknown, depth = 0): Array<ModelRecipe> => {
+  const walk = (node: Json | undefined, depth = 0): Array<ModelRecipe> => {
     if (++nodes > MAX_CATALOGUE_NODES || depth > MAX_REFERENCE_DEPTH) {
       throw new Error(`Excessive catalogue definition ${id}.`)
     }
-    if (!isRecord(node) || typeof node.type !== 'string') {
+    if (!isJsonObject(node) || typeof node.type !== 'string') {
       throw new Error(`Missing or malformed item definition ${id}.`)
     }
     switch (resourceId(node.type)) {
@@ -353,7 +350,7 @@ export function resolveDefinition(id: string, resources: Resources): RenderingRe
         if (node.tints !== undefined && !Array.isArray(node.tints)) {
           throw new Error(`Malformed model tints in ${id}.`)
         }
-        const tints = (node.tints ?? []).map((value: unknown) => {
+        const tints = (node.tints ?? []).map((value) => {
           const tint = tintOf(value)
           if (!tint) {
             throw new Error(`Unsupported model tint in ${id}.`)
@@ -374,14 +371,14 @@ export function resolveDefinition(id: string, resources: Resources): RenderingRe
         if (!Array.isArray(node.models) || node.models.length === 0) {
           throw new Error(`Malformed composite in ${id}.`)
         }
-        return node.models.flatMap((child: unknown) => walk(child, depth + 1))
+        return node.models.flatMap((child) => walk(child, depth + 1))
       case 'minecraft:empty':
         return []
       default:
         throw new Error(`Unsupported item definition ${node.type} in ${id}.`)
     }
   }
-  const parts = walk(isRecord(definition) ? definition.model : undefined)
+  const parts = walk(isJsonObject(definition) ? definition.model : undefined)
   const sprites = parts.filter((part) => part.kind === 'sprite')
   const models = parts.filter((part) => part.kind === 'model')
   if (sprites.length > 0 && models.length > 0) {

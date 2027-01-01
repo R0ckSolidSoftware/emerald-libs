@@ -1,3 +1,5 @@
+import { isJsonObject } from '../importer/src/json.ts'
+import type { Json } from '../importer/src/json.ts'
 import type { DecodedImage } from './png.ts'
 
 // Pixel operations on decoded images for native sprites and glyphs. Their arithmetic matches what
@@ -36,11 +38,6 @@ export function crop(image: DecodedImage, { left, top, width, height }: Region):
   return { width, height, pixels }
 }
 
-/** Narrows optional image metadata without accepting arrays as records. */
-function record(value: unknown): value is Record<string, unknown> {
-  return value !== null && typeof value === 'object' && !Array.isArray(value)
-}
-
 /**
  * A texture's animation frames, left in place on their sheet. Only the drawn frame is
  * copied; every other frame costs eight bytes of `offsets`, so memory stays bounded by the
@@ -60,7 +57,7 @@ export type Frames = {
  *
  * @throws Error when the declared value is not a whole number within the bounds below.
  */
-function frameDimension(value: unknown, fallback: number): number {
+function frameDimension(value: Json | undefined, fallback: number): number {
   if (value === undefined) {
     return fallback
   }
@@ -86,12 +83,12 @@ function frameDimension(value: unknown, fallback: number): number {
  * @throws Error when the animation is malformed, its frames do not tile the image, or the
  * first frame is out of range.
  */
-export function animationFrames(image: DecodedImage, metadata: unknown): Frames {
-  if (!record(metadata) || !('animation' in metadata)) {
+export function animationFrames(image: DecodedImage, metadata: Json | undefined): Frames {
+  if (!isJsonObject(metadata) || !('animation' in metadata)) {
     return { drawn: image, sheet: image, offsets: new Uint32Array(2) }
   }
   const { animation } = metadata
-  if (!record(animation)) {
+  if (!isJsonObject(animation)) {
     throw new Error('Invalid animation metadata.')
   }
   const { width, height } = image
@@ -108,10 +105,10 @@ export function animationFrames(image: DecodedImage, metadata: unknown): Frames 
     throw new Error('Invalid animation frames: they do not tile the texture.')
   }
   const count = columns * rows
-  const inImage = (index: unknown): index is number =>
+  const inImage = (index: Json | undefined): index is number =>
     typeof index === 'number' && Number.isInteger(index) && index >= 0 && index < count
   // Without a list every frame is in order, so only a listed animation needs its indices kept.
-  const listed = frames?.length ? frames.map((entry) => (record(entry) ? entry.index : entry)) : undefined
+  const listed = frames?.length ? frames.map((entry) => (isJsonObject(entry) ? entry.index : entry)) : undefined
   const first = listed ? listed[0] : 0
   if (!inImage(first)) {
     throw new Error('Invalid first animation frame.')

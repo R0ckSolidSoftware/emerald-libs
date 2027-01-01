@@ -28,7 +28,7 @@ const BitmapProviderSchema = z.object({
 type BitmapProvider = z.infer<typeof BitmapProviderSchema>
 
 /** The font's provider list; providers other than bitmaps are read past. */
-const FontSchema = z.object({ providers: z.array(z.unknown()) })
+const FontSchema = z.object({ providers: z.array(z.json()) })
 
 /** Where one character sits on its font sheet, in cells. */
 export type GlyphCell = {

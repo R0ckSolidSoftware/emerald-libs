@@ -2,12 +2,14 @@ import { createHash, randomUUID } from 'node:crypto'
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { isMissing } from '../errors.ts'
+import { isJsonObject, parseJsonText } from '../json.ts'
+import type { Json } from '../json.ts'
 
 /** How long one request may take, a whole jar included, before it is abandoned. */
 const FETCH_TIMEOUT_MS = 120_000
 
 /** Fetches and parses JSON; tests pass their own, so they never touch the network. */
-export type FetchJson = (url: string, headers?: Readonly<Record<string, string>>) => Promise<unknown>
+export type FetchJson = (url: string, headers?: Readonly<Record<string, string>>) => Promise<Json>
 
 /** Fetches a body as bytes; tests pass their own, so they never touch the network. */
 export type FetchBytes = (url: string, headers?: Readonly<Record<string, string>>) => Promise<Uint8Array>
@@ -32,7 +34,7 @@ async function fetchOk(url: string, headers: Readonly<Record<string, string>> = 
 }
 
 /** Fetches JSON over the network. */
-export const fetchJson: FetchJson = async (url, headers) => (await fetchOk(url, headers)).json()
+export const fetchJson: FetchJson = async (url, headers) => parseJsonText(await (await fetchOk(url, headers)).text())
 
 /** Fetches bytes over the network. */
 export const fetchBytes: FetchBytes = async (url, headers) =>
@@ -45,8 +47,8 @@ export const fetchBytes: FetchBytes = async (url, headers) =>
  * @returns The parsed value.
  * @throws Error when the bytes are not UTF-8 or not JSON.
  */
-export function parseJson(bytes: Uint8Array): unknown {
-  return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes))
+export function parseJson(bytes: Uint8Array): Json {
+  return parseJsonText(new TextDecoder('utf-8', { fatal: true }).decode(bytes))
 }
 
 /**
@@ -56,12 +58,9 @@ export function parseJson(bytes: Uint8Array): unknown {
  * @param keys - The property names, outermost first.
  * @returns The value, or `undefined` when any step is not an object.
  */
-export function at(value: unknown, ...keys: Array<string>): unknown {
-  return keys.reduce<unknown>(
-    (current, key) =>
-      typeof current === 'object' && current !== null
-        ? Object.getOwnPropertyDescriptor(current, key)?.value
-        : undefined,
+export function at(value: Json | undefined, ...keys: Array<string>): Json | undefined {
+  return keys.reduce<Json | undefined>(
+    (current, key) => (isJsonObject(current) && Object.hasOwn(current, key) ? current[key] : undefined),
     value,
   )
 }

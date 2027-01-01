@@ -4,6 +4,8 @@ import { DIGITS, HypixelReleaseSchema, MetaSchema, MODEL_SIZES } from '@r0cksoli
 import type { Meta } from '@r0cksolid/emerald-core'
 import { DirectionSchema, ElementSchema, FaceSchema, VectorSchema } from './minecraft/recipes.ts'
 import { fits } from './checked.ts'
+import { isJsonObject } from './json.ts'
+import type { Json } from './json.ts'
 import { resourceId } from './minecraft/resources.ts'
 import type { FontGlyph } from './minecraft/glyphs.ts'
 import type { UnifontRelease } from './minecraft/unifont.ts'
@@ -350,14 +352,14 @@ function glyphDrawing(glyph: FontGlyph): GlyphDrawing {
 }
 
 /** Removes Mojang's non-rendering source annotations before validating resolved recipes. */
-function withoutSourceComments(value: unknown, depth = 0): unknown {
+function withoutSourceComments(value: Json, depth = 0): Json {
   if (depth > 64) {
     throw new Error('Excessive rendering recipe depth.')
   }
   if (Array.isArray(value)) {
-    return Array.from(value, (entry) => withoutSourceComments(entry, depth + 1))
+    return value.map((entry) => withoutSourceComments(entry, depth + 1))
   }
-  if (value !== null && typeof value === 'object') {
+  if (isJsonObject(value)) {
     return Object.fromEntries(
       Object.entries(value)
         .filter(([key]) => key !== '__comment')
