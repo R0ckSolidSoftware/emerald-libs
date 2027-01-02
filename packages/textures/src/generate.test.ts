@@ -3,11 +3,11 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { beforeEach, expect, test, vi } from 'vitest'
 import { MODEL_SIZES } from '@r0cksolid/emerald-icons'
-import { RENDERER } from '../importer/src/manifest.ts'
-import { FIXTURE_SOURCES, fixtureManifest } from '../importer/src/manifest-fixture.test-helper.ts'
+import { RENDERER } from '../../importer/src/manifest.ts'
+import { FIXTURE_SOURCES, fixtureManifest } from '../../importer/src/manifest-fixture.test-helper.ts'
 import { generateIcons } from './generate.ts'
-import { decodePng, encodePng } from './png.ts'
-import type { GeometryRecipe, RenderingRecipe, SpriteRecipe } from '../importer/src/minecraft/recipes.ts'
+import { decodePng, encodePng } from './pixels/png.ts'
+import type { GeometryRecipe, RenderingRecipe, SpriteRecipe } from '../../importer/src/minecraft/recipes.ts'
 
 beforeEach(() => {
   vi.stubGlobal('fetch', async () => {

@@ -3,13 +3,13 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, test } from 'vitest'
 import { createHash } from 'node:crypto'
-import { syntheticArchive } from '../importer/src/minecraft/archive-fixture.test-helper.ts'
+import { syntheticArchive } from '../../importer/src/minecraft/archive-fixture.test-helper.ts'
 import { MODEL_SIZES } from '@r0cksolid/emerald-icons'
-import { RENDERER } from '../importer/src/manifest.ts'
-import { FIXTURE_SOURCES, fixtureManifest } from '../importer/src/manifest-fixture.test-helper.ts'
+import { RENDERER } from '../../importer/src/manifest.ts'
+import { FIXTURE_SOURCES, fixtureManifest } from '../../importer/src/manifest-fixture.test-helper.ts'
 import { buildIcons } from './build.ts'
-import { decodePng } from './png.ts'
-import type { RenderingRecipe } from '../importer/src/minecraft/recipes.ts'
+import { decodePng } from './pixels/png.ts'
+import type { RenderingRecipe } from '../../importer/src/minecraft/recipes.ts'
 
 test('a head/no-picture-only build publishes an empty complete set without requests', async () => {
   const manifest = fixtureManifest({

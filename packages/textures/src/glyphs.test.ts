@@ -2,11 +2,11 @@ import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, test } from 'vitest'
-import { fixtureManifest } from '../importer/src/manifest-fixture.test-helper.ts'
-import { resourceArchive } from '../importer/src/minecraft/resources.ts'
-import { syntheticArchive } from '../importer/src/minecraft/archive-fixture.test-helper.ts'
+import { fixtureManifest } from '../../importer/src/manifest-fixture.test-helper.ts'
+import { resourceArchive } from '../../importer/src/minecraft/resources.ts'
+import { syntheticArchive } from '../../importer/src/minecraft/archive-fixture.test-helper.ts'
 import { writeGlyphs } from './glyphs.ts'
-import { decodePng, encodePng } from './png.ts'
+import { decodePng, encodePng } from './pixels/png.ts'
 
 /** Encodes a sheet whose pixel at (x, y) is `rgba(x, y)`. */
 function sheet(width: number, height: number, rgba: (x: number, y: number) => ReadonlyArray<number>): Uint8Array {

@@ -1,11 +1,11 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { copyFile, lstat, mkdir, mkdtemp, readFile, readdir, realpath, rename, rm, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve, sep } from 'node:path'
-import { canonicalJson } from '../importer/src/manifest.ts'
-import type { IconManifest } from '../importer/src/manifest.ts'
+import { canonicalJson } from '../../importer/src/manifest.ts'
+import type { IconManifest } from '../../importer/src/manifest.ts'
 import { planOutputs } from './generate.ts'
 import type { GeneratedOutput, RecipeEntry } from './generate.ts'
-import { decodePng } from './png.ts'
+import { decodePng } from './pixels/png.ts'
 
 export type CheckedOutput = GeneratedOutput & { sha256: string; bytes: number }
 

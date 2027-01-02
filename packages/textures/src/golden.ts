@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { readFile, readdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { absent } from './assets.ts'
-import { decodePng } from './png.ts'
+import { decodePng } from './pixels/png.ts'
 
 /**
  * The golden list holds one line per exported PNG, sorted by name: its file name, its size

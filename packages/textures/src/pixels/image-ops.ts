@@ -1,5 +1,5 @@
-import { isJsonObject } from '../importer/src/json.ts'
-import type { Json } from '../importer/src/json.ts'
+import { isJsonObject } from '../../../importer/src/json.ts'
+import type { Json } from '../../../importer/src/json.ts'
 import type { DecodedImage } from './png.ts'
 
 // Pixel operations on decoded images for native sprites and glyphs. Their arithmetic matches what

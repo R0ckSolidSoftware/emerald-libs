@@ -1,12 +1,12 @@
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { generatedGlyphFile } from '@r0cksolid/emerald-icons'
-import type { IconManifest } from '../importer/src/manifest.ts'
-import type { Resources } from '../importer/src/minecraft/resources.ts'
-import { crop, pad, resize, trimToInk } from './image-ops.ts'
-import type { Region } from './image-ops.ts'
-import { decodePng, encodePng } from './png.ts'
-import type { DecodedImage } from './png.ts'
+import type { IconManifest } from '../../importer/src/manifest.ts'
+import type { Resources } from '../../importer/src/minecraft/resources.ts'
+import { crop, pad, resize, trimToInk } from './pixels/image-ops.ts'
+import type { Region } from './pixels/image-ops.ts'
+import { decodePng, encodePng } from './pixels/png.ts'
+import type { DecodedImage } from './pixels/png.ts'
 
 /** One glyph of the manifest, by the provider that draws it in game. */
 type Glyph = IconManifest['glyphs'][number]

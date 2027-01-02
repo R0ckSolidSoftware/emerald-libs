@@ -3,11 +3,11 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, test } from 'vitest'
 import { exportAssets } from './export.ts'
-import { DATA_SOURCES } from '../importer/src/data-sources.ts'
+import { DATA_SOURCES } from '../../importer/src/data-sources.ts'
 import { exportFixture, fixtureNotice } from './export-fixture.test-helper.ts'
 import { publishSet } from './assets.ts'
-import { decodePng } from './png.ts'
-import { RENDERER } from '../importer/src/manifest.ts'
+import { decodePng } from './pixels/png.ts'
+import { RENDERER } from '../../importer/src/manifest.ts'
 
 /** The decoded pixels of a PNG file. */
 async function pixelsOf(file: string): Promise<Uint8Array> {

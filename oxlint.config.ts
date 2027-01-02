@@ -145,7 +145,11 @@ export default defineConfig({
       // Per-pixel loops here index pixel buffers and small fixed tables, and
       // `noUncheckedIndexedAccess` types each read as possibly undefined. Loop bounds, bit
       // masks and the PNG header check keep every index in range, so the reads assert.
-      files: ['packages/textures/image-ops.ts', 'packages/textures/png.ts', 'packages/textures/raster.ts'],
+      files: [
+        'packages/textures/src/pixels/image-ops.ts',
+        'packages/textures/src/pixels/png.ts',
+        'packages/textures/src/pixels/raster.ts',
+      ],
       rules: { 'typescript/no-non-null-assertion': 'off' },
     },
     {

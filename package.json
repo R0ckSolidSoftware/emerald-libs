@@ -21,7 +21,7 @@
     "bench:search": "node --expose-gc packages/core/src/benchmark/search-benchmark.ts",
     "emerald": "node apps/cli/src/main.ts",
     "items:import": "node packages/importer/src/cli.ts",
-    "textures": "node packages/textures/export-cli.ts",
+    "textures": "node packages/textures/src/export-cli.ts",
     "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm test:package"
   },
   "devDependencies": {

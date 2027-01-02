@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, test } from 'vitest'
 import { checkGolden, recordGolden } from './golden.ts'
-import { encodePng } from './png.ts'
+import { encodePng } from './pixels/png.ts'
 
 /** Writes a 2 × 1 PNG whose first red sample is `red` into `directory` as `file`. */
 async function writeIcon(directory: string, file: string, red = 0) {

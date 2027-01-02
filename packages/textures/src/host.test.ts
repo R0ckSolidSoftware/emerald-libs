@@ -5,7 +5,7 @@ import { expect, test } from 'vitest'
 import type { ExportLocations } from './export.ts'
 import { runAssets } from './host.ts'
 import type { Exporter } from './host.ts'
-import { encodePng } from './png.ts'
+import { encodePng } from './pixels/png.ts'
 
 /**
  * An exporter that writes what a successful export leaves in its output root: one

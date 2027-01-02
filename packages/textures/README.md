@@ -10,6 +10,8 @@ Outputs are named by the filename contract in `packages/icons/src/icon-path.ts`,
 
 ## Pixel code
 
+The pixel code is in `src/pixels/`, and the modules that use it are in `src/`.
+
 - `png.ts`: `decodePng` and `encodePng`, the PNG codec on `fflate`. `decodePng` reads the colour types and bit depths its doc comment lists, refuses every other form, and checks an image's size against `MAX_PIXELS` before inflating it. `encodePng` writes unfiltered RGBA8 through `fflate`'s deflate rather than Node's zlib, whose output may vary between CPUs, so one image gives the same bytes on every platform.
 - `image-ops.ts`: crops a texture to its first animation frame, tints and stacks sprite layers with source-over compositing, and crops, trims, scales and pads glyphs.
 - `raster.ts`: `rasterise(part, textures, size)` draws a model part, lit as [Rendering](../../docs/ICONS.md#rendering) describes: cuboid elements with a rotation about x, y or z and its optional rescale, per-face UVs and UV rotation, fixed tints, nearest-neighbour sampling, back-face culling and a depth test, under an orthographic camera and the model's GUI transform. Rotations take their sine and cosine from `sinCos`.

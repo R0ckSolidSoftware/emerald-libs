@@ -1,4 +1,4 @@
-import type { GeometryRecipe } from '../importer/src/minecraft/recipes.ts'
+import type { GeometryRecipe } from '../../../importer/src/minecraft/recipes.ts'
 import type { Frames } from './image-ops.ts'
 import type { DecodedImage } from './png.ts'
 
