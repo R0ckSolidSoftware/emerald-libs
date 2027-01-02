@@ -2,6 +2,14 @@
   "name": "@r0cksolid/emerald-icons",
   "description": "The icons of Hypixel SkyBlock items and the glyphs of their text, matched to @r0cksolid/emerald-core by item id.",
   "version": "0.6.0",
+  "keywords": [
+    "hypixel",
+    "skyblock",
+    "hypixel-skyblock",
+    "minecraft",
+    "items",
+    "icons"
+  ],
   "license": "MIT",
   "repository": {
     "type": "git",
