@@ -1,0 +1,51 @@
+import { describe, expect, it } from 'vitest'
+import { SCHEMA_VERSION } from '@r0cksolid/emerald-core'
+import type { IconsData } from '@r0cksolid/emerald-icons'
+import { checkDisplayIcons, digitTable } from './display-icons.ts'
+import { fixtureManifest } from './manifest-fixture.test-helper.ts'
+import type { FontGlyph } from '../sources/minecraft/glyphs.ts'
+
+/**
+ * Builds a manifest of no items whose digits are the given characters, each drawn from its
+ * own cell of Minecraft's `ascii` sheet.
+ *
+ * @param chars - The digits.
+ * @returns The manifest.
+ */
+function digitManifest(chars: string) {
+  return fixtureManifest({
+    digits: Array.from(chars).map((char, column): FontGlyph => ({
+      source: 'minecraft',
+      char,
+      cell: {
+        texture: 'minecraft:font/ascii',
+        columns: 16,
+        rows: 16,
+        column,
+        row: 3,
+      },
+      ascent: 7,
+      height: 8,
+    })),
+  })
+}
+
+describe('digitTable', () => {
+  it('refuses a manifest that lacks a digit', () => {
+    expect(() => digitTable(digitManifest('012345678'))).toThrow(/every digit/)
+  })
+})
+
+describe('checkDisplayIcons', () => {
+  it("refuses a digit table whose digits differ from the manifest's", () => {
+    const manifest = digitManifest('0123456789')
+    const digits = digitTable(manifest)
+    const icons: IconsData = {
+      schemaVersion: SCHEMA_VERSION,
+      icons: {},
+      glyphs: {},
+      digits: { ...digits, '7': digits['1'] },
+    }
+    expect(() => checkDisplayIcons(icons, manifest)).toThrow('The digit table and the manifest digits disagree.')
+  })
+})

@@ -3,10 +3,10 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { expect, it } from 'vitest'
 import { createItemCatalog } from '@r0cksolid/emerald-core'
-import { rarityName } from './formatting.ts'
+import { rarityName } from './shared/formatting.ts'
 import { DATA_NAMES, ICONS_FILE, dataDirectoriesIn, dataFile } from './data-files.ts'
 import type { ImportData } from './data-files.ts'
-import { ICON_MANIFEST_FILE } from './manifest.ts'
+import { ICON_MANIFEST_FILE } from './icons/manifest.ts'
 import { checkImportRecords } from './write-import.ts'
 
 const directories = dataDirectoriesIn(fileURLToPath(new URL('../../../', import.meta.url)))
@@ -93,7 +93,7 @@ const MASTER_MODE = / \(Master Mode\)$/
 /**
  * The other variant names that rightly differ from their mob's item, by item id. Before
  * adding one, check it in the game or on the community wiki: a name NEU gets wrong belongs
- * in `MOB_NAME_CORRECTIONS` in `neu.ts` instead.
+ * in `MOB_NAME_CORRECTIONS` in `sources/neu/neu.ts` instead.
  */
 const KNOWN_NAMES: Readonly<Record<string, ReadonlyArray<string>>> = {
   BAYOU_SLUDGE_SC: ['Bayou Sludgling'],

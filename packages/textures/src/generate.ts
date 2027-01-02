@@ -1,11 +1,11 @@
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { canonicalJson, RENDERER, validateManifest } from '../../importer/src/manifest.ts'
-import type { IconManifest } from '../../importer/src/manifest.ts'
-import type { GeometryRecipe, SpriteRecipe } from '../../importer/src/minecraft/recipes.ts'
-import type { Resources } from '../../importer/src/minecraft/resources.ts'
-import { planOutputs } from '../../importer/src/output-plan.ts'
-import type { RecipeEntry } from '../../importer/src/output-plan.ts'
+import { canonicalJson, RENDERER, validateManifest } from '../../importer/src/icons/manifest.ts'
+import type { IconManifest } from '../../importer/src/icons/manifest.ts'
+import type { GeometryRecipe, SpriteRecipe } from '../../importer/src/sources/minecraft/recipes.ts'
+import type { Resources } from '../../importer/src/sources/minecraft/resources.ts'
+import { planOutputs } from '../../importer/src/icons/output-plan.ts'
+import type { RecipeEntry } from '../../importer/src/icons/output-plan.ts'
 import { animationFrames, composite, tint } from './pixels/image-ops.ts'
 import type { Frames } from './pixels/image-ops.ts'
 import { decodePng, encodePng } from './pixels/png.ts'
@@ -18,7 +18,7 @@ export type GeneratedOutput = {
   width: number
   height: number
 }
-export { planOutputs, type RecipeEntry, type OutputPlan } from '../../importer/src/output-plan.ts'
+export { planOutputs, type RecipeEntry, type OutputPlan } from '../../importer/src/icons/output-plan.ts'
 
 /**
  * Validates a manifest that this code is to draw. Generation, the build and the export use

@@ -7,7 +7,7 @@ import { DATA_SOURCES } from '../../importer/src/data-sources.ts'
 import { exportFixture, fixtureNotice } from './export-fixture.test-helper.ts'
 import { publishSet } from './assets.ts'
 import { decodePng } from './pixels/png.ts'
-import { RENDERER } from '../../importer/src/manifest.ts'
+import { RENDERER } from '../../importer/src/icons/manifest.ts'
 
 /** The decoded pixels of a PNG file. */
 async function pixelsOf(file: string): Promise<Uint8Array> {

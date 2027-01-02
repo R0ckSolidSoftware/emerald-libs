@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { expect, it } from 'vitest'
-import { FIXTURE_SOURCES, FIXTURE_UNIFONT } from './manifest-fixture.test-helper.ts'
+import { FIXTURE_SOURCES, FIXTURE_UNIFONT } from './icons/manifest-fixture.test-helper.ts'
 import { recordedPins } from './recorded-pins.ts'
 import { byCheckout } from './data-sources.ts'
 

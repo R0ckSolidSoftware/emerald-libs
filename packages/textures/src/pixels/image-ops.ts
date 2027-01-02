@@ -1,11 +1,11 @@
-import { isJsonObject } from '../../../importer/src/json.ts'
-import type { Json } from '../../../importer/src/json.ts'
+import { isJsonObject } from '../../../importer/src/shared/json.ts'
+import type { Json } from '../../../importer/src/shared/json.ts'
 import type { DecodedImage } from './png.ts'
 
 // Pixel operations on decoded images for native sprites and glyphs. Their arithmetic matches what
 // `sharp` did to the pinned sources, so sprites and glyphs kept their pixels when it was replaced.
 // A change to what they output changes icon pixels, so bump `RENDERER.revision` in
-// `packages/importer/src/manifest.ts`; `crop`, `resize`, `trimToInk` and `pad` also draw glyphs,
+// `packages/importer/src/icons/manifest.ts`; `crop`, `resize`, `trimToInk` and `pad` also draw glyphs,
 // so bump `GLYPH_REVISION` there too when they change.
 //
 // Typed-array and channel reads use `!` where a loop bound or `% 4` keeps the index in range;

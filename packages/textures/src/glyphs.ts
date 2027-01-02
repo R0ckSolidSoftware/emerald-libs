@@ -1,8 +1,8 @@
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { generatedGlyphFile } from '@r0cksolid/emerald-icons'
-import type { IconManifest } from '../../importer/src/manifest.ts'
-import type { Resources } from '../../importer/src/minecraft/resources.ts'
+import type { IconManifest } from '../../importer/src/icons/manifest.ts'
+import type { Resources } from '../../importer/src/sources/minecraft/resources.ts'
 import { crop, pad, resize, trimToInk } from './pixels/image-ops.ts'
 import type { Region } from './pixels/image-ops.ts'
 import { decodePng, encodePng } from './pixels/png.ts'
@@ -53,7 +53,7 @@ const MAX_SCALE = 8
  * advances one unit past a glyph's ink, and padded with transparent rows until its middle
  * is the {@link CENTRE_LINE}, so the page can place every glyph from its image's size alone.
  * This step only crops and scales, so it ignores the renderer revision. Bump
- * `GLYPH_REVISION` in `packages/importer/src/manifest.ts` whenever a change here, or in
+ * `GLYPH_REVISION` in `packages/importer/src/icons/manifest.ts` whenever a change here, or in
  * the decoding, cropping or scaling it calls, changes a glyph's pixels, so every glyph is
  * renamed.
  *

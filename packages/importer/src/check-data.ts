@@ -18,12 +18,12 @@ import { ShardsDataSchema } from '@r0cksolid/emerald-core/shards'
 import type { ShardsData } from '@r0cksolid/emerald-core/shards'
 import { IconsDataSchema, codePointLabel } from '@r0cksolid/emerald-icons'
 import type { GlyphTable } from '@r0cksolid/emerald-icons'
-import { checked } from './checked.ts'
+import { checked } from './shared/checked.ts'
 import type { ImportData } from './data-files.ts'
 import { dataCounts } from './import.ts'
-import { canonicalJson } from './manifest.ts'
-import { unusableUpgrades } from './pets.ts'
-import { LEADING_SYMBOL } from './stat-table.ts'
+import { canonicalJson } from './icons/manifest.ts'
+import { unusableUpgrades } from './sources/neu/pets.ts'
+import { LEADING_SYMBOL } from './sources/neu/stat-table.ts'
 
 /**
  * Checks the data files' content against their schemas and against each other. The core

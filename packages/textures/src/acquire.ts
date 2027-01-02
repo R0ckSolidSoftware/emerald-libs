@@ -1,9 +1,9 @@
 import { createHash } from 'node:crypto'
 import { setTimeout as delay } from 'node:timers/promises'
 import { isUint8Array } from 'node:util/types'
-import type { IconSources } from '../../importer/src/manifest.ts'
-import { resourceArchive } from '../../importer/src/minecraft/resources.ts'
-import { hypixelLicense, minecraftLicense } from '../../importer/src/minecraft/sources.ts'
+import type { IconSources } from '../../importer/src/icons/manifest.ts'
+import { resourceArchive } from '../../importer/src/sources/minecraft/resources.ts'
+import { hypixelLicense, minecraftLicense } from '../../importer/src/sources/minecraft/sources.ts'
 import { atomicFile, managedRoot, regularBytes } from './assets.ts'
 
 export type ArchiveRequest = (url: string, init: RequestInit) => Promise<Response>

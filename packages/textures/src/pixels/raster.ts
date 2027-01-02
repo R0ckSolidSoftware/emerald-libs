@@ -1,9 +1,9 @@
-import type { GeometryRecipe } from '../../../importer/src/minecraft/recipes.ts'
+import type { GeometryRecipe } from '../../../importer/src/sources/minecraft/recipes.ts'
 import type { Frames } from './image-ops.ts'
 import type { DecodedImage } from './png.ts'
 
 // Any change to the pixels this draws must bump `RENDERER.revision` in
-// `packages/importer/src/manifest.ts`, so that changed icons get new ids.
+// `packages/importer/src/icons/manifest.ts`, so that changed icons get new ids.
 //
 // Typed-array and tuple reads in the pixel loops use `!` where the loop bounds keep the index in
 // range; `noUncheckedIndexedAccess` cannot see that.
