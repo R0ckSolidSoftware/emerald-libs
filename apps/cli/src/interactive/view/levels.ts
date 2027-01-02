@@ -3,7 +3,7 @@
 import { slayerLevel } from '@r0cksolid/emerald-core/levels'
 import type { SlayerGoal } from '@r0cksolid/emerald-core/levels'
 import { costText } from '../../text/format-slayer.ts'
-import { number } from '../../text/format-ways.ts'
+import { number } from '../../text/numbers.ts'
 import { slayerTitle } from '../../text/level-names.ts'
 import { CURVE_ROWS, curveGoalOn, floorRuns, levelRows, slayerGoalOn, xpOn } from '../levels.ts'
 import type { LevelPage, LevelScreen } from '../levels.ts'

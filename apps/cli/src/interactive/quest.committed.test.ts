@@ -1,7 +1,7 @@
 import { itemPlan } from '@r0cksolid/emerald-core/plan'
 import { loadItemCatalog } from '@r0cksolid/emerald-core/loader'
 import { expect, it } from 'vitest'
-import { number } from '../text/format-ways.ts'
+import { number } from '../text/numbers.ts'
 import { questOf, remaining } from './quest.ts'
 
 const catalog = loadItemCatalog()

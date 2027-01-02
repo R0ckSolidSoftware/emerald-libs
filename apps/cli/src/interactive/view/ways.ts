@@ -1,6 +1,6 @@
 // The ways overlay: every way to get a checklist row's item, a shard's fusion options, and what
 // uses it.
-import { number, plural } from '../../text/format-ways.ts'
+import { number, plural } from '../../text/numbers.ts'
 import type { Target } from '../../text/format-ways.ts'
 import type { Row } from '../quest.ts'
 import type { PageSizes, Ways } from '../state.ts'

@@ -1,6 +1,6 @@
 import { xpForLevel } from '@r0cksolid/emerald-core/levels'
 import { UsageError, defineCommand, readOption, wholeNumber, xpAmount } from './command.ts'
-import { number } from '../text/format-ways.ts'
+import { number } from '../text/numbers.ts'
 import { CURVE_NAMES } from '../text/level-names.ts'
 
 /**

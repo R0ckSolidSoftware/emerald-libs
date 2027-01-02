@@ -2,16 +2,8 @@ import { stripVTControlCharacters } from 'node:util'
 import type { Way } from '@r0cksolid/emerald-core'
 import { forgeReduction, forgeTime } from '@r0cksolid/emerald-core/plan'
 import type { ForgeSetup, ItemPlan, PlanMaterial, PlanStep, StepWay } from '@r0cksolid/emerald-core/plan'
-import {
-  durationText,
-  firstWay,
-  fusionOptionLines,
-  METHOD_NAMES,
-  number,
-  plural,
-  tagsText,
-  waySource,
-} from './format-ways.ts'
+import { durationText, firstWay, fusionOptionLines, METHOD_NAMES, tagsText, waySource } from './format-ways.ts'
+import { number, plural } from './numbers.ts'
 import { textNamer } from './namer.ts'
 import type { Name, NameLookups } from './namer.ts'
 import { style } from './style.ts'

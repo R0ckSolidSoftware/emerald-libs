@@ -1,7 +1,7 @@
 // The palette: a search box over the screen, its results and what Enter on one does.
 import type { ItemCatalog } from '@r0cksolid/emerald-core'
 import { familyVariants } from '@r0cksolid/emerald-core/items'
-import { number } from '../../text/format-ways.ts'
+import { number } from '../../text/numbers.ts'
 import { levelKind } from '../levels.ts'
 import { inHand, isStarted } from '../opened.ts'
 import { questOf, remaining } from '../quest.ts'

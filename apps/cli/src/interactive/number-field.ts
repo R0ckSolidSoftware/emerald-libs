@@ -2,7 +2,7 @@
 // full or shortened as the game shows them, such as `137.1k`. Pure: a screen holds an open
 // field in its state, passes it the keys that edit it, and decides what opens, saves and
 // drops it. The kit's `input` draws `fieldText`.
-import { number } from '../text/format-ways.ts'
+import { number } from '../text/numbers.ts'
 
 /** An open field: what is typed so far, in lower case, without separators. */
 export type NumberField = { readonly text: string }
