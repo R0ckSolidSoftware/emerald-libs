@@ -112,7 +112,7 @@ export async function readSlayers(directory: string, itemIds: ReadonlySet<string
   ].find((key) => !isSlayer(key))
   if (unknown !== undefined) {
     throw new Error(
-      `${LEVELING_FILE} gives slayer ${unknown}, which SLAYERS in packages/core/src/levels/slayer.ts doesn't list.`,
+      `${LEVELING_FILE} gives slayer ${unknown}, which SLAYERS in packages/core/src/modules/levels/slayer.ts doesn't list.`,
     )
   }
   return SLAYERS.map((slayer): SlayerRecord => {

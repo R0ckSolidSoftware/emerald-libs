@@ -265,8 +265,8 @@ test('an installed module answers alone, from its own code and data', () => {
       "if (createGreenhouse(data).layoutFor('CINDERSHADE')?.kind !== 'layout') throw new Error('no layout');",
     ].join('\n'),
   )
-  expect(sources).toContain('greenhouse/greenhouse.ts')
-  expect(sources.filter((source) => !/^(greenhouse|shared)\//.test(source))).toEqual([])
+  expect(sources).toContain('modules/greenhouse/greenhouse.ts')
+  expect(sources.filter((source) => !/^(modules\/greenhouse|shared)\//.test(source))).toEqual([])
   expect(data).toEqual(['greenhouse.json'])
 })
 

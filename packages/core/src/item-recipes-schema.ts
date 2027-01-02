@@ -1,8 +1,8 @@
 // Every recipe that makes an item, over the modules that hold them.
 import { z } from 'zod'
-import { NpcRecipeSchema } from './npcs/schema.ts'
-import { KatRecipeSchema } from './pets/schema.ts'
-import { RecipeSchema } from './recipes/schema.ts'
+import { NpcRecipeSchema } from './modules/npcs/schema.ts'
+import { KatRecipeSchema } from './modules/pets/schema.ts'
+import { RecipeSchema } from './modules/recipes/schema.ts'
 
 /**
  * Every recipe that makes an item, whichever module holds it: the recipes of `/recipes`, Kat's

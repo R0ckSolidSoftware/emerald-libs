@@ -3,8 +3,8 @@
 // mob, splits a table, or renames a mapped seller, line or source fails here.
 import { describe, expect, it } from 'vitest'
 import { HUNT_LINE_TAGS, HUNT_SHARD_TAGS, OFFER_TAGS, REQUIREMENT_TAGS, SELLER_TAGS } from './gates.ts'
-import { MOB_TYPES } from '../items/constants.ts'
-import { mobTypeLine } from '../items/mob-types.ts'
+import { MOB_TYPES } from '../modules/items/constants.ts'
+import { mobTypeLine } from '../modules/items/mob-types.ts'
 import { HUNT_LINE_SOURCES, huntsOfDrop } from './hunting.ts'
 import { loadItemCatalog } from '../loader.ts'
 import { SOURCE_PLACES, sourceLinesOf, unplacedSourceLines } from './sources.ts'

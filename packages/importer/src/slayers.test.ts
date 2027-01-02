@@ -101,7 +101,7 @@ describe('readSlayers', () => {
           leveling.slayer_xp.golem = [1, 2]
         }),
       ).rejects.toThrow(
-        `${LEVELING} gives slayer golem, which SLAYERS in packages/core/src/levels/slayer.ts doesn't list.`,
+        `${LEVELING} gives slayer golem, which SLAYERS in packages/core/src/modules/levels/slayer.ts doesn't list.`,
       )
     })
 
@@ -111,7 +111,7 @@ describe('readSlayers', () => {
           leveling.slayer_boss_xp_type.vampier = [1, 2]
         }),
       ).rejects.toThrow(
-        `${LEVELING} gives slayer vampier, which SLAYERS in packages/core/src/levels/slayer.ts doesn't list.`,
+        `${LEVELING} gives slayer vampier, which SLAYERS in packages/core/src/modules/levels/slayer.ts doesn't list.`,
       )
     })
 

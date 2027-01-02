@@ -3,7 +3,7 @@
 // gates are in its table in `sources.ts`. Nothing here computes when an event next opens.
 import type { DeepReadonly } from '../shared/deep-readonly.ts'
 import type { EventTag, GameEvent } from './gates-schema.ts'
-import type { MobType } from '../items/constants.ts'
+import type { MobType } from '../modules/items/constants.ts'
 import type { ItemRecipe } from '../item-recipes-schema.ts'
 
 /** The SkyBlock months in calendar order; each has 31 days. */

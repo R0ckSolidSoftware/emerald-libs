@@ -4,7 +4,7 @@ import { cpus, platform, release, totalmem } from 'node:os'
 import { performance } from 'node:perf_hooks'
 import { parseArgs } from 'node:util'
 import { z } from 'zod'
-import type { SearchRow } from '../items/schema.ts'
+import type { SearchRow } from '../modules/items/schema.ts'
 import { loadItemCatalog } from '../loader.ts'
 import { percentile } from './percentile.ts'
 

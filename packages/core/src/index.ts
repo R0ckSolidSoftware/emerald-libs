@@ -2,7 +2,7 @@
 // exports are internal to the package: helpers that exist only for sibling modules stay
 // off this list.
 export { createItemCatalog, type CatalogData, type CatalogOptions, type ItemCatalog } from './catalog.ts'
-export { bookName, type BookName } from './items/book-name.ts'
+export { bookName, type BookName } from './modules/items/book-name.ts'
 export { itemDetails } from './details.ts'
 export { ItemDetailsSchema, type ItemDetails } from './details-schema.ts'
 export { EVENT_NAMES, EVENTS, MAYOR_PERKS, SKYBLOCK_MONTHS, type EventName, type MayorPerk } from './ways/gates.ts'

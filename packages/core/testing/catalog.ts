@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs'
 import { MetaSchema, SCHEMA_VERSION, createItemCatalog, toRoman } from '../src/index.ts'
 import type { CatalogData, CatalogOptions, ItemCatalog, ItemRecipe, Meta } from '../src/index.ts'
-import type { FamilyTag, ItemRecord, LoreRecord, Rarity } from '../src/items/index.ts'
-import type { DropSource, MobsData, MobVariantRecord, StoredDropSource } from '../src/mobs/index.ts'
+import type { FamilyTag, ItemRecord, LoreRecord, Rarity } from '../src/modules/items/index.ts'
+import type { DropSource, MobsData, MobVariantRecord, StoredDropSource } from '../src/modules/mobs/index.ts'
 
 /**
  * Provenance for catalogs built in tests: the fixture's meta, so a schema change edits that one

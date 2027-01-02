@@ -8,7 +8,7 @@ const packagePaths = { regex: '(^|/)packages/' }
 const fileAccess = { regex: '(^|/)(loader|images)([.]ts)?$' }
 
 /** What a module of the core may not reach: anything above its directory except `shared/`. */
-const otherModules = { group: ['../**', '!../shared/**'] }
+const otherModules = { group: ['../**', '!../../shared/**'] }
 
 /** The core's plan, which is built on the main entry's files, so none of them may reach it. */
 const plan = { regex: '/plan(/|$)' }
@@ -67,23 +67,20 @@ export default defineConfig({
       },
     },
     {
-      // The main entry's own files, which combine the modules. The ways are in a directory,
-      // but are no module: they read every module through the catalog.
-      files: ['packages/core/src/*.ts', 'packages/core/src/ways/*.ts'],
-      excludeFiles: ['packages/core/src/*.test.ts', 'packages/core/src/ways/*.test.ts'],
+      // Nothing in the core imports the plan. The modules have stricter rules, below.
+      files: ['packages/core/src/**/*.ts'],
+      excludeFiles: ['packages/core/src/benchmark/**', 'packages/core/src/plan/**', 'packages/core/src/**/*.test.ts'],
       rules: { 'no-restricted-imports': ['error', { patterns: [fileAccess, plan] }] },
     },
     {
-      // A module, a directory of its own here, imports only its own files and `shared/`, so
-      // its entry never brings in another module's code or data. Its lookup code takes only
-      // types from a schema file: Zod builds every schema on import, which no lookup needs.
-      files: ['packages/core/src/*/**/*.ts'],
+      // A module imports only its own files and `shared/`, so its entry never brings in
+      // another module's code or data, and `shared/` imports only its own. Their lookup code takes
+      // only types from a schema file: Zod builds every schema on import, which no lookup needs.
+      files: ['packages/core/src/modules/**/*.ts', 'packages/core/src/shared/**/*.ts'],
       excludeFiles: [
-        'packages/core/src/benchmark/**',
-        'packages/core/src/plan/**',
-        'packages/core/src/ways/**',
-        'packages/core/src/*/index.ts',
-        'packages/core/src/*/schema.ts',
+        'packages/core/src/modules/*/index.ts',
+        'packages/core/src/modules/*/schema.ts',
+        'packages/core/src/shared/schema.ts',
         'packages/core/src/**/*.test.ts',
       ],
       rules: {
@@ -101,8 +98,11 @@ export default defineConfig({
       },
     },
     {
-      files: ['packages/core/src/*/index.ts', 'packages/core/src/*/schema.ts'],
-      excludeFiles: ['packages/core/src/plan/**'],
+      files: [
+        'packages/core/src/modules/*/index.ts',
+        'packages/core/src/modules/*/schema.ts',
+        'packages/core/src/shared/schema.ts',
+      ],
       rules: { 'no-restricted-imports': ['error', { patterns: [{ regex: '^@' }, otherModules] }] },
     },
     {

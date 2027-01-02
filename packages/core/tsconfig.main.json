@@ -8,5 +8,5 @@
     "lib": ["ES2023"],
     "types": []
   },
-  "include": ["src/index.ts", "src/*/index.ts"]
+  "include": ["src/index.ts", "src/modules/*/index.ts", "src/plan/index.ts"]
 }

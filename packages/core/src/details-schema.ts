@@ -1,6 +1,6 @@
 import { z } from 'zod'
-import { LoreDetailsSchema } from './items/schema.ts'
-import { PetLevelsSchema } from './pets/schema.ts'
+import { LoreDetailsSchema } from './modules/items/schema.ts'
+import { PetLevelsSchema } from './modules/pets/schema.ts'
 
 /**
  * An item's lore read into structure, as {@link LoreDetailsSchema} has it. `pet`, present only

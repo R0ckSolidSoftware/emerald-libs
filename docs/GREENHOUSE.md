@@ -2,7 +2,7 @@
 
 The Greenhouse's mutation and plant records, where they come from, and the lookups over them. The other records and their refresh are in [Item catalog](ITEMS.md).
 
-The Greenhouse is a module of its own, `packages/core/src/greenhouse/`, with its data in `greenhouse.json`. `createGreenhouse(records)` builds its lookups, which a catalog carries as `catalog.greenhouse`, and the `Greenhouse` type documents each one.
+The Greenhouse is a module of its own, `packages/core/src/modules/greenhouse/`, with its data in `greenhouse.json`. `createGreenhouse(records)` builds its lookups, which a catalog carries as `catalog.greenhouse`, and the `Greenhouse` type documents each one.
 
 The Greenhouse is a 10x10 grid of slots in the Garden. A plant is anything that occupies a slot. A base crop is a plant the player places, and a mutation is a plant that spawns in an empty slot from the plants around it. NEU holds the mutation items, but not what each one spawns from. Those facts come from [SkyShards-Greenhouse](https://github.com/Campionnn/SkyShards-Greenhouse), which `pnpm items:import` reads the way it reads NEU and [SkyShards](SHARDS.md): a fresh shallow clone of the default branch's HEAD in the same run, with the revision and commit date recorded in the meta and its MIT licence kept as `LICENSE.skyshards-greenhouse`. `--recorded` fetches the recorded revision instead. The importer reads one file, `public/greenhouse/data.json`, and only these fields:
 

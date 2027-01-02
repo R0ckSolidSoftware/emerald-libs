@@ -2,7 +2,7 @@
 // runs the query leaves them out.
 import { z } from 'zod'
 import { FUSION_OPTIONS } from './fusion-routes.ts'
-import { NpcRecipeSchema } from '../npcs/schema.ts'
+import { NpcRecipeSchema } from '../modules/npcs/schema.ts'
 import type { DeepReadonly } from '../shared/deep-readonly.ts'
 import { IdSchema, ImmutableArray } from '../shared/schema.ts'
 import {

@@ -2,7 +2,7 @@
 // It reads each item's ways from the ways query and does no I/O.
 import type { ItemCatalog } from '../catalog.ts'
 import type { DeepReadonly } from '../shared/deep-readonly.ts'
-import type { Fusion } from '../shards/fusion.ts'
+import type { Fusion } from '../modules/shards/fusion.ts'
 import { shardRouting } from './fusion-routes.ts'
 import type { ShardChoice, ShardFusionWay } from './fusion-routes.ts'
 import { itemRecipes } from '../item-recipes.ts'
