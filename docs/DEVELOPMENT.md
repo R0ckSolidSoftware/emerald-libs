@@ -55,8 +55,9 @@ pnpm emerald
 
 `@r0cksolid/emerald-core`, `@r0cksolid/emerald-icons` and `@r0cksolid/emerald-cli` are released together, at one version, because the other two depend on the core at exactly their own version. Each package's `engines` names a minimum Node version and no maximum, since a ceiling only blocks newer Node. Lowering that minimum later is not a breaking change, but raising it is. A release is a tag on `dev`:
 
-1. In a pull request into `dev`, set the new `version` in `packages/core/package.json`, `packages/icons/package.json` and `apps/cli/package.json`.
-2. Once it merges, tag the merge commit and push the tag:
+1. Settle every open issue in the [`Next release`](https://github.com/R0ckSolidSoftware/emerald-libs/milestone/5) milestone. An issue there can say that it has to wait until just before the tag.
+2. In a pull request into `dev`, set the new `version` in `packages/core/package.json`, `packages/icons/package.json` and `apps/cli/package.json`.
+3. Once it merges, tag the merge commit and push the tag:
 
    ```sh
    git tag v0.2.0

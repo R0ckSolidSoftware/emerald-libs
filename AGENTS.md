@@ -1,7 +1,7 @@
 # Agent workspace
 
 - Use `.ai/` for specs, tickets, research, reviews, and handoffs. It is not committed. Product documentation lives in `docs/`.
-- `planning/PUBLISH-CHECK.md` is the release checklist. When work defers something until a release, add it there. File any other known problem that is deferred as a GitHub issue.
+- File deferred work as a GitHub issue. When it has to be settled before the next release, add the issue to the `Next release` milestone.
 - Label each GitHub issue with one type (`bug`, `feature`, `improvement`, `data` or `dependencies`) and at most one status (`needs-decision`, `needs-research`, `blocked` or `deferred`). Each label's description, in `gh label list`, says when it applies. When one issue waits on another, mark it with GitHub's "Blocked by" relationship instead of `blocked`. An issue with no status and no open blocker is ready to build.
 
 ## Repo map
