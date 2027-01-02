@@ -1,7 +1,7 @@
 {
   "name": "@r0cksolid/emerald-cli",
   "description": "The emerald command: search Hypixel SkyBlock items, list every way to get one, plan its steps, lay out Greenhouse mutations and count the bosses to reach a slayer level, in the terminal.",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "keywords": [
     "hypixel",
     "skyblock",
