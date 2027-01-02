@@ -265,8 +265,8 @@ test('an installed module answers alone, from its own code and data', () => {
       "if (createGreenhouse(data).layoutFor('CINDERSHADE')?.kind !== 'layout') throw new Error('no layout');",
     ].join('\n'),
   )
-  expect(sources).toContain('greenhouse/greenhouse.ts')
-  expect(sources.filter((source) => !/^(greenhouse|shared)\//.test(source))).toEqual([])
+  expect(sources).toContain('modules/greenhouse/greenhouse.ts')
+  expect(sources.filter((source) => !/^(modules\/greenhouse|shared)\//.test(source))).toEqual([])
   expect(data).toEqual(['greenhouse.json'])
 })
 
@@ -364,7 +364,7 @@ test('the installed core keeps the code of the ways and the plan apart from Zod 
   const { sources, inlined } = loadedBy(
     "await import(new URL('dist/queries.mjs', import.meta.resolve('@r0cksolid/emerald-core/package.json')));",
   )
-  expect(sources).toEqual(expect.arrayContaining(['ways.ts', 'plan/plan.ts']))
+  expect(sources).toEqual(expect.arrayContaining(['ways/ways.ts', 'plan/plan.ts']))
   expect(sources.filter((source) => /schemas?\.ts$/.test(source))).toEqual([])
   expect(inlined).toEqual([])
 })

@@ -1,0 +1,291 @@
+// The Hypixel SkyBlock Wiki, which its community edits: the reader of its pages, each
+// pinned by revision, and the notice that travels with what the import takes from it.
+import { z } from 'zod'
+import type { Meta } from '@r0cksolid/emerald-core'
+import { checked } from '../../shared/checked.ts'
+import { parseJson } from '../../shared/json.ts'
+import { fetchJson, sha1Of } from '../../shared/download.ts'
+import type { FetchBytes, FetchJson } from '../../shared/download.ts'
+
+const WIKI = 'https://hypixelskyblock.minecraft.wiki'
+
+/** The wiki asks clients to name themselves; this names the kind of tool and no one. */
+const HEADERS = { 'User-Agent': 'skyblock-item-import/1.0' }
+
+/** The most titles or revisions the wiki answers in one request. */
+const BATCH = 50
+
+/**
+ * The notice beside the snapshot. The wiki serves none as a file, so this states its
+ * licence as the licence asks: who made the work, under which terms, and what was changed.
+ */
+export const WIKI_NOTICE = `Hypixel SkyBlock Wiki
+${WIKI}
+
+Parts of the data files are adapted from pages of the Hypixel SkyBlock Wiki, written by
+its contributors, and are licensed under the Creative Commons
+Attribution-NonCommercial-ShareAlike 3.0 Unported licence (CC BY-NC-SA 3.0):
+https://creativecommons.org/licenses/by-nc-sa/3.0/
+
+The parts are:
+
+- the recipes of kind "anvil", from each enchantment's page, which says up to which level
+  its books combine;
+- the recipes of kind "brew", from Module:Potion/Data, the brewing rule of
+  Module:Potion and the page Awkward Potion;
+- the records of loot.json, from the loot pages of the Catacombs' floors
+  and Kuudra/Loot;
+- the records under "floorXp", from the pages of the Catacombs' floors;
+- the "health" of the mob variants, from the tables mob_variants and mob_stats, in which
+  the wiki stores what each mob's page says.
+
+They were changed: the pages' text was read into records and joined to item ids.
+meta.json records the revision of each page under "wiki", and
+${WIKI}/w/Special:PermanentLink/<revision> shows
+that revision and, in its history, its authors. For the tables it records the wiki's
+newest revision when they were read; the history of a mob's page names its authors.
+
+The wiki's contributors do not endorse this package.
+`
+
+/** One page of the wiki, at one revision. */
+export type WikiPage = {
+  /** The title it was asked for, by which the meta records it. */
+  readonly title: string
+  readonly revision: number
+  /** Its wikitext. */
+  readonly text: string
+}
+
+/**
+ * Reads pages of the wiki, one per request, in the order asked. A request lists the titles
+ * the page may have, and the first that exists wins.
+ */
+export type WikiReader = (requests: ReadonlyArray<ReadonlyArray<string>>) => Promise<ReadonlyArray<WikiPage>>
+
+/** A title the wiki reads as another: spelled its own way, or redirected. */
+const RenamesSchema = z.array(z.object({ from: z.string(), to: z.string() })).exactOptional()
+
+/** The part of the wiki's answer the reader uses. A revision it hides has no content. */
+const AnswerSchema = z.object({
+  continue: z.unknown().exactOptional(),
+  query: z.object({
+    normalized: RenamesSchema,
+    redirects: RenamesSchema,
+    pages: z
+      .array(
+        z.object({
+          title: z.string(),
+          revisions: z
+            .array(
+              z.object({
+                revid: z.int().min(1),
+                slots: z.object({
+                  main: z.object({
+                    content: z.string().exactOptional(),
+                  }),
+                }),
+              }),
+            )
+            .exactOptional(),
+        }),
+      )
+      .exactOptional(),
+  }),
+})
+
+/** A page's content, whatever title it was asked for. */
+type Revision = Omit<WikiPage, 'title'>
+
+/**
+ * Asks the wiki for the pages a list of titles or revision ids names, a batch at a time.
+ *
+ * @returns Each batch's answer.
+ * @throws Error when an answer has another shape, such as an error's, or isn't whole.
+ */
+async function ask(read: FetchJson, by: 'titles' | 'revids', values: ReadonlyArray<string | number>) {
+  const answers = []
+  for (let start = 0; start < values.length; start += BATCH) {
+    const parameters = new URLSearchParams({
+      action: 'query',
+      format: 'json',
+      formatversion: '2',
+      prop: 'revisions',
+      rvprop: 'ids|content',
+      rvslots: 'main',
+      ...(by === 'titles' && { redirects: '1' }),
+      [by]: values.slice(start, start + BATCH).join('|'),
+    })
+    const answer = checked(AnswerSchema, await read(`${WIKI}/api.php?${parameters}`, HEADERS), "The wiki's answer")
+    if (answer.continue !== undefined) {
+      throw new Error('The wiki answered only part of a request for pages.')
+    }
+    answers.push(answer.query)
+  }
+  return answers
+}
+
+/** The revisions some answers hold, each with its page's own title. */
+const revisionsIn = (answers: Awaited<ReturnType<typeof ask>>): Array<WikiPage> =>
+  answers.flatMap(({ pages = [] }) =>
+    pages.flatMap(({ title, revisions = [] }) =>
+      revisions.map(({ revid, slots }) => {
+        const text = slots.main.content
+        if (!text) {
+          throw new Error(`The wiki gives no text for ${title} at revision ${revid}.`)
+        }
+        return { title, revision: revid, text }
+      }),
+    ),
+  )
+
+/** The pages at these revisions, by revision. */
+async function atRevisions(read: FetchJson, revisions: ReadonlyArray<number>) {
+  const pages = revisionsIn(await ask(read, 'revids', revisions))
+  return new Map<number, Revision>(pages.map((page) => [page.revision, page]))
+}
+
+/** The newest revision of each of these titles that has a page, by the title asked for. */
+async function atNewest(read: FetchJson, titles: ReadonlyArray<string>) {
+  const answers = await ask(read, 'titles', titles)
+  const pages = new Map(revisionsIn(answers).map((page) => [page.title, page]))
+  // The wiki spells a title its own way first, then follows the redirect of that.
+  const follow = (list: 'normalized' | 'redirects') => {
+    const renames = new Map(answers.flatMap((answer) => (answer[list] ?? []).map(({ from, to }) => [from, to])))
+    return (title: string) => renames.get(title) ?? title
+  }
+  const [spelled, redirected] = [follow('normalized'), follow('redirects')]
+  return new Map<string, Revision>(
+    titles.flatMap((title) => {
+      const page = pages.get(redirected(spelled(title)))
+      return page ? [[title, page]] : []
+    }),
+  )
+}
+
+/**
+ * Binds a reader to the revisions a meta records. A page recorded under one of its
+ * request's titles is read at that revision, whatever was edited, moved or redirected
+ * since. Any other page is read at its newest revision: every page for a refresh, and for
+ * a recorded import those that an importer change added.
+ *
+ * @param recorded - The recorded revisions by title, for a recorded import.
+ * @param read - Fetches the wiki's answers, one batch at a time.
+ * @param report - Told which pages a recorded import read at their newest revision.
+ * @returns The reader. It throws an Error naming a page the wiki doesn't have, a page
+ * without text or a revision it no longer serves, or for an answer that isn't whole.
+ */
+export function wikiReader(
+  recorded: Meta['wiki']['pages'] | undefined,
+  read: FetchJson = fetchJson,
+  report: (message: string) => void = console.log,
+): WikiReader {
+  const pins = new Map(Object.entries(recorded ?? {}))
+  const pinOf = (titles: ReadonlyArray<string>) => titles.find((title) => pins.has(title))
+  return async (requests) => {
+    const unpinned = requests.filter((titles) => pinOf(titles) === undefined)
+    const old = await atRevisions(read, [...new Set(requests.flatMap((titles) => pins.get(pinOf(titles) ?? '') ?? []))])
+    const newest = await atNewest(read, [...new Set(unpinned.flat())])
+    const pages = requests.map((titles) => {
+      const pin = pinOf(titles)
+      const title = pin ?? titles.find((each) => newest.has(each)) ?? ''
+      const revision = pins.get(title)
+      const page = revision === undefined ? newest.get(title) : old.get(revision)
+      if (!page) {
+        throw new Error(
+          revision === undefined
+            ? `The wiki has no page called ${titles.join(' or ')}.`
+            : `The wiki no longer serves revision ${revision} of ${title}.`,
+        )
+      }
+      return { title, revision: page.revision, text: page.text }
+    })
+    const added = pages.filter(({ title }) => !pins.has(title))
+    if (recorded && added.length > 0) {
+      report(
+        `The meta records no revision for these wiki pages, so they were read at their newest: ${added.map(({ title }) => title).join(', ')}.`,
+      )
+    }
+    return pages
+  }
+}
+
+/** The most rows a request for a table asks for; the wiki gives 500 unless asked for more. */
+const ROWS = 5000
+
+/** The part of an answer about a table the reader uses. An error's answer has no rows. */
+const TableSchema = z.object({ bucket: z.array(z.unknown()) })
+
+/** Asks the wiki for JSON, as bytes, so its SHA-1 is of the body as served. */
+const askBytes = (read: FetchBytes, parameters: Record<string, string>) =>
+  read(`${WIKI}/api.php?${new URLSearchParams({ format: 'json', ...parameters })}`, HEADERS)
+
+/**
+ * Reads some fields of every row of a table in the wiki's Bucket, the store its templates
+ * write to. Bucket serves only a table's current state, so its SHA-1 is its only pin.
+ *
+ * @param read - Fetches the wiki's answers.
+ * @param table - The table's name.
+ * @param fields - The fields to read.
+ * @returns The rows, and the SHA-1 of the bodies that held them, one after another.
+ * @throws Error when an answer has another shape, such as an error's.
+ */
+export async function readTable(
+  read: FetchBytes,
+  table: string,
+  fields: ReadonlyArray<string>,
+): Promise<{ rows: ReadonlyArray<unknown>; sha1: string }> {
+  const rows: Array<unknown> = []
+  const bodies: Array<Uint8Array> = []
+  const select = fields.map((field) => `'${field}'`).join(',')
+  for (;;) {
+    const body = await askBytes(read, {
+      action: 'bucket',
+      query: `bucket('${table}').select(${select}).limit(${ROWS}).offset(${rows.length}).run()`,
+    })
+    const answer = checked(TableSchema, parseJson(body), `The wiki's answer about ${table}`)
+    // A short answer is not taken for the last, since the wiki may cap a request lower.
+    if (answer.bucket.length === 0) {
+      return { rows, sha1: sha1Of(Buffer.concat(bodies)) }
+    }
+    rows.push(...answer.bucket)
+    bodies.push(body)
+  }
+}
+
+const RecentChangesSchema = z.object({
+  query: z.object({
+    recentchanges: z.tuple([z.object({ revid: z.int().min(1) })]),
+  }),
+})
+
+/**
+ * The id of the wiki's newest revision of any page.
+ *
+ * @throws Error when the wiki names none.
+ */
+export async function newestRevision(read: FetchBytes): Promise<number> {
+  const body = await askBytes(read, {
+    action: 'query',
+    list: 'recentchanges',
+    rctype: 'edit|new',
+    rcprop: 'ids',
+    rclimit: '1',
+  })
+  const answer = checked(RecentChangesSchema, parseJson(body), "The wiki's newest change")
+  return answer.query.recentchanges[0].revid
+}
+
+/**
+ * The title of the page a link leads to, spelled as the wiki does: spaces for underscores,
+ * and a capital first letter. `undefined` for a link to another site.
+ */
+export function pageTitleOf(link: string): string | undefined {
+  const path = `${WIKI}/w/`
+  if (!link.startsWith(path)) {
+    return undefined
+  }
+  const [title = ''] = link.slice(path.length).split('#')
+  const spelled = decodeURIComponent(title).replaceAll('_', ' ').trim()
+  return spelled.charAt(0).toUpperCase() + spelled.slice(1)
+}

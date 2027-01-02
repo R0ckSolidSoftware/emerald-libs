@@ -1,4 +1,4 @@
-import type { GreenhouseLayout, MutationRecord, PlantRecord } from '../src/greenhouse/index.ts'
+import type { GreenhouseLayout, MutationRecord, PlantRecord } from '../src/modules/greenhouse/index.ts'
 
 /**
  * Real Greenhouse records from SkyShards-Greenhouse at commit c6c8a7d (2026-11-04), with

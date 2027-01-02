@@ -2,7 +2,7 @@
 
 The Greenhouse's mutation and plant records, where they come from, and the lookups over them. The other records and their refresh are in [Item catalog](ITEMS.md).
 
-The Greenhouse is a module of its own, `packages/core/src/greenhouse/`, with its data in `greenhouse.json`. `createGreenhouse(records)` builds its lookups, which a catalog carries as `catalog.greenhouse`, and the `Greenhouse` type documents each one.
+The Greenhouse is a module of its own, `packages/core/src/modules/greenhouse/`, with its data in `greenhouse.json`. `createGreenhouse(records)` builds its lookups, which a catalog carries as `catalog.greenhouse`, and the `Greenhouse` type documents each one.
 
 The Greenhouse is a 10x10 grid of slots in the Garden. A plant is anything that occupies a slot. A base crop is a plant the player places, and a mutation is a plant that spawns in an empty slot from the plants around it. NEU holds the mutation items, but not what each one spawns from. Those facts come from [SkyShards-Greenhouse](https://github.com/Campionnn/SkyShards-Greenhouse), which `pnpm items:import` reads the way it reads NEU and [SkyShards](SHARDS.md): a fresh shallow clone of the default branch's HEAD in the same run, with the revision and commit date recorded in the meta and its MIT licence kept as `LICENSE.skyshards-greenhouse`. `--recorded` fetches the recorded revision instead. The importer reads one file, `public/greenhouse/data.json`, and only these fields:
 
@@ -15,7 +15,7 @@ The file also holds drops, spawn weights, growth stages, decay, water and crop e
 
 A mutation key is its NEU item id in lower case, so `ashwreath` is `ASHWREATH`. A requirement names either a mutation key or a crop key.
 
-The crop keys go through a hand-written map in `packages/importer/src/greenhouse.ts`, because most NEU ids differ from them. For example, `potato` is `POTATO_ITEM`, `cocoa_beans` is `INK_SACK-3`, `nether_wart` is `NETHER_STALK`, `sunflower` is `DOUBLE_PLANT` and `melon` is `MELON`, the Melon Slice. `fire` is Fire, a block with no item, so its plant is `{ "kind": "fire" }` rather than an id.
+The crop keys go through a hand-written map in `packages/importer/src/sources/greenhouse.ts`, because most NEU ids differ from them. For example, `potato` is `POTATO_ITEM`, `cocoa_beans` is `INK_SACK-3`, `nether_wart` is `NETHER_STALK`, `sunflower` is `DOUBLE_PLANT` and `melon` is `MELON`, the Melon Slice. `fire` is Fire, a block with no item, so its plant is `{ "kind": "fire" }` rather than an id.
 
 The four `special` labels map to the core's special rules: `requires_zero_adjacent` is `emptyRing` (Lonelily), `all_positive_crop_effects` is `everyPositiveEffect` (Godseed), `explode_turtlellini_with_blastberry` is `turtlelliniExplosion` (Shellfruit) and `grow_the_jerryseed` is `jerryseedQuest` (Jerryflower).
 

@@ -3,9 +3,9 @@
 // reducer moves over them and opens what they name.
 import { givesItem, itemUses, itemWays } from '@r0cksolid/emerald-core'
 import type { ItemCatalog } from '@r0cksolid/emerald-core'
-import { fusionOptionLines, NO_WAY, waySections } from '../format-ways.ts'
-import type { Among, Line, Target, WayNamer, WayStyles } from '../format-ways.ts'
-import { namerOf } from '../namer.ts'
+import { fusionOptionLines, NO_WAY, waySections } from '../text/format-ways.ts'
+import type { Among, Line, Target, WayNamer, WayStyles } from '../text/format-ways.ts'
+import { namerOf } from '../text/namer.ts'
 import { destinationOf } from './pages.ts'
 import type { Row } from './quest.ts'
 

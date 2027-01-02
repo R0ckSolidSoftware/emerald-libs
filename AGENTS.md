@@ -1,18 +1,18 @@
 # Agent workspace
 
 - Use `.ai/` for specs, tickets, research, reviews, and handoffs. It is not committed. Product documentation lives in `docs/`.
-- `planning/` holds the release checklist (`PUBLISH-CHECK.md`) and known problems deferred for later (`LATER.md`). When work defers something until a release, add it to `planning/PUBLISH-CHECK.md`.
+- File deferred work as a GitHub issue. When it has to be settled before the next release, add the issue to the `Next release` milestone.
 - Label each GitHub issue with one type (`bug`, `feature`, `improvement`, `data` or `dependencies`) and at most one status (`needs-decision`, `needs-research`, `blocked` or `deferred`). Each label's description, in `gh label list`, says when it applies. When one issue waits on another, mark it with GitHub's "Blocked by" relationship instead of `blocked`. An issue with no status and no open blocker is ready to build.
 
 ## Repo map
 
-| Package             | Published                          | Owns                                                                                                                                           | Start at                                                                  |
-| ------------------- | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| `packages/core`     | Yes, as `@r0cksolid/emerald-core`  | The model's schemas, the data files' format, `ItemCatalog` and its queries, the committed snapshot in `data/`, split into a module per subject | `ItemCatalog`, `loadItemCatalog`, then a module's `src/<module>/index.ts` |
-| `apps/cli`          | Yes, as `@r0cksolid/emerald-cli`   | The `emerald` command and its interactive mode                                                                                                 | `COMMANDS`, then `reduce` for the interactive mode                        |
-| `packages/icons`    | Yes, as `@r0cksolid/emerald-icons` | The items' icons and the game font's glyphs, matched to the core's items by id                                                                 | `src/index.ts`, `createIcons`, `loadIcons`                                |
-| `packages/importer` | No                                 | `pnpm items:import`, the only writer of `packages/core/data/` and `packages/icons/data/`                                                       | `DATA_SOURCES`, `importDirectory`, `writeImport`                          |
-| `packages/textures` | No                                 | `pnpm textures`, which draws the item icons and glyphs as PNGs                                                                                 | `runAssets`, `buildIcons`                                                 |
+| Package             | Published                          | Owns                                                                                                                                           | Start at                                                                          |
+| ------------------- | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `packages/core`     | Yes, as `@r0cksolid/emerald-core`  | The model's schemas, the data files' format, `ItemCatalog` and its queries, the committed snapshot in `data/`, split into a module per subject | `ItemCatalog`, `loadItemCatalog`, then a module's `src/modules/<module>/index.ts` |
+| `apps/cli`          | Yes, as `@r0cksolid/emerald-cli`   | The `emerald` command and its interactive mode                                                                                                 | `COMMANDS`, then `reduce` for the interactive mode                                |
+| `packages/icons`    | Yes, as `@r0cksolid/emerald-icons` | The items' icons and the game font's glyphs, matched to the core's items by id                                                                 | `src/index.ts`, `createIcons`, `loadIcons`                                        |
+| `packages/importer` | No                                 | `pnpm items:import`, the only writer of `packages/core/data/` and `packages/icons/data/`                                                       | `DATA_SOURCES`, `importDirectory`, `writeImport`                                  |
+| `packages/textures` | No                                 | `pnpm textures`, which draws the item icons and glyphs as PNGs                                                                                 | `runAssets`, `buildIcons`                                                         |
 
 Every entry of the core and the icons but `./loader` imports nothing from Node; file access lives in the loaders. A module of the core imports only its own files and `src/shared/`. The icons depend on the core, never the other way round. Apps under `apps/` consume both through their public entries only. [Architecture](docs/ARCHITECTURE.md#workspace-boundaries) owns these boundaries and how they are enforced.
 

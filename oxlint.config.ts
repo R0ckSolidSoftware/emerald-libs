@@ -8,7 +8,7 @@ const packagePaths = { regex: '(^|/)packages/' }
 const fileAccess = { regex: '(^|/)(loader|images)([.]ts)?$' }
 
 /** What a module of the core may not reach: anything above its directory except `shared/`. */
-const otherModules = { group: ['../**', '!../shared/**'] }
+const otherModules = { group: ['../**', '!../../shared/**'] }
 
 /** The core's plan, which is built on the main entry's files, so none of them may reach it. */
 const plan = { regex: '/plan(/|$)' }
@@ -67,20 +67,20 @@ export default defineConfig({
       },
     },
     {
-      files: ['packages/core/src/*.ts'],
-      excludeFiles: ['packages/core/src/*.test.ts'],
+      // Nothing in the core imports the plan. The modules have stricter rules, below.
+      files: ['packages/core/src/**/*.ts'],
+      excludeFiles: ['packages/core/src/benchmark/**', 'packages/core/src/plan/**', 'packages/core/src/**/*.test.ts'],
       rules: { 'no-restricted-imports': ['error', { patterns: [fileAccess, plan] }] },
     },
     {
-      // A module, a directory of its own here, imports only its own files and `shared/`, so
-      // its entry never brings in another module's code or data. Its lookup code takes only
-      // types from a schema file: Zod builds every schema on import, which no lookup needs.
-      files: ['packages/core/src/*/**/*.ts'],
+      // A module imports only its own files and `shared/`, so its entry never brings in
+      // another module's code or data, and `shared/` imports only its own. Their lookup code takes
+      // only types from a schema file: Zod builds every schema on import, which no lookup needs.
+      files: ['packages/core/src/modules/**/*.ts', 'packages/core/src/shared/**/*.ts'],
       excludeFiles: [
-        'packages/core/src/benchmark/**',
-        'packages/core/src/plan/**',
-        'packages/core/src/*/index.ts',
-        'packages/core/src/*/schema.ts',
+        'packages/core/src/modules/*/index.ts',
+        'packages/core/src/modules/*/schema.ts',
+        'packages/core/src/shared/schema.ts',
         'packages/core/src/**/*.test.ts',
       ],
       rules: {
@@ -98,8 +98,11 @@ export default defineConfig({
       },
     },
     {
-      files: ['packages/core/src/*/index.ts', 'packages/core/src/*/schema.ts'],
-      excludeFiles: ['packages/core/src/plan/**'],
+      files: [
+        'packages/core/src/modules/*/index.ts',
+        'packages/core/src/modules/*/schema.ts',
+        'packages/core/src/shared/schema.ts',
+      ],
       rules: { 'no-restricted-imports': ['error', { patterns: [{ regex: '^@' }, otherModules] }] },
     },
     {
@@ -142,7 +145,11 @@ export default defineConfig({
       // Per-pixel loops here index pixel buffers and small fixed tables, and
       // `noUncheckedIndexedAccess` types each read as possibly undefined. Loop bounds, bit
       // masks and the PNG header check keep every index in range, so the reads assert.
-      files: ['packages/textures/image-ops.ts', 'packages/textures/png.ts', 'packages/textures/raster.ts'],
+      files: [
+        'packages/textures/src/pixels/image-ops.ts',
+        'packages/textures/src/pixels/png.ts',
+        'packages/textures/src/pixels/raster.ts',
+      ],
       rules: { 'typescript/no-non-null-assertion': 'off' },
     },
     {

@@ -2,10 +2,10 @@
 // exports are internal to the package: helpers that exist only for sibling modules stay
 // off this list.
 export { createItemCatalog, type CatalogData, type CatalogOptions, type ItemCatalog } from './catalog.ts'
-export { bookName, type BookName } from './book-name.ts'
+export { bookName, type BookName } from './modules/items/book-name.ts'
 export { itemDetails } from './details.ts'
 export { ItemDetailsSchema, type ItemDetails } from './details-schema.ts'
-export { EVENT_NAMES, EVENTS, MAYOR_PERKS, SKYBLOCK_MONTHS, type EventName, type MayorPerk } from './gates.ts'
+export { EVENT_NAMES, EVENTS, MAYOR_PERKS, SKYBLOCK_MONTHS, type EventName, type MayorPerk } from './ways/gates.ts'
 export {
   EventPeriodSchema,
   EventTagSchema,
@@ -13,8 +13,8 @@ export {
   type EventPeriod,
   type EventTag,
   type GameEvent,
-} from './gates-schema.ts'
-export { huntsOfDrop } from './hunting.ts'
+} from './ways/gates-schema.ts'
+export { huntsOfDrop } from './ways/hunting.ts'
 // `itemRecipes` stays internal: `itemWays` answers what makes an item.
 export { RECIPE_KINDS, itemUses, type RecipeKind } from './item-recipes.ts'
 // `styledName` stays internal: a catalog's answers already carry styled names.
@@ -36,7 +36,7 @@ export {
   type HypixelRelease,
   type Meta,
 } from './meta.ts'
-export { sourceLinesOf, unplacedSourceLines, type SourceLine } from './sources.ts'
+export { sourceLinesOf, unplacedSourceLines, type SourceLine } from './ways/sources.ts'
 // `PLANNABLE` stays internal: a way's own `plannable` flag answers it.
 export {
   LISTED_METHODS,
@@ -49,7 +49,7 @@ export {
   type MakeStation,
   type ObtainGroup,
   type ObtainMethod,
-} from './ways.ts'
+} from './ways/ways.ts'
 export {
   HuntSchema,
   ListedSourceSchema,
@@ -68,7 +68,7 @@ export {
   type ShardPair,
   type Way,
   type WayEvidence,
-} from './ways-schema.ts'
+} from './ways/ways-schema.ts'
 export type { DeepReadonly } from './shared/deep-readonly.ts'
 export { RARITIES, type Rarity } from './shared/rarities.ts'
 export { CRAFT_SLOTS, completenessOf, type CraftSlot } from './shared/recipe.ts'

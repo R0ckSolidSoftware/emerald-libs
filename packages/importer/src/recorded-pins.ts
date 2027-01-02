@@ -1,11 +1,11 @@
 import { z } from 'zod'
 import { HypixelReleaseSchema, MetaSchema } from '@r0cksolid/emerald-core'
 import type { HypixelRelease, Meta } from '@r0cksolid/emerald-core'
-import { fits } from './checked.ts'
+import { fits } from './shared/checked.ts'
 import { byCheckout } from './data-sources.ts'
 import type { CheckoutSourceId } from './data-sources.ts'
-import type { MinecraftRelease } from './minecraft/jar.ts'
-import type { UnifontRelease } from './minecraft/unifont.ts'
+import type { MinecraftRelease } from './sources/minecraft/jar.ts'
+import type { UnifontRelease } from './sources/minecraft/unifont.ts'
 
 /**
  * A full commit ID. A recorded revision must be one: a branch name or a short ID would

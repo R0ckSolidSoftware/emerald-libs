@@ -3,11 +3,11 @@
 // caller.
 import type { ItemCatalog } from '../catalog.ts'
 import type { DeepReadonly } from '../shared/deep-readonly.ts'
-import type { Fusion } from '../shards/fusion.ts'
-import type { ShardRecord } from '../shards/schema.ts'
+import type { Fusion } from '../modules/shards/fusion.ts'
+import type { ShardRecord } from '../modules/shards/schema.ts'
 import type { FusionOption, ShardCost } from './schema.ts'
-import { isOpen } from '../ways.ts'
-import type { Way } from '../ways-schema.ts'
+import { isOpen } from '../ways/ways.ts'
+import type { Way } from '../ways/ways-schema.ts'
 
 /**
  * How many of a shard's cheapest pairs a plan lists. Three keeps plans small, since a

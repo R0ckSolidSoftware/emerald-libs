@@ -26,7 +26,7 @@ SkyShards is an app's data files, not a published dataset, so the import is reje
 
 ## The shard record
 
-`shards.json` holds one record per shard, lowest rarity first, then lower number, in the shape of `ShardRecordSchema` in [`packages/core/src/shards/schema.ts`](../packages/core/src/shards/schema.ts). A record holds:
+`shards.json` holds one record per shard, lowest rarity first, then lower number, in the shape of `ShardRecordSchema` in [`packages/core/src/modules/shards/schema.ts`](../packages/core/src/modules/shards/schema.ts). A record holds:
 
 - the item id and the menu code, such as `R27`, and the rarity and number the code spells;
 - the category, families and tab;
@@ -41,7 +41,7 @@ A Special recipe is imported structured, from `input1` and `input2`, not parsed 
 
 ## Fusion rules
 
-`catalog.shards.fuse(aId, bId)` answers what the Fusion Machine offers for a pair of shards. The fusion engine behind it, `createFusion` in `packages/core/src/shards/fusion.ts`, is built when a shard is first asked about. Every rule below was confirmed in the Fusion Machine on 2026-10-18, and outputs are listed in the machine's order. A pair is offered at most three shards, never an input or a repeat.
+`catalog.shards.fuse(aId, bId)` answers what the Fusion Machine offers for a pair of shards. The fusion engine behind it, `createFusion` in `packages/core/src/modules/shards/fusion.ts`, is built when a shard is first asked about. Every rule below was confirmed in the Fusion Machine on 2026-10-18, and outputs are listed in the machine's order. A pair is offered at most three shards, never an input or a repeat.
 
 - **Chameleon.** When either input is Chameleon, the machine offers the other input's next three numbers and nothing else. The j-th number missing from that rarity takes number j of the next rarity. A slot is skipped when its shard is not Chameleon-able or is an input, and a pair with nothing left is refused.
   - Chocobun `C48` with Chameleon gives Foxtrot `C49`, then Bramble `U1` and Tide `U2` for the missing `C50` and `C51`.

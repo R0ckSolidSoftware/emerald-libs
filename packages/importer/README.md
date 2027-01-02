@@ -20,14 +20,16 @@ The importer writes the [data files](../../docs/ITEMS.md) into `packages/core/da
 
 ## Where to start
 
+The import itself is directly in `src/`. `src/sources/` reads the upstream sources, with a directory for each one that takes several files, `src/icons/` resolves the icons and builds their manifest, and `src/shared/` holds what several of them use.
+
 - `src/cli.ts` is the `pnpm items:import` entry. It clones the checkout sources, downloads the pinned official inputs, and pins the Minecraft release in `MINECRAFT_VERSION`.
 - `DATA_SOURCES` in `src/data-sources.ts` lists the sources whose notice travels with the data: each one's notice file, the packages that ship it and, for a checkout source, the repository it is cloned from. Hypixel's collections and items resources have no notice and so no entry.
 - `importDirectory` in `src/import.ts` turns the sources into the records, meta, icons and icon manifest. Its doc comment lists every fault that rejects an import.
 - `checkData` in `src/check-data.ts` checks the data files against the schemas and rules of the core and the icons package.
 - `writeImport` in `src/write-import.ts` runs those checks and the icon manifest's, then stages and writes the import. `src/data-files.ts` names each data file and the directories they go in, and writes their text.
-- `src/manifest.ts` owns the icon manifest's contract and `RENDERER`, which the texture addon reads.
-- `src/minecraft/` downloads and reads the client jar, the Hypixel pack and Unifont.
-- `wikiReader` in `src/wiki.ts` reads the Hypixel SkyBlock Wiki's pages, each pinned by revision. A module that needs one asks the import's `wiki` for its titles, as `readAnvil` in `src/anvil.ts` does, and adds what it derives to `WIKI_NOTICE`. `src/mob-health.ts` joins the wiki's tables of mobs to NEU's mob variants; [Mob health](../../docs/ITEMS.md#mob-health) describes them.
+- `src/icons/manifest.ts` owns the icon manifest's contract and `RENDERER`, which the texture addon reads.
+- `src/sources/minecraft/` downloads and reads the client jar, the Hypixel pack and Unifont.
+- `wikiReader` in `src/sources/wiki/wiki.ts` reads the Hypixel SkyBlock Wiki's pages, each pinned by revision. A module that needs one asks the import's `wiki` for its titles, as `readAnvil` in `src/sources/wiki/anvil.ts` does, and adds what it derives to `WIKI_NOTICE`. `src/sources/wiki/mob-health.ts` joins the wiki's tables of mobs to NEU's mob variants; [Mob health](../../docs/ITEMS.md#mob-health) describes them.
 
 Each other source has a reader of its own, described with its data: [shards](../../docs/SHARDS.md), [Greenhouse](../../docs/GREENHOUSE.md), [collections](../../docs/ITEMS.md#collections) and [skill actions](../../docs/ITEMS.md#skill-actions). [Item icons and glyphs](../../docs/ICONS.md) covers how icons and glyphs are resolved into the manifest.
 

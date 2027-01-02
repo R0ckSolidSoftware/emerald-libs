@@ -3,16 +3,16 @@
 // mode, which bare `emerald` in a terminal opens instead.
 import { loadItemCatalog } from '@r0cksolid/emerald-core/loader'
 import manifest from '../package.json' with { type: 'json' }
-import { EXIT_CODES, examplesHelp, messageOf, UsageError } from './command.ts'
-import type { Command, LoadCatalog } from './command.ts'
-import { config } from './config.ts'
-import { greenhouse } from './greenhouse.ts'
-import { plan } from './plan.ts'
-import { search } from './search.ts'
-import { slayer } from './slayer.ts'
+import { EXIT_CODES, examplesHelp, messageOf, UsageError } from './commands/command.ts'
+import type { Command, LoadCatalog } from './commands/command.ts'
+import { config } from './commands/config.ts'
+import { greenhouse } from './commands/greenhouse.ts'
+import { plan } from './commands/plan.ts'
+import { search } from './commands/search.ts'
+import { slayer } from './commands/slayer.ts'
 import { readSettings } from './settings.ts'
-import { ways } from './ways.ts'
-import { xp } from './xp.ts'
+import { ways } from './commands/ways.ts'
+import { xp } from './commands/xp.ts'
 
 const COMMANDS: ReadonlyMap<string, Command> = new Map(
   [search, ways, plan, greenhouse, slayer, xp, config].map((command) => [command.name, command]),

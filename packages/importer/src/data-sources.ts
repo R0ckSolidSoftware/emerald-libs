@@ -1,7 +1,7 @@
 import type { Meta } from '@r0cksolid/emerald-core'
 import type { DataPackage } from './data-files.ts'
-import type { IconManifest } from './manifest.ts'
-import { assetObjectUrl } from './minecraft/unifont.ts'
+import type { IconManifest } from './icons/manifest.ts'
+import { assetObjectUrl } from './sources/minecraft/unifont.ts'
 
 /** A meta field that holds text, such as a checkout's revision. */
 type TextField = {
@@ -149,7 +149,7 @@ export const DATA_SOURCES = [
     heading: 'Hypixel SkyBlock Wiki notice, for the records adapted from https://hypixelskyblock.minecraft.wiki',
     // Like SkyShards, it supplies records, not pictures.
     credits: () => [],
-    // Written by the importer (`WIKI_NOTICE` in `wiki.ts`), since the wiki serves none.
+    // Written by the importer (`WIKI_NOTICE` in `sources/wiki/wiki.ts`), since the wiki serves none.
     check: 'present',
   },
 ] as const satisfies ReadonlyArray<DataSource>

@@ -4,25 +4,25 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
-import { downloadJar, resolveRelease } from './minecraft/jar.ts'
-import { resourceArchive } from './minecraft/resources.ts'
-import { acquireHypixel, minecraftLicense, resolveHypixelRelease, unifontLicense } from './minecraft/sources.ts'
-import { downloadUnifont, readUnifont, resolveUnifont } from './minecraft/unifont.ts'
+import { downloadJar, resolveRelease } from './sources/minecraft/jar.ts'
+import { resourceArchive } from './sources/minecraft/resources.ts'
+import { acquireHypixel, minecraftLicense, resolveHypixelRelease, unifontLicense } from './sources/minecraft/sources.ts'
+import { downloadUnifont, readUnifont, resolveUnifont } from './sources/minecraft/unifont.ts'
 import { ItemsDataSchema } from '@r0cksolid/emerald-core/items'
 import { LevelsDataSchema } from '@r0cksolid/emerald-core/levels'
 import { MobsDataSchema } from '@r0cksolid/emerald-core/mobs'
-import { fits } from './checked.ts'
-import { fetchCollections } from './collections.ts'
-import { fetchMobTables } from './mob-health.ts'
-import { fetchItemsResource } from './skill-actions.ts'
+import { fits } from './shared/checked.ts'
+import { fetchCollections } from './sources/collections.ts'
+import { fetchMobTables } from './sources/wiki/mob-health.ts'
+import { fetchItemsResource } from './sources/skill-actions.ts'
 import { dataDirectoriesIn, dataFile } from './data-files.ts'
 import { byCheckout, CHECKOUT_SOURCES } from './data-sources.ts'
 import type { CheckoutEntry } from './data-sources.ts'
-import { isMissing } from './errors.ts'
+import { isMissing } from './shared/errors.ts'
 import { importDirectory } from './import.ts'
 import type { Checkout, ImportSources } from './import.ts'
 import { recordedPins } from './recorded-pins.ts'
-import { WIKI_NOTICE, wikiReader } from './wiki.ts'
+import { WIKI_NOTICE, wikiReader } from './sources/wiki/wiki.ts'
 import type { OfficialPins } from './recorded-pins.ts'
 import { writeImport } from './write-import.ts'
 
@@ -33,9 +33,9 @@ const dataDirectory = dataDirectories.core
  * The Minecraft release whose client jar pictures the items. When changing it, qualify
  * the compatible HYPIXEL_PACK_FORMAT and re-import; metadata records both source pins.
  * Coverage shows definitions that stop resolving, but not colours the game changed: check
- * the grass and default tints in `minecraft/definitions.ts` and the potion colours in
- * `icons.ts` against the new release, and the GUI lighting and translucency rules in
- * `packages/textures/raster.ts`, bumping `RENDERER.revision` in `manifest.ts` if they change.
+ * the grass and default tints in `sources/minecraft/definitions.ts` and the potion colours in
+ * `icons/icons.ts` against the new release, and the GUI lighting and translucency rules in
+ * `packages/textures/src/pixels/raster.ts`, bumping `RENDERER.revision` in `icons/manifest.ts` if they change.
  */
 const MINECRAFT_VERSION = '26.3'
 /** The official pack format qualified against this Minecraft release. */

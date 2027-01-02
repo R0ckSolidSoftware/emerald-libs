@@ -6,8 +6,8 @@ import type { GreenhouseLayout } from '@r0cksolid/emerald-core/greenhouse'
 import { sortDrops } from '@r0cksolid/emerald-core/mobs'
 import type { Mob as CoreMob, MobHealth, StoredDropSource } from '@r0cksolid/emerald-core/mobs'
 import type { NpcPlace, NpcRecipe } from '@r0cksolid/emerald-core/npcs'
-import { greenhouseKey, layoutFor } from '../format-greenhouse.ts'
-import type { PlantKind } from '../format-greenhouse.ts'
+import { greenhouseKey, layoutFor } from '../text/format-greenhouse.ts'
+import type { PlantKind } from '../text/format-greenhouse.ts'
 
 /** One way to hunt a shard from a mob: the shard, and the method. */
 export type MobHunt = { readonly item: string; readonly hunt: Hunt }

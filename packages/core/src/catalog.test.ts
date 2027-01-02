@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { testCatalog, testItem, testPet } from '../testing/catalog.ts'
-import type { DropSource } from './mobs/schema.ts'
+import type { DropSource } from './modules/mobs/schema.ts'
 import type { ItemRecipe } from './item-recipes-schema.ts'
 
 describe('createItemCatalog', () => {
