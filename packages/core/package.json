@@ -1,7 +1,17 @@
 {
   "name": "@r0cksolid/emerald-core",
   "description": "Hypixel SkyBlock items, recipes and the ways to get them, as a typed library with a bundled snapshot.",
-  "version": "0.6.0",
+  "version": "0.7.0",
+  "keywords": [
+    "hypixel",
+    "skyblock",
+    "hypixel-skyblock",
+    "minecraft",
+    "items",
+    "recipes",
+    "crafting",
+    "typescript"
+  ],
   "license": "MIT AND CC-BY-NC-SA-3.0",
   "repository": {
     "type": "git",

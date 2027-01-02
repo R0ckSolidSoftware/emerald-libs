@@ -116,7 +116,7 @@ These names moved from `@r0cksolid/emerald-core` to the entry on the left, and t
 
 ## 7. Read the data files
 
-A file per module replaces `data/snapshot.json`, each importable as `@r0cksolid/emerald-core/data/<name>.json`, except `meta.json`. The data format is version 20.
+A file per module replaces `data/snapshot.json`, each importable as `@r0cksolid/emerald-core/data/<name>.json`. The data format is version 20.
 
 | In `snapshot.json`                                | Now                                                                                                                                                                                                                                                                                                        |
 | ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -136,7 +136,7 @@ A file per module replaces `data/snapshot.json`, each importable as `@r0cksolid/
 | `dropSources`                                     | `drops` in `mobs.json`                                                                                                                                                                                                                                                                                     |
 | `islands`                                         | Gone, since each record names its island                                                                                                                                                                                                                                                                   |
 
-`data/snapshot.meta.json` is now `data/meta.json`.
+`data/snapshot.meta.json` is now `data/meta.json`, which you can import the same way.
 
 ## 8. Run the command
 
