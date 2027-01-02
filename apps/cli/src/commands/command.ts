@@ -7,7 +7,7 @@ import { LEVEL_STYLES, isLevelStyle } from '@r0cksolid/emerald-core'
 import type { CatalogOptions, ItemCatalog } from '@r0cksolid/emerald-core'
 import type { RelatedItem } from '@r0cksolid/emerald-core/items'
 import { resolveItem } from './resolve-item.ts'
-import { readSettings } from './settings.ts'
+import { readSettings } from '../settings.ts'
 
 /** The exit codes every command uses, as `--help` lists them. */
 export const EXIT_CODES: ReadonlyArray<string> = [

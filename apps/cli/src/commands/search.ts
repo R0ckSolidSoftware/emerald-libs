@@ -1,5 +1,5 @@
 import { defineCommand, readOption, wholeNumber } from './command.ts'
-import { formatSearch } from './format-search.ts'
+import { formatSearch } from '../text/format-search.ts'
 
 /**
  * `emerald search <query>...`: finds items by name or id, ranked as the core's search ranks

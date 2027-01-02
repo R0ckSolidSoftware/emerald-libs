@@ -2,9 +2,9 @@
 // reach and what is left to it.
 import { slayerLevel } from '@r0cksolid/emerald-core/levels'
 import type { SlayerGoal } from '@r0cksolid/emerald-core/levels'
-import { costText } from '../../format-slayer.ts'
-import { number } from '../../format-ways.ts'
-import { slayerTitle } from '../../level-names.ts'
+import { costText } from '../../text/format-slayer.ts'
+import { number } from '../../text/format-ways.ts'
+import { slayerTitle } from '../../text/level-names.ts'
 import { CURVE_ROWS, curveGoalOn, floorRuns, levelRows, slayerGoalOn, xpOn } from '../levels.ts'
 import type { LevelPage, LevelScreen } from '../levels.ts'
 import { fieldText } from '../number-field.ts'

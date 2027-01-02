@@ -1,5 +1,5 @@
 import { defineCommand } from './command.ts'
-import { formatGreenhouse, layoutFor } from './format-greenhouse.ts'
+import { formatGreenhouse, layoutFor } from '../text/format-greenhouse.ts'
 
 /**
  * `emerald greenhouse <mutation>...`: prints how to spawn a Greenhouse mutation, named by

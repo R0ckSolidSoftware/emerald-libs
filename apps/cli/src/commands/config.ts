@@ -2,8 +2,8 @@ import { parseArgs } from 'node:util'
 import { DEFAULT_LEVEL_STYLE, LEVEL_STYLES, isLevelStyle } from '@r0cksolid/emerald-core'
 import { EXIT_CODES, examplesHelp, messageOf, UsageError } from './command.ts'
 import type { Command } from './command.ts'
-import { readSettings, saveSettings, settingsPath } from './settings.ts'
-import type { Settings } from './settings.ts'
+import { readSettings, saveSettings, settingsPath } from '../settings.ts'
+import type { Settings } from '../settings.ts'
 
 const STYLES = LEVEL_STYLES.join('|')
 

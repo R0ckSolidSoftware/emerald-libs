@@ -10,8 +10,8 @@ import { itemPlan } from '@r0cksolid/emerald-core/plan'
 import type { ItemPlan } from '@r0cksolid/emerald-core/plan'
 import { afterAll, describe, expect, it, vi } from 'vitest'
 import manifest from '../package.json' with { type: 'json' }
-import type { LoadCatalog } from './command.ts'
-import { fusionOptionLines } from './format-ways.ts'
+import type { LoadCatalog } from './commands/command.ts'
+import { fusionOptionLines } from './text/format-ways.ts'
 import { fixtureData } from './interactive/data.test-helper.ts'
 import { run as runEmerald } from './run.ts'
 

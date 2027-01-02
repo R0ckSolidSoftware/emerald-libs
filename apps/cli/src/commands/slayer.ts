@@ -1,7 +1,7 @@
 import type { ItemCatalog } from '@r0cksolid/emerald-core'
 import { slayerLevel } from '@r0cksolid/emerald-core/levels'
 import { UsageError, defineCommand, readOption, wholeNumber, xpAmount } from './command.ts'
-import { formatSlayer } from './format-slayer.ts'
+import { formatSlayer } from '../text/format-slayer.ts'
 
 /**
  * The slayer an argument names: its id, such as `zombie`, or its boss's shown name, such

@@ -1,6 +1,6 @@
 import { itemWays } from '@r0cksolid/emerald-core'
 import { defineCommand } from './command.ts'
-import { formatWays } from './format-ways.ts'
+import { formatWays } from '../text/format-ways.ts'
 
 /**
  * `emerald ways <item>...`: prints every way to get the item, as text or, with `--json`,

@@ -1,6 +1,6 @@
 import { FORGE_SLOTS, QUICK_FORGE_LEVELS, itemPlan } from '@r0cksolid/emerald-core/plan'
 import { UsageError, defineCommand, readOption, wholeNumber, wholeNumberIn } from './command.ts'
-import { formatPlan } from './format-plan.ts'
+import { formatPlan } from '../text/format-plan.ts'
 
 /**
  * `emerald plan <item>...`: prints the plan to get a count of an item, what it takes, needs

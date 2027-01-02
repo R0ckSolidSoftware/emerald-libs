@@ -1,7 +1,7 @@
 // The quest log's home splash and its quest screen: the checklist and the strip under it.
 import type { PlanStep, StepWay } from '@r0cksolid/emerald-core/plan'
-import { needed, needsOf } from '../../format-plan.ts'
-import { durationText, firstWay, nounFor, number, plural } from '../../format-ways.ts'
+import { needed, needsOf } from '../../text/format-plan.ts'
+import { durationText, firstWay, nounFor, number, plural } from '../../text/format-ways.ts'
 import { fieldText } from '../number-field.ts'
 import type { NumberField } from '../number-field.ts'
 import { inHand, isStarted } from '../opened.ts'

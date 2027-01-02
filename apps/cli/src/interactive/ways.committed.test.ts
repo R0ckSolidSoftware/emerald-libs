@@ -1,7 +1,7 @@
 import { createItemCatalog } from '@r0cksolid/emerald-core'
 import { loadItemCatalog } from '@r0cksolid/emerald-core/loader'
 import { describe, expect, it } from 'vitest'
-import { namerOf } from '../namer.ts'
+import { namerOf } from '../text/namer.ts'
 import { committedData } from './data.test-helper.ts'
 import { waysOf } from './fixture.test-helper.ts'
 import { reduce, waysOn } from './state.ts'

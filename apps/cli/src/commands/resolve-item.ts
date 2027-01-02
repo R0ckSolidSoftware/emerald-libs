@@ -1,7 +1,7 @@
 import type { ItemCatalog } from '@r0cksolid/emerald-core'
 import { isStarred } from '@r0cksolid/emerald-core/items'
 import type { ItemSummary, RelatedItem, SearchRow } from '@r0cksolid/emerald-core/items'
-import { rarityName } from './namer.ts'
+import { rarityName } from '../text/namer.ts'
 
 /** The most items a failed lookup lists. */
 const SHOWN = 5

@@ -1,7 +1,7 @@
 import { xpForLevel } from '@r0cksolid/emerald-core/levels'
 import { UsageError, defineCommand, readOption, wholeNumber, xpAmount } from './command.ts'
-import { number } from './format-ways.ts'
-import { CURVE_NAMES } from './level-names.ts'
+import { number } from '../text/format-ways.ts'
+import { CURVE_NAMES } from '../text/level-names.ts'
 
 /**
  * `emerald xp <curve>`: prints the XP that takes Catacombs or a dungeon class from some XP

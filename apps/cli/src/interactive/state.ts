@@ -3,7 +3,7 @@
 // keys, so the behaviour is tested directly and survives a change of terminal library.
 import type { ItemCatalog } from '@r0cksolid/emerald-core'
 import type { SearchRow } from '@r0cksolid/emerald-core/items'
-import type { Target } from '../format-ways.ts'
+import type { Target } from '../text/format-ways.ts'
 import { destinationOf, pageOf, rowItems, sectionsOf } from './pages.ts'
 import type { Destination, Page } from './pages.ts'
 import {
