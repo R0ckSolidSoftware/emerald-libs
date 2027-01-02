@@ -7,9 +7,9 @@ import { describe, expect, it } from 'vitest'
 import { loadItemCatalog } from '../loader.ts'
 import { isCurrency, itemPlan, rulesPayFor } from './plan.ts'
 import { ItemPlanSchema } from './schema.ts'
-import { itemWays } from '../ways.ts'
-import { WaySchema } from '../ways-schema.ts'
-import type { Way } from '../ways-schema.ts'
+import { itemWays } from '../ways/ways.ts'
+import { WaySchema } from '../ways/ways-schema.ts'
+import type { Way } from '../ways/ways-schema.ts'
 
 const catalog = loadItemCatalog()
 const items = catalog.items.all()

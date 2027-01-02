@@ -7,8 +7,8 @@ import { shardRouting } from './fusion-routes.ts'
 import type { ShardChoice, ShardFusionWay } from './fusion-routes.ts'
 import { itemRecipes } from '../item-recipes.ts'
 import type { ItemPlan, PlanMaterial, PlanStep, Purchase } from './schema.ts'
-import { givesItem, isGathered, isOpen, itemWays } from '../ways.ts'
-import type { Way } from '../ways-schema.ts'
+import { givesItem, isGathered, isOpen, itemWays } from '../ways/ways.ts'
+import type { Way } from '../ways/ways-schema.ts'
 
 /**
  * Whether an item is a currency, such as Bits, Brass, Motes or Anita's medals: NEU marks

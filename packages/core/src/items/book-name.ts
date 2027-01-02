@@ -1,5 +1,5 @@
 // An enchanted book's in-game name, which only its lore gives.
-import { toRoman } from './shared/level-style.ts'
+import { toRoman } from '../shared/level-style.ts'
 
 /** A levelled book's id: its enchantment, then the level, such as `AIMING;5`. */
 const BOOK_ID = /^([A-Z0-9_]+);([0-9]+)$/

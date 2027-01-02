@@ -518,7 +518,7 @@ export async function importDirectory(sources: ImportSources, importedAt: string
   if (unplaced.length > 0) {
     throw new Error(
       [
-        'These enchanted book source lines do not parse, or name a source missing from SOURCE_PLACES in packages/core/src/sources.ts:',
+        'These enchanted book source lines do not parse, or name a source missing from SOURCE_PLACES in packages/core/src/ways/sources.ts:',
         ...unplaced,
       ].join('\n'),
     )

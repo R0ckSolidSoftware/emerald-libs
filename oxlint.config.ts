@@ -67,8 +67,10 @@ export default defineConfig({
       },
     },
     {
-      files: ['packages/core/src/*.ts'],
-      excludeFiles: ['packages/core/src/*.test.ts'],
+      // The main entry's own files, which combine the modules. The ways are in a directory,
+      // but are no module: they read every module through the catalog.
+      files: ['packages/core/src/*.ts', 'packages/core/src/ways/*.ts'],
+      excludeFiles: ['packages/core/src/*.test.ts', 'packages/core/src/ways/*.test.ts'],
       rules: { 'no-restricted-imports': ['error', { patterns: [fileAccess, plan] }] },
     },
     {
@@ -79,6 +81,7 @@ export default defineConfig({
       excludeFiles: [
         'packages/core/src/benchmark/**',
         'packages/core/src/plan/**',
+        'packages/core/src/ways/**',
         'packages/core/src/*/index.ts',
         'packages/core/src/*/schema.ts',
         'packages/core/src/**/*.test.ts',

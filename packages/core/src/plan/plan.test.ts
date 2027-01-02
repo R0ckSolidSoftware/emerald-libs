@@ -12,7 +12,7 @@ import { itemPlan, priceFor } from './plan.ts'
 import { PlanStepSchema, StepWaySchema } from './schema.ts'
 import type { ItemPlan, PlanStep, StepWay } from './schema.ts'
 import type { ShardRecipe, ShardRecord } from '../shards/schema.ts'
-import { itemWays } from '../ways.ts'
+import { itemWays } from '../ways/ways.ts'
 
 /** A complete craft of `output` from the given `[id, count]` costs, one slot each. */
 const craft = (

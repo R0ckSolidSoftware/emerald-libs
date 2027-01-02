@@ -364,7 +364,7 @@ test('the installed core keeps the code of the ways and the plan apart from Zod 
   const { sources, inlined } = loadedBy(
     "await import(new URL('dist/queries.mjs', import.meta.resolve('@r0cksolid/emerald-core/package.json')));",
   )
-  expect(sources).toEqual(expect.arrayContaining(['ways.ts', 'plan/plan.ts']))
+  expect(sources).toEqual(expect.arrayContaining(['ways/ways.ts', 'plan/plan.ts']))
   expect(sources.filter((source) => /schemas?\.ts$/.test(source))).toEqual([])
   expect(inlined).toEqual([])
 })

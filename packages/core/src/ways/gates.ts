@@ -1,10 +1,10 @@
 // When an Obtain way is open: the named events and mayor perks that gate it, the hand-kept
 // maps that gate ways with them, and the one rule that merges them. A listed source's own
 // gates are in its table in `sources.ts`. Nothing here computes when an event next opens.
-import type { DeepReadonly } from './shared/deep-readonly.ts'
+import type { DeepReadonly } from '../shared/deep-readonly.ts'
 import type { EventTag, GameEvent } from './gates-schema.ts'
-import type { MobType } from './items/constants.ts'
-import type { ItemRecipe } from './item-recipes-schema.ts'
+import type { MobType } from '../items/constants.ts'
+import type { ItemRecipe } from '../item-recipes-schema.ts'
 
 /** The SkyBlock months in calendar order; each has 31 days. */
 export const SKYBLOCK_MONTHS = [

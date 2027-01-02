@@ -1,9 +1,9 @@
 // How an attribute shard is hunted: one method per line, read from the wording the
 // Attribute Menu and NEU's drop notes share.
-import type { ItemCatalog } from './catalog.ts'
-import type { DeepReadonly } from './shared/deep-readonly.ts'
-import type { DungeonChestLoot, KuudraChestLoot } from './loot/schema.ts'
-import type { StoredDropSource } from './mobs/schema.ts'
+import type { ItemCatalog } from '../catalog.ts'
+import type { DeepReadonly } from '../shared/deep-readonly.ts'
+import type { DungeonChestLoot, KuudraChestLoot } from '../loot/schema.ts'
+import type { StoredDropSource } from '../mobs/schema.ts'
 import type { ListedMethod } from './ways.ts'
 import type { Hunt } from './ways-schema.ts'
 

@@ -15,7 +15,7 @@ import {
   ShardFusionWaySchema,
   ShardInputSchema,
   WaySchema,
-} from '../ways-schema.ts'
+} from '../ways/ways-schema.ts'
 
 /**
  * The shards one output takes, in three tiers: those hunted by a chance method, those paid

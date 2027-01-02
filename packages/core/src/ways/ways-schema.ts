@@ -2,21 +2,21 @@
 // that only runs the query leaves them out.
 import { z } from 'zod'
 import { EventTagSchema } from './gates-schema.ts'
-import { CollectionSchema, MinedBlockSchema } from './items/schema.ts'
-import { SkillActionSchema } from './levels/schema.ts'
-import { DungeonChestLootSchema, KuudraChestLootSchema } from './loot/schema.ts'
-import { DropSourceSchema } from './mobs/schema.ts'
-import { NpcRecipeSchema } from './npcs/schema.ts'
-import { KatRecipeSchema } from './pets/schema.ts'
+import { CollectionSchema, MinedBlockSchema } from '../items/schema.ts'
+import { SkillActionSchema } from '../levels/schema.ts'
+import { DungeonChestLootSchema, KuudraChestLootSchema } from '../loot/schema.ts'
+import { DropSourceSchema } from '../mobs/schema.ts'
+import { NpcRecipeSchema } from '../npcs/schema.ts'
+import { KatRecipeSchema } from '../pets/schema.ts'
 import {
   AnvilRecipeSchema,
   BrewRecipeSchema,
   CraftRecipeSchema,
   ForgeRecipeSchema,
   TradeRecipeSchema,
-} from './recipes/schema.ts'
-import type { DeepReadonly } from './shared/deep-readonly.ts'
-import { IdSchema, ImmutableArray } from './shared/schema.ts'
+} from '../recipes/schema.ts'
+import type { DeepReadonly } from '../shared/deep-readonly.ts'
+import { IdSchema, ImmutableArray } from '../shared/schema.ts'
 import { LISTED_METHODS } from './ways.ts'
 import type { MakeStation, MethodOf, ObtainGroup } from './ways.ts'
 
